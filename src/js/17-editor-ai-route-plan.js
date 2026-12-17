@@ -49,6 +49,7 @@
     if (route.action) return route.action;
     const kinds = route.kinds || [];
     if (route.courtesy) return 'courtesy';
+    if (route.talk) return 'talk';   // (round 293: a whole new talk: no chips)
     if (route.command) return route.command.kind;
     if (route.version) return 'version';
     if (route.timing) return 'timing';

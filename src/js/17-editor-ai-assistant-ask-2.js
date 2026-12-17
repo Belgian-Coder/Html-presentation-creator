@@ -6,8 +6,8 @@
     async askModelFor(request, run) {
       const { scope, signal, say, note } = run;
       const model = await this.readModel();
-      if (model.state !== 'ready' && aiHowToAsked(request) && !run.point && !run.pick) { this.answerHowTo(request, run); return; }   // (round 273: "how do I …" with no model ready: the menu item, never the download card)
-      if (model.state !== 'ready' && !run.point && aiBareNewSlide(request)) { aiCommands.newSlide({ layout: '' }, run.route || {}, run); return; }   // (round 291: "Add a slide after this one" with no model: + New slide there, never the download card)
+      if (model.state !== 'ready' && aiHowToAsked(request) && !run.point) { this.answerHowTo(request, run); return; }   // (round 273: "how do I …" with no model ready: the menu item, never the download card; round 293: "where is …" too, and whatever is selected)
+      if (model.state !== 'ready' && !run.point && aiBareNewSlide(request)) { run.instant = true; aiCommands.newSlide({ layout: '' }, run.route || {}, run); return; }   // (round 291: "Add a slide after this one" with no model: + New slide there, never the download card)
       if (model.state !== 'ready' && !run.point && !run.pick && !(run.route && run.route.proofread) && !aiUnderstood.routeOf(request) && !aiWritesText(request)) { say(ui('ai.noMatch')); this.panel.classList.remove('is-model-wanted'); this.drawNoMatch(); return; }   // (round 267: no model works and no instant command or writing words match: said, never a Rewrite and a download card; a ready model gets every request)
       if (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local')) { this.panel.classList.add('is-model-wanted'); say(model.reason || ui('editor.aiUnavailable')); note(ui('ai.noModelWorksNow'), true); return; }   // (round 255: what works without a model, said plainly)   // (the model cannot run on this device: said, as Slides from my notes does)
       const code = this.shownCode(), allKinds = run.point === 'notes' ? ['setNotes'] : aiUnderstood.kindsFor(request, scope), kinds = code ? allKinds.filter(kind => !AI_ORIGINAL_ONLY.includes(kind)) : allKinds;
@@ -64,6 +64,7 @@
     },
     /** "How do I …" with no model ready (round 291: also save, print, export, zoom asked plainly): the menu item that fits best with Show me, else "I could not find that" or what the assistant can do, with the chips. */
     answerHowTo(request, run) {
+      run.instant = true;   // (round 293: its result, when no answer card shows, gets its own row)
       const best = aiHelpItems(this.helpIndex(), request, 1);
       this.panel.classList.remove('is-model-wanted');
       if (best.length && !aiHelpWeak(best[0], request)) { this.showAnswer(ui('ai.mayHelp', { path: best[0].path }), 'en', best); run.say(ui('ai.answerShown')); return; }

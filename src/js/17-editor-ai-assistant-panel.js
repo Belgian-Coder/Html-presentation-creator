@@ -1,5 +1,5 @@
 //@ Section 17: aiAssistant, the on-device AI assistant (AI › AI assistant…) as a docked panel, first part: its state, the scope chip and what it looked at, the parts a phone sheet covers, the model line, the panel (build, resizer, chips, open, close, the download question, Stop; the point-and-ask bar is in 17-editor-ai-assistant-point). Asking is in 17-editor-ai-assistant-ask, Apply and the change list in 17-editor-ai-assistant-apply.
-//@ uses: SHARE_CARDS, editorShare, onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiReviewSheet, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-commands-menu-table, 16-model-helpers, 17-editor-ai-text, 17-editor-languages, 17-editor-routes, 17-editor-translate-run, 05-sync, 03b-icons, 17-editor-ai-local, 20c-commands-menus, 01-config, 17-editor-ai-review-sheet)
+//@ uses: aiDlModel, aiLocalSize, SHARE_CARDS, editorShare, onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiReviewSheet, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-commands-menu-table, 16-model-helpers, 17-editor-ai-text, 17-editor-languages, 17-editor-routes, 17-editor-translate-run, 05-sync, 03b-icons, 17-editor-ai-local, 20c-commands-menus, 01-config, 17-editor-ai-review-sheet, 17-editor-ai-download)
 //@ where: editor-only
   const aiAssistant = {
     askId: 0,          // the number of the newest ask (an older one that ends later leaves the buttons alone)
@@ -94,6 +94,7 @@
       const asked = ++this.modelAsk, info = await this.readModel();
       if (asked !== this.modelAsk || !panel.isConnected) return;
       const line = aiModelLine(info), busy = !!this.controller && line.state === 'ready';
+      this.modelState = info.state;   // (round 293: the live "Understood as" says what Ask does with the model as it is)
       const state = busy ? 'busy' : line.state;
       const words = { ready: 'ai.modelReady', downloading: 'ai.modelDownloading', loading: 'ai.modelLoading', warming: 'ai.modelWarming', busy: 'ai.modelBusy', unavailable: 'ai.modelUnavailable', 'not-set-up': 'ai.modelNotSetUp' }[state];
       panel.querySelector('.ai-model-name').textContent = line.name || ui('ai.modelBuiltin');
@@ -170,7 +171,7 @@
         if (!entry) return;
         if (change.dataset.aiShow !== undefined) this.show(entry); else this.undoChange(entry);
       });
-      panel.addEventListener('change', event => { if (event.target.matches('.ai-scope-select')) { this.chosenScope = event.target.value; this.signature = ''; this.refresh(); } });
+      panel.addEventListener('change', event => { if (event.target.matches('.ai-scope-select')) { this.chosenScope = event.target.value; this.signature = ''; this.refresh(); } else if (event.target.matches('[data-ai-pick]')) this.drawApplyState(); });   // (round 293: Apply follows the ticks)
       panel.addEventListener('keydown', event => this.onKey(event, textarea));
       textarea.addEventListener('focus', () => { if (panel.classList.contains('has-proposal')) panel.classList.add('is-composing'); });   // (round 258: a proposal is listed and the ask field is chosen: the scope row comes back)
       textarea.addEventListener('input', () => { this.request = textarea.value; this.refresh(); aiLive.schedule(); });
@@ -286,7 +287,9 @@
       const opener = this.opener;
       this.opener = null;
       if (quiet || !editor.isOpen()) return;
+      const menu = editor.element && editor.element.querySelector('.editor-menubar [data-menu-id="ai"]');   // (round 293: the opener row went with its menu: the AI menu's own button)
       if (opener && opener.isConnected && isTabStop(opener)) opener.focus({ preventScroll: true });
+      else if (menu && menu.getClientRects().length) menu.focus({ preventScroll: true });
       else editor.focusRegion(0, true);
     },
     /** True while the panel shows. */
@@ -300,18 +303,22 @@
         ask.tabIndex = -1;
         ask.setAttribute('aria-labelledby', 'aiDownloadAskTitle');
         ask.setAttribute('aria-describedby', 'aiDownloadAskNote');
-        ask.innerHTML = '<p><b id="aiDownloadAskTitle"></b></p><div class="editor-buttons"><button type="button" class="is-primary"></button><button type="button"></button></div><details class="ai-download-details"><summary></summary><p class="editor-note" id="aiDownloadAskNote"></p></details>';   // (round 265: one line, two buttons, the hardware words folded)
+        ask.innerHTML = '<p><b id="aiDownloadAskTitle"></b></p><div class="editor-buttons"><button type="button" class="is-primary"></button><button type="button"></button></div><p class="editor-note ai-download-smaller"></p><details class="ai-download-details"><summary></summary><p class="editor-note" id="aiDownloadAskNote"></p></details>';   // (round 265: one line, two buttons, the hardware words folded)
         ask.querySelector('b').textContent = ui('ai.assistantDownloadAsk');
         ask.querySelector('.editor-note').textContent = ui('ai.sizeNote');
         ask.querySelector('summary').textContent = ui('ai.downloadDetails');
+        const small = aiDlModel('granite');   // (round 293: the smaller model's real size, a choice in AI › On-device AI…)
+        ask.querySelector('.ai-download-smaller').textContent = small ? ui('ai.downloadSmaller', { name: small.name, size: aiLocalSize(small.size) }) : '';
+        ask.querySelector('.ai-download-smaller').hidden = !small;
         const [yes, no] = ask.querySelectorAll('button');
         yes.textContent = ui('ai.download');
         no.textContent = ui('ai.notNow');
-        const go = this.panel.querySelector('[data-ai="ask"]');
+        const go = this.panel.querySelector('[data-ai="ask"]'), stop = this.panel.querySelector('[data-ai="stop"]');
         const done = answer => {
           const had = ask.contains(document.activeElement);
           ask.remove(); this.panel.classList.remove('is-asking'); this.waitingDownload = false;
           if (go && answer) go.disabled = true;   // (Download: the question goes on, Stop is the way out)
+          if (stop && answer) stop.hidden = false;   // (round 293: Stop shows again only once the download goes on)
           if (had && !answer) { const field = this.panel.querySelector('.ai-compose textarea'); if (field) field.focus({ preventScroll: true }); }   // (Cancel: back to the request, still typed)
           resolve(answer);
         };
@@ -322,6 +329,7 @@
         this.panel.classList.add('is-asking');
         this.waitingDownload = true;   // (round 291: the ask field stays open while the card waits: a command that needs no model runs at once and takes the card away)
         if (go) go.disabled = false;
+        if (stop) stop.hidden = true;   // (round 293: nothing runs while the card waits: Not now is the way out)
         body.append(ask);
         ask.scrollIntoView({ block: 'nearest' });
         ask.focus({ preventScroll: true });   // (Tab reaches Download, then Cancel; Enter on the card does nothing; Esc cancels)
@@ -370,5 +378,13 @@
       const seconds = Math.round((Date.now() - run.began) / 1000), doing = onDeviceAI.usingLocal() ? localAI.activityText() : '';
       box.hidden = seconds < 3;
       box.textContent = seconds < 3 ? '' : ui('ai.elapsed', { seconds }) + (doing ? ' · ' + doing : '') + (seconds >= 20 ? ' · ' + ui('ai.slowHint') : '');   // (round 279: after 20 s, Stop is offered)
+      if (doing) this.sayPhase(run);
+    },
+    /** Round 293: the status line follows the local model's phase (reading the guide, thinking, writing), said once at each change; a line about something else (fixing, a download) stays. */
+    sayPhase(run) {
+      const progress = this.panel.querySelector('.ai-progress'), phases = [ui('ai.readingGuide'), ui('ai.assistantThinking'), ui('ai.assistantWriting')];
+      if (!progress || !phases.includes(progress.textContent)) return;
+      const next = localAI.warmingNow ? phases[0] : localAI.activity && localAI.activity.phase === 'writing' ? phases[2] : phases[1];
+      if (progress.textContent !== next) run.say(next);
     },
 

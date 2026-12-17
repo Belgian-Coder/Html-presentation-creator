@@ -182,3 +182,5 @@
     const byTarget = new Map(fresh.filter(action => action.type === 'rewrite').map(action => [action.target, action]));
     return actions.map(action => (action.type === 'rewrite' && byTarget.has(action.target) ? byTarget.get(action.target) : action));
   }
+  /** Round 293: the parts of a slide whose words are no prose for the assistant to rewrite: tables, charts, and a Code window (its lines, its title, its language). */
+  const AI_NOT_PROSE = 'table, .chart, .fx-code, code, pre';

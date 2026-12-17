@@ -43,10 +43,10 @@
       runSafely('ai session', () => this.base.session.destroy());
       this.base = null;
     },
-    /** The texts of a model slide the assistant may change: each text of the Translations list (a heading, a point, a label, an eyebrow; formatting inside stays one text). */
+    /** The texts of a model slide the assistant may change: each text of the Translations list (a heading, a point, a label, an eyebrow; formatting inside stays one text); round 293: never a Code window's lines, title or language (source code is no prose). */
     textsOf(scene) {
       let units = [];
-      runSafely('ai texts', () => { units = editorLanguages.unitsOf(scene).filter(unit => unit.kind === 'text' && /[\p{L}\p{N}]/u.test(unit.element.textContent) && !unit.element.closest('table, .chart')).map(unit => unit.element); });
+      runSafely('ai texts', () => { units = editorLanguages.unitsOf(scene).filter(unit => unit.kind === 'text' && /[\p{L}\p{N}]/u.test(unit.element.textContent) && !unit.element.closest(AI_NOT_PROSE)).map(unit => unit.element); });
       return units.length ? units : aiWriting.textsOf(scene);
     },
     /** The language the canvas shows ('' : the original). */
