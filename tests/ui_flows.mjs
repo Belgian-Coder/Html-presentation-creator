@@ -87,6 +87,7 @@ import { r268a } from './ui_flows_r268a.mjs';
 import { r270a } from './ui_flows_r270a.mjs';
 import { r271a } from './ui_flows_r271a.mjs';
 import { r276a } from './ui_flows_r276a.mjs';
+import { r282a } from './ui_flows_r282a.mjs';
 import { r272a } from './ui_flows_r272a.mjs';
 import { r270b } from './ui_flows_r270b.mjs';
 import { r271b } from './ui_flows_r271b.mjs';
@@ -6735,6 +6736,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('ai269b', 5, () => ai269b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 269, fixer B: a font or small talk answered with the menu path, a one-language copy marks no numbers)
     await part('r279b', 10, () => r279b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 279, fixer B: a wrong-language reply starts unticked, a stale row, closing the panel mid-request; tests/ui_flows_r279b.mjs)
     await part('r280b', 2, () => r280b({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 280, fixer B: one point per click, + Add on a click, Hide slide, Background, Print or PDF; tests/ui_flows_r280b.mjs)
+    await part('r282a', 2, () => r282a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, page }));   // (round 282: curtain call counts every slide, the pace label clears the bar, no full screen pill after a reload; tests/ui_flows_r282a.mjs)
     await part('zoom250', 1, async () => {
     // ---- Round 250: a laptop zoomed in (a mouse window at most 640 px wide) shows the slide's words large beside a small slide: 342x192 at 4 device px a CSS px (400%),
     //      words of 48 device px or more, no sideways scroll at 320, Tab goes slide, words, bar; the words follow Next and light up the click's lines; forced colours keep the rings;

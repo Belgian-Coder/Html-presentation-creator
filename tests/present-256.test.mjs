@@ -159,7 +159,7 @@ test('the feature is wired: the settled message is the presenter\'s own (never f
 test('L3-L7: the style sheet: no key lines in the audience and extra windows, the card over Coming up, the band time 10 px over the bars, the caption keeps its room, the end has no empty rows', () => {
   assert.match(read('src/css/presenter-phone-qa.css'), /#deck:is\(\.is-audience, \.is-extra\) :is\(\.on-touch, \.on-keys\) \{ display: none; \}\n#deck:is\(\.is-audience, \.is-extra\) b > \.on-keys \{ display: inline; \}/);
   assert.match(read('src/css/presenter-speakers.css'), /\.presenter-side\.has-recover-card > \.presenter-upnext \{ visibility: hidden; \}/);
-  assert.match(read('src/css/presenter-runshow.css'), /\.runshow-track::before \{[^}]*z-index: 2; top: 18px;[^}]*font-size: 10px;/);
+  assert.match(read('src/css/presenter-runshow.css'), /\.runshow-track::before \{[^}]*z-index: 2; top: 16px;[^}]*font-size: 10px;/);
   assert.match(read('src/css/presenter-qa.css'), /\.presenter-preview-caption\[hidden\] \{ visibility: hidden; \}/);
   assert.match(read('src/css/presenter-glance.css'), /\[data-talk-ended="true"\] \.presenter-next-head > :is\(\.presenter-cue, \.presenter-next-words\) \{ display: none; \}/);
   const light = read('src/css/presenter-panel.css');

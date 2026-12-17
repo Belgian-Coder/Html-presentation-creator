@@ -15,7 +15,7 @@
     /** How many slides of the talk were on show for a moment (the presenting window counts them). */
     slidesShown() {
       let shown = 0;
-      for (let index = 0; index < mainSlideCount; index++) if (!isBackupSlide(index) && paceTracker.spentOn(index) > 0) shown++;
+      for (let index = 0; index < mainSlideCount; index++) if (!isBackupSlide(index) && (paceTracker.spentOn(index) > 0 || (index === firstSlideOfTalk() && presenterTimer.initialized))) shown++;   // (the first slide has 0 ms: the timer starts at the second)
       return shown;
     },
     /** Shows the card for a `talkend` message { ms, shown } in the audience window; nothing when there is nothing to say. */
