@@ -37,8 +37,8 @@ export async function r288a({ call, evaluate, waitFor, sleep, press, check, prob
     check(/start/i.test(label), 'r288a F4: the timer button reads "' + label + '" before the first Next, not Start');
     for (const k of Object.keys(before)) check(JSON.stringify(before[k]) === JSON.stringify(after[k]), 'r288a F4: Start moved or resized ' + k + ': ' + JSON.stringify(before[k]) + ' -> ' + JSON.stringify(after[k]));
     // the chapter strip is whole: it ends inside the card, not on its edge
-    const strip = JSON.parse(await evaluate(`JSON.stringify((() => { const c = document.querySelector('.presenter-top').getBoundingClientRect(), s = document.querySelector('.presenter-time-seg'); const b = getComputedStyle(s, '::after').height; return { gap: Math.round(c.bottom - s.getBoundingClientRect().bottom), h: parseFloat(b) }; })())`));
-    check(strip.gap >= 4 && strip.h >= 5, 'r288a F3: the pace strip sits ' + strip.gap + ' px above the card edge and is ' + strip.h + ' px high');
+    const strip = JSON.parse(await evaluate(`JSON.stringify((() => { const c = document.querySelector('.presenter-top').getBoundingClientRect(), s = document.querySelector('.presenter-time-seg'); const a = getComputedStyle(s, '::after'); return { gap: Math.round(c.bottom - (s.getBoundingClientRect().bottom - parseFloat(a.bottom))), h: parseFloat(a.height), target: Math.round(s.getBoundingClientRect().height) }; })())`));
+    check(strip.gap >= 4 && strip.h >= 5 && strip.target >= 24, 'r288a F3: the visible pace strip sits ' + strip.gap + ' px above the card edge, is ' + strip.h + ' px high, its press target ' + strip.target + ' px');   // (the segment stays a 24 px press target, a11y232; only its drawn bar is raised)
   }
 
   // ---- F5: the presenter controls are larger at 2560x1440 ----
