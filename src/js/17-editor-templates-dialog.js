@@ -220,6 +220,7 @@
       grid.whenClosed = null;
       const back = closed ? closed() : null;   // (it may answer where the keyboard goes: the panel was drawn again)
       this.element.classList.remove('has-dialog');
+      this.emptyGrid(grid);   // (round 292: the ~2,000 elements of the layouts go as the window shuts, not when the next window opens: hiding them was a style pass of its own)
       modalWindow.hide(dialog);
       if (typeof back === 'function') { back(); setTimeout(back, 0); }   // (again after a panel drawn later)
       this.layoutChange = false;   // (Change layout… cancelled: the next + New slide adds a slide again)

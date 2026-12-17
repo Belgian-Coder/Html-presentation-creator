@@ -55,7 +55,7 @@
         button('prev', 'editor.findPrev', uiIcon('chevron', 'is-up')) + button('next', 'editor.findNext', uiIcon('chevron', 'is-down')) + button('close', 'editor.findClose', uiIcon('close')) +
         '</div><div class="editor-find-row is-replace">' +
         '<input type="text" class="editor-find-input" data-find-field="replace" data-ui-placeholder="editor.replaceWith" data-ui-aria-label="editor.replaceWith" autocomplete="off" spellcheck="false">' +
-        '<button type="button" data-find="replace" data-ui="editor.findReplace"></button><button type="button" data-find="replace-all" data-ui="editor.replaceAll"></button>' +
+        '<button type="button" data-find="replace" data-ui="editor.findReplace" data-ui-title="editor.findReplaceTitle" data-ui-aria-label="editor.findReplaceTitle"></button><button type="button" data-find="replace-all" data-ui="editor.replaceAll" data-ui-title="editor.replaceAllTitle" data-ui-aria-label="editor.replaceAllTitle"></button>' +
         '</div></div>';
       applyInterfaceTexts(element);
       editor.element.append(element);
@@ -207,7 +207,8 @@
     /** The count, the buttons, and the matches lit on the slide on the canvas, or in the fields of the form view (`quiet`: nothing scrolls). */
     paint(quiet) {
       const count = this.matches.length, line = this.element.querySelector('.editor-find-count');
-      line.textContent = !this.text ? '' : count ? ui('editor.findOf', { number: this.current + 1, count }) : ui('editor.findNone');
+      const slides = new Set(this.matches.map(match => match.spot.scene)).size;   // (the count says how many slides hold the matches)
+      line.textContent = !this.text ? '' : count ? ui(slides > 1 ? 'editor.findOfSlides' : 'editor.findOf', { number: this.current + 1, count, slides }) : ui('editor.findNone');
       line.classList.toggle('is-none', !!this.text && !count);
       this.element.querySelector('[data-find-field="find"]').classList.toggle('is-none', !!this.text && !count);
       ['prev', 'next', 'replace', 'replace-all'].forEach(what => { this.element.querySelector('[data-find="' + what + '"]').disabled = !count; });

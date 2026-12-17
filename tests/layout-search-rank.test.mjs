@@ -76,3 +76,20 @@ test('layout rank 250: swot, risk, gantt and q&a are task words of a layout', as
   const keywords = Object.fromEntries(readdirSync(dir).flatMap(file => [...readFileSync(new URL(file, dir), 'utf8').matchAll(/data-name="template-([^"]+)"[^>]*data-keywords="([^"]*)"/g)]).map(([, name, words]) => [name, finder.wordsOf(words)]));
   for (const [word, layout] of [['swot', 'matrix'], ['risk', 'matrix'], ['gantt', 'roadmap'], ['qa', 'question']]) assert.ok(keywords[layout].includes(word), word + ' → ' + layout);
 });
+
+// Round 292 B (w4): "bar chart" ranks the bar-based chart layouts before the uncertainty layout (read from the real templates).
+import { readFileSync } from 'node:fs';
+const template = (file, slug) => {
+  const html = readFileSync(new URL('../src/templates/' + file, import.meta.url), 'utf8');
+  const tag = html.match(new RegExp('<section[^>]*data-name="template-' + slug + '"[^>]*>'))[0];
+  const attr = key => (tag.match(new RegExp(key + '="([^"]*)"')) || [])[1] || '';
+  return [attr('data-title').replace(/^Template: /, '') + ' ' + slug, attr('data-keywords'), 'Charts charts'];
+};
+test('layout rank 292: "bar chart" puts Chart, Stacked and Waterfall before the uncertainty layout', () => {
+  const score = (file, slug) => points(...template(file, slug), 'bar chart').points;
+  const uncertainty = score('layouts-4b.html', 'uncertainty');
+  ['layouts-1b.html:chart', 'layouts-1b.html:stacked', 'layouts-3b.html:waterfall'].forEach(entry => {
+    const [file, slug] = entry.split(':');
+    assert.ok(score(file, slug) > uncertainty, slug + ' ' + score(file, slug) + ' > ' + uncertainty);
+  });
+});

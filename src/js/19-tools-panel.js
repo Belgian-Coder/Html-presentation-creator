@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for Crop (on the slide), adding a comment, used colours.
 //@ inside: const editorTools = { ... } (from 19-tools-check-go)
-//@ uses: editor, rgbToHex, editorCanvas, clamp, escapeHtml, showToast, uiIcon, announce, applyInterfaceTexts, CONFIG, editorLayers, stage, viewBoxSides, wholePictureOf, showViewBox (from 17-editor-core-editor, 13-themes, 18-editor-canvas, 03-helpers, 03c-interface, 03b-icons, 04-texts, 01-config, 20-editor-extras, 02-state)
+//@ uses: editor, colorSettings, rgbToHex, editorCanvas, clamp, escapeHtml, showToast, uiIcon, announce, applyInterfaceTexts, CONFIG, editorLayers, stage, viewBoxSides, wholePictureOf, showViewBox (from 17-editor-core-editor, 13-themes, 18-editor-canvas, 03-helpers, 03c-interface, 03b-icons, 04-texts, 01-config, 20-editor-extras, 02-state)
 //@ where: editor-only
     /** ✂ Crop (Image section, double-click a picture, right-click, Ctrl+K "crop"): crop mode on the slide itself. The whole
         picture shows over the slide with a frame on the part that stays (the rest dimmed, a rule-of-thirds grid while
@@ -266,7 +266,8 @@
       const dim = Math.round((parseFloat(scene.style.getPropertyValue('--background-dim')) || 0) * 100);
       const gradient = scene.style.getPropertyValue('--background-gradient').trim();
       // no colour of its own: the picker shows the theme's background (not black)
-      const themed = getComputedStyle(editorCanvas.scene || document.body).getPropertyValue('--color-background').trim(), parts = themed.match(/\d+(\.\d+)?/g);
+      const own = String(colorSettings.valueOf('--color-background') || '').trim();   // (round 292: the theme's own hex, without asking the page for its style: a theme switch styled the whole editor twice)
+      const themed = /^#[0-9a-f]{6}$/i.test(own) ? own : getComputedStyle(editorCanvas.scene || document.body).getPropertyValue('--color-background').trim(), parts = themed.match(/\d+(\.\d+)?/g);
       const fallback = /^#[0-9a-f]{6}$/i.test(themed) ? themed : parts && parts.length >= 3 && /^rgb/i.test(themed) ? rgbToHex(parts.slice(0, 3).map(Number)) : '#000000';
       return '<h4 data-ui="editor.sectionBackground"></h4>' +
         editor.field('editor.backgroundColour', '<input type="color" data-tool-field="backgroundColor" value="' + (colour || fallback) + '">') +

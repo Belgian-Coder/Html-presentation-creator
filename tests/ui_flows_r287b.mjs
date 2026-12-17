@@ -13,7 +13,7 @@ export async function r287b({ call, evaluate, waitFor, sleep, check, problems, s
     const counts = {};
     for (const id of ids) {
       await evaluate(`document.querySelector('.editor-menubar [data-menu-id="${id}"]').click(); 1`); await sleep(250);
-      counts[id] = await evaluate(`(m => m ? m.querySelectorAll('[data-command]:not(.menu-sub-rows [data-command]), .menu-sub-head').length : -1)(document.querySelector('.editor-menubar-menu'))`);
+      counts[id] = await evaluate(`(m => m ? m.querySelectorAll('[data-command]:not(.menu-sub-rows [data-command], [data-more]), .menu-sub-head').length : -1)(document.querySelector('.editor-menubar-menu'))`);
       await key('Escape', 'Escape', 27);
     }
     return counts;
@@ -31,7 +31,7 @@ export async function r287b({ call, evaluate, waitFor, sleep, check, problems, s
   const blank = await evaluate(`!document.querySelector('.editor-dialog:not([hidden])') && document.querySelectorAll('.editor-slide-list > li').length === 1`);
   check(blank, 'r287b S1: New presentation did not make a blank deck');
   const simple = await countItems(), simpleCount = sum(simple);
-  check(simpleCount >= 35 && simpleCount <= 50, 'r287b S1: the Simple menus of a blank deck do not hold 35 to 50 top-level items: ' + simpleCount + ' ' + JSON.stringify(simple));
+  check(simpleCount >= 35 && simpleCount <= 55, 'r287b S1 (round 293: 55, Design ideas and Use with an AI assistant joined; the More… rows are not counted): the Simple menus of a blank deck do not hold 35 to 55 top-level items: ' + simpleCount + ' ' + JSON.stringify(simple));
   const simpleTabs = await tabs();
   check(!/layers|code/.test(simpleTabs) && /element/.test(simpleTabs), 'r287b S1: the Simple menus show the Layers or Code tab: ' + simpleTabs);
 
@@ -73,7 +73,7 @@ export async function r287b({ call, evaluate, waitFor, sleep, check, problems, s
   // ---- S4: the example deck (talk versions): Talk versions shows in Simple; S5: no tip toast while the AI assistant is open ----
   if (!await startEditor(1366, 800, false, page, '', '', false, null)) { problems.push('r287b: the editor did not open on the example deck'); return; }
   await evaluate(`document.querySelector('.editor-menubar [data-menu-id="slide"]').click(); 1`); await sleep(300);
-  const talk = await evaluate(`({ versions: !!document.querySelector('.editor-menubar-menu [data-command="talk-versions"]'), ideas: !!document.querySelector('.editor-menubar-menu [data-command="design-ideas"]') })`);
+  const talk = await evaluate(`({ versions: !!document.querySelector('.editor-menubar-menu [data-command="talk-versions"]'), ideas: !!document.querySelector('.editor-menubar-menu [data-command="reset-layout"]') })`);
   check(await mode() === 'simple' && talk.versions && !talk.ideas, 'r287b S4: the Simple Slide menu of a deck with talk versions does not show Talk versions (or shows every row) ' + JSON.stringify(talk));
   await key('Escape', 'Escape', 27);
   if (!await openPanel()) { problems.push('r287b S5: the AI assistant did not open'); return; }

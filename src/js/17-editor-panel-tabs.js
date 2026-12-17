@@ -38,6 +38,7 @@
       body.classList.toggle('is-cards', ['element', 'slide', 'deck'].includes(this.panelTab));   // (the Element, Slide and All slides tabs: each section a card)
       if (this.panelTab === 'slide') runSafely('look picture', () => this.mountLookPicture(body));
       runSafely('panel controls', () => editorControls.upgrade(body));   // (icon buttons, swatches, steppers, sliders; js 18)
+      this.markFieldRows(body);
       if (this.panelTab === 'element') runSafely('video trim', () => videoTrim.mount(body));   // (a video's strip of frames and its two handles)
       if (['element', 'slide', 'deck'].includes(this.panelTab)) runSafely('panel sections', () => this.foldSections(body));
       body.querySelectorAll('details.anim-pace > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.paceOpen = !summary.parentElement.open; }));
@@ -72,6 +73,10 @@
       tabs.classList.add('has-line');
       requestAnimationFrame(() => tabs.classList.add('is-placed'));   // (the first place is taken without a slide)
     },
+    /** A row made only of fields gets is-fields (css editor-core-2: it wraps, one field per line in a narrow panel); a row with buttons stays as it is. */
+    markFieldRows(body) {
+      body.querySelectorAll('.editor-row').forEach(row => row.classList.toggle('is-fields', Array.from(row.children).every(child => child.classList.contains('editor-field'))));
+    },
     /** The panel's sections (a heading and what follows it, up to the next heading) fold away with a click on their
         heading (or Enter), as in Figma or Blender, so a long panel shows what you use. What you fold or open is
         remembered in this browser; the rare ones start folded (FOLDED_AT_FIRST), unless the element uses them. */
@@ -95,6 +100,7 @@
           head.before(card);
           card.insertAdjacentHTML('beforeend', uiIcon(this.SECTION_ICONS[key] || 'sliders', 'card-icon'));
           card.append(head, section);
+          section.querySelectorAll(':scope > .editor-note.is-card-note').forEach(note => { const about = note.previousElementSibling; if (about && about.matches('.help-about')) { about.classList.add('is-in-head'); card.classList.add('has-head-help'); head.after(about); } });   // (round 292: the card's About this sits on its heading line, one style on every tab)
         }
         head.classList.add('editor-section-head');
         if (!cards) { head.dataset.icon = this.SECTION_ICONS[key] || 'deck'; head.insertAdjacentHTML('afterbegin', uiIcon(head.dataset.icon)); }   // (a section's small picture: Element tab)
@@ -125,7 +131,7 @@
     },
     SECTION_ICONS: { 'editor.sectionText': 'type', 'editor.sectionStyle': 'palette', 'editor.sectionLayout': 'move', 'editor.sectionAppear': 'eye', 'editor.sectionAdvanced': 'sliders', 'editor.sectionImage': 'image', 'editor.sectionVideo': 'play', 'editor.sectionSound': 'play',
       'editor.sectionLesson': 'check', 'editor.sectionNarrated': 'volume', 'editor.sectionChart': 'chart', 'editor.sectionTable': 'table', 'editor.sectionList': 'list',   // (the Element tab's sections; kinds not listed show 'deck')
-      'editor.sectionSlideLayout': 'layoutTemplate', 'editor.sectionSlideTiming': 'timer', 'editor.sectionSlideTalk': 'mic', 'editor.sectionTheme': 'palette', 'editor.sectionFonts': 'type', 'editor.sectionDeckTiming': 'timer', 'editor.sectionDeckFooter': 'footer',
+      'editor.sectionSlideBasics': 'slide', 'editor.sectionDeckBasics': 'presentation', 'editor.sectionSlideLayout': 'layoutTemplate', 'editor.sectionSlideTiming': 'timer', 'editor.sectionSlideTalk': 'mic', 'editor.sectionTheme': 'palette', 'editor.sectionFonts': 'type', 'editor.sectionDeckTiming': 'timer', 'editor.sectionDeckFooter': 'footer',
       'editor.sectionLogo': 'image', 'editor.sectionBackground': 'palette', 'editor.sectionTemplate': 'copy', 'editor.sectionFind': 'search', 'media.section': 'video', 'linkmap.section': 'link', 'data.panelSection': 'table' },
     /** Folds or opens a section of the panel. */
     setFolded(head, folded) {

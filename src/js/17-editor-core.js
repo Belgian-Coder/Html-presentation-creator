@@ -433,6 +433,7 @@
     ['deckCustomCss', '', text => editorCode.saveDeckCss(text)],
     ['deckCustomJs', '', text => editorCode.saveDeckJs(text)],
     ['deckAssets', '', text => { editor.model.getElementById('deckAssets').textContent = text; }],
+    ['deckFonts', '', text => { editor.model.getElementById('deckFonts').textContent = text; }],   // (Make this file smaller: the fonts of unused themes)
   ];
   /** The part of a list that changed from `before` to `after` (two lists of texts): { start, endBefore, endAfter }, the same items before
       `start` and from `endBefore` / `endAfter` to the end (Undo replaces only the slides between them). */

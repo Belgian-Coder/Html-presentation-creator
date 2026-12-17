@@ -67,16 +67,17 @@
       if (this.group.length < 2) return '';
       const button = (action, label) => '<button data-action="' + action + '" data-ui="' + label + '"></button>';
       const free = this.group.filter(item => editorCanvas.isFree(item)).length;
+      const gated = (action, label) => button(action, label).replace('<button ', this.freeMembers().length < 2 ? '<button disabled title="' + escapeHtml(ui('editor.alignNeedsTwoFree')) + '" ' : '<button ');   // (lining up needs two freely placed elements: greyed with its reason)
       return '<h4>' + escapeHtml(ui('editor.groupTitle', { count: this.group.length })) + '</h4>' +
-        (free < this.group.length ? '<p class="editor-note">' + escapeHtml(ui('editor.groupNeedsFree', { count: this.group.length - free })) + '</p>' : '') +
-        '<div class="editor-buttons">' + button('align-left', 'editor.alignLefts') + button('align-centre', 'editor.alignCentres') + button('align-right', 'editor.alignRights') + '</div>' +
-        '<div class="editor-buttons">' + button('align-top', 'editor.alignTops') + button('align-middle', 'editor.alignMiddles') + button('align-bottom', 'editor.alignBottoms') + '</div>' +
-        '<div class="editor-buttons">' + button('same-width', 'editor.matchWidth') + button('same-height', 'editor.matchHeight') + '</div>' +
-        '<div class="editor-buttons editor-stagger">' + button('arrange-row', 'editor.arrangeRow') + button('arrange-column', 'editor.arrangeColumn') +
+        (free < this.group.length ? '<p class="editor-note">' + escapeHtml(ui('editor.groupNeedsFree', { count: this.group.length - free })) + '</p><div class="editor-buttons">' + button('free-all', 'editor.menuFreeAll') + '</div>' : '') +
+        '<div class="editor-buttons">' + gated('align-left', 'editor.alignLefts') + gated('align-centre', 'editor.alignCentres') + gated('align-right', 'editor.alignRights') + '</div>' +
+        '<div class="editor-buttons">' + gated('align-top', 'editor.alignTops') + gated('align-middle', 'editor.alignMiddles') + gated('align-bottom', 'editor.alignBottoms') + '</div>' +
+        '<div class="editor-buttons">' + gated('same-width', 'editor.matchWidth') + gated('same-height', 'editor.matchHeight') + '</div>' +
+        '<div class="editor-buttons editor-stagger">' + gated('arrange-row', 'editor.arrangeRow') + gated('arrange-column', 'editor.arrangeColumn') +
         '<input type="number" min="0" max="400" step="4" data-tool-field="arrangeGap" value="' + (this.arrangeGap ?? CONFIG.editor.gridGapPx) + '" title="' + escapeHtml(ui('editor.arrangeGapTooltip')) + '" aria-label="' + escapeHtml(ui('editor.arrangeGapTooltip')) + '"></div>' +
-        '<div class="editor-buttons">' + button('arrange-grid', 'editor.arrangeGrid') + (this.group.length === 2 ? button('swap-places', 'editor.swapPlaces') + button('connect-arrow', 'editor.connectArrow') : '') + '</div>' +
+        '<div class="editor-buttons">' + gated('arrange-grid', 'editor.arrangeGrid') + (this.group.length === 2 ? gated('swap-places', 'editor.swapPlaces') + button('connect-arrow', 'editor.connectArrow') : '') + '</div>' +
         (this.group.length === 2 && this.group.some(item => item.matches('.shape')) ? '<div class="editor-buttons">' + button('follow-shape', 'editor.followShape') + '</div>' : '') +
-        '<div class="editor-buttons">' + button('spread-across', 'editor.spreadAcross') + button('spread-down', 'editor.spreadDown') + button('group-delete', 'editor.groupDelete') +
+        '<div class="editor-buttons">' + gated('spread-across', 'editor.spreadAcross') + gated('spread-down', 'editor.spreadDown') + button('group-delete', 'editor.groupDelete') +
         '<button data-action="group-clear" data-ui="editor.groupClear"></button></div>' +
         '<p class="editor-note" data-ui="editor.groupAppearNote"></p>' +
         '<div class="editor-buttons">' + button('group-appear-sequence', 'editor.groupAppearSequence') + button('group-appear-clicks', 'editor.groupAppearClicks') + button('group-appear-together', 'editor.groupAppearTogether') + '</div>' +

@@ -83,6 +83,7 @@
       insertRoom: { share: 0.12, minScale: 0.35 },    // round 249: smart placement: a free part of the slide smaller than this share of it is no room (then Make room is offered); a new block is never made smaller than this
       fillMax: 40,                                    // Fill the row / Make a grid (the Ctrl+D ghost's chip): at most this many copies at once
       keepOnSlidePx: 48,                              // a mouse drag keeps at least this much of a free element on the slide (slide pixels)
+      themeFadeSlides: 20,                            // a theme picked in the editor fades in (a view transition) only up to this many slides: the fade styles the whole editor three times, ~100 ms more on a 42-slide deck (round 292)
       layoutPicturesPerFrame: 4,                      // + New slide: layout pictures built in one frame as their tiles come near (a big deck stays smooth)
       rotateSnapDegrees: 4,                           // turning: this close to 0°, 45°, 90° … it snaps there (Alt: not)
       detachPx: 24,                                   // dragging a block this far out of its box places it freely

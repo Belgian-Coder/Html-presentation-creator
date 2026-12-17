@@ -1,6 +1,6 @@
 //@ Section 20: editorLayers methods for copy style, text styles, text size keys, speed, easing and preview of appearing.
 //@ inside: const editorLayers = { ... } (from 20-extras-layers)
-//@ uses: editor, editorCanvas, showToast, escapeHtml, editorTools, textSizeOf, writeTextSize, animationName (from 17-editor-core-editor, 18-editor-canvas, 03c-interface, 03-helpers, 19-tools-animations-2, 19-tools-animations, 07-components-motion)
+//@ uses: editor, editorCanvas, showToast, escapeHtml, editorTools, textSizeOf, writeTextSize, animationName, fitHeroTitle (from 17-editor-core-editor, 18-editor-canvas, 03c-interface, 03-helpers, 19-tools-animations-2, 19-tools-animations, 07-components-motion, 07-cover-title)
 //@ where: editor-only
     /** The slide's normal text size in px (an inserted text box): text styles are sized from it, so Title looks the same on any text. */
     bodyTextPx() {
@@ -160,6 +160,13 @@
     stepTextSize(direction) {
       const sizes = STYLE_SIZES.map(value => value ? parseFloat(value) : 100).sort((a, b) => a - b);
       const targets = (editorTools.group.length > 1 ? editorTools.group.slice() : [editorCanvas.selected]).map(target => editorCanvas.sizeHolderOf(target));   // (a shape's text: its shape)
+      targets.forEach(target => {   // (after Undo or Redo a cover title has lost its fitted size, which is not saved: fitted again, else its designed size is measured as the unfitted 272 px)
+        if (!target.isConnected || !target.matches('.hero h1, .fx-fill-word') || target.style.getPropertyValue('--title-fit')) return;
+        const inline = target.style.fontSize;
+        target.style.removeProperty('font-size');
+        fitHeroTitle(target);
+        if (inline) target.style.fontSize = inline;
+      });
       const nextOf = target => {
         const now = /%$/.test(textSizeOf(target)) ? parseFloat(textSizeOf(target)) : 100;   // (in % of its own designed size)
         const bigger = sizes.find(size => size > now), smaller = sizes.slice().reverse().find(size => size < now);   // a size in between: the next one

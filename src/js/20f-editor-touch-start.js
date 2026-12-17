@@ -161,7 +161,7 @@
       }
       if (this.compact || this.on) element.style.setProperty('--editor-bar-height', element.querySelector('.editor-bar').offsetHeight + 'px');   // (the drawers open under the top bar: its buttons stay in reach; the touch zoom chip sits under it)
       const statusBar = element.querySelector('.editor-statusbar');
-      element.style.setProperty('--editor-status-height', (statusBar && statusBar.offsetHeight ? statusBar.offsetHeight : 0) + 'px');   // (a side drawer ends above the status bar: its time, Strip and zoom stay in reach)
+      this.watchStatusHeight(element, statusBar);   // (a side drawer ends above the status bar: its time, Strip and zoom stay in reach)
       let cover = 0;
       if (sheetOpen) {
         const canvas = element.querySelector('.editor-canvas').getBoundingClientRect(), box = element.getBoundingClientRect();
@@ -187,6 +187,15 @@
       this.keepSelectionClear(open('right') && !beside && !sheetOpen);
       this.placeToasts();
       this.sheetsChanged();
+    },
+    /** Keeps --editor-status-height at the status bar's height through a ResizeObserver (round 292: read here, it laid the whole editor out after every toast and window). */
+    watchStatusHeight(element, statusBar) {
+      if (typeof ResizeObserver !== 'function' || !statusBar) { element.style.setProperty('--editor-status-height', (statusBar && statusBar.offsetHeight ? statusBar.offsetHeight : 0) + 'px'); return; }
+      if (this.statusWatch && this.statusWatch.bar === statusBar) return;
+      if (this.statusWatch) this.statusWatch.disconnect();
+      this.statusWatch = new ResizeObserver(entries => { const box = entries[entries.length - 1].borderBoxSize; element.style.setProperty('--editor-status-height', Math.round(box && box[0] ? box[0].blockSize : statusBar.offsetHeight) + 'px'); });
+      this.statusWatch.bar = statusBar;
+      this.statusWatch.observe(statusBar);
     },
     /** The Properties drawer lies over the right of the slide: the selected element moves left (the stage shifts) until it is clear of the drawer; back when the drawer closes. */
     keepSelectionClear(overlay) {

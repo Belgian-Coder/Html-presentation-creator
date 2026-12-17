@@ -37,6 +37,7 @@
       if (needs === 'redo') return editor.future.length ? '' : ui('cmd.needsRedo');
       if (needs === 'several') return editorTools.group.filter(item => item.isConnected).length >= 2 ? '' : ui('cmd.needsSeveral');   // (Shift+click)
       if (needs === 'splitlist') return element && editorTools.splitListOf(element) ? '' : ui('cmd.needsSplitList');   // (Split the slide: the slide needs a list or a table)
+      if (needs === 'align') { if (editorTools.group.filter(item => item.isConnected).length >= 2) return editorTools.alignReason(); needs = 'free'; }   // (several picked: they line up with each other, so two must be placed freely)
       if (!element) return ui('cmd.needsElement');
       if (needs === 'grouped' && !element.closest('[data-group]')) return ui('cmd.needsGroup');
       if (needs === 'free' && !editorCanvas.isFree(element)) return ui('cmd.needsFree');

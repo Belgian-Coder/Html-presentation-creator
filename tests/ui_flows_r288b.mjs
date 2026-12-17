@@ -3,7 +3,7 @@
 //   B1 First steps: action labels, a step not done is a button that starts it, under 1500 px the count opens the list.
 //   B3 + New slide "code" + Enter adds the Code layout, never the QR code.   B4 a fresh Code diff slide: no "Text does not fit", no Bold for code.
 //   B8 the Animations tab names code parts by what they are, never "@@ …".   B6 File › Theme and settings opens on Look; the Quick tile says Light or dark.
-//   B7 Share and export: every card's main button the same (Done is primary since round 290); B8 the Settings title has the icon tile of the editor's windows.
+//   B7 Share and export: only the first card's main button is primary (round 293: no Done); B8 the Settings title has the icon tile of the editor's windows.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -130,6 +130,6 @@ export async function r288b({ call, evaluate, waitFor, sleep, check, problems, s
   await sleep(400);
   const share = await evaluate(`(d => d && { done: d.querySelector('[data-action="close-dialog"]').classList.contains('is-primary'), go: [...d.querySelectorAll('.share-cards [data-go]')].filter(b => b.getClientRects().length).map(b => b.classList.contains('is-primary')),
     label: (l => l && l.textContent.trim())(d.querySelector('.share-theme-only')) })(document.querySelector('.editor-dialog:not([hidden])'))`);
-  check(share && share.done && share.go.length >= 3 && share.go.every(Boolean) && /HTML/.test(share.label || ''), 'r288b B7: Share and export cards have two kinds of main button (or Done is not primary, round 290 B3), or its Smaller copies box does not say HTML ' + JSON.stringify(share));
+  check(share && !share.done && share.go.length >= 3 && share.go[0] && share.go.slice(1).every(b => !b) && /HTML/.test(share.label || ''), 'r288b B7 (round 293): only the first Share and export card has a primary button and the close control is not primary, or its Smaller copies box does not say HTML ' + JSON.stringify(share));
   await key('Escape', 'Escape', 27); await sleep(500);
 }

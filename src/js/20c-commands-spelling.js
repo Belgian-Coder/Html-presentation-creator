@@ -211,9 +211,11 @@
         if (slide) slide.after(chip); else element.querySelector('.editor-statusbar').prepend(chip);
       }
       chip.hidden = false;
-      chip.classList.toggle('is-over', used > limit * 60);
-      const text = ui('editor.statusTime', { used: formatMinutesSeconds(used), limit: limit + ':00' });
-      if (chip.textContent !== text) chip.textContent = text;
+      const over = used > limit * 60;
+      chip.classList.toggle('is-over', over);
+      const text = ui('editor.statusTime', { used: formatMinutesSeconds(used), limit: limit + ':00' }), fix = over ? ui('editor.statusTimeFix') : '';   // (round 292: past the limit the chip names its next step, Fit my talk, and its tooltip says what that offers)
+      if (chip.textContent !== text + fix) { chip.textContent = text; if (fix) chip.insertAdjacentHTML('beforeend', '<span class="status-time-fix">' + escapeHtml(fix) + '</span>'); }
+      chip.title = over ? ui('editor.statusTimeOverTooltip', { over: formatMinutesSeconds(used - limit * 60), minutes: limit }) : ui('editor.statusTimeTooltip');
     },
     /** A selected table or chart as "Table · 31 rows" or "Chart · 12 bars" (its cells go in the tooltip); null for anything else. */
     statusKindOf(element) {

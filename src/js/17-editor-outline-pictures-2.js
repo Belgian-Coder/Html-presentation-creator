@@ -39,7 +39,7 @@
       if (this.job) this.job.stopped = true;   // (an older window's run ends here, whatever it is doing)
       const jobs = [];   // the runs started from this window
       const dialogElement = dialog;
-      new MutationObserver((records, observer) => { if (dialogElement.hidden) { jobs.forEach(job => { job.stopped = true; }); observer.disconnect(); } }).observe(dialogElement, { attributes: true, attributeFilter: ['hidden'] });   // (closed: stops)
+      new MutationObserver((records, observer) => { if (dialogElement.hidden) { jobs.forEach(job => { job.stopped = true; }); observer.disconnect(); if (editorShare.pending && editorShare.pending.id === 'images') editorShare.pending = null; } }).observe(dialogElement, { attributes: true, attributeFilter: ['hidden'] });   // (closed: stops; Share and export made nothing when the window closed before a file was written)
       go.addEventListener('click', async () => {
         const picked = scope.picked();
         if (!picked.scenes.length) return;

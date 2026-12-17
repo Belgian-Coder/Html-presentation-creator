@@ -146,12 +146,19 @@
       if (editor.element) editorCommands.closeMenu();   // (an open menu of the menu bar never stays drawn over the question)
       const box = document.createElement('div');
       box.className = 'draft-ask';
-      modalWindow.wire(box, () => { box.remove(); resolve(onEscape); });   // (no shortcut of the slides fires)
+      box.hidden = true;   // (modalWindow.show opens it: the page behind goes inert, Esc works from anywhere, the keyboard goes back to where it was)
+      const finish = value => { modalWindow.hide(box); box.remove(); resolve(value); };
+      modalWindow.wire(box, () => finish(onEscape));   // (no shortcut of the slides fires)
       const card = document.createElement('div');
       card.className = 'draft-ask-card';
       const words = document.createElement('p');
       words.id = 'draftAskText';
       words.textContent = text;
+      const name = document.createElement('h2');   // (round 293: the window has a name for a screen reader, not shown)
+      name.id = 'draftAskTitle';
+      name.className = 'sr-only';
+      name.textContent = ui('editor.askTitle');
+      box.setAttribute('aria-labelledby', name.id);
       box.setAttribute('aria-describedby', words.id);
       const buttons = document.createElement('div');
       buttons.className = 'draft-ask-buttons';
@@ -161,13 +168,14 @@
         button.textContent = ui(key);
         button.dataset.choice = choice;   // (round 286: which answer it is, for the checks)
         if (!index) button.className = 'is-primary';
-        button.addEventListener('click', () => { box.remove(); resolve(choice); });
+        button.addEventListener('click', () => finish(choice));
         buttons.appendChild(button);
         return button;
       });
-      card.append(words, buttons);
+      card.append(name, words, buttons);
       box.appendChild(card);
       deck.appendChild(box);
+      modalWindow.show(box, made[0]);   // (before the card is placed: a hidden box has no size)
       const spot = anchor && anchor.isConnected ? anchor.getBoundingClientRect() : null;
       if (spot && spot.width && spot.height && (!anchor.checkVisibility || anchor.checkVisibility())) {
         const room = box.getBoundingClientRect();
@@ -175,7 +183,6 @@
         card.style.top = Math.round(spot.bottom - room.top + 8) + 'px';
         card.style.right = Math.max(8, Math.round(room.right - spot.right)) + 'px';
       }
-      made[0].focus();
     });
   }
   /** Removes drafts of other file versions (and the old shared 'draft' key) older than CONFIG.editor.draftKeepDays. */
