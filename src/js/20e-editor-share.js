@@ -164,7 +164,7 @@
       const again = element.querySelector('[data-again]'), made = this.made[card.id];   // (round 245: Make it again makes the choice shown now: said when it is not the one made last)
       if (again && made) again.textContent = made.variant === sel.variant && (made.language || '') === (sel.language || '') ? ui('share.again') : ui('share.againAs', { name: this.choiceName(card, sel) });
       element.querySelector('.share-facts').innerHTML = '<li class="is-in">' + uiIcon('check') + '<span>' + escapeHtml(ui('share.includes', { list: kept.in.map(key => ui(key)).join(', ') })) + '</span></li>' +
-        (page ? '<li class="is-out">' + uiIcon('lock') + '<span tabindex="-1">' + privateText + '</span></li>' : '');
+        (page || (card.id === 'print' && out.length) ? '<li class="is-out">' + uiIcon('lock') + '<span tabindex="-1">' + privateText + '</span></li>' : '');
     },
     /** What a copy made with these serialize options holds, and what stays private ({ in, out }: interface text keys), read from COPY_POLICY. */
     contents(options) {

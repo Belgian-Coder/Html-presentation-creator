@@ -65,7 +65,7 @@
       this.scrim.hidden = false;
       dropToasts();   // (a tip just above the bar would cover the menu)
       this.openerButton().setAttribute('aria-expanded', 'true');
-      this.menu.querySelector('button').focus({ preventScroll: true });
+      (this.menu.querySelector('[aria-checked="true"]') || this.menu.querySelector('button')).focus({ preventScroll: true });   // (round 289: the keyboard starts on the colour already chosen, so the ring and the selected fill are one button, not two choices)
     },
     /** The button the open menu belongs to: ⋯ (More), or Colours on a phone lying down. */
     openerButton() { return byId(this.opener || 'btnPhoneMore'); },

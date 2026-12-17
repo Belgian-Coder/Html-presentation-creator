@@ -49,6 +49,7 @@
     chapterBar.addEventListener('click', event => { if (phoneScrub.justEnded()) return; if (event.target === chapterBar && segmentAt(event.clientX)) segmentAt(event.clientX).click(); });   // (a dense bar: the bar itself is the target; a phone's finger was handled by phoneScrub at its lift)
     new ResizeObserver(markDenseChapterBar).observe(chapterBar);
     new MutationObserver(syncChapterBarSlider).observe(deck, { attributes: true, attributeFilter: ['class'] });   // (the phone view starts or ends: the dots become one slider, or dots again)
+    chapterBar.addEventListener('focusout', event => { if (!chapterBar.contains(event.relatedTarget)) chapterBar.classList.remove('is-arrowed'); });
     ['pointerover', 'focusin'].forEach(type => chapterBar.addEventListener(type, drawChapterThumb));
     ['pointerover', 'focusin'].forEach(type => chapterBar.addEventListener(type, event => keepTipInView(event.target.closest && event.target.closest('button'))));   // (round 251: a tip near the window's edge moves in)
     updateChapterBarTitles();
@@ -161,6 +162,7 @@
     if (target === undefined) return;
     event.preventDefault();
     event.stopPropagation();   // (not Next or Back: the keys belong to the bar while it has the keyboard)
+    chapterBar.classList.add('is-arrowed');   // (round 289: from the first arrow key the focused segment shows its card)
     focusChapterSegment(buttons, clamp(target, 0, buttons.length - 1));
   }
   /** A phone's progress bar as a slider: arrows, Home and End go to the slide before, after, first and last (PageUp and PageDown stay the remote's). */
