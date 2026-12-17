@@ -54,7 +54,7 @@
 .fx-applause .applause-stamp { margin: 0; padding: 10px 34px; display: inline-flex; align-items: baseline; gap: 18px; border: 6px solid var(--color-accent); border-radius: calc(18px * var(--radius-scale, 1)); color: var(--color-accent); font-family: var(--font-display); font-weight: 800; transform: rotate(-4deg); }
 .fx-applause .applause-label { font-size: 2.6rem; letter-spacing: .08em; text-transform: uppercase; }
 .fx-applause :is(.applause-value, .applause-result) { font-size: 5.4rem; line-height: 1; font-variant-numeric: tabular-nums; }
-.scene .fx-applause .applause-stamp[data-reveal-step] { transform: rotate(-4deg) scale(1.6); transition: opacity .25s var(--ease-out), transform .45s cubic-bezier(.34, 1.56, .64, 1); }
+.scene .fx-applause .applause-stamp[data-reveal-step] { transform: rotate(-4deg) scale(1.6); transition-property: opacity, transform; transition-duration: .25s, var(--duration-medium); transition-timing-function: var(--ease-out), var(--ease-pop); }
 .scene .fx-applause .applause-stamp[data-reveal-step].is-revealed { transform: rotate(-4deg); }
 .fx-applause.is-silent .applause-stamp { visibility: hidden; }   /* (nothing was heard: no stamp of 0, the message says why) */
 .fx-applause .applause-msg { display: block; min-height: 1.3em; margin: -10px 0 0; font-size: 2.4rem; font-weight: 600; text-align: center; color: var(--color-text-muted); }   /* (the empty state, e.g. Allow the microphone to start: big enough to read from the back) */
@@ -67,9 +67,9 @@
 .fx-applause.is-needs-mic .applause-retry:hover { border-color: var(--color-text); }
 @media (pointer: coarse) { .fx-applause .applause-retry { position: relative; } .fx-applause .applause-retry::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); height: max(100%, calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); transform: translate(-50%, -50%); } }   /* (round 245: a finger hit area of 44 screen px, on the full-screen slide of a phone too) */
 .fx-applause .applause-retry svg { width: 1.3em; height: 1.3em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-html.calm-motion .scene .fx-applause .applause-stamp[data-reveal-step] { transform: rotate(-4deg); transition: opacity .25s; }
+html.calm-motion .scene .fx-applause .applause-stamp[data-reveal-step] { transform: rotate(-4deg); transition-property: opacity; transition-duration: .25s; transition-timing-function: var(--ease-out); }
 html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  html:not(.force-motion) .scene .fx-applause .applause-stamp[data-reveal-step] { transform: rotate(-4deg); transition: opacity .2s; }
+  html:not(.force-motion) .scene .fx-applause .applause-stamp[data-reveal-step] { transform: rotate(-4deg); transition-property: opacity; transition-duration: .2s; transition-timing-function: var(--ease-out); }
   html:not(.force-motion) .fx-applause.is-measured :is(.applause-fill, .applause-peak) { transition: none; }
 }

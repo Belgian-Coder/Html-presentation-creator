@@ -242,7 +242,7 @@
         return;
       }
       const first = 400, sweep = 900, stagger = 420;
-      const easing = 'cubic-bezier(.33,1,.68,1)';   // (ease-out cubic: the counting below uses the same curve)
+      const easing = getComputedStyle(el).getPropertyValue('--ease-out').trim() || 'cubic-bezier(.2,.75,.2,1)';   // (the --ease-out token; the counting below is a plain ease-out cubic, close to it)
       fx.segments.forEach((segment, order) => {
         fx.anims.push(segment.node.animate(
           [{ strokeDasharray: '0 100' }, { strokeDasharray: segment.dash }],

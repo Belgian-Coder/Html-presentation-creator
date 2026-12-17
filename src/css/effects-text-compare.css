@@ -216,7 +216,7 @@
 
 /* ---- fx-balance: balance scale, pros and cons drop onto the pans and the beam tips ---- */
 @property --bal-tilt { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
-.fx-balance { position: relative; height: 520px; transition: --bal-tilt .9s cubic-bezier(.34, 1.3, .64, 1); }
+.fx-balance { position: relative; height: 520px; transition-property: --bal-tilt; transition-duration: .9s; transition-timing-function: var(--ease-pop); }
 .fx-balance.fx-instant { transition: none; }
 /* how far the beam leans: a run-time class the effect sets (l4 left side down … r4 right side down; none: level) */
 .fx-balance.bal-lean-l4 { --bal-tilt: -10deg; }

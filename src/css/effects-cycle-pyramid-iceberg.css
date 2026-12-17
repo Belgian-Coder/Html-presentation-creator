@@ -34,10 +34,10 @@
 .fx-cycle.fx-live .cy-node { transition: transform .2s var(--ease-out), border-color .3s, background-color .3s, box-shadow .3s, color .3s; }
 .fx-cycle.fx-live .cy-node:not(.is-lit) { border-color: var(--color-line); background: var(--color-surface); color: var(--color-text-muted); box-shadow: none; transform: translate(-50%, -50%) scale(.94); }
 .fx-cycle.fx-live .cy-node.is-lit { transition: transform .7s var(--ease-pop) .65s, border-color .3s .65s, background-color .3s .65s, box-shadow .5s .65s, color .3s .65s; }
-.fx-cycle.fx-live .cy-progress { --cy-p: 0deg; transition: --cy-p .9s cubic-bezier(.5, 0, .2, 1); }
-.fx-cycle.fx-live .cy-arrow { background: var(--color-line); transition: background-color .3s; }
-.fx-cycle.fx-live .cy-arrow.is-lit { background: var(--color-accent); transition: background-color .3s .65s; }
-.fx-cycle.fx-live .cy-comet { opacity: 0; transition: opacity .3s; }
+.fx-cycle.fx-live .cy-progress { --cy-p: 0deg; transition-property: --cy-p; transition-duration: .9s; transition-timing-function: var(--ease-in-out); }
+.fx-cycle.fx-live .cy-arrow { background: var(--color-line); transition-property: background-color; transition-duration: .3s; transition-timing-function: var(--ease-out); }
+.fx-cycle.fx-live .cy-arrow.is-lit { background: var(--color-accent); transition-property: background-color; transition-duration: .3s; transition-timing-function: var(--ease-out); transition-delay: .65s; }
+.fx-cycle.fx-live .cy-comet { opacity: 0; transition-property: opacity; transition-duration: .3s; transition-timing-function: var(--ease-out); }
 .fx-cycle.fx-live .cy-comet.is-flying { opacity: 1; }
 .fx-cycle.fx-live.cy-instant .cy-node, .fx-cycle.fx-live.cy-instant .cy-comet, .fx-cycle.fx-live.cy-instant .cy-progress, .fx-cycle.fx-live.cy-instant .cy-arrow { transition: none !important; }
 
@@ -68,9 +68,9 @@
 .fx-pyramid:not(.still-slide *) > li:not(.is-revealed)::before { transform: scaleX(0); }
 .fx-pyramid:not(.still-slide *) > li:not(.is-revealed)::after { transform: scale(0); }
 .fx-pyramid > li.is-revealed > .layer { animation: fx-pyramid-drop .95s both; }
-.fx-pyramid > li.is-revealed > .note { transition: opacity .4s var(--ease-out) .35s; }
-.fx-pyramid > li.is-revealed::before { transition: transform .5s var(--ease-out) .75s; }
-.fx-pyramid > li.is-revealed::after { transition: transform .3s var(--ease-pop) .7s; }
+.fx-pyramid > li.is-revealed > .note { transition-property: opacity; transition-duration: .4s; transition-timing-function: var(--ease-out); transition-delay: .9s; }
+.fx-pyramid > li.is-revealed::after { transition-property: transform; transition-duration: .25s; transition-timing-function: var(--ease-pop); transition-delay: .55s; }   /* (one chain: the dot at .55 s, then the line from it, then the note) */
+.fx-pyramid > li.is-revealed::before { transition-property: transform; transition-duration: .3s; transition-timing-function: var(--ease-out); transition-delay: .8s; }
 @keyframes fx-pyramid-drop {
   0% { transform: translateY(-190px); opacity: 0; animation-timing-function: ease-in; }
   34% { opacity: 1; }
@@ -143,8 +143,8 @@
 .fx-iceberg :is(.fx-above, .fx-below) { z-index: 2; }
 
 /* start state: water line low, the hidden part only a dim shape */
-.fx-iceberg.fx-live .fx-camera { transform: translateY(240px); transition: transform 1.6s var(--ease-in-out); }
-.fx-iceberg.fx-live .fx-berg-deep { opacity: .16; transition: opacity 1.4s var(--ease-out) .3s; }
+.fx-iceberg.fx-live .fx-camera { transform: translateY(240px); transition-property: transform; transition-duration: var(--duration-slow); transition-timing-function: var(--ease-turn); }
+.fx-iceberg.fx-live .fx-berg-deep { opacity: .16; transition-property: opacity; transition-duration: var(--duration-slow); transition-timing-function: var(--ease-out); transition-delay: .2s; }
 .fx-iceberg.fx-live .fx-below li { opacity: 0; translate: 0 14px; }
 .fx-iceberg.fx-live .fx-below::before { opacity: 0; }
 .fx-iceberg.fx-live .fx-below li { transition: opacity .6s var(--ease-out), translate .6s var(--ease-out); }
@@ -155,12 +155,12 @@
 .fx-iceberg.fx-live.fx-open .fx-berg-deep { opacity: .9; }
 .fx-iceberg.fx-live.fx-open .fx-below li { opacity: 1; translate: none; }
 .fx-iceberg.fx-live.fx-open .fx-below::before { opacity: 1; }
-.fx-iceberg.fx-live.fx-open .fx-below li:nth-child(1) { transition-delay: 1.0s; }
-.fx-iceberg.fx-live.fx-open .fx-below li:nth-child(2) { transition-delay: 1.2s; }
-.fx-iceberg.fx-live.fx-open .fx-below li:nth-child(3) { transition-delay: 1.4s; }
-.fx-iceberg.fx-live.fx-open .fx-below li:nth-child(4) { transition-delay: 1.6s; }
-.fx-iceberg.fx-live.fx-open .fx-below li:nth-child(5) { transition-delay: 1.8s; }
-.fx-iceberg.fx-live.fx-open .fx-below li:nth-child(n+6) { transition-delay: 2.0s; }
+.fx-iceberg.fx-live.fx-open .fx-below li:nth-child(1) { transition-delay: .5s; }
+.fx-iceberg.fx-live.fx-open .fx-below li:nth-child(2) { transition-delay: .6s; }
+.fx-iceberg.fx-live.fx-open .fx-below li:nth-child(3) { transition-delay: .7s; }
+.fx-iceberg.fx-live.fx-open .fx-below li:nth-child(4) { transition-delay: .8s; }
+.fx-iceberg.fx-live.fx-open .fx-below li:nth-child(5) { transition-delay: .9s; }
+.fx-iceberg.fx-live.fx-open .fx-below li:nth-child(n+6) { transition-delay: 1s; }
 
 /* waves drift sideways all the time */
 .fx-iceberg.fx-live .fx-wave-front { animation: fx-iceberg-wave 5s linear infinite; }

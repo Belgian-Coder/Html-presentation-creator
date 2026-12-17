@@ -93,6 +93,7 @@ import { r272b } from './ui_flows_r272b.mjs';
 import { r273b } from './ui_flows_r273b.mjs';
 import { r274b } from './ui_flows_r274b.mjs';
 import { r274a } from './ui_flows_r274a.mjs';
+import { r280a } from './ui_flows_r280a.mjs';
 import { r275b } from './ui_flows_r275b.mjs';
 import { r276b } from './ui_flows_r276b.mjs';
 import { r277b } from './ui_flows_r277b.mjs';
@@ -6647,6 +6648,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r276a', 2, () => r276a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page }));   // (round 276: a reload keeps the rehearsal, Esc keeps it with Undo, no box moves when the first rehearsal stops, the planned total stays put, Tab order; tests/ui_flows_r276a.mjs)
     await part('r272a', 6, () => r272a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page }));   // (round 272: Listen to this slide says no interface words and one line per chart row, stops on a click step; tests/ui_flows_r272a.mjs)
     await part('r274a', 2, () => r274a({ call, evaluate, waitFor, sleep, check, problems, leavePage, touchScreen, page }));   // (round 274: chart labels at least 20 px at 1920, no words outside the venn and odometer slides, air under the heading of The numbers; tests/ui_flows_r274a.mjs)
+    await part('r280a', 2, () => r280a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page }));   // (round 280: poll bars, a slope line and the constellation lines run on the chart and ease tokens; emoji rain stands still with less motion; tests/ui_flows_r280a.mjs)
     await part('r270b', 9, () => r270b({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 270: notes first line, Enter splits a point, Enter then Tab, Enter on empty, multi-line paste, hidden characters, Backspace at the start; tests/ui_flows_r270b.mjs)
     await part('r271b', 10, () => r271b({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 271: Enter on a translated point does not copy its translations; tests/ui_flows_r271b.mjs)
     await part('r272b', 1, () => r272b({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 272: arrows, copy and delete on a clicked picture act on its frame; tests/ui_flows_r272b.mjs)

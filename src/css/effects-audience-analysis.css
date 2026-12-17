@@ -135,14 +135,14 @@
 
 /* live: bars start empty and grow on click 1 */
 .fx-poll:not(.fx-live) .poll-fill { transition: none; }
-.fx-poll.fx-live .poll-fill { transform: scaleX(0); transition: transform 1s var(--ease-out) calc(var(--i, 0) * 100ms); }   /* (1 s and 100 ms apart: as CONFIG.poll; the last bar is done in 1.4 s) */
+.fx-poll.fx-live .poll-fill { transform: scaleX(0); transition-property: transform; transition-duration: var(--chart-grow); transition-timing-function: var(--ease-chart); transition-delay: calc(var(--i, 0) * var(--chart-stagger)); }   /* (as CONFIG.poll: --chart-grow and --chart-stagger) */
 .fx-poll.fx-live.is-grown .poll-fill { transform: scaleX(var(--w, 0)); }
-.fx-poll.fx-live .poll-votes { opacity: 0; transition: opacity .4s var(--ease-out) calc(var(--i, 0) * 100ms + .55s); }
-.fx-poll.fx-live .poll-percent { opacity: 0; transition: opacity .12s linear calc(var(--i, 0) * 100ms); }   /* (it counts up with its bar: js poll countUp) */
+.fx-poll.fx-live .poll-votes { opacity: 0; transition-property: opacity; transition-duration: var(--duration-medium); transition-timing-function: var(--ease-out); transition-delay: calc(var(--i, 0) * var(--chart-stagger) + .4s); }
+.fx-poll.fx-live .poll-percent { opacity: 0; transition-property: opacity; transition-duration: .2s; transition-timing-function: var(--ease-out); transition-delay: calc(var(--i, 0) * var(--chart-stagger)); }   /* (it counts up with its bar: js poll countUp) */
 .fx-poll.fx-live.is-grown :is(.poll-percent, .poll-votes) { opacity: 1; }
 .fx-poll.fx-live.is-instant .poll-fill, .fx-poll.fx-live.is-instant .poll-percent { transition: none; }
-.fx-poll.fx-live.is-grown.fx-poll-won:not(.is-instant) .poll-label { animation: fx-poll-win .7s var(--ease-pop) 1.9s; }
-.fx-poll.fx-live.is-grown:not(.is-instant) .poll-track.is-winner { animation: fx-poll-glow 1.4s ease-out 1.8s; }   /* (a short glow on the winning row once the bars stand) */
+.fx-poll.fx-live.is-grown.fx-poll-won:not(.is-instant) .poll-label { animation-name: fx-poll-win; animation-duration: .7s; animation-timing-function: var(--ease-pop); animation-delay: 1.1s; }
+.fx-poll.fx-live.is-grown:not(.is-instant) .poll-track.is-winner { animation-name: fx-poll-glow; animation-duration: 1.4s; animation-timing-function: var(--ease-out); animation-delay: 1s; }   /* (a short glow on the winning row once the bars stand) */
 @keyframes fx-poll-glow { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 0%, transparent); } 35% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 45%, transparent), 0 0 36px 6px color-mix(in srgb, var(--color-accent) 55%, transparent); } }
 @keyframes fx-poll-win { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
 .fx-poll .poll-label { transform-origin: 0 50%; }
