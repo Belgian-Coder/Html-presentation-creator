@@ -1,6 +1,6 @@
 //@ Section 20c: editorCommands methods for the menu bar (menus, submenus, their keys); continues in 20c-commands-spelling.
 //@ inside: const editorCommands = { ... } (from 20c-commands-menus)
-//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, announce, toastCentre, internetBadge, COMMAND_INTERNET, setPlainText, menuRowsHtml, MENUS, MENU_SHORT_LABELS, AI_ROW_ICONS, editorLayers, smartPlace (from 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 20c-commands-menu-table, 20f-editor-touch-start, 20c-editor-commands-2, 20-editor-extras, 20e-editor-smart-place, 20c-commands-ai)
+//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, announce, toastCentre, internetBadge, COMMAND_INTERNET, setPlainText, menuRowsHtml, MENUS, MENU_SHORT_LABELS, AI_ROW_ICONS, editorLayers, smartPlace, menuMode (from 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 20c-commands-menu-table, 20f-editor-touch-start, 20c-editor-commands-2, 20-editor-extras, 20e-editor-smart-place, 20c-commands-ai, 20c-commands-menu-mode)
 //@ where: editor-only
     /* ======== MENU BAR ======== */
 
@@ -38,7 +38,7 @@
     },
     /** A switch's state (✓ in the menu), or undefined for an action. */
     checked(id) {
-      return { tips: this.tipsShown(), timeline: editorTimeline.open, 'notes-pane': editorNotesPane.open, grid: editorLayers.grid, snap: editorLayers.snapping, 'pin-left': this.layout.left, 'pin-right': this.layout.right, fullscreen: !!document.fullscreenElement, focus: editorFocus.isOn(), 'view-form': editorForm.on, 'view-outline': editorOutline.on }[id];
+      return { 'menu-mode': menuMode.isFull(), tips: this.tipsShown(), timeline: editorTimeline.open, 'notes-pane': editorNotesPane.open, grid: editorLayers.grid, snap: editorLayers.snapping, 'pin-left': this.layout.left, 'pin-right': this.layout.right, fullscreen: !!document.fullscreenElement, focus: editorFocus.isOn(), 'view-form': editorForm.on, 'view-outline': editorOutline.on }[id];
     },
     /** One row of a menu (the MENUS table): '-' a line, { heading: key } a heading, [key, rows] a submenu that folds open under its row, else a command id. */
     menuRowHtml(row) {
@@ -49,12 +49,15 @@
         return '<p class="editor-menu-heading" role="presentation">' + escapeHtml(ui(row.heading)) + '</p>' + (why ? '<p class="editor-menu-note" role="presentation">' + escapeHtml(ui(row.note === 'text' ? 'menu.noteSelectText' : 'menu.noteSelectElement')) + '</p>' : '');
       }
       if (Array.isArray(row)) {
+        const outer = this.wholeSub;
+        this.wholeSub = outer || menuMode.shows(this.drawingMenu, row[0]);   // (Simple: a listed submenu shows whole; another only its rows the file uses)
         const rows = menuRowsHtml(row[1], inner => this.menuRowHtml(inner));
+        this.wholeSub = outer;
         return rows ? '<div class="menu-sub"><button role="menuitem" class="menu-sub-head" aria-haspopup="true" aria-expanded="false">' + uiIcon(SUBMENU_ICONS[row[0]] || 'chevron') + '<span class="menu-label">' + escapeHtml(ui(row[0] === 'menu.subAlign' && editorTools.group.filter(item => item.isConnected).length < 2 ? 'menu.subAlignSlide' : row[0])) + '</span>' + uiIcon('chevron') + '</button>' +
           '<div class="menu-sub-rows" role="group" hidden>' + rows + '</div></div>' : '';
       }
       const command = this.commandById(row);
-      if (!command || this.isLeftOut(row)) return '';
+      if (!command || this.isLeftOut(row) || !(this.wholeSub || menuMode.shows(this.drawingMenu, row))) return '';
       const [, label, keys, , needs, hint] = command, short = this.liveLabel(row) || MENU_SHORT_LABELS[row] || label;   // (short: the row's own word; the full sentence is its tooltip)   // (hint: a key for what the label leaves out, as a tooltip and aria-description)
       const reason = this.blockedReason(needs);
       const state = this.checked(row), line = hint && MENU_HINT_LINES.includes(row);   // (a copy's hint says who it is for: a second line, not a tooltip)
@@ -112,7 +115,9 @@
       const title = sheet === 'title' ? '<span class="menu-sheet-title">' + escapeHtml(ui(entry[1])) + '</span>' : '';   // (a sheet under the menu bar's own menus: its name on top, nothing to go back to)
       const head = sheet ? '<div class="menu-sheet-head" role="presentation">' + back + title + '<button type="button" role="menuitem" class="close-x menu-sheet-close" aria-label="' + escapeHtml(ui('editor.closeButton')) + '"></button></div>' : '';   // (a sheet at every size: its name and a close)
       this.aiRows = id === 'ai' ? { net: false } : null;   // (the AI menu: no star and no globe on every row; one note line says it once)
+      this.drawingMenu = id;   // (Simple menus: menuMode.shows filters the rows of this menu)
       const rowsHtml = menuRowsHtml(entry[2], row => this.menuRowHtml(row));
+      this.drawingMenu = null;
       const aiNote = this.aiRows && this.aiRows.net ? '<p class="editor-menu-note is-top" role="presentation">' + escapeHtml(ui('menu.aiNetNote')) + '</p>' : '';
       this.aiRows = null;
       box.innerHTML = head + aiNote + rowsHtml;

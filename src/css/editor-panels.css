@@ -179,6 +179,8 @@
 @media (max-width: 600px) { .editor-palette { top: 56px; } .palette-keys, .palette-foot { display: none; } }
 /* a setting found with Ctrl+K: where it is (its tab and section), and the glow on the field once it is opened */
 .palette-row .palette-where { margin: 0; font-size: var(--fs-xs); color: color-mix(in srgb, var(--color-text-muted) 55%, var(--color-text)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.editor-panel-body .editor-tip-line { display: flex; gap: 6px; align-items: flex-start; }   /* (round 287: a first-time tip as the Element tab's first line) */
+.palette-row .palette-chip { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: var(--color-line); font-size: var(--fs-xs); font-weight: 500; line-height: 1.5; color: var(--color-text-muted); vertical-align: 1px; white-space: nowrap; }   /* (round 287: a command the Simple menus leave out) */
 .palette-hint { margin: 4px 6px 2px; font-size: var(--fs-xs); color: var(--color-text-muted); }
 .editor-panel-body .is-found { border-radius: var(--r-sm); animation: setting-found 2.2s ease-out; }
 @keyframes setting-found { 0%, 35% { box-shadow: 0 0 0 3px var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); } 100% { box-shadow: 0 0 0 3px transparent; background: transparent; } }

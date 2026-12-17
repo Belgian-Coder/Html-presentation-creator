@@ -105,6 +105,7 @@
     start() {
       if (!editor.element) return;
       editorWelcome.endCoach();   // (a coach mark sits above every window)
+      helpSurface.claim('tour');   // (a tip toast goes: one help at a time)
       if (editor.element.classList.contains('has-dialog')) editor.closeDialog();   // (a window and the tour never stack)
       this.end();
       const layer = this.layer = document.createElement('div');

@@ -42,7 +42,7 @@
       ['menu.subSpread', ['spread-across', 'spread-down', 'same-width', 'same-height', 'arrange-grid']], 'flip-x', 'flip-y', '-', 'free', 'make-room', 'lock']],
     ['view', 'menu.view', [{ heading: 'menu.secZoom' }, 'zoom-in', 'zoom-out', 'zoom-fit', ['menu.subMoreView', ['zoom-selection', 'view-form', 'view-outline', 'language-next']],
       { heading: 'menu.secCanvas' }, 'grid', 'snap', ['menu.subGuides', ['guide-x', 'guide-y']],
-      { heading: 'menu.secPanels' }, 'timeline', 'notes-pane', 'pin-left', 'pin-right', 'tips', ['menu.subTabs', ['tab-layers', 'tab-deck', 'tab-code']], '-', 'focus', 'fullscreen']],
+      { heading: 'menu.secPanels' }, 'timeline', 'notes-pane', 'pin-left', 'pin-right', 'tips', ['menu.subTabs', ['tab-layers', 'tab-deck', 'tab-code']], '-', 'focus', 'fullscreen', '-', 'menu-mode']],
     ['help', 'menu.help', ['shortcuts', 'find', 'pen-help', '-', 'ai-skill', '-', 'welcome', 'whats-new', 'tips-again']],
   ];
   /** The commands whose hint shows as a second line under their name (File › Share and export: who each copy is for). */
@@ -134,6 +134,7 @@
     'zoom-fit': 'fit zoom to fit whole slide reset zoom',
     'select-like': 'select similar same kind all like this',
     'flip-x': 'mirror flip reverse picture',
+    'menu-mode': 'all menus full menus simple menus fewer menus more commands advanced beginner basic show everything hide',
   };
   /** The group of each command in "find an action" (the first menu that has it; a command in no menu counts as Edit). */
   const MENU_OF = {};

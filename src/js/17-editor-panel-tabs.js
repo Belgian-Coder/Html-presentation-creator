@@ -1,6 +1,6 @@
 //@ Section 17: editor methods that draw the right panel's tabs, the tab line and the folding sections.
 //@ inside: const editor = { ... } (from 17-editor-templates-dialog)
-//@ uses: editor, designIdeas, editorTools, editorCanvas, editorLayers (from 17-editor-core-editor, 17-editor-design-ideas, 19-tools-animations-2, 18-editor-canvas, 20-editor-extras)
+//@ uses: editor, designIdeas, editorTools, editorCanvas, editorLayers, menuMode (from 17-editor-core-editor, 17-editor-design-ideas, 19-tools-animations-2, 18-editor-canvas, 20-editor-extras, 20c-commands-menu-mode)
 //@ where: editor-only
     /* ---- The panel (right): the Slide and Presentation tabs; the Element tab is in section 18, Animations in 19 ---- */
     renderPanel() { this.redrawParts.delete('panel'); this.drawPanel(); designIdeas.followSoon(); },
@@ -13,6 +13,7 @@
       const focusBefore = this.focusSignature(body);
       if (this.shownTab === 'deck') this.deckScroll = body.scrollTop;   // (the All slides tab, with the check list, comes back where it was)
       this.element.querySelectorAll('.editor-tabs button').forEach(tab => {
+        tab.hidden = !menuMode.tabShown(tab.dataset.tab, this.panelTab);   // (Simple menus: no Layers or Code tab until it is opened)
         tab.classList.toggle('is-selected', tab.dataset.tab === this.panelTab);
         tab.setAttribute('aria-selected', String(tab.dataset.tab === this.panelTab));
         if (tab.dataset.tab === this.panelTab) body.setAttribute('aria-label', tab.querySelector('.tab-label').textContent);   // (the panel is named by its tab)
@@ -23,7 +24,7 @@
       const head = this.element.querySelector('.editor-panel .editor-dock-head > b'), selectedTab = this.element.querySelector('.editor-tabs .is-selected .tab-label');
       if (head && selectedTab) head.dataset.tabName = selectedTab.textContent;   // (the header says which tab is open: "Properties · Slide")
       this.placeTabLine();
-      if (this.panelTab === 'element') body.innerHTML = editorCanvas.elementPanelHtml();
+      if (this.panelTab === 'element') body.innerHTML = editorCommands.panelTipHtml() + editorCanvas.elementPanelHtml();   // (a first-time tip: its first line, js 20c tipFor)
       else if (this.panelTab === 'animations') body.innerHTML = editorTools.animationsPanelHtml();
       else if (this.panelTab === 'layers') { body.innerHTML = editorLayers.panelHtml(); editorLayers.applyLayerFilter(body); }
       else if (this.panelTab === 'deck') body.innerHTML = this.deckPanelHtml();
