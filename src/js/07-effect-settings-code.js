@@ -43,7 +43,7 @@
         push('n', number); at += number.length; continue;
       }
       if (/[A-Za-z_$]/.test(char)) {
-        const word = (language === 'css' ? /^[A-Za-z_][\w-]*/ : /^[A-Za-z_$][\w$]*/).exec(source.slice(at))[0];
+        const word = ((language === 'css' ? /^[A-Za-z_][\w-]*/ : /^[A-Za-z_$][\w$]*/).exec(source.slice(at)) || [char])[0];   // (a "$" in CSS starts no word: it stays one plain character)
         push(words.has(word) && before !== '.' ? 'k' : '', word); at += word.length; continue;
       }
       push('', char); at++;
@@ -114,7 +114,7 @@
         if (value) el.setAttribute('data-lang', value); else el.removeAttribute('data-lang');
         const tag = el.querySelector('.fx-code-head small');
         if (tag) tag.textContent = value ? CODE_LANGUAGES[value].name : '';
-        codeRewrite(el, codeHighlightGroups(codeHighlightText(steps), rows.length), fxFirstStep(rows.filter(row => row.hasAttribute('data-reveal-step'))));
+        codeRewrite(el, codeHighlightGroups(codeHighlightText(steps), codeTextOf(el).split('\n').length), fxFirstStep(rows.filter(row => row.hasAttribute('data-reveal-step'))));
       } },
     { key: 'highlight', label: 'fx.set.codeHighlight', note: 'fx.set.codeHighlightNote', type: 'text',
       read: el => codeHighlightText(codeRowSteps(el)),

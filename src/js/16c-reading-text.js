@@ -179,6 +179,7 @@
         const link = element.getAttribute('data-qr') || '';
         return link ? '<p>' + englishHtml(ui('reading.qr')) + ' ' + this.linkHtml(link, escapeHtml(link)) + '</p>\n' : '';
       }
+      if (element.matches('.fx-code-body')) return '<pre>' + escapeHtml(Array.from(element.querySelectorAll('.code-line')).map(row => row.textContent.replace(/\n$/, '')).join('\n')) + '</pre>\n';   // (a code window: one line of code per row)
       if (tag === 'PRE') return '<pre>' + escapeHtml(element.textContent.replace(/^\n+|\s+$/g, '')) + '</pre>\n';
       if (tag === 'BLOCKQUOTE') return '<blockquote>\n' + this.blockHtml(element) + '</blockquote>\n';
       if (element.matches('.plan-card') && element.querySelector(':scope > .plan-ribbon')) return this.blockHtml(element).replace(/^<p>([^<]*)<\/p>\n(<h\d>)(.*?)(<\/h\d>)/, (all, ribbon, open, title, close) => open + title + ', ' + ribbon.charAt(0).toLowerCase() + ribbon.slice(1) + close);   // (a plan's ribbon, "Best choice", joins its name: "Team, best choice")

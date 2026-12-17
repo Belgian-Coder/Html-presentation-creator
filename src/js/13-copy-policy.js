@@ -165,7 +165,9 @@
     });
     const named = effectNamesIn(texts);
     if (!named) return { count: 0, bytes: 0 };
-    const used = fx => named.has(fx) || Array.from(named).some(token => token.startsWith(fx + '-'));
+    const pieceNames = pieces.map(piece => piece.getAttribute('data-fx'));
+    const own = (fx, token) => !pieceNames.some(other => other.length > fx.length && other.startsWith(fx + '-') && (token === other || token.startsWith(other + '-')));   // (fx-code-diff is the code diff's, not fx-code's)
+    const used = fx => named.has(fx) || Array.from(named).some(token => token.startsWith(fx + '-') && own(fx, token));
     let count = 0, bytes = 0;
     pieces.forEach(piece => {
       if (used(piece.getAttribute('data-fx'))) return;

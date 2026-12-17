@@ -211,7 +211,7 @@
       const foldFirst = section => (own && !element.hasAttribute('contenteditable') ? section.replace(/<h4 /g, '<h4 data-fold-first ') : section);
       const foldUnlessText = section => (isText ? foldFirst(section) : section.replace(/<h4 /g, '<h4 data-fold-first '));
       html += own;
-      const inCode = !!element.closest(editorTools.SCROLLS_ON_PURPOSE);   // (code keeps its own colours: no Bold or Accent for it)
+      const inCode = !!element.closest(editorTools.CODE_WINDOWS);   // (code keeps its own colours: no Bold or Accent for it)
       if (isText) html += (inCode ? '' : foldFirst(textSection)) + editorTools.fitWarningHtml(element);   // Text does not fit: Shrink to fit, Split slide
       const linkHtml = this.linkSectionHtml(element);   // (made here, shown at the end)
       const perRowHtml = this.perRowFieldHtml(element);

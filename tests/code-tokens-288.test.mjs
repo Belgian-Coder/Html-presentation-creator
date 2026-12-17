@@ -10,7 +10,7 @@ const code = load(['CODE_LANGUAGES', 'codeInTag', 'codeTokens', 'codeLinesHtml',
 const kind = (tokens, which) => plain(tokens).filter(token => token[0] === which).map(token => token[1]);
 
 test('codeTokens: the pieces always give the text back exactly, in every language', () => {
-  const samples = ['const a = "x\\"y"; // done\n/* two\nlines */ let b = 0x1F + 2.5e3;', 'def f(x):\n    """doc\n    string"""\n    return x # note', '<p class="a">Hi 5 <!-- note --></p>', '@media (min-width: 10px) { a { color: #fff; } } /* c */', '{"a": [1, true, null]}', 'echo "$HOME" # home\nfor f in *; do done'];
+  const samples = ['const a = "x\\"y"; // done\n/* two\nlines */ let b = 0x1F + 2.5e3;', 'def f(x):\n    """doc\n    string"""\n    return x # note', '<p class="a">Hi 5 <!-- note --></p>', '@media (min-width: 10px) { a { color: #fff; } } /* c */', '{"a": [1, true, null]}', 'echo "$HOME" # home\nfor f in *; do done', '$x: 1px;', 'a { --$x: 1 }'];
   for (const language of Object.keys(code.CODE_LANGUAGES).concat(['', 'cobol']))
     for (const sample of samples) assert.equal(code.codeTokens(sample, language).map(token => token[1]).join(''), sample, language + ': ' + sample.slice(0, 20));
 });
@@ -70,4 +70,8 @@ test('codeHighlightGroups and codeHighlightText: "2-3, 5+7" is two clicks and re
   assert.equal(code.codeHighlightText([0, 1, 1, 0, 2, 0, 2]), '2-3, 5+7');
   assert.deepEqual(plain(code.codeHighlightGroups(code.codeHighlightText([0, 1, 1, 0, 2, 0, 2]), 7)), [[2, 3], [5, 7]]);
   assert.equal(code.codeHighlightText([0, 0]), '');
+});
+
+test('codeTokens: a "$" in CSS (a Sass variable) does not crash and keeps the text', () => {
+  for (const sample of ['$x: 1px;', 'a { --$x: 1 }', '$']) assert.equal(code.codeTokens(sample, 'css').map(token => token[1]).join(''), sample);
 });

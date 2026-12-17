@@ -142,8 +142,8 @@
 /* ---- fx-code: a code window with syntax colours written in the markup (tok-k keyword, tok-s string, tok-c comment, tok-n number); a line with a click lights up at it, the rest dims ---- */
 .fx-code { counter-reset: fx-code-line; box-sizing: border-box; width: 1200px; max-width: 100%; margin: 0 auto; overflow: hidden; text-align: left; font-family: var(--font-mono); font-size: 1.3rem;
   background-color: color-mix(in srgb, var(--color-background) 75%, var(--color-surface)); border-width: 1px; border-style: solid; border-color: var(--color-line); border-top-left-radius: calc(16px * var(--radius-scale)); border-top-right-radius: calc(16px * var(--radius-scale)); border-bottom-right-radius: calc(16px * var(--radius-scale)); border-bottom-left-radius: calc(16px * var(--radius-scale)); box-shadow: 0 16px 36px rgb(0 0 0 / .25); }
-.fx-code .fx-code-head { display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 20px; font-size: 1.4rem; color: var(--color-text-muted); background-color: color-mix(in srgb, var(--color-text) 7%, var(--color-surface)); border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: var(--color-line); }
-.fx-code .fx-code-head small { font-size: .85em; text-transform: uppercase; letter-spacing: .08em; }
+.fx-code .fx-code-head { display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 20px; font-size: 1.4rem; color: var(--color-text); background-color: color-mix(in srgb, var(--color-text) 7%, var(--color-surface)); border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: var(--color-line); }
+.fx-code .fx-code-head small { color: var(--color-text-muted); font-size: .85em; text-transform: uppercase; letter-spacing: .08em; }
 .fx-code .fx-code-body { display: block; padding: 10px 0 14px; font: inherit; }
 .fx-code .code-line { display: block; position: relative; min-height: 1.6em; line-height: 1.6; padding-left: 82px; padding-right: 20px; white-space: pre; color: var(--color-text); counter-increment: fx-code-line; }   /* (a block, not a grid: the colour pieces of a line stay on one line) */
 .fx-code .code-line::before { content: counter(fx-code-line); position: absolute; left: 0; width: 64px; text-align: right; color: var(--color-text-muted); opacity: .7; }
@@ -152,7 +152,7 @@
 .fx-code .tok-s { color: var(--color-teal); }
 .fx-code .tok-n { color: color-mix(in srgb, var(--color-accent-text, var(--color-accent)) 65%, var(--color-text)); }   /* (toward the text colour: readable on the lit line in every theme) */
 .fx-code .tok-c { color: var(--color-text-muted); font-style: italic; }
-.fx-code.fx-code-focusing .code-line[data-reveal-step], .fx-code.fx-code-focusing .code-line { opacity: .4; }
+.fx-code.fx-code-focusing .code-line[data-reveal-step], .fx-code.fx-code-focusing .code-line { opacity: .55; }
 .fx-code.fx-code-focusing .code-line.is-focus { opacity: 1; background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); box-shadow: inset 4px 0 var(--color-accent); }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-code .code-line { transition: none !important; } }
 

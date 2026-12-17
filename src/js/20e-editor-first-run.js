@@ -56,6 +56,9 @@
           else if (step) { pill.classList.remove('is-open'); runSafely('first step', step[3]); }
           else this.end();
         });
+        const fold = () => { pill.classList.remove('is-open'); const count = pill.querySelector('.firstrun-count'); if (count) count.setAttribute('aria-expanded', 'false'); };   // (the folded list closes on Esc and on a press outside)
+        document.addEventListener('pointerdown', event => { if (pill.isConnected && pill.classList.contains('is-open') && !pill.contains(event.target)) fold(); }, true);
+        document.addEventListener('keydown', event => { if (event.key === 'Escape' && pill.isConnected && pill.classList.contains('is-open')) fold(); }, true);
         const anchor = editor.element.querySelector('.editor-statusbar .status-slide');   // (the status bar, beside the save state: the top bar has no room for it)
         if (anchor) anchor.after(pill);
       }

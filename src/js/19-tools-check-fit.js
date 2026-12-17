@@ -158,8 +158,10 @@
     drawsFrame(style) {
       return !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(style.backgroundColor) || ['Top', 'Right', 'Bottom', 'Left'].some(side => parseFloat(style['border' + side + 'Width']) > 0);
     },
-    /** Code windows that scroll their lines on purpose: never "does not fit". */
-    SCROLLS_ON_PURPOSE: '.fx-code-diff, .fx-terminal, .fx-code',
+    /** Code diffs and terminals that scroll their lines on purpose: never "does not fit". */
+    SCROLLS_ON_PURPOSE: '.fx-code-diff, .fx-terminal',
+    /** Every code window (the editor offers no Bold or Accent inside them). */
+    CODE_WINDOWS: '.fx-code-diff, .fx-terminal, .fx-code',
     /** Whether a block's text does not fit: 'box' (more text than its own height holds), 'off' (it runs off the slide) or ''. */
     misfitOf(block) {
       const scene = block && block.closest('section.scene');

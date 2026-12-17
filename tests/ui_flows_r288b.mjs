@@ -67,7 +67,13 @@ export async function r288b({ call, evaluate, waitFor, sleep, check, problems, s
   first = await steps();
   const inside = await evaluate(`(l => { if (!l) return false; const r = l.getBoundingClientRect(); return r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })(document.querySelector('.editor-firstrun.is-open .firstrun-list'))`);
   check(first && first.listShown && first.count === 'true' && inside, 'r288b B1: a press on the count does not show the steps on screen ' + JSON.stringify({ first, inside }));
+  await key('Escape', 'Escape', 27); await sleep(300);
+  first = await steps();
+  check(first && !first.listShown && first.count === 'false', 'r288b G5: Esc does not close the folded First steps ' + JSON.stringify(first));
   await evaluate(`(b => b && b.click())(document.querySelector('.editor-firstrun .firstrun-count')); 1`); await sleep(300);
+  await click(`document.querySelector('.editor-canvas')`); await sleep(300);
+  first = await steps();
+  check(first && !first.listShown && first.count === 'false', 'r288b G5: a press outside does not close the folded First steps ' + JSON.stringify(first));
 
   // ---- B3: "code" + Enter adds the Code layout; B4: a fresh Code diff slide fits; B8: the Animations tab names its parts ----
   const pickLayout = async words => {
@@ -98,6 +104,14 @@ export async function r288b({ call, evaluate, waitFor, sleep, check, problems, s
     await evaluate(`(b => b && b.click())(document.querySelector('.editor-tabs button[data-tab="animations"]')); 1`); await sleep(800);
     const names = await evaluate(`[...document.querySelectorAll('.anim-row .anim-label span')].map(s => s.textContent.trim())`);
     check(names.length && !names.some(name => name.startsWith('@@') || name.includes('+5')) && names.includes('Code window, change 1'), 'r288b B8: the Animations tab names code parts by their words ' + JSON.stringify(names));
+  }
+
+  // ---- G4: Insert a code block brings no click steps; G3: a long line is reported ----
+  await key('Escape', 'Escape', 27); await sleep(300);
+  if (!await menu('insert', 'insert-code')) problems.push('r288b G4: Insert has no Code block');
+  else {
+    const made = await evaluate(`(w => w && { steps: w.querySelectorAll('[data-reveal-step]').length, lines: w.querySelectorAll('.code-line').length })([...document.querySelectorAll('.editor-canvas .fx-code')].pop())`);
+    check(made && made.lines > 0 && made.steps === 0, 'r288b G4: Insert a code block brought fixed click steps into the slide ' + JSON.stringify(made));
   }
 
   // ---- B6: File › Theme and settings opens on Look; the Quick tile says Light or dark; B8: the title's icon tile ----
