@@ -315,8 +315,8 @@
       if (!parts.length) return { left: 0, right: 0, bottom: 0 };
       return { left: (Math.min(...parts.map(rect => rect.left)) - box.left) / scale, right: (Math.max(...parts.map(rect => rect.right)) - box.left) / scale, bottom: (Math.max(...parts.map(rect => rect.bottom)) - box.top) / scale };
     },
-    /** Lets `count` emoji rise from the bottom edge beside the text (never over it), each with its own size, place, wobble and delay (or only fade, with less motion). */
-    shower(el, count, delay, calm) {
+    /** Lets `count` emoji rise from the bottom edge beside the text (never over it), each with its own size, place, wobble and delay (or only fade, with less motion; `settled`: with reduced motion they just stand in a row, no animation). */
+    shower(el, count, delay, calm, settled) {
       const layer = el.querySelector('.rain-layer');
       if (!layer) return;
       const emojis = this.list(el);
@@ -337,6 +337,7 @@
         item.style.left = x + 'px';
         if (calm) item.textContent = emojis[i % emojis.length];
         layer.appendChild(item);
+        if (settled) { item.style.opacity = '1'; continue; }   // (reduced motion: the row stands still until the next step or the slide's end)
         const keys = calm
           ? [{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }]
           : [
@@ -374,7 +375,7 @@
       fx.last = step;
       if (step < 1) { this.clear(el); return; }
       if (info.showEndState || step <= before) return;
-      if (info.reduced) { this.shower(el, 8, 0, true); return; }
+      if (info.reduced) { const layer = el.querySelector('.rain-layer'); if (layer) layer.textContent = ''; this.shower(el, 8, 0, true, true); return; }
       for (let wave = 0; wave < 3; wave++) {   // three small waves make it rain
         fx.timers.push(setTimeout(() => this.shower(el, 6, 0, false), wave * 450));
       }

@@ -231,8 +231,8 @@
 
 /* start state: just stars, a dim name, no lines */
 .fx-constellation.fx-live .fx-star { animation: fx-constellation-twinkle var(--tw, 4s) ease-in-out var(--td, 0s) infinite alternate; }
-.fx-constellation.fx-live .fx-line { transition: stroke-dashoffset .5s linear; }
-.fx-constellation.fx-live .fx-node { transition: transform .6s var(--ease-pop), fill .4s, opacity .4s; }
+.fx-constellation.fx-live .fx-line { transition-property: stroke-dashoffset; transition-duration: var(--duration-medium); transition-timing-function: var(--ease-out); }
+.fx-constellation.fx-live .fx-node { transition-property: transform, fill, opacity; transition-duration: var(--duration-medium), var(--duration-medium), var(--duration-medium); transition-timing-function: var(--ease-pop), var(--ease-out), var(--ease-out); }
 .fx-constellation.fx-live .fx-halo { transition: opacity .8s var(--ease-out); }
 .fx-constellation.fx-live .fx-name { transition: color 1s var(--ease-out), text-shadow 1.2s var(--ease-out); }
 .fx-constellation.fx-live:not(.fx-open) .fx-line { stroke-dashoffset: 1; }

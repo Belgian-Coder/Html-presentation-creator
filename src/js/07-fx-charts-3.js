@@ -21,11 +21,11 @@
     const good = rows.filter(row => row.ok);
     return axes.map((axis, index) => axis + ': ' + good.map(row => row.label + ' ' + formatChartNumber(row.values[index])).join(', '));
   }
-  /** The delay in seconds of each row (by index) in the order `order`: rows that come on with the same click follow each other, all of them within about 1.6 s. */
+  /** The delay in seconds of each row (by index) in the order `order`: rows that come on with the same click follow each other, all of them within 0.6 s. */
   function chartDelays(rows, order) {
     const seen = {}, delays = [], groups = {};
     order.forEach(index => { groups[rows[index].step] = (groups[rows[index].step] || 0) + 1; });
-    const gap = chartStagger(Math.max(1, ...Object.values(groups)), 0.26, 1.6);
+    const gap = chartStagger(Math.max(1, ...Object.values(groups)), 0.26, 0.6);
     order.forEach(index => { const step = rows[index].step; delays[index] = (seen[step] = (seen[step] || 0) + 1) * gap - gap; });
     return delays;
   }

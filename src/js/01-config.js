@@ -21,7 +21,7 @@
     warmUpMarginMs: 150, warmUpMaxMs: 4000,           // the warm-up waits for the slide's own entrance (its last rising part's delay and run) plus this margin, at most this long
     settingsWarmMs: 8000,                             // round 247: the Settings panel is laid out ahead, unseen, this long after start-up (or sooner, when the Settings button is approached)
     startUpQuietMs: 4000,                             // round 247: the slides not on screen are measured for the fonts in free moments from this long after the first slide is up (sooner when they come on)
-    poll: { staggerMs: 100, growMs: 1000 },           // a poll's bars: time between two bars, and one bar's growth (as css .fx-poll .poll-fill)
+    poll: { staggerMs: 40, growMs: 700 },             // a poll's bars: time between two bars, and one bar's growth (as css --chart-stagger and --chart-grow)
     slowTransitionFactor: 2,                          // Transition speed Slow (a slide's setting): its reset waits this many times longer (CSS: .9s)
     confetti: { pieces: 46, durationMs: 1600, settleMs: 250, withSlideMs: 700, lingerFactor: 1.3 },   // 🎉 Confetti on its click (data-confetti, section 6); settleMs: after its click effect, then it bursts; withSlideMs: after it starts to rise in with the slide; lingerFactor: the layer stays this many times durationMs (the slowest piece)
     selfRunningMaxSeconds: 600,                       // Moves on by itself after (data-advance): at most this many seconds
