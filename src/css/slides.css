@@ -192,7 +192,7 @@
 .thanks-qr { margin: 0; display: grid; gap: 14px; justify-items: center; }
 .thanks-qr .qr-code { width: 330px; padding: 10px; box-sizing: border-box; }   /* (the white square keeps the code's own 4-module quiet zone, drawn in the SVG, and a little more) */
 .thanks-qr figcaption { font-size: 1.8rem; color: var(--color-text-muted); }
-.thanks-qr .qr-link { margin: -4px 0 0; max-width: 420px; text-align: center; font-size: 1.6rem; }   /* (a link people can type, from the same address as the code) */
+.thanks-qr .qr-link { margin: -4px 0 0; max-width: 420px; padding: 6px 14px; box-sizing: border-box; border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px; background-color: color-mix(in srgb, var(--color-surface) 82%, transparent); backdrop-filter: blur(8px); text-align: center; font-size: 1.6rem; }   /* (a link people can type, from the same address as the code) */
 /* the demo's thank-you slide: one burst of fireworks behind the words as it comes on (the fireworks effect, with nothing of its own to show) */
 .thanks-contact > .fx-fireworks { position: absolute; inset: 0; pointer-events: none; }
 .thanks-contact > :not(.fx-fireworks) { position: relative; z-index: 1; }   /* (the words and the QR code stay above the rocket trails and sparks) */

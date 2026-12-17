@@ -115,13 +115,13 @@
 /* ---- fx-poll: poll results, bars grow to the vote counts; the winner is highlighted ---- */
 .fx-poll-list { position: relative; display: grid; gap: 26px; width: 100%; }
 .fx-poll-list .poll-go { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
-.fx-poll { display: grid; grid-template-columns: 280px 1fr 130px 90px; align-items: baseline; align-content: center; column-gap: 28px; min-height: 84px; }
+.fx-poll { display: grid; grid-template-columns: 280px 1fr 130px 4.5rem; align-items: baseline; align-content: center; column-gap: 28px; min-height: 84px; }
 .fx-poll .poll-label { grid-column: 1; grid-row: 1; font-size: clamp(var(--label-size), calc(280px / (var(--poll-word, 6) * .56)), 2.2rem); font-weight: 700; overflow-wrap: anywhere; transition: color .4s var(--ease-out); }
 /* more answers than the layout is made for (6 or more; the poll-go after them is a span): lower rows, so the list still fits under a two-line title */
 .fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6), .fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6) ~ .fx-poll { min-height: 54px; margin-block: -7px; }
 .fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6) .poll-track, .fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6) ~ .fx-poll .poll-track { height: 40px; }
 .fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6) .poll-percent, .fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6) ~ .fx-poll .poll-percent { font-size: 2.2rem; }
-.fx-poll .poll-votes { grid-column: 4; grid-row: 1; justify-self: end; font-family: var(--font-mono); font-size: 1.5rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }   /* (the raw count: smaller than the percentage and in brackets, so the two never read as one number) */
+.fx-poll .poll-votes { grid-column: 4; grid-row: 1; justify-self: start; margin-left: -16px; font-family: var(--font-mono); font-size: 1.5rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }   /* (the raw count: smaller than the percentage and in brackets, so the two never read as one number; round 288: it starts 12 px after the percentage, every row the same) */
 .fx-poll { position: relative; }
 .fx-poll .poll-plus { position: absolute; right: 0; top: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.8rem; color: var(--color-accent); pointer-events: none; }
 .fx-poll .poll-votes::before { content: "("; }

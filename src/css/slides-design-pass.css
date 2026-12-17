@@ -36,8 +36,8 @@
 h1, h2 { line-height: 1.04; }
 .fx-zoom-detail .zd-summary, .content > .subtitle:has(~ .cards.cols-5.draw-icons), .content > .cards.cols-5.draw-icons ~ .subtitle { font-size: 1.85rem; }   /* (the two layouts with the least room under their picture or cards keep a longer line inside the slide) */
 .fx-zoom-detail .zd-picture { height: 420px; }
-h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat-label, .quote-source, .big-list li { text-wrap: balance; }
-.card span, .agenda-item small, .compare-column li, .process-steps li > span, .roadmap span, .columns .column p, .chart figcaption, .qr-block .subtitle { text-wrap: pretty; }
+h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat-label, .quote-source, .big-list li, .card span, .agenda-item small { text-wrap: balance; }
+.compare-column li, .process-steps li > span, .roadmap span, .columns .column p, .chart figcaption, .qr-block .subtitle { text-wrap: pretty; }
 /* a long word (a Dutch or German compound) in a narrow box: hyphenated where the browser knows the language (base rule), else broken (anywhere: the box never grows for it);
    a box's heading (b) is not broken: it gets smaller until its longest word fits (--word-fit, js fitWordHead), and only below that it breaks (with a hyphen where it can) */
 .scene :is(.card, .agenda-item, .process-steps, .roadmap) :is(span, small), .scene .fx-waterfall li :is(b, span, small), .scene :is(.fx-kanban .fx-card, .fx-cycle .cy-center, .fx-mind-map .mm-bubble, .fx-timer .timer-label, .fx-equation li) { overflow-wrap: anywhere; }   /* (.scene: before the base rule for every text) */
