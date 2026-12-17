@@ -94,7 +94,7 @@
 .fx-funnel .badge::before { content: "↓ "; color: var(--color-teal); }
 
 /* start state (the script is running): stages wait for their click; badges wait for the stage below */
-.fx-funnel.fx-live li[data-reveal-step] { opacity: 0; transform: translateY(-70px) scale(.9); transition-property: opacity, transform; transition-duration: .3s, .75s; transition-timing-function: var(--ease-out), var(--ease-pop); }
+.fx-funnel.fx-live li[data-reveal-step] { opacity: 0; transform: translateY(-70px) scale(.9); transition-property: opacity, transform; transition-duration: .3s, .75s; transition-timing-function: var(--ease-out), var(--ease-drop); }
 .fx-funnel.fx-live li[data-reveal-step].is-revealed { opacity: 1; transform: none; }
 .fx-funnel.fx-live .badge { opacity: 0; scale: .4; transition: opacity .25s var(--ease-out) .35s, scale .5s var(--ease-pop) .35s; }
 .fx-funnel.fx-live .badge.is-on { opacity: 1; scale: 1; }

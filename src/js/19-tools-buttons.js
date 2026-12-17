@@ -80,7 +80,7 @@
         'anim-add-click': () => {
           const picked = editorCanvas.selected, point = picked && picked.closest('li');   // (the words of a list point: the point itself comes on the click)
           if (!picked || !editorCanvas.scene || !editorCanvas.scene.contains(picked)) { showToast(ui('editor.addClickPick')); return; }
-          if (point && point !== picked && editorCanvas.listOfPoint(point)) editorCanvas.selectElement(point);
+          if (point && point !== picked && !picked.matches('ul, ol') && editorCanvas.listOfPoint(point)) editorCanvas.selectElement(point);
           editorMotion.setQuickWhen('click');
         },
         'anim-list-clicks': () => editorCanvas.listOnePerClick(),

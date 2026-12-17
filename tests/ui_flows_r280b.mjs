@@ -42,6 +42,31 @@ export async function r280b({ call, evaluate, waitFor, sleep, check, problems, s
   check(await clickSteps() === c0 + 1 && await steps() === a0 + 1, 'r280b E2: + Add on a click did not put the point on a click in one undo step: ' + [await clickSteps(), a0, await steps()]);
   await key('z', 'KeyZ', 90, 2);
 
+  // ---- G1: a card grid is not a list; G2: a nested list's points go on clicks, not the outer point ----
+  await evaluate(`(() => { const s = document.querySelector('.editor-canvas section.scene'); const g = document.createElement('div'); g.id = 'g1grid'; g.style.cssText = 'position:absolute;left:60px;top:60px;width:500px;display:grid;gap:8px'; g.innerHTML = '<div>one</div><div>two</div><div>three</div>'; s.appendChild(g); const u = document.createElement('ul'); u.id = 'g2outer'; u.style.cssText = 'position:absolute;left:60px;top:300px;width:500px'; u.innerHTML = '<li>outer a<ul id="g2inner"><li>in 1</li><li>in 2</li><li>in 3</li></ul></li><li>outer b</li>'; s.appendChild(u); return 1; })()`);
+  await press('#g1grid');
+  await press('.editor-panel [data-action="bar-animate"]');
+  const gridScope = await evaluate(`[!!document.querySelector('.anim-quick-scope'), !!document.querySelector('.anim-quick-when')]`);
+  check(gridScope[1] && !gridScope[0], 'r280b G1: a selected card grid is offered "This point / Whole list": ' + JSON.stringify(gridScope));
+  await key('Escape', 'Escape', 27);
+  await evaluate(`document.querySelectorAll('.editor-canvas #g1grid, .editor-canvas #g2outer').forEach(e => e.removeAttribute('data-x')); 1`);
+  await press('#g2inner');
+  await press('.editor [data-tab="animations"]');
+  const g2before = await evaluate(`document.querySelectorAll('.editor-canvas #g2inner li[data-reveal-step]').length`);
+  await press('.anim-card [data-action="anim-add-click"]');
+  const g2 = await evaluate(`({ inner: document.querySelectorAll('.editor-canvas #g2inner li[data-reveal-step]').length, outer: !!document.querySelector('.editor-canvas #g2outer > li[data-reveal-step]') })`);
+  check(g2before === 0 && g2.inner >= 1 && !g2.outer, 'r280b G2: + Add on a click with the nested list selected put the outer point on a click: ' + JSON.stringify([g2before, g2]));
+  await key('z', 'KeyZ', 90, 2);
+  await evaluate(`document.querySelectorAll('.editor-canvas #g1grid, .editor-canvas #g2outer').forEach(e => e.remove()); 1`);
+
+  // ---- G4: with a background picture, Slide > Background focuses the picture control ----
+  await evaluate(`document.querySelector('.editor-canvas section.scene').setAttribute('data-asset-background', 'img/none.png'); 1`);
+  await evaluate(`document.querySelector('[data-menu-id="slide"]').click(); 1`); await sleep(300);
+  await evaluate(`document.querySelector('[data-command="slide-background"]').click(); 1`); await sleep(900);
+  const bgPic = await evaluate(`document.activeElement && document.activeElement.getAttribute('data-action')`);
+  check(bgPic === 'background-image', 'r280b G4: Slide > Background with a picture does not focus the picture control: ' + bgPic);
+  await evaluate(`document.querySelector('.editor-canvas section.scene').removeAttribute('data-asset-background'); 1`);
+
   // ---- E5, E7: Hide slide in the Slide menu itself; Background focuses the colour ----
   await evaluate(`document.querySelector('[data-menu-id="slide"]').click(); 1`); await sleep(300);
   const hide = await evaluate(`(b => b ? { shown: !!b.getClientRects().length, nested: !!b.closest('[data-submenu], .menu-sub, .menu-submenu') } : null)(document.querySelector('[data-command="slide-skip"]'))`);

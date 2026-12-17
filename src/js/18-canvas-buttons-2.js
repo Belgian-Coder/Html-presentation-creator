@@ -165,7 +165,8 @@
     /** The list whose points can come one per click: the selected point's list, or the selected list itself (null: none). */
     listOfPoint(element) {
       const point = element && element.closest('li'), list = point ? point.parentElement : element;
-      return list && this.itemsOf(list).length >= 2 ? list : null;
+      if (!list || (!point && !list.matches('ul, ol'))) return null;   // (a card grid or a stats row is not a list of points)
+      return this.itemsOf(list).length >= 2 ? list : null;
     },
     /** The whole list, one point per click (from a selected point or the list): one undo step. */
     listOnePerClick() {
