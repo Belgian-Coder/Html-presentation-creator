@@ -72,6 +72,7 @@
       }
       if (action === 'timing') return ui('ai.routeTiming', { time: time(route.timing) });
       if (route.command && route.command.all) return ui('ai.routeCmdShowAll');   // (round 260: "Show all hidden slides" has no slide number)
+      if (route.command && route.command.kind === 'textSize') return ui(route.command.picked ? (route.command.up ? 'ai.routeCmdBiggerPick' : 'ai.routeCmdSmallerPick') : (route.command.up ? 'ai.routeCmdBigger' : 'ai.routeCmdSmaller'), { number });   // (round 289)
       const keys = { delete: 'ai.routeCmdDelete', hide: 'ai.routeCmdHide', show: 'ai.routeCmdShow', duplicate: 'ai.routeCmdDuplicate', move: 'ai.routeCmdMove', goto: 'ai.routeCmdGoto', newLayout: 'ai.routeCmdNewLayout', undo: 'ai.routeCmdUndo', swap: 'ai.routeCmdSwap', rename: 'ai.routeCmdRename', theme: 'ai.routeCmdTheme', note: 'ai.routeCmdNote', time: 'ai.routeCmdTime' };
       const command = route.command, slides = command && aiSlideNumbers(command.slides || [number]);
       const where = command && command.where, moved = command && command.kind === 'move' && where && (where.after ? ['ai.routeCmdMoveAfter', where.after] : where.before ? ['ai.routeCmdMoveBefore', where.before] : where.end ? ['ai.routeCmdMoveEnd', 0] : where.start ? ['ai.routeCmdMoveStart', 0] : where.position ? ['ai.routeCmdMovePosition', where.position] : null);

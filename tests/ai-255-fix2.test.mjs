@@ -127,7 +127,7 @@ test('the large review window: rows grouped by chapter in the order of the deck 
 
 test('the On-device AI window: one plain line and one action, the API table in a closed fold, the × only (Opus O12); the AI menu has pictures and a reason per greyed row (O13)', () => {
   const win = readRepo('src/js/17-editor-ai-window.js');
-  assert.match(win, /editor\.openDialog\(ui\('ai\.statusTitle'\), \{ icon: 'star', close: true \}\)/);
+  assert.match(win, /editor\.openDialog\(ui\('ai\.statusTitle'\), \{ icon: 'star', close: true, medium: true \}\)/);
   assert.match(win, /<details class="ai-api-fold ai-builtin-part"><summary>/);
   for (const key of ['ai.apiDetails', 'ai.plainReady', 'ai.plainDownload', 'ai.plainUnavailable', 'ai.plainNone', 'menu.noteSelectImage']) assert.ok(uiText(key), key);
   const menu = readRepo('src/js/20c-commands-menubar.js');

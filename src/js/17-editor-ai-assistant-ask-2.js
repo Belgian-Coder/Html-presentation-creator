@@ -13,7 +13,7 @@
       if (code && allKinds.length && !kinds.length) { say(ui('ai.translatedOnly', { language: editorLanguages.nameOf(code), original: editorLanguages.originalName() })); return; }   // (new words with no original: refused, and why)
       const language = await this.languageOf();
       const base = await this.readySession(language, run);
-      if (!base) { this.panel.querySelectorAll('.ai-log .ai-understood').forEach(line => line.remove()); this.panel.classList.remove('is-model-wanted'); return; }   // (round 267: Not now: no stale "Understood as Rewrite", and the model card folds back to one line)
+      if (!base) { this.panel.querySelectorAll('.ai-log :is(.ai-understood, .ai-asked)').forEach(line => line.remove()); this.panel.classList.remove('is-model-wanted'); return; }   // (round 267: Not now: no stale "Understood as Rewrite", and the model card folds back to one line)
       if (run.point && !(run.pick && run.pick.scene === editor.selected)) { say(ui('ai.pointGone')); return; }   // (point and ask works on the text selected then: another slide now is never asked about instead)
       const proofread = !run.point && !!(run.route && run.route.proofread);   // (round 255: proofreading: only mistakes change, no change is a fine answer)
       const ctx = Object.assign(this.context(scope, request, run.pick), { request, scope, point: run.point || '', shorter: !proofread && (aiWantsShorter(request) || run.point === 'shorter'), keepLength: aiKeepsLength(request), proofread });
@@ -77,6 +77,26 @@
       this.chipList().forEach(([text, ask]) => { const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'ai-chip'; chip.dataset.aiChip = ask; chip.textContent = text; line.append(chip, ' '); });
       this.panel.querySelector('.ai-log').appendChild(line);
     },
+    /** Round 289: the question asked, quoted at the top of the conversation (above "Understood as"), once a run. */
+    quoteAsked(run) {
+      const log = this.panel.querySelector('.ai-log');
+      if (!log || log.querySelector('.ai-asked')) return;
+      const line = document.createElement('li'), label = document.createElement('span'), words = document.createElement('q');
+      line.className = 'ai-asked'; label.className = 'ai-asked-label'; label.textContent = ui('ai.youAsked');
+      words.textContent = run.request;
+      line.append(label, ' ', words);
+      log.prepend(line);
+    },
+    /** Round 289: stops the seconds while the download question waits (hidden), and starts them again from 0 after Download. */
+    pauseTicker(run, pause) {
+      if (this.askId !== run.mine) return;
+      clearInterval(this.ticker); this.ticker = 0;
+      const elapsed = this.panel.querySelector('.ai-elapsed');
+      if (elapsed) { elapsed.hidden = true; elapsed.textContent = ''; }
+      if (pause || run.signal.aborted) return;
+      run.began = Date.now();
+      this.ticker = setInterval(() => this.tick(run), 1000);
+    },
     /** The guide session (a download only when the person says yes) and this question's copy of it in `run.session`; null when the person said no. */
     async readySession(language, run) {
       const { signal, say } = run;
@@ -85,7 +105,11 @@
       if (!this.base && ['downloadable', 'unknown'].includes(word)) {   // (a download of a few gigabytes: only when asked for)
         say(''); this.panel.classList.add('is-model-wanted');
         run.note(ui('ai.noModelWorksNow'), true);   // (round 255: what works now without a model, said before the download is offered)
-        if (!(await this.askDownload(signal))) { if (signal.aborted) say(ui('ai.stopped')); return null; }
+        this.quoteAsked(run);   // (round 289: the question stays in view above "Understood as" while the card waits)
+        this.pauseTicker(run, true);   // (round 289: no seconds counted while the person chooses)
+        const yes = await this.askDownload(signal);
+        this.pauseTicker(run, false);
+        if (!yes) { if (signal.aborted) say(ui('ai.stopped')); return null; }
         say(ui('ai.working'));
       }
       if (this.warming) await this.warming;

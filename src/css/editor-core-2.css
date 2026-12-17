@@ -161,6 +161,7 @@
 .editor:not(.is-compact) .editor-dialog > .editor-dialog-card { max-height: calc(100% - 16px); }
 .editor-dialog-card { box-sizing: border-box; width: min(1100px, calc(100% - 40px)); max-height: calc(100% - 60px); overflow: auto; background: var(--color-elevated); border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--r-xl); box-shadow: var(--shadow-dialog); padding: 18px; display: grid; gap: 12px; }
 .editor-dialog-card.is-short-card { width: min(600px, calc(100% - 40px)); }
+.editor-dialog-card.is-medium-card { width: min(640px, calc(100% - 40px)); }
 .editor-dialog-card.is-wide { width: min(1200px, calc(100% - 40px)); }   /* (round 266: no wider than the other windows below 1800 px) */
 @media (min-width: 1800px) { .editor-dialog-card.is-xl { width: min(1600px, 85vw); max-height: calc(100% - 40px); } }
 @media (min-width: 1800px) and (min-height: 1000px) { .editor-dialog-card.is-xl { min-height: min(1100px, calc(100% - 120px)); } }

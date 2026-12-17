@@ -183,3 +183,4 @@
 @media (max-width: 560px) { .block-row { grid-template-columns: 1fr; } .block-row .insert-preview { width: 100%; max-width: 240px; } }
 @media (prefers-reduced-motion: reduce) { .block-row { animation: none; } }
 
+.editor-dialog-card.is-wide { scrollbar-gutter: stable; }   /* (round 289: Share and export keeps room for the scrollbar, so More formats… does not move the cards sideways when it appears) */

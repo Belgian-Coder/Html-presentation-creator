@@ -41,6 +41,7 @@ import { r273a } from './touch_flows_r273a.mjs';
 import { r275a } from './touch_flows_r275a.mjs';
 import { r279a } from './touch_flows_r279a.mjs';
 import { r281a } from './touch_flows_r281a.mjs';
+import { r289a } from './touch_flows_r289a.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 let page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
@@ -2977,6 +2978,7 @@ try {
   await part('r275a', 2, () => r275a({ call, evaluate, waitFor, sleep, check, problems, device }));   // (round 275: larger device text keeps the slides inside the stage, the lying phone's bar, the counter at 320 px, the reading view's foot row; tests/touch_flows_r275a.mjs)
   await part('r279a', 2, () => r279a({ evaluate, waitFor, sleep, check, problems, device }));   // (round 279: the phone poll makes no claim of a shared count, picks kept after a reload, no editor line in the phone's words, the foot clears the bar; tests/touch_flows_r279a.mjs)
   await part('r281a', 2, () => r281a({ call, evaluate, waitFor, sleep, check, problems, device }));   // (round 281: tablet presenter targets 44 px, the tablet audience view, the editor's docks fold under the keyboard, the tablet hint; tests/touch_flows_r281a.mjs)
+  await part('r289a', 2, () => r289a({ call, evaluate, waitFor, sleep, check, problems, device }));   // (round 289: Settings > Quick at 360 px keeps the switch off the words, the phone's ... sheet starts on the chosen colour, the kicker balances; tests/touch_flows_r289a.mjs)
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
