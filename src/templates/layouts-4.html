@@ -1,4 +1,4 @@
-<!--@ Hidden slide layouts for + New slide, part 4 (sankey, decision tree, chat, notifications, code diff, photo pile, live demo, countdown, wheel, scratch card); the list goes on in layouts-4b.html. -->
+<!--@ Hidden slide layouts for + New slide, part 4 (sankey, decision tree, chat, notifications, code, code diff, photo pile, live demo, countdown, wheel, scratch card); the list goes on in layouts-4b.html. -->
 <!--@ used by: js/17-editor-panel.js and js/17-editor-layouts.js (+ New slide) -->
 <!--@ where: editor-only -->
     <!-- TEMPLATE · sankey flow: data-flows lists the bands "from > to: amount" (separated by ;). Sources are the names nothing flows into, outcomes the names that flow nowhere; keep what flows into a stage equal to what flows out. One empty click item per source -->
@@ -86,6 +86,29 @@
       <aside class="speaker-notes">
         <p>Each click a new notification buzzes in at the top; the older ones move down the list, smaller and dimmer. Type over the texts to change them.</p>
         <p>To add one: copy a .fx-note line and give it the next data-reveal-step number. The icon is a letter; for a picture put &lt;img data-asset="img/x.png" alt=""&gt; inside the icon in place of the letter.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · code: a code window; the colours are written as tok-k (keyword), tok-s (string), tok-c (comment), tok-n (number) spans, so no script is needed;
+         a .code-line with data-reveal-step lights up at that click (Element tab › Effect: Language colours the code again, Light up lines on click sets the clicks) -->
+    <section class="scene" data-name="template-code" data-category="media" data-keywords="code snippet source syntax highlight developer program javascript python lines extrait développeur broncode ontwikkelaar" data-title="Template: Code" data-estimate="45">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Code</div>
+        <h2 class="reveal" style="--order:1">One part <span class="highlight">at a time</span></h2>
+        <figure class="fx-code reveal" style="--order:2" data-lang="js">
+          <figcaption class="fx-code-head" data-check-quiet><span class="fx-code-title">src/settings.js</span><small>JavaScript</small></figcaption>
+          <code class="fx-code-body">
+            <span class="code-line"><span class="tok-c">// Read the saved settings, or the defaults</span></span>
+            <span class="code-line" data-reveal-step="1"><span class="tok-k">export</span> <span class="tok-k">async</span> <span class="tok-k">function</span> loadSettings(store) {</span>
+            <span class="code-line" data-reveal-step="2">  <span class="tok-k">const</span> saved = <span class="tok-k">await</span> store.read(<span class="tok-s">"settings"</span>);</span>
+            <span class="code-line" data-reveal-step="2">  <span class="tok-k">if</span> (!saved) <span class="tok-k">return</span> { theme: <span class="tok-s">"dark"</span>, size: <span class="tok-n">16</span> };</span>
+            <span class="code-line" data-reveal-step="3">  <span class="tok-k">return</span> { ...DEFAULTS, ...saved, version: <span class="tok-n">2</span> };</span>
+            <span class="code-line">}</span>
+          </code>
+        </figure>
+      </div>
+      <aside class="speaker-notes">
+        <p>Walk through the code one part at a time: each click lights up the lines you talk about and dims the rest.</p>
       </aside>
     </section>
 

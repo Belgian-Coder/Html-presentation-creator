@@ -1,17 +1,19 @@
-//@ Section 20e: editorFirstRun, the checklist pill beside the save state for a new talk: Title, 1 picture, 5 slides, Saved, then Share it.
-//@ uses: editor, editorShare, escapeHtml, runSafely, ui, uiIcon (from 17-editor-core-editor, 20e-editor-share, 03-helpers, 03b-icons, 04-texts)
+//@ Section 20e: editorFirstRun, the checklist pill beside the save state for a new talk: Write the title, Add a picture, Add slides, Save the file (each a button that does it), then Share it.
+//@ uses: editor, editorCanvas, editorCommands, editorShare, escapeHtml, runSafely, ui, uiIcon (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 20e-editor-share, 03-helpers, 03b-icons, 04-texts)
 //@ where: editor-only
   /* ---- First steps ----
      After "Start fresh" (editor.newHere) a small pill in the status bar, beside the save state, lists four steps and ticks each off by itself: a title of your own,
-     one picture, five slides, saved. When all four are done it becomes a Share it button; pressing it, or the × (Hide), ends the
+     one picture, three slides, saved. A step not done yet is a button that starts it; under 1500 px the count opens the list. When all four are done it becomes a Share it button; pressing it, or the × (Hide), ends the
      list for good in this browser. It lives in the editor's status bar, so no copy of the talk ever holds it. */
   const FIRST_RUN_KEY = 'presentation-editor.firstrun';
-  /** The steps: [id, interface text key, whether it is done now]. */
+  const FIRST_RUN_SLIDES = 3;   // (a short talk is three slides: title, a point, thanks)
+  /** The steps: [id, interface text key, whether it is done now, what a press on it does]. */
   const FIRST_RUN_STEPS = [
-    ['title', 'editor.firstTitle', () => { const heading = editor.modelScenes()[0] && editor.modelScenes()[0].querySelector('h1, h2'); return !!heading && !editor.isSampleHeading(heading); }],
-    ['picture', 'editor.firstPicture', () => editor.modelScenes().some(scene => scene.querySelector('img[data-asset], img[src]:not([src^="data:image/svg"])'))],
-    ['slides', 'editor.firstSlides', () => editor.modelScenes().length >= 5],
-    ['saved', 'editor.firstSaved', () => editorFirstRun.savedSince()],
+    ['title', 'editor.firstTitle', () => { const heading = editor.modelScenes()[0] && editor.modelScenes()[0].querySelector('h1, h2'); return !!heading && !editor.isSampleHeading(heading); },
+      () => { const first = editor.modelScenes()[0]; if (first) editor.select(first); const heading = editorCanvas.scene && editorCanvas.scene.querySelector('h1, h2'); if (heading) editorCanvas.selectElement(heading); }],
+    ['picture', 'editor.firstPicture', () => editor.modelScenes().some(scene => scene.querySelector('img[data-asset], img[src]:not([src^="data:image/svg"])')), () => editorCommands.runCommand('insert-image')],
+    ['slides', 'editor.firstSlides', () => editor.modelScenes().length >= FIRST_RUN_SLIDES, () => editorCommands.runCommand('add-slide')],
+    ['saved', 'editor.firstSaved', () => editorFirstRun.savedSince(), () => editorCommands.runCommand('save')],
   ];
   const editorFirstRun = {
     active: false,   // a new talk was started in this session and the list is not ended
@@ -48,15 +50,23 @@
         pill.addEventListener('click', event => {
           const button = event.target.closest('button');
           if (!button) return;
-          if (button.dataset.firstrun === 'share') { this.end(); editorShare.open(); } else this.end();
+          const kind = button.dataset.firstrun, step = FIRST_RUN_STEPS.find(row => row[0] === kind);
+          if (kind === 'share') { this.end(); editorShare.open(); }
+          else if (kind === 'count') { const open = !pill.classList.contains('is-open'); pill.classList.toggle('is-open', open); button.setAttribute('aria-expanded', String(open)); }
+          else if (step) { pill.classList.remove('is-open'); runSafely('first step', step[3]); }
+          else this.end();
         });
         const anchor = editor.element.querySelector('.editor-statusbar .status-slide');   // (the status bar, beside the save state: the top bar has no room for it)
         if (anchor) anchor.after(pill);
       }
+      const slides = editor.modelScenes().length;
+      const label = n => ui(FIRST_RUN_STEPS[n][1], { count: Math.min(slides, FIRST_RUN_SLIDES), total: FIRST_RUN_SLIDES });
       const html = all
         ? '<button type="button" class="is-primary" data-firstrun="share">' + escapeHtml(ui('editor.firstShare')) + '</button>'
-        : FIRST_RUN_STEPS.map((step, n) => '<span class="firstrun-step' + (done[n] ? ' is-done' : '') + '">' + (done[n] ? uiIcon('check') : '<i class="firstrun-dot" aria-hidden="true"></i>') + escapeHtml(ui(step[1])) + '</span>').join('');
-      const count = '<span class="firstrun-count" title="' + escapeHtml(FIRST_RUN_STEPS.map((step, n) => (done[n] ? '\u2713 ' : '\u25cb ') + ui(step[1])).join('  ')) + '">' + escapeHtml(ui('editor.firstCount', { done: done.filter(Boolean).length, total: done.length })) + '</span>';   // (a window under 1500 px wide: the count, the steps in its tooltip)
+        : '<span class="firstrun-list">' + FIRST_RUN_STEPS.map((step, n) => done[n]
+          ? '<span class="firstrun-step is-done">' + uiIcon('check') + escapeHtml(label(n)) + '</span>'
+          : '<button type="button" class="firstrun-step" data-firstrun="' + step[0] + '"><i class="firstrun-dot" aria-hidden="true"></i>' + escapeHtml(label(n)) + '</button>').join('') + '</span>';   // (a step not done yet is a button that starts it)
+      const count = '<button type="button" class="firstrun-count" data-firstrun="count" aria-expanded="' + pill.classList.contains('is-open') + '" title="' + escapeHtml(FIRST_RUN_STEPS.map((step, n) => (done[n] ? '\u2713 ' : '\u25cb ') + label(n)).join('  ')) + '">' + escapeHtml(ui('editor.firstCount', { done: done.filter(Boolean).length, total: done.length })) + '</button>';   // (a window under 1500 px wide: the count, a press shows the steps above it)
       const full = (all ? '' : count) + html + '<button type="button" class="firstrun-hide is-icon" data-firstrun="hide" title="' + escapeHtml(ui('editor.firstHide')) + '" aria-label="' + escapeHtml(ui('editor.firstHide')) + '">' + uiIcon('close') + '</button>';
       if (pill.dataset.html !== full) { pill.innerHTML = full; pill.dataset.html = full; }
     },

@@ -29,7 +29,7 @@
   }
   /** True when the text being typed in `target` (an editable element of the canvas) is French: its own lang, else the translation on show, else the slides' language. Never in code. */
   function typesFrench(target) {
-    if (!target || !target.closest || target.closest('code, pre, kbd, samp, .fx-terminal, .fx-code-diff')) return false;
+    if (!target || !target.closest || target.closest('code, pre, kbd, samp, .fx-terminal, .fx-code-diff, .fx-code')) return false;
     const own = target.closest('[lang]:not(html)');
     const lang = (own && own.closest('.scene') ? own.getAttribute('lang') : '') || editorLanguages.code() || (editor.model && editor.model.documentElement.getAttribute('lang')) || '';
     return String(lang).toLowerCase().split('-')[0] === 'fr';

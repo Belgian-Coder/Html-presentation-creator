@@ -15,7 +15,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/effects-boards.css: fx-matrix, fx-kanban, fx-orbit, fx-constellation
 - css/effects-text-compare.css: fx-kinetic, fx-decode, fx-split-flap, fx-marker, fx-swap, fx-fill-text, fx-word-cloud, fx-terminal, fx-before-after, fx-balance, fx-versus
 - css/effects-text-compare-2.css: fx-plans, fx-ranking, fx-device
-- css/effects-browser-chat.css: fx-browser, fx-chat, fx-notifications, fx-code-diff, fx-photo-pile
+- css/effects-browser-chat.css: fx-browser, fx-chat, fx-notifications, fx-code-diff, fx-code, fx-photo-pile
 - css/effects-audience-analysis.css: fx-timer, fx-wheel, fx-scratch, fx-poll
 - css/effects-audience-fun.css: fx-emoji-rain, fx-checklist, fx-particles, fx-parallax, fx-cube
 - css/effects-compare-charts.css: radar, slope, dumbbell, bubble
@@ -118,7 +118,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-fx-charts-2.js: LINE_FOCUS_MS, lineFocusRange, lineFocusView, lineFocusAt, lineFocusNote, lineDrawPlace, lineDrawSvg, lineDrawCount. Effects: gauge, line-draw
 - js/07-fx-diagrams.js: COMET_STEP_MS, COMET_LOOP_MS, cycleCentreFit, orbitTurnTo. Effects: funnel, heatmap, map-pins, equation, mind-map, cycle, iceberg, matrix, kanban, orbit, constellation
 - js/07-fx-text.js: kineticStop, kineticStep, DECODE_GLYPHS, decodeStop, decodeDraw, decodeFinish, FLAP_LETTERS, FLAP_STEP_MS, flapMakeCell, flapStop, flapSet, flapFlip, flapLand, flapFinish, +8 more. Effects: kinetic, decode, split-flap, word-cloud, terminal, before-after
-- js/07-fx-compare-media.js: Effects: balance, versus, plans, ranking, device, browser, chat, notifications, code-diff, photo-pile
+- js/07-fx-compare-media.js: Effects: balance, versus, plans, ranking, device, browser, chat, notifications, code-diff, code, photo-pile
 - js/07-fx-audience.js: WHEEL_SPIN_MS, wheelRgbOf, wheelContrast. Effects: timer, wheel
 - js/07-fx-audience-poll.js: Effects: scratch, poll, emoji-rain, checklist
 - js/07-fx-special.js: PARTICLE_COUNT, PARTICLE_PAD, PARTICLE_PUSH_RADIUS, particlesWrap, particlesTargets, particlesStart, particlesFrame, particlesShow, particlesStop, parallaxFrame, parallaxStop, ROCKET_GRAVITY, SPARK_GRAVITY, MAX_SPARKS, +10 more. Effects: particles, parallax, cube, zoom-detail, fireworks
@@ -135,6 +135,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-effect-settings.js: fxSetText, fxParts, fxPair, multiplesPair, fxWriteItems, fxFirstStep, fxNumberSteps, fxListSetting, fxTextSetting, fxAttributeSetting, fxAdjustSetting, fxClicksSetting, fxOptionalText, effectSettings, +6 more. Effects: pyramid
 - js/07-effect-settings-2.js: balanceItems, waterfallParse, whatIfStatements, whatIfSync, whatIfProblems, intervalLines, intervalParse
 - js/07-effect-settings-charts-3.js: chartRowParse, chartItems, chartClickSteps, chartRowsSetting, chartRevealSetting, radarQualities, chartNamesToAttributes
+- js/07-effect-settings-code.js: CODE_LANGUAGES, codeTokens, codeInTag, codeLinesHtml, codeHighlightGroups, codeHighlightText, codeTextOf, codeRewrite, codeRowSteps
 - js/07-cover-title.js: HERO_TITLE_FLOOR, HERO_LONG_FLOOR, HERO_LINES_FLOOR, HERO_MAX_LINES, HERO_TWO_LINES_GOOD, heroTitleRoom, heroTitleFits, fitHeroTitle, fillWordFits, heroTitleWords, heroTitleGuess, manyLines, fitHeroTitleNow, heroTitleTooBig, +15 more
 - js/08-navigation.js: endsItsLine, screenReader, GLIDING_TRANSITIONS, CUBE_FACING, CLIP_TRANSITIONS, pairMorphItems, smartTransitionOf, calmTransitionOf, sharesHeader, eyebrowOf, keepsHeader, picksTransition, pickTransition, goToSlide, +10 more
 - js/08-navigation-2.js: cinematicOpening, showRevealSteps, leaveScene, dropKeptZoom, cancelPendingReset, goNext, goBack, advanceWithinScene, stepBackWithinScene, goToStep, showCurrentStep, selfRunning, restartCurrentSlide, urlHashSet, +4 more
@@ -372,7 +373,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/19e-formula-latex.js: LATEX, latexToMathml
 - js/19e-formula.js: editorFormula
 - js/19-tools-animations.js: STYLE_COLOURS, STYLE_SIZES, designedFontPx, writeTextSize, rememberTextSize, keepInnerSizes, textSizeOf, IMAGE_FOCUS, IMAGE_ZOOMS, BACKGROUND_GRADIENTS, IMAGE_LOOKS, ADJUST_PATTERN, ADJUSTS, numberedPlaceholdersOnly, +21 more
-- js/19-tools-animations-2.js: editorTools. Methods: editorTools.animatedElements, editorTools.reorderable, editorTools.moveInOrder, editorTools.writeOrder, editorTools.labelOf, editorTools.iconOf, editorTools.textOf, editorTools.actionOf, editorTools.animationsPanelHtml, editorTools.addClickHtml, editorTools.transportHtml, editorTools.timingPresetsHtml, editorTools.slidePace, editorTools.deckStaggerMs, editorTools.setSlidePace, editorTools.setSlideOrder, editorTools.timingOf, editorTools.realTiming, editorTools.makeTimingProbe, editorTools.playSlide, editorTools.clearCanvasZoom, editorTools.playNextClick, editorTools.stopPlaying, editorTools.togglePause, editorTools.setPaused, editorTools.leavePlaying, editorTools.applyModelAnimations
+- js/19-tools-animations-2.js: editorTools. Methods: editorTools.animatedElements, editorTools.reorderable, editorTools.moveInOrder, editorTools.writeOrder, editorTools.labelOf, editorTools.codeNameOf, editorTools.iconOf, editorTools.textOf, editorTools.actionOf, editorTools.animationsPanelHtml, editorTools.addClickHtml, editorTools.transportHtml, editorTools.timingPresetsHtml, editorTools.slidePace, editorTools.deckStaggerMs, editorTools.setSlidePace, editorTools.setSlideOrder, editorTools.timingOf, editorTools.realTiming, editorTools.makeTimingProbe, editorTools.playSlide, editorTools.clearCanvasZoom, editorTools.playNextClick, editorTools.stopPlaying, editorTools.togglePause, editorTools.setPaused, editorTools.leavePlaying, editorTools.applyModelAnimations
 - js/19-tools-style.js: Methods: editorTools.styleSectionHtml, editorTools.styleFieldKit, editorTools.styleSizeHtml, editorTools.styleColourHtml, editorTools.styleMoreTextHtml, editorTools.styleBoxHtml, editorTools.styleNowOf, editorTools.shapeStyleHtml, editorTools.arrangeHtml, editorTools.copyToSlidesHtml, editorTools.copyToKeyNow, editorTools.copyToSlides, editorTools.canFitText, editorTools.bestFitSize, editorTools.refit, editorTools.fitText, editorTools.flip, editorTools.canFillText
 - js/19-tools-style-picture.js: Methods: editorTools.imageFitHtml, editorTools.focusPadHtml, editorTools.adjustFieldsHtml, editorTools.frameFieldHtml, editorTools.setFrameCaption, editorTools.imageZoomOf, editorTools.setImageView, editorTools.isSampleElement, editorTools.isSampleText, editorTools.markLayoutSamples, editorTools.remarkSamples, editorTools.unmarkSample, editorTools.isSampleSafe, editorTools.placeholderPatterns
 - js/19-tools-check-fit.js: Methods: editorTools.cachedMeasures, editorTools.measureScenes, editorTools.measureBox, editorTools.measureCopy, editorTools.topHeavyOf, editorTools.measureEnvironment, editorTools.modelTwinOf, editorTools.blockOffSlide, editorTools.textCutIn, editorTools.drawsFrame, editorTools.misfitOf, editorTools.fitBlockOf, editorTools.selectionMisfits, editorTools.fitWarningHtml, editorTools.splitListOf, editorTools.sizeTargetsOf, editorTools.shownSizesOf, editorTools.writeFitSize, editorTools.largestFitting, editorTools.shrinkSizeOf, editorTools.shrinkFloorOf, editorTools.sizeAttributesOf, editorTools.shrinkAtMinimum, editorTools.shrinkToFit, editorTools.refitShrinking, editorTools.splitSlide, editorTools.moveToNewSlide
@@ -421,7 +422,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/20e-editor-help.js: SHORTCUT_GROUPS, WHATS_NEW, WHATS_NEW_KEY, editorHelp
 - js/20e-editor-skill.js: SKILL_NAME, SKILL_REPO, SKILL_MARKETPLACE, SKILL_TOOLS, skillZipFiles, skillCommands, editorSkill
 - js/20e-editor-welcome.js: WELCOME_TILES, COACH_MARKS, editorWelcome
-- js/20e-editor-first-run.js: FIRST_RUN_KEY, FIRST_RUN_STEPS, editorFirstRun
+- js/20e-editor-first-run.js: FIRST_RUN_KEY, FIRST_RUN_SLIDES, FIRST_RUN_STEPS, editorFirstRun
 - js/20e-editor-ready.js: READY_PROBLEMS, readyUnderPlan, editorReady
 - js/20e-editor-layout-chip.js: LAYOUT_CHIP_KEY, editorLayoutChip, GALLERY_PLACES, chipWords, chipKeys, galleryChoice, overlayRoom, dupFill
 - js/20e-editor-tray.js: TRAY_ROOM, editorTray

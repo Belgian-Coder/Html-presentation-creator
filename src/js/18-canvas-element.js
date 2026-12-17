@@ -211,7 +211,8 @@
       const foldFirst = section => (own && !element.hasAttribute('contenteditable') ? section.replace(/<h4 /g, '<h4 data-fold-first ') : section);
       const foldUnlessText = section => (isText ? foldFirst(section) : section.replace(/<h4 /g, '<h4 data-fold-first '));
       html += own;
-      if (isText) html += foldFirst(textSection) + editorTools.fitWarningHtml(element);   // Text does not fit: Shrink to fit, Split slide
+      const inCode = !!element.closest(editorTools.SCROLLS_ON_PURPOSE);   // (code keeps its own colours: no Bold or Accent for it)
+      if (isText) html += (inCode ? '' : foldFirst(textSection)) + editorTools.fitWarningHtml(element);   // Text does not fit: Shrink to fit, Split slide
       const linkHtml = this.linkSectionHtml(element);   // (made here, shown at the end)
       const perRowHtml = this.perRowFieldHtml(element);
       html += this.listSectionHtml(element);
@@ -224,7 +225,7 @@
       html += this.appearSectionHtml(element, appear);
       html += this.appearDetailsHtml(element, appear, isText);
       // advanced, folded at first: its own movement, gliding to another slide, a new block after this one, a link, a name and a note
-      html += (isText || element.matches('img, video, .image-frame, .video-frame, .qr-code') ? '' : textSection) +   // (a picture has no words to make bold)
+      html += (isText || inCode || element.matches('img, video, .image-frame, .video-frame, .qr-code') ? '' : textSection) +   // (a picture has no words to make bold)
         '<h4 data-ui="editor.sectionAdvanced"></h4>' + this.advancedSectionHtml(element) + linkHtml + moreHtml;
       return html;
     },

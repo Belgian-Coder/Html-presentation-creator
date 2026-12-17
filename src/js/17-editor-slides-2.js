@@ -21,7 +21,8 @@
     runActionNamed(action, button) {
       const actions = {
         undo: () => this.undo(), redo: () => this.redo(), play: () => this.playFromHere(), 'export-pdf': () => this.exportPdf(), 'print-handout': () => this.exportPdf(true), 'print-lines': () => this.exportPdf('lines'),
-        settings: () => settingsPanel.open(), 'theme-settings': () => this.openLook(), save: () => this.save(), 'save-as': () => this.saveAs(), new: () => this.openNewDialog(), 'new-start': () => this.pickStarter(button),
+        settings: () => { settingsPanel.page = 'look'; settingsPanel.open(); },   // (File › Theme and settings: the themes first, on Look)
+        'theme-settings': () => this.openLook(), save: () => this.save(), 'save-as': () => this.saveAs(), new: () => this.openNewDialog(), 'new-start': () => this.pickStarter(button),
         'new-notes': () => notesStart.open({ theme: this.starterTheme, lang: this.starterLang, langChosen: this.starterLangChosen }),   // (round 256: New presentation › From my notes)
         close: () => this.askToClose(), 'add-slide': () => this.openTemplateDialog(), 'duplicate-slide': () => this.duplicateSlide(), 'duplicate-glide': () => this.duplicateSlide(true),
         'delete-slide': () => this.deleteSlide(), 'slide-up': () => this.moveSelectedBy(-1), 'slide-down': () => this.moveSelectedBy(1),

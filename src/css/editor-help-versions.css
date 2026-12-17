@@ -99,15 +99,23 @@
 .editor :is(.editor-drop-choice, .editor-layout-chip).is-low { top: auto; bottom: 12px; }   /* (round 245: the selection lies under the top of the slide area: the chip waits at its foot, js 20e overlayRoom) */
 /* First steps: a pill beside the save state, in the status bar, for a new talk (js 20e editorFirstRun) */
 .editor-firstrun { display: flex; align-items: center; gap: 10px; flex: none; padding: 0 2px 0 10px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); font-size: var(--fs-sm); white-space: nowrap; }
+.editor-firstrun { position: relative; }
+.firstrun-list { display: flex; align-items: center; gap: 10px; }
 .firstrun-step { display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-muted); }
 .firstrun-step.is-done { color: var(--color-teal); }
+.editor .editor-firstrun button.firstrun-step { border-color: transparent; background: none; color: var(--color-text); cursor: pointer; }
+.editor .editor-firstrun button.firstrun-step:hover { text-decoration: underline; }
 .firstrun-step .ic { width: 14px; height: 14px; }
 .firstrun-dot { width: 10px; height: 10px; margin: 2px; border-radius: 50%; border: 1.5px solid currentColor; box-sizing: border-box; }
 .editor .editor-firstrun button { padding: 1px 8px !important; font-size: var(--fs-sm); }
 .editor .editor-firstrun .firstrun-hide { width: 24px; height: 24px; padding: 0; display: grid; place-items: center; border-color: transparent; background: none; }
 .editor .editor-firstrun .firstrun-hide .ic { width: 14px; height: 14px; }
 @media (min-width: 1500px) { .firstrun-count { display: none; } }
-@media (max-width: 1499px) { .firstrun-step { display: none; } }   /* (under 1500 px wide: the count, with the steps as its tooltip) */
-.firstrun-count { color: var(--color-text-muted); cursor: default; }
+@media (max-width: 1499px) {   /* (under 1500 px wide: the count; a press opens the steps as a small list above it) */
+  .firstrun-list { display: none; }
+  .editor-firstrun.is-open .firstrun-list { display: flex; flex-direction: column; align-items: stretch; gap: 2px; position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 30; padding: 6px; border-radius: var(--r-lg); border-width: 1px; border-style: solid; border-color: var(--color-line); background: var(--color-elevated); box-shadow: 0 8px 24px rgb(0 0 0 / .25); }
+  .editor-firstrun.is-open .firstrun-step { padding: 4px 8px; }
+}
+.editor .editor-firstrun .firstrun-count { border-color: transparent; background: none; color: var(--color-text-muted); cursor: pointer; }
 @media (max-width: 1299px) { .editor-firstrun { display: none; } }   /* (under 1300 px wide: the bar has no room beside Edit as form and the zoom; the first steps are for a wide desktop screen) */
 .editor.is-compact .editor-firstrun, .editor.is-touch .editor-firstrun { display: none; }

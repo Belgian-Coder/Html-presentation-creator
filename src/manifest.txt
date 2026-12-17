@@ -162,6 +162,7 @@ js/07-fx-interval.js
 js/07-effect-settings.js
 js/07-effect-settings-2.js
 js/07-effect-settings-charts-3.js
+js/07-effect-settings-code.js
 js/07-cover-title.js
 js/08-navigation.js
 js/08-navigation-2.js

@@ -99,7 +99,7 @@ Notes, slide CSS, element CSS and slide JS must be direct children of the sectio
 
 `<template id="slideTemplates">` is inside `#deck` after `#stage`, within EDITOR-ONLY marks, and never shown. Each template
 is a `section.scene` with `data-name="template-..."` and `data-title="Template: ..."`, after `<!-- TEMPLATE · ... -->`.
-98 templates (99 layouts with the empty slide); `deck.py templates F` lists them. `data-category` (basics, text, bignumbers, charts, diagrams, compare, media, audience,
+99 templates (100 layouts with the empty slide); `deck.py templates F` lists them. `data-category` (basics, text, bignumbers, charts, diagrams, compare, media, audience,
 special; none or `mine` = saved by the user) picks the tab in + New slide; `data-keywords` (a few task words, "trend timeline")
 helps its search box find it. A pair of layouts is one tile: the first has `data-then="template-b"`, the second `data-pair-of="template-a"` and no category (the morph's two slides). 64 of them use an effect (`.fx-<name>`, section 7.8).
 
