@@ -40,6 +40,9 @@
 }
 @media (max-height: 600px) and (min-width: 700px) and (orientation: landscape) { .deck.is-presenter .presenter-preview-box { display: none; } .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; } }   /* (round 225: the Next picture would be a 55 px strip under the time card, so only the Next line stays) */
 
+/* a tablet: Hold is a 44 px target (round 281; the 42 px of a phone's 64 px bar stays on a phone) */
+@media (min-width: 700px) and (pointer: coarse) { .presenter-phone-nav.has-output button.presenter-phone-hold { height: 44px; min-height: 44px; } }
+
 /* the drawings' items stay out until you drew, at every size */
 .deck.is-presenter .presenter-more-group button[hidden] { display: none; }
 

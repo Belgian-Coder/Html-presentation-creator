@@ -76,7 +76,8 @@
       CONFIG.editor.handlePx = this.on ? this.handlePx * 2 : this.handlePx;   // (the handles' size on screen, css/13)
       interfaceTexts.adapt = this.on ? key => this.touchWording(key) : null;   // "Tap", "↶ Undo": no keyboard shortcuts or clicks in the texts
       if (this.titlesTouch !== this.on) this.wordTitles(element);   // (the tooltips built with the editor were worded before the pointer was known)
-      this.drawers = { left: this.compact, right: this.compact && (this.sheet || width < 1100) };
+      const lifted = !!this.keyboardFold && width > height;   // (round 281: a tablet lying down with the keyboard up: both docks fold to drawers, so the slide keeps its height)
+      this.drawers = { left: this.compact || lifted, right: (this.compact && (this.sheet || width < 1100)) || lifted };
       if (!this.on) { this.endPress(); this.setPanning(false); }
       this.labelSave();
       return this.drawers;

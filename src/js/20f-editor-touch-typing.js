@@ -189,6 +189,8 @@
       const covered = window.innerHeight - view.height;
       const keyboard = this.on && covered > 120 && (view.scale || 1) < 1.05;   // (not a page zoomed with two fingers)
       element.classList.toggle('has-keyboard', keyboard);
+      const fold = keyboard && !element.classList.contains('is-compact') && window.innerWidth > window.innerHeight && !(document.activeElement && document.activeElement.closest('.editor-dock'));   // (a wide tablet lying down, typing in the slide: the docks step aside while the keyboard is up)
+      if (fold !== !!editorTouch.keyboardFold) { editorTouch.keyboardFold = fold; editorCommands.applyLayout(); }
       element.classList.toggle('is-field-focus', keyboard && view.height < 480 && this.inPanelField());   // a short screen: the drawer fills the room above the keyboard (css/13)
       element.classList.toggle('is-search-focus', keyboard && view.height < 480 && this.inLayoutSearch());   // a short screen: the + New slide search keeps only the search box, the category tabs step aside (css/13)
       element.style.setProperty('--vv-top', keyboard ? Math.round(view.pageTop !== undefined ? view.pageTop : view.offsetTop) + 'px' : '');
