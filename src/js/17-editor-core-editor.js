@@ -1,5 +1,5 @@
 //@ Section 17: the start of `editor`: the picker answer, model, open and close, browser settings and talk times (undo, redo and drafts: 17-editor-undo).
-//@ uses: addEditorStyles, fitStageToWindow, phoneView, dataBlocks, readPackedJson, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, imageSwaps, editorCode, editorInk, outputStem, translationMarks, editorLanguages, slideComponents, applyInterfaceTexts, whenIdle, editorRoutes, talkRoutes, timePlan (from 21-audience-window, 16c-phone-view, 01b-data-blocks, 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 15-images, 20e-editor-code, 17-editor-ink, 03-helpers, 17-editor-translate-run, 17-editor-languages, 07-cover-title, 04-texts, 03-helpers-data, 17-editor-routes, 10-talk-routes, 10-timer)
+//@ uses: draftStrip, settingsPanel, addEditorStyles, fitStageToWindow, phoneView, dataBlocks, readPackedJson, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, imageSwaps, editorCode, editorInk, outputStem, translationMarks, editorLanguages, slideComponents, applyInterfaceTexts, whenIdle, editorRoutes, talkRoutes, timePlan (from 17-editor-draft-strip, 13-settings-panel-2, 21-audience-window, 16c-phone-view, 01b-data-blocks, 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 15-images, 20e-editor-code, 17-editor-ink, 03-helpers, 17-editor-translate-run, 17-editor-languages, 07-cover-title, 04-texts, 03-helpers-data, 17-editor-routes, 10-talk-routes, 10-timer)
 //@ where: editor-only
   /** What editor.pickFile answers when the browser would not open its save window (the caller saves a download instead). */
   const PICKER_FAILED = { pickerFailed: true };
@@ -78,6 +78,7 @@
       settingsPanel.close();
       if (!this.isOpen()) this.titleBefore = document.title;
       if (!this.isOpen()) this.returnFocus = focusReturn.take(this.element);   // (Close gives the keyboard back to it)
+      if (!this.isOpen()) this.enterTheme();
       boothMode.stop();
       liveCamera.stopAll();   // (the camera of the talk goes off)
       if (!this.model || this.modelLoading) await (this.modelLoading || (this.modelLoading = this.loadModel().finally(() => { this.modelLoading = null; })));   // (a second E press waits for the same question)
@@ -162,11 +163,36 @@
       const at = editedName ? scenes.findIndex(scene => scene.getAttribute('data-name') === editedName) : -1;
       if (at >= 0 && at !== state.currentIndex) goToSlide(at);   // (the talk opens on the slide you were editing)
       editorTouch.onClose();   // (the touch wording, the toast room and the history step of a sheet go with the editor)
+      if (this.dirty) { this.leaveTheme(); draftStrip.show(); }   // (round 286: the page shows the file, in the file's theme; the strip offers the work back)
       slideComponents.resume();   // (a theme picked in the editor: the slide on screen fits its cover title now, the others in free moments)
       focusReturn.restore(this.returnFocus);   // the control that opened the editor, or the slides
       this.returnFocus = null;
       if (this.titleBefore) document.title = this.titleBefore;   // the presentation's own title again
-      if (this.dirty) showToast(ui(this.draftFailed ? 'editor.draftFailed' : 'editor.closedWithDraft'), null, { label: ui('editor.closedReopen'), run: () => this.open() });   // (a button: the message stays long enough to be read)
+    },
+    /** Opening: the theme the page shows without the work is remembered (closing with unsaved work puts it back), and the work's own theme comes back on screen. */
+    enterTheme() {
+      draftStrip.hide();
+      if (!this.dirty || this.themeAtOpen === undefined) this.themeAtOpen = JSON.stringify(settingsPanel.themeState());
+      if (this.draftTheme !== undefined) { settingsPanel.putThemeState(JSON.parse(this.draftTheme)); this.draftTheme = undefined; }
+    },
+    /** Closing with unsaved work: the theme follows the slides, so the page shows the file's theme; the work keeps its own for the next opening (draftTheme). */
+    leaveTheme() {
+      const now = JSON.stringify(settingsPanel.themeState());
+      if (this.themeAtOpen === undefined || now === this.themeAtOpen) return;
+      this.draftTheme = now;
+      settingsPanel.putThemeState(JSON.parse(this.themeAtOpen));
+    },
+    /** The theme the work has, as kept in its draft: on screen while editing, else the one closing put aside. */
+    workTheme() { return this.draftTheme !== undefined ? this.draftTheme : JSON.stringify(settingsPanel.themeState()); },
+    /** Discard (the strip after closing): the unsaved work and its draft go; the next opening starts from the file; the page keeps the file's theme. */
+    async discardWork() {
+      clearTimeout(this.draftTimer);
+      this.draftPending = false;
+      if (this.draftWrites > 0) await this.lastDraftWrite;
+      await editorDrafts.remove(draftKey());
+      Object.assign(this, { model: null, selected: null, dirty: false, history: [], future: [], wroteDraft: false, draftFailed: false, cleanHtml: undefined, cleanPrint: undefined, draftTheme: undefined, themeAtOpen: undefined, applied: null, htmlCache: new WeakMap() });
+      draftStrip.hide();
+      showToast(ui('editor.discarded'));
     },
     /** The file as it was opened, or a draft kept from before (only a draft of this same file version). One question about
         the newest draft (older ones, of another tab or an earlier visit, are only counted): continue with it, keep it
@@ -194,6 +220,8 @@
       this.dropOpenLanguage(model);
       this.model = model;
       this.dirty = true;
+      if (typeof draft.themeBefore === 'string') this.themeAtOpen = draft.themeBefore;   // (round 286: the work's theme comes back with it; the page's own one is the one closing puts back)
+      if (typeof draft.theme === 'string' && draft.theme !== JSON.stringify(settingsPanel.themeState())) settingsPanel.putThemeState(JSON.parse(draft.theme));
       // the file as it was opened when the draft was made (its fingerprint): work brought back to it is no change
       if (typeof draft.clean === 'string') this.cleanPrint = draft.clean;
       // this draft is this page's own now (under its key: it goes when the work is back to the file or saved)

@@ -2,12 +2,12 @@
 //@ inside: const editor = { ... } (from 17-editor-save-pick)
 //@ uses: notesStart, giveNewDeckId, packedJsonNow, editor, showToast, editorCanvas, editorTools, editorRoutes, editorTouch, presenterView, hasPresenterView, fitHeroTitles, placeSlide, parseJsonOr, themeLibrary, CONFIG, fileSlug, uiIcon, escapeHtml, scaleThumbnails, colorSettings (from 17-editor-outline-notes, 17-editor-core-editor, 03c-interface, 18-editor-canvas, 19-tools-animations-2, 17-editor-routes, 10b-presenter-more, 03-helpers, 07-cover-title, 13-copy-policy, 13-themes, 01-config, 03b-icons, 17-editor-layouts, 03-helpers-data, 20f-editor-touch-start)
 //@ where: editor-only
-    /** New presentation, step 1: the choice window, Blank or one of the starters (the STARTERS block); its button calls newPresentation.
+    /** New presentation, one window (round 286): Blank or one of the starters (the STARTERS block), its theme, language, talk length and where it starts (addNewHowRow).
         Each starter is a small fan of three of its slides (its title and its two most typical ones), in the chosen theme and language. */
     openNewDialog(fromWelcome) {
       const dialog = this.openDialog(ui('editor.chooseStarter'), { icon: 'filePlus' });
       this.starterTheme = '';
-      this.newFromWelcome = !!fromWelcome;   // (the welcome tile promises a new file: step 2 offers that first)
+      this.newFromWelcome = !!fromWelcome;   // (the welcome tile promises a new file: Save as a new file is the main card)
       const grid = dialog.querySelector('.editor-template-grid');
       const assets = this.modelAssets(), specs = this.starters();
       grid.innerHTML = '';
@@ -26,6 +26,7 @@
         button.dataset.action = 'new-start';
         button.dataset.starter = id;
         button.className = 'starter-tile' + (id ? '' : ' is-blank');
+        button.setAttribute('aria-pressed', 'false');   // (round 286: a press chooses it; the cards under the starters start it)
         button.style.setProperty('--n', grid.children.length);   // (the tiles come in one after another)
         const fan = fanOf(id, scenes);
         button.innerHTML = '<div class="starter-fan">' + fan.map((scene, at) => '<div class="editor-thumb still-slide" style="--at:' + at + '"><div class="editor-thumb-stage"></div></div>').join('') + '</div><span class="starter-name"></span><span class="editor-starter-info"></span>';
@@ -52,8 +53,10 @@
         if (!scenes.length) return;
         add(id, scenes);
       }));
+      this.addNewHowRow(grid);
       scaleThumbnails(grid);
       const first = grid.querySelector('.starter-tile');
+      if (first) this.pickStarter(first);
       if (first && !editorTouch.on) {   // (the keyboard starts on the starter, not on the window's close button; this focus looks calm, not like a keyboard ring)
         first.classList.add('is-first-focus');
         first.addEventListener('blur', () => first.classList.remove('is-first-focus'), { once: true });

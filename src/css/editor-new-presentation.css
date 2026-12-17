@@ -28,29 +28,30 @@
 .editor .starter-themes .starter-swatch:focus-visible .gallery-demo { outline: var(--focus-ring); outline-offset: var(--focus-offset); }   /* (the keyboard's place among the themes keeps its ring) */
 .editor .starter-langs .starter-lang { display: inline-grid; place-content: center; min-width: 44px; min-height: 32px; padding: 3px 12px; border-radius: var(--r-md); border-width: 2px; border-style: solid; border-color: var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; }   /* the language of the new deck (17 New presentation) */
 .editor .starter-langs .starter-lang[aria-checked="true"] { border-color: var(--color-text); outline: none; }
-/* step 2, how to start: the chosen starter and the talk length on one line, then the two ways as two large cards (the first is the main one) */
-.new-how { grid-column: 1 / -1; display: grid; gap: 18px; min-width: 0; }
-.editor .new-how-back { justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin-bottom: -6px; }   /* Back to step 1 (js newPresentationBack) */
-.new-how-back > .ic { width: 16px; height: 16px; }
-.new-how-pick { display: grid; grid-template-columns: 168px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 12px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent); }
-.new-how-pick .editor-thumb-stage { color: var(--deck-text); }
-.new-how-name { display: grid; gap: 2px; min-width: 0; }
-.new-how-name b { font-size: var(--fs-base); }
-.new-how-name small { font-size: var(--fs-sm); color: var(--color-text-muted); }
-.new-how-pick .editor-field { max-width: 15rem; margin: 0; }
+/* round 286: the last row of the one New presentation window: the talk length, then the two ways to start as two cards (the first is the main one) */
+.new-how { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); align-items: stretch; gap: 12px; min-width: 0; }
+.new-how-pick { display: grid; align-items: center; padding: 10px 12px; border-radius: var(--r-lg); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: color-mix(in srgb, var(--color-surface) 70%, transparent); }
+.new-how-pick .editor-field { margin: 0; }
 .new-how-pick .new-minutes { width: 7ch; }
 .new-how-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
-.editor-template-grid button.new-how-card { align-content: start; gap: 6px; padding: 18px; text-align: left; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent); color: var(--color-text); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
+.editor-template-grid button.new-how-card { align-content: start; gap: 4px; padding: 10px 14px; text-align: left; border-radius: var(--r-lg); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: color-mix(in srgb, var(--color-surface) 70%, transparent); color: var(--color-text); transition-property: color, background-color, border-color, box-shadow, translate; transition-duration: var(--motion-base); transition-timing-function: var(--ease-out); }
 .editor-template-grid button.new-how-card.is-quiet { padding: 10px 14px; border-color: var(--color-line); background: none; }   /* (the demo is open: Save as a new file is a quiet second choice, still framed as a button) */
 .new-how-card.is-quiet .ic { width: 20px; height: 20px; }
-.new-how-card .ic { width: 26px; height: 26px; color: var(--color-text-muted); }
+.new-how-card .ic { width: 22px; height: 22px; color: var(--color-text-muted); }
 .new-how-card b { font-size: var(--fs-base); }
 .new-how-card small { font-size: var(--fs-sm); line-height: 1.45; color: var(--color-text-muted); }
 .editor-template-grid button.new-how-card.is-main { border-width: 2px; border-style: solid; border-color: var(--chrome-accent, var(--color-accent)); background-color: color-mix(in srgb, var(--chrome-accent, var(--color-accent)) 10%, var(--color-surface)); }   /* (round 251: its own class, not .is-primary, whose amber hover put light words on amber) */
 .new-how-card.is-main .ic { color: var(--chrome-accent, var(--color-accent)); }
 .editor-template-grid button.new-how-card:hover { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-text) 30%, var(--color-line)); }
 .editor-template-grid button.new-how-card.is-main:hover { border-color: var(--chrome-accent, var(--color-accent)); background-color: color-mix(in srgb, var(--chrome-accent, var(--color-accent)) 16%, var(--color-surface)); }
-@media (max-width: 640px) { .new-how-pick { grid-template-columns: 112px minmax(0, 1fr); } .new-how-pick .editor-field { grid-column: 1 / -1; } }
+.editor-template-grid.is-starters .starter-tile[aria-pressed="true"] { border-width: 2px; border-style: solid; border-color: var(--chrome-accent, var(--color-accent)); background-color: color-mix(in srgb, var(--chrome-accent, var(--color-accent)) 8%, var(--color-surface)); }   /* (round 286: the starter chosen; the cards under the starters start it) */
+.editor-template-grid button.new-how-card { grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: center; }   /* (round 286: the icon beside the name, the note under both: a low row under the starters) */
+.editor-template-grid button.new-how-card > small { grid-column: 1 / -1; }
+.new-how-pick .editor-field small { line-height: 1.35; }
+.editor-template-grid.is-starters .starter-fan { aspect-ratio: 16 / 6.4; }   /* (round 286: the starters a little lower, so the talk length and the two ways to start fit under them without a scroll) */
+@media (max-height: 820px) { .editor-template-grid.is-starters .starter-fan { aspect-ratio: 16 / 5.2; } .editor-template-grid.is-starters .starter-fan > .editor-thumb { width: 50%; } .editor-template-grid.is-starters .starter-tile { gap: 4px; } .editor-template-grid.is-starters { gap: 12px; } .new-how-pick .editor-field small { display: none; } }   /* (a laptop: the talk length's note stays its description only) */
+@media (max-height: 740px) { .editor-template-grid.is-starters .starter-fan { aspect-ratio: 16 / 4.2; } .editor-template-grid.is-starters .starter-fan > .editor-thumb { width: 44%; } .editor-template-grid.is-starters .starter-notes-page { width: 18%; } .editor-template-grid.is-starters { gap: 10px; } }
+@media (max-width: 640px) { .new-how { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-template-grid button.new-how-card { transition: none; translate: none; } }
 .is-starters .editor-thumb-stage { color: var(--deck-text); }   /* (a starter drawn in another theme: its words follow that theme, not the editor's own text colour) */
 .editor-menubar-menu .menu-hint { display: block; margin-top: 1px; font-size: var(--fs-xs, .75rem); line-height: 1.3; color: var(--color-text-muted); }   /* (File › Share and export: who each copy is for, js MENU_HINT_LINES) */

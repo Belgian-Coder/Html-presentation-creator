@@ -159,6 +159,7 @@
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = ui(key);
+        button.dataset.choice = choice;   // (round 286: which answer it is, for the checks)
         if (!index) button.className = 'is-primary';
         button.addEventListener('click', () => { box.remove(); resolve(choice); });
         buttons.appendChild(button);
