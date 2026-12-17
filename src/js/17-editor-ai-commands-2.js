@@ -1,5 +1,5 @@
-//@ Section 17: the AI assistant's plain edit commands (round 262), the requests that name the words themselves and need no model: rename a slide ("Rename slide 3 to Pricing"), change the theme ("Switch the theme to Dark"), add a note to a slide ("Add a note to slide 2: ask for questions") and set a slide's time ("Set the time of slide 4 to 90 seconds"), in English, Dutch and French; each is one undo step
-//@ uses: aiSlideRef, aiPlainCommand, aiAssistant, aiWriting, aiPutAttribute, editor, editorLanguages, themeLibrary, ui (from 17-editor-ai-commands, 17-editor-ai-assistant-panel, 17-editor-ai-writing, 17-editor-ai-assistant-apply, 17-editor-core-editor, 17-editor-languages, 13-themes, 03c-interface)
+//@ Section 17: the AI assistant's plain edit commands (round 262), the requests that name the words themselves and need no model: rename a slide ("Rename slide 3 to Pricing"), change the theme ("Switch the theme to Dark"), add a note to a slide ("Add a note to slide 2: ask for questions") and set a slide's time ("Set the time of slide 4 to 90 seconds"), and (round 289) Bigger text / Smaller text, in English, Dutch and French; each is one undo step
+//@ uses: aiSlideRef, aiPlainCommand, aiAssistant, aiWriting, aiPutAttribute, editor, editorLanguages, themeLibrary, ui, editorCanvas, editorTools, textSizeOf, writeTextSize, clamp (from 17-editor-ai-commands, 17-editor-ai-assistant-panel, 17-editor-ai-writing, 17-editor-ai-assistant-apply, 17-editor-core-editor, 17-editor-languages, 13-themes, 03c-interface, 18-editor-canvas, 20-editor-extras, 19-tools-animations, 03-helpers)
 //@ where: editor-only
   /* ---- Plain edit commands (pure helper, unit-tested in tests/ai-262.test.mjs) ---- */
   /** The text a command carries, without the quotes round it and the sentence's last full stop ('' when it is only a wish: "something catchier", "a shorter one"). */
@@ -16,6 +16,28 @@
     const value = Number(String(number).replace(',', '.')), minutes = /^(?:m|mins?|minutes?|minuten|minutes)$/iu.test(unit), seconds = Math.round(minutes ? value * 60 : value);
     return Number.isFinite(seconds) && seconds >= 1 && seconds <= 7200 ? seconds : 0;
   }
+  /** Round 289: Bigger text / Smaller text, asked in words ("Make the font bigger", "Tekst groter", "Agrandis le texte", "Smaller text on slide 3"): { up (true: bigger), slideWords (the slide the request names, '' for none) }, or null when the request is no text size (a title, a picture or a box made bigger stays with the menus). */
+  function aiTextSizeAsked(request) {
+    const text = String(request || '').trim();
+    if (!text || /\?\s*$/.test(text) || text.length > 90) return null;
+    const lead = '^[^\\p{L}\\p{N}]*(?:(?:please|pls|graag|svp|can\\s+you|could\\s+you|kun\\s+je|kan\\s+je|wil\\s+je|peux-tu|pouvez-vous)\\s+)?', tail = '(?:\\s+(?:please|graag|svp|alsjeblieft|s[\'’]il\\s+(?:te|vous)\\s+pla[iî]t))?[\\s.!]*$';
+    const noun = '(?:(?:the|all|de|het|alle|le|la|les|l[\'’])\\s*)?(?:(?:font|text|type|letter)\\s+size|text|texts|font|fonts|letters|lettering|words|writing|type|tekst|teksten|lettertype|lettergrootte|tekstgrootte|letters|woorden|texte|textes|police|caract[èe]res|lettres|[ée]criture|taille\\s+(?:du\\s+texte|des\\s+caract[èe]res|de\\s+(?:la\\s+)?police))';
+    const up = 'bigger|larger|greater|groter|plus\\s+grande?s?', down = 'smaller|kleiner|plus\\s+petite?s?', way = '(' + up + '|' + down + ')', bit = '(?:(?:a\\s+(?:bit|little)|slightly|wat|iets|een\\s+beetje|un\\s+peu)\\s+)?';
+    const place = '(?:\\s+(?:on|of|in|for|across|op|van|in|voor|de|du|sur|dans)\\s+((?:(?:this|that|the|deze|die|de|het|cette|la|le)\\s+)?(?:(?:current|huidige|last|first|laatste|eerste|dernière|première)\\s+)?(?:slide|dia|diapositive|diapo)(?:\\s*#?\\d{1,3})?))?';
+    const patterns = [
+      [lead + '(?:(?:make|set|turn|get|maak|zet|rends|mets|fais)\\s+)?' + noun + place + '\\s+' + bit + way + place + tail, 2, [1, 3]],   // ("make the font bigger", "tekst op dia 3 groter", "le texte plus grand")
+      [lead + '(?:(?:make|use|give\\s+me|maak|gebruik)\\s+)?(?:a\\s+|een\\s+)?(bigger|larger|smaller|grotere|kleinere)\\s+' + noun + place + tail, 1, [2]],   // ("bigger text", "grotere letters")
+      [lead + '(increase|enlarge|grow|raise|decrease|reduce|shrink|lower|vergroot|verklein|verhoog|verlaag|agrandi\\p{L}*|augmente\\p{L}*|r[ée]dui\\p{L}*|diminue\\p{L}*)\\s+' + noun + '(?:\\s+size)?' + place + tail, 1, [2]],   // ("increase the font size", "verklein de tekst", "agrandis le texte")
+      [lead + bit + way + tail, 1, []],   // ("bigger", "groter", "plus grand"; "make it bigger" names a box, not its words: the menus do that)
+    ];
+    for (const [pattern, wayAt, placesAt] of patterns) {
+      const found = new RegExp(pattern, 'iu').exec(text);
+      if (!found) continue;
+      const word = found[wayAt].toLowerCase(), slideWords = placesAt.map(at => found[at]).find(Boolean) || '';
+      return { up: /^(?:bigger|larger|greater|groter|grotere|plus\s+grand|increase|enlarge|grow|raise|vergroot|verhoog|agrandi|augmente)/u.test(word), slideWords };
+    }
+    return null;
+  }
   /** A plain edit command (round 262): { kind ('rename', 'theme', 'note', 'time'), slide (its number; 0 for a theme), missing, missingName, text (the title or note), theme (the theme's name), seconds, say (the words for the "Understood as" line) }, or null when the request needs the model.
       `slides`: [{ name, title, backup }]; `current`: the number of the open slide; `themes`: [{ name, label }] the theme names the editor knows.
       Round 265: `side` (an object, optional) gets `refusal` ({ key, args }, an interface text) when the request is plainly a command that cannot be done (a rename of several slides, a theme that does not exist), so it is answered at once and never goes to the model. */
@@ -24,6 +46,8 @@
     if (!text || /\?\s*$/.test(text)) return null;
     const lead = '^[^\\p{L}\\p{N}]*(?:(?:please|pls|graag|svp|can\\s+you|could\\s+you|kun\\s+je|kan\\s+je|wil\\s+je|peux-tu|pouvez-vous)\\s+)?', the = '(?:(?:the|my|de|het|mijn|le|la|les|mon|ma)\\s+|l[\'’]\\s*)?';
     const slideAt = (words, extra) => { const found = aiSlideRef(String(words || '').replace(/^\s*(?:of|on|for|van|voor|de|du|pour|d['’])\s*/iu, ''), list, current); return found ? Object.assign({ slide: found.number, missing: !!found.missing, missingName: found.name || '' }, extra) : null; };
+    const sized = aiTextSizeAsked(text);   // (round 289: Bigger text / Smaller text, 10% a time, on the selected text or the slide)
+    if (sized) { const made = slideAt(sized.slideWords || 'this slide', { kind: 'textSize', up: sized.up, factor: sized.up ? 1.1 : 1 / 1.1, picked: !sized.slideWords && !!(side && side.selection), say: '' }); if (made) return made; }
     const subject = '((?:[^"“«]*?["“«][^"”»]*["”»])|.+?)';   // (a quoted slide name stays whole, even with "to" or a colon inside)
     const rename = [
       new RegExp(lead + '(?:rename|retitle|hernoem|renomme[rz]?|retitre[rz]?)\\s+' + subject + '\\s+(?:to|into|naar|tot|in|en)\\s+(.+)$', 'iu'),
@@ -97,9 +121,27 @@
         editor.nextLabel = ui('ai.cmdTimeLabel');
         try { editor.edit(() => { aiPutAttribute(scene, 'data-estimate', String(command.seconds)); editor.changedNodes.add(scene); }, { node: scene }); } finally { editor.nextLabel = label; }
         commands.done(run, ui('ai.cmdTimed', { number, seconds: command.seconds, title }), before);
+      } else if (command.kind === 'textSize') {
+        this.textSize(command, scene, number, run, before, commands);
       } else if (command.kind === 'theme') {
         await editor.pickTheme(command.theme);
         commands.done(run, ui('ai.cmdThemed', { name: themeLibrary.labelOf(command.theme) }), before);
       }
+    },
+    /** Round 289: Bigger text / Smaller text: 10% on the selected text (when the request names no slide), else on every text of the slide, as one undo step, in % of each text's own designed size (as A+ / A− and Text size write it). */
+    textSize(command, scene, number, run, before, commands) {
+      if (editor.selected !== scene) editor.select(scene);
+      const shown = editorCanvas.scene;
+      if (!shown) { run.say(ui('ai.cmdNothing')); return; }
+      const own = editorCanvas.selected && shown.contains(editorCanvas.selected) ? (editorTools.group.length > 1 ? editorTools.group.filter(item => shown.contains(item)) : [editorCanvas.selected]) : [];
+      const picked = command.picked && own.length ? own : null;
+      const targets = Array.from(new Set((picked || aiWriting.textsOf(shown)).map(item => editorCanvas.sizeHolderOf(item))));
+      const next = target => { const now = /%$/.test(textSizeOf(target)) ? parseFloat(textSizeOf(target)) : 100, size = Math.round(clamp(now * command.factor, 25, 400)); return size === 100 ? '' : size + '%'; };
+      const changes = targets.map(target => [target, next(target)]).filter(([target, size]) => size !== textSizeOf(target));
+      if (!changes.length) { run.say(ui('ai.cmdSizeLimit')); return; }
+      const label = editor.nextLabel;
+      editor.nextLabel = ui(command.up ? 'editor.historyBigger' : 'editor.historySmaller');
+      try { editorCanvas.change(() => changes.forEach(([target, size]) => { writeTextSize(target, size); if (!target.getAttribute('style')) target.removeAttribute('style'); })); } finally { editor.nextLabel = label; }
+      commands.done(run, ui(picked ? (command.up ? 'ai.cmdBiggerPick' : 'ai.cmdSmallerPick') : (command.up ? 'ai.cmdBigger' : 'ai.cmdSmaller'), { number }), before);
     },
   };

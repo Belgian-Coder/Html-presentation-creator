@@ -44,7 +44,7 @@
         Round 246: `options.back` ({ label, open }), from a window's Set up…: "‹ label" at its top left, the keyboard on the file picker, and that window again after Done, Esc or once the files are kept. */
     openStatus(options = {}) {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('ai.statusTitle'), { icon: 'star', close: true }), back = options.back || null;   // (round 255: it changes nothing to keep: one way out, the ×)
+      const dialog = editor.openDialog(ui('ai.statusTitle'), { icon: 'star', close: true, medium: true }), back = options.back || null;   // (round 255: it changes nothing to keep: one way out, the ×)
       const grid = dialog.querySelector('.editor-template-grid');
       const browser = this.browser();
       const deckCodes = [editorLanguages.originalCode()].concat(editorLanguages.list().map(entry => entry.code)).map(aiBaseLanguage);

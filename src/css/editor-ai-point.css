@@ -75,7 +75,11 @@
 .ai-ask { display: inline-flex; align-items: center; gap: 8px; }
 .ai-key { padding: 0 6px; border-width: 0; background: color-mix(in srgb, currentColor 16%, transparent); border-top-left-radius: 4px; border-top-right-radius: 4px; border-bottom-right-radius: 4px; border-bottom-left-radius: 4px; font-family: inherit; font-size: var(--fs-xs); line-height: 1.5; }   /* (a soft keycap, not a second button: no outline) */
 .editor.is-touch .ai-key { display: none; }   /* (no keyboard on a phone) */
-.editor-assistant.is-asking .ai-compose, .editor-assistant.is-asking .ai-model { display: none; }   /* (the download card asks in the conversation: nothing sits over its buttons) */
+.editor-assistant.is-asking .ai-model { display: none; }   /* (the download card asks in the conversation: no second model card over it) */
+.editor-assistant.is-asking .ai-compose > :is(.ai-point, .ai-scope-row, .ai-live, .ai-warn) { display: none; }   /* (round 289: the ask field stays in view, waiting, with one line that says why) */
+.ai-wait { display: none; margin: 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
+.editor-assistant.is-asking .ai-wait { display: block; }
+.editor .editor-assistant textarea:disabled { opacity: .7; cursor: not-allowed; }
 .editor-assistant .ai-model-setup { flex: none; }
 @media (prefers-reduced-motion: reduce) { :root:not(.force-motion) .editor-assistant.is-entering { animation: none; } }
 .calm-motion .editor-assistant.is-entering { animation: none; }
@@ -140,8 +144,8 @@
 @media (max-width: 600px) { .ai-sheet-row { grid-template-columns: 96px minmax(0, 1fr); gap: 8px; } }
 @media (forced-colors: active) { .ai-sheet-row { border-color: CanvasText; } }
 /* round 255: the On-device AI window: one plain state line and one action; the parts of the API in a fold */
-.ai-plain { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.ai-plain-state { margin: 0; flex: 1 1 18em; font-weight: 600; }
+.ai-plain { display: grid; justify-items: start; gap: 8px; }   /* (round 289: Download right under its sentence, never at the far side of the window) */
+.ai-plain-state { margin: 0; font-weight: 600; }
 .ai-plain-action { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ai-plain-action:empty { display: none; }
 .ai-box .ai-api-fold > summary { cursor: pointer; min-height: 24px; font-weight: 600; }
