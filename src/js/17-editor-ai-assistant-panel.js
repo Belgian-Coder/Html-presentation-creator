@@ -182,7 +182,7 @@
     /** Esc closes the panel; in the ask field Enter (or Ctrl+Enter) asks and Shift+Enter starts a new line. */
     onKey(event, textarea) {
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.close(); return; }
-      if (event.key === 'Enter' && !event.shiftKey && !event.altKey && !event.isComposing && event.keyCode !== 229 && event.target === textarea) { event.preventDefault(); if (!this.controller && !this.stopping) this.ask(textarea.value.trim()); }   // (not while a question is on its way or stopping: its Stop button is the way out; a word being composed (IME) is not asked)
+      if (event.key === 'Enter' && !event.shiftKey && !event.altKey && !event.isComposing && event.keyCode !== 229 && event.target === textarea) { event.preventDefault(); if ((!this.controller || this.waitingDownload) && !this.stopping) this.ask(textarea.value.trim()); }   // (not while a question is on its way or stopping: its Stop button is the way out; a word being composed (IME) is not asked)
     },
     /** The edge of the panel that sets its width: drag it, the left and right arrow keys (Home: narrowest, End: widest), or the Wider and Narrower buttons. */
     buildResizer(handle) {
@@ -307,11 +307,11 @@
         const [yes, no] = ask.querySelectorAll('button');
         yes.textContent = ui('ai.download');
         no.textContent = ui('ai.notNow');
-        const field = this.panel.querySelector('.ai-compose textarea');
+        const go = this.panel.querySelector('[data-ai="ask"]');
         const done = answer => {
           const had = ask.contains(document.activeElement);
-          ask.remove(); this.panel.classList.remove('is-asking');
-          if (field) field.disabled = false;   // (round 289: the ask field, kept in view and waiting, takes words again)
+          ask.remove(); this.panel.classList.remove('is-asking'); this.waitingDownload = false;
+          if (go && answer) go.disabled = true;   // (Download: the question goes on, Stop is the way out)
           if (had && !answer) { const field = this.panel.querySelector('.ai-compose textarea'); if (field) field.focus({ preventScroll: true }); }   // (Cancel: back to the request, still typed)
           resolve(answer);
         };
@@ -320,7 +320,8 @@
         signal.addEventListener('abort', () => done(false), { once: true });
         const body = this.panel.querySelector('.ai-body');   // (inside the one scroller, above the ask field, which is hidden while the card asks)
         this.panel.classList.add('is-asking');
-        if (field) field.disabled = true;   // (round 289: the ask field stays, with the question in it, until Download or Not now)
+        this.waitingDownload = true;   // (round 291: the ask field stays open while the card waits: a command that needs no model runs at once and takes the card away)
+        if (go) go.disabled = false;
         body.append(ask);
         ask.scrollIntoView({ block: 'nearest' });
         ask.focus({ preventScroll: true });   // (Tab reaches Download, then Cancel; Enter on the card does nothing; Esc cancels)

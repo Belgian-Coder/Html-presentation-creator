@@ -16,7 +16,8 @@ const slides = Array.from({ length: 8 }, (unused, at) => ({ name: 's' + (at + 1)
 const route = (text, selection) => plain(a.aiRoute(text, { slides, current: 2, chosen: '', selection: !!selection, themes: [{ name: 'dark', label: 'Dark' }] }));
 
 test('A3: a font, size, colour, background, picture or animation asked for is refused with its menu path', () => {
-  const table = [['Change the font to Arial', 'ai.notFont'], ['Verander het lettertype', 'ai.notFont'], ['Make it bigger', 'ai.notSize'], ['Maak het groter', 'ai.notSize'], ['Agrandis-le', 'ai.notSize'],
+  const table = [['Change the font to Arial', 'ai.notFont'], ['Verander het lettertype', 'ai.notFont'], ['Make the picture bigger', 'ai.notSize'], ['Maak de afbeelding groter', 'ai.notSize'], ['Rends l\'image plus grande', 'ai.notSize'],   // (round 291: "Make it bigger", "Maak het groter", "Agrandis-le" are Bigger text now: tests/ai-291.test.mjs)
+   
     ['Make the background red', 'ai.notBackground'], ['Maak de achtergrond blauw', 'ai.notBackground'], ['Maak het blauw', 'ai.notColour'], ['Make the title red', 'ai.notColour'],
     ['Add a picture of a cat', 'ai.notPicture'], ['Voeg een afbeelding toe', 'ai.notPicture'], ['Add an animation', 'ai.notAnimation'], ['Voeg een animatie toe', 'ai.notAnimation'],
     ['Make me a sandwich', 'ai.notThat'], ['Turn off the lights', 'ai.notThat'], ['What time is it', 'ai.notThat'], ['Hoe laat is het', 'ai.notThat'], ['Order me a pizza', 'ai.notThat']];

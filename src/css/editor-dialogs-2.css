@@ -188,3 +188,5 @@
 .editor-template-grid.is-starters .starter-tile.is-blank:is(:hover, :focus-visible) { border-style: solid; }   /* (Blank: the same neutral lift, its edge solid) */
 .is-starters .starter-name { font-weight: 700; font-size: var(--fs-base); }
 .is-starters .starter-tile .editor-starter-info { font-size: var(--fs-sm); color: var(--color-text-muted); opacity: 1; }
+.editor-template-grid.is-starters .starter-tile.is-notes { grid-template-columns: minmax(0, 1fr); }   /* (round 291: the page of lines sized its column 30 px wider than the tile: the words ran out of it at 900 to 1366 px) */
+.is-starters .starter-tile > :is(.starter-fan, .starter-name, .editor-starter-info) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }

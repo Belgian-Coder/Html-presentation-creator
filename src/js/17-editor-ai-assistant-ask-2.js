@@ -1,19 +1,20 @@
 //@ Section 17: aiAssistant continued: asking the model, schema, answers, translation, blocks, timing plans.
 //@ inside: const aiAssistant = { ... } (from 17-editor-ai-assistant-check)
-//@ uses: aiNamedIndexes, aiNamedTargets, aiAbsentTargets, aiAbsentName, aiTargetFacts, aiTargetName, aiTrimToAsked, aiWithMenuPath, aiCheckMenuPaths, onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiWritesText, aiUnderstood, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiDropTitleClicks, aiRewriteTuple, aiTextLanguage, aiAnswerLanguage, aiRedoTargets, aiMergeRewrites, aiCutAnswer, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-commands-menu-table, 17-editor-ai-rows, 16-model-helpers, 17-editor-ai-text, 17-editor-languages, 17-editor-routes, 17-editor-translate-run, 05-sync, 03b-icons, 17-editor-ai-local, 20c-commands-menus, 17-editor-ai-assistant, 01-config)
+//@ uses: aiNamedIndexes, aiNamedTargets, aiAbsentTargets, aiAbsentName, aiTargetFacts, aiTargetName, aiTrimToAsked, aiWithMenuPath, aiCheckMenuPaths, onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiWritesText, aiUnderstood, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiHelpWeak, aiBareNewSlide, aiCommands, aiRelatedChips, aiCapLengths, aiPlansTalk, aiDropTitleClicks, aiRewriteTuple, aiTextLanguage, aiAnswerLanguage, aiRedoTargets, aiMergeRewrites, aiCutAnswer, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai-help, 17-editor-ai-commands, 17-editor-ai-impossible, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-commands-menu-table, 17-editor-ai-rows, 16-model-helpers, 17-editor-ai-text, 17-editor-languages, 17-editor-routes, 17-editor-translate-run, 05-sync, 03b-icons, 17-editor-ai-local, 20c-commands-menus, 17-editor-ai-assistant, 01-config)
 //@ where: editor-only
     /** The model asked for the request: the session ready, the answer checked and fixed, then the proposal listed. */
     async askModelFor(request, run) {
       const { scope, signal, say, note } = run;
       const model = await this.readModel();
       if (model.state !== 'ready' && aiHowToAsked(request) && !run.point && !run.pick) { this.answerHowTo(request, run); return; }   // (round 273: "how do I …" with no model ready: the menu item, never the download card)
+      if (model.state !== 'ready' && !run.point && aiBareNewSlide(request)) { aiCommands.newSlide({ layout: '' }, run.route || {}, run); return; }   // (round 291: "Add a slide after this one" with no model: + New slide there, never the download card)
       if (model.state !== 'ready' && !run.point && !run.pick && !(run.route && run.route.proofread) && !aiUnderstood.routeOf(request) && !aiWritesText(request)) { say(ui('ai.noMatch')); this.panel.classList.remove('is-model-wanted'); this.drawNoMatch(); return; }   // (round 267: no model works and no instant command or writing words match: said, never a Rewrite and a download card; a ready model gets every request)
       if (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local')) { this.panel.classList.add('is-model-wanted'); say(model.reason || ui('editor.aiUnavailable')); note(ui('ai.noModelWorksNow'), true); return; }   // (round 255: what works without a model, said plainly)   // (the model cannot run on this device: said, as Slides from my notes does)
       const code = this.shownCode(), allKinds = run.point === 'notes' ? ['setNotes'] : aiUnderstood.kindsFor(request, scope), kinds = code ? allKinds.filter(kind => !AI_ORIGINAL_ONLY.includes(kind)) : allKinds;
       if (code && allKinds.length && !kinds.length) { say(ui('ai.translatedOnly', { language: editorLanguages.nameOf(code), original: editorLanguages.originalName() })); return; }   // (new words with no original: refused, and why)
       const language = await this.languageOf();
       const base = await this.readySession(language, run);
-      if (!base) { this.panel.querySelectorAll('.ai-log :is(.ai-understood, .ai-asked)').forEach(line => line.remove()); this.panel.classList.remove('is-model-wanted'); return; }   // (round 267: Not now: no stale "Understood as Rewrite", and the model card folds back to one line)
+      if (!base) { if (this.askId === run.mine) { this.panel.querySelectorAll('.ai-log :is(.ai-understood, .ai-asked)').forEach(line => line.remove()); this.panel.classList.remove('is-model-wanted'); } return; }   // (round 291: a newer question that took the card away keeps its own lines)   // (round 267: Not now: no stale "Understood as Rewrite", and the model card folds back to one line)
       if (run.point && !(run.pick && run.pick.scene === editor.selected)) { say(ui('ai.pointGone')); return; }   // (point and ask works on the text selected then: another slide now is never asked about instead)
       const proofread = !run.point && !!(run.route && run.route.proofread);   // (round 255: proofreading: only mistakes change, no change is a fine answer)
       const ctx = Object.assign(this.context(scope, request, run.pick), { request, scope, point: run.point || '', shorter: !proofread && (aiWantsShorter(request) || run.point === 'shorter'), keepLength: aiKeepsLength(request), proofread });
@@ -61,20 +62,21 @@
       this.drawActions();
       say(answer.ok.length ? this.doneLine(answer.message, request) : proofread && !signal.aborted && !asker.timedOut() ? ui('ai.proofClean', { number: editor.modelScenes().indexOf(editor.selected) + 1 }) : answer.answer ? (base.provider === 'local' ? ui('ai.answerShown') : answer.message || ui('ai.answerShown')) : asker.timedOut() ? (base.provider === 'local' ? ui('ai.localTimedOut', { seconds: Math.round((Date.now() - (run.began || Date.now())) / 1000) }) : ui('ai.assistantTimedOut')) : ui('ai.assistantNothing'));   // (round 250: the local model has no 90 s deadline: the seconds it really took; its own message is often a broken echo, "Answer the question in English.": the plain line)   // (the status line is the live region: it says an answer is there)
     },
-    /** "How do I …" with no model ready: the menu item that fits best with Show me, else what the assistant can do with the chips. */
+    /** "How do I …" with no model ready (round 291: also save, print, export, zoom asked plainly): the menu item that fits best with Show me, else "I could not find that" or what the assistant can do, with the chips. */
     answerHowTo(request, run) {
       const best = aiHelpItems(this.helpIndex(), request, 1);
       this.panel.classList.remove('is-model-wanted');
-      if (best.length) { this.showAnswer(ui('ai.mayHelp', { path: best[0].path }), 'en', best); run.say(ui('ai.answerShown')); return; }
-      run.say(ui('ai.capabilityAnswer'));
+      if (best.length && !aiHelpWeak(best[0], request)) { this.showAnswer(ui('ai.mayHelp', { path: best[0].path }), 'en', best); run.say(ui('ai.answerShown')); return; }
+      run.say(ui(best.length ? 'ai.howToNotFound' : 'ai.capabilityAnswer'));   // (round 291: a menu item that fits only "add" or "new" is no answer)
       this.drawNoMatch();
     },
-    /** After a request nothing matched: the quick-start chips as a "Try:" line in the conversation. */
+    /** After a request nothing matched: the quick-start chips as a "Try:" line in the conversation (round 291: the ones that fit its words first, four at most). */
     drawNoMatch() {
       const line = document.createElement('li'), label = document.createElement('span');
       label.textContent = ui('ai.tryLabel') + ' ';
       line.append(label);
-      this.chipList().forEach(([text, ask]) => { const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'ai-chip'; chip.dataset.aiChip = ask; chip.textContent = text; line.append(chip, ' '); });
+      const related = aiRelatedChips(this.request).map(key => [ui(key), ui(key)]), chips = related.concat(this.chipList().filter(([text]) => !related.some(([same]) => same === text))).slice(0, 4);   // (round 291: chips that fit the words first)
+      chips.forEach(([text, ask]) => { const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'ai-chip'; chip.dataset.aiChip = ask; chip.textContent = text; line.append(chip, ' '); });
       this.panel.querySelector('.ai-log').appendChild(line);
     },
     /** Round 289: the question asked, quoted at the top of the conversation (above "Understood as"), once a run. */

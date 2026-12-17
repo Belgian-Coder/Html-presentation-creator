@@ -66,10 +66,10 @@
 .editor .share-theme-only input.share-theme-only-box { width: 16px; height: 16px; margin: 0; flex: none; }
 /* round 257: the notes window's preview shows each proposed slide as a small picture with its planned time; chapters are set apart; the dimmed "+ 2 points" */
 .outline-extra { color: var(--color-text-muted); }
-.outline-list.has-thumbs li { grid-template-columns: 2ch 18px auto minmax(0, 1fr) 7rem; }
+.outline-list.has-thumbs > li { grid-template-columns: 2ch 18px auto minmax(0, 1fr) 7rem; }
 .outline-list.has-thumbs .outline-content, .outline-list.has-thumbs .outline-table-as { grid-column: 3 / 5; }
-.outline-list li.is-chapter { margin-top: 8px; border-left-width: 4px; border-left-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 7%, var(--color-surface, var(--color-background))); }
-.outline-list li.is-chapter:first-child { margin-top: 0; }
+.outline-list > li.is-chapter { margin-top: 8px; border-left-width: 4px; border-left-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 7%, var(--color-surface, var(--color-background))); }
+.outline-list > li.is-chapter:first-child { margin-top: 0; }
 .outline-thumb-wrap { grid-column: 5; grid-row: 1 / span 3; align-self: start; position: relative; display: block; cursor: pointer; }
 .outline-thumb-wrap .outline-thumb { display: block; width: 100%; }
 .outline-thumb-wrap .editor-thumb-stage:empty { background-color: color-mix(in srgb, var(--color-text) 8%, var(--color-background)); }

@@ -11,11 +11,11 @@ const NAMES = ['AI_SLIDE_WORD', 'AI_LAYOUT_NOUNS', 'AI_NOT_A_DURATION', 'AI_NOT_
   'aiRouteAction', 'aiRouteParts', 'aiRouteWith', 'aiRouteFixKey', 'aiRememberFix',
   'aiActionsFor', 'aiAsksNewSlide', 'aiChooseScope', 'aiIsQuestion', 'aiWantsIdeas', 'aiAsksTiming', 'aiTotalSeconds', 'aiAssistantSchema', 'aiNewSlidePlace', 'aiPlansTalk', 'aiShorterAsk',
   'AI_COURTESY', 'aiCourtesy', 'aiSlideRef', 'aiMoveWhere', 'aiMoveTarget', 'aiNewLayoutAsked', 'aiProofreadAsked', 'AI_COMMAND_VERBS', 'aiNumbersOf', 'aiSlideNumbers', 'aiCopiesAsked', 'aiNotThis', 'aiCommandAlias', 'aiPlainCommand', 'aiLiteralText', 'aiSecondsOf', 'aiEditCommand', 'aiTextSizeAsked',
-  'AI_LANGUAGE_WORDS', 'aiLanguageIn', 'AI_REWRITE_WORDS', 'aiTranslateTarget', 'aiLiveKind', 'aiLiveRefuses', 'aiCapabilityAsked', 'aiHowToAsked', 'aiNotThis', 'outlineWhenOf'];
+  'AI_LANGUAGE_WORDS', 'aiLanguageIn', 'AI_REWRITE_WORDS', 'aiTranslateTarget', 'aiLiveKind', 'aiLiveRefuses', 'aiCapabilityAsked', 'aiHowToAsked', 'aiNotThis', 'outlineWhenOf', 'aiMenuAsked'];
 const r = load(NAMES);
 const SLIDES = Array.from({ length: 10 }, (unused, at) => ({ name: 's' + (at + 1), title: 'Topic ' + (at + 1) }));
 const THEMES = [{ name: 'Dark', label: 'Dark' }, { name: 'Light', label: 'Light' }];
-const loaded = load([['routeFor', '17-editor-ai-understood.js']], { aiRoute: r.aiRoute, aiTranslateTarget: r.aiTranslateTarget, aiCapabilityAsked: r.aiCapabilityAsked, AI_LANGUAGE_ENGLISH: { fr: 'French', nl: 'Dutch', en: 'English' }, LANGUAGE_NAMES: {} });
+const loaded = load([['routeFor', '17-editor-ai-understood.js']], { aiRoute: r.aiRoute, aiMenuAsked: r.aiMenuAsked, aiTranslateTarget: r.aiTranslateTarget, aiCapabilityAsked: r.aiCapabilityAsked, AI_LANGUAGE_ENGLISH: { fr: 'French', nl: 'Dutch', en: 'English' }, LANGUAGE_NAMES: {} });
 const share = { fixedRoute: () => null };
 const routeFor = (request, selection = false) => loaded.routeFor.call(share, request, { slides: SLIDES, current: 2, chosen: '', selection, themes: THEMES });
 

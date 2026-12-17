@@ -104,6 +104,7 @@
       run.route = route;
       if (route.courtesy) { run.say(ui({ thanks: 'ai.courtesyThanks', hello: 'ai.courtesyHello' }[route.courtesy] || 'ai.courtesyOk')); return true; }   // (round 255: courtesy is answered here, the model is never asked)
       if (route.capability) { run.say(ui('ai.capabilityAnswer')); this.panel.classList.remove('is-model-wanted'); this.drawNoMatch(); return true; }   // (round 273: what can you do, help: said with the chips, the model is never asked)
+      if (route.menu) { this.answerHowTo(route.menu, run); return true; }   // (round 291: "save", "afdrukken", "export as pdf", "zoom in": the menu item with Show me, never the model)
       if (route.missing) { run.say(route.number ? ui('ai.slideMissing', { number: route.number, count: scenes.length }) : ui('ai.slideNameMissing', { name: route.missingName })); return true; }
       if (route.refusal) { run.say(ui(route.refusal.key, route.refusal.args)); return true; }   // (round 265: a command that cannot be done is said at once, never sent to the model)
       aiUnderstood.draw(run, request, route, slides);
