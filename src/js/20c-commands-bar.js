@@ -57,7 +57,7 @@
       const locked = (!members && editorLayers.isLocked(element));
       const memberLocked = !!members && members.some(item => editorLayers.isLocked(item));   // several: a locked one stays where it is (Align, Appear), but it is not deleted or restyled
       // a button: a small picture when it has one (its name is the tooltip and the screen reader's label), else its short text
-      const button = (action, label, title, icon) => '<button data-action="' + action + '"' + (icon ? ' class="is-icon" aria-label="' + escapeHtml(ui(title || label)) + '"' : '') + ((locked && action !== 'command-palette') || (memberLocked && ['group-delete', 'bar-styles'].includes(action)) ? ' disabled' : '') + ' title="' + escapeHtml(ui(title || label)) + '">' + (icon ? uiIcon(icon) : escapeHtml(ui(label))) + '</button>';
+      const button = (action, label, title, icon, word) => '<button data-action="' + action + '"' + (icon && word ? ' class="has-word"' : icon ? ' class="is-icon" aria-label="' + escapeHtml(ui(title || label)) + '"' : '') + ((locked && action !== 'command-palette') || (memberLocked && ['group-delete', 'bar-styles'].includes(action)) ? ' disabled' : '') + ' title="' + escapeHtml(ui(title || label)) + '">' + (icon ? uiIcon(icon) + (word ? '<span class="quickbar-word">' + escapeHtml(ui(label)) + '</span>' : '') : escapeHtml(ui(label))) + '</button>';   // (word: the picture and its short name, round 290: Animate)
       const gap = '<span class="quickbar-gap"></span>';
       return members ? '<span class="quickbar-count">' + escapeHtml(ui('cmd.barCount', { count: members.length })) + '</span>' +
           (members.some(textOf) ? button('bar-styles', 'cmd.barStyles', 'cmd.styles') + gap : '') +
@@ -67,7 +67,7 @@
           button('bar-smaller', 'cmd.barSmaller', 'cmd.smaller') + button('bar-bigger', 'cmd.barBigger', 'cmd.bigger') + gap : '') +
         (isImage ? button('replace-image', 'cmd.barReplace', 'cmd.replaceImage', 'image') + gap : '') +
         (editorCanvas.isFree(element) ? button('bar-align', 'cmd.barAlign', 'cmd.alignOnSlide') + button('to-front', 'cmd.barFront', 'cmd.toFront', 'toFront') + button('to-back', 'cmd.barBack', 'cmd.toBack', 'toBack') + gap : '') +
-        button('bar-animate', 'cmd.barAnimate', 'cmd.animate', 'animations') + button('duplicate', 'cmd.barDuplicate', 'cmd.duplicate', 'copy') + button('delete', 'cmd.barDelete', 'cmd.delete', 'trash') +
+        button('bar-animate', 'cmd.barAnimate', 'cmd.animate', 'animations', true) + button('duplicate', 'cmd.barDuplicate', 'cmd.duplicate', 'copy') + button('delete', 'cmd.barDelete', 'cmd.delete', 'trash') +
         '<button data-action="bar-more" class="is-icon" title="' + escapeHtml(ui('cmd.more')) + '" aria-label="' + escapeHtml(ui('cmd.more')) + '">' + uiIcon('more') + '<span class="quickbar-more-word">' + escapeHtml(ui('editor.touchMoreWord')) + '</span></button>';   // ("⋯ More" on a small screen: css/13)
     },
     /** Where the bar goes (screen pixels): centred on the selection, above it (clear of the turn handle) or below it (clear of the move grip),

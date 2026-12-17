@@ -3,7 +3,7 @@
 //   N2 the first Tab only rings the chapter bar (its card stays hidden); an arrow key brings the card of the focused segment.
 //   N3 Settings > Quick at 1366x768: the tiles fill more of the card (taller tiles, the grid is not under a third of the card).
 //   G4 a copy without the presenter view starts without "Interface text missing" warnings, and opens Settings and its search the same way.
-//   N4 Share and export: one close control beside the title (Done, no second x), the card keeps its scrollbar room, the Print card names what stays private.
+//   N4 Share and export: Done (primary) and the x beside the title (round 290: the one close rule), the card keeps its scrollbar room, the Print card names what stays private.
 import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
@@ -52,8 +52,8 @@ export async function r289a({ call, evaluate, waitFor, sleep, press, check, prob
   await call('Input.insertText', { text: 'share and export' }); await sleep(500); await key('Enter', 'Enter', 13); await sleep(1200);
   const share = JSON.parse(await evaluate(`JSON.stringify((() => { const card = document.querySelector('.editor-dialog-card'), print = document.querySelector('.share-card[data-card="print"]');
     const closers = [...document.querySelectorAll('.editor-dialog-head [data-action="close-dialog"]')].filter(b => b.getClientRects().length).map(b => b.textContent.trim() || b.getAttribute('aria-label'));
-    return { closers, gutter: card ? getComputedStyle(card).scrollbarGutter : null, privateLine: print ? (print.querySelector('.share-facts .is-out') || { textContent: '' }).textContent.trim() : null }; })())`));
-  check(share.closers.length === 1 && /done/i.test(share.closers[0]), 'r289a N4: Share and export has more or other than one Done: ' + JSON.stringify(share.closers));
+    return { closers, primary: !!document.querySelector('.editor-dialog-head [data-action="close-dialog"].is-primary:not(.editor-dialog-x)'), gutter: card ? getComputedStyle(card).scrollbarGutter : null, privateLine: print ? (print.querySelector('.share-facts .is-out') || { textContent: '' }).textContent.trim() : null }; })())`));
+  check(share.closers.length === 2 && /done/i.test(share.closers[0]) && /close/i.test(share.closers[1]) && share.primary, 'r289a N4 (round 290 B3: the one close rule): Share and export does not show Done (primary) and the x in its header: ' + JSON.stringify(share));
   check(/stable/.test(share.gutter || ''), 'r289a N4: the Share and export window does not keep room for its scrollbar: ' + JSON.stringify(share.gutter));
   check(share.privateLine === null || /^Stays private/.test(share.privateLine) || share.privateLine === '', 'r289a N4: the Print card private line reads ' + JSON.stringify(share.privateLine));
   check(/^Stays private/.test(share.privateLine || ''), 'r289a N4: the Print card does not say what stays private: ' + JSON.stringify(share.privateLine));

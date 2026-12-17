@@ -223,6 +223,8 @@
       }
       const frame = block && block.matches('img, video') && block.parentElement.matches('.image-frame, .video-frame') ? block.parentElement : null;
       if (frame && frame !== this.selected && this.canFreeResize(frame)) block = frame;   // a picture in the layout: the first click takes its frame (corners show), the next one the picture
+      const codeBox = block && !typingHere && !event.shiftKey && block.closest('.fx-code');   // (round 290: a code window: the first click takes the window, the next one a line)
+      if (codeBox && codeBox !== block && this.scene.contains(codeBox) && !(this.selected && codeBox.contains(this.selected))) { block = codeBox; event.preventDefault(); this.blurTypingIn(codeBox); }
       // in a group (Ctrl+G): the first click takes the whole group, the next one what lies in it (nested: one level per click)
       const groups = [];
       for (let node = block && block.parentElement; node && node !== this.scene; node = node.parentElement) if (node.hasAttribute('data-group')) groups.unshift(node);
