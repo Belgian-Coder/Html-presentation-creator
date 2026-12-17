@@ -38,7 +38,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 .hold-clock { margin-top: 1cqmin; font-family: var(--font-mono); font-size: 2cqw; letter-spacing: .06em; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .presenter-audience .hold-screen { position: absolute; z-index: auto; }   /* the presenter's "Audience sees" picture: the hold screen, small */
 .presenter-hold-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.presenter-controls > .presenter-hold-row { position: absolute; right: 4px; bottom: calc(100% + 2px); z-index: 31; width: min(calc(100% - 8px), 360px); box-sizing: border-box; padding: 8px 10px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: var(--color-presenter-background); box-shadow: 0 -8px 30px rgba(0, 0, 0, .45); }   /* (a popover above the Hold button, like the More list) */
+.presenter-controls > .presenter-hold-row { position: absolute; right: 4px; bottom: calc(100% + 2px); z-index: 31; width: min(calc(100% - 8px), 360px); box-sizing: border-box; padding: 8px 10px; border-radius: var(--r-lg); border-width: 1px; border-style: solid; border-color: var(--color-line); background: var(--color-presenter-background); box-shadow: var(--shadow-pop-up); }   /* (a popover above the Hold button, like the More list) */
 .presenter-hold .presenter-tool-label { text-align: center; }   /* (Hold sits centred under its icon although the unseen Release makes the label wider) */
 .presenter-hold .presenter-tool-label[data-other]::after { content: attr(data-other); display: block; height: 0; overflow: hidden; visibility: hidden; }   /* (Hold and Release share one width: the word that is not shown stands unseen under the one that is, so pressing Hold moves nothing) */
 .presenter-hold-row[hidden] { display: none; }   /* (while Hold is on, or while the message is typed first: js 12b audienceHold.render) */
@@ -95,8 +95,8 @@ html.calm-motion .hold-screen::before { animation: none; }
 .conf-elapsed b { font-size: clamp(1.8rem, 6.4vmin, 5.4rem); color: var(--conf-muted); }
 .conf-left.is-low b { color: var(--conf-accent); }
 .conf-left.is-over b, .conf-left.is-over small { color: var(--conf-rose, var(--conf-accent)); }
-.conf-message { padding: 1.4vmin 2.4vmin; border-radius: 1.8vmin; background: var(--conf-accent); color: var(--conf-bg); font-size: clamp(1.8rem, 6.6vmin, 5.2rem); font-weight: 700; line-height: 1.12; overflow-wrap: anywhere; }
-.conf-message.is-new { animation: conf-flash .6s ease 3; }
+.conf-message { padding: 1.4vmin 2.4vmin; border-radius: var(--win-radius); background: var(--conf-accent); color: var(--conf-bg); font-size: clamp(1.8rem, 6.6vmin, 5.2rem); font-weight: 700; line-height: 1.12; overflow-wrap: anywhere; }
+.conf-message.is-new { animation-name: conf-flash; animation-duration: .6s; animation-timing-function: var(--ease-out); animation-iteration-count: 3; }
 @keyframes conf-flash { 50% { background: var(--conf-fg); } }
 .conf-main { min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 2vmin; overflow: hidden; }
 .conf-chapter { font-family: var(--font-mono); font-size: clamp(1rem, 2.8vmin, 2rem); letter-spacing: .1em; text-transform: uppercase; color: var(--conf-muted); }
@@ -109,7 +109,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 .conf-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1vmin 2vmin; font-family: var(--font-mono); font-size: clamp(.9rem, 2.4vmin, 1.7rem); letter-spacing: .12em; text-transform: uppercase; color: var(--conf-muted); }
 .conf-clicks { padding: .2vmin 1.4vmin; border-radius: var(--r-pill); border: .3vmin solid var(--conf-line); letter-spacing: .04em; }
 .conf-cue { font-size: clamp(1.5rem, 5vmin, 3.8rem); font-weight: 700; line-height: 1.14; overflow-wrap: anywhere; }
-.conf-next-thumb { position: relative; flex: none; width: min(32vw, calc(24vh * 16 / 9)); aspect-ratio: 16 / 9; overflow: hidden; border-radius: 1.2vmin; border: .35vmin solid var(--conf-line); background: var(--color-background); }
+.conf-next-thumb { position: relative; flex: none; width: min(32vw, calc(24vh * 16 / 9)); aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--win-radius); border-width: .35vmin; border-style: solid; border-color: var(--conf-line); background: var(--color-background); }
 .conf-next-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 .conf-next-end { position: absolute; inset: 0; display: grid; place-items: center; padding: 1vmin; text-align: center; color: var(--color-text-muted); font-size: clamp(1rem, 2.6vmin, 2rem); }
 /* ==== The teleprompter (js 12c prompter): only the passage to say now, very large, white on black ==== */

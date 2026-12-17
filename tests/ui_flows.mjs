@@ -134,6 +134,7 @@ import { r284b } from './ui_flows_r284b.mjs';
 import { r286b } from './ui_flows_r286b.mjs';
 import { r289a } from './ui_flows_r289a.mjs';
 import { r288a } from './ui_flows_r288a.mjs';
+import { r290a } from './ui_flows_r290a.mjs';
 import { r287a } from './ui_flows_r287a.mjs';
 import { r287b } from './ui_flows_r287b.mjs';
 import { r288b } from './ui_flows_r288b.mjs';
@@ -6783,6 +6784,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r286b', 0, () => r286b({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page, startEditor }));   // (round 286, fixer B: Present button says new tab and Esc, no preset jargon in the presenter's next-click line, Run of show legend, what-if never -100%, race chart width; tests/ui_flows_r286b.mjs)
     await part('r289a', 1, () => r289a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page, startEditor }));   // (round 289, fixer A: count-up alignment, the first Tab's chapter card, bigger Quick tiles, one close control and the Print card's private line in Share and export; tests/ui_flows_r289a.mjs)
     await part('r288a', 9, () => r288a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page }));   // (round 288, fixer A: presenter view visible on a short wide window, Start moves nothing, bigger controls at 2560x1440, poll count beside percent; tests/ui_flows_r288a.mjs)
+    await part('r290a', 4, () => r290a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page }));   // (round 290, fixer A: the operator, reading, overlay and popovers on the tokens; the lifted agenda, myth-fact, in-the-room and compare slides without overflow in en, nl and fr; tests/ui_flows_r290a.mjs)
     await part('r287a', 8, () => r287a({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 287, fixer A: Share and export opens with three cards and More formats..., Ctrl+K finds it for the folded copies; tests/ui_flows_r287a.mjs)
     await part('r287b', 2, () => r287b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 287, fixer B: the Simple menus for a new browser, View › Show all menus, the All menus chip in Ctrl+K, a used feature's row, no tip toast over the AI assistant; tests/ui_flows_r287b.mjs)
     await part('r288b', 11, () => r288b({ call, evaluate, waitFor, sleep, check, problems, startEditor, leavePage, page, folder, press, click }));   // (round 288, fixer B: the Code layout lights its lines per click, First steps as actions, "code" finds Code first, no false Text does not fit for code, code parts named in the Animations tab, Theme and settings on Look, Share and export button weights; tests/ui_flows_r288b.mjs)

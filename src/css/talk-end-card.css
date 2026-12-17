@@ -1,8 +1,8 @@
 /*@ Section 8: the end card of a copy for viewing (js 08-talk-end talkEnd.cardElement): under the closing grid, Start over, Print / PDF and Reading view; the presenter's key hint under it; the curtain call card of the audience window. */
 /*@ uses: design tokens (var(--color-*), var(--font-*), var(--ease-out)) of css/base.css; .talk-end of css/controls.css */
 /*@ where: shared */
-.talk-end-card { position: absolute; left: 50%; bottom: 34px; translate: -50% 0; display: flex; align-items: center; gap: 22px; padding: 14px 16px 14px 24px; border-radius: 18px;
-  border: 1px solid var(--color-line); background: var(--color-surface); box-shadow: 0 14px 40px rgb(0 0 0 / .3); font: 600 1.35rem/1.3 var(--font-body); color: var(--color-text); white-space: nowrap; opacity: 0; pointer-events: none; }
+.talk-end-card { position: absolute; left: 50%; bottom: 34px; translate: -50% 0; display: flex; align-items: center; gap: 22px; padding: 14px 16px 14px 24px; border-radius: var(--r-xl);
+  border-width: 1px; border-style: solid; border-color: var(--color-line); background: var(--color-surface); box-shadow: var(--shadow-pop); font-weight: 600; font-size: 1.35rem; line-height: 1.3; font-family: var(--font-body); color: var(--color-text); white-space: nowrap; opacity: 0; pointer-events: none; }
 .talk-end-card > span { display: flex; gap: 10px; }
 .talk-end-card button { min-height: 48px; padding: 8px 20px; border-radius: 999px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); font: 600 1.1rem/1 var(--font-body); cursor: pointer; }
 .talk-end-card button:first-child { border-color: transparent; background: var(--color-accent); color: var(--color-background); }
@@ -23,5 +23,5 @@
 .curtain-call { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; opacity: 0; transition-property: opacity; transition-duration: .6s; transition-timing-function: var(--ease-out); background-color: color-mix(in srgb, var(--color-background) 92%, transparent); backdrop-filter: blur(8px); }
 .curtain-call.is-on { opacity: 1; }
 .curtain-call.is-still { transition-property: none; }
-.curtain-call-card { display: grid; gap: 14px; justify-items: center; padding: 40px 64px; border-radius: 24px; background-color: var(--color-surface); border-width: 1px; border-style: solid; border-color: var(--color-line); font-family: var(--font-body); font-size: 2rem; color: var(--color-text-muted); text-align: center; font-variant-numeric: tabular-nums; }
+.curtain-call-card { display: grid; gap: 14px; justify-items: center; padding: 40px 64px; border-radius: var(--r-xl); background-color: var(--color-surface); border-width: 1px; border-style: solid; border-color: var(--color-line); font-family: var(--font-body); font-size: 2rem; color: var(--color-text-muted); text-align: center; font-variant-numeric: tabular-nums; }
 .curtain-call-card b { font-family: var(--font-display, var(--font-body)); font-size: 4.2rem; font-weight: 700; color: var(--color-text); }

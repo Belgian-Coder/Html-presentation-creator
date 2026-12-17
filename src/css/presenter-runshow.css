@@ -26,7 +26,7 @@
 .runshow-seg.is-out::before { background-color: transparent; border-width: 1px; border-style: dashed; border-top-color: color-mix(in srgb, var(--seg) 70%, var(--color-presenter-background)); border-right-color: color-mix(in srgb, var(--seg) 70%, var(--color-presenter-background)); border-bottom-color: color-mix(in srgb, var(--seg) 70%, var(--color-presenter-background)); border-left-color: color-mix(in srgb, var(--seg) 70%, var(--color-presenter-background)); }   /* (left out for this run: a dashed outline, 3:1 on the background, round 251 S3) */
 .deck[data-presenter-look="match"] .runshow-seg.is-out::before { border-top-color: color-mix(in srgb, var(--seg) 55%, var(--color-text-muted)); border-right-color: color-mix(in srgb, var(--seg) 55%, var(--color-text-muted)); border-bottom-color: color-mix(in srgb, var(--seg) 55%, var(--color-text-muted)); border-left-color: color-mix(in srgb, var(--seg) 55%, var(--color-text-muted)); }
 .runshow-seg:hover::before { filter: brightness(1.25); }
-.runshow-seg:focus-visible { outline: var(--focus-ring); outline-offset: 1px; border-radius: 3px; }
+.runshow-seg:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); border-radius: var(--r-sm); }
 .runshow-cue { position: absolute; top: 0; width: 6px; height: 6px; margin-left: -3px; background-color: var(--color-accent); transform: rotate(45deg); pointer-events: none; }   /* (a production cue: a small diamond over its place) */
 @media (prefers-reduced-motion: no-preference) { .runshow-cue[data-phase="standby"] { animation: runshow-standby 1.2s ease-in-out infinite; } }
 @media (prefers-reduced-motion: reduce) { .runshow-cue[data-phase="standby"] { box-shadow: 0 0 0 2px var(--color-text); } }   /* (less motion: a ring, no blinking) */
@@ -52,7 +52,7 @@
 .runshow-track.is-behind::after { background-color: color-mix(in srgb, var(--color-accent) 30%, transparent); }   /* (behind it: amber) */
 /* the question of a hatched or left-out chapter: under the strip, over the status strip and the slide */
 .runshow-ask { position: absolute; top: calc(100% + 6px); z-index: 60; width: max-content; max-width: min(420px, 100%); box-sizing: border-box; display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--r-lg);
-  border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: var(--color-surface); box-shadow: 0 8px 30px rgba(0, 0, 0, .45); color: var(--color-text); font-size: var(--fs-md); }
+  border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: var(--color-surface); box-shadow: var(--shadow-pop); color: var(--color-text); font-size: var(--fs-md); }
 .runshow-ask[hidden] { display: none; }
 .runshow-ask p { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .runshow-ask-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
