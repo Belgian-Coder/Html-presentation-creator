@@ -285,6 +285,7 @@ js/17-editor-panel-2.js
 js/17-editor-panel-3.js
 js/17-editor-panel-picks.js
 js/17-editor-keys.js
+js/17-editor-draft-strip.js
 js/17-editor-layouts.js
 js/17-editor-layout-finder.js
 js/17-editor-design-ideas.js

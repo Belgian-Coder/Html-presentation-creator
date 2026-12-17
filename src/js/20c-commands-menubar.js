@@ -254,6 +254,14 @@
         if (!typing || (active.isContentEditable && editorCanvas.scene && editorCanvas.scene.contains(active))) this.runCommand(align);
         return true;
       }
+      const slideKey = ctrl && !event.altKey && ((!event.shiftKey && event.key.toLowerCase() === 'm') || (event.shiftKey && event.key.toLowerCase() === 'd'));
+      if (typing && slideKey && editor.element.querySelector('.editor-dialog').hidden && document.activeElement.isContentEditable && editor.element.contains(document.activeElement)) {   // (round 286: Ctrl+M and Ctrl+Shift+D also while typing in a slide text: the words go in as their own step first)
+        event.preventDefault();
+        editorCanvas.finishTyping();
+        document.activeElement.blur();
+        this.runCommand(event.shiftKey ? 'duplicate-slide' : 'add-slide');
+        return true;
+      }
       if (typing) return false;
       if (!editor.element.querySelector('.editor-dialog').hidden) return false;   // (round 250: an open window keeps T, Ctrl+M, Ctrl+Shift+D, Ctrl+B and Ctrl+G from the slide behind it)
       const menuOpen = (editorTools.menu && !editorTools.menu.hidden) || !!editorLayers.historyList;   // (those take every key themselves)

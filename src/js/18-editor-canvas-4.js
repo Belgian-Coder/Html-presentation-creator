@@ -50,12 +50,15 @@
         if (name) { editor.model.title = name; editor.changed(scene); }
       }
       if (!watch || !scene || (scene.getAttribute('data-title') || '').trim() !== watch.title) return;
+      const scenes = editor.modelScenes(), at = scenes.indexOf(scene), titleOf = other => (other.getAttribute('data-title') || '').trim();
+      if (at > 0 && titleOf(scenes[at - 1]) === watch.title) return;   // (round 286: a slide that joined the chapter before it keeps that chapter; only a chapter's first slide names it)
       const layoutNames = editor.layoutNames(editor.model.documentElement.getAttribute('lang'));
       if (watch.title && watch.title !== watch.heading && !layoutNames.includes(watch.title.toLowerCase()) && !editor.isStarterTitle(watch.title) && watch.title !== ui('editor.blankTitle') && watch.title !== ui('editor.newTitle')) return;   // (also the first slide of a blank start, and a starter's chapter name such as "Training")
       const heading = scene.querySelector('h1, h2'), words = heading ? heading.cloneNode(true) : null;
       if (words) words.querySelectorAll('br').forEach(lineBreak => lineBreak.replaceWith(' '));   // (a title on two lines: a space between them)
       const text = words ? words.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) : '';
       if (text && text !== watch.title) {
+        for (let next = at + 1; next < scenes.length && titleOf(scenes[next]) === watch.title; next++) { scenes[next].setAttribute('data-title', text); editor.changedNodes.add(scenes[next]); }   // (the slides of its chapter follow: the chapter keeps its slides)
         scene.setAttribute('data-title', text);
         if (this.scene) this.scene.setAttribute('data-title', text);   // (the canvas copy too: the next typing writes it back whole)
         editor.changed(scene);

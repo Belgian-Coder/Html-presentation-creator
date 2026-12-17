@@ -127,6 +127,17 @@
 .quickbar-count { padding: 0 8px; font-size: var(--fs-xs); color: var(--color-text-muted); white-space: nowrap; }
 .editor-align-menu { width: auto; min-width: 220px; }
 
+/* round 286: the strip over the presentation after the editor closed with unsaved work (js 17 draftStrip); it fades with the controls bar while presenting */
+.draft-strip { position: absolute; top: 12px; left: 50%; translate: -50% 0; z-index: 60; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: calc(100% - 24px); box-sizing: border-box; padding: 6px 8px 6px 14px; border-radius: var(--r-lg); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: var(--color-elevated, var(--color-surface)); color: var(--color-text); box-shadow: var(--shadow-pop); font-size: var(--fs-md); transition-property: opacity; transition-duration: var(--motion-base); }
+.draft-strip[hidden], #deck.is-editing > .draft-strip { display: none; }
+#deck.is-idle > .draft-strip:not(:focus-within) { opacity: 0; pointer-events: none; }
+.draft-strip-text { flex: 1 1 18rem; min-width: 0; line-height: 1.4; }
+.draft-strip button { all: unset; cursor: pointer; padding: 5px 12px; border-radius: var(--r-sm); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: var(--color-surface); color: var(--color-text); white-space: nowrap; }
+.draft-strip button:hover { background-color: color-mix(in srgb, var(--color-text) 8%, var(--color-surface)); }
+.draft-strip button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.draft-strip button.is-primary { border-color: var(--color-accent); background-color: var(--color-accent); color: var(--on-accent); font-weight: 600; }
+@media print { .draft-strip { display: none; } }
+
 /* the question about unsaved work (js 17 askAboutDraft) */
 .draft-ask { position: absolute; inset: 0; z-index: 100; display: grid; place-items: center; background: rgba(0, 0, 0, .55); }
 .draft-ask-card { width: min(440px, calc(100% - 32px)); box-sizing: border-box; padding: 18px; display: grid; gap: 12px; background: var(--color-elevated); color: var(--color-text); border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--r-xl); box-shadow: var(--shadow-dialog); font-family: var(--font-body); font-size: var(--fs-base); }
