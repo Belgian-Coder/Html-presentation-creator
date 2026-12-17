@@ -126,6 +126,7 @@ import { r282b } from './ui_flows_r282b.mjs';
 import { r283b } from './ui_flows_r283b.mjs';
 import { r284a } from './ui_flows_r284a.mjs';
 import { r284b } from './ui_flows_r284b.mjs';
+import { r286b } from './ui_flows_r286b.mjs';
 import { slides253 } from './ui_flows_slides253.mjs';
 import { slides254 } from './ui_flows_slides254.mjs';
 import { slides255 } from './ui_flows_slides255.mjs';
@@ -6748,6 +6749,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r283b', 11, () => r283b({ call, evaluate, waitFor, sleep, check, problems, leavePage, page }));   // (round 283, fixer B: the first slide's font faces are loaded when the page is shown, CLS 0, #name start)
     await part('r284a', 4, () => r284a({ call, evaluate, waitFor, sleep, check, problems, leavePage, page, folder, startEditor }));   // (round 284, fixer A: Compare, Plans, Checklist, Versus, Kanban with long words and 8 points at 1280x720 and 1024x768; tests/ui_flows_r284a.mjs)
     await part('r284b', 6, () => r284b({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 284, fixer B: Hide footer and Change layout on picked slides in one undo step, Strikethrough and sub/superscript in Format; tests/ui_flows_r284b.mjs)
+    await part('r286b', 3, () => r286b({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page, startEditor }));   // (round 286, fixer B: Present button says new tab and Esc, no preset jargon in the presenter's next-click line, Run of show legend, what-if never -100%, race chart width; tests/ui_flows_r286b.mjs)
     await part('zoom250', 1, async () => {
     // ---- Round 250: a laptop zoomed in (a mouse window at most 640 px wide) shows the slide's words large beside a small slide: 342x192 at 4 device px a CSS px (400%),
     //      words of 48 device px or more, no sideways scroll at 320, Tab goes slide, words, bar; the words follow Next and light up the click's lines; forced colours keep the rings;

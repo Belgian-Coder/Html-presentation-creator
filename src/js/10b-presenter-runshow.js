@@ -144,7 +144,7 @@
         chapters.forEach((chapter, at) => {
           const words = [formatMinutesSeconds(chapter.plannedMs / 1000), chapter.speaker, chapter.cues.length ? ui(chapter.cues.length === 1 ? 'runshow.cueOne' : 'runshow.cues', { n: chapter.cues.length }) : '', chapter.out ? ui('runshow.leftOut') : chapter.optional ? ui('runshow.optional') : ''].filter(Boolean).join(', ');
           labelByParts(segments[at], [[chapter.title, false], [': ' + words, true]]);   // (the chapter in the slides' language, the rest in English)
-          segments[at].title = chapter.title + ': ' + words + (chapter.cues.length ? '\n' + chapter.cues.map(cue => '◆ ' + cue.label).join('\n') : '');
+          segments[at].title = chapter.title + ': ' + words + (chapter.cues.length ? '\n' + chapter.cues.map(cue => '◆ ' + ui('runshow.cueMark') + ': ' + cue.label).join('\n') : '') + '\n' + ui('runshow.legend');
         });
         if (focused >= 0 && segments[focused]) segments[focused].focus({ preventScroll: true });
       }
@@ -261,7 +261,7 @@
     },
     /** The strip's markup: the track of segments and the question box (the two needles are its ::before and ::after, css presenter-runshow). */
     html() {
-      return '<div class="presenter-runshow" role="group" data-ui-aria-label="runshow.label" hidden><div class="runshow-track"></div><i class="runshow-ghost" aria-hidden="true"></i>' +
+      return '<div class="presenter-runshow" role="group" data-ui-aria-label="runshow.label" data-ui-title="runshow.legend" hidden><div class="runshow-track"></div><i class="runshow-ghost" aria-hidden="true"></i>' +
         '<div class="runshow-ask" role="group" hidden></div></div>';
     },
   };
