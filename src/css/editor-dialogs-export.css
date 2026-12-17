@@ -216,7 +216,8 @@ audio.capedit-player { background: none; max-height: none; }
 .copy-receipt-out b { color: var(--color-text); font-weight: 600; }
 .copy-receipt-slides > summary { font-weight: 500; }
 .copy-receipt-slides ol { max-height: 12em; overflow: auto; margin: 4px 0 0; padding: 0 0 0 4px; list-style: none; }
-.share-actions > .copy-receipt { flex-basis: 100%; order: 1; margin-left: 0; text-align: start; }   /* (on a card of Share and export: always on its own line under the buttons, so every Save sits at the same height in a row) */
-.share-actions:not(:has(> .copy-receipt))::after { content: ""; flex-basis: 100%; order: 1; height: 24px; }   /* (a card without a receipt keeps the line: its buttons stay level with the next card's) */
+.share-actions > .copy-receipt { flex: 1 1 0; min-width: 6em; text-align: end; }   /* (on a card of Share and export: closed, it takes what is left of the line beside the buttons and never wraps, so every card has one line of buttons and every Save sits level; open, it takes the whole width below them) */
+.share-actions:has(> .copy-receipt) { align-items: flex-end; }   /* (the buttons keep the bottom of the card when the closed receipt wraps to two lines in a narrow card) */
+.share-actions > .copy-receipt[open] { flex-basis: 100%; order: 1; text-align: start; }
 .copy-receipt > summary { list-style-position: inside; }   /* (the caret sits inside the card's edge, never outside it) */
 .share-actions > .copy-receipt > summary { font-weight: 500; }
