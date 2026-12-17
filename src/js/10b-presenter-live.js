@@ -16,7 +16,7 @@
       panel.querySelector('.presenter-break-row').addEventListener('click', event => {
         const button = event.target.closest('[data-break-minutes]');
         if (!button) return;
-        button.blur();   // (the keys go to the slides again)
+        button.blur();   // (G10, round 291: also after Enter or Space: the keys go to the slides again, so Space never adds another 5 minutes)
         const minutes = button.dataset.breakMinutes;
         breakTimers.shift(currentScene(), minutes === 'end' ? null : Number(minutes) * 60000);
       });

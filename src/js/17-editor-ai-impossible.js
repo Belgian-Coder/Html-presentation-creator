@@ -1,4 +1,4 @@
-//@ Section 17: aiNotThis and aiCommandAlias (round 269), the requests the assistant cannot do by asking (font, size, colour, background, picture, animation, small talk) are answered at once with the menu path that does it, and a few plain commands said another way ("Maak dia 4 zichtbaar", "Geef deze dia 2 minuten") are read as the command they mean.
+//@ Section 17: aiNotThis, aiMenuAsked and aiRelatedChips (round 291) and aiCommandAlias (round 269), the requests the assistant cannot do by asking (font, size, colour, background, picture, animation, small talk) are answered at once with the menu path that does it, and a few plain commands said another way ("Maak dia 4 zichtbaar", "Geef deze dia 2 minuten") are read as the command they mean.
 //@ uses: aiIsQuestion (from 17-editor-ai-requests)
 //@ where: editor-only
   /** The refusal ({ key, args }, an interface text with the menu path) for a request the assistant cannot do by asking, or null: a font, a size, a colour, a background, a picture, an animation, or small talk ("Make me a sandwich", "What time is it"). */
@@ -14,11 +14,29 @@
     if ((!start.test(text) && !word(sizeWords).test(text)) || word('themes?|thema[\'’]?s?|th[èe]mes?').test(text)) return null;
     if (word('fonts?|typefaces?|lettertypes?|letter\\s?types?|polices?').test(text) && !word(sizeWords).test(text) && !/(?:font|text)\s+size|tekstgrootte|lettergrootte|taille\s+de\s+(?:la\s+)?(?:police|texte)/iu.test(text)) return { key: 'ai.notFont', args: {} };
     if (word('background|achtergrond|arri[èe]re-?plan').test(text) && !word('music|muziek|musique|info|information|story|context|noise').test(text) && (!/(?<![\p{L}])(?:background|achtergrond|arri[èe]re-?plan)\s+(?:on|about|over|sur|of|van|de|d['’])(?![\p{L}])/iu.test(text) || word('colou?rs?|kleur|couleur|picture|photo|image|foto|afbeelding|gradient|video|red|blue|green').test(text))) return { key: 'ai.notBackground', args: {} };
-    if (new RegExp('(?:' + sizeWords + '|font\\s+size|text\\s+size|tekstgrootte|lettergrootte)(?:[\\s-]+(?:le|la|les|it|het|dit))?\\W*$', 'iu').test(text) && (start.test(text) || /^\W*(?:agrandi|réduis|reduis|enlarge|shrink)/iu.test(text))) return { key: 'ai.notSize', args: {} };
+    if (new RegExp('(?:' + sizeWords + '|font\\s+size|text\\s+size|tekstgrootte|lettergrootte)(?:[\\s-]+(?:le|la|les|it|het|dit))?\\W*$', 'iu').test(text) && (start.test(text) || /^\W*(?:agrandi|réduis|reduis|enlarge|shrink)/iu.test(text))) return { key: word('titles?|titel\\p{L}*|titres?|headings?|kop(?:je|pen)?|koptekst').test(text) ? 'ai.notTitleSize' : 'ai.notSize', args: {} };   // (G7: "Make the title bigger": the title's own Text size, not "drag a corner")
     if (/^\W*(?:please\s+)?(?:make|maak|rends|mets|paint|colou?r|kleur)(?![\p{L}])/iu.test(text) && !word('more|less|meer|minder|plus|moins|colou?rs?|kleuren?|couleurs?|themes?|thema[\'’]?s?|th[èe]mes?|mode|modus').test(text) && new RegExp('(?<![\\p{L}])(?:' + colourNames + ')\\W*$', 'iu').test(text)) return { key: 'ai.notColour', args: {} };   // ("Change the colours to blue" is the model's: the palette)
     if (!word('slides?|dia[\'’]?s?|diapositives?|folie|notes?|notities?|about|over|sur|alt|description|caption|beschrijving|bijschrift|texte|tekst|text').test(text) && /^\W*(?:please\s+)?(?:add|insert|put|place|voeg|plaats|zet|ajoute[rz]?|insère|mets)(?![\p{L}])/iu.test(text) && word('pictures?|photos?|images?|afbeeldingen?|afbeelding|foto[\'’]?s?|plaatjes?|illustrations?|screenshots?|logo[\'’]?s?').test(text)) return { key: 'ai.notPicture', args: {} };
     if (/^\W*(?:please\s+)?(?:add|give|apply|put|voeg|geef|ajoute[rz]?|donne[rz]?|applique[rz]?)(?![\p{L}])/iu.test(text) && word('animations?|animaties?|animatie|transitions?|overgangen?|overgang').test(text) && !word('slides?|dia[\'’]?s?|click|klik|step|stap|clic').test(text)) return { key: 'ai.notAnimation', args: {} };
     return null;
+  }
+  /** Round 291: a short request for something only a menu does (save, print, export as PDF, zoom in or out), in English, Dutch or French: the English words to find its menu item with ('save', 'print', 'export pdf', 'zoom in', 'zoom out'), or ''. */
+  function aiMenuAsked(request) {
+    const text = String(request || '').trim(), lead = '^\\W*(?:(?:please|pls|graag|svp|can\\s+you|could\\s+you|kun\\s+je|kan\\s+je|peux-tu)\\s+)?', tail = '(?:\\s+(?:please|graag|svp|alsjeblieft|now|nu|maintenant))?\\W*$', it = '(?:\\s+(?:it|this|that|(?:het|dit)\\s+bestand|my\\s+(?:work|file|presentation|deck|slides)|the\\s+(?:file|presentation|deck|slides)|het|dit|mijn\\s+(?:werk|bestand|presentatie|dia[\'’]?s)|de\\s+(?:presentatie|dia[\'’]?s)|het\\s+bestand|le\\s+fichier|la\\s+présentation|les\\s+diapositives|ça|mon\\s+travail))?';
+    const kinds = [['export pdf', '(?:export|save|exporteer|bewaar|sla|exporte[rz]?|enregistre[rz]?)' + it + '\\s+(?:as|to|in|als|naar|en|in\\s+)?\\s*(?:a\\s+|een\\s+|un\\s+)?pdf(?:\\s+op)?|pdf'],
+      ['save', '(?:save|opslaan|bewaren|bewaar|sla' + it + '\\s+op|enregistre[rz]?|sauvegarde[rz]?)' + it + '|(?:' + 'het\\s+bestand|mijn\\s+werk|dit' + ')\\s+opslaan'],
+      ['print', '(?:print|afdrukken|printen|druk' + it + '\\s+af|imprime[rz]?|print\\s+out)' + it + '(?:\\s+out)?'],
+      ['zoom in', '(?:zoom\\s+in|inzoomen|zoom\\s+avant|zoome[rz]?)'],
+      ['zoom out', '(?:zoom\\s+out|uitzoomen|zoom\\s+arrière|dézoome[rz]?|dezoome[rz]?)']];
+    const found = kinds.find(([, words]) => new RegExp(lead + '(?:' + words + ')' + tail, 'iu').test(text));
+    return found ? found[0] : '';
+  }
+  /** Round 291: the quick-start chips that fit the words of a request nothing matched (the interface keys of their texts, best first): a theme for colour words, Bigger text for size words, the first slide and a new slide for slide words, Undo, Save. */
+  function aiRelatedChips(request) {
+    const text = String(request || ''), has = list => new RegExp('(?<![\\p{L}])(?:' + list + ')', 'iu').test(text);
+    return [['ai.chipTheme', 'them|thèm|dark|donker|sombre|light|licht|clair|colou?r|kleur|couleur|look|style|stijl'], ['ai.chipBigger', 'big|large|small|grot|groot|klein|grand|petit|font|letter|police|size|grootte|taille|text|tekst|texte'],
+      ['ai.chipFirst', 'first|eerste|premi|start|begin|go\\b|ga\\b|open|next|volgende|suivant|previous|vorige'], ['ai.chipNewSlide', 'slide|dia|diapo|new|nieuw|nouvel|add|voeg|ajout'],
+      ['ai.chipUndo', 'undo|redo|ongedaan|terug|annul|défai|back|herstel|rétabl'], ['ai.chipSave', 'sav|opsla|bewaar|enregistr|sauvegard|print|druk|imprim|pdf|export|file|bestand|fichier|zoom']].filter(([, words]) => has(words)).map(([key]) => key);
   }
   /** A request said another way as the plain command it means ("Maak dia 4 zichtbaar" is "Toon dia 4", "Geef deze dia 2 minuten" sets the time), or the request itself. */
   function aiCommandAlias(request) {
@@ -34,6 +52,12 @@
     if (found) return 'Dupliceer ' + found[2] + ' ' + (/^(?:an?|een|une?)$/i.test(found[1]) ? '1' : found[1]) + ' keer';
     found = new RegExp(lead + '(?:ga|go|spring|jump)\\s+(?:naar|to)\\s+(?:het\\s+|the\\s+)?(begin|start|beginning|eerste|first|einde|end|laatste|last)\\W*$', 'iu').exec(text);
     if (found) return 'Go to the ' + (/^(?:einde|end|laatste|last)$/i.test(found[1]) ? 'last' : 'first') + ' slide';
+    found = new RegExp(lead + '(?:(?:the|de|het|la|le)\\s+)?(first|last|eerste|laatste|premi[èe]re|derni[èe]re)\\s+(?:slide|dia|diapositive|diapo)\\W*$', 'iu').exec(text);
+    if (found) return 'Go to the ' + (/^(?:last|laatste|derni)/i.test(found[1]) ? 'last' : 'first') + ' slide';   // (round 291: "first slide", "de eerste dia", "la dernière diapositive" open it)
+    const please = '(?:\\s+(?:please|pls|graag|svp|alsjeblieft|s[\'’]il\\s+(?:te|vous)\\s+pla[iî]t))?';   // (round 291 G12: "light theme please")
+    found = new RegExp(lead + '(?:(?:the|het|de|le|la|l[\'’])\\s*)?(?:theme|thema|thème)\\s*[:=]?\\s+(\\p{L}+(?:[ -]\\p{L}+)?)' + please + '\\W*$', 'iu').exec(text) || new RegExp(lead + '(?:(?:the|het|de|le|la|l[\'’])\\s*)?(\\p{L}+(?:[ -]\\p{L}+)?)[\\s-]+(?:theme|thema|thème)' + please + '\\W*$', 'iu').exec(text);
+    if (found) found[1] = found[1].replace(/[ -](?:please|pls|graag|svp|alsjeblieft)$/iu, '');   // ("theme dark please": the theme is "dark")
+    if (found && !/^(?:the|het|de|le|la|my|mijn|mon|ma|a|an|een|un|une|this|that|dit|dat|ce|cette|new|nieuw\p{L}*|nouveau|other|ander\p{L}*|autre|change|verander|wijzig|switch|wissel|set|use|gebruik|utilise|pick|kies|choose|choisis|apply|make|maak|zet|mets|go|ga|to|naar|is|are|was|looks?|ziet|est|colou?rs?|kleuren?|couleurs?|settings?|options?|instellingen|menu|editor|library|bibliotheek)(?![\p{L}])/iu.test(found[1])) return 'Switch the theme to ' + found[1];   // (round 291: "thema donker", "dark theme", "thème sombre": a theme said without a verb)
     found = new RegExp(lead + '(?:make|give|geef|maak|donne[rz]?)\\s+' + slideRef + '\\s+(?:to\\s+|op\\s+|à\\s+)?' + amount + '\\W*$', 'iu').exec(text) || new RegExp(lead + '(?:give|geef|donne[rz]?)\\s+' + amount + '\\s+(?:to|aan|à)\\s+' + slideRef + '\\W*$', 'iu').exec(text);
     if (found) { const here = words => (/^(?:slide|dia|diapositive)\s*#?\d/i.test(words) ? words : 'this slide'), numbered = /^\d/.test(found[1]); return 'Set the time of ' + here(numbered ? found[2] : found[1]) + ' to ' + (numbered ? found[1] : found[2]); }   // (a demonstrative such as "deze dia" becomes "this slide")
     return text;

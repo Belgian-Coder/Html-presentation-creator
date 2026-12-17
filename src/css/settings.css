@@ -61,7 +61,17 @@
 /* "What's on now": a chip per main setting, its value in bold; a press goes to its card (js renderStates) */
 .settings-now { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px; }
 .settings-now:empty { min-height: 30px; margin-top: -4px; }   /* (kept: the first chip, such as the slides' language, must not push the search and the pages down) */
-.settings-now.is-held { visibility: hidden; }   /* (round 255: Quick: its tiles say the states; the row keeps its height, so the page list does not move when you leave Quick) */
+.settings-now.is-held { display: none; }   /* (round 255: Quick: its tiles say the states; round 291: no empty band over the tiles) */
+/* round 291 G4: a roomy window puts the chips over the page only (a grid of the card: the page list starts under the title), so the list never moves when you leave Quick */
+@media (min-width: 761px) and (min-height: 501px) {
+  .settings-panel:not(.is-side-sheet) .settings-card { display: grid; grid-template-columns: 13.125rem minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); column-gap: 20px; row-gap: 12px; }
+  .settings-panel:not(.is-side-sheet) .settings-card > * { grid-column: 1 / -1; }
+  .settings-panel:not(.is-side-sheet) .settings-body { display: contents; }
+  .settings-panel:not(.is-side-sheet) .settings-card > .settings-now { grid-area: 2 / 2 / 3 / 3; align-self: start; }
+  .settings-panel:not(.is-side-sheet) .settings-side { grid-area: 2 / 1 / 4 / 2; min-height: 0; }
+  .settings-panel:not(.is-side-sheet) .settings-sections { grid-area: 3 / 2 / 4 / 3; min-height: 0; }
+  .settings-panel:not(.is-side-sheet) .settings-card.is-quick .settings-sections { grid-row: 2 / 4; }   /* (Quick: no chips, the tiles start at the top) */
+}
 .settings-card .settings-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; box-sizing: border-box; padding: 4px 12px; border-radius: var(--r-pill); border-color: color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-text) 5%, transparent); font-size: var(--fs-md); white-space: nowrap; }
 .settings-card .settings-chip { cursor: pointer; }
 .settings-card .settings-chip:hover { border-top-color: var(--color-accent); border-right-color: var(--color-accent); border-bottom-color: var(--color-accent); border-left-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); }   /* (a chip is a button that goes to its card: it says so when pointed at) */

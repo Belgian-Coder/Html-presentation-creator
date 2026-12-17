@@ -126,7 +126,9 @@
         const move = () => { const block = editorCanvas.scene && editorCanvas.scene.dataset.name === name && editorCanvas.elementAtPath(path); if (block) editorTools.moveToNewSlide(block); };
         const pasted = editorTools.pastedTable && scene.contains(editorTools.pastedTable) ? editorTools.pastedTable : null;   // (a table just pasted: Show as chart stays on offer, a chart is smaller)
         const total = pasted ? editorTools.pastedTotals.get(pasted) : 0;   // (a table with more rows than it kept: this message would cover the paste message that said so)
-        showToast((total ? ui('editor.pastedRowsCut', { shown: pasted.querySelectorAll('tbody tr').length, total }) + ' ' : '') + ui('cmd.overflowNow'), null, path ? { label: ui('cmd.overflowNewSlide'), run: move } : pasted ? { label: ui('editor.pastedTableChart'), run: () => editorTools.tableAsChart(pasted) } : null);
+        const codeCut = Date.now() - (editorCanvas.codeCutAt || 0) < 3000;   // (a code paste cut at 20,000 characters a moment ago: said again here, or this message would cover it)
+        editorCanvas.codeCutAt = 0;
+        showToast((codeCut ? ui('editor.codePasteCut') + ' ' : '') + (total ? ui('editor.pastedRowsCut', { shown: pasted.querySelectorAll('tbody tr').length, total }) + ' ' : '') + ui('cmd.overflowNow'), null, path ? { label: ui('cmd.overflowNewSlide'), run: move } : pasted ? { label: ui('editor.pastedTableChart'), run: () => editorTools.tableAsChart(pasted) } : null);
       }
       this.overflowSeen = name + (over ? ':over' : ':ok');
       flag.hidden = !over;

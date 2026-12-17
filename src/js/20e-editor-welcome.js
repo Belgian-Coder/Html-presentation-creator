@@ -45,6 +45,7 @@
     /** The start screen (also Help › Welcome). */
     open() {
       this.onClose();
+      this.opener = focusReturn.origin && focusReturn.origin.isConnected ? focusReturn.origin : null;   // (opened from a menu: Esc gives the keyboard back to that menu's button)
       const layer = this.layer = document.createElement('div');
       layer.className = 'editor-tour editor-welcome';
       const title = editor.model && editor.model.title || '', sample = !!editor.model && editor.model.getElementById('deck').hasAttribute('data-sample-deck');
@@ -57,6 +58,7 @@
         '<button type="button" class="welcome-mine" data-welcome="mine">' + uiIcon('star') + '<b>' + escapeHtml(ui('welcome.mineTitle')) + '</b><small>' + escapeHtml(ui('welcome.mineHint')) + '</small></button>' +
         '<div class="editor-tour-foot"><button type="button" class="welcome-tour">' + escapeHtml(ui('welcome.tour')) + '</button></div></section>';
       const choose = name => {
+        this.opener = null;   // (a choice goes on from the slide area: only Esc, Close or the backdrop give the keyboard back to the menu's button, G6)
         this.end();
         if (name === 'template') editor.openNewDialog(true);
         else if (name === 'notes') notesStart.open();
@@ -169,6 +171,9 @@
     /** Esc or a choice: the keyboard goes on from the slide area (its frame only when Tab or F6 brought the keyboard there: focusRegion), never from a
         button such as the folded slide list's edge tab, which would keep a ring after the start screen went. */
     focusSlide() {
+      const opener = this.opener;
+      this.opener = null;
+      if (opener && opener.isConnected && opener.getClientRects().length) { opener.focus({ preventScroll: true }); return; }
       if (editor.isOpen()) editor.focusRegion(0, true);
     },
     /** Takes the coach mark away. */

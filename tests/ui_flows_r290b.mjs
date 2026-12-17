@@ -162,8 +162,8 @@ export async function r290b({ call, evaluate, waitFor, sleep, check, problems, s
 
   // a paste over 20,000 characters says it was cut
   await takeLine(`s.collapse(r[2].firstChild, 0);`);
-  await evaluate(`(() => { const d = new DataTransfer(); d.setData('text/plain', ('let a = 1;\\n').repeat(2200)); document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); })(); 1`); await sleep(1200);
-  const said = await evaluate(`[...document.querySelectorAll('.toast')].some(t => t.getClientRects().length && /20,000/.test(t.textContent))`);
+  await evaluate(`(() => { const d = new DataTransfer(); d.setData('text/plain', ('let a = 1;\\n').repeat(2200)); document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); })(); 1`);
+  const said = await waitFor(`[...document.querySelectorAll('.toast')].some(t => t.getClientRects().length && /20,000/.test(t.textContent))`, 4000);   // (round 291: waits up to 4 s instead of a fixed 1.2 s)
   check(said, 'r290b G5: a code paste cut at 20,000 characters does not say so');
   await undo();
 

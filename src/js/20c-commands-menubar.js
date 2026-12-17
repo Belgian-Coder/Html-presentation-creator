@@ -7,6 +7,13 @@
     /** The menu bar's buttons: the menus of MENUS that show (a menu's 4th item, a function, may hide it; null: not known yet, so hidden); drawn again only when that changes. */
     drawMenubar() {
       const bar = editor.element.querySelector('.editor-menubar');
+      if (this.menubarWired !== bar) {   // (round 291 G5: a press on a menu takes the selection away from the slide's words: where it was is kept first, for Find an action)
+        this.menubarWired = bar;
+        bar.addEventListener('pointerdown', () => {
+          const selection = window.getSelection(), stage = editorCanvas.stageElement;
+          this.textBeforeMenu = selection && stage ? Array.from({ length: selection.rangeCount }, (_, i) => selection.getRangeAt(i).cloneRange()).filter(range => stage.contains(range.startContainer)) : [];
+        }, true);
+      }
       const shown = MENUS.map(menu => [menu, menu[3] ? menu[3]() : true]).filter(([, show]) => show), key = shown.map(([menu]) => menu[0]).join();
       if (bar.dataset.menus === key) return;
       bar.dataset.menus = key;

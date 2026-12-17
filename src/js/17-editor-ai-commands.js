@@ -62,6 +62,11 @@
     const columns = new RegExp('^' + columnWords + '$').exec(words);   // (round 260: "a two column slide" searches the layout as + New slide names it)
     return columns ? ({ two: 'two columns', 2: 'two columns', twee: 'two columns', deux: 'two columns' }[columns[1]] || 'three columns') : /^(?:titles?|titel|titre)$/.test(words) ? 'title' : words;
   }
+  /** Round 291: true when a request asks for a new slide and names nothing of it ("Add a slide", "Add a slide after this one", "Voeg een dia toe", "Ajoute une diapositive à la fin"): with no model, + New slide opens at that place. */
+  function aiBareNewSlide(request) {
+    const place = '(?:\\s+(?:at\\s+the\\s+end|here|after\\s+(?:this(?:\\s+one|\\s+slide)?|slide\\s+\\d{1,3}|the\\s+(?:last|current)(?:\\s+(?:one|slide))?)|aan\\s+het\\s+einde|hier|na\\s+(?:deze(?:\\s+dia)?|dia\\s+\\d{1,3})|à\\s+la\\s+fin|ici|après\\s+(?:celle-ci|cette\\s+diapositive|la\\s+diapositive\\s+\\d{1,3})))?';
+    return new RegExp('^\\W*(?:(?:please|graag|svp)\\s+)?(?:add|insert|create|make|voeg|maak|ajoute[rz]?|insère|insere[rz]?|crée|cree[rz]?)' + place + '\\s+(?:me\\s+)?(?:(?:a|an|one|een|une?)\\s+)?(?:(?:new|nieuwe|nouvelle|extra|empty|blank|lege|another|andere|autre)\\s+)?(?:slide|dia|diapositive|diapo)(?:\\s+vide)?' + place + '(?:\\s+(?:toe|in))?' + place + '(?:\\s+(?:please|graag|svp))?[\\s.!]*$', 'iu').test(String(request || '').trim());
+  }
   /** True when a request asks to proofread ("Proofread this slide", "Fix the typos", "Check the spelling", "Controleer de spelling", "Verbeter de spelfouten", "Corrige les fautes", "Relis cette diapositive"): only mistakes change, and no change is a fine answer. */
   function aiProofreadAsked(request) {
     const text = String(request || '');
@@ -108,6 +113,7 @@
     const edit = aiEditCommand(text, list, current, themes, side);   // (round 262: rename a slide, change the theme, add a note, set a time: see 17-editor-ai-commands-2)
     if (edit) return edit;
     if (new RegExp(lead + '(?:undo|revert|ongedaan(?:\\s+maken)?|maak\\s+(?:(?:dat|het|dit)\\s+)?ongedaan|annule[rz]?|annuleer|défais|défaire|defais|defaire|take\\s+(?:that|it)\\s+back|zet\\s+(?:dat|het)\\s+terug)(?:\\s+(?:that|this|it|the\\s+last\\s+(?:change|step|action)|dat|dit|het|de\\s+laatste\\s+(?:wijziging|stap|actie)|ça|cela|ceci|le\\s+dernier\\s+(?:changement|pas)|la\\s+dernière\\s+(?:modification|action)))?' + tail, 'iu').test(text)) return { kind: 'undo', slide: 0, missing: false, missingName: '' };   // (round 258: the last change of the panel, taken back)
+    if (new RegExp(lead + '(?:redo|re-do|do\\s+(?:that|it)\\s+again|opnieuw\\s+(?:doen|uitvoeren)|herhaal|doe\\s+(?:dat|het)\\s+opnieuw|rétablis|retablis|rétablir|retablir|refais|refaire)(?:\\s+(?:that|this|it|dat|dit|het|ça|cela))?' + tail, 'iu').test(text)) return { kind: 'redo', slide: 0, missing: false, missingName: '' };   // (round 291: the step Undo took back, done again)
     const everyHidden = new RegExp(lead + '(?:(?:show|toon|affiche[rz]?|montre[rz]?|put)\\s+(?:me\\s+)?(?:all|every|alle|toutes?|tous)\\s+(?:the\\s+|de\\s+|les\\s+)?(?:(?:hidden|skipped|verborgen|overgeslagen|masquée?s|cachée?s)\\s+(?:slides|dia[\'’]?s|diapositives|diapos)|(?:slides|dia[\'’]?s|diapositives|diapos)\\s+(?:hidden|skipped|verborgen|overgeslagen|masquée?s|cachée?s))|(?:unhide|unskip|réaffiche[rz]?|reaffiche[rz]?)\\s+(?:all|every|alle|toutes?|tous)(?:\\s+(?:the|de|les))?(?:\\s+(?:hidden|skipped|verborgen|masquées|cachées))?(?:\\s+(?:slides|dia[\'’]?s|diapositives|diapos))?)' + tail, 'iu').test(text);
     if (everyHidden) return { kind: 'show', slide: 0, missing: false, missingName: '', all: true };   // (round 260: "Show all hidden slides": the slides the talk skips, found when it runs)
     const ref = words => aiSlideRef(words, list, current);
@@ -160,6 +166,7 @@
   /* ---- Running a plain command ---- */
   const aiCommands = {
     last: null,   // { step, text }: the newest change a plain command made (what "undo" takes back)
+    steps: [],   // round 291: every change the plain commands made, oldest first: a second "undo" takes back the one before
     /** Runs the plain command of `route` (route.command) in the editor: one undo step, said in the panel's status line with an Undo button; nothing is asked of the model. */
     run(route, run) {
       toastGate.quiet = true; toastGate.last = '';   // (E7, round 257: the panel's status line and Undo say it; no second message over the slide)
@@ -178,6 +185,7 @@
       const number = scenes.indexOf(scene) + 1, title = () => editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene) || scene.getAttribute('data-name');
       if (command.kind === 'newLayout') return this.newSlide(command, route, run);
       if (command.kind === 'undo') return this.undoLast(run);
+      if (command.kind === 'redo') return this.redoLast(run);
       if (!scene) return;
       if (['rename', 'theme', 'note', 'time', 'textSize'].includes(command.kind)) return aiEditRun.run(command, scene, number, run, before, this);   // (round 262)
       if (command.kind === 'goto') { editor.select(scene); run.say(ui('ai.slideOpened', { number, title: title() })); return; }
@@ -223,19 +231,31 @@
         this.done(run, ui('ai.cmdMoved', { number, position: editor.modelScenes().indexOf(scene) + 1, title: title() }), before);
       }
     },
-    /** Undo (round 258): takes back the newest change a plain command made when nothing came after it (else says so, and changes nothing), or presses the newest Undo the panel still lists when no plain command is left to undo; success is said only when the step really went. */
+    /** Undo (round 258): takes back the newest change a plain command made when nothing came after it (else says so, and changes nothing), or presses the newest Undo the panel still lists when no plain command is left to undo; success is said only when the step really went.
+        Round 291: the changes are a stack (`steps`): "undo" again takes back the change before, as long as it is the editor's newest step. */
     undoLast(run) {
-      if (this.last && !editor.history.includes(this.last.step)) this.last = null;   // (already taken back, by Ctrl+Z or the line's Undo)
+      const stack = (this.steps || []).filter(entry => editor.history.includes(entry.step));
+      if (this.last && editor.history.includes(this.last.step) && !stack.some(entry => entry.step === this.last.step)) stack.push(this.last);
+      this.steps = stack; this.last = stack[stack.length - 1] || null;   // (already taken back, by Ctrl+Z or the line's Undo: gone from the stack)
       const last = this.last;
       if (last) {
         if (editor.history[editor.history.length - 1] !== last.step) { run.say(ui('ai.cmdUndoLater')); return; }   // (never take back an older change silently)
-        this.last = null; editor.undo();
+        stack.pop(); this.last = stack[stack.length - 1] || null; editor.undo();
         run.say(editor.history.includes(last.step) ? ui('ai.cmdUndoLater') : ui('ai.cmdUndone', { text: last.text }));
         return;
       }
       const buttons = this.panelUndoButtons(), button = buttons[buttons.length - 1];
       if (button) { button.click(); run.say(button.isConnected ? ui('ai.cmdUndoLater') : ui('ai.cmdUndoneLast')); return; }   // (a button that stays was refused)
       run.say(ui('ai.cmdNothingToUndo'));
+    },
+    /** Redo (round 291): the step Undo took back last is done again (Edit › Redo), said in the panel; a plain command's step comes back on the stack, so "undo" takes it back again. */
+    redoLast(run) {
+      if (!editor.future.length) { run.say(ui('ai.cmdNothingToRedo')); return; }
+      editor.redo();
+      const step = editor.history[editor.history.length - 1];
+      const said = toastGate.last || ui('ai.cmdRedone'), prefix = ui('editor.redid', { what: '' });
+      run.say(said);
+      if (step) { this.last = { step, text: said.startsWith(prefix) ? said.slice(prefix.length) : said }; this.steps = (this.steps || []).concat(this.last); }   // (G9: "undo" then says "Undone: Hid slide 3", never "Undone: Done again: …")
     },
     /** The Undo buttons of the panel that still work, oldest first. */
     panelUndoButtons() { return aiAssistant.panel ? Array.from(aiAssistant.panel.querySelectorAll('[data-ai-command-undo], [data-ai-undo]')).filter(button => !button.disabled && !button.hidden) : []; },
@@ -262,8 +282,8 @@
       editor.openTemplateDialog(false);
       editor.addGap = { after, newChapter: false };   // (after the window opened: opening it ends an older gap)
       const input = editor.element && editor.element.querySelector('.editor-dialog .layout-find');
-      if (input) { input.value = command.layout; input.dispatchEvent(new Event('input', { bubbles: true })); input.focus({ preventScroll: true }); }
-      run.say(ui('ai.newLayoutSearched', { layout: command.layout, number: scenes.indexOf(after) + 1 }));
+      if (input && command.layout) { input.value = command.layout; input.dispatchEvent(new Event('input', { bubbles: true })); input.focus({ preventScroll: true }); }
+      run.say(command.layout ? ui('ai.newLayoutSearched', { layout: command.layout, number: scenes.indexOf(after) + 1 }) : ui('ai.newSlideOpened', { number: scenes.indexOf(after) + 1 }));   // (round 291: "Add a slide" with no model: + New slide, a layout to pick)
     },
     /** Says what a command did in the status line, with an Undo button that takes back exactly that step (and says so); `before` ({ length, last }: the history before the command): no Undo when the command added no step. */
     done(run, text, before) {
@@ -273,6 +293,7 @@
       if (!log || !changed) return;
       const status = aiAssistant.panel.querySelector('.ai-progress'); if (status) status.classList.add('is-echoed');   // (round 267: the conversation line says it with Undo: the status line is then only for screen readers)
       this.last = { step, text };   // (round 258: "undo" in the ask box takes back this step: the panel's own lines are cleared at every question)
+      this.steps = (this.steps || []).filter(entry => editor.history.includes(entry.step)).concat(this.last).slice(-50);   // (round 291: and the one before, at a second "undo")
       const ask = aiAssistant.panel.querySelector('textarea');
       if (ask && ask.value) { ask.value = ''; ask.dispatchEvent(new Event('input', { bubbles: true })); }   // (E1, round 257: a command that changed slides is done: a second Enter must not run it again on another slide)
       const line = document.createElement('li');
@@ -282,7 +303,8 @@
       line.querySelector('button').addEventListener('click', event => {
         if (editor.history[editor.history.length - 1] !== step) { showToast(ui('ai.cmdUndoLater')); return; }
         editor.undo();
-        if (this.last && this.last.step === step) this.last = null;
+        this.steps = (this.steps || []).filter(entry => entry.step !== step);
+        if (this.last && this.last.step === step) this.last = this.steps[this.steps.length - 1] || null;
         event.currentTarget.remove();
         line.querySelector('span').textContent = ui('ai.cmdUndone', { text });
         aiAssistant.panel.querySelector('textarea').focus({ preventScroll: true });   // (the button went: the keyboard goes to the ask field)

@@ -1,5 +1,5 @@
 //@ Section 17: file helpers and UNDO tables (the `editor` object starts in 17-editor-core-editor).
-//@ uses: fitStageToWindow, dataBlocks, readPackedJson, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, imageSwaps, editorCode, editorInk, outputStem, translationMarks, editorLanguages, slideComponents, applyInterfaceTexts, whenIdle (from 21-audience-window, 01b-data-blocks, 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 15-images, 20e-editor-code, 17-editor-ink, 03-helpers, 17-editor-translate-run, 17-editor-languages, 07-cover-title, 04-texts, 03-helpers-data)
+//@ uses: fitStageToWindow, dataBlocks, readPackedJson, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, imageSwaps, editorCode, editorInk, outputStem, translationMarks, editorLanguages, slideComponents, applyInterfaceTexts, whenIdle, fileSlug, editor (from 21-audience-window, 01b-data-blocks, 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 15-images, 20e-editor-code, 17-editor-ink, 03-helpers, 17-editor-translate-run, 17-editor-languages, 07-cover-title, 04-texts, 03-helpers-data, 17-editor-core-editor)
 //@ where: editor-only
   /** The editor-only JSON blocks build.py packs (gzip in base64): unpacked when the editor opens. */
   const EDITOR_PACKED_BLOCKS = ['deckStarters', 'deckSampleWords', 'deckIconLibrary'];
@@ -303,6 +303,25 @@
     const name = decodeURIComponent(location.pathname.split('/').pop() || '');
     return /\.html?$/i.test(name) ? name : CONFIG.copyFileName;
   }
+
+  /** Round 291: the name the first save of a fresh talk suggests (Start fresh or From my notes in the shipped Presentation.html): its first slide's title as a file name ("project-aurora.html"), or '' when this page has a name of its own or the talk is not that fresh one (Undo brought the old one back). */
+  function freshFileName() {
+    if (!editor.freshDeckId || !editor.model || currentFileName() !== CONFIG.copyFileName || !deck.hasAttribute('data-sample-deck')) return '';   // (only the example as shipped: a user's own Presentation.html keeps its name, G3)
+    const deckElement = editor.model.getElementById('deck');
+    if (!deckElement || deckElement.getAttribute('data-deck-id') !== editor.freshDeckId) return '';
+    const first = editor.modelScenes()[0], heading = first && first.querySelector('h1, h2'), own = heading && !heading.closest('[data-sample]') ? heading.textContent.replace(/\s+/g, ' ').trim() : '';
+    const stem = fileSlug((own || editor.model.title || '').normalize('NFD').replace(/\p{M}+/gu, '')).slice(0, 60).replace(/-+$/, '');   // (accents folded: "Présentation" is "presentation")
+    return stem && stem !== 'presentation' ? stem + '.html' : '';
+  }
+
+  /** Round 291 G1: the file a fresh talk was saved into ({ handle, name, record, deckId }, editor.bindFreshFile), while the work is still that talk (Undo of Start fresh brings the example back: null). */
+  function boundFreshFile() {
+    const bound = editor.freshFile, deckElement = bound && editor.model && editor.model.getElementById('deck');
+    return deckElement && deckElement.getAttribute('data-deck-id') === bound.deckId ? bound : null;
+  }
+
+  /** The name a save of this page suggests: the file a fresh talk was saved into (boundFreshFile), a fresh talk's own name (freshFileName), else this file's. */
+  function saveFileName() { const bound = boundFreshFile(); return bound ? bound.name : freshFileName() || currentFileName(); }
 
   /** This file's name without .html, e.g. "my-talk" (the start of the names of copies and versions). */
   function currentFileStem() { return currentFileName().replace(/\.html?$/i, ''); }

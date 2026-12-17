@@ -6,7 +6,7 @@
     if (!String(request || '').trim()) return '';
     if (route.capability) return 'instant';
     if (route.translate || aiTranslateTarget(request)) return 'model';
-    return route.courtesy || route.command || route.refusal || route.version || route.timing || route.layout || route.remove || route.missing || aiRouteAction(route) === 'layout' ? 'instant' : 'model';
+    return route.courtesy || route.command || route.menu || route.refusal || route.version || route.timing || route.layout || route.remove || route.missing || aiRouteAction(route) === 'layout' ? 'instant' : 'model';
   }
   /** True when the typed request is plainly a command the app will refuse (a slide the deck lacks, a rename of several slides, an unknown theme, a delete of more than one slide): its line says so, never "Understood as" with an "Instant" badge (round 265; pure, unit-tested in tests/ai-265.test.mjs). */
   function aiLiveRefuses(route) {
@@ -23,6 +23,7 @@
       const fixed = aiUnderstood.fixedWords(route);
       if (fixed) return fixed;
       if (route.courtesy) return ui('ai.liveCourtesy');
+      if (route.menu) return ui('ai.liveMenu');   // (round 291: save, print, export, zoom: the menu item, at once)
       if (route.refusal) return ui(route.refusal.key, route.refusal.args);
       if (route.missing) return route.number ? ui('ai.slideMissing', { number: route.number, count }) : ui('ai.slideNameMissing', { name: route.missingName });
       if (route.remove) return ui('ai.liveRemove');

@@ -198,14 +198,16 @@
     /** Opens Find an action (Ctrl+K): a search field and the actions that match. */
     openPalette(textFirst) {   // (textFirst: the Find button: the words found in the slides come before the actions)
       if (this.palette) return;
+      const fromMenu = this.menu ? this.menu.button : (focusReturn.origin && focusReturn.origin.isConnected ? focusReturn.origin : null);   // (opened from a menu: Esc gives the keyboard back to that menu's button)
       this.closeMenu();   // (an open menu of the menu bar never stays drawn over Find an action)
       editorTools.closeMenu();
       editorLayers.closeHistory();
       if (editorWelcome.layer) editorWelcome.end();   // (the start screen and the palette never stack)
       // where the keyboard and the selected words were: back there when it closes (Backspace then edits that text again,
       // Bold works on those words)
-      const selection = window.getSelection();
-      this.before = { active: document.activeElement, ranges: selection ? Array.from({ length: selection.rangeCount }, (_, i) => selection.getRangeAt(i).cloneRange()) : [] };
+      const selection = window.getSelection(), kept = fromMenu && this.textBeforeMenu && this.textBeforeMenu.length ? this.textBeforeMenu : null;   // (opened from a menu by a press: the words selected before that press, G5)
+      this.textBeforeMenu = null;
+      this.before = { active: fromMenu || document.activeElement, fromMenu: !!fromMenu, ranges: kept || (selection ? Array.from({ length: selection.rangeCount }, (_, i) => selection.getRangeAt(i).cloneRange()) : []) };
       const box = document.createElement('div');
       box.className = 'editor-palette';
       box.setAttribute('role', 'dialog');
@@ -330,25 +332,32 @@
       if (!row) return;
       if (row.reason) { showToast(row.reason); return; }
       const card = row.folded ? this.foldedCard(row, this.palette.input.value.trim()) : '';   // (Share and export typed through a folded copy's name: its card)
-      this.closePalette(true);   // the keyboard and the selected words where they were (Bold, Accent use them)
+      this.closePalette(true, true);   // the keyboard and the selected words where they were (Bold, Accent use them)
       this.remember(row.id);
       if (card && runSafely('editor command: share card ' + card, () => aiAssistant.showCard(card), false)) return;
       if (row.id.startsWith('go-') || row.id === 'find-words' || row.setting) { runSafely('editor command: ' + row.id, row.run); return; }
       this.runCommand(row.id);
     },
-    /** True when it was open. restore: the keyboard and the selected words back where they were. */
-    closePalette(restore) {
+    /** True when it was open. restore: the keyboard and the selected words back where they were. ran: an action was chosen (opened
+        from a menu, the keyboard goes back to the words in the slide it works on, not to the menu's button: G5, round 291). */
+    closePalette(restore, ran) {
       if (!this.palette) return false;
       fadeOut(this.palette.box);
       this.palette = null;
       document.removeEventListener('pointerdown', this.paletteOutside, true);
       const before = this.before;
       this.before = null;
-      if (restore && before && before.active && before.active.isConnected && before.active !== document.body) {
+      const ranges = before ? before.ranges.filter(range => range.startContainer.isConnected) : [];
+      const start = ranges.length && ranges[0].startContainer, text = start && (start.nodeType === 1 ? start : start.parentElement);
+      const typing = ran && before && before.fromMenu && text && editorCanvas.stageElement.contains(text) ? text.closest('[contenteditable="true"]') : null;
+      if (restore && typing) {
+        typing.focus({ preventScroll: true });
+        const selection = window.getSelection();
+        if (selection) { selection.removeAllRanges(); ranges.forEach(range => selection.addRange(range)); }
+      } else if (restore && before && before.active && before.active.isConnected && before.active !== document.body) {
         focusReturn.restore(before.active);   // (also the slide area after F6: focusable only while it has the keyboard)
         const selection = window.getSelection();
-        const ranges = before.ranges.filter(range => range.startContainer.isConnected);
-        if (selection && ranges.length) { selection.removeAllRanges(); ranges.forEach(range => selection.addRange(range)); }
+        if (selection && ranges.length && !before.fromMenu) { selection.removeAllRanges(); ranges.forEach(range => selection.addRange(range)); }   // (Esc after a menu: the keyboard stays on its button; the slide's selection would take it away)
       }
       return true;
     },
