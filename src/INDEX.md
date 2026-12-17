@@ -102,7 +102,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-gallery-tour.css [editor], 233 lines: Section 13: gallery pane, tiles, empty states, Insert gallery, guided tour, start screen, zoom
 - css/editor-design-ideas.css [editor], 36 lines: Section 13: the Design ideas panel (js 17 designIdeas): a calm side panel over the right panel, two columns of finished slides with a short name
 - css/editor-panels-2.css [editor], 192 lines: Section 13: quick animations, record, easing, motion paths, text styles, morph pairing, Layers tab, small screens, Slide / All slides / Layers tab cards, row drag, overview, lock, grid, panning (second half of editor-panels)
-- css/editor-code-textbar.css [editor], 166 lines: Section 13: Code tab, text bar, spelling, check rows, guides, slide list marks
+- css/editor-code-textbar.css [editor], 168 lines: Section 13: Code tab, text bar, spelling, check rows, guides, slide list marks
 - css/editor-panel-motion.css [editor], 173 lines: Section 13: a calmer panel, icon library, formula window, picture from the web, interface motion, comments
 - css/editor-element.css [editor], 138 lines: Section 13: the Element tab's look: section heads with pictures, icon button rows, swatches, sliders, folded groups
 - css/editor-touch.css [editor], 115 lines: Section 13: tablets and phones, first part: the 44 px touch size rule, big handles, compact top bar, status bar and the drawers; continues in editor-touch-sheets
@@ -132,7 +132,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 20 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 412 lines: The settings panel markup (filled by the script): Quick (tiles, js 13-settings-quick), then a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY; a card's description is one line, the rest in its How it works fold; data-ui-viewer is the text of a copy for viewing
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 7649 lines, 467 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 7650 lines, 467 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/slide-texts.html, 114 lines: SLIDE TEXTS JSON block: the few words the effects draw inside a slide, in the slides' language (en, nl, fr)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
@@ -189,7 +189,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-effect-settings.js [editor], 416 lines: Section 7: effectSettings(), the fields of an effect in the editor Element tab
 - js/07-effect-settings-2.js [editor], 429 lines: Section 7: effectSettings() fields continued: balance, waterfall and small multiples, sankey, decision, what-if and uncertainty
 - js/07-effect-settings-charts-3.js [editor], 101 lines: Section 7: the editor fields of radar, slope, dumbbell and bubble (their rows as lines of text, with notes about lines that cannot be drawn)
-- js/07-effect-settings-code.js [editor], 193 lines: Section 7: the code window's colours (codeTokens, a small offline tokenizer: comments, strings, numbers, keywords) and its editor fields (language, title, lines lit per click, Replace code), the guess of a pasted code's language and a paste that keeps lines and indents
+- js/07-effect-settings-code.js [editor], 197 lines: Section 7: the code window's colours (codeTokens, a small offline tokenizer: comments, strings, numbers, keywords) and its editor fields (language, title, lines lit per click, Replace code), the guess of a pasted code's language and a paste that keeps lines and indents
 - js/07-cover-title.js, 359 lines: Section 7: the cover title (.hero h1) and the giant gradient word (.fx-fill-word) shrink to fit their room; a box's heading shrinks until its longest word fits
 - js/08-navigation.js, 352 lines: Section 8: screen reader words, transitions and morph pairs, goToSlide, quieting hidden slides, warm-up, enterScene
 - js/08-navigation-2.js, 287 lines: Section 8 (continued): the cinematic title opening, click steps, leaving a slide, goNext / goBack, self-running slides, the URL hash
@@ -391,7 +391,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-translate-all.js [editor], 101 lines: Section 17: translationReview continued: Translate everything with the browser's translator (in the bar with its time, each text in its row as it is done, Stop, per-text errors, one undo step)
 - js/17-editor-translate-glossary.js [editor], 39 lines: Section 17: translationReview continued: the glossary under the Translations window's bar (words never translated, "from = to" pairs, je or u, tu or vous), one undo step per change
 - js/18-editor-canvas.js [editor], 139 lines: Section 18: ANIMATION_PRESETS, the animation and layout constants and helpers; continues in 18-editor-canvas-fx
-- js/18-editor-canvas-fx.js [editor], 233 lines: Section 18: editorFxDrawings and the start of `editorCanvas`: its fields, typing and points; continues in 18-editor-canvas-show
+- js/18-editor-canvas-fx.js [editor], 277 lines: Section 18: editorFxDrawings and the start of `editorCanvas`: its fields, typing and points; continues in 18-editor-canvas-show
 - js/18-editor-canvas-show.js [editor], 107 lines: Section 18: editorCanvas methods for showing the slide on the canvas (decimal marks, the copy of the slide, its texts made editable), second part of 18-editor-canvas
 - js/18-editor-canvas-2.js [editor], 326 lines: Section 18: editorCanvas methods for scrolling, fitting, typing, inserting blocks and pictures, second half of 18-editor-canvas
 - js/18-editor-canvas-3.js [editor], 136 lines: Section 18: editorCanvas methods for the clean copy, writing the canvas back into the model, change, appear and leaving, and typing input; third part of 18-editor-canvas; continues in 18-editor-canvas-4
@@ -463,7 +463,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20c-commands-menu-table.js [editor], 152 lines: Section 20c: wordCount, MENUS (the menu bar), MENU_HINT_LINES, MENU_SHORT_LABELS, MENU_ONLY, SEARCH_WORDS, COMMAND_WORDS, MENU_OF
 - js/20c-editor-commands-2.js [editor], 327 lines: Section 20c: COMMAND_ICONS, COMMAND_INTERNET, SUBMENU_ICONS, PALETTE_GROUPS, commandScore, TIPS, editorTour (guided tour), editorA11y, editorTip, second half of 20c-editor-commands
 - js/20c-commands-menus.js [editor], 272 lines: Section 20c: the start of `editorCommands`: set-up, the text bar (bold, size, colours, link) and tips
-- js/20c-commands-menubar.js [editor], 296 lines: Section 20c: editorCommands methods for the menu bar (menus, submenus, their keys); continues in 20c-commands-spelling
+- js/20c-commands-menubar.js [editor], 297 lines: Section 20c: editorCommands methods for the menu bar (menus, submenus, their keys); continues in 20c-commands-spelling
 - js/20c-commands-spelling.js [editor], 259 lines: Section 20c: editorCommands methods for spelling, docks, status bar, second half of 20c-commands-menubar
 - js/20c-commands-palette.js [editor], 364 lines: Section 20c: editorCommands methods for find an action (the command palette: search, run, recent actions)
 - js/20c-commands-bar.js [editor], 208 lines: Section 20c: editorCommands methods for the selection bar, its actions; continues in 20c-commands-numbers

@@ -85,12 +85,12 @@
     }).join(', ');
   }
   /** The code of a window as plain text: its rows' words, one line each (a line break typed inside a row counts as a new line). */
-  function codeTextOf(el) {
-    return Array.from(el.querySelectorAll('.code-line')).map(row => {
-      const copy = row.cloneNode(true);
-      copy.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
-      return copy.textContent.replace(/\n$/, '');
-    }).join('\n');
+  function codeTextOf(el) { return Array.from(el.querySelectorAll('.code-line')).map(row => codeRowText(row)).join('\n'); }
+  /** The text of a code row (or of a piece of one), a <br> counted as a line end; `whole`: a row, whose last line end is dropped. */
+  function codeRowText(node, whole = true) {
+    const copy = node.cloneNode(true);
+    copy.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+    return whole ? copy.textContent.replace(/\n$/, '') : copy.textContent;
   }
   /** Writes the code again in its language's colours (a row per line); `groups` (from codeHighlightGroups) are the lines each click lights, from `first`. */
   function codeRewrite(el, groups, first) {
@@ -129,10 +129,14 @@
     if (/^\s*(@media|@import|:root|[.#]?[\w-][\w\s.#:>,*[\]="'-]*)\s*\{[\s\S]*?[\w-]+\s*:\s*[^;{}]+;/m.test(source)) return 'css';
     return '';
   }
-  /** The click steps after a paste: lines `from` to `to` (0-based) of `steps` became `count` lines; the first keeps the click of `from`, the last that of `to`, the new ones in between none. */
+  /** The click steps after a paste: lines `from` to `to` (0-based) of `steps` became `count` lines. Pasted into one line, every new line keeps its click;
+      over several, the first keeps the click of `from`, the last that of `to`, the ones in between none. The clicks left are then numbered again one after another from the first. */
   function codeSpliceSteps(steps, from, to, count) {
-    const middle = Array.from({ length: Math.max(1, count) }, (unused, index) => (index === 0 ? steps[from] || 0 : index === count - 1 ? steps[to] || 0 : 0));
-    return steps.slice(0, from).concat(middle, steps.slice(to + 1));
+    const middle = Array.from({ length: Math.max(1, count) }, (unused, index) => (from === to ? steps[from] || 0 : index === 0 ? steps[from] || 0 : index === count - 1 ? steps[to] || 0 : 0));
+    const next = steps.slice(0, from).concat(middle, steps.slice(to + 1));
+    const lit = steps.filter(step => step > 0), first = lit.length ? Math.min(...lit) : 1;
+    const kept = Array.from(new Set(next.filter(step => step > 0))).sort((a, b) => a - b);
+    return next.map(step => (step > 0 ? first + kept.indexOf(step) : 0));
   }
   /** The place of a point (node, offset) of a code window's body in its code text (rows joined by line ends); past the end: the text's length. */
   function codeOffsetIn(body, node, offset) {
@@ -140,13 +144,13 @@
     point.setStart(node, offset);
     let total = 0;
     for (const row of body.querySelectorAll('.code-line')) {
-      const length = row.textContent.length;
-      if (point.comparePoint(row, row.childNodes.length) <= 0) { total += length + 1; continue; }   // (the row ends before the point)
+      const length = codeRowText(row).length;
+      if (point.comparePoint(row, row.childNodes.length) < 0) { total += length + 1; continue; }   // (the row ends before the point; a point at its very end is in it)
       if (point.comparePoint(row, 0) > 0) return total;   // (the row starts after it)
       const part = document.createRange();
       part.setStart(row, 0);
       part.setEnd(node, offset);
-      return total + part.toString().length;
+      return total + Math.min(length, codeRowText(part.cloneContents(), false).length);
     }
     return Math.max(0, total - 1);
   }

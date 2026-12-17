@@ -93,9 +93,13 @@
         if (this.pasteFileInText(event)) return;   // (a screenshot: a picture placed freely, not into the text)
         if (editorGrid.pasteIntoTable(event)) return;   // (cells from Excel into a table: the grid fills from this cell)
         const raw = (event.clipboardData || window.clipboardData).getData('text/plain');
-        if (this.codeEdit(event.target, raw.slice(0, 20000), ui('cmd.paste'))) { event.stopPropagation(); return; }   // (round 290: code keeps its lines and indents; the editor's own paste does not run again)
-        if (raw.length <= 2000 && this.pastePoints(event.target, raw)) return;   // (round 270: several lines into a point of a list are several points, one undo step)
-        const text = this.pastedLine(raw);   // one line: a new paragraph would break the layout
+        const code = event.target.closest('.fx-code-body');
+        if (code && (/[\r\n]/.test(raw) || this.codeSpansRows())) {   // (round 290: code keeps its lines and indents; the editor's own paste does not run again; a few words in one line stay an in-line paste)
+          if (raw.length > 20000) showToast(ui('editor.codePasteCut'));
+          if (this.codeEdit(event.target, raw.slice(0, 20000), ui('cmd.paste'))) { event.stopPropagation(); return; }
+        }
+        if (!code && raw.length <= 2000 && this.pastePoints(event.target, raw)) return;   // (round 270: several lines into a point of a list are several points, one undo step)
+        const text = code ? raw : this.pastedLine(raw);   // one line: a new paragraph would break the layout (in code its spaces and tabs stay)
         if (text.length > 2000) showToast(ui('editor.pasteCut'));   // (as for a slide: the first 2,000 characters)
         this.breakTyping(true);   // (a paste is an undo step of its own: the words typed before it stay when it is taken back)
         this.typingLabel = ui('cmd.paste');
@@ -104,6 +108,15 @@
         this.finishTyping();   // (and the words typed after it are a new step; round 243 final: with the end of typing's own work, Keep fitting, the slide name that follows its heading, the slide list)
       });
       canvas.addEventListener('keydown', event => this.onTypingKey(event));
+      canvas.addEventListener('beforeinput', event => this.codeBeforeInput(event));   // (round 290: typing, a drop or a spelling fix over several lines of a code window)
+      canvas.addEventListener('cut', event => {   // (round 290: a cut of several lines of a code window: the lines go to the clipboard, then out of the code, one undo step)
+        const body = event.target.closest && event.target.closest('.fx-code-body'), at = body && this.codeSpansRows() && codeSelectionIn(body);
+        if (!at) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.clipboardData) event.clipboardData.setData('text/plain', codeTextOf(body.closest('.fx-code')).slice(Math.min(...at), Math.max(...at)));
+        this.codeEdit(event.target, '', ui('cmd.cut'));
+      });
       // the format buttons must not take the text selection away when they are pressed
       editorElement.querySelector('.editor-panel-body').addEventListener('mousedown', event => {
         if (event.target.closest('[data-action="bold"], [data-action="accent"], [data-action="plain"]')) event.preventDefault();
@@ -164,12 +177,43 @@
       const body = event.target.closest && event.target.closest('.fx-code-body');
       if (!body) return false;
       if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'a') { event.preventDefault(); document.getSelection().selectAllChildren(body); return true; }
-      if (event.key !== 'Backspace' && event.key !== 'Delete') return false;
+      if (!this.codeSpansRows()) return false;   // (inside one line: the browser's own typing and delete)
+      const plain = !event.ctrlKey && !event.metaKey && !event.altKey;
+      const text = event.key === 'Backspace' || event.key === 'Delete' ? '' : event.key === 'Enter' ? '\n' : plain && event.key.length === 1 ? event.key : null;   // (a typed sign or Enter takes the place of the lines)
+      if (text === null) return false;
+      event.preventDefault();
+      return this.codeEdit(event.target, text, ui('editor.historyTyping'));
+    },
+    /** True when the selection is not empty and not inside one line of a code window (several lines, or all its code). */
+    codeSpansRows() {
       const range = document.getSelection().rangeCount ? document.getSelection().getRangeAt(0) : null;
       const rowOf = node => (node.nodeType === 1 ? node : node.parentElement).closest('.code-line');
-      if (!range || range.collapsed || (rowOf(range.startContainer) && rowOf(range.startContainer) === rowOf(range.endContainer))) return false;   // (inside one line: the browser's own delete)
+      return !!range && !range.collapsed && !(rowOf(range.startContainer) && rowOf(range.startContainer) === rowOf(range.endContainer));
+    },
+    /** Round 290: an input over several lines of a code window that no key started (an input method's text, a spelling fix, a drop, a delete from a menu): it goes through codeEdit, one undo step. */
+    codeBeforeInput(event) {
+      const body = event.target.closest && event.target.closest('.fx-code-body'), type = event.inputType || '';
+      if (!body || event.isComposing) return;
+      const dropped = type === 'insertFromDrop' && event.dataTransfer ? event.dataTransfer.getData('text/plain') : null;
+      if (dropped !== null) {   // (a drop: at the drop place; one line into one line stays the browser's own)
+        const target = event.getTargetRanges()[0];
+        if (!target || !/[\r\n]/.test(dropped)) return;
+        const place = document.createRange();
+        place.setStart(target.startContainer, target.startOffset);
+        place.setEnd(target.endContainer, target.endOffset);
+        document.getSelection().removeAllRanges();
+        document.getSelection().addRange(place);
+        event.preventDefault();
+        this.codeEdit(event.target, dropped, ui('cmd.paste'));
+        return;
+      }
+      if (!this.codeSpansRows()) return;
+      const text = type === 'insertText' || type === 'insertReplacementText' ? (event.data !== null ? event.data : event.dataTransfer ? event.dataTransfer.getData('text/plain') : '')
+        : type === 'insertParagraph' || type === 'insertLineBreak' ? '\n' : type.startsWith('delete') && type !== 'deleteByDrag' && type !== 'deleteByCut' ? '' : null;
+      if (type === 'deleteByDrag') { event.preventDefault(); return; }   // (lines dragged out of the code are copied, not cut in half)
+      if (text === null) return;
       event.preventDefault();
-      return this.codeEdit(event.target, '', ui('editor.historyTyping'));
+      this.codeEdit(event.target, text, ui('editor.historyTyping'));
     },
     /** Tab from outside the slide landed in one of its texts: the slide is one stop, its first element (Shift+Tab: its last) is selected
         and no typing starts (Enter or a double-click does that). True when it did. */

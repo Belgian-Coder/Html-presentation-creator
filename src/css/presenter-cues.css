@@ -1,8 +1,8 @@
 /*@ Section 9: presenter view, last part: the operator and overlay windows, a phone held sideways, two screens, the sheet after a rehearsal. Ends the PRESENTER-ONLY block (the START mark is in presenter.css). */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: presenter-only */
-/* the operator window: always dark, so amber and green mean the same on every theme */
-.operator { --op-bg: var(--color-presenter-background); --op-fg: #f2f5f7; --op-muted: #9aa5ad; --op-line: color-mix(in srgb, var(--op-fg) 16%, var(--op-bg)); --op-amber: #ffb300; --op-green: #2ecc71; --op-red: #ff6b6b;
+/* the operator window: always dark (a broadcast desk), so amber and green mean the same on every theme: a dark theme's presenter background, a light theme's taken nearly to black */
+.operator { --op-bg: light-dark(color-mix(in srgb, var(--color-presenter-background) 10%, #0d1114), var(--color-presenter-background)); --op-fg: #f2f5f7; --op-muted: #a9b4bc; --op-line: color-mix(in srgb, var(--op-fg) 16%, var(--op-bg)); --op-amber: #ffb300; --op-green: #2ecc71; --op-red: #ff6b6b;
   --op-card: color-mix(in srgb, var(--op-fg) 5%, var(--op-bg)); --op-radius: clamp(var(--r-md), 1.8vmin, var(--r-xl));
   position: absolute; inset: 0; z-index: 40; box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr) minmax(0, .45fr); gap: 2vmin; padding: 2.4vmin 3vmin;
   background-image: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--op-fg) 9%, var(--op-bg)), var(--op-bg) 60%); color: var(--op-fg); font-family: var(--font-body); overflow: hidden; user-select: none; }

@@ -26,9 +26,22 @@ test('codeGuessLanguage: plain words or nothing give no language', () => {
   assert.equal(code.codeGuessLanguage('{ not json'), '');
 });
 
-test('codeSpliceSteps: the lines around a paste keep their clicks, the new lines get none', () => {
-  assert.deepEqual(plain(code.codeSpliceSteps([0, 1, 2, 2, 3], 1, 1, 3)), [0, 1, 0, 1, 2, 2, 3]);
-  assert.deepEqual(plain(code.codeSpliceSteps([0, 1, 2, 3], 1, 2, 1)), [0, 1, 3]);
-  assert.deepEqual(plain(code.codeSpliceSteps([0, 1, 2, 3], 1, 3, 2)), [0, 1, 3]);
+test('codeSpliceSteps: a paste into one line: every new line keeps its click', () => {
+  assert.deepEqual(plain(code.codeSpliceSteps([0, 1, 2, 2, 3], 1, 1, 3)), [0, 1, 1, 1, 2, 2, 3]);
+  assert.deepEqual(plain(code.codeSpliceSteps([0, 0, 1], 0, 0, 2)), [0, 0, 0, 1]);
   assert.deepEqual(plain(code.codeSpliceSteps([], 0, 0, 2)), [0, 0]);
+});
+
+test('codeSpliceSteps: over several lines the ends keep their clicks, the new lines in between get none', () => {
+  assert.deepEqual(plain(code.codeSpliceSteps([0, 1, 0, 2, 3], 1, 3, 4)), [0, 1, 0, 0, 2, 3]);
+  assert.deepEqual(plain(code.codeSpliceSteps([0, 0, 0], 0, 2, 2)), [0, 0]);
+});
+
+test('codeSpliceSteps: the clicks left are numbered again one after another from the first', () => {
+  assert.deepEqual(plain(code.codeSpliceSteps([0, 1, 2, 2, 3, 0], 2, 3, 1)), [0, 1, 2, 3, 0]);
+  assert.deepEqual(plain(code.codeSpliceSteps([0, 1, 2, 2, 3, 0], 1, 3, 1)), [0, 1, 2, 0]);
+  assert.deepEqual(plain(code.codeSpliceSteps([0, 1, 2, 3], 1, 2, 1)), [0, 1, 2]);
+  assert.deepEqual(plain(code.codeSpliceSteps([0, 1, 2, 3], 1, 3, 2)), [0, 1, 2]);
+  assert.deepEqual(plain(code.codeSpliceSteps([3, 4, 5, 6], 1, 2, 1)), [3, 4, 5]);
+  assert.deepEqual(plain(code.codeSpliceSteps([2, 0, 5], 0, 0, 1)), [2, 0, 3]);
 });

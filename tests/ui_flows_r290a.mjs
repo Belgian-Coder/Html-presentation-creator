@@ -1,5 +1,5 @@
 // ui_flows part r290a (round 290, fixer A): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r290a node tests/ui_flows.mjs).
-//   T1 the operator window takes the presenter background token.  T2 the reading view's controls use the deck font and the focus token.
+//   T1 the operator window stays dark on every theme (the presenter background token on a dark one) and its colours pass contrast.  T2 the reading view's controls use the deck font and the focus token.
 //   T3 popovers take the shadow tokens.  T4 the agenda, myth-fact, in-the-room and compare slides fit at 1366x768 in en, nl and fr; compare shows its "Now" outline before the click.
 import { pathToFileURL } from 'node:url';
 
@@ -15,12 +15,31 @@ export async function r290a({ call, evaluate, waitFor, sleep, press, check, prob
     return true;
   };
 
-  // ---- T1: the operator window uses the presenter background token, and one radius clamp ----
-  if (await open(1366, 768, '?view=operator#title')) {
-    const op = JSON.parse(await evaluate(`JSON.stringify((() => { const o = document.querySelector('.operator'); if (!o) return null; const cs = getComputedStyle(o); return { bg: cs.getPropertyValue('--op-bg').trim(), token: getComputedStyle(document.documentElement).getPropertyValue('--color-presenter-background').trim(), radius: cs.getPropertyValue('--op-radius').trim() }; })())`));
-    check(op && op.bg && op.bg === op.token, 'r290a T1: the operator background is ' + (op && op.bg) + ', the presenter background token is ' + (op && op.token));
-    check(op && /^clamp\(12px, 1\.8vmin, 20px\)$/.test(op.radius || ''), 'r290a T1: the operator radius is not --r-md .. --r-xl: ' + (op && op.radius));
+  // ---- T1: the operator window stays dark on every theme (a broadcast desk): on a dark theme it is the presenter background token, on a light one nearly black;
+  //      its words pass 4.5:1 and its amber, green and red marks 3:1 on the window, its cards and the glow at its top ----
+  const deckKey = `((document.getElementById('deck').dataset.deckId || 'deck').replace(/[^\\w-]/g, '') || 'deck') + '-deck.theme'`;
+  const desk = `JSON.stringify((() => {
+    const o = document.querySelector('.operator'); if (!o) return null;
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1; const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const rgb = (value) => { const p = document.createElement('i'); p.style.color = value; o.appendChild(p); const c = getComputedStyle(p).color; p.remove(); ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = '#000'; ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+    const lum = (c) => { const [r, g, b] = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+    const ratio = (a, b) => { const x = lum(rgb(a)), y = lum(rgb(b)); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+    const grounds = { window: 'var(--op-bg)', card: 'var(--op-card)', glow: 'color-mix(in srgb, var(--op-fg) 9%, var(--op-bg))' }, worst = {};
+    for (const [ink, need] of [['--op-fg', 4.5], ['--op-muted', 4.5], ['--op-amber', 3], ['--op-green', 3], ['--op-red', 3]]) for (const [name, ground] of Object.entries(grounds)) { const r = ratio('var(' + ink + ')', ground); if (!worst[ink] || r < worst[ink][0]) worst[ink] = [Math.round(r * 100) / 100, name, need]; }
+    return { bg: rgb('var(--op-bg)'), token: rgb('var(--color-presenter-background)'), dark: lum(rgb('var(--op-bg)')) < .03, scheme: getComputedStyle(o).colorScheme, worst, radius: getComputedStyle(o).getPropertyValue('--op-radius').trim() };
+  })())`;
+  for (const theme of ['', 'Light', 'Swiss', 'Studio']) {
+    if (!await open(1366, 768, '#title')) continue;
+    await evaluate(`(k => { ${JSON.stringify(theme)} ? localStorage.setItem(k, JSON.stringify(${JSON.stringify(theme)})) : localStorage.removeItem(k); })(${deckKey}); 1`);
+    if (!await open(1366, 768, '?view=operator#title')) continue;
+    const op = JSON.parse(await evaluate(desk));
+    const name = theme || 'the default theme';
+    check(op && op.dark, 'r290a T1: the operator window is not dark on ' + name + ': ' + JSON.stringify(op && op.bg));
+    if (!theme) check(op && op.bg.join() === op.token.join(), 'r290a T1: on the default theme the operator background is ' + JSON.stringify(op && op.bg) + ', the presenter background token is ' + JSON.stringify(op && op.token));
+    for (const [ink, [r, ground, need]] of Object.entries((op && op.worst) || {})) check(r >= need, 'r290a T1: on ' + name + ' ' + ink + ' is ' + r + ':1 on the operator ' + ground + ', not ' + need + ':1');
+    if (!theme) check(op && /^clamp\(12px, 1\.8vmin, 20px\)$/.test(op.radius || ''), 'r290a T1: the operator radius is not --r-md .. --r-xl: ' + (op && op.radius));
   }
+  if (await open(1366, 768, '#title')) await evaluate(`localStorage.removeItem(${deckKey}); 1`);
 
   // ---- T2: the reading view's buttons use the deck font and the focus token ----
   if (await open(1366, 768, '?view=reading#title')) {
