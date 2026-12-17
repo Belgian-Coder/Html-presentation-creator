@@ -504,5 +504,5 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/21b-viewer-keys.js, 192 lines: Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys
 - js/21c-goto.js, 211 lines: Section 21c: goToBox, Ctrl+K "Go to…" for a viewer: one box that finds slides (by heading or words) and settings together, each with its key
 - js/22b-review.js, 419 lines: Section 22b: reviewMode, the comment bar of a review copy
-- js/23-startup.js, 207 lines: Section 23: init() and start-up
+- js/23-startup.js, 208 lines: Section 23: init() and start-up
 - shell/end.html, 6 lines: Closes the closure, the script, body and html

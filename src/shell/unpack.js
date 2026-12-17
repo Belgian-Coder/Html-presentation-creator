@@ -178,10 +178,33 @@
     var slow = failed && document.querySelector('p[data-deck-unpacked][role="alert"]');
     if (slow) { failed = false; failedKind = ''; slow.remove(); }
   }
+  /** Starts loading the font faces the first slide's words use (round 283), while the main script unpacks and compiles: the text is then not held back by a font that decodes only after the page is shown. It changes no style: the same faces load, sooner; any trouble is ignored. */
+  function preloadFonts() {
+    try {
+      if (!document.fonts || typeof document.fonts.load !== 'function') return;
+      var hash = decodeURIComponent((location.hash || '').slice(1)), scenes = document.querySelectorAll('section.scene');
+      var scene = hash && /^[\w-]+$/.test(hash) ? document.querySelector('section.scene[data-name="' + hash + '"]') : null;
+      var found = {}, list = [document.body], all = (scene || scenes[0] || document.body).querySelectorAll('*');
+      for (var i = 0; i < all.length && i < 150; i++) list.push(all[i]);
+      list.forEach(function (element) {
+        var style = getComputedStyle(element), text = '';
+        for (var n = element.firstChild; n; n = n.nextSibling) if (n.nodeType === 3) text += n.data;
+        text = text.trim();
+        if (!text && element !== document.body) return;
+        var spec = style.fontStyle + ' ' + style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+        if (!found[spec]) found[spec] = '';
+        if (found[spec].length < 400) found[spec] += text;
+      });
+      Object.keys(found).slice(0, 12).forEach(function (spec) {
+        document.fonts.load(spec, found[spec] || 'A').catch(function () {});
+      });
+    } catch (error) { /* only a head start: the page loads its fonts as it always did */ }
+  }
   /** Unpacks the main script and the interface texts, then runs the script (any error ends in the message, never a blank page). */
   function start() {
     setTimeout(function () { if (!ran) fail(new Error('The presentation did not start within 15 s of the page being read.'), 'slow'); }, 15000);   // (a decoder that has not answered yet, usually a slow device: "Still starting…", never a blank page; a big file that is slow to read is not counted)
     try {
+      styled.then(preloadFonts, function () {});   // (once the style sheet is in: the faces are those it gives the first slide)
       var jsPieces = Array.prototype.slice.call(document.querySelectorAll('script[data-pack="js"]'));
       var blocks = Array.prototype.slice.call(document.querySelectorAll('script#deckUiTexts[type="application/x-gzip-base64"]'));
       Promise.all([unpackAll(jsPieces, true), unpackAll(blocks), styled]).then(function (done) {
