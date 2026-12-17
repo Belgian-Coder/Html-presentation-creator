@@ -95,7 +95,7 @@
 .presenter-head .presenter-nav-fullscreen { margin-left: auto; }
 .presenter-route-chip { min-width: 0; max-width: 11em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 10px; border-radius: var(--r-pill); border: 1px solid color-mix(in srgb, var(--color-accent) 55%, transparent); background: color-mix(in srgb, var(--color-accent) 14%, transparent); font-size: var(--fs-sm); font-weight: 600; color: var(--color-text); }   /* (round 225: the talk version that plays) */
 .presenter-route-chip[hidden] { display: none; }
-.presenter-head > button { all: unset; cursor: pointer; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; min-height: 32px; padding: 0 9px; border-radius: var(--r-sm);
+.presenter-head > button { all: unset; cursor: pointer; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; min-height: 32px; padding: 0 9px; border-radius: var(--r-md);
   font-size: var(--fs-md); white-space: nowrap; color: var(--color-text-muted); transition: var(--state-transition); }
 .presenter-head > button:hover, .presenter-head > button[aria-expanded="true"] { color: var(--color-text); background: var(--color-surface); }
 .presenter-head > :not(.presenter-nav-fullscreen) + .presenter-exit { margin-left: auto; }   /* (no Full screen: Exit takes the corner; with it, only Full screen has the auto margin so the two sit together) */
@@ -189,7 +189,7 @@
 .presenter-tools { display: flex; flex: 1 1 0; min-width: 0; justify-content: flex-end; flex-wrap: nowrap; gap: 3px; margin-left: auto; }   /* (one row, never wrapped: in a narrow column the words go, the icons stay) */
 @media (pointer: coarse) { .presenter-tools { min-width: min-content; } }   /* (a finger: the tools wrap under Back / Next when the column is too narrow for both, never underneath them: a tap on Next must not hit Black) */
 .presenter-tools > button { all: unset; cursor: pointer; box-sizing: border-box; display: inline-grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 2px; min-width: 44px; min-height: 44px; padding: 4px 2px; border-radius: var(--r-md);
-  color: var(--color-text); font-size: .72rem; line-height: 1.1; white-space: nowrap; transition: var(--state-transition); }
+  color: var(--color-text); font-size: var(--fs-xs); line-height: 1.1; white-space: nowrap; transition: var(--state-transition); }
 .presenter-tools > button .presenter-tool-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }   /* (a long word in Dutch or French shrinks with an ellipsis; the tool row stays on one line beside Back and Next) */
 .presenter-tools > button .ic { width: 20px; height: 20px; }
 .presenter-tools > button:hover { background: var(--color-surface); }
@@ -198,7 +198,7 @@
 .presenter-tools button:active, .presenter-nav button:active, .presenter-head > button:active { scale: var(--press-scale); }
 @media (pointer: fine) { @container pv-side (max-width: 459px) { .presenter-tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .presenter-tools > button { min-width: 34px; min-height: 40px; padding-inline: 2px; } .presenter-tools { gap: 2px; } } }   /* (icons only; each keeps its name for screen readers and its tooltip) */
 /* the More list: two groups (Now; Set up and rehearse), opening upwards from the row; each item a row: icon, words, its key at the right */
-.presenter-more-panel { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 55; width: min(100%, 320px); box-sizing: border-box; display: grid; gap: 8px; padding: 8px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: var(--color-presenter-background); box-shadow: 0 -8px 30px rgba(0, 0, 0, .45); }
+.presenter-more-panel { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 55; width: min(100%, 320px); box-sizing: border-box; display: grid; gap: 8px; padding: 8px; border-radius: var(--r-lg); border-width: 1px; border-style: solid; border-color: var(--color-line); background: var(--color-presenter-background); box-shadow: var(--shadow-pop-up); }
 .presenter-more-panel { max-height: calc(100dvh - 96px); overflow-y: auto; overscroll-behavior: contain; }   /* (a low window: the panel stays under the top edge and scrolls, so no heading is cut off) */
 .presenter-more-panel[hidden] { display: none; }
 .presenter-more-group { display: grid; gap: 1px; }

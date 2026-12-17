@@ -10,7 +10,7 @@
 
 /* chapter list: title, then the estimate (or for past slides the time it really took) */
 .presenter-chapters { position: relative; flex: 1 1 0; min-height: 0; overflow: auto; overflow-x: hidden; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 2px; }
-.presenter-chapters button { all: unset; position: relative; display: flex; align-items: baseline; cursor: pointer; padding: 6px 10px; border-radius: var(--r-sm); font-size: 1.05rem; color: var(--color-text-muted); }
+.presenter-chapters button { all: unset; position: relative; display: flex; align-items: baseline; cursor: pointer; padding: 6px 10px; border-radius: var(--r-sm); font-size: var(--fs-lg); color: var(--color-text-muted); }
 .presenter-chapters button:hover { background: var(--color-surface); color: var(--color-text); }
 .presenter-chapters button.is-past { color: color-mix(in srgb, var(--color-text-muted) 70%, transparent); }
 .presenter-chapters button.is-current { background: var(--color-surface); color: var(--color-text); box-shadow: inset 3px 0 0 var(--color-accent); }
@@ -40,7 +40,7 @@
   transform: translateX(100%); transition: transform var(--duration-fast) var(--ease-out); pointer-events: none; }
 .presenter-drawer-tab { pointer-events: auto; }
 .presenter-drawer:not(.is-hover-off):hover, .presenter-drawer.is-focused, .presenter-drawer.is-open { transform: none; pointer-events: auto; z-index: 51; }   /* (over a message: a toast never hides what the drawer shows) */
-.presenter-drawer:is(:not(.is-hover-off):hover, .is-focused, .is-open) { box-shadow: -14px 0 30px rgba(0, 0, 0, .35); }   /* (a closed drawer casts no shadow into the window) */
+.presenter-drawer:is(:not(.is-hover-off):hover, .is-focused, .is-open) { box-shadow: var(--shadow-edge-drawer); }   /* (a closed drawer casts no shadow into the window) */
 /* the tab is a button: a keyboard opens its drawer with Enter (a closed drawer's contents are inert: drawerAccess) */
 .presenter-drawer-tab { appearance: none; margin: 0; position: absolute; top: calc(50% - 30px); right: 100%; width: 28px; height: 60px; padding: 0; display: grid; place-items: center; cursor: default;
   border: 1px solid var(--color-line); border-right: 0; border-radius: var(--r-md) 0 0 var(--r-md); background: var(--color-surface); color: var(--color-teal); }
@@ -51,7 +51,7 @@
 :is(.slides-drawer, .keys-drawer) .presenter-drawer-tab { display: none; }   /* (they open from the top bar) */
 /* the left edge: the same drawers, mirrored */
 .presenter-drawer.is-left { right: auto; left: 0; border-right: 1px solid var(--color-line); border-left: 0; border-radius: 0 var(--r-lg) var(--r-lg) 0; transform: translateX(-100%); }
-.presenter-drawer.is-left:not(.is-hover-off):hover, .presenter-drawer.is-left.is-focused, .presenter-drawer.is-left.is-open { transform: none; box-shadow: 14px 0 30px rgba(0, 0, 0, .35); }
+.presenter-drawer.is-left:not(.is-hover-off):hover, .presenter-drawer.is-left.is-focused, .presenter-drawer.is-left.is-open { transform: none; box-shadow: 14px 0 30px light-dark(rgb(16 24 40 / .14), rgb(0 0 0 / .35)); }
 .presenter-drawer.is-left .presenter-drawer-tab { right: auto; left: calc(100% + 1px); border-right-width: 1px; border-right-style: solid; border-right-color: var(--color-line); border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; border-top-right-radius: var(--r-md); border-bottom-right-radius: var(--r-md); }
 /* a finger: 44 px targets, the tabs a little wider */
 @media (pointer: coarse) {
@@ -147,7 +147,7 @@
 .presenter-room > .presenter-audience-inset[data-shows="held"] { display: none; }   /* (the hold chip says it already) */
 .presenter-room > .presenter-audience-inset:not([hidden]) .presenter-audience { flex: none; height: 100%; width: auto; }
 .presenter-audience { position: relative; aspect-ratio: 16 / 9; overflow: hidden; box-sizing: border-box; border-radius: var(--r-sm); border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); background: var(--color-background);
-  display: grid; place-items: center; padding: 0 6px; text-align: center; font-size: .72rem; line-height: 1.2; letter-spacing: 0; text-transform: none; }
+  display: grid; place-items: center; padding: 0 6px; text-align: center; font-size: var(--fs-xs); line-height: 1.2; letter-spacing: 0; text-transform: none; }
 .presenter-audience[data-shows="blank"] { background: #000; color: #c4c4c4; }
 .presenter-audience[data-shows="white"] { background: #fff; color: #555; }
 .presenter-audience[data-shows="held"] { background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); }
