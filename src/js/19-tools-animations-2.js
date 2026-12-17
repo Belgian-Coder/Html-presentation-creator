@@ -54,6 +54,8 @@
       const name = editorLayers.cleanName(element.getAttribute('data-editor-name'));
       if (name) return '“' + name + '”';   // its name (Layers tab, section 20)
       if (element.matches('.quiz-answers')) return editorCanvas.partNameOf(element);   // ("Answers", not all their words)
+      const code = this.codeNameOf(element);
+      if (code) return code;
       const text = this.textOf(element);
       if (text) return text.length > 34 ? text.slice(0, 33) + '…' : text;
       if (element.matches('img, .image-frame')) return ui('editor.blockImage');
@@ -62,6 +64,17 @@
       if (element.matches('.icon-art')) return ui('editor.iconArtName');
       const part = editorCanvas.partNameOf(element);   // (never the tag name: "div"; a QR code is a QR code)
       return part === editorCanvas.partNameOf(document.createElement('div')) && element.querySelector('svg') ? ui('editor.iconArtName') : part;
+    },
+    /** A code window or a part of one by what it is ("Code window, change 2", "Code window, line 3", "Terminal, line 2"): its words are code ("@@ loadSettings @@"); '' for anything else. */
+    codeNameOf(element) {
+      const box = element.closest('.fx-code-diff, .fx-code, .fx-terminal');
+      if (!box) return '';
+      const terminal = box.matches('.fx-terminal');
+      if (element === box) return ui(terminal ? 'editor.terminalName' : 'editor.codeWindowName');
+      const part = element.closest('.fx-hunk, .code-line, .fx-term-body > p');
+      if (!part) return '';
+      const peers = Array.from(box.querySelectorAll(part.matches('.fx-hunk') ? '.fx-hunk' : part.matches('.code-line') ? '.code-line' : '.fx-term-body > p'));
+      return ui(part.matches('.fx-hunk') ? 'editor.codeHunkName' : terminal ? 'editor.terminalLineName' : 'editor.codeLineName', { n: peers.indexOf(part) + 1 });
     },
     /** The small picture before an element's name in the lists (Layers, the animation list, the timeline): what it is (the first selector that fits; a box when none does). */
     iconOf(element) {

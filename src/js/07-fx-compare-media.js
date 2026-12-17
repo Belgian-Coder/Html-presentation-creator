@@ -1,4 +1,4 @@
-//@ Effects: before/after, balance, versus, plans, ranking, device, browser, chat, notifications, code diff, photo pile.
+//@ Effects: before/after, balance, versus, plans, ranking, device, browser, chat, notifications, code diff, code, photo pile.
 //@ uses: chartPart, effects, clamp, glide, CONFIG, seededRandom, revealStepOf, slideText (from 07-effects-registry, 03-helpers, 01-config, 07-chart-helpers, 04b-languages)
 //@ where: shared
   /* ---- fx-balance: the beam tips with the weight (data-weight) of the items dropped on each pan ---- */
@@ -347,6 +347,24 @@
     selector: '.fx-code-diff',
     /** A still copy (print, handout): every hunk applied (fx-live folds the red lines away, shows the green ones), as the talk ends. */
     still(el) { el.classList.add('fx-live'); },
+  });
+
+  /* ---- fx-code: a code window; its colours are written in the markup (tok-k keyword, tok-s string, tok-c comment, tok-n number), so a copy needs no script.
+     A line with a click (data-reveal-step) lights up at that click and the other lines dim; the lit lines stay until a later click lights others. ---- */
+  effects.push({
+    name: 'code',
+    selector: '.fx-code',
+    /** A click: the lines of the latest click so far (at or before `step`) light up, the rest dims; before the first such click nothing dims. */
+    step(el, step) {
+      const lines = Array.from(el.querySelectorAll('.code-line'));
+      const lit = lines.reduce((best, line) => { const at = revealStepOf(line); return at && at <= step && at > best ? at : best; }, 0);
+      lines.forEach(line => line.classList.toggle('is-focus', !!lit && revealStepOf(line) === lit));
+      el.classList.toggle('fx-code-focusing', !!lit);
+    },
+    /** The slide goes: nothing lit. */
+    leave(el) { this.step(el, 0); },
+    /** A still copy: as the talk ends, the last click's lines lit. */
+    still(el) { this.step(el, Infinity); },
   });
 
   /* ---- fx-photo-pile: each click drops one photo onto the table (random but seeded angle, a bounce, a shadow that tightens) ---- */

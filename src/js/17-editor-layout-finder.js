@@ -236,7 +236,7 @@
         const fit = (word, other) => this.fits(word, other, typos), best = (word, list) => Math.max(0, ...list.map(other => fit(word, other)));
         const value = Math.max(...alternatives.map(word => {
           const inName = best(word, name);
-          if (inName) return 2 + inName;
+          if (inName) return 2 + inName + (keywords.length && fit(word, keywords[0]) ? 0.1 : 0);   // (two names with the word: the one whose first task word it is wins, "code" puts Code diff before QR code)
           const top = best(word, keywords), at = top ? keywords.findIndex(other => fit(word, other) === top) : -1;   // (a task word early in the list is what the layout is most for: a small extra)
           if (at >= 0) return 1 + top + 0.5 / (at + 1);
           const inCategory = best(word, category);
