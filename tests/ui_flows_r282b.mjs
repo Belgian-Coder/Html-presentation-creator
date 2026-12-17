@@ -25,6 +25,12 @@ export async function r282b({ call, evaluate, waitFor, sleep, check, problems, s
   check(rows && rows.length && rows.every(r => r.every(v => Math.abs(v - r[0]) <= 1)), 'r282b E6: the Save buttons of a Share row are not level: ' + JSON.stringify(rows));
   await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(400);
 
+  // ---- G2: a data-grid cell's focus ring is inside the cell; G4: the chosen Share pill has an accent border ----
+  const grid = await evaluate(`(() => { const w = document.createElement('div'); w.className = 'data-grid-wrap'; w.innerHTML = '<table class="data-grid"><tr><td><input></td></tr></table>'; document.querySelector('.editor').appendChild(w); const i = w.querySelector('input'); i.focus(); const o = parseFloat(getComputedStyle(i).outlineOffset); w.remove(); return o; })()`);
+  check(typeof grid === 'number' && grid < 0, 'r282b G2: a data-grid cell focus outline is not inset: ' + grid);
+  const pill = await evaluate(`(() => { const g = document.createElement('div'); g.className = 'editor-template-grid'; g.innerHTML = '<div class="share-box"><div class="share-choices"><button aria-pressed="true">A</button><button aria-pressed="false">B</button></div></div>'; document.querySelector('.editor').appendChild(g); const [a, b] = [...g.querySelectorAll('button')].map(x => getComputedStyle(x).borderTopColor); const w = getComputedStyle(g.querySelector('button')).borderTopWidth; g.remove(); return [a, b, w]; })()`);
+  check(pill && pill[0] !== pill[1] && parseFloat(pill[2]) >= 1, 'r282b G4: the chosen pill has no accent border: ' + JSON.stringify(pill));
+
   // ---- E12: the time chip is at least 4.5:1 in the Light theme ----
   await evaluate(`localStorage.setItem('presentation-deck.theme', JSON.stringify('Light')); 1`);
   await evaluate(`location.reload(); 1`); await sleep(1500);

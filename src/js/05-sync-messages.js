@@ -109,13 +109,17 @@
   }
 
   /** Does in this window what a message from the other window says happened there (a slide, a click, a video, a setting). */
+  /** Notes in this window's session that the talk has moved on (a reload of the audience window then shows no pill). */
+  function markAudienceTalking() { if (!sync.isAudience) return; try { sessionStorage.setItem(SESSION_KEYS.audienceTalking, '1'); } catch (e) { /* no session storage */ } }
   function applyPeerMessage(type, payload) {
     const scene = currentScene();
     switch (type) {
       case 'go':
+        markAudienceTalking();
         followPeerSlide(scene, payload);
         break;
       case 'step':
+        markAudienceTalking();
         followPeerStep(scene, payload);
         break;
       case 'blank':

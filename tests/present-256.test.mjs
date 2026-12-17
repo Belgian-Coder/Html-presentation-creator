@@ -156,7 +156,7 @@ test('the feature is wired: the settled message is the presenter\'s own (never f
   assert.doesNotMatch(settle, /readyLight/);   // (shared code names the presenter view only through its bridges)
 });
 
-test('L3-L7: the style sheet: no key lines in the audience and extra windows, the card over Coming up, the band time 10 px over the bars, the caption keeps its room, the end has no empty rows', () => {
+test('L3-L7: the style sheet: no key lines in the audience and extra windows, the card over Coming up, the band time clear of the bars, the caption keeps its room, the end has no empty rows', () => {
   assert.match(read('src/css/presenter-phone-qa.css'), /#deck:is\(\.is-audience, \.is-extra\) :is\(\.on-touch, \.on-keys\) \{ display: none; \}\n#deck:is\(\.is-audience, \.is-extra\) b > \.on-keys \{ display: inline; \}/);
   assert.match(read('src/css/presenter-speakers.css'), /\.presenter-side\.has-recover-card > \.presenter-upnext \{ visibility: hidden; \}/);
   assert.match(read('src/css/presenter-runshow.css'), /\.runshow-track::before \{[^}]*z-index: 2; top: 16px;[^}]*font-size: 10px;/);

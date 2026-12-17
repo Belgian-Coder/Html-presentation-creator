@@ -137,6 +137,7 @@
   Object.keys(CONFIG.storageKeys).forEach(name => { CONFIG.storageKeys[name] = DECK_ID + '-deck.' + CONFIG.storageKeys[name]; });
   // keys in this tab's session storage (they survive a reload, only this tab sees them)
   const SESSION_KEYS = {
+    audienceTalking: DECK_ID + '-deck.audienceTalking',   // set in the audience window once the talk moved on: a reload then shows no full screen pill
     talkPlace: DECK_ID + '-deck.talkPlace',          // the talk's place, for a reload of the presenting window (talkResume)
     reopenEditor: DECK_ID + '-deck.reopenEditor',    // Save reloads the page: the editor opens again where you were
     fileBound: DECK_ID + '-deck.fileBound',          // the save stamp of the file this tab's Save writes to

@@ -47,7 +47,7 @@
 .data-grid thead th:has(input) { padding: 0; }
 .data-grid input { box-sizing: border-box; width: 100%; min-width: 9.5em; margin: 0; padding: 6px 8px; border: 0; border-radius: 0; background: transparent; color: var(--color-text); font: inherit; font-variant-numeric: tabular-nums; }
 .data-grid thead input { font-weight: 600; min-width: 8em; }
-.data-grid input:focus-visible { outline: var(--focus-ring); outline-offset: -2px; background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.editor .data-grid-wrap .data-grid input:focus-visible { outline: var(--focus-ring); outline-offset: -2px; background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); }
 .data-grid td.has-note { background: linear-gradient(225deg, var(--color-accent) 0 7px, transparent 7px); }   /* (a chart cell with a callout) */
 .grid-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border: 1px solid var(--color-line); border-radius: var(--r-md); background: var(--color-surface, var(--color-background)); }
 .grid-note-name { flex: 1 1 100%; font-size: .85em; color: var(--color-text-muted); }

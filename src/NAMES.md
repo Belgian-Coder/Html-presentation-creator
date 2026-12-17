@@ -98,7 +98,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/04-texts.js: interfaceTexts, SHORTCUT_HINT, KEYLESS_SCREEN, ui, shownTitle, settleTitle, INTERFACE_CONTROLS, applyInterfaceTexts
 - js/04b-languages.js: LANGUAGE_NAMES, NARRATION_LANGUAGE, narrationLanguagesOf, deckLanguages, slideTextTable, shownLanguage, slidesNotEnglish, slideTextCode, slideText, slideTextLang, markSlideText, slideWordsSpan, slideWordsHtml, uiHtml, +6 more
 - js/05-sync.js: reducedMotionQuery, motion, isMotionForced, isCalmMotion, setForceMotion, calmMotion, MESSAGE_SOURCE, WINDOW_KINDS, PAGE_PARAMS, EXTRA_VIEW, EXTRA_CODE, sync, peerWindow, isOwnAudienceWindow, +8 more
-- js/05-sync-messages.js: handlePeerMessage, answerProtocolMessage, ignoresPeerMessage, followPeerSlide, followPeerStep, applyPeerMessage, sendSnapshot, applySnapshot, talkResume
+- js/05-sync-messages.js: handlePeerMessage, answerProtocolMessage, ignoresPeerMessage, followPeerSlide, followPeerStep, markAudienceTalking, applyPeerMessage, sendSnapshot, applySnapshot, talkResume
 - js/05b-numbers.js: documentDecimalMark, writtenLanguage, writtenDecimalSign, numberLanguage, numberGroupFrom, sampleNumberIn, percentText, numberGroupMark, numberText, moneyText, parseWrittenNumber, formatWrittenNumber
 - js/05c-count-ups.js: countUpText, countUpMarks, fitCountUp, adoptCountUpUnit, fittedFontPx, countUpRange, holdCountUpRoom, stopCountUp, animateCountUps, clipsTextBackground, rollCountUp, revealOrderOf, flashKeyFigure
 - js/06-behaviours.js: revealStepsBehaviour, SHOWN_BY_LAYOUT, CUE_HELD_BACK, cueAccess, countOnClick, CONFETTI_GLYPHS, celebrateOnStep, clickItemsAround, burstConfetti, celebrateWithSlide, burstConfettiNow, FOCUS_KEEPS, FOCUS_KEEPS_AROUND, focusOnStep, +5 more

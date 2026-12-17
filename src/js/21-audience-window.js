@@ -103,7 +103,7 @@
     deck.appendChild(fullscreenHint);
     setTimeout(hideFullscreenHint, CONFIG.audience.fullscreenHintMs);
     watchFullscreenHint();
-    try { if ((performance.getEntriesByType('navigation')[0] || {}).type === 'reload') hideFullscreenHint(); } catch (e) { /* no navigation timing */ }   // (round 282: a reload of this window mid-talk puts no pill on the projector)
+    try { if ((performance.getEntriesByType('navigation')[0] || {}).type === 'reload' && sessionStorage.getItem(SESSION_KEYS.audienceTalking) === '1') hideFullscreenHint(); } catch (e) { /* no navigation timing */ }   // (round 282: a reload of this window mid-talk puts no pill on the projector)
     if (PAGE_PARAMS.get('share') === '1' && !sync.view) { deck.classList.add('is-share-window'); document.title = ui('share.windowTitle'); hideFullscreenHint(); }   // the window for screen sharing (its size comes with the presenter's share message)
     document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) hideFullscreenHint(); });
     document.addEventListener('keydown', hideFullscreenHint);

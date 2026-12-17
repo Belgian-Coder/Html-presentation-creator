@@ -39,11 +39,17 @@ export async function r282a({ call, evaluate, waitFor, sleep, press, check, prob
   const audience = await connectAudience();
   if (!audience) { problems.push('r282a: the audience window did not open'); return; }
   const names = await evaluate(`JSON.stringify([...document.querySelectorAll('#stage > section.scene')].filter(s => !s.hasAttribute('data-backup')).map(s => s.dataset.name))`).then(JSON.parse);
-  // S3: a reload of the audience window mid-talk shows no pill (read at once, the pill would stay 4 s)
-  await send('Page.reload', {}, audience.sessionId); await sleep(700);
-  let pill = true;
-  for (let k = 0; k < 30 && pill; k++) { pill = await audience.run(`document.readyState === 'loading' ? true : !!document.querySelector('.fullscreen-hint')`); if (pill) await sleep(100); if (k > 3 && pill) break; }
-  check(!pill, 'r282a S3: the audience window shows the full screen pill after a reload');
+  // G6: a reload before the talk still shows the pill; S3: a reload mid-talk shows none (read at once, the pill would stay 4 s)
+  const pillAfterReload = async () => {
+    await send('Page.reload', {}, audience.sessionId); await sleep(700);
+    let found = false;
+    for (let k = 0; k < 30 && !found; k++) { found = !!await audience.run(`document.readyState === 'loading' ? false : !!document.querySelector('.fullscreen-hint')`); if (!found) await sleep(100); }
+    return found;
+  };
+  check(await pillAfterReload(), 'r282a G6: the audience window shows no full screen pill after a reload before the talk');
+  await sleep(1500);
+  await press('ArrowRight'); await sleep(1500); await press('ArrowLeft'); await sleep(1500);
+  check(!await pillAfterReload(), 'r282a S3: the audience window shows the full screen pill after a reload');
   await sleep(1500);
   // S2: behind the plan, the band time clears the LIVE chip and starts under the bar
   await evaluate(`(() => { const real = Date.now.bind(Date); window.__late = 0; Date.now = () => real() + window.__late; })(); document.body.focus(); 1`); await press('ArrowRight'); await sleep(1000);
@@ -61,4 +67,16 @@ export async function r282a({ call, evaluate, waitFor, sleep, press, check, prob
   for (let k = 0; k < 30 && !seen; k++) { seen = await audience.run(`(c => c && c.textContent)(document.querySelector('.curtain-call'))`); if (!seen) await sleep(100); }
   const count = /(\d+)\s*slides shown/.exec(seen || '');
   check(count && +count[1] === names.length, 'r282a S1: the curtain call does not count every slide ' + JSON.stringify({ seen, expected: names.length }));
+  // G1: a talk started at slide 3 counts only the slides shown
+  if (!await openPresenter('#' + names[2])) { problems.push('r282a G1: the presenter view did not open'); return; }
+  const late = await connectAudience();
+  if (!late) { problems.push('r282a G1: the audience window did not open'); return; }
+  await press('ArrowRight'); await sleep(900);
+  for (const name of names.slice(3)) { await evaluate(`location.hash = '#${name}'; 1`); await sleep(350); }
+  await press('End'); await sleep(1500); await press('ArrowRight');
+  let seen2 = null;
+  for (let k = 0; k < 30 && !seen2; k++) { seen2 = await late.run(`(c => c && c.textContent)(document.querySelector('.curtain-call'))`); if (!seen2) await sleep(100); }
+  const count2 = /(\d+)\s*slides shown/.exec(seen2 || '');
+  check(count2 && +count2[1] === names.length - 2, 'r282a G1: a talk started at slide 3 counts the slides before it ' + JSON.stringify({ seen: seen2, expected: names.length - 2 }));
+  await closeOthers(); await evaluate(`sessionStorage.clear(); 1`); await leavePage(url);   // (a clean page for the next part)
 }
