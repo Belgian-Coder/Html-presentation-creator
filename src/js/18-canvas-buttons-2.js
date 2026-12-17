@@ -162,6 +162,16 @@
       const [kind, count] = Array.from(counts).sort((a, b) => b[1] - a[1])[0] || [];
       return count >= 2 ? children.filter(child => kindOf(child) === kind) : [];
     },
+    /** The list whose points can come one per click: the selected point's list, or the selected list itself (null: none). */
+    listOfPoint(element) {
+      const point = element && element.closest('li'), list = point ? point.parentElement : element;
+      return list && this.itemsOf(list).length >= 2 ? list : null;
+    },
+    /** The whole list, one point per click (from a selected point or the list): one undo step. */
+    listOnePerClick() {
+      const list = this.listOfPoint(this.selected);
+      if (list) this.itemsAppear('clicks', list);
+    },
     /** The Items appear buttons of the Element tab (one after another, on clicks, together, plain), for two items or more. */
     itemsAppearHtml(element) {
       if (this.itemsOf(element).length < 2) return '';
@@ -170,8 +180,8 @@
         button('items-sequence', 'editor.tableRowsSequence') + button('items-clicks', 'editor.tableRowsClicks') + button('items-together', 'editor.itemsTogether') + button('items-plain', 'editor.itemsPlain') + '</div>';
     },
     /** Its items one after another (with the slide), each on a click, together on one click, or with the block itself. */
-    itemsAppear(mode) {
-      const element = this.selected, items = this.itemsOf(element);
+    itemsAppear(mode, block) {
+      const element = block || this.selected, items = this.itemsOf(element);
       if (items.length < 2 || editorLayers.refuses([element].concat(items))) return;
       if (items.some(item => item.querySelector('[data-reveal-step]'))) { showToast(ui('editor.itemsHaveClicks')); return; }   // (their own clicks would be lost in theirs)
       if (mode === 'plain') {

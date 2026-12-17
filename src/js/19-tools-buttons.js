@@ -77,6 +77,13 @@
         'check-fix': () => this.checkFix(Number(button.dataset.index), button.dataset.fix), 'check-fit-time': () => { editor.fitTimesTo(parseFloat(editor.model.getElementById('deck').getAttribute('data-talk-minutes'))); this.backToCheck(0); },
         'check-remove-tips': () => { this.removeStarterTips(); this.backToCheck(0); }, 'shrink-to-fit': () => this.shrinkToFit(), 'split-slide': () => this.splitSlide(),
         'anim-earlier': () => this.moveInOrder(button.dataset.path, -1), 'anim-later': () => this.moveInOrder(button.dataset.path, 1),
+        'anim-add-click': () => {
+          const picked = editorCanvas.selected, point = picked && picked.closest('li');   // (the words of a list point: the point itself comes on the click)
+          if (!picked || !editorCanvas.scene || !editorCanvas.scene.contains(picked)) { showToast(ui('editor.addClickPick')); return; }
+          if (point && point !== picked && editorCanvas.listOfPoint(point)) editorCanvas.selectElement(point);
+          editorMotion.setQuickWhen('click');
+        },
+        'anim-list-clicks': () => editorCanvas.listOnePerClick(),
         'select-path': () => {
           const target = editorCanvas.elementAtPath(button.dataset.path.split('/').filter(Boolean).map(Number));
           if (target) editorCanvas.selectElement(target);

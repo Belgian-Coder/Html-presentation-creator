@@ -129,14 +129,22 @@
         '<div class="anim-transport">' + this.transportHtml() + '</div>';
       // each part of the show is a card: its heading with the number of items, then its rows
       const card = (kind, icon, heading, body, count) => '<section class="anim-card" data-card="' + kind + '"><h4>' + uiIcon(icon) + '<span>' + heading + '</span>' + (count ? '<b class="anim-count">' + count + '</b>' : '') + '</h4>' + body + '</section>';
+      // (nothing on a click yet: its card comes first, so + Add on a click is in view however many items the slide has)
+      if (!clicks.size) html += card('click', 'element', escapeHtml(ui('editor.clicksHeading')), '<p class="editor-note" data-ui="editor.noClicks"></p>' + this.addClickHtml(), 0);
       html += card('slide', 'slide', escapeHtml(ui('editor.withSlide')), editorMotion.rulerHtml(slideTotal) + (slide.length ? slide.map(element => row(element, 'slide')).join('') : clicks.size ? '<p class="editor-note" data-ui="editor.nothingHere"></p>' : emptyState('animations', 'editor.emptyAnimTitle', 'editor.emptyAnimNext')), slide.length);
       clicks.forEach((elements, step) => { html += card('click', 'element', escapeHtml(ui('editor.onClick', { number: step })), elements.map(element => row(element, 'click')).join(''), elements.length); });
-      if (!clicks.size) html += card('click', 'element', escapeHtml(ui('editor.clicksHeading')), '<p class="editor-note" data-ui="editor.noClicks"></p>', 0);
       // (folded unless this slide has a pace of its own; the Animations tab has no folding headings)
       html += '<details class="anim-pace"' + (this.slidePace() || this.paceOpen ? ' open' : '') + '><summary data-ui="editor.paceHeading"></summary>' + this.timingPresetsHtml(slide) + '</details>';
       // (then the quick animations for the selected element: the slide's steps come first, as a beginner looks for them)
       html += '<h4 data-ui="editor.quickHeading"></h4>' + editorMotion.summaryHtml();
       return html;
+    },
+
+    /** The empty On a click card's buttons: "+ Add on a click" for the selected element, and One point per click for a list. */
+    addClickHtml() {
+      const list = editorCanvas.listOfPoint(editorCanvas.selected);
+      return '<div class="editor-buttons anim-add-click"><button class="is-primary" data-action="anim-add-click" data-ui="editor.addClick"></button>' +
+        (list ? '<button data-action="anim-list-clicks" data-ui="editor.listOnePerClick"></button>' : '') + '</div>';
     },
 
     /** The compact transport: Play slide, Next click, Pause / Resume and Stop (icons; the names are their labels). */

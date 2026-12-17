@@ -471,6 +471,7 @@ The slide list and the panel are pinned beside the slide from 1100 px wide. The 
 
 **Animations.** Pick an element and click **Animate** in its small bar for ready-made effects. Point at one to preview it.
 - **How it appears.** In the Element tab, *How it appears* sets "with the slide" or "on a click". A new "on a click" item comes on the click after the slide's last one.
+- **A list, one point per click.** Select a point of a list and press *Choose animation…* in the Animations tab: *Apply to › Whole list, one point per click* gives every point its own click in one undo step. The empty *On a click* card in the Animations tab has *+ Add on a click* (for the selected item) and, for a list, the same one-per-click button.
 - **Animations tab.** It lists everything in playing order. While it is open, a small number on the slide shows on which click each element appears. Each part is a card: drag a row by its grip to change the order. **▶ Play slide** shows it as in the talk.
 - **Pointing at a part.** *Accent ring* swells a ring out from it twice; *Lifts with a sweep* lifts it a little while an accent line sweeps under it. Both keep their old names in the file (`shake`, `jump`).
 - **Copy appearance.** *Animate › Copy appearance* takes how the selected element appears (with the slide or on which click, its effect, speed and easing); select another element and choose *Animate › Paste appearance*.
