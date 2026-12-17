@@ -183,7 +183,7 @@
       editor.nextLabel = ui('editor.historyRenameChapter');
       try { editor.edit(() => slides.forEach(slide => { editorLanguages.writeTitle(slide, value); editor.changed(slide); }), { node: first }); } finally { editor.nextLabel = label; }
       if (wasFolded) { this.folds().add(first.getAttribute('data-name')); this.remember(); }
-      if (neighbour) showToast(ui('editor.chapterJoined', { name: value }), null, { label: ui('editor.undo'), run: () => editor.undo() });
+      if (neighbour) showToast(ui('editor.chapterJoined', { name: value }), null, { label: ui('toast.undoAction'), run: () => editor.undo() });
     },
     /** The Slide tab's choice of what its Chapter field renames: the whole chapter or only this slide (round 254); '' for a chapter of one slide. A slide still named after its layout (`placeholder`) renames only itself at first. */
     titleScopeHtml(scene, placeholder) {

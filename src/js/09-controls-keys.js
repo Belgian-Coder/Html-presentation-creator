@@ -173,7 +173,7 @@
     const opener = byId('btnPresenter');
     if (opener && opener.getClientRects().length) opener.focus({ preventScroll: true });   // (round 271: the keyboard goes back to the Presenter button, not to the page)
     const words = rehearsals.closedWords();   // (a rehearsal that ran is kept: the message says so, and Undo goes on with it)
-    const action = { label: ui('editor.undo'), run: () => { openPresenterView(); if (words.saved) rehearsals.resumeAfterReload(words.saved, 'rehearse.resumedUndo'); } };
+    const action = { label: ui('toast.undoAction'), run: () => { openPresenterView(); if (words.saved) rehearsals.resumeAfterReload(words.saved, 'rehearse.resumedUndo'); } };
     if (timed || words.saved) { closing.toast = { text: words.text, action }; showToast(words.text, null, action); }
   }
 

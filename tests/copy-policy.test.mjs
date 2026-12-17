@@ -8,7 +8,7 @@ import { parseDocument } from './minidom.mjs';
 
 const base = load(['parseJsonOr', 'keptNamesOf', 'namesOf']);
 const { applyCopyPolicy, copyDestinations, assetRefsOf, pruneAssetsOf, keepSpeakers } = load(
-  [...DATA_BLOCK_PIECES, 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'assetRefsOf', 'pruneAssetsOf', 'keepSpeakers'],
+  [...DATA_BLOCK_PIECES, 'COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'assetRefsOf', 'pruneAssetsOf', 'keepSpeakers'],
   { parseJsonOr: base.parseJsonOr, rehearsalAudio: { keptNamesOf: base.keptNamesOf } });
 
 const FIXTURE = `

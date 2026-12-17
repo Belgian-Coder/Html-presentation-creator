@@ -6,7 +6,7 @@ import { load, plain, uiText, englishUi, readRepo, DATA_BLOCK_PIECES } from './h
 import { parseDocument } from './minidom.mjs';
 
 const base = load(['parseJsonOr', 'keptNamesOf', 'namesOf']);
-const policy = load([...DATA_BLOCK_PIECES, 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'COPY_RECEIPT_KEYS', 'COPY_RECEIPT_EDITOR_PARTS', 'copyReceiptKey', 'copyReceiptOut'],
+const policy = load([...DATA_BLOCK_PIECES, 'COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'COPY_RECEIPT_KEYS', 'COPY_RECEIPT_EDITOR_PARTS', 'copyReceiptKey', 'copyReceiptOut'],
   { parseJsonOr: base.parseJsonOr, rehearsalAudio: { keptNamesOf: base.keptNamesOf } });
 
 const FIXTURE = `

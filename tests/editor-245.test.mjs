@@ -21,7 +21,7 @@ test('E1: one rule keeps the chooser, the layout tip, the bar and the messages o
 });
 
 test('E2: a gallery slide keeps the skip and backup marks of its slide on purpose, and the policy row says why', () => {
-  const { COPY_POLICY } = load(['COPY_POLICY']);
+  const { COPY_POLICY } = load(['COPY_UNUSED_TEXTS', 'COPY_POLICY']);
   const named = COPY_POLICY.filter(row => row[0].split(' ').includes('slideCopy')).map(row => row[2]).join(' ');
   assert.doesNotMatch(named, /data-skip|data-backup/);
   assert.match(read('src/js/13-copy-policy.js'), /data-skip and data-backup stay on purpose/);

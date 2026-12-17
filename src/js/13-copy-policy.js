@@ -69,7 +69,7 @@
        view (no editor: also review and narrated copies), share (view without review: no review ids), review, narrated, noPresenter, slidesOnly (no speaker
        notes: also review and narrated), noNarration (slidesOnly or review, not narrated), preview (Play from here), new (New presentation: a fresh deck that keeps only
        theme and layouts), noInk (review without withInk), slideCopy (a slide copied to hold dropped photos: cleanCopiedSlide; only the 'attr', 'attrs' and 'remove' rows reach it),
-       all (every copy and the file's own save, also Settings' Save a copy).
+       lean (view and noPresenter together), all (every copy and the file's own save, also Settings' Save a copy).
      A row: [destinations that drop it, kind, what, only on (a selector, 'attr' and 'attrs' rows)]. 'attr' takes the attributes off every element (the deck too), 'attrs'
      every attribute that is one of the names or starts with one and "-" (its languages: data-narration-nl), 'json' empties a data block (or, 'empty', clears a text
      block), 'remove' takes out the elements of a selector, 'texts' drops the interface texts whose key starts with one of the prefixes. */
@@ -104,6 +104,9 @@
     ['noPresenter', 'remove', '[data-needs="presenter"]'],   // (a line about the presenter view, "press P": a copy without it has no P)
     ['slidesOnly', 'remove', '.speaker-notes'],
     ['noInk slideCopy', 'remove', 'svg[data-ink]'],   // (drawings kept from a talk: a copy for review leaves them out unless it is made With drawings)
+    ['view', 'texts', COPY_UNUSED_TEXTS.view],   // (round 283: the keys no code of a copy without the editor reads)
+    ['noPresenter', 'texts', COPY_UNUSED_TEXTS.noPresenter],   // (the same for a copy without the presenter view)
+    ['lean', 'texts', COPY_UNUSED_TEXTS.lean],   // (and what only a copy without both can do without)
     ['view', 'texts', 'editor. cmd. fx.set. fx.hint. ai.'],   // (shared texts, like the chart kinds of the reading view, have other keys; round 256: the AI texts (ai.) only the editor's code asks for)
   ];
 
@@ -183,6 +186,7 @@
     if (o.review && !o.withInk) names.push('noInk');
     if (o.review) names.push('review'); else if (o.withoutEditor || o.narrated) names.push('share');
     if (o.withoutPresenter || o.review || o.narrated) names.push('noPresenter');
+    if (names.includes('view') && names.includes('noPresenter')) names.push('lean');   // (no editor and no presenter view)
     if (o.withoutNotes || o.review || o.narrated) names.push('slidesOnly');
     if ((o.withoutNotes || o.review) && !o.narrated) names.push('noNarration');
     return new Set(names);

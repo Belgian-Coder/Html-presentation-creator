@@ -290,7 +290,7 @@
         if (voice) scene.setAttribute(this.at('data-narration-voice'), voice); else scene.removeAttribute(this.at('data-narration-voice'));
       });
       this.ttsFor = '';
-      showToast(ui(text ? 'editor.ttsSaved' : 'editor.ttsRemoved'), null, { label: ui('editor.undo'), run: () => { editor.undo(); this.ttsFor = ''; this.draw(); } });
+      showToast(ui(text ? 'editor.ttsSaved' : 'editor.ttsRemoved'), null, { label: ui('toast.undoAction'), run: () => { editor.undo(); this.ttsFor = ''; this.draw(); } });
     },
     /** The language the original words are in, for the Translator ("nl" of "nl-be"). */
     translateFrom() { return editorLanguages.originalCode().split('-')[0]; },
@@ -351,7 +351,7 @@
         } finally { editor.nextLabel = null; }
         this.ttsFor = '';
         this.draw();
-        showToast(ui('editor.ttsAllDone', { count: slides.length }), null, { label: ui('editor.undo'), run: () => { editor.undo(); this.ttsFor = ''; this.draw(); } });
+        showToast(ui('editor.ttsAllDone', { count: slides.length }), null, { label: ui('toast.undoAction'), run: () => { editor.undo(); this.ttsFor = ''; this.draw(); } });
       });
     },
     /** The window closed (replaced: another window took its place): a take in progress is thrown away, as with Esc; the preview stops. */

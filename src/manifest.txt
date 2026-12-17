@@ -216,6 +216,7 @@ js/12e-connect-hub.js
 js/12e-hid-devices.js
 js/13-themes.js
 js/13-files-import.js
+js/13-copy-texts.js
 js/13-copy-policy.js
 js/13-settings-panel.js
 js/13-settings-panel-open.js

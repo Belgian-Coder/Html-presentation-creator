@@ -1,5 +1,5 @@
 //@ Section 20e: editorCopyReceipt (round 249), "What leaves with this copy" in each Save a copy… window and on the page cards of Share and export: the slides, files and languages a copy holds, the language it opens in, and what COPY_POLICY took out, row by row, counted on the copy as editor.finishCopy makes it for the save (round 250: the same steps serialize writes).
-//@ uses: COPY_POLICY, hasPresenterView, editor, editorLanguages, editorShare, SHARE_CARDS, deckLanguages, dataUrlBytes, fileSizeText, countText, escapeHtml, slideWordsHtml, ui, runSafely (from 13-copy-policy, 17-editor-core-editor, 17-editor-languages, 20e-editor-share, 04b-languages, 03-helpers, 03-helpers-data, 17-editor-core, 04-texts)
+//@ uses: COPY_POLICY, COPY_UNUSED_TEXTS, hasPresenterView, editor, editorLanguages, editorShare, SHARE_CARDS, deckLanguages, dataUrlBytes, fileSizeText, countText, escapeHtml, slideWordsHtml, ui, runSafely (from 13-copy-policy, 17-editor-core-editor, 17-editor-languages, 20e-editor-share, 04b-languages, 03-helpers, 03-helpers-data, 17-editor-core, 04-texts)
 //@ where: editor-only
   /* ---- What leaves with this copy ----
      The receipt never keeps its own rules: it asks editor.finishCopy for the copy that Save writes (the same options and steps as serialize), reads the slides, files and
@@ -13,12 +13,13 @@
     'data-from-table': 'copy.receipt.links', '.speaker-notes [data-sample]': 'copy.receipt.sampleTips', 'data-sample': 'copy.receipt.sampleMarks', 'data-note-step': 'copy.receipt.speakers',
     'data-narration-tts': 'copy.receipt.narrationWords', 'data-narration': 'copy.receipt.narration', deckTables: 'copy.receipt.tables', deckAnimations: 'copy.receipt.animations',
     deckCustomJs: 'copy.receipt.customJs', 'template#slideTemplates': 'copy.receipt.layouts', '[data-needs="editor"]': 'copy.receipt.editorHints', '[data-needs="both"]': 'copy.receipt.editorHints', '[data-needs="presenter"]': 'copy.receipt.presenterHints',
+    [COPY_UNUSED_TEXTS.view.split(' ')[0]]: 'copy.receipt.unusedTexts', [COPY_UNUSED_TEXTS.noPresenter.split(' ')[0]]: 'copy.receipt.unusedTexts', [COPY_UNUSED_TEXTS.lean.split(' ')[0]]: 'copy.receipt.unusedTexts',
     '.speaker-notes': 'copy.receipt.notes', 'svg[data-ink]': 'copy.receipt.ink', 'editor.': 'copy.receipt.editorTexts',
   };
   /** The receipt's interface text of a COPY_POLICY row (null for a row of every file, or one only a slide copied by the editor reaches). */
   function copyReceiptKey(row) { return COPY_RECEIPT_KEYS[row[1] === 'remove' ? row[2] : row[2].split(' ')[0]] || null; }
   /** The receipt lines that are the editor's own parts, not the person's work (round 250): said together as "the editor's own parts". */
-  const COPY_RECEIPT_EDITOR_PARTS = ['copy.receipt.transState', 'copy.receipt.reviewIds', 'copy.receipt.links', 'copy.receipt.sampleTips', 'copy.receipt.sampleMarks', 'copy.receipt.speakers', 'copy.receipt.editorHints', 'copy.receipt.presenterHints', 'copy.receipt.editorTexts'];
+  const COPY_RECEIPT_EDITOR_PARTS = ['copy.receipt.transState', 'copy.receipt.reviewIds', 'copy.receipt.links', 'copy.receipt.sampleTips', 'copy.receipt.sampleMarks', 'copy.receipt.speakers', 'copy.receipt.editorHints', 'copy.receipt.presenterHints', 'copy.receipt.editorTexts', 'copy.receipt.unusedTexts'];
   /** The lines of what left a copy, from applyCopyPolicy's answer [{ row, count }] and what serialize took out after it (`left`, editor.finishCopy): [{ key, count, names?, own }] in the table's order; `own` false for the editor's own parts. */
   function copyReceiptOut(removed, left) {
     const out = (removed || []).map(item => ({ key: copyReceiptKey(item.row), count: item.count })).filter(item => item.key);

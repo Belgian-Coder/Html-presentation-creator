@@ -1,0 +1,71 @@
+// Which interface texts (deckUiTexts keys) can the code of a copy still read? Round 283. A copy without the editor (view) or without the
+// presenter view (noPresenter) keeps the code of the page minus the EDITOR-ONLY / PRESENTER-ONLY pieces; a key no remaining code can ask for is
+// never shown there, so COPY_POLICY (src/js/13-copy-texts.js) may drop it. Run `node tests/copy-texts.mjs` to print the three lists again
+// (view, noPresenter, lean = both cut), after a build. A key counts as read when the remaining page (code, slides, templates, other data blocks, all but the
+// texts block itself and the lists) has: (1) the whole key as a word of dotted names (not inside a longer name); (2) a text directly before a + or a ${ that the key starts with (a key built
+// as 'net.' + kind); (3) a key = a quoted word + a quoted suffix that follows a +, such as label('keys') with name + '.hint'; (4) for a key ending in
+// Touch, the same of the key without it (editor.touchWording). The test tests/copy-texts-283.test.mjs applies the rows and asserts no read key is gone.
+import { plainPage, builtPage } from './page.mjs';
+
+const mark = kind => new RegExp('/\\* ' + kind + '-ONLY-START[\\s\\S]*?' + kind + '-ONLY-END \\*/|<!-- ' + kind + '-ONLY-START -->[\\s\\S]*?<!-- ' + kind + '-ONLY-END -->', 'g');
+/** Stems that are text, not interface keys: 'ai.' + oldName names a legacy browser model (src/js/16-model-helpers.js). */
+const NOT_KEY_STEMS = new Set(['ai.']);
+/** Keys the remaining code names but never asks for in a copy without the editor: each one checked by hand (guarded by hasEditor() or editorIsOpen(), reached only from the editor's own flows, or not a key at all). */
+const NEVER_ASKED = new Set([
+  'editor.close',   // (the call editor.close() in startFromFirstSlide, not a text)
+  'editor.tabSlide', 'editor.slideNotes',   // (the notes pane, only when hasEditor())
+  'editor.historyFixColours',   // (settings-panel-2: only when editorIsOpen())
+  'editor.checkFitTime',   // (10-timer: only when editorIsOpen())
+  'editor.narrationBusy',   // (a rehearsal recording kept in the file: after editor.whenModelFree(), the editor's flow)
+  'fx.set.intervalOutside', 'fx.set.intervalNoNumber', 'fx.set.sankeySkipped', 'fx.set.sankeySkippedOne', 'fx.set.sankeyEstimate',   // (the `problems` of an effect's settings, asked for by the editor's settings panel)
+]);
+
+/** A text of three words or more that all hold a dot (the prefix lists of src/js/13-copy-texts.js and COPY_POLICY): never code that reads a key. */
+const LIST_LITERAL = /(['"`])(?:[A-Za-z0-9_-]*\.[A-Za-z0-9._-]* ){2,}[A-Za-z0-9_-]*\.[A-Za-z0-9._-]*\1/g;
+
+/** What a copy for `destination` ('view', 'noPresenter' or 'view noPresenter') keeps: { table, readable: Set of keys its code can read }. */
+export function analyse(destination, html = builtPage) {
+  let page = html;
+  if (destination.includes('view')) page = page.replace(mark('EDITOR'), '');
+  if (destination.includes('noPresenter')) page = page.replace(mark('PRESENTER'), '');
+  page = plainPage(page);
+  const block = /<script type="application\/json" id="deckUiTexts">([\s\S]*?)<\/script>/.exec(page), table = JSON.parse(block[1]);
+  const code = page.replace(block[0], '').replace(LIST_LITERAL, '""');
+  const tokens = new Set(code.match(/[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+/g)), stems = new Set(), words = new Set(), suffixes = new Set();
+  for (const found of code.matchAll(/([A-Za-z0-9_.-]{3,})['"`]\s*\+/g)) stems.add(found[1]);
+  for (const found of code.matchAll(/([A-Za-z0-9_.-]{3,})\$\{/g)) stems.add(found[1]);
+  for (const found of code.matchAll(/(?=(['"`])([A-Za-z0-9_.-]{2,60})\1)/g)) { words.add(found[2]); if (found[2][0] === '.') suffixes.add(found[2]); }
+  const stemList = [...stems].filter(stem => !NOT_KEY_STEMS.has(stem)), suffixList = [...suffixes];
+  const reads = key => tokens.has(key) || stemList.some(stem => key.startsWith(stem)) || suffixList.some(suffix => key.endsWith(suffix) && words.has(key.slice(0, -suffix.length)));
+  const never = key => destination.includes('view') && NEVER_ASKED.has(key), readable = new Set(Object.keys(table).filter(key => !never(key) && (reads(key) || (key.endsWith('Touch') && reads(key.slice(0, -5))))));
+  return { table, readable };
+}
+
+/** The shortest prefixes that cover `drop` (keys) and no key of `table` outside `allowed` (a Set): [prefix]; keys that no prefix can cover safely are left out. */
+export function prefixesFor(table, drop, allowed) {
+  const keys = Object.keys(table), candidates = new Set();
+  for (const key of drop) { const parts = key.split('.'); for (let n = 1; n < parts.length; n++) candidates.add(parts.slice(0, n).join('.') + '.'); candidates.add(key); }
+  const safe = [...candidates].filter(prefix => keys.every(key => !key.startsWith(prefix) || allowed.has(key))).sort((a, b) => a.length - b.length || (a < b ? -1 : 1));
+  const out = [];
+  safe.forEach(prefix => { if (!out.some(shorter => prefix.startsWith(shorter))) out.push(prefix); });
+  return out;
+}
+
+const EXISTING = 'editor. cmd. fx.set. fx.hint. ai.'.split(' ');   // (the row 'view' had before round 283: kept as it is)
+
+/** The three lists { view, noPresenter, lean } of prefixes, worked out from the built page (what src/js/13-copy-texts.js holds). */
+export function lists() {
+  const view = analyse('view'), noPresenter = analyse('noPresenter'), both = analyse('view noPresenter');
+  const old = key => EXISTING.some(prefix => key.startsWith(prefix));
+  const unread = (one, skip) => Object.keys(one.table).filter(key => !one.readable.has(key) && !skip(key));
+  const lone = unread(view, old), nope = unread(noPresenter, () => false), allowedView = new Set([...lone, ...Object.keys(view.table).filter(old)]);
+  const forView = prefixesFor(view.table, lone, allowedView), forNone = prefixesFor(noPresenter.table, nope, new Set(nope));
+  const covered = key => [...forView, ...forNone].some(prefix => key.startsWith(prefix)) || old(key);
+  const rest = unread(both, covered), allowedBoth = new Set([...rest, ...Object.keys(both.table).filter(covered)]);
+  return { view: forView, noPresenter: forNone, lean: prefixesFor(both.table, rest, allowedBoth) };
+}
+
+if (process.argv[1] && process.argv[1].endsWith('copy-texts.mjs')) {
+  const found = lists();
+  for (const [name, list] of Object.entries(found)) console.log(name + ' (' + list.length + '):\n' + list.join(' ') + '\n');
+}

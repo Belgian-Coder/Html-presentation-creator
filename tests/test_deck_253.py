@@ -39,7 +39,16 @@ def app_policy():
         text = handle.read()
     table = text[text.index('const COPY_POLICY = ['):]
     table = table[:table.index('\n  ];')]
-    return [tuple(re.findall(r"'([^']*)'", re.sub(r'//.*', '', line))) for line in table.split('\n')[1:] if line.strip().startswith('[')]
+    with open(os.path.join(ROOT, 'src', 'js', '13-copy-texts.js'), encoding='utf-8') as handle:
+        lists = {name: ' '.join(re.findall(r"'([^']*)'", body)) for name, body in re.findall(r"    (\w+): \[\n(.*?)\n    \]\.join\(' '\),", handle.read(), re.S)}   # (round 283: the lean copies' lists of unread interface texts)
+    rows = []
+    for line in table.split('\n')[1:]:
+        if not line.strip().startswith('['):
+            continue
+        code = re.sub(r'//.*', '', line)
+        row = re.findall(r"'([^']*)'|COPY_UNUSED_TEXTS\.(\w+)", code)
+        rows.append(tuple(lists[named] if named else quoted for quoted, named in row))
+    return rows
 
 
 class DeckFile(unittest.TestCase):
@@ -86,7 +95,7 @@ class CopyPolicyMirror(unittest.TestCase):
         for option, name in (('withoutEditor', 'view'), ('withoutEditor', 'share'), ('withoutPresenter', 'noPresenter'), ('withoutNotes', 'slidesOnly'), ('withoutNotes', 'noNarration')):
             self.assertRegex(text, r"if \([^)]*o\.%s[^)]*\)[^;]*names\.push\('%s'\)" % (option, name))
         self.assertEqual(deckpy.EXPORT_KINDS, {'view': {'all', 'view', 'share'}, 'no-presenter': {'all', 'noPresenter'}, 'slides-only': {'all', 'slidesOnly', 'noNarration'},
-                                               'audience': {'all', 'view', 'share', 'noPresenter', 'slidesOnly', 'noNarration'}})   # (audience: the app's Send to the audience, withoutEditor + withoutPresenter + withoutNotes)
+                                               'audience': {'all', 'view', 'share', 'noPresenter', 'slidesOnly', 'noNarration', 'lean'}})   # (audience: the app's Send to the audience, withoutEditor + withoutPresenter + withoutNotes)
 
 
 class Export(DeckFile):
