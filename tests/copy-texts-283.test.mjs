@@ -41,3 +41,12 @@ test('copy texts: the lists are prefixes of the table and the lean copy gets all
   for (const list of Object.values(COPY_UNUSED_TEXTS)) assert.ok(list.split(' ').every(prefix => /^[A-Za-z0-9_-]+\.[A-Za-z0-9._-]*$/.test(prefix)), 'a prefix is a key or the start of keys');
   assert.ok(copyDestinations({ withoutEditor: true, withoutPresenter: true }).has('lean') && !copyDestinations({ withoutEditor: true }).has('lean'));
 });
+
+test('copy texts: every *Pointer and *Touch twin stays in each copy (the phone view asks key + "Pointer" with a mouse)', () => {
+  for (const [name, cut, options] of COPIES) {
+    const { table } = analyse(cut || ''), kept = keptTexts(table, options);
+    const twins = Object.keys(table).filter(key => /(Pointer|Touch)$/.test(key) && /^(phone|share)\./.test(key) || key.startsWith('phone.') && key.endsWith('Pointer'));
+    assert.ok(twins.some(key => key.endsWith('Pointer')), 'the table has *Pointer keys');
+    assert.deepEqual(twins.filter(key => !kept.has(key)), [], name + ': a Pointer or Touch text of the phone view is gone');
+  }
+});

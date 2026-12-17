@@ -20,6 +20,9 @@ const NEVER_ASKED = new Set([
   'fx.set.intervalOutside', 'fx.set.intervalNoNumber', 'fx.set.sankeySkipped', 'fx.set.sankeySkippedOne', 'fx.set.sankeyEstimate',   // (the `problems` of an effect's settings, asked for by the editor's settings panel)
 ]);
 
+/** Literal tails after `+` that are CSS units or plain words, never the end of a key (checked by hand). */
+const HARMLESS_TAILS = new Set(['px', 'ms', 'em', 'rem', 'vh', 'vw', 'deg', 'pt', 'fr']);
+
 /** A text of three words or more that all hold a dot (the prefix lists of src/js/13-copy-texts.js and COPY_POLICY): never code that reads a key. */
 const LIST_LITERAL = /(['"`])(?:[A-Za-z0-9_-]*\.[A-Za-z0-9._-]* ){2,}[A-Za-z0-9_-]*\.[A-Za-z0-9._-]*\1/g;
 
@@ -35,9 +38,16 @@ export function analyse(destination, html = builtPage) {
   for (const found of code.matchAll(/([A-Za-z0-9_.-]{3,})['"`]\s*\+/g)) stems.add(found[1]);
   for (const found of code.matchAll(/([A-Za-z0-9_.-]{3,})\$\{/g)) stems.add(found[1]);
   for (const found of code.matchAll(/(?=(['"`])([A-Za-z0-9_.-]{2,60})\1)/g)) { words.add(found[2]); if (found[2][0] === '.') suffixes.add(found[2]); }
+  const tails = new Set();   // literal tails after `ident +` or `${x}`: 'Touch', 'Pointer' ... (key + 'Pointer')
+  for (const found of code.matchAll(/[A-Za-z0-9_)\]]\s*\+\s*(['"`])([A-Za-z][A-Za-z0-9_-]{1,30})\1/g)) tails.add(found[2]);
+  for (const found of code.matchAll(/\}([A-Za-z][A-Za-z0-9_-]{1,30})[`]/g)) tails.add(found[1]);
   const stemList = [...stems].filter(stem => !NOT_KEY_STEMS.has(stem)), suffixList = [...suffixes];
   const reads = key => tokens.has(key) || stemList.some(stem => key.startsWith(stem)) || suffixList.some(suffix => key.endsWith(suffix) && words.has(key.slice(0, -suffix.length)));
-  const never = key => destination.includes('view') && NEVER_ASKED.has(key), readable = new Set(Object.keys(table).filter(key => !never(key) && (reads(key) || (key.endsWith('Touch') && reads(key.slice(0, -5))))));
+  const never = key => destination.includes('view') && NEVER_ASKED.has(key), readable = new Set(Object.keys(table).filter(key => !never(key) && (reads(key) || tailRead(key))));
+  const keys = Object.keys(table);
+  function tailRead(key) { return [...tails].some(tail => key.length > tail.length && key.endsWith(tail) && reads(key.slice(0, -tail.length))); }
+  const unresolved = [...tails].filter(tail => !HARMLESS_TAILS.has(tail) && keys.some(key => key.endsWith(tail)) && !keys.some(key => key.endsWith(tail) && readable.has(key)));
+  if (unresolved.length) throw new Error('copy-texts: a literal tail after + matches interface keys but resolves none: ' + unresolved.join(' ') + ' (add it to HARMLESS_TAILS after checking, or fix the analyser)');
   return { table, readable };
 }
 
