@@ -103,7 +103,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-design-ideas.css [editor], 36 lines: Section 13: the Design ideas panel (js 17 designIdeas): a calm side panel over the right panel, two columns of finished slides with a short name
 - css/editor-panels-2.css [editor], 194 lines: Section 13: quick animations, record, easing, motion paths, text styles, morph pairing, Layers tab, small screens, Slide / All slides / Layers tab cards, row drag, overview, lock, grid, panning (second half of editor-panels)
 - css/editor-code-textbar.css [editor], 168 lines: Section 13: Code tab, text bar, spelling, check rows, guides, slide list marks
-- css/editor-panel-motion.css [editor], 176 lines: Section 13: a calmer panel, icon library, formula window, picture from the web, interface motion, comments
+- css/editor-panel-motion.css [editor], 177 lines: Section 13: a calmer panel, icon library, formula window, picture from the web, interface motion, comments
 - css/editor-element.css [editor], 143 lines: Section 13: the Element tab's look: section heads with pictures, icon button rows, swatches, sliders, folded groups
 - css/editor-touch.css [editor], 115 lines: Section 13: tablets and phones, first part: the 44 px touch size rule, big handles, compact top bar, status bar and the drawers; continues in editor-touch-sheets
 - css/editor-touch-sheets.css [editor], 128 lines: Section 13: tablets and phones: sheets, typing, pan mode, touch sizes (second part of editor-touch)
@@ -133,7 +133,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 20 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 412 lines: The settings panel markup (filled by the script): Quick (tiles, js 13-settings-quick), then a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY; a card's description is one line, the rest in its How it works fold; data-ui-viewer is the text of a copy for viewing
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 7785 lines, 477 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 7783 lines, 477 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/slide-texts.html, 114 lines: SLIDE TEXTS JSON block: the few words the effects draw inside a slide, in the slides' language (en, nl, fr)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
@@ -153,7 +153,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/04-texts.js, 117 lines: Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block
 - js/04b-languages.js, 293 lines: Section 4b: deckLanguages, the language of the slides (data-tr-CODE written into the slides at start)
 - js/05-sync.js, 176 lines: Section 5: reduced and calm motion, window sync (the sync object, sending to the other window) and WINDOW_KINDS, the one table of window kinds
-- js/05-sync-messages.js, 304 lines: Section 5: window sync, receiving: messages from the other window (handlePeerMessage, applyPeerMessage), the snapshot and talkResume (a reload keeps the talk's place)
+- js/05-sync-messages.js, 308 lines: Section 5: window sync, receiving: messages from the other window (handlePeerMessage, applyPeerMessage), the snapshot and talkResume (a reload keeps the talk's place)
 - js/05b-numbers.js, 139 lines: Section 5b: numbers as people write them (parseWrittenNumber, formatWrittenNumber, writtenDecimalSign) and as the shown language writes them (numberText, percentText, moneyText, numberGroupFrom, sampleNumberIn)
 - js/05c-count-ups.js, 195 lines: Section 5c: count-ups (animateCountUps, countUpText, rollCountUp, flashKeyFigure)
 - js/06-behaviours.js, 332 lines: Section 6: click steps (data-reveal-step) and applyCueState / cueAccess, the one cue state
@@ -208,16 +208,16 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/09-controls-tips.js, 72 lines: Section 9: controlTips, the quick tip over a button of the controls bar: its name and its key as a keycap ("Presenter view  P")
 - js/10-timer.js, 331 lines: Section 10: presenter timer, time plan, pace tracker, addNode
 - js/10-rehearsals.js, 410 lines: Section 10: rehearsals (kept runs): recording, the report view, average times as the plan
-- js/10-rehearsal-view.js, 318 lines: Section 10: rehearsals methods that draw the report view (second half of 10-rehearsals)
+- js/10-rehearsal-view.js, 319 lines: Section 10: rehearsals methods that draw the report view (second half of 10-rehearsals)
 - js/10-timer-rehearsal-audio.js, 471 lines: Section 10: rehearsalAudio, the voice recorded during a rehearsal (IndexedDB, player)
 - js/10-rehearsal-coach.js, 316 lines: Section 10: rehearsalCoach, the Presenter Coach: speech recognised on this computer during a rehearsal (pace, filler words, slide read aloud, long pauses, silent slides), its report lines and the live pace hint
 - js/10-talk-routes.js, 263 lines: Section 10: talk versions (talkRoutes), the place in the talk, slides left out for this run (runSkips), Next and Back order
 - js/10-speakers-cues.js, 171 lines: Section 10: speakers of the chapters, production cues, the cue sheet rows and table
 - js/10-stills-print.js, 197 lines: Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides
-- js/10-presenter-bridges.js, 95 lines: Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works
+- js/10-presenter-bridges.js, 104 lines: Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works
 - js/10b-presenter-view.js [presenter], 230 lines: Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c)
 - js/10b-presenter-preview.js [presenter], 367 lines: Section 10b: next-slide preview, notes, countdown and the side panel's drawing (continues the PRESENTER-ONLY block; opening it: 10b-presenter-open)
-- js/10b-presenter-open.js [presenter], 127 lines: Section 10b: opening the presenter view: the audience window's address, Present from a preview tab, showPresenterView and the small-screen hint (continues the PRESENTER-ONLY block)
+- js/10b-presenter-open.js [presenter], 128 lines: Section 10b: opening the presenter view: the audience window's address, Present from a preview tab, showPresenterView and the small-screen hint (continues the PRESENTER-ONLY block)
 - js/10b-presenter-view-2.js [presenter], 267 lines: Section 10b: buildPresenterPanel and the presenter view HTML builders (continues the PRESENTER-ONLY block)
 - js/10b-presenter-view-3.js [presenter], 259 lines: Section 10b: the presenter view chapter list, tool wiring, record runs, labels, translate, reorder, hide (continues the PRESENTER-ONLY block)
 - js/10b-presenter-more.js [presenter], 411 lines: Section 10b: phone presenter extras, the More list, speaker panel, timeRecovery, presenterView
@@ -302,7 +302,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-save.js [editor], 298 lines: Section 17: editor methods for saving (buildCopy, serialize, locks; choosing where to save and Save as are in 17-editor-save-pick)
 - js/17-editor-save-pick.js [editor], 242 lines: editor methods for saving continued: choosing where to save (pick, replace, save into, write, reload, Save as)
 - js/17-editor-new.js [editor], 270 lines: Section 17: editor methods for a new presentation: the New presentation window (themes, languages, starters) and the starter slides (sample words and the rest: 17-editor-new-2)
-- js/17-editor-new-2.js [editor], 251 lines: Section 17: editor methods continued: sample words in the starter's language, New presentation, New here, Play from here, Export as PDF and the cue sheet
+- js/17-editor-new-2.js [editor], 252 lines: Section 17: editor methods continued: sample words in the starter's language, New presentation, New here, Play from here, Export as PDF and the cue sheet
 - js/17-editor-slides.js [editor], 256 lines: Section 17: editor methods for slides (select, change layout; add, duplicate, delete and move are in 17-editor-slides-add)
 - js/17-editor-slides-add.js [editor], 170 lines: editor methods for slides continued: add, duplicate, delete, detach and move a slide (addSlide to moveSelectedBy)
 - js/17-editor-screen.js [editor], 193 lines: Section 17: editor.build, the editor's screen: top bar, slide list, canvas, panel, animation panel, status bar, and the page-wide listeners
@@ -315,7 +315,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-panel-3.js [editor], 182 lines: Section 17: editor methods for the All slides tab, notes lines and panel changes (the Slide and All slides fields), third part of 17-editor-panel
 - js/17-editor-panel-picks.js [editor], 19 lines: Section 17: editor methods for the slides picked in the slide list (pickedSlides, slideTargets, everySlideLabel), split off 17-editor-panel-2
 - js/17-editor-keys.js [editor], 294 lines: Section 17: editor.onKeyDown, the keys while the editor is open (section 9 sends every key here), and which Ctrl+Z belongs to a field
-- js/17-editor-draft-strip.js [editor], 52 lines: Section 17: draftStrip, the strip over the presentation after the editor closed with unsaved work: Back to my changes, Save, Discard (round 286)
+- js/17-editor-draft-strip.js [editor], 51 lines: Section 17: draftStrip, the strip over the presentation after the editor closed with unsaved work: Back to my changes, Save, Discard (round 286)
 - js/17-editor-layouts.js [editor], 269 lines: Section 17: thumbnail scaling, slide banners, layoutPreview (the + New slide window's moving preview; its search is layoutFinder in 17-editor-layout-finder)
 - js/17-editor-layout-finder.js [editor], 368 lines: Section 17: layoutFinder, the + New slide window's search, tabs, favourites and recent layouts, and gridNeighbour (arrow keys in a grid of tiles)
 - js/17-editor-design-ideas.js [editor], 305 lines: Section 17: designIdeas, the Design ideas panel (finished versions of the open slide's own words in other layouts: rankDesignIdeas picks them, still copies show them, one click applies one) and its pure rules (designNumberOf, designShapeOf, rankDesignIdeas)
@@ -394,7 +394,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-translate-review.js [editor], 304 lines: Section 17: translationReview, the review side of the Translations window: the filter (to translate, to check, changed), per-slide counts and preview, Checked, the model line, Alt+arrows and Ctrl+Enter
 - js/17-editor-translate-all.js [editor], 101 lines: Section 17: translationReview continued: Translate everything with the browser's translator (in the bar with its time, each text in its row as it is done, Stop, per-text errors, one undo step)
 - js/17-editor-translate-glossary.js [editor], 39 lines: Section 17: translationReview continued: the glossary under the Translations window's bar (words never translated, "from = to" pairs, je or u, tu or vous), one undo step per change
-- js/18-editor-canvas.js [editor], 143 lines: Section 18: ANIMATION_PRESETS, the animation and layout constants and helpers; continues in 18-editor-canvas-fx
+- js/18-editor-canvas.js [editor], 147 lines: Section 18: ANIMATION_PRESETS, the animation and layout constants and helpers; continues in 18-editor-canvas-fx
 - js/18-editor-canvas-fx.js [editor], 277 lines: Section 18: editorFxDrawings and the start of `editorCanvas`: its fields, typing and points; continues in 18-editor-canvas-show
 - js/18-editor-canvas-show.js [editor], 107 lines: Section 18: editorCanvas methods for showing the slide on the canvas (decimal marks, the copy of the slide, its texts made editable), second part of 18-editor-canvas
 - js/18-editor-canvas-2.js [editor], 332 lines: Section 18: editorCanvas methods for scrolling, fitting, typing, inserting blocks and pictures, second half of 18-editor-canvas
@@ -429,7 +429,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/19c-grid-tools.js [editor], 365 lines: Section 19c: the spreadsheet tools of the grid window (fill down and the fill handle, sort by a column, a sparkline per row, the Total row; row, column and series tools; Paste, import and export)
 - js/19c-blocks.js [editor], 462 lines: Section 19c: editorBlocks (reusable blocks)
 - js/19d-picture-tools.js [editor], 223 lines: Section 19d: pictureTools, the Image section's Shape (data-mask on the picture or its frame, css/05) and Make a colour transparent / Remove background (a new PNG made on a canvas), with their pure pixel helpers
-- js/19b-icon-library.js [editor], 472 lines: Section 19b: icon library window (Insert > Icon from the library)
+- js/19b-icon-library.js [editor], 477 lines: Section 19b: icon library window (Insert > Icon from the library)
 - js/19b-web-pictures.js [editor], 213 lines: Section 19b: Picture from the web (Openverse and Wikimedia Commons, opt-in): the window, the search, the download, and the pure helpers of results, licences and credits
 - js/19e-formula-latex.js [editor], 292 lines: Section 19e: latexToMathml, the pure LaTeX to MathML reader of Insert › Formula (a small LaTeX subset, spoken words, errors shown inline)
 - js/19e-formula.js [editor], 117 lines: Section 19e: editorFormula, the Formula window (Insert › Formula, double-click a formula): LaTeX typed, a live preview, the formula written as MathML

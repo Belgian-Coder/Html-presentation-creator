@@ -1,6 +1,6 @@
 //@ Section 10: rehearsals methods that draw the report view (second half of 10-rehearsals).
 //@ inside: const rehearsals = { ... } (from 10-rehearsals; the object ends here)
-//@ uses: storage, CONFIG, presenter, editorIsOpen, state, rehearsalAudio, timePlan, addNode, rehearsalCoach, showToast, talkRoutes
+//@ uses: presentGuarded, storage, CONFIG, presenter, editorIsOpen, state, rehearsalAudio, timePlan, addNode, rehearsalCoach, showToast, talkRoutes
 //@ where: shared
     /** No runs yet: a small picture, a title, one line and (with a presenter view) the Start rehearsal button. */
     renderEmpty(box) {
@@ -10,14 +10,15 @@
       const start = addNode(empty, 'button', 'is-primary', ui('rehearse.startNow'));
       start.addEventListener('click', () => this.startFromFirstSlide());
     },
-    /** Rehearse from the first slide (`asked`: the question about unsaved work was answered): the editor and Settings close, the presenter view opens, and the rehearsal starts (it says so in a message). */
-    startFromFirstSlide(asked) {
-      if (!asked && hasEditor() && editor.askBeforePresenting('rehearse', () => this.startFromFirstSlide(true))) return;   // (round 301: this tab holds something else than the talk being edited: asked first)
-      if (editorIsOpen()) editor.close();
-      settingsPanel.close(true);
-      if (!presenter.panel) openPresenterView();
-      goToSlide(0);
-      if (!rehearsals.rehearsing) rehearsals.toggle();
+    /** Rehearse from the first slide: the editor and Settings close, the presenter view opens, and the rehearsal starts (it says so in a message); round 301: through presentGuarded. */
+    startFromFirstSlide() {
+      presentGuarded(() => {
+        if (editorIsOpen()) editor.close();
+        settingsPanel.close(true);
+        if (!presenter.panel) openPresenterView();
+        goToSlide(0);
+        if (!rehearsals.rehearsing) rehearsals.toggle();
+      }, 'rehearse');
     },
     /** The Rehearsals view in `box` (Settings, or the editor's window when inEditor): the runs to pick, the picked run as a timeline
         against the plan (and against a second run), then per slide the plan and each run as a bar, the last run's time per click and the

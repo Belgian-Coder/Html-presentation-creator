@@ -44,7 +44,7 @@ Each entry says what a feature is, where to find it, its key (if there is one) a
 7. **Animate.** Select an element, press **Animate** and pick one. The tiles play once when the list opens, and again under the pointer. The element then carries a small mark on the slide (*Bounce in · starts on click 1*), like the effects do.
 8. **Rehearse and share.** Open **your new file** (not `Presentation.html`), press **P** for the presenter view, then *More › Rehearse* to time a practice run. *File › Share and export… › Save audience copy* writes a copy without notes; a message names the file and its size.
 
-**Present or Rehearse shows the example.** The tab you started in still holds `Presentation.html`. When the editor holds work this tab does not show (not saved yet, or saved into a file of its own), **P**, **F5** and *Rehearse* first ask: save, preview your talk in a new tab, or (for changes not saved yet) use the file as it is saved. To present your talk, open its own file.
+**Present or Rehearse shows the example.** The tab you started in still holds `Presentation.html`. When you started a new talk here (not saved yet, or saved into a file of its own), every way to present (**P**, **F5**, **F**, the Presenter and full-screen buttons, *Rehearse*) first asks: save your talk, or preview it in a new tab. To present your talk, open its own file. A file of your own with changes not saved yet presents at once, as it is saved; the strip over the slides offers your changes back.
 
 ### The basics
 

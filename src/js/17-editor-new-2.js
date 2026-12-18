@@ -1,6 +1,6 @@
 //@ Section 17: editor methods continued: sample words in the starter's language, New presentation, New here, Play from here, Export as PDF and the cue sheet.
 //@ inside: const editor = { ... } (from 17-editor-new)
-//@ uses: unshownWork, boundFreshFile, freshFileName, currentFileName, askChoice, draftStrip, runSafely, giveNewDeckId, packedJsonNow, editor, showToast, editorCanvas, editorTools, editorRoutes, presenterView, hasPresenterView, placeSlide, themeLibrary, CONFIG, uiIcon, escapeHtml, scaleThumbnails, colorSettings, editorHelp, editorFirstRun (from 17-editor-core-editor, 03c-interface, 18-editor-canvas, 19-tools-animations-2, 17-editor-routes, 10b-presenter-more, 03-helpers, 13-copy-policy, 13-themes, 01-config, 03b-icons, 17-editor-layouts, 03-helpers-data, 20e-editor-help, 20e-editor-first-run)
+//@ uses: presentGuarded, unshownWork, boundFreshFile, freshFileName, currentFileName, askChoice, draftStrip, runSafely, giveNewDeckId, packedJsonNow, editor, showToast, editorCanvas, editorTools, editorRoutes, presenterView, hasPresenterView, placeSlide, themeLibrary, CONFIG, uiIcon, escapeHtml, scaleThumbnails, colorSettings, editorHelp, editorFirstRun (from 17-editor-core-editor, 03c-interface, 18-editor-canvas, 19-tools-animations-2, 17-editor-routes, 10b-presenter-more, 03-helpers, 13-copy-policy, 13-themes, 01-config, 03b-icons, 17-editor-layouts, 03-helpers-data, 20e-editor-help, 20e-editor-first-run)
 //@ where: editor-only
     /** The SAMPLE WORDS block: { languages: ['fr', 'nl'], words: { 'English text': ['texte', 'tekst'] } }, read once per block. */
     sampleWords() {
@@ -186,21 +186,22 @@
     /** Round 301: why this tab would not present the work (unshownWork, 17-editor-draft-strip), from the editor's state now. */
     unshownReason() {
       const bound = boundFreshFile();
-      return unshownWork({ model: !!this.model, dirty: !!this.dirty, bound: bound ? bound.name : '', fresh: freshFileName() });
+      return unshownWork({ model: !!this.model, bound: bound ? bound.name : '', fresh: freshFileName() });
     },
-    /** Round 301: Rehearse, the presenter view or full screen asked for while this tab holds something else than the work (unshownReason): a question
-        first (save, a preview tab of the work, or the saved file anyway) and true (the caller waits for the answer); false when `go` may run at once. `kind`: 'rehearse' or 'present'. */
-    askBeforePresenting(kind, go) {
+    /** Round 301: presenting asked for (presentGuarded, 10-presenter-bridges) while this tab holds the example and the talk is not this file (unshownReason): a question
+        first and true (`go` waits for the answer); false when `go` may run at once. `kind`: 'rehearse' or 'present'; `options.fromPreview`: asked by the preview tab, so no "Preview in a new tab". */
+    askBeforePresenting(kind, go, options = {}) {
       const reason = this.unshownReason();
       if (!reason) return false;
       if (this.isOpen()) editorCanvas.finishTyping();
       const bound = boundFreshFile(), words = { what: ui(kind === 'rehearse' ? 'guard.whatRehearse' : 'guard.whatPresent'), file: bound ? bound.name : freshFileName() || currentFileName(), current: currentFileName() };
-      const choices = reason === 'unsaved' ? [['save', 'guard.saveFirst'], ['go', 'guard.savedFile'], ['stay', 'editor.cancel']]
-        : reason === 'fresh' ? [['save', 'guard.saveTalk'], ['preview', 'guard.preview'], ['stay', 'editor.cancel']] : [['preview', 'guard.preview'], ['stay', 'guard.ok']];
-      askChoice(ui('guard.' + reason, words), choices, 'stay').then(choice => runSafely('present check', () => {
-        if (choice === 'go') go();
-        else if (choice === 'save') { if (this.isOpen()) this.save(); else draftStrip.run('save'); }
-        else if (choice === 'preview') this.playFromHere(this.modelScenes()[0]);
+      const choices = (reason === 'fresh' ? [['save', 'guard.saveTalk'], ['preview', 'guard.preview'], ['stay', 'editor.cancel']] : [['preview', 'guard.preview'], ['stay', 'guard.ok']])
+        .filter(([choice]) => !(choice === 'preview' && options.fromPreview));   // (the preview tab asked: it is that preview already, never a second one)
+      askChoice(ui('guard.' + reason, words), choices, 'stay').then(choice => runSafely('present check', async () => {
+        if (choice === 'preview') this.playFromHere(this.modelScenes()[0]);
+        if (choice !== 'save') return;
+        if (this.isOpen()) await this.save(); else await draftStrip.run('save');
+        if (!this.reloading && !this.dirty) presentGuarded(go, kind, options);   // (saved: go on, through the guard again: a talk saved into a file of its own is presented from that file)
       }));
       return true;
     },

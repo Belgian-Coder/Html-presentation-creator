@@ -53,7 +53,7 @@ function commands({ isAudience = false, blank = false, white = false } = {}) {
     updatePresenterView() {}, toggleFullscreen: () => log.push(['fullscreen']), hasPresenterView: () => true, holdAudience: () => log.push(['hold']),
     openPresenterView: () => log.push(['presenter']), hasEditor: () => true, presenter: { panel: null }, editor: { open: () => log.push(['editor']), askBeforePresenting: () => false }, settingsPanel: { open: () => log.push(['settings']) },
   };
-  const { commandKey } = load(['KEYS', 'isKey', 'commandKey'], stubs);
+  const { commandKey } = load(['KEYS', 'isKey', 'commandKey', 'presentGuarded', 'presenterGuarded'], stubs);
   const run = (key, extra = {}) => commandKey({ key, code: '', shiftKey: false, repeat: false, preventDefault() {}, ...extra });
   return { run, log };
 }

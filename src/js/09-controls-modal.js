@@ -1,5 +1,5 @@
 //@ Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list.
-//@ uses: deck, state, scenes, byId, sync, goToSlide, isTouchScreen, controlTips, markInterface, slidesNotEnglish, shownLanguage (from 02-state, 05-sync, 08-navigation, 09-controls-tips, 03c-interface, 04b-languages, 03-helpers)
+//@ uses: presenterGuarded, fullscreenGuarded, deck, state, scenes, byId, sync, goToSlide, isTouchScreen, controlTips, markInterface, slidesNotEnglish, shownLanguage (from 02-state, 05-sync, 08-navigation, 09-controls-tips, 03c-interface, 04b-languages, 03-helpers)
 //@ where: shared
   /* ---- Where the keyboard goes back to when Settings or the editor closes ----
      Buttons drop focus after a click (below), so the control is noted first. Pressed with the keyboard (Tab, then
@@ -136,9 +136,9 @@
     const onClick = (id, action) => byId(id).addEventListener('click', event => { focusReturn.note(event.currentTarget); if (event.detail) event.currentTarget.blur(); action(); });   // (a key press keeps the keyboard on the button)
     onClick('btnNext', goNext);
     onClick('btnPrevious', goBack);
-    onClick('btnFullscreen', toggleFullscreen);
+    onClick('btnFullscreen', fullscreenGuarded);   // (round 301: the shared guard, as F and F5)
     if (!document.fullscreenEnabled) byId('btnFullscreen').hidden = true;   // (an iPhone has no full screen for a page: no button that does nothing)
-    onClick('btnPresenter', openPresenterView);
+    onClick('btnPresenter', presenterGuarded);   // (round 301: the shared guard, as P)
     onClick('btnPen', () => ink.toggle('pen'));
     onClick('btnNarrated', () => narratedPlay.pressButton());
     onClick('btnCaptions', () => mediaCaptions.toggle());

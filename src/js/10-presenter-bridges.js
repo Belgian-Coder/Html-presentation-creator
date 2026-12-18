@@ -1,5 +1,5 @@
 //@ Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works.
-//@ uses: readingView, phoneView, hasPresenterView, presenter, presenterView, audienceHold, sync, extraWindows, splitHost, presenterLog, presenterTimer, hidDevices, audienceConnection (from 16c-reading-view, 03-helpers, 10b-presenter-more, 12b-hold-log, 05-sync, 12c-extra-windows, 10-timer, 12e-hid-devices, 12-checks, 16c-phone-view)
+//@ uses: hasEditor, editor, toggleFullscreen, readingView, phoneView, hasPresenterView, presenter, presenterView, audienceHold, sync, extraWindows, splitHost, presenterLog, presenterTimer, hidDevices, audienceConnection (from 16c-reading-view, 03-helpers, 10b-presenter-more, 12b-hold-log, 05-sync, 12c-extra-windows, 10-timer, 12e-hid-devices, 12-checks, 16c-phone-view)
 //@ where: shared
   /* ---- The presenter view (sections 10b-12, between the PRESENTER-ONLY marks): the rest of the file calls it through
      these, so a copy without it ("Export without presenter view") works, just without it ---- */
@@ -7,6 +7,15 @@
   function updatePresenterView() { readingView.update(); phoneView.update(); if (hasPresenterView()) { presenterView.update(); hidDevices.update(); } }   // (the reading view follows the slide and click too)
   /** Opens or closes the presenter view. */
   function openPresenterView() { if (!scenes.length) emptyDeck.say(); else if (hasPresenterView()) presenterView.open(); }   // (a file without slides: nothing to present)
+  /** Round 301: starts presenting through `go` (the presenter view, full screen, a rehearsal: `kind` 'present' or 'rehearse'). With the editor, while this tab
+      holds the example and the talk is elsewhere, it asks first (editor.askBeforePresenting), and `go` waits for the answer; already presenting, it never asks. */
+  function presentGuarded(go, kind = 'present', options) {
+    if (presenter.panel || !hasEditor() || !editor.askBeforePresenting(kind, go, options)) go();
+  }
+  /** Round 301: F and the bar's full-screen button: full screen off at once, on through presentGuarded. */
+  function fullscreenGuarded() { if (document.fullscreenElement) toggleFullscreen(); else presentGuarded(toggleFullscreen); }
+  /** Round 301: P and the bar's Presenter button: the presenter view through presentGuarded (closing it never asks). */
+  function presenterGuarded() { presentGuarded(openPresenterView); }
   /** A reloaded presenting window opens its presenter view again, with the talk's clock where it was (`clock`: talkResume's, or null). */
   function resumePresenterView(clock, rehearsal) { if (!hasPresenterView()) return; presenterView.restore(); if (clock) presenterTimer.restoreClock(clock, clock.goneMs); if (rehearsal) rehearsals.resumeAfterReload(rehearsal); }   // (round 276: a rehearsal running at the reload goes on)   // (its audience window finds it again by itself)
   /** The presenting window's slide or click changed: the ready light shows that the audience screen still builds it (round 256). */

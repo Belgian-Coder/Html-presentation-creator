@@ -53,9 +53,10 @@
 .icon-options, .icon-recent { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .icon-options .ctl-swatches { gap: 6px; }
 .icon-recent[hidden] { display: none; }
-.icon-miss { margin: 0; font-size: var(--fs-sm); color: var(--color-text-muted); }   /* (round 301: no icon has the words: the words to try) */
-.icon-miss:empty { display: none; }
-.icon-try { min-height: 28px; padding: 2px 10px; border-radius: 999px; font-size: var(--fs-sm); }
+.icon-miss { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0; font-size: var(--fs-sm); color: var(--color-text-muted); }   /* (round 301: no icon has the words: the words to try) */
+.icon-picker:not(.is-searching) .icon-miss:empty { display: none; }
+.icon-picker.is-searching .icon-miss { min-height: 28px; }   /* (round 301: its room stays while searching, one line of its buttons high: the grid never jumps) */
+.editor-template-grid .icon-try { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 10px; border-radius: 999px; font-size: var(--fs-sm); }   /* (one line high: the room kept for the line fits it) */
 .icon-sizes { display: flex; gap: 4px; }
 .editor-template-grid .icon-size { display: inline-block; padding: 3px 10px; border-radius: var(--r-pill); font-size: var(--fs-xs); }
 .icon-size[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }

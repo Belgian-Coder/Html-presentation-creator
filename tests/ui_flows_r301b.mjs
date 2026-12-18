@@ -4,10 +4,13 @@
 //   J10 + New slide: Favourites and Recent come after the categories.   J5 a big counted number is typed over on the slide (a key, Ctrl+A), its % kept.
 //   J3 the Animate tiles play once when the list opens; an element's own animation gets a mark on the canvas.   J4 Ready to present names each removed text, Undo brings them back.
 //   J6 the icon library says "No icon named bee" with words to try.   J8 Share and export: Save audience copy, the smaller-file switch, the saved file's size in the message.
+//   Round 301 final fixes: one guard for every way to present (P, F5, F, the bar's Presenter and full-screen buttons, Rehearse, the preview tab's presenter view): a normal file,
+//   also with unsaved edits, presents at once; a fresh talk or one in its own file asks first everywhere; Save in the question goes on through the guard; the preview tab
+//   closes only when this tab presents, and its question has no "Preview in a new tab". The icon library says nothing while "cal" is on its way to "calendar".
 // The unit tests are tests/r301b.test.mjs.
 
 /** The part, with the helpers of ui_flows.mjs. */
-export async function r301b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, freshPage }) {
+export async function r301b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, freshPage, send }) {
   const key = async (name, code, vk, modifiers = 0, text) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, key: name, code, windowsVirtualKeyCode: vk }); if (text) await call('Input.dispatchKeyEvent', { type: 'char', modifiers, key: name, text }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, key: name, code, windowsVirtualKeyCode: vk }); await sleep(250); };
   const command = async words => { await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`); await key('k', 'KeyK', 75, 2); await sleep(300); await call('Input.insertText', { text: words }); await sleep(600); await key('Enter', 'Enter', 13); await sleep(900); };
   const at = selector => evaluate(`(e => { if (!e) return null; e.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })(${selector})`);
@@ -16,6 +19,27 @@ export async function r301b({ call, evaluate, waitFor, sleep, press, check, prob
   const asked = `(b => b && !b.hidden ? { text: b.querySelector('p').textContent, choices: [...b.querySelectorAll('[data-choice]')].map(c => c.dataset.choice) } : null)(document.querySelector('.draft-ask'))`;
   const answer = async choice => { await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask [data-choice="${choice}"]')); 1`); await sleep(500); };
   const presenterOpen = `!!document.querySelector('.presenter-view')`;
+  const f5 = () => key('F5', 'F5', 116);
+  const leaveFullscreen = async () => { await evaluate(`document.fullscreenElement ? document.exitFullscreen().then(() => 1, () => 1) : 1`); await sleep(500); };
+  const closePresenter = async () => { for (let k = 0; k < 3 && await evaluate(presenterOpen); k++) { await press('Escape'); await sleep(700); } };
+  /** The tab a click or key just opened (a page target not in `known`), attached: { id, run(expression), key(name, code, vk) }; null when none came. */
+  const pages = async () => (await send('Target.getTargets')).result.targetInfos.filter(t => t.type === 'page').map(t => t.targetId);
+  const newTab = async known => {
+    let target = null;
+    for (let k = 0; k < 40 && !target; k++) { target = (await send('Target.getTargets')).result.targetInfos.find(t => t.type === 'page' && !known.includes(t.targetId)); if (!target) await sleep(250); }
+    if (!target) return null;
+    const { sessionId } = (await send('Target.attachToTarget', { targetId: target.targetId, flatten: true })).result;
+    const run = async expression => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture: true }, sessionId); return r.result?.result?.value; };
+    const tabKey = async (name, code, vk) => { await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: name, code, windowsVirtualKeyCode: vk }, sessionId); await send('Input.dispatchKeyEvent', { type: 'keyUp', key: name, code, windowsVirtualKeyCode: vk }, sessionId); await sleep(300); };
+    for (let k = 0; k < 60 && !await run(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`); k++) await sleep(250);
+    return { id: target.targetId, run, key: tabKey };
+  };
+  /** In the preview tab: P, then the toast's "Present with presenter view" (it asks this tab). */
+  const askFromPreview = async tab => {
+    await tab.run(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`);
+    await tab.key('p', 'KeyP', 80); await sleep(400);
+    return tab.run(`(b => { if (!b) return false; b.click(); return true; })([...document.querySelectorAll('.toast button')].find(b => /Present with presenter view/.test(b.textContent)))`);
+  };
   const FAKE_PICKER = `window.__r301Disk = {}; window.__r301Writes = 0;
     window.showSaveFilePicker = async options => { const name = options.suggestedName; return { kind: 'file', name, queryPermission: async () => 'granted', requestPermission: async () => 'granted',
       getFile: async () => new File([window.__r301Disk[name] || ''], name, { lastModified: 1 }),
@@ -33,6 +57,40 @@ export async function r301b({ call, evaluate, waitFor, sleep, press, check, prob
       await press('Escape'); await sleep(600);
     } else problems.push('r301b J7: P did not open the presenter view');
   } else problems.push('r301b: the page did not start');
+
+  // ---- G1 (final fixes): a normal file with unsaved edits: P, F5, F and the bar's buttons present at once, with no question (the draft strip covers the work) ----
+  if (await startEditor(1366, 800, false)) {
+    await command('Duplicate slide');
+    const dirty = await evaluate(`document.querySelector('.editor-status').classList.contains('is-unsaved')`);
+    // the preview tab's presenter view: this tab presents, then the preview closes (never before)
+    const known = await pages();
+    await evaluate(`document.activeElement && document.activeElement.blur(); 1`); await f5();
+    const tab = await newTab(known);
+    if (tab) {
+      check(await askFromPreview(tab), 'r301b G1: the preview tab has no "Present with presenter view" button');
+      const opened = await waitFor(presenterOpen, 8000);
+      await sleep(800);
+      check(opened && !await evaluate(asked) && !(await pages()).includes(tab.id), 'r301b G1: the preview tab of a normal file did not hand over and close: ' + JSON.stringify({ opened, asked: await evaluate(asked), open: (await pages()).includes(tab.id) }));
+      await closePresenter();
+      if ((await pages()).includes(tab.id)) await send('Target.closeTarget', { targetId: tab.id }).catch(() => {});
+    } else problems.push('r301b G1: F5 in the editor opened no preview tab');
+    if (!await evaluate(`!!document.querySelector('.editor').hidden || !document.querySelector('.editor-canvas')`)) {
+      await evaluate(`document.querySelector('.editor-bar [data-action="close"]').click(); 1`); await sleep(700);
+      await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask [data-choice="close"]')); 1`); await sleep(1200);
+    }
+    const strip = await evaluate(`(s => !!s && !!s.getClientRects().length)(document.querySelector('.draft-strip'))`);
+    const tries = [];
+    for (const [name, start, isOpen] of [['P', () => press('p'), presenterOpen], ['F5', f5, `!!document.fullscreenElement`], ['F', () => press('f'), `!!document.fullscreenElement`],
+      ['the Presenter button', () => call('Runtime.evaluate', { expression: `document.getElementById('btnPresenter').click(); 1`, userGesture: true }), presenterOpen], ['the full-screen button', () => call('Runtime.evaluate', { expression: `document.getElementById('btnFullscreen').click(); 1`, userGesture: true }), `!!document.fullscreenElement`]]) {
+      await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`);
+      await start(); await sleep(900);
+      const question = await evaluate(asked), on = await evaluate(isOpen);
+      if (question || !on) tries.push({ name, question, on });
+      if (question) await answer('stay');
+      await closePresenter(); await leaveFullscreen();
+    }
+    check(dirty && strip && !tries.length, 'r301b G1: a normal file with unsaved edits did not present at once on P, F5, F and the bar\'s buttons: ' + JSON.stringify({ dirty, strip, tries }));
+  } else problems.push('r301b G1: the editor did not open');
 
   // ---- J2: New presentation in the example: the main card is Create my talk, and its note says where the first Save puts the talk ----
   if (!await startEditor(1366, 800, false)) { problems.push('r301b: the editor did not open at 1366 x 800'); return; }
@@ -88,8 +146,12 @@ export async function r301b({ call, evaluate, waitFor, sleep, press, check, prob
   check(wave > 0, 'r301b J3: no animation tile played when the list opened');
   if (await evaluate(`!!document.querySelector('.editor-gallery-menu [data-preset="bounce-in"]')`)) {
     await evaluate(`document.querySelector('.editor-gallery-menu [data-preset="bounce-in"]').click(); 1`); await sleep(1500);
-    const mark = await evaluate(`[...document.querySelectorAll('.editor-fx-hint.is-animation')].map(h => h.textContent).join(' | ')`);
-    check(/Bounce in · (plays with the slide|starts on click \d)/.test(mark), 'r301b J3: the animation chosen has no mark on the canvas: ' + JSON.stringify(mark));
+    const marks = `[...document.querySelectorAll('.editor-overlay > .editor-fx-hint')].map(h => h.textContent).filter(t => /^Bounce in · /.test(t)).join(' | ')`;
+    const tabNow = await evaluate(`(t => t ? t.dataset.tab : '')(document.querySelector('.editor-tabs [role="tab"][aria-selected="true"]'))`);
+    if (!/animation/.test(tabNow)) check(!await evaluate(marks), 'r301b J3: an animation mark shows while the Animations tab is closed: ' + await evaluate(marks));
+    await evaluate(`(t => t && t.click())(document.querySelector('.editor-tabs [data-tab="animations"]')); 1`); await sleep(800);
+    const mark = await evaluate(marks);
+    check(/Bounce in · (plays with the slide|starts on click \d)/.test(mark), 'r301b J3: the animation chosen has no mark on the canvas with the Animations tab open: ' + JSON.stringify({ mark, tabNow }));
   } else problems.push('r301b J3: the Animate list has no Bounce tile');
   await key('Escape', 'Escape', 27); await sleep(300);
 
@@ -108,6 +170,13 @@ export async function r301b({ call, evaluate, waitFor, sleep, press, check, prob
   // ---- J6: the icon library: "bee" is no icon, the window says so and offers words to try ----
   await command('Icon from the library');
   if (await waitFor(`!!document.querySelector('[data-icon-search]')`, 5000)) {
+    const gridTop = `Math.round(document.querySelector('.icon-results').getBoundingClientRect().top)`;
+    const typeIcon = async word => { await evaluate(`(i => { i.value = ${JSON.stringify(word)}; i.dispatchEvent(new Event('input')); })(document.querySelector('[data-icon-search]')); 1`); await sleep(400); return evaluate(`({ miss: document.querySelector('.icon-miss').textContent, top: ${gridTop}, height: Math.round(document.querySelector('.icon-miss').getBoundingClientRect().height) })`); };
+    const typing = [];
+    for (const word of ['c', 'ca', 'cal', 'cale', 'calendar']) typing.push(Object.assign({ word }, await typeIcon(word)));
+    check(typing.every(step => !step.miss) && new Set(typing.map(step => step.top)).size === 1, 'r301b J6: typing "calendar" flashed "No icon named" or moved the grid: ' + JSON.stringify(typing));
+    const missStep = await typeIcon('zqxw');
+    check(missStep.miss && missStep.top === typing[0].top, 'r301b J6: the "No icon named" line did not show for "zqxw", or moved the grid: ' + JSON.stringify({ missStep, first: typing[0] }));
     await evaluate(`(i => { i.value = 'bee'; i.dispatchEvent(new Event('input')); })(document.querySelector('[data-icon-search]')); 1`); await sleep(500);
     const miss = await evaluate(`({ text: document.querySelector('.icon-miss').textContent, tries: [...document.querySelectorAll('.icon-miss [data-icon-try]')].map(b => b.dataset.iconTry), online: !!document.querySelector('.icon-miss [data-icon-try-online]'), first: document.querySelector('.icon-spacer [data-icon-index="0"]')?.title || document.querySelector('.icon-spacer [data-icon-index="0"]')?.getAttribute('aria-label') || '' })`);
     check(/No icon named “bee”/.test(miss.text) && miss.tries.includes('bug') && miss.tries.includes('flower') && miss.online && !/^beef/.test(miss.first), 'r301b J6: searching "bee" does not say there is none and offer words to try: ' + JSON.stringify(miss));
@@ -132,20 +201,30 @@ export async function r301b({ call, evaluate, waitFor, sleep, press, check, prob
   // ---- J1: closed with the fresh talk unsaved: P asks first, the presenter view does not open on the example ----
   await evaluate(`document.querySelector('.editor-bar [data-action="close"]').click(); 1`); await sleep(700);
   await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask [data-choice="close"]')); 1`); await sleep(1200);
+  const freshTries = [];
+  for (const [name, start] of [['F', () => press('f')], ['the Presenter button', () => call('Runtime.evaluate', { expression: `document.getElementById('btnPresenter').click(); 1`, userGesture: true })], ['the full-screen button', () => call('Runtime.evaluate', { expression: `document.getElementById('btnFullscreen').click(); 1`, userGesture: true })]]) {
+    await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`); await start(); await sleep(700);
+    const question = await evaluate(asked), shown = await evaluate(`${presenterOpen} || !!document.fullscreenElement`);
+    if (!question || shown) freshTries.push({ name, question, shown });
+    if (question) await answer('stay');
+    await closePresenter(); await leaveFullscreen();
+  }
+  check(!freshTries.length, 'r301b J1: F or a bar button with an unsaved fresh talk did not ask first: ' + JSON.stringify(freshTries));
+  await evaluate(FAKE_PICKER);
   await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(600);
   const onPage = await evaluate(asked);
-  check(onPage && /example/.test(onPage.text) && !await evaluate(presenterOpen), 'r301b J1: P on the page with an unsaved fresh talk did not ask first: ' + JSON.stringify(onPage));
-  await answer('stay');
+  check(onPage && /example/.test(onPage.text) && onPage.choices.join() === 'save,preview,stay' && !await evaluate(presenterOpen), 'r301b J1: P on the page with an unsaved fresh talk did not ask first: ' + JSON.stringify(onPage));
 
-  // ---- J1: saved into a file of its own: the strip names that file, and P says to open it (Preview or OK) ----
-  await evaluate(FAKE_PICKER);
-  await evaluate(`(b => b && b.click())(document.querySelector('.draft-strip [data-draft="back"]')); 1`);
-  await waitFor(`!!document.querySelector('.editor-canvas') && !document.querySelector('.editor').hidden`, 15000); await sleep(1200);
-  await evaluate(`document.querySelector('.editor [data-action="save"]').click(); 1`);
+  // ---- J1: Save in the question saves the talk into a file of its own, then goes on through the guard: this tab keeps the example, so it says to open that file ----
+  await answer('save');
   if (await waitFor(`window.__r301Writes >= 1 && !document.querySelector('.editor-status').classList.contains('is-unsaved')`, 15000)) {
     await sleep(600);
     const name = await evaluate(`Object.keys(window.__r301Disk)[0] || ''`);
     check(/open \S+\.html: this tab keeps the example/.test(await evaluate(toasts)), 'r301b J1: the first save of the fresh talk does not say to open its file to present it: ' + await evaluate(toasts));
+    await waitFor(`!!document.querySelector('.draft-ask')`, 4000);
+    const after = await evaluate(asked);
+    check(after && after.text.includes('saved in ' + name) && after.choices.join() === 'preview,stay' && !await evaluate(presenterOpen), 'r301b J1: after Save in the question the guard did not go on (the talk is in its own file now): ' + JSON.stringify({ name, after }));
+    if (after) await answer('stay');
     await evaluate(`document.querySelector('.editor-bar [data-action="close"]').click(); 1`); await sleep(1200);
     const strip = await evaluate(`(s => s && s.getClientRects().length ? { text: s.querySelector('.draft-strip-text').textContent, save: !s.querySelector('[data-draft="save"]').hidden } : null)(document.querySelector('.draft-strip'))`);
     check(strip && strip.text.includes(name) && /This tab shows the example/.test(strip.text) && !strip.save, 'r301b J1: the strip does not say the talk is in its own file: ' + JSON.stringify({ name, strip }));
@@ -154,5 +233,31 @@ export async function r301b({ call, evaluate, waitFor, sleep, press, check, prob
     check(saved && saved.text.includes('saved in ' + name) && saved.choices.join() === 'preview,stay' && !await evaluate(presenterOpen), 'r301b J1: P with the talk in its own file did not say to open that file: ' + JSON.stringify(saved));
     await answer('stay');
     check(!await evaluate(presenterOpen), 'r301b J1: OK opened the presenter view on the example');
+    // the same question on F5, F and the bar's buttons (one guard)
+    const elseTries = [];
+    for (const [label, start] of [['F5', f5], ['F', () => press('f')], ['the Presenter button', () => call('Runtime.evaluate', { expression: `document.getElementById('btnPresenter').click(); 1`, userGesture: true })], ['the full-screen button', () => call('Runtime.evaluate', { expression: `document.getElementById('btnFullscreen').click(); 1`, userGesture: true })]]) {
+      await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`); await start(); await sleep(700);
+      const question = await evaluate(asked), shown = await evaluate(`${presenterOpen} || !!document.fullscreenElement`);
+      if (!question || !question.text.includes('saved in ' + name) || shown) elseTries.push({ label, question, shown });
+      if (question) await answer('stay');
+      await closePresenter(); await leaveFullscreen();
+    }
+    check(!elseTries.length, 'r301b J1: with the talk in its own file, F5, F or a bar button did not ask first: ' + JSON.stringify(elseTries));
+    // the preview tab asks this tab: the question has no "Preview in a new tab" (no loop), and the preview stays open
+    await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(600);
+    const known = await pages();
+    await call('Runtime.evaluate', { expression: `(b => b && b.click())(document.querySelector('.draft-ask [data-choice="preview"]')); 1`, userGesture: true }); await sleep(500);
+    const tab = await newTab(known);
+    if (tab) {
+      await evaluate(`document.querySelectorAll('.draft-ask').forEach(b => b.remove()); 1`);
+      check(await askFromPreview(tab), 'r301b J1: the preview tab has no "Present with presenter view" button');
+      await waitFor(`!!document.querySelector('.draft-ask')`, 5000); await sleep(500);
+      const fromPreview = await evaluate(asked);
+      check(fromPreview && fromPreview.choices.join() === 'stay' && (await pages()).includes(tab.id) && !await evaluate(presenterOpen), 'r301b J1: the preview tab\'s request offered a preview again, closed the preview or presented the example: ' + JSON.stringify({ fromPreview, open: (await pages()).includes(tab.id) }));
+      if (fromPreview) await answer('stay');
+      await sleep(400);
+      check((await pages()).includes(tab.id), 'r301b J1: OK closed the preview tab');
+      await send('Target.closeTarget', { targetId: tab.id }).catch(() => {});
+    } else problems.push('r301b J1: Preview in a new tab opened no tab');
   } else problems.push('r301b J1: the fresh talk was not saved into its own file');
 }

@@ -1,5 +1,5 @@
 //@ Section 10b: opening the presenter view: the audience window's address, Present from a preview tab, showPresenterView and the small-screen hint (continues the PRESENTER-ONLY block).
-//@ uses: ui, sync, deck, state, scenes, motion, editor, presenter, soloScreen, showToast, markInterface, isTouchScreen, goToSlide, updatePresenterView, goToBox, CONFIG (from 04-texts, 05-sync, 02-state, 01-config, 03c-interface, 03-helpers, 08-navigation, 10b-presenter-view-2, 21c-goto)
+//@ uses: presentGuarded, ui, sync, deck, state, scenes, motion, editor, presenter, soloScreen, showToast, markInterface, isTouchScreen, goToSlide, updatePresenterView, goToBox, CONFIG (from 04-texts, 05-sync, 02-state, 01-config, 03c-interface, 03-helpers, 08-navigation, 10b-presenter-view-2, 21c-goto)
 //@ where: presenter-only
   /** URL of the audience window: this file with ?audience=1 (and ?motion=1 when forced). */
   function audienceUrl() {
@@ -13,20 +13,21 @@
     return url.href;
   }
 
-  /** Preview tab: asks the presentation's own tab to close its editor and open the presenter view on this slide, then closes this tab. */
+  /** Preview tab: asks the presentation's own tab to close its editor and open the presenter view on this slide; this tab closes when that tab answers that it does (present-from-preview-go, handlePeerMessage). */
   function presentFromPreviewTab() {
     const name = scenes[state.currentIndex] ? scenes[state.currentIndex].getAttribute('data-name') : '';
-    try { window.opener.postMessage({ source: MESSAGE_SOURCE, type: 'present-from-preview', slide: name }, '*'); window.opener.focus(); } catch (e) { return; }
-    setTimeout(() => window.close(), 150);
+    try { window.opener.postMessage({ source: MESSAGE_SOURCE, type: 'present-from-preview', slide: name }, '*'); window.opener.focus(); } catch (e) { /* the opener is gone */ }
   }
-  /** The presentation's own tab: closes the editor and opens the presenter view on the slide the preview was on. */
-  function presentFromPreviewMessage(name, asked) {
-    if (!asked && hasEditor() && editor.askBeforePresenting('present', () => presentFromPreviewMessage(name, true))) return;   // (round 301: this tab holds the saved file or the example, not the work the preview shows)
-    if (editorIsOpen()) editor.close();
-    settingsPanel.close(true);
-    const at = scenes.findIndex(scene => scene.getAttribute('data-name') === name);
-    if (at >= 0) goToSlide(at);
-    showPresenterView();
+  /** The presentation's own tab: closes the editor and opens the presenter view on the slide the preview (`source`) was on, then tells the preview to close (round 301: through presentGuarded, without its "Preview in a new tab"). */
+  function presentFromPreviewMessage(name, source) {
+    presentGuarded(() => {
+      try { source.postMessage({ source: MESSAGE_SOURCE, type: 'present-from-preview-go' }, '*'); } catch (e) { /* the preview is gone */ }
+      if (editorIsOpen()) editor.close();
+      settingsPanel.close(true);
+      const at = scenes.findIndex(scene => scene.getAttribute('data-name') === name);
+      if (at >= 0) goToSlide(at);
+      showPresenterView();
+    }, 'present', { fromPreview: true });
   }
 
   /** Opens (or re-syncs) the audience window, then shows the presenter view here. */

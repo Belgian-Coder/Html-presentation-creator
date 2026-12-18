@@ -6,7 +6,11 @@
     const message = event.data;
     if (!message || message.source !== MESSAGE_SOURCE) return;
     if (message.type === 'present-from-preview') {   // the preview tab of Present from this slide asks this tab (the file's own) for the presenter view
-      if (!sync.isAudience && hasPresenterView() && hasEditor() && event.source && event.source === editor.lastPreview) presentFromPreviewMessage(String(message.slide || ''));
+      if (!sync.isAudience && hasPresenterView() && hasEditor() && event.source && event.source === editor.lastPreview) presentFromPreviewMessage(String(message.slide || ''), event.source);
+      return;
+    }
+    if (message.type === 'present-from-preview-go') {   // (round 301: the file's own tab presents now: this preview tab closes)
+      if (deck.hasAttribute('data-preview-copy') && event.source && event.source === window.opener) window.close();
       return;
     }
     if (extraWindowMessage(event, message)) return;   // (from an extra window of the presenter, or from the translation inside a side-by-side window: section 12c)

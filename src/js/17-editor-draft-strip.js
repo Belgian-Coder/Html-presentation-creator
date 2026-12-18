@@ -6,13 +6,12 @@
      in this browser); this strip says so and offers it back, until it is saved or discarded. It fades with the controls bar while
      presenting (#deck.is-idle), so the audience does not see it. Round 301: a fresh talk saved into a file of its own (this tab keeps the
      example) gets the strip too, saved or not: it names the file to open. */
-  /** Round 301: why this tab would not present the work the editor holds: 'elsewhere' (a fresh talk saved into a file of its own, while this tab keeps the example),
-      'fresh' (a fresh talk of the example, not saved yet), 'unsaved' (changes not in this file yet), else '' (the page is the work). Pure: tests/r301b.test.mjs. */
-  function unshownWork({ model, dirty, bound, fresh }) {
+  /** Round 301: why this tab would not present the talk the editor holds: 'elsewhere' (a fresh talk saved into a file of its own, while this tab keeps the example),
+      'fresh' (a fresh talk of the example, not saved yet), else '' (this file is the talk: unsaved changes present the saved file at once, the draft strip says so). Pure: tests/r301b.test.mjs. */
+  function unshownWork({ model, bound, fresh }) {
     if (!model) return '';
     if (bound) return 'elsewhere';
-    if (fresh) return 'fresh';
-    return dirty ? 'unsaved' : '';
+    return fresh ? 'fresh' : '';
   }
   const draftStrip = {
     element: null,
@@ -45,7 +44,7 @@
     /** A button of the strip: the editor with the work again, Save (the editor opens and saves), or Discard (asked once). */
     async run(what) {
       if (what === 'back') { editor.open(); return; }
-      if (what === 'save') { await editor.open(); if (editor.isOpen()) editor.save(); return; }
+      if (what === 'save') { await editor.open(); if (editor.isOpen()) await editor.save(); return; }   // (round 301: done when the save is: the guard goes on after it)
       const choice = await askChoice(ui('editor.discardAsk'), [['keep', 'editor.discardAskNo'], ['discard', 'editor.discardAskYes']], 'keep');
       if (choice === 'discard') editor.discardWork();
     },

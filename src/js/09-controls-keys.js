@@ -1,5 +1,5 @@
 //@ Section 9: keyboard, second part: a typed slide number (slideNumberEntry), Esc in the presenter view (escapeGuard), tool and command keys, and handleKeyDown with its key gating by window kind
-//@ uses: listenToSlide, readAloud, CONFIG, byId, deck, state, hasEditor, hasPresenterView, editorIsOpen, presenterHint, presenterHoldOn, audienceWindowOpen, trapTab, ui, motion, sync, mediaKey, mediaCaptions, goToSlide, goNext, goBack, talkEnd, isBlank, isWhite, setBlank, pointerTools, ink, toggleFullscreen, toggleForcedMotion, presenter, talkRoutes, talkLength, firstSlideOfTalk, lastSlideOfTalk, printSlides, updatePresenterView, openPresenterView, closePresenterView, closePresenterMore, presenterMoreKey, presenterSearchKey, holdAudience, audienceIsHeld, escapeKeepsHold, presenterFieldKey, techCheckKey, togglePresenterDrawer, showLastKey, qaPreview, settingsPanel, projectorCheck, textEditor, narratedPlay, audienceNotebook, editor, viewerKeys, liveCaptions, rehearsals, markInterface, KEYS, isKey, isLetterKey, letterKeys, clicker (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 08-talk-end, 09-controls-bar, 09-controls-input, 10-timer, 10-talk-routes, 10-presenter-bridges, 11-presenter-drawers, 11b-private-preview, 13-settings-panel, 16c-notebook, 21b-viewer-keys, 03c-interface, 07-components-media, 08-navigation-2, 09-controls-pointer, 09-controls-ink, 10-stills-print, 13-projector-check, 14-texts, 16-narrated-play, 17-editor-core-editor, 16-live-captions, 10-rehearsals, 16c-read-aloud)
+//@ uses: listenToSlide, readAloud, CONFIG, byId, deck, state, hasEditor, hasPresenterView, editorIsOpen, presenterHint, presenterHoldOn, audienceWindowOpen, trapTab, ui, motion, sync, mediaKey, mediaCaptions, goToSlide, goNext, goBack, talkEnd, isBlank, isWhite, setBlank, pointerTools, ink, toggleFullscreen, toggleForcedMotion, presenter, talkRoutes, talkLength, firstSlideOfTalk, lastSlideOfTalk, printSlides, updatePresenterView, openPresenterView, presentGuarded, presenterGuarded, fullscreenGuarded, closePresenterView, closePresenterMore, presenterMoreKey, presenterSearchKey, holdAudience, audienceIsHeld, escapeKeepsHold, presenterFieldKey, techCheckKey, togglePresenterDrawer, showLastKey, qaPreview, settingsPanel, projectorCheck, textEditor, narratedPlay, audienceNotebook, editor, viewerKeys, liveCaptions, rehearsals, markInterface, KEYS, isKey, isLetterKey, letterKeys, clicker (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 08-talk-end, 09-controls-bar, 09-controls-input, 10-timer, 10-talk-routes, 10-presenter-bridges, 11-presenter-drawers, 11b-private-preview, 13-settings-panel, 16c-notebook, 21b-viewer-keys, 03c-interface, 07-components-media, 08-navigation-2, 09-controls-pointer, 09-controls-ink, 10-stills-print, 13-projector-check, 14-texts, 16-narrated-play, 17-editor-core-editor, 16-live-captions, 10-rehearsals, 16c-read-aloud)
 //@ where: shared
   /* ---- A slide number typed, then Enter: digits collect for a moment with a small "Go to 9" hint; Enter goes to that
      slide of the talk being presented (its own numbers in a talk version), Backspace takes a digit away, Esc or a pause cancels. ---- */
@@ -216,7 +216,7 @@
     else if (isKey(event, 'motion') && motion.osPrefersReduced) toggleForcedMotion();
     else if (isKey(event, 'first')) goToSlide(firstSlideOfTalk());   // (a skipped slide passed over)
     else if (isKey(event, 'last')) goToSlide(lastSlideOfTalk());   // the last slide of the talk, not a backup
-    else if (isKey(event, 'fullscreen')) toggleFullscreen();
+    else if (isKey(event, 'fullscreen')) fullscreenGuarded();   // (round 301: with the editor, asked first when this tab holds the example and the talk is elsewhere)
   }
 
   /** Who takes a key before the talk: the open checks, the editor, Ctrl+P, a narrated copy, the hold screen, a window kind,
@@ -263,7 +263,7 @@
   function commandKey(event) {
     if (isKey(event, 'startShow')) {
       event.preventDefault();
-      if (!document.fullscreenElement && !(hasEditor() && editor.askBeforePresenting('present', toggleFullscreen))) toggleFullscreen();   // (round 301: unsaved work, or a talk in a file of its own: asked first)
+      if (!document.fullscreenElement) presentGuarded(toggleFullscreen);   // (round 301: a fresh talk not saved, or one in a file of its own: asked first)
       return true;
     }
     if (isKey(event, 'blank') || isKey(event, 'white')) {   // (B on a white screen makes it black, W on a black one white)
@@ -280,7 +280,7 @@
     }
     if (isKey(event, 'presenter') && !sync.isAudience) {
       event.preventDefault();
-      if (hasPresenterView()) { if (presenter.panel || !hasEditor() || !editor.askBeforePresenting('present', openPresenterView)) openPresenterView(); } else if (!event.repeat) showToast(ui(hasEditor() ? 'toast.noPresenterEditable' : 'toast.noPresenter'));   // (a copy without it: say so, never nothing; an editable copy is not for viewing only)
+      if (hasPresenterView()) presenterGuarded(); else if (!event.repeat) showToast(ui(hasEditor() ? 'toast.noPresenterEditable' : 'toast.noPresenter'));   // (a copy without it: say so, never nothing; an editable copy is not for viewing only)
       return true;
     }
     if (isKey(event, 'editor') && !sync.isAudience && !event.repeat) {

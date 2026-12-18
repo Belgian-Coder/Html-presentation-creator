@@ -108,9 +108,13 @@
   function animationLabel(name) {
     return String(name || '').replace(/[-_]+/g, ' ').trim().replace(/^./, letter => letter.toUpperCase());
   }
-  /** Round 301: the animation an element names, without the "preset:" mark and a copy's number ("bounce-in-2" is "bounce-in"). */
-  function animationBaseName(name) {
-    return String(name || '').replace(/^preset:/, '').replace(/(-\d+)+$/, '');
+  /** Round 301: the animation an element names, without the "preset:" mark and the editor's own copy suffix: "-copy", "-copy-2" (copyAnimation) or a small "-2"
+      (a copy with another trigger), only when what is left is an animation `known` names ("bounce-in-copy-2" and "rise-2" are "bounce-in" and "rise"; "spin-360" stays). Pure. */
+  function animationBaseName(name, known = () => false) {
+    const whole = String(name || '').replace(/^preset:/, '');
+    let found = whole;
+    for (let rest = whole, shorter = rest.replace(/-copy(-\d+)?$|-\d{1,2}$/, ''); shorter !== rest; rest = shorter, shorter = rest.replace(/-copy(-\d+)?$|-\d{1,2}$/, '')) if (known(shorter)) found = shorter;
+    return found;
   }
   const INSERT_BLOCKS = ['heading', 'text', 'eyebrow', 'list', 'columns', 'cards', 'numbers', 'progress', 'ring', 'table', 'steps', 'roadmap', 'chart', 'image', 'video', 'sound', 'quote', 'qr', 'break', 'agenda', 'icon-art'];
   /** The resize handles around a selection: corners and sides, by compass direction. */

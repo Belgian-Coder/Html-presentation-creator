@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for the selection outline, effect hints, click tags and free placement (setFree, Reset the layout).
 //@ inside: const editorCanvas = { ... } (from 18-canvas-select-numbers)
-//@ uses: runSafely, editorComments, editorCaptions, editorMotion, editorCommands, playAgain, editorLayers, editorTouch, CONFIG, editorTools, effectsIn, editor, effectTitle, effectFirstClick, effectTarget, ui, revealStepOf, animationLabel, animationBaseName, stage, showToast, duotone, dupFill (from 03-helpers, 18-editor-canvas, 20-editor-comments, 17-editor-captions, 20b-editor-motion, 20c-commands-menus, 03c-interface, 20-editor-extras, 01-config, 19-tools-animations-2, 07-effects-registry, 17-editor-core-editor, 04-texts, 02-state, 13-themes, 20e-editor-layout-chip, 20f-editor-touch-start)
+//@ uses: ANIMATION_PRESETS, hasOwn, runSafely, editorComments, editorCaptions, editorMotion, editorCommands, playAgain, editorLayers, editorTouch, CONFIG, editorTools, effectsIn, editor, effectTitle, effectFirstClick, effectTarget, ui, revealStepOf, animationLabel, animationBaseName, stage, showToast, duotone, dupFill (from 03-helpers, 18-editor-canvas, 20-editor-comments, 17-editor-captions, 20b-editor-motion, 20c-commands-menus, 03c-interface, 20-editor-extras, 01-config, 19-tools-animations-2, 07-effects-registry, 17-editor-core-editor, 04-texts, 02-state, 13-themes, 20e-editor-layout-chip, 20f-editor-touch-start)
 //@ where: editor-only
     /** When the selected element (or a box around it) is still moving in (a new slide's entrance), the selection is drawn again once that has ended. */
     redrawAfterEntrance() {
@@ -157,9 +157,10 @@
       const overlay = this.stageElement.querySelector('.editor-overlay');
       if (!overlay || !this.scene) return;
       const seen = new Set();   // (a poll: one hint over its list, not one per bar)
+      const definitions = editor.animations(), known = name => hasOwn(ANIMATION_PRESETS, name) || hasOwn(definitions, name);   // (an animation's copy is named as the one it copies)
       const found = effectsIn(this.scene).filter(([effect, element]) => (effect.build || effect.enter || effect.step) && element.getClientRects().length)
         .map(([effect, element]) => [effect, element.closest('.fx-poll-list') || element]).filter(([, element]) => !seen.has(element) && seen.add(element))
-        .concat(Array.from(this.scene.querySelectorAll('[data-animation]')).filter(element => !seen.has(element) && !element.closest('.speaker-notes') && element.getClientRects().length).map(element => [null, element]));   // (round 301: an element's own animation gets its mark too: "Bounce in · starts on click 1")
+        .concat(editor.panelTab !== 'animations' ? [] : Array.from(this.scene.querySelectorAll('[data-animation]')).filter(element => !seen.has(element) && !element.closest('.speaker-notes') && element.getClientRects().length).map(element => [null, element]));   // (round 301: an element's own animation gets its mark too, while the Animations tab is open, as the click numbers: "Bounce in · starts on click 1")
       const hints = Array.from(overlay.querySelectorAll(':scope > .editor-fx-hint'));
       while (hints.length > found.length) hints.pop().remove();
       found.forEach(([effect, element], index) => {
@@ -173,9 +174,8 @@
           hints[index] = hint;
         }
         // one that waits for a click names it and what it shows: "Odometer · 1,284 · starts on click 1"
-        const name = effect ? effectTitle(effect) : animationLabel(animationBaseName(element.getAttribute('data-animation'))), click = effect ? effectFirstClick(effect, element) : revealStepOf(element), target = effect ? effectTarget(effect, element) : '';
+        const name = effect ? effectTitle(effect) : animationLabel(animationBaseName(element.getAttribute('data-animation'), known)), click = effect ? effectFirstClick(effect, element) : revealStepOf(element), target = effect ? effectTarget(effect, element) : '';
         const label = !click ? ui(effect ? 'editor.fxHint' : 'editor.animHint', { name }) : ui(target ? 'editor.fxHintClickTarget' : 'editor.fxHintClick', { name, target, step: click });
-        hint.classList.toggle('is-animation', !effect);
         if (hint.firstChild.textContent !== label) hint.firstChild.textContent = label;
         const box = this.boxInStage(element);
         Object.assign(hint.style, { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px' });

@@ -46,7 +46,7 @@
       const top = this.panelTab === 'deck' ? this.deckScroll || 0 : 0;
       if (this.shownTab !== this.panelTab && (this.shownTab !== undefined || top)) body.scrollTop = top;   // (another tab starts at its top; the first drawing is at its top already: no layout read before the editor's first frame)
       if (this.shownTab !== this.panelTab) playAgain(body, 'is-switching');   // (a new tab fades in; a redraw after a change does not)
-      if (this.shownTab !== this.panelTab) runSafely('step tags', () => editorCanvas.drawStepTags());   // the click numbers on the slide come and go with the Animations tab
+      if (this.shownTab !== this.panelTab) runSafely('step tags', () => editorCanvas.drawEffectHints());   // the click numbers on the slide come and go with the Animations tab
       this.shownTab = this.panelTab;   // (the tab whose controls are in the panel now: focusSignature)
       editorComments.markTab(this.element);   // the open comments counted on their tab
       if (this.panelTab === 'comments') editorComments.afterRender(body);

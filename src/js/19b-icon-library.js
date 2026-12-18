@@ -29,6 +29,10 @@
     const padded = ' ' + String(hay).replace(/-/g, ' ') + ' ';
     return padded.includes(' ' + word + ' ') || padded.includes(' ' + word + 's ') || (word.length > 3 && word.endsWith('s') && padded.includes(' ' + word.slice(0, -1) + ' '));
   }
+  /** Round 301: whether some search word of an icon (`hay`: its name parts and tags, lower case) starts with `word`: "cal" is on its way to "calendar". Pure. */
+  function iconPrefixHit(hay, word) {
+    return (' ' + String(hay).replace(/-/g, ' ')).includes(' ' + word);
+  }
   /** Round 301: the icon words to try for search words that no icon names (ICON_SYNONYMS, only those `has` finds), at most four. Pure. */
   function iconTries(words, has) {
     const tries = [];
@@ -88,8 +92,8 @@
         scored.push([(name === whole ? 0 : name.startsWith(words[0]) ? 1 : name.includes(words[0]) ? 2 : 3) + (exact ? 0 : 10), name]);
       });
       let found = scored.sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1)).map(item => item[1]);
-      if (!scored.some(item => item[0] < 10)) {
-        const tries = iconTries(words, word => this.names.some(name => iconWordHit(this.haystack[name], word)));
+      const tries = scored.some(item => item[0] < 10) ? null : iconTries(words, word => this.names.some(name => iconWordHit(this.haystack[name], word)));
+      if (tries && (tries.length || !this.names.some(name => words.every(word => iconPrefixHit(this.haystack[name], word))))) {   // (no whole word: said only with words to try, or when no name even starts with the words; "cal" while typing "calendar" says nothing)
         this.lastMiss = { words: words.join(' '), tries };
         const near = tries.flatMap(word => this.names.filter(name => iconWordHit(this.haystack[name], word)));   // (the icons of the words to try first, then the partial matches)
         found = Array.from(new Set(near.concat(found)));
@@ -165,6 +169,7 @@
         scroller.scrollTop = 0;
         first = last = -1;
         count.textContent = ui('editor.iconCount', { count: list.length });
+        picker.classList.toggle('is-searching', !!words.length);   // (the "No icon named" line keeps its room while searching: the grid does not jump when it comes or goes)
         this.drawMiss(picker);
         spacer.innerHTML = list.length ? '' : emptyState('search', 'cmd.nothingTitle', 'editor.iconNone');
         if (!list.length) spacer.style.height = 'auto';
