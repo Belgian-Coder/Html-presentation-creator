@@ -47,7 +47,7 @@
     chapterBar.addEventListener('pointercancel', event => { if (phoneScrub.active) phoneScrub.end(event, true); });
     chapterBar.addEventListener('pointerleave', () => pointSegment(null));
     chapterBar.addEventListener('click', event => { if (phoneScrub.justEnded()) return; if (event.target === chapterBar && segmentAt(event.clientX)) segmentAt(event.clientX).click(); });   // (a dense bar: the bar itself is the target; a phone's finger was handled by phoneScrub at its lift)
-    new ResizeObserver(markDenseChapterBar).observe(chapterBar);
+    new ResizeObserver(() => { markDenseChapterBar(); syncChapterBarSlider(); }).observe(chapterBar);   // (round 298: a dense bar under a finger becomes the one slider)
     new MutationObserver(syncChapterBarSlider).observe(deck, { attributes: true, attributeFilter: ['class'] });   // (the phone view starts or ends: the dots become one slider, or dots again)
     chapterBar.addEventListener('focusout', event => { if (!chapterBar.contains(event.relatedTarget)) chapterBar.classList.remove('is-arrowed'); });
     ['pointerover', 'focusin'].forEach(type => chapterBar.addEventListener(type, drawChapterThumb));
@@ -178,7 +178,7 @@
   }
   /** On a phone (and a narrated copy under a finger, round 252) the dots leave the Tab order and the accessibility tree: the bar is one 44 px slider with its value text (a mouse and the desktop keep the dots). */
   function syncChapterBarSlider() {
-    const on = deck.classList.contains('is-phone-view') || (deck.hasAttribute('data-narrated') && isTouchScreen());
+    const on = deck.classList.contains('is-phone-view') || (deck.hasAttribute('data-narrated') && isTouchScreen()) || (chapterBar.classList.contains('is-dense') && isTouchScreen());   // (round 298: a phone lying down with a dense bar too: its 6 px segments are no buttons, the bar is one slider)
     if (on !== !!chapterBar.dataset.slider) {
       if (on) { chapterBar.dataset.slider = '1'; chapterBar.setAttribute('role', 'slider'); chapterBar.tabIndex = 0; }
       else { delete chapterBar.dataset.slider; ['role', 'tabindex', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext'].forEach(name => chapterBar.removeAttribute(name)); }

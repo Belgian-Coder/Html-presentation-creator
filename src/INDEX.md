@@ -59,7 +59,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/review-narrated.css, 123 lines: Section 8: review copy bar and comment window; continues in review-narrated-play.css
 - css/review-narrated-play.css, 155 lines: Section 8: narrated play (Start screen, pause note, caption box), lesson checkpoints and transcript; second part of review-narrated.css
 - css/presenter.css [presenter], 219 lines: Section 9: presenter view: panel, talk versions. Opens the PRESENTER-ONLY block (the END mark is in presenter-2.css)
-- css/presenter-panel.css [presenter], 102 lines: Section 9: presenter view, panel second part: the Set up box, the Next row (cue, next words, clicks left), the check row, the pace colours and the ready light (round 256)
+- css/presenter-panel.css [presenter], 109 lines: Section 9: presenter view, panel second part: the Set up box, the Next row (cue, next words, clicks left), the check row, the pace colours and the ready light (round 256)
 - css/presenter-routes.css [presenter], 222 lines: Section 9: presenter view, second part: talk versions (route picker), the slides and texts drawers, reduced motion
 - css/presenter-phone-qa.css [presenter], 161 lines: Section 9: presenter view on a phone or a portrait tablet, first part (the Q&A preview and the tablet lying down are in presenter-qa.css). Whole file is PRESENTER-ONLY (the START mark is in presenter.css)
 - css/presenter-phone-tablet.css [presenter], 76 lines: Section 9: presenter view on a tablet upright and in landscape, second part of presenter-phone-qa
@@ -184,14 +184,14 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-fx-applause.js, 159 lines: Effects: applause meter (the room claps, the microphone level fills a gauge live with a peak mark, the next click stamps "Loudest: 87")
 - js/07-fx-what-if-formula.js, 87 lines: Effects: what-if, its safe formula reader (formulaTokens, formulaParse, formulaRun: numbers, names, + − × ÷ and brackets, never run as code)
 - js/07-fx-what-if-touch.js, 112 lines: Effects: what-if under a finger and the keys: the finger's drag along the slider (whatIfFinger), its magnet to the presets (whatIfMagnet), the preset's name in a bubble over the finger (whatIfBubble), a preset's pop (whatIfPop), the focus given back (whatIfLetGo) and the controls' keys kept from the slides (whatIfKeys)
-- js/07-fx-what-if.js, 404 lines: Effects: what-if (the slider and presets, linked measures and a small chart; its formula reader is 07-fx-what-if-formula, the finger and the keys 07-fx-what-if-touch)
+- js/07-fx-what-if.js, 405 lines: Effects: what-if (the slider and presets, linked measures and a small chart; its formula reader is 07-fx-what-if-formula, the finger and the keys 07-fx-what-if-touch)
 - js/07-fx-interval.js, 139 lines: Effects: interval chart (dots with interval bars on one scale and a reference line). Ends the EFFECTS block
 - js/07-effect-settings.js [editor], 416 lines: Section 7: effectSettings(), the fields of an effect in the editor Element tab
 - js/07-effect-settings-2.js [editor], 429 lines: Section 7: effectSettings() fields continued: balance, waterfall and small multiples, sankey, decision, what-if and uncertainty
 - js/07-effect-settings-charts-3.js [editor], 101 lines: Section 7: the editor fields of radar, slope, dumbbell and bubble (their rows as lines of text, with notes about lines that cannot be drawn)
 - js/07-effect-settings-code.js [editor], 197 lines: Section 7: the code window's colours (codeTokens, a small offline tokenizer: comments, strings, numbers, keywords) and its editor fields (language, title, lines lit per click, Replace code), the guess of a pasted code's language and a paste that keeps lines and indents
 - js/07-cover-title.js, 379 lines: Section 7: the cover title (.hero h1) and the giant gradient word (.fx-fill-word) shrink to fit their room; a box's heading shrinks until its longest word fits
-- js/08-navigation.js, 352 lines: Section 8: screen reader words, transitions and morph pairs, goToSlide, quieting hidden slides, warm-up, enterScene
+- js/08-navigation.js, 366 lines: Section 8: screen reader words, transitions and morph pairs, goToSlide, quieting hidden slides, warm-up, enterScene
 - js/08-navigation-2.js, 289 lines: Section 8 (continued): the cinematic title opening, click steps, leaving a slide, goNext / goBack, self-running slides, the URL hash
 - js/08-chapter-morph.js, 99 lines: Section 8: the automatic morph within a chapter: Next to the following slide of the same chapter glides the parts both slides share
 - js/08-picture-popout.js, 173 lines: Section 8: picturePopout, a picture of the slide opened full screen while presenting (a click, or Enter when it has the keyboard; Esc, a click, Next or Back closes it), followed by the other windows (message popout)
@@ -217,8 +217,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/10b-presenter-view.js [presenter], 228 lines: Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c)
 - js/10b-presenter-preview.js [presenter], 367 lines: Section 10b: next-slide preview, notes, countdown and the side panel's drawing (continues the PRESENTER-ONLY block; opening it: 10b-presenter-open)
 - js/10b-presenter-open.js [presenter], 126 lines: Section 10b: opening the presenter view: the audience window's address, Present from a preview tab, showPresenterView and the small-screen hint (continues the PRESENTER-ONLY block)
-- js/10b-presenter-view-2.js [presenter], 266 lines: Section 10b: buildPresenterPanel and the presenter view HTML builders (continues the PRESENTER-ONLY block)
-- js/10b-presenter-view-3.js [presenter], 258 lines: Section 10b: the presenter view chapter list, tool wiring, record runs, labels, translate, reorder, hide (continues the PRESENTER-ONLY block)
+- js/10b-presenter-view-2.js [presenter], 267 lines: Section 10b: buildPresenterPanel and the presenter view HTML builders (continues the PRESENTER-ONLY block)
+- js/10b-presenter-view-3.js [presenter], 259 lines: Section 10b: the presenter view chapter list, tool wiring, record runs, labels, translate, reorder, hide (continues the PRESENTER-ONLY block)
 - js/10b-presenter-more.js [presenter], 411 lines: Section 10b: phone presenter extras, the More list, speaker panel, timeRecovery, presenterView
 - js/10b-presenter-states.js [presenter], 303 lines: Section 10b: the presenter view's status strip for the room (presenterStates: LIVE / HELD and the live states above the slide), the set-up box (presenterSetup: talk version, camera, record question) and its look (presenterLook: own dark colours or the slides')
 - js/10b-presenter-live.js [presenter], 156 lines: Section 10b: the presenter view's live break control (breakControl), the small picture of what the audience sees (audienceView) and the ready light (readyLight, round 256)
@@ -248,7 +248,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/13-copy-policy.js, 305 lines: Section 13: buildPresentationCopy, COPY_POLICY (what stays private), narrowToSlides, serializeDocument
 - js/13-settings-panel.js, 112 lines: Section 13: the settings panel, helpers: SETTINGS_GROUPS, SETTINGS_ICONS, SETTINGS_STATES, the quick tiles, foldSearchText, settingsMatch, settingsScore and the other search helpers (the object settingsPanel starts in 13-settings-panel-open)
 - js/13-settings-panel-open.js, 318 lines: Section 13: the settings panel, first part of the object: element, warm-up, show, close, open besides and build (the object continues in 13-settings-panel-nav, -search, -reset and -2)
-- js/13-settings-panel-nav.js, 232 lines: Section 13: the settings panel, middle part: the card heads, the section list, the state chips (the object continues in 13-settings-panel-search, then 13-settings-panel-reset with the reset buttons and Undo)
+- js/13-settings-panel-nav.js, 233 lines: Section 13: the settings panel, middle part: the card heads, the section list, the state chips (the object continues in 13-settings-panel-search, then 13-settings-panel-reset with the reset buttons and Undo)
 - js/13-settings-panel-search.js, 201 lines: Section 13: the settings panel, search part: card words, results, ranking, highlight and Enter (the object continues in 13-settings-panel-reset)
 - js/13-settings-panel-reset.js, 170 lines: Section 13: the settings panel, reset buttons and Undo messages (the object continues in 13-settings-panel-2)
 - js/13-settings-panel-2.js, 406 lines: Section 13: the settings panel, second part: the Look card (theme tiles, colours, palettes), the slide time fields and render

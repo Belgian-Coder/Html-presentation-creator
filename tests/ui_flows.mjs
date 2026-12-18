@@ -149,6 +149,7 @@ import { r292a } from './ui_flows_r292a.mjs';
 import { r295a } from './ui_flows_r295a.mjs';
 import { r296a } from './ui_flows_r296a.mjs';
 import { r297 } from './ui_flows_r297.mjs';
+import { r298a } from './ui_flows_r298a.mjs';
 import { r287a } from './ui_flows_r287a.mjs';
 import { r287b } from './ui_flows_r287b.mjs';
 import { r288b } from './ui_flows_r288b.mjs';
@@ -6815,6 +6816,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r295a', 16, () => r295a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page }));   // (round 295, fixer A: the Quick page in a phone lying down, Settings opening focus and Tab order, the Quick grid's last row, the phone deck's "Up next", the tab strip's arrow, Close 40 px, the strip above a low window's edge, less motion; tests/ui_flows_r295a.mjs)
     await part('r296a', 16, () => r296a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, page }));   // (round 296, fixer A: the next slide measured in a free moment, the cube front-on at rest, the race's bars across the chart, two empty tiles in the split-flap board, the chapter strip's distance, the reading window's picture at 1920x1080; tests/ui_flows_r296a.mjs)
     await part('r297', 16, () => r297({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page }));   // (round 297, more wow: the cover's word-by-word entrance within 1.2 s, the thank-you fireworks that light the title and stop by themselves, the presenter's click dots, the hero art's depth, the pill clear of slide words at 1366x768; tests/ui_flows_r297.mjs)
+    await part('r298a', 16, () => r298a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page, startEditor }));   // (round 298, fixer A: the review's accessibility findings: presenter drawer Tab order, inert preview, Label in Name, short click announcements, click dots, focus rings; tests/ui_flows_r298a.mjs)
     await part('r287a', 8, () => r287a({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 287, fixer A: Share and export opens with three cards and More formats..., Ctrl+K finds it for the folded copies; tests/ui_flows_r287a.mjs)
     await part('r287b', 2, () => r287b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 287, fixer B: the Simple menus for a new browser, View › Show all menus, the All menus chip in Ctrl+K, a used feature's row, no tip toast over the AI assistant; tests/ui_flows_r287b.mjs)
     await part('r288b', 12, () => r288b({ call, evaluate, waitFor, sleep, check, problems, startEditor, leavePage, page, folder, press, click }));   // (round 288, fixer B: the Code layout lights its lines per click, First steps as actions, "code" finds Code first, no false Text does not fit for code, code parts named in the Animations tab, Theme and settings on Look, Share and export button weights; tests/ui_flows_r288b.mjs)

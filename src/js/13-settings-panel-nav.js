@@ -36,6 +36,7 @@
         const next = buttons[event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (at + step + buttons.length) % buttons.length];
         buttons.forEach(button => { button.tabIndex = button === next ? 0 : -1; });
         next.focus();
+        if (nav.scrollWidth > nav.clientWidth) next.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' });   // (round 298: a strip that scrolls sideways keeps the tab the arrows reached in view, in the middle where the snap rests)
       });
       nav.addEventListener('scroll', () => this.markNavEdge(), { passive: true });
       addEventListener('resize', () => { if (!this.element.hidden) { this.fitNavStrip(); this.tabSemantics(byId('settingsSections').classList.contains('is-searching')); } });

@@ -38,7 +38,7 @@
         const after = nextSlideIndex(index), starts = titleAt(index) !== titleAt(at ? list[at - 1] : this.from) && after >= 0 && titleAt(after) === titleAt(index);   // (a new chapter of more than one slide starts here: a slide with a title of its own is no chapter)
         return '<button type="button" class="presenter-upnext-tile' + (starts ? ' is-chapter-start' : '') + '" tabindex="-1" data-index="' + index + '"' + noteTip(index) + '>' +
           '<span class="presenter-upnext-picture still-slide"></span>' +
-          '<span class="presenter-upnext-caption"><b>' + escapeHtml(slideNumberText(index)) + '</b>' + (slidesNotEnglish() ? slideWordsHtml(slideHeadingOf(scenes[index])) : '<span>' + escapeHtml(slideHeadingOf(scenes[index])) + '</span>') + '</span></button>';
+          '<span class="presenter-upnext-caption"><b>' + escapeHtml(slideNumberText(index)) + '</b> ' + (slidesNotEnglish() ? slideWordsHtml(slideHeadingOf(scenes[index])) : '<span>' + escapeHtml(slideHeadingOf(scenes[index])) + '</span>') + '</span></button>';
       }).join('');
       if (row.firstElementChild) { row.firstElementChild.tabIndex = 0; if (focused) row.firstElementChild.focus({ preventScroll: true }); }   // (one Tab stop for the strip; the arrows go along it, round 241)
       row.querySelectorAll('.presenter-upnext-tile').forEach(tile => {

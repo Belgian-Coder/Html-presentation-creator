@@ -15,6 +15,7 @@
     if (slidesNotEnglish()) { panel.querySelector('.presenter-main').setAttribute('lang', shownLanguage()); markInterface(panel.querySelector('.presenter-tool-chip')); }   // (the slide it holds speaks the slides' language; its tool note is English)
     deck.insertBefore(panel, deck.querySelector('.controls'));
     moveStage(panel.querySelector('.presenter-main'));
+    stage.setAttribute('role', 'group');   // (round 298: the stage lies inside the presenter region: one main landmark never holds another landmark; closing gives it back)
     qaPreview.setUp(panel);   // the private Q&A search and preview over the slide (section 11b)
     applyPresenterTexts();
 

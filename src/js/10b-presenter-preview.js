@@ -263,7 +263,7 @@
       if (box.dataset.key === key) return;   // (written only when it changes: no work at every tick)
       box.dataset.key = key;
       box.hidden = !steps;
-      if (!steps) return;
+      if (!steps) { box.removeAttribute('aria-label'); box.removeAttribute('title'); box.textContent = ''; return; }   // (round 298: no stale "Click 3 of 3" left behind on a slide without clicks)
       const label = ui('presenter.stepsOf', { step, steps });
       box.setAttribute('aria-label', label);
       box.title = label;

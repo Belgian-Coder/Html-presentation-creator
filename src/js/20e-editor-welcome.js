@@ -175,7 +175,7 @@
       const opener = this.opener;
       this.opener = null;
       if (opener && opener.isConnected && opener.getClientRects().length) { opener.focus({ preventScroll: true }); return; }
-      if (editor.isOpen()) editor.focusRegion(0, true);
+      if (editor.isOpen()) { if (editor.byKeyboard) editor.keyTravel = true; editor.focusRegion(0, true); }   // (round 298: the keyboard closed it (Esc, Enter): the slide area shows its frame, a click does not)
     },
     /** Takes the coach mark away. */
     endCoach() {

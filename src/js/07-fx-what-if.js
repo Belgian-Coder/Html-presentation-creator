@@ -377,7 +377,8 @@
       const wi = el._wi;
       if (!wi) return '';
       const chip = wi.chips.find(item => item.button && item.index === wi.index), label = item => item ? item.textContent.trim() : '';
-      const rows = [[el.querySelector('.wi-input > b'), wi.liveInput.textContent]].concat(wi.shown.map(entry => [entry.entry.item.querySelector('b'), entry.live.textContent]));
+      const main = wi.shown.filter(entry => entry.entry.item.dataset.var === el.dataset.chart).concat(wi.shown).slice(0, 1);   // (round 298: a click says the preset, its input and the number the chart follows; the other rows are on the slide, never read at every click)
+      const rows = [[el.querySelector('.wi-input > b'), wi.liveInput.textContent]].concat(main.map(entry => [entry.entry.item.querySelector('b'), entry.live.textContent]));
       return [chip ? label(chip.button.querySelector('b')) + '.' : ''].concat(rows.filter(([name]) => label(name)).map(([name, value]) => labelValue(label(name), value) + '.')).filter(Boolean).join(' ');
     },
     /** The state before the first click for a still copy (Save slides as pictures: At the start): the baseline, with its controls. */

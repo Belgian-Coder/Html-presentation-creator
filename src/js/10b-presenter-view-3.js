@@ -201,6 +201,7 @@
     qaPreview.returnTo = null;   // (the private search and its way back end with the view, section 11b)
     rehearsals.onPresenterClose();   // a run being recorded is kept (section 10)
     moveStage(deck, presenter.panel);
+    stage.setAttribute('role', 'main');
     presenter.panel.remove();
     presenter.panel = null;
     presenter.cleanups.splice(0).forEach(run => run());

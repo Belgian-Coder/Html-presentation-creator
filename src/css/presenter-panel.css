@@ -95,8 +95,15 @@
 .presenter-view > .presenter-steps { grid-area: slide; align-self: end; justify-self: center; position: relative; z-index: 7; translate: 0 calc(100% + 3px); display: flex; align-items: center; gap: 5px; height: 10px; pointer-events: none; color: var(--color-text-muted); font-size: .7rem; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .presenter-view > .presenter-steps[hidden] { display: none; }
 .deck.is-presenter:not([data-presenter-look="match"]) .presenter-steps { --color-text: #ecf3f1; --color-text-muted: #9fb8bb; --color-accent: #f4b63f; }   /* (the presenter's own dark look, as the strip and the notes) */
-.presenter-steps > i { width: 6px; height: 6px; border-radius: 50%; background-color: color-mix(in srgb, var(--color-text) 28%, transparent); transition-property: background-color, box-shadow; transition-duration: .25s; transition-timing-function: ease-out; }
+.presenter-steps > i { width: 6px; height: 6px; border-radius: 50%; background-color: color-mix(in srgb, var(--color-text) 55%, transparent); transition-property: background-color, box-shadow; transition-duration: .25s; transition-timing-function: ease-out; }
 .presenter-steps > i.is-done { background-color: var(--color-accent); }
 .presenter-steps > i.is-now { box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 35%, transparent); }   /* (the click on show: a soft ring, no change of size) */
 @media (max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) { .presenter-view > .presenter-steps { display: none; } }
 @media (forced-colors: active) { .presenter-steps > i { forced-color-adjust: none; background-color: GrayText; } .presenter-steps > i.is-done { background-color: Highlight; } }
+/* round 298: the slide's own controls (a poll's votes, a what-if's steps and presets) in the presenter's small copy keep 24 screen px (WCAG 2.5.8): the number box grows, the buttons get a pad round them */
+@media (pointer: fine) {
+  .deck.is-presenter .presenter-main .fx-adjust input { box-sizing: border-box; min-width: calc(24px / (var(--stage-scale, 1) * var(--bar-shrink, 1))); min-height: calc(24px / (var(--stage-scale, 1) * var(--bar-shrink, 1))); }
+  .deck.is-presenter .presenter-main .fx-what-if .wi-controls input[type="range"] { min-height: calc(24px / (var(--stage-scale, 1) * var(--bar-shrink, 1))); }
+  .deck.is-presenter .presenter-main .fx-what-if :is(.wi-controls .wi-step, .wi-controls .wi-reset, .wi-chips button) { position: relative; z-index: 1; }
+  .deck.is-presenter .presenter-main .fx-what-if :is(.wi-controls .wi-step, .wi-controls .wi-reset, .wi-chips button)::after { content: ''; position: absolute; top: 50%; left: 50%; width: max(100%, calc(24px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); height: max(100%, calc(24px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); transform: translate(-50%, -50%); }
+}
