@@ -35,6 +35,17 @@
     return [kind ? kind + ': ' + text : text, when, standBy].concat(row.extra || []).join(' | ');
   }
 
+  /** The line after the form's fields (strings from the controls) were applied to `line`: a line the fields still describe is kept byte for byte; a changed When or Stand by drops the kept parts that said the old one. */
+  function cueFormMerge(line, fields) {
+    const old = cueFormRow(line), next = Object.assign({}, old, fields), number = value => Number(value) || 0;
+    const sameWhen = next.when === old.when && (next.when !== 'click' || number(next.click) === number(old.click));
+    const sameStand = number(next.standN) === number(old.standN) && (!number(next.standN) || next.standUnit === old.standUnit);
+    if (line && sameWhen && sameStand && next.kind === old.kind && next.text === old.text) return line;
+    if (!sameWhen) next.extra = next.extra.filter(part => !/^at\s/i.test(part));
+    if (!sameStand) next.extra = next.extra.filter(part => !/^(no\s+)?stand/i.test(part));
+    return cueFormLine(next);
+  }
+
   const editorCues = {
     /** The Slide tab's fields: one row per cue, + Add a cue, a line that says whether every cue is understood, the lines as text, and the role of the speaker in force (none without one). */
     fieldHtml(scene) {
@@ -68,7 +79,7 @@
         '<input' + part('text', 'cues.formText') + (at === 0 ? ' data-cue-first="1"' : '') + ' maxlength="200" autocomplete="off" value="' + escapeHtml(row.text) + '" placeholder="' + escapeHtml(ui(overlay ? 'cues.formTextOverlay' : 'cues.formTextHint')) + '">' +
         '<select' + part('when', 'cues.formWhen') + '>' + option('start', ui('cues.formAtStart'), row.when === 'start') + option('click', ui('cues.formAtClick'), row.when === 'click') + option('end', ui('cues.formAtEnd'), row.when === 'end') + '</select>' +
         '<input type="number" min="1" max="' + Math.max(1, steps || 1) + '"' + part('click', 'cues.formClick') + ' value="' + row.click + '"' + (row.when === 'click' ? '' : ' hidden') + '>' +
-        '<select' + part('stand', 'cues.formStand') + '>' + option('click', ui('cues.formStandClicks'), stand === 'click') + option('slide', ui('cues.formStandSlides'), stand === 'slide') + option('none', ui('cues.standNone'), stand === 'none') + '</select>' +
+        '<select' + part('stand', 'cues.formStand') + '>' + option('click', ui('cues.formStandClicks'), stand === 'click') + option('slide', ui('cues.formStandSlides'), stand === 'slide') + option('none', ui('cues.formStandNone'), stand === 'none') + '</select>' +
         '<input type="number" min="1" max="20"' + part('standN', 'cues.formStandN') + ' value="' + (row.standN || 1) + '"' + (row.standN ? '' : ' hidden') + '>' +
         '<button type="button" class="cue-form-remove" data-cue-remove="' + at + '" title="' + escapeHtml(ui('cues.formRemove')) + '" aria-label="' + escapeHtml(ui('cues.formRemove')) + '">×</button></div>';
     },
@@ -76,11 +87,11 @@
     fromForm(input, scene) {
       const element = input.closest('[data-cue-row]'), at = Number(element.getAttribute('data-cue-row')), lines = this.lines(scene.getAttribute('data-cues'));
       const value = name => { const control = element.querySelector('[data-cue-part="' + name + '"]'); return control ? control.value : ''; };
-      const row = Object.assign(at < lines.length ? cueFormRow(lines[at]) : cueFormRow(''), { kind: value('kind'), text: value('text'), when: value('when'), click: value('click'), standUnit: value('stand') === 'slide' ? 'slide' : 'click', standN: value('stand') === 'none' ? 0 : value('standN') });
+      const row = { kind: value('kind'), text: value('text'), when: value('when'), click: value('click'), standUnit: value('stand') === 'slide' ? 'slide' : 'click', standN: value('stand') === 'none' ? 0 : value('standN') };
       const show = (name, on) => { const control = element.querySelector('[data-cue-part="' + name + '"]'); if (control) control.hidden = !on; };
       show('click', row.when === 'click'); show('standN', !!row.standN);
       if (at >= lines.length && !row.text.trim() && !productionCues.LOWER_THIRD.test(row.kind)) return;   // (a new row is written once it has words)
-      lines[Math.min(at, lines.length)] = cueFormLine(row);
+      lines[Math.min(at, lines.length)] = cueFormMerge(at < lines.length ? lines[at] : '', row);
       this.assign(scene, lines.join('\n'));
     },
     /** + Add a cue: a new row (written once it has words), the keyboard in its Text field. */

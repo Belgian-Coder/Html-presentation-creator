@@ -10,7 +10,7 @@
   const paceMarker = document.createElement('span');
 
   /** The chapter bar's segments, one per slide of the talk. */
-  function chapterBarButtons() { return Array.from(chapterBar.querySelectorAll(':scope > li > button')); }
+  function chapterBarButtons() { return Array.from(chapterBar.querySelectorAll(':scope > .chapter-item > button')); }
 
   /** Builds the chapter bar: a segment per slide of the talk, with its tip, that goes there. */
   function buildChapterBar() {
@@ -25,7 +25,7 @@
       tip.insertAdjacentHTML('afterbegin', '<div class="chapter-thumb still-slide"></div>');   // (the slide's picture: drawn when the pointer first comes, drawChapterThumb)
       button.appendChild(tip);
       button.addEventListener('click', event => { if (event.detail) button.blur(); goToSlide(index); });
-      const item = document.createElement('li');   // (a list of plain buttons, the current one aria-current="step")
+      const item = document.createElement('div'); item.className = 'chapter-item'; item.setAttribute('role', 'listitem');   // (a list of plain buttons, the current one aria-current="step")
       item.appendChild(button);
       chapterBar.appendChild(item);
     });
@@ -114,7 +114,7 @@
   }
   /** Segments closer than 24 px (WCAG 2.5.8): the whole bar is one target for the pointer (class is-dense), the segment under it shows its card. */
   function markDenseChapterBar() {
-    const shown = chapterBar.querySelectorAll(':scope > li > button:not(.is-off-route)').length, width = chapterBar.clientWidth;   // (a route hides the others: css/controls; counted without asking each segment for its box)
+    const shown = chapterBar.querySelectorAll(':scope > .chapter-item > button:not(.is-off-route)').length, width = chapterBar.clientWidth;   // (a route hides the others: css/controls; counted without asking each segment for its box)
     chapterBar.classList.toggle('is-dense', shown > 0 && width > 0 && width / shown < 24);
     chapterBar.classList.toggle('is-long', shown > 0 && width > 0 && width / shown < 8);   // (a long talk: one line with a knob; a short deck keeps its dashes)
   }
@@ -181,8 +181,8 @@
     const on = deck.classList.contains('is-phone-view') || (deck.hasAttribute('data-narrated') && isTouchScreen()) || (chapterBar.classList.contains('is-dense') && isTouchScreen());   // (round 298: a phone lying down with a dense bar too: its 6 px segments are no buttons, the bar is one slider)
     if (on !== !!chapterBar.dataset.slider) {
       if (on) { chapterBar.dataset.slider = '1'; chapterBar.setAttribute('role', 'slider'); chapterBar.tabIndex = 0; }
-      else { delete chapterBar.dataset.slider; ['role', 'tabindex', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext'].forEach(name => chapterBar.removeAttribute(name)); }
-      chapterBar.querySelectorAll(':scope > li').forEach(item => { item.inert = on; });
+      else { delete chapterBar.dataset.slider; chapterBar.setAttribute('role', 'list'); ['tabindex', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext'].forEach(name => chapterBar.removeAttribute(name)); }
+      chapterBar.querySelectorAll(':scope > .chapter-item').forEach(item => { item.inert = on; });
     }
     if (!on) return;
     const order = talkRoutes.sequence || chapterBarButtons().map((button, index) => index), at = Math.max(0, order.indexOf(state.currentIndex)), index = order[at];

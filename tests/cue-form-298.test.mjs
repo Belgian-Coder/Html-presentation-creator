@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const ctx = load(['cueFormRow', 'cueFormLine', 'parseJsonOr', 'productionCues'], {
+const ctx = load(['cueFormRow', 'cueFormLine', 'cueFormMerge', 'parseJsonOr', 'productionCues'], {
   deckLanguages: { code: 'en', originalCode: 'en', list: () => [{ code: 'nl', name: 'Nederlands' }] },
   ui: key => key, escapeHtml: text => String(text), scenes: [], deck: { getAttribute: () => null }, hasOwn: (object, key) => Object.prototype.hasOwnProperty.call(object, key),
 });
@@ -40,4 +40,13 @@ test('cueFormLine: fields as the form gives them (strings from the controls) mak
   assert.equal(ctx.cueFormLine({ kind: '', text: 'Go', when: 'end', click: '', standN: 0, standUnit: 'click' }), 'Go | at end | no stand by');
   assert.equal(ctx.cueFormLine({ kind: 'Sound', text: 'x', when: 'click', click: '0', standN: '1', standUnit: 'click' }), 'Sound: x | at click 1 | stand by 1 click before');
   assert.equal(meaning(ctx.cueFormLine({ kind: 'Sound', text: 'music', when: 'click', click: 2, standN: 1, standUnit: 'slide' })).problems, 0);
+});
+
+test('cueFormMerge: fields that still describe the line keep it byte for byte; a changed When or Stand by drops kept parts that said the old one', () => {
+  const same = { kind: 'Sound', text: 'intro', when: 'click', click: '2', standUnit: 'slide', standN: '1' };
+  const odd = 'Sound: intro  |  at click 2 | stand by 1 slide before | nl = Geluid';
+  assert.equal(ctx.cueFormMerge(odd, same), odd);
+  assert.equal(ctx.cueFormMerge('Sound: x | at click 2 | stand by 1 click before | at  later | nl = X', Object.assign({}, same, { text: 'x', standUnit: 'click', when: 'end' })), 'Sound: x | at end | stand by 1 click before | nl = X');
+  assert.equal(ctx.cueFormMerge('Sound: x | stand by soon | nl = X', { kind: 'Sound', text: 'x', when: 'start', click: '1', standUnit: 'click', standN: 0 }), 'Sound: x | at start | no stand by | nl = X');
+  assert.equal(ctx.cueFormMerge('Sound: x | nl = X', { kind: 'Sound', text: 'y', when: 'start', click: '1', standUnit: 'click', standN: '1' }), 'Sound: y | at start | stand by 1 click before | nl = X');
 });

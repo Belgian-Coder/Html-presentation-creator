@@ -186,3 +186,6 @@
 @media (prefers-reduced-motion: reduce) { .block-row { animation: none; } }
 
 .editor-dialog-card.is-wide { scrollbar-gutter: stable; }   /* (round 289: Share and export keeps room for the scrollbar, so More formats… does not move the cards sideways when it appears) */
+.share-choose[aria-disabled="true"] { opacity: 0.6; cursor: not-allowed; }   /* (round 298: Choose slides… when another choice is on: greyed, with its reason in view) */
+.share-card .share-choose { display: inline-flex; flex-direction: column; align-items: center; }
+.share-choose .share-choose-hint { font-size: 0.8em; line-height: 1.1; min-height: 1.1em; white-space: nowrap; }   /* (the line is always there, so the card keeps its height whichever choice is on) */

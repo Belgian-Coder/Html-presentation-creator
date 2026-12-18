@@ -87,7 +87,7 @@
         if (toggle) { this.moreOpen = toggle.getAttribute('aria-expanded') !== 'true'; toggle.setAttribute('aria-expanded', String(this.moreOpen)); toggle.querySelector('span').textContent = ui(this.moreOpen ? 'share.fewerFormats' : 'share.moreFormats'); box.querySelector('.share-more').hidden = !this.moreOpen; return; }   // (one click; kept while the editor is open, never saved)
         const button = event.target.closest('button');
         const element = button && button.closest('.share-card');
-        if (!button || button.disabled || !element) return;
+        if (!button || button.disabled || button.getAttribute('aria-disabled') === 'true' || !element) return;
         const card = SHARE_CARDS.find(entry => entry.id === element.dataset.card);
         if (button.dataset.fix) { editor.closeDialog(); editorCommands.runCommand(card.fix[0]); }
         else if (button.dataset.choice) { this.selection(card).variant = button.dataset.choice; this.refresh(element, card); }
@@ -133,7 +133,7 @@
       const language = card.language ? '<label class="editor-field"><span>' + escapeHtml(ui('share.language.label')) + '</span><select>' +
         '<option value="">' + escapeHtml(ui('editor.langOriginal', { name: editorLanguages.originalName() })) + '</option>' +
         editorLanguages.list().map(entry => '<option value="' + escapeHtml(entry.code) + '"' + (entry.code === sel.language ? ' selected' : '') + '>' + escapeHtml(entry.name) + '</option>').join('') + '</select></label>' : '';
-      const more = card.more ? '<button type="button" class="share-choose" data-more="1"' + (card.more[2] && card.more[2] !== sel.variant ? ' disabled' : '') + (card.more[2] ? ' data-more-for="' + card.more[2] + '"' : '') + '>' + escapeHtml(ui(card.more[1])) + '</button>' : '';
+      const more = card.more ? '<button type="button" class="share-choose" data-more="1"' + (card.more[2] && card.more[2] !== sel.variant ? ' aria-disabled="true"' : '') + (card.more[2] ? ' data-more-for="' + card.more[2] + '"' : '') + '>' + '<span class="share-choose-label">' + escapeHtml(ui(card.more[1])) + '</span><small class="share-choose-hint">' + (card.more[2] && card.more[2] !== sel.variant ? escapeHtml(ui('share.chooseOnlyFor', { name: ui(card.variants.find(entry => entry[0] === card.more[2])[1]) })) : '') + '</small></button>' : '';
       const element = document.createElement('article');
       element.className = 'share-card';
       element.dataset.card = card.id;
@@ -171,7 +171,7 @@
     refresh(element, card) {
       const sel = this.selection(card), variant = card.variants.find(entry => entry[0] === sel.variant);
       element.querySelectorAll('[data-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.choice === sel.variant)));
-      element.querySelectorAll('[data-more-for]').forEach(button => { button.disabled = button.dataset.moreFor !== sel.variant; button.title = button.disabled ? ui('share.chooseOnlyFor', { name: ui(card.variants.find(entry => entry[0] === button.dataset.moreFor)[1]) }) : ''; });   // (Choose slides… belongs to the slides-only choice; round 298: greyed, not gone, so the cards keep their height)
+      element.querySelectorAll('[data-more-for]').forEach(button => { const off = button.dataset.moreFor !== sel.variant, hint = button.querySelector('.share-choose-hint'); button.setAttribute('aria-disabled', String(off)); if (!off) button.removeAttribute('aria-disabled'); if (hint) hint.textContent = off ? ui('share.chooseOnlyFor', { name: ui(card.variants.find(entry => entry[0] === button.dataset.moreFor)[1]) }) : ''; });   // (Choose slides… belongs to the slides-only choice; round 298: greyed with its reason in view, not gone, so the cards keep their height)
       const badge = (card.badges && card.badges[sel.variant]) || card.badge, mark = element.querySelector('.share-pic b');
       if (mark) mark.textContent = badge;   // (the file type of the chosen variant)
       const kept = this.contents(variant[3]);

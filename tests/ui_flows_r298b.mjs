@@ -62,9 +62,9 @@ export async function r298b({ call, evaluate, waitFor, sleep, press, check, prob
     const heightOf = `document.querySelector('.share-card[data-card="audience"]').getBoundingClientRect().height`;
     const before = await evaluate(heightOf);
     await evaluate(`document.querySelector('.share-card[data-card="audience"] [data-choice="notes"]').click(); 1`); await sleep(400);
-    const choose = await evaluate(`(b => b && { shown: !b.hidden && b.getClientRects().length > 0, disabled: b.disabled, title: b.title })(document.querySelector('.share-card[data-card="audience"] [data-more]'))`);
+    const choose = await evaluate(`(b => b && { shown: !b.hidden && b.getClientRects().length > 0, disabled: b.getAttribute('aria-disabled') === 'true', title: b.title, hint: (b.querySelector('.share-choose-hint') || {}).textContent || '' })(document.querySelector('.share-card[data-card="audience"] [data-more]'))`);
     const after = await evaluate(heightOf);
-    check(choose && choose.shown && choose.disabled && Math.abs(after - before) < 8,   // (the lists of what the copy holds differ a little; the button no longer goes)
+    check(choose && choose.shown && choose.disabled && choose.hint && Math.abs(after - before) < 8,   // (the lists of what the copy holds differ a little; the button no longer goes)
       'r298b S1: Choose slides… is gone (or the card changed height) with the notes chosen ' + JSON.stringify({ choose, before, after }));
     await evaluate(`document.querySelector('.share-card[data-card="audience"] [data-choice="slides"]').click(); 1`); await sleep(200);
     await closeDialog();

@@ -43,21 +43,27 @@
       });
       const parts = arriving.map(element => [this.wordsOf(element), false, this.langOf(element)]).filter(([text]) => text).map(([text, english, lang]) => [(/[.!?…:]$/.test(text) ? text : text + '.') + ' ', english, lang]);   // (no ".." after a full stop; round 251: each part in its own language, a line in Dutch on a French slide says so)
       const rest = [chartStepWords(scene, from, to), effectSpokenWords(scene, from, to)].join(' ').trim();   // (a story chart's new state, a callout that came; the effects' words in the slides' language: SLIDE TEXTS)
-      if (rest) parts.push([rest, false]);
-      if (parts.length) announce(this.capParts(parts, 200)); else announce(ui('sr.step', { step: to, total }), true);   // (an effect's click item has no words: the effect says what it shows; nothing at all: "Step 2 of 4", English)
+      if (parts.length || rest) announce(this.capParts(parts, 200, rest ? [rest, false] : null)); else announce(ui('sr.step', { step: to, total }), true);   // (an effect's click item has no words: the effect says what it shows; nothing at all: "Step 2 of 4", English)
     },
-    /** The parts of a click's announcement cut to `limit` letters together (the last part ends at a word with "…"): a click says what is new, never a whole group at length (round 298). */
-    capParts(parts, limit) {
-      let room = limit;
+    /** The parts of a click's announcement cut to `limit` letters together; the chart and effect words (`rest`) keep their room first and the cut part ends at a word with "…": a click says what is new, never a whole group at length (round 298). */
+    capParts(parts, limit, rest) {
+      const tail = rest && rest[0] ? rest : null;
+      const cutWords = (text, room) => { const chunk = text.slice(0, room), edge = /\s/.test(text.charAt(room)) || /\s$/.test(chunk); return (edge ? chunk : chunk.replace(/\s+\S*$/, '')).replace(/[\s.,;:]+$/, ''); };   // (a cut between two words keeps the last word whole)
+      let room = tail ? Math.max(80, limit - tail[0].length) : limit;
       const kept = [];
+      let dropped = false;
       for (const part of parts) {
-        if (room <= 0) break;
+        if (room <= 0) { dropped = true; break; }
         const text = part[0];
         if (text.length <= room) { kept.push(part); room -= text.length; continue; }
-        const cut = text.slice(0, room).replace(/\s+\S*$/, '').replace(/[\s.,;:]+$/, '');
-        if (cut) kept.push([cut + '… '].concat(part.slice(1)));
+        const cut = cutWords(text, room);
+        if (cut) kept.push([cut + '\u2026 '].concat(part.slice(1)));
+        dropped = true;
         break;
       }
+      const last = kept.length - 1;
+      if (dropped && last >= 0 && !/\u2026 $/.test(kept[last][0])) kept[last] = [kept[last][0].replace(/[\s.]+$/, '') + '\u2026 '].concat(kept[last].slice(1));   // (later items were left out: say so)
+      if (tail) kept.push(tail[0].length > limit ? [cutWords(tail[0], limit) + '\u2026 '].concat(tail.slice(1)) : tail);
       return kept;
     },
     /** The shown text of an element with one pause between its blocks (a heading and its line under it do not run together: "First point. A short explanation"); a side note in small print (a <small>, or smaller words inline) is a part of its own (round 253). */

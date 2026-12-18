@@ -161,7 +161,7 @@
       const mark = element.querySelector('.notebook-mark');
       const marked = !!here && here.marked;   // (a quiet toggle: "☆ Bookmark this slide", pressed "★ Bookmarked")
       mark.setAttribute('aria-pressed', String(marked));
-      mark.innerHTML = '<span aria-hidden="true">' + (marked ? '★' : '☆') + '</span> ' + escapeHtml(ui(marked ? 'notebook.bookmarkedToggle' : 'notebook.bookmark'));   // (round 298: pressed, it says a press removes it)
+      mark.innerHTML = '<span aria-hidden="true">' + (marked ? '★' : '☆') + '</span> ' + escapeHtml(ui('notebook.bookmark'));   // (round 298: the name stays the same; aria-pressed and the star say the state)
       const none = element.querySelector('.notebook-none');
       none.hidden = list.length > 0;
       const noneKey = isTouchScreen() ? 'notebook.noneTouch' : 'notebook.none';   // (a finger has no R or N key)

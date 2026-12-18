@@ -10,8 +10,8 @@
   .editor:not(.is-touch) .trans-row .trans-actions :is([data-trans="copy"], [data-trans="row-machine"]) { transition: opacity var(--motion-quick) var(--ease-out); } }
 .trans-row.is-machine { border-left: 3px solid var(--color-teal); }
 .trans-row.is-machine .trans-chip:first-of-type { background: color-mix(in srgb, var(--color-teal) 30%, transparent); }
-.trans-row.is-outdated { border-left: 3px solid var(--color-warning, #d9a400); }
-.trans-row.is-outdated .trans-chip:first-of-type { background: color-mix(in srgb, var(--color-warning, #d9a400) 32%, transparent); }
+.trans-row.is-outdated { border-left-width: 3px; border-left-style: solid; border-left-color: var(--color-accent); }
+.trans-row.is-outdated .trans-chip:first-of-type { background-color: color-mix(in srgb, var(--color-accent) 32%, transparent); }
 .trans-row.is-failed { outline: 2px dashed color-mix(in srgb, var(--color-accent) 60%, transparent); outline-offset: -2px; }
 .trans-register[hidden] { display: none; }
 .trans-slide h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
@@ -64,8 +64,8 @@
 .trans-row textarea { min-height: 2.1em; max-height: 12em; field-sizing: content; }
 .trans-row:not(.is-missing, .is-same, .is-machine, .is-outdated) { border-left-width: 3px; border-left-style: solid; border-left-color: color-mix(in srgb, var(--color-teal) 55%, transparent); }
 .trans-row:not(.is-missing, .is-same, .is-machine, .is-outdated) .trans-chip:first-of-type { display: none; }
-.trans-row.is-same { border-left-width: 3px; border-left-style: solid; border-left-color: var(--color-warning, #d9a400); }
-.trans-row.is-same .trans-chip:first-of-type { background-color: color-mix(in srgb, var(--color-warning, #d9a400) 30%, transparent); text-transform: none; white-space: nowrap; padding-left: 6px; padding-right: 6px; letter-spacing: 0; }
+.trans-row.is-same { border-left-width: 3px; border-left-style: solid; border-left-color: var(--color-accent); }
+.trans-row.is-same .trans-chip:first-of-type { background-color: color-mix(in srgb, var(--color-accent) 30%, transparent); text-transform: none; white-space: nowrap; padding-left: 6px; padding-right: 6px; letter-spacing: 0; }
 .trans-row .trans-kind { padding-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
 .trans-row .trans-actions button { padding-top: 1px; padding-bottom: 1px; line-height: 1.3; }
 .trans-slide { gap: 4px; }

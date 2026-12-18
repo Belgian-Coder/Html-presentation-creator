@@ -16,4 +16,11 @@ export async function r298a({ evaluate, sleep, check, problems, device }) {
     const after = await bar();
     check(Number(after.now) === Number(info.now) + 1, 'r298a C1: a phone ' + name + ': the arrow key on the slider did not go one slide on ' + JSON.stringify([info.now, after.now]));
   }
+  // C3 from a phone's slider to a wide window: the bar is a list of listitems again, no slider values left
+  if (!await device(1366, 768)) problems.push('r298a C3: the wide window did not start');
+  else {
+    await sleep(800);
+    const wide = JSON.parse(await evaluate(`(b => JSON.stringify({ role: b.getAttribute('role'), tab: b.getAttribute('tabindex'), now: b.getAttribute('aria-valuenow'), items: b.querySelectorAll(':scope > [role=listitem]').length }))(document.getElementById('chapterBar'))`));
+    check(wide.role === 'list' && wide.items > 20 && wide.tab === null && wide.now === null, 'r298a C3: from the phone bar to a wide window the chapter bar is not a list of listitems again ' + JSON.stringify(wide));
+  }
 }

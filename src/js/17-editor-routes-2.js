@@ -98,7 +98,7 @@
     /** Opens the Talk versions window; round 298: on the first version when the full talk is chosen (what most people come to edit), unless `keep` (Fit my talk's More options…). */
     open(keep) {
       const routes = this.routes();
-      if (!keep && !this.selected && routes.length) this.selected = routes[0].id;
+      if (!keep && routes.length && !routes.some(route => route.id === this.selected)) this.selected = routes[0].id;
       editor.openDialog(ui('route.title'), { done: true, icon: 'route', xl: true });
       this.render();
     },

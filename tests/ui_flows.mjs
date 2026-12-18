@@ -4009,9 +4009,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     // S9: the chapter bar: the mouse 5 px under (at the window's edge: over) the slim bar (the 9 px segments are no target of their own) points at the nearest segment and a click goes there
     if (await openAt(1366, 768)) {
       await mouse('mouseMoved', 683, 700, { button: 'none' }); await sleep(500);
-      const spot = await evaluate(`(() => { const bs = [...document.querySelectorAll('#chapterBar > li > button')].filter(b => b.getClientRects().length), a = bs[9].getBoundingClientRect(), b = bs[10].getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(a.bottom + 5 < innerHeight ? a.bottom + 5 : a.top - 5) }; })()`);   // (round 292: the bar lies at the window's bottom edge: then 5 px over the segment, in the bar's target under the pill)
+      const spot = await evaluate(`(() => { const bs = [...document.querySelectorAll('#chapterBar > .chapter-item > button')].filter(b => b.getClientRects().length), a = bs[9].getBoundingClientRect(), b = bs[10].getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(a.bottom + 5 < innerHeight ? a.bottom + 5 : a.top - 5) }; })()`);   // (round 292: the bar lies at the window's bottom edge: then 5 px over the segment, in the bar's target under the pill)
       await mouse('mouseMoved', spot.x, spot.y, { button: 'none' }); await sleep(300);
-      const pointed = await evaluate(`[...document.querySelectorAll('#chapterBar > li > button')].findIndex(b => b.classList.contains('is-pointed'))`);
+      const pointed = await evaluate(`[...document.querySelectorAll('#chapterBar > .chapter-item > button')].findIndex(b => b.classList.contains('is-pointed'))`);
       await mouse('mousePressed', spot.x, spot.y); await mouse('mouseReleased', spot.x, spot.y); await sleep(900);
       const at = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].findIndex(s => s.classList.contains('is-active'))`);
       check(pointed === 10 && at === 10, 'present 242 S9: the mouse under the bar does not point at and go to the nearest segment ' + JSON.stringify({ pointed, at }));
@@ -6579,8 +6579,8 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     try {
       await call('Page.navigate', { url: pathToFileURL(page).href });
       await waitFor(PAGE_STARTED, 60000); await waitFor(`__s249.label > 0`, 10000);
-      await waitFor(`[...document.querySelectorAll('#chapterBar > li > button')].every(b => b.getAttribute('aria-label'))`, 10000);   // (round 250 A8: named a slide at a time in free moments, all within a few seconds)
-      const start = JSON.parse(await evaluate(`JSON.stringify({ label: __s249.label, ready: (performance.getEntriesByName('deck-ready')[0] || {}).startTime || 0, named: [...document.querySelectorAll('#chapterBar > li > button')].map(b => b.getAttribute('aria-label') || ''), rows: document.querySelectorAll('#estimateInputs tr').length })`));
+      await waitFor(`[...document.querySelectorAll('#chapterBar > .chapter-item > button')].every(b => b.getAttribute('aria-label'))`, 10000);   // (round 250 A8: named a slide at a time in free moments, all within a few seconds)
+      const start = JSON.parse(await evaluate(`JSON.stringify({ label: __s249.label, ready: (performance.getEntriesByName('deck-ready')[0] || {}).startTime || 0, named: [...document.querySelectorAll('#chapterBar > .chapter-item > button')].map(b => b.getAttribute('aria-label') || ''), rows: document.querySelectorAll('#estimateInputs tr').length })`));
       check(start.ready > 0 && start.label >= start.ready, 'fixes249 A1/A2: the chapter bar was named before the first slide was up (its names style the whole page): ' + JSON.stringify({ label: start.label, ready: start.ready }));
       check(start.named.length > 3 && start.named.every(name => /^\d+\. \S/.test(name)), 'fixes249 A1: every segment of the chapter bar should be named after start-up: ' + JSON.stringify(start.named.slice(0, 4)));
       check(start.rows === 2 * start.named.length, 'fixes249 A1: the time plan should have its rows after start-up: ' + start.rows + ' rows for ' + start.named.length + ' slides');
@@ -6998,7 +6998,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await evaluate(`window.__outerKept = window.__outerKept || { outerWidth: Object.getOwnPropertyDescriptor(window, 'outerWidth'), outerHeight: Object.getOwnPropertyDescriptor(window, 'outerHeight') }; Object.defineProperty(window, 'outerWidth', { configurable: true, get: () => innerWidth }); Object.defineProperty(window, 'outerHeight', { configurable: true, get: () => innerHeight }); dispatchEvent(new Event('resize')); 1`); await sleep(600);
     const tips = [];
     for (const at of [1, 2, 3, -3, -2]) {
-      tips.push(await evaluate(`(() => { const all = document.querySelectorAll('#chapterBar > li > button'), b = all[${at} < 0 ? all.length + ${at} : ${at}]; if (!b) return null; b.focus({ focusVisible: true }); const t = b.querySelector('.chapter-tip').getBoundingClientRect(); return [Math.round(t.left), Math.round(t.right), innerWidth]; })()`));
+      tips.push(await evaluate(`(() => { const all = document.querySelectorAll('#chapterBar > .chapter-item > button'), b = all[${at} < 0 ? all.length + ${at} : ${at}]; if (!b) return null; b.focus({ focusVisible: true }); const t = b.querySelector('.chapter-tip').getBoundingClientRect(); return [Math.round(t.left), Math.round(t.right), innerWidth]; })()`));
       await sleep(80);
     }
     check(tips.length >= 4 && tips.every(t => t && t[0] >= 0 && t[1] <= t[2]), 'zoom 251 P11: a chapter tip runs off the window at 568x320 ' + JSON.stringify(tips));
