@@ -144,6 +144,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 /* round 297, depth for a title or chapter slide: its art comes in from a little further right and a hair larger than the words, so the slide arrives in two layers */
 @keyframes hero-art-in { from { opacity: 0; transform: translateX(56px) scale(1.04); } }
 .scene.is-visible.hero-art::before, .scene.is-visible.hero-art::after { animation-name: hero-art-in; animation-duration: 1s; animation-timing-function: cubic-bezier(.16, 1, .3, 1); animation-fill-mode: backwards; animation-delay: var(--scene-enter-delay); }
+.scene.is-whole.hero-art::before, .scene.is-whole.hero-art::after, .phone-slide-view.is-live .psv-stage > .scene.hero-art::before, .phone-slide-view.is-live .psv-stage > .scene.hero-art::after { animation: none; }   /* (a slide that glides in whole, or the phone view's copy: the art comes with it, not a second time) */
 /* chart series on the light themes: their four ink colours are all dark (for text), so neighbouring series looked alike (olive, rust, plum);
    the second and fourth series are lighter, so next to each other they differ by more than 15 points of lightness.
    (:where keeps the weight of ".scene > *": a colour slide's own chart colours still win) */

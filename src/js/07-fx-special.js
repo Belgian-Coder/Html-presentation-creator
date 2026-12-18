@@ -455,6 +455,8 @@
     const own = el.querySelector('.fx-fireworks-title'), scene = el.closest('section.scene');
     const title = own || (scene && scene.querySelector('h1'));
     if (!title || !title.animate || (!own && document.documentElement.getAttribute('data-theme') === 'High contrast')) return;   // (High contrast: sharp letters, no glow)
+    if (!own && getComputedStyle(title).webkitTextFillColor === 'rgba(0, 0, 0, 0)') return;   // (a gradient or clipped heading: a text shadow would wash it out)
+    if (fx.flash && fx.flash.playState === 'running' && fx.flash.currentTime < (own ? 400 : 275)) return;   // (a burst close behind the last one: the glow still rising carries on, no strobe)
     if (fx.flash) fx.flash.cancel();
     fx.flash = own ? title.animate([{ filter: 'brightness(1)', transform: 'scale(1)' }, { filter: 'brightness(1.6)', transform: 'scale(1.025)' }, { filter: 'brightness(1)', transform: 'scale(1)' }], { duration: 800, easing: 'ease-out' })
       : title.animate([{ textShadow: '0 0 0 transparent' }, { textShadow: '0 0 .3em color-mix(in srgb, ' + color + ' 60%, transparent), 0 0 .9em color-mix(in srgb, ' + color + ' 28%, transparent)', offset: 0.25 }, { textShadow: '0 0 0 transparent' }], { duration: 1100, easing: 'ease-out' });

@@ -51,7 +51,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/effects-audience-analysis-2.css, 158 lines: Section 5b: second part of effects-audience-analysis: zoom detail, fireworks, waterfall, multiples; sankey to interval and the END mark are in effects-sankey-whatif.css
 - css/effects-sankey-whatif.css, 206 lines: Section 5b: sankey, decision tree, what-if slider, interval. Ends the EFFECTS CSS block (the END mark is at the end of this file)
 - css/slides.css, 265 lines: Sections 6-7: shared animations, per-slide styles
-- css/slides-design-pass.css, 201 lines: Section 7z: design pass: the shared fine-tuning of type, depth and rhythm
+- css/slides-design-pass.css, 202 lines: Section 7z: design pass: the shared fine-tuning of type, depth and rhythm
 - css/controls.css, 94 lines: Section 8: controls bar
 - css/controls-touch.css, 223 lines: Section 8: keyboard on the controls bar and a phone or tablet in the hand, keycaps
 - css/controls-tips.css, 10 lines: Section 8: the quick tip over a button of the controls bar (js 09-controls-tips controlTips): its name and its key as a keycap
@@ -59,7 +59,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/review-narrated.css, 123 lines: Section 8: review copy bar and comment window; continues in review-narrated-play.css
 - css/review-narrated-play.css, 155 lines: Section 8: narrated play (Start screen, pause note, caption box), lesson checkpoints and transcript; second part of review-narrated.css
 - css/presenter.css [presenter], 219 lines: Section 9: presenter view: panel, talk versions. Opens the PRESENTER-ONLY block (the END mark is in presenter-2.css)
-- css/presenter-panel.css [presenter], 101 lines: Section 9: presenter view, panel second part: the Set up box, the Next row (cue, next words, clicks left), the check row, the pace colours and the ready light (round 256)
+- css/presenter-panel.css [presenter], 102 lines: Section 9: presenter view, panel second part: the Set up box, the Next row (cue, next words, clicks left), the check row, the pace colours and the ready light (round 256)
 - css/presenter-routes.css [presenter], 222 lines: Section 9: presenter view, second part: talk versions (route picker), the slides and texts drawers, reduced motion
 - css/presenter-phone-qa.css [presenter], 161 lines: Section 9: presenter view on a phone or a portrait tablet, first part (the Q&A preview and the tablet lying down are in presenter-qa.css). Whole file is PRESENTER-ONLY (the START mark is in presenter.css)
 - css/presenter-phone-tablet.css [presenter], 76 lines: Section 9: presenter view on a tablet upright and in landscape, second part of presenter-phone-qa
@@ -175,7 +175,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-fx-compare-media.js, 436 lines: Effects: before/after, balance, versus, plans, ranking, device, browser, chat, notifications, code diff, code, photo pile
 - js/07-fx-audience.js, 359 lines: Effects: exercise timer and prize wheel (audience interaction; scratch, poll, emoji rain and checklist are in 07-fx-audience-poll.js)
 - js/07-fx-audience-poll.js, 432 lines: Effects: scratch card, poll, emoji rain, checklist (audience interaction; timer and wheel are in 07-fx-audience.js)
-- js/07-fx-special.js, 652 lines: Effects: particles, parallax, cube, zoom detail, fireworks
+- js/07-fx-special.js, 654 lines: Effects: particles, parallax, cube, zoom detail, fireworks
 - js/07-fx-analysis.js, 275 lines: Effects: waterfall and small multiples
 - js/07-fx-sankey-decision.js, 444 lines: Effects: sankey and decision tree
 - js/07-fx-charts-3.js, 318 lines: Effects: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a written list)

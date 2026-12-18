@@ -99,3 +99,4 @@
 .presenter-steps > i.is-done { background-color: var(--color-accent); }
 .presenter-steps > i.is-now { box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 35%, transparent); }   /* (the click on show: a soft ring, no change of size) */
 @media (max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) { .presenter-view > .presenter-steps { display: none; } }
+@media (forced-colors: active) { .presenter-steps > i { forced-color-adjust: none; background-color: GrayText; } .presenter-steps > i.is-done { background-color: Highlight; } }
