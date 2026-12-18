@@ -1,6 +1,6 @@
 # HTML presentation creator
 
-**One HTML file that is a complete presentation tool.** Slides, a presenter view and an editor, with no install and no internet. (Three options go online, only on your click: more icons, pictures from the web, and **Download a model** in AI › On-device AI…: a local AI model of 1 to 2.8 GB with its 11 MB runtime, downloaded once and then kept in your browser for offline use.)
+**One HTML file that is a complete presentation tool.** Slides, a presenter view and an editor, with no install and no internet. (A few options go online, only on your click: more icons, pictures from the web, and the first download of an AI model or a caption language. A local AI model is 1 to 2.8 GB with its 11 MB runtime, downloaded once and then kept in your browser.)
 
 ![The editor](docs/editor.png)
 
@@ -8,27 +8,33 @@
 
 - **Try it online:** [open the presentation](https://belgian-coder.github.io/Html-presentation-creator/Presentation.html) in Chrome or Edge. Add `?templates=1` to [see every layout](https://belgian-coder.github.io/Html-presentation-creator/Presentation.html?templates=1).
 - **Make your own:** download **[Presentation.html](Presentation.html)** (on GitHub: *Download raw file*) and open it in Chrome or Edge.
-- **Which browser:** Chrome or Edge on a computer for everything; Safari and Firefox to watch a copy. Details: **[what works where](docs/BROWSERS.md)**.
+- **Which browser:** Chrome or Edge on a computer for everything. Safari and Firefox show a copy; a phone is a remote or a viewer. The file needs Chrome or Edge 111, Firefox 113 or Safari 16.4 or newer. Details: **[what works where](docs/BROWSERS.md)**.
 - **The demo:** the file opens on a 15-minute tour of the app in 27 slides, with notes to read out. *Settings › Talk › Language of the slides* shows the slides in Dutch or French (the interface stays in English).
-- Press **E** to edit. **Ctrl+S** saves into the same file. **F** is full screen. **P** is the presenter view.
+- Press **E** to edit. **Ctrl+S** saves into the same file. **F** is full screen. **P** is the presenter view. **S** is Settings.
 
 Make a copy of the file for each talk. Everything is inside it.
 
 ## Highlights
 
-- **100 layouts that move.** Rolling numbers, gauges, a 3D cube, a what-if slider, a sankey flow, a spinning wheel. Type your words over the examples.
-- **A real presenter view.** Notes, timer, pace line, next cue, hold screen, and extra windows: a stage monitor, a teleprompter, an operator window and a broadcast overlay.
-- **Made for teams and classes.** Talk versions (a 10-minute cut), speakers, translations, review copies with comments, narrated lessons with quizzes.
-- **Share in one place.** *File › Share and export…* has a card per goal: audience copy, review copy, show pack, PDF, pictures, a PowerPoint file, a carousel for social media, a video that plays by itself or a take of you presenting, a reading version.
-- **Connect the room.** One *Connect* window sets up screens, extra windows, a phone as remote, a clicker and the microphone, and ends with a tech check.
-- **AI on your own computer.** In Chrome and Edge the built-in AI shortens texts, drafts notes, translates the deck and proposes slides. Nothing leaves the computer.
+- **100 layouts and 10 themes.** Rolling numbers, gauges, a 3D cube, a what-if slider, a sankey flow, a spinning wheel. Type your words over the examples. *Theme and colours…* changes the look of every slide; *Theme from a brand…* builds themes from your logo.
+- **A real presenter view.** Notes, timer, pace line, next cue, click dots, hold screen, and extra windows: a stage monitor, a teleprompter, a reading view, an operator window and a broadcast overlay.
+- **Production cues.** Write cues for sound, lights or a demo on a slide. The operator window shows *Stand by* and *Go* at the right click.
+- **Talk versions.** One file holds a 10-minute cut, the full talk and a workshop. Chapters can be marked as *can be left out*, and the presenter view suggests them when you run late.
+- **Rehearsals.** Record a run, compare it with the plan, and let the coach count your pace and filler words.
+- **Languages.** Write the slides in English, Dutch or French (or add others), translate every text in one window, and present in any of them. The interface stays in English.
+- **Narrated lessons.** Record your voice per slide. *File › Share and export…* saves a copy that plays by itself, with quizzes, feedback, a transcript and extra help for wrong answers.
+- **Review copies.** Send a copy for comments. Reviewers pin comments on the slide; you import their file and each comment lands on its element.
+- **Share in one place.** *File › Share and export…* has a card per goal: audience copy, review copy, show pack, print or PDF, pictures, a PowerPoint file, a carousel for social media, a video, a take of you presenting, a reading version.
+- **Phone presenting.** A phone pairs over the local Wi-Fi as a remote, or presents on its own with a one-column view, big Next button and your notes.
+- **Accessibility.** Keyboard and screen-reader support, a reading view, alt-text checks, High contrast and Easy reading, calm and reduced motion, and a check of contrast and text fit before you present.
+- **On-device AI.** In Chrome and Edge the built-in AI shortens texts, drafts notes, translates the deck and proposes slides. An optional local model (1 to 2.8 GB, downloaded once) suits Dutch and French better. The AI runs on your computer and your slides do not leave it.
 - **A check before you present.** One click finds text that does not fit, low contrast, missing descriptions and leftover example texts.
 
 ![The presenter view](docs/presenter-view.png)
 
 ## Read more
 
-The **[guide](docs/GUIDE.md)** is organised by task: present a talk, connect the room, extra windows, edit, layouts, charts, timing and rehearsals, narrated lessons, languages, review, share, accessibility, keys, settings, troubleshooting and on-device AI.
+The **[guide](docs/GUIDE.md)** is organised by task: present a talk, connect the room, extra windows, edit, layouts, charts, timing and rehearsals, narrated lessons, languages, review, share, accessibility, on-device AI, settings, keys and troubleshooting.
 
 | Key | Does |
 |---|---|
@@ -40,7 +46,7 @@ The **[guide](docs/GUIDE.md)** is organised by task: present a talk, connect the
 | Ctrl (held), Ctrl+L | laser pointer |
 | ?, Ctrl+K | every key; in the editor, find any action |
 
-**Settings** (S) has six pages: Talk, Screens and devices, Voice and captions, Look, Sharing and print, and Advanced.
+**Settings** (S) has seven pages: Quick, Talk, Screens and devices, Voice and captions, Look, Sharing and print, and Advanced.
 
 ## For contributors
 

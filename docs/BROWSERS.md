@@ -4,6 +4,8 @@
 
 Checked in December 2026 against MDN, Chrome Platform Status, the Microsoft Edge docs and the WebKit and Firefox release notes (links at the bottom). Current versions then: Chrome 159, Firefox 161, Safari 26. Edge uses Chrome's version numbers.
 
+**Oldest versions that open the file:** Chrome and Edge 111, Firefox 113, Safari 16.4. An older browser, or one with JavaScript off, shows a short message instead of the slides.
+
 **Signs.** ✅ works. ⚠️ works in part: read the note with the same number. ❌ does not work. A number is the first browser version that has it.
 
 ## Which browser should I use?
@@ -14,7 +16,7 @@ Checked in December 2026 against MDN, Chrome Platform Status, the Microsoft Edge
 
 ## What happens in an unsupported browser
 
-Nothing breaks. A feature the browser cannot do hides itself, or shows a one-line reason in its place. Examples: *Export as video* says the browser cannot record its own tab; the Devices list says WebHID is missing; the AI tools are not in the menus. Save becomes a download. Check what your browser can do in *Settings › Tech check* and, in the editor, *Edit › On-device AI › On-device AI…*.
+Nothing breaks. A feature the browser cannot do hides itself, or shows a one-line reason in its place. Examples: *Export as video* says the browser cannot record its own tab; the Devices list says WebHID is missing; the AI tools are not in the menus. Save becomes a download. Check what your browser can do in *Settings › Screens and devices › Tech check* and, in the editor, *AI › On-device AI…*.
 
 ## The matrix
 
