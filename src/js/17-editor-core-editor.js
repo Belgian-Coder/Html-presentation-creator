@@ -88,6 +88,8 @@
       runSafely('translation marks', () => translationMarks.markUnmarked(this.model, editorLanguages.list().map(entry => entry.code)));   // (translations of an older file: checked as they are, so a later edit of the original shows them as changed)
       if (!this.element) this.build();
       this.element.hidden = false;
+      this.openedAt = performance.now();   // (round 302: an Esc in the first moments asks again before it closes the editor: onEscapeKey)
+      editorWelcome.expect();   // (an Esc or a click before the start screen would show: it stays away; from the moment the editor shows)
       deck.classList.add('is-editing');
       phoneView.check();   // (round 251: a zoomed-in laptop's words beside the slide, and their first-time tip, go: zoom reading never applies while editing)
       editorTabLock.take();   // (another tab editing this file: a warning, here and there)
@@ -101,11 +103,11 @@
       this.select(wanted || this.modelScenes()[0], true);   // (drawn once below, after the code tab has the file's CSS)
       editorCode.onOpen();   // the page shows the file's own CSS as the editor has it (section 20e)
       this.renderAll(null, 'open');   // the slide and the status
-      editorWelcome.expect();   // (an Esc or a click before the start screen would show: it stays away)
-      this.openInSteps([   // the rest one task each, after a frame each (no task keeps a click waiting long); what you see first: the list and the panel
+      menuMode.mode();   // (decided before the start screen notes this browser as toured: a new browser keeps its Simple menus)
+      this.openInSteps([   // the rest one task each, after a frame each (no task keeps a click waiting long); what you see first: the start screen (round 302: first, so it never comes a second after a key), the list and the panel
+        () => runSafely('welcome', () => editorWelcome.onOpen()),   // the first time in this browser: the start screen and coach marks (section 20e); before the slow steps below, so it shows at once
         () => { if (this.redrawParts.has('list')) this.renderSlideList(); },   // (drawn already, e.g. by a redraw after a change: not again)
         () => { if (this.redrawParts.has('panel')) this.renderPanel(); },
-        () => runSafely('welcome', () => editorWelcome.onOpen()),   // the first time in this browser: the start screen and coach marks (section 20e); before the slow step below, so it shows at once
         () => {   // the file as it was opened (with this browser's settings written in): a draft is only kept when the work differs from it
           if (this.cleanHtml === undefined && !this.dirty) this.cleanHtml = this.serialize();
           if (this.cleanHtml !== undefined) editorVersions.keepWhenOpened(this.cleanHtml);   // Earlier versions: "When you opened it"

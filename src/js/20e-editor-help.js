@@ -10,10 +10,11 @@
      =========================================================================== */
   /** The sheet's groups, everyday first: [heading, keys (editor.key_<name> and editor.key_<name>Text)]. */
   const SHORTCUT_GROUPS = [
-    ['editor.keysEveryday', ['ctrlS', 'ctrlShiftS', 'ctrlZ', 'ctrlY', 'ctrlC', 'ctrlX', 'ctrlV', 'ctrlD', 'delete', 'enter', 'f2', 'escape', 'ctrlK', 'ctrlF', 'f7', 'question']],
+    ['editor.keysEveryday', ['ctrlS', 'ctrlShiftS', 'ctrlZ', 'ctrlY', 'ctrlC', 'ctrlX', 'ctrlV', 'ctrlD', 'delete', 'enter', 'f2', 'escape', 'ctrlK', 'ctrlF', 'ctrlAltEnter', 'f7', 'ctrlP', 'question']],
     ['editor.keysText', ['ctrlShiftSize', 'ctrlShiftAlign']],
-    ['editor.keysArrange', ['tab', 'altUp', 'shiftClick', 'arrows', 'ctrlShiftArrows', 'ctrlUpDown', 'altDrag', 'ctrlDrag', 'shiftCorner', 'ctrlResize', 'shiftRotate', 'altTurn', 'altHover', 'ctrlAltCV', 'frontBack', 'ctrlG', 'rightClick', 'doubleClick']],
-    ['editor.keysSlides', ['pages', 'ctrlM', 'ctrlShiftD', 'overview', 'zoom', 'zoomSelection', 'space', 'grid', 'timeline', 'focus', 'f5']],
+    ['editor.keysArrange', ['tab', 'ctrlA', 'ctrlSpace', 'altUp', 'shiftClick', 'arrows', 'ctrlShiftArrows', 'ctrlUpDown', 'altDrag', 'ctrlDrag', 'shiftCorner', 'ctrlResize', 'shiftRotate', 'altTurn', 'altHover', 'ctrlAltCV', 'frontBack', 'ctrlG', 'ctrlAltL', 'rightClick', 'doubleClick']],
+    ['editor.keysSlides', ['pages', 'ctrlM', 'ctrlShiftD', 'overview', 'zoom', 'zoomSelection', 'space', 'grid', 'timeline', 'focus', 'notes', 'f11', 'f5']],
+    ['editor.keysSlideList', ['listMove', 'listPick', 'listAll', 'listCopy', 'listMoveSlide', 'listDuplicate', 'listDelete', 'listNew', 'listChapter']],   // (round 302: the keys with a slide of the list in focus)
     ['editor.keysKeyboard', ['f6', 'f10', 'shiftF10']],
   ];
   /** What's new: [icon, title, text] (interface texts "editor.new<Name>" and "editor.new<Name>Text"). */

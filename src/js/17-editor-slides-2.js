@@ -174,6 +174,15 @@
         this.duplicateSlide();
         return;
       }
+      const clip = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && onSlide ? { a: 'all', c: 'copy', x: 'cut', v: 'paste' }[event.key.toLowerCase()] : '';
+      if (clip) {   // (round 302: Ctrl+A picks every slide, Ctrl+C / Ctrl+X / Ctrl+V copy, cut and paste slides, each one undo step)
+        event.preventDefault();
+        event.stopPropagation();
+        if (clip === 'all') this.pickAllSlides(); else if (clip === 'paste') this.pasteSlides(); else this.copySlides(clip === 'cut');
+        const line = list.querySelector('li[tabindex="0"]');
+        if (line) line.focus({ preventScroll: false });
+        return;
+      }
       if (event.altKey && !event.ctrlKey && !event.metaKey && ['ArrowUp', 'ArrowDown'].includes(event.key) && event.target.matches('li[data-index]')) {   // Alt+↑/↓ moves the slide, the keyboard stays on it
         event.preventDefault();
         event.stopPropagation();
@@ -213,7 +222,9 @@
       this.renderSlideList();
       this.renderPanel();
       const said = ui('editor.slidesPicked', { count: this.slidePicks.size });
-      if (before < 2 && this.slidePicks.size >= 2) showToast(said); else announce(said, true);   // (round 254: the message once, when slides are first picked; each next Shift+↑/↓ or Ctrl+click is said quietly to a screen reader)
+      const shown = this.pickToast && this.pickToast.isConnected && !this.pickToast.classList.contains('is-leaving') ? this.pickToast : null;
+      if (before < 2 && this.slidePicks.size >= 2 && !shown) { showToast(said); this.pickToast = Array.from(deck.querySelectorAll(':scope > .toast')).pop() || null; }
+      else { if (shown) shown.textContent = said; announce(said, true); }   // (round 302: a message still on screen follows the count, in place; each next pick is said quietly to a screen reader)   // (round 254: the message once, when slides are first picked; each next Shift+↑/↓ or Ctrl+click is said quietly to a screen reader)
     },
     /** Dragging slides in the list: a picture follows the pointer, a line shows where it lands, a drop moves it (picked slides go together). */
     setUpSlideDrag(list) {

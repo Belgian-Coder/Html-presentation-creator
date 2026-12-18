@@ -31,8 +31,9 @@
       const translations = groups.filter(group => group.kind === 'translation').reduce((sum, group) => sum + (group.items[0][5] || 0), 0), samples = groups.filter(group => group.kind === 'sample').length, empty = count(['empty']), eye = count(['eye']), heavy = count(['heavy']), captionless = count(['captions']), unspoken = groups.filter(group => group.kind === 'narration').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);
       const part = (number, one, many) => countText(number, one, many);
       const tips = groups.filter(group => group.kind === 'tip').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);   // (starter tips still in the notes)
-      const unfinishedOnly = !problems && samples > 0;   // (round 265: no problems but example texts left is not a green "No problems")
-      const parts = [problems ? part(problems, 'editor.checkSummaryProblem', 'editor.checkSummaryProblems') : unfinishedOnly ? ui('editor.checkSummaryNothingWrong') : ui('editor.checkSummaryNoProblems'),
+      const toLookAt = heavy || eye || empty || captionless || unspoken || translations;   // (round 302: rows shown as something to look at: never "No problems" or "Nothing wrong" next to them)
+      const unfinishedOnly = !problems && samples > 0 && !toLookAt;   // (round 265: no problems but example texts left is not a green "No problems")
+      const parts = [problems ? part(problems, 'editor.checkSummaryProblem', 'editor.checkSummaryProblems') : unfinishedOnly ? ui('editor.checkSummaryNothingWrong') : toLookAt ? '' : ui('editor.checkSummaryNoProblems'),
         notes ? part(notes, 'editor.checkSummaryComment', 'editor.checkSummaryComments') : '',
         untitled ? part(untitled, 'editor.checkSummaryNoTitle', 'editor.checkSummaryNoTitles') : '',
         empty ? part(empty, 'editor.checkEmptyOne', 'editor.checkGroupEmpty') : '',
@@ -87,6 +88,9 @@
         if (!target) return;
         editor.unfoldAround(target);   // (in a folded section: it opens)
         target.scrollIntoView({ block: 'start' });
+        const first = target.matches('.editor-check-summary') ? body.querySelector('.editor-check-item [data-action="check-go"]') : null;   // (round 302: the keyboard on the first result's Go, so Enter goes there; the summary is said first)
+        if (first && document.activeElement !== first) { announce(target.textContent.trim()); first.focus({ preventScroll: true }); return; }
+        if (first) return;
         target.setAttribute('tabindex', '-1');
         target.focus({ preventScroll: true });
       };

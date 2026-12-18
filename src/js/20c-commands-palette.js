@@ -55,8 +55,8 @@
     entries() {
       const extras = this.extraCommands();
       const folded = this.SHARE_PALETTE_FOLDED, foldedTexts = folded.map(id => { const command = this.commandById(id); return { id, label: command ? ui(command[1]) : '', words: COMMAND_WORDS[id] || '' }; }), foldedWords = foldedTexts.map(item => item.label).join(' ');   // (only the labels widen the match: round 287 final)
-      const rows = COMMANDS.concat(['pin-left', 'pin-right', 'focus', 'timeline', 'fullscreen'].map(id => extras[id])).filter(command => !this.isLeftOut(command[0]) && !folded.includes(command[0])).map(([id, label, keys, run, needs]) => ({ id, group: MENU_OF[id] || 'edit', label: ui(id === 'menu-mode' && menuMode.isFull() ? 'cmd.menuModeSimple' : label), words: (COMMAND_WORDS[id] || '') + (id === 'share-export' ? ' ' + foldedWords : ''), folded: id === 'share-export' ? foldedTexts : null, keys, run, reason: this.blockedReason(needs), full: menuMode.fullOnly(id), where: menuMode.fullOnly(id) ? menuPathOf(id) : '' }));   // (round 298: a row the Simple menus hide says where it is in all menus)   // (full: Simple menus leave it out; its row says All menus)
-      editor.modelScenes().forEach((scene, index) => rows.push({ id: 'go-' + scene.getAttribute('data-name'), group: 'go', label: ui('cmd.goTo', { number: index + 1, title: scene.getAttribute('data-title') || scene.getAttribute('data-name') }), keys: '', run: () => editor.select(scene), reason: '' }));
+      const rows = COMMANDS.concat(MENU_ONLY.filter(command => /^line-up-/.test(command[0])), ['pin-left', 'pin-right', 'focus', 'timeline', 'fullscreen'].map(id => extras[id])).filter(command => !this.isLeftOut(command[0]) && !folded.includes(command[0])).map(([id, label, keys, run, needs]) => ({ id, group: MENU_OF[id] || 'edit', label: ui(id === 'menu-mode' && menuMode.isFull() ? 'cmd.menuModeSimple' : label), words: (COMMAND_WORDS[id] || '') + (id === 'share-export' ? ' ' + foldedWords : ''), folded: id === 'share-export' ? foldedTexts : null, keys, run, reason: this.blockedReason(needs), full: menuMode.fullOnly(id), where: menuMode.fullOnly(id) ? menuPathOf(id) : '' }));   // (round 298: a row the Simple menus hide says where it is in all menus)   // (full: Simple menus leave it out; its row says All menus)
+      editor.modelScenes().forEach((scene, index) => rows.push({ id: 'go-' + scene.getAttribute('data-name'), group: 'go', label: ui('cmd.goTo', { number: index + 1, title: slideHeadingOf(scene) || titleOf(scene) }), words: titleOf(scene) + ' ' + scene.getAttribute('data-name').replace(/-/g, ' '), keys: '', run: () => { editor.select(scene); editor.focusRegion(0, true); }, reason: '' }));   // (round 302: the slide's own heading, as the slide list shows it; its chapter is found too)
       return rows.concat(this.settingRows());
     },
     /** Every setting of the Element (with a selection), Slide and Presentation tabs as rows: a field (it opens its tab and
@@ -137,7 +137,7 @@
     settingRow(tab, label, where, words, target, reason) {
       const lower = (label + ' ' + where).toLowerCase();
       const extra = Object.keys(SEARCH_WORDS).filter(word => lower.includes(word)).map(word => SEARCH_WORDS[word]).join(' ');
-      return { id: 'set:' + tab + ':' + target.attribute + '=' + target.value + ':' + target.nth + (target.choose !== undefined ? ':' + target.choose : ''), group: 'settings', setting: true,
+      return { id: 'set:' + tab + ':' + target.attribute + '=' + target.value + ':' + target.nth + (target.choose !== undefined ? ':' + target.choose : ''), group: 'settings', setting: true, choice: target.choose !== undefined && tab === 'element',
         label, where, search: label + ' · ' + where + ' · ' + words + ' ' + extra, keys: '', reason,
         run: () => this.revealSetting(tab, target) };
     },
@@ -252,7 +252,7 @@
         if (count) rows[state.textFirst ? 'unshift' : 'push']({ id: 'find-words', group: 'find', label: ui('cmd.findWords', { text: query, count }), keys: '', words: '', run: () => { editorFind.text = query; editorFind.open(); }, reason: '' });
       }
       const groups = new Map();
-      const shown = rows.slice(0, 60), later = query ? shown.filter(row => row.reason) : [];   // (a search: greyed rows come after every row that can run, in groups of their own)
+      const shown = rows.slice(0, 60), later = query ? shown.filter((row, at) => row.reason && at > 0) : [];   // (a search: greyed rows come after every row that can run, in groups of their own; a greyed best fit stays first: Enter says what it needs, round 302)
       shown.filter(row => !later.includes(row)).concat(later).forEach(row => { const key = later.includes(row) ? row.group + ' off' : row.group; groups.set(key, (groups.get(key) || []).concat(row)); });
       state.rows = [...groups.values()].flat();
       state.index = query ? 0 : Math.max(0, state.rows.findIndex(row => !row.reason));   // (a greyed first row: Enter says what it needs)
@@ -262,7 +262,7 @@
         return '<div class="palette-group" role="group" aria-label="' + escapeHtml(heading) + '"><p class="palette-heading" aria-hidden="true">' + escapeHtml(heading) + '</p>' + items.map(row => {
           const index = at++;
           return '<div class="palette-row' + (row.reason ? ' is-disabled' : '') + '" role="option" data-index="' + index + '" id="paletteRow' + index + '">' + uiIcon(COMMAND_ICONS[row.id] || icon) +
-            '<span class="palette-text"><span class="palette-label">' + escapeHtml(row.label) + (row.full ? ' <span class="palette-chip">' + escapeHtml(ui('cmd.allMenusChip')) + '</span>' : '') + (row.reason ? ' <small>' + escapeHtml(row.reason) + '</small>' : '') + '</span>' +
+            '<span class="palette-text"><span class="palette-label">' + escapeHtml(row.label) + (row.full ? ' <span class="palette-chip">' + escapeHtml(ui('cmd.allMenusChip')) + '</span>' : '') + (row.choice ? ' <span class="palette-chip">' + escapeHtml(ui('cmd.selectedChip')) + '</span>' : '') + (row.reason ? ' <small>' + escapeHtml(row.reason) + '</small>' : '') + '</span>' +
             (row.where ? '<small class="palette-where">' + escapeHtml(row.where) + '</small>' : '') + '</span>' +
             (row.keys ? '<span class="palette-keys">' + keycapsHtml(row.keys) + '</span>' : '') + '</div>';
         }).join('') + '</div>';
@@ -274,9 +274,8 @@
     /** The rows that fit `query`, best first. A setting counts by its own name, its place and everyday words; an action by its name and everyday words.
         One that can run now first (a greyed one says what it needs, and comes after them all); then the best tier, the closer fit, an action before a setting. */
     matchRows(all, query) {
-      const once = typed => all.map(row => ({ row, score: commandScore(row.label, row.setting ? row.search : row.words, typed) })).filter(item => item.score)
-        .map(item => ({ row: item.row, score: this.rankScore(item.row, item.score) }))
-        .sort((a, b) => (a.row.reason ? 1 : 0) - (b.row.reason ? 1 : 0) || Math.floor(b.score / 100) - Math.floor(a.score / 100) || (a.row.full ? 1 : 0) - (b.row.full ? 1 : 0) || b.score - a.score || (a.row.setting ? 1 : 0) - (b.row.setting ? 1 : 0)).map(item => item.row);
+      const once = typed => paletteSort(all.map(row => ({ row, score: commandScore(row.label, row.setting ? row.search : row.words, typed) })).filter(item => item.score)
+        .map(item => ({ row: item.row, score: this.rankScore(item.row, item.score) })), query);   // (round 302: one pure order, tests/palette-ranking.test.mjs)
       const first = once(query), words = query.toLowerCase().split(/\s+/).filter(Boolean), kept = words.filter(word => !/^(add|new|change|set|make|create|show|open|insert|a|an|the|my|to)$/.test(word));
       if (!kept.length || kept.length === words.length || first.some(row => !row.reason && commandScore(row.label, row.setting ? row.search : row.words, query) >= 300)) return first;   // (a good fit: as typed; else once more without the filler words: "add a picture" is "picture")
       const second = once(kept.join(' '));
@@ -294,7 +293,7 @@
       const tier = Math.floor(score / 100);
       if (/^line-up-/.test(row.id) && (typeof editorCommands !== 'undefined' && editorCommands.elementsPicked())) return (tier === 2 ? score + 100 : score) + 100;   // (round 284: "align left" with elements picked: line them up before aligning words)
       if (tier === 2) return score + 100;
-      return tier === 4 && row.label.length > 30 ? score - 100 : score;
+      return (tier === 4 || tier === 6) && row.label.length > 30 ? score - (tier - 3) * 100 : score;   // (round 302: a whole word inside a long sentence counts as a word start there)
     },
     /** Marks the row `index` of Find an action as the one Enter runs. */
     highlight(index) {

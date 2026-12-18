@@ -66,12 +66,28 @@
       });
       element.addEventListener('keydown', event => this.onKey(event));
     },
-    /** Enter: next (Shift+Enter: previous; in Replace with: replace this one); Esc: closes. */
+    /** Enter: next (Shift+Enter: previous; in Replace with: replace this one); Ctrl+Alt+Enter: Replace all; Esc: closes.
+        Tab (round 302): with the Replace row open, Find goes to Replace with, then Replace and Replace all, then the options; the last one goes back to the slide. */
     onKey(event) {
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.close(); return; }
+      if (event.key === 'Tab' && this.replacing && !event.ctrlKey && !event.altKey && this.tabInBar(event)) { event.preventDefault(); event.stopPropagation(); return; }
       if (event.key !== 'Enter' || !event.target.matches('input')) return;
       event.preventDefault();
+      if ((event.ctrlKey || event.metaKey) && event.altKey) { event.stopPropagation(); if (!this.replacing) { this.replacing = true; this.drawOptions(); } else this.replaceAll(); return; }   // (Replace all, as in VS Code; from Find alone it first opens the Replace row)
       if (event.target.dataset.findField === 'replace') this.replaceOne(); else this.step(event.shiftKey ? -1 : 1);
+    },
+    /** Tab in the bar with the Replace row open: the order a person types in (Find, Replace with, its buttons, then the options and close). True when it moved the keyboard. */
+    tabInBar(event) {
+      const at = selector => this.element.querySelector(selector);
+      const usable = list => list.map(at).filter(control => control && !control.disabled && control.getClientRects().length);
+      const order = usable(['[data-find-field="find"]', '[data-find-field="replace"]', '[data-find="replace"]', '[data-find="replace-all"]', '[data-find="case"]', '[data-find="word"]', '[data-find="slide"]', '[data-find="notes"]', '[data-find="prev"]', '[data-find="next"]', '[data-find="close"]']);
+      const now = order.indexOf(event.target);
+      if (now < 0) return false;
+      const next = now + (event.shiftKey ? -1 : 1);
+      if (next >= order.length) { editor.focusRegion(0, true); return true; }   // (past the last control: back to the slide)
+      if (next < 0) return false;   // (before Find: the toggle, as before)
+      order[next].focus();
+      return true;
     },
     /** A button of the Find bar: close, previous, next, Replace, Replace all. */
     onButton(what) {

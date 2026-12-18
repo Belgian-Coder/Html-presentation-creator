@@ -52,6 +52,7 @@
       // the name field of "+ Save as style" (section 20): Cancel keeps the keyboard in it (its change would save the name);
       // Esc, or leaving it empty, closes it
       element.addEventListener('mousedown', event => { if (event.target.closest('[data-action="text-style-cancel"]') || (event.target.closest('.editor-bar [data-action="undo"]') && document.activeElement && document.activeElement.isContentEditable)) event.preventDefault(); });   // (Undo keeps the typing where it is: a new empty point is undone, not deleted first)
+      document.addEventListener('focusout', event => { if (!event.relatedTarget && !focusReturn.byPointer && this.isOpen()) this.keysBackToSlide(); });   // (round 302: a window or bar closed by a key leaves the keyboard nowhere: the slide area takes it)
       element.addEventListener('focusout', event => {
         if (!event.target.matches('[data-tool-field="newTextStyle"]') || event.target.value.trim()) return;
         setTimeout(() => {

@@ -86,6 +86,37 @@
       this.select(added);
       this.undoToast(glide ? ui('editor.duplicateGlideDone', { count: named }) : ui(sources.length > 1 ? 'editor.slidesDuplicated' : 'editor.slideDuplicated', { count: sources.length }), 'copy');   // (the copy is the slide you see now)
     },
+    /** Ctrl+C / Ctrl+X in the slide list (round 302): the picked slides (or the open one) are kept for Ctrl+V in this editor; Ctrl+X then deletes them (one undo step). */
+    copySlides(cut) {
+      if (!this.selected) return;
+      const sources = this.pickedSlides() || [this.selected];
+      if (cut && sources.length >= this.modelScenes().length) { showToast(ui('editor.lastSlideStays')); return; }
+      this.slideClipboard = sources.map(scene => scene.cloneNode(true));
+      if (cut) { this.nextLabel = ui('editor.historyCutSlides', { count: sources.length }); try { this.deleteSlide(); } finally { this.nextLabel = null; } }
+      if (cut) this.undoToast(ui('editor.slidesCut', { count: sources.length }), 'cut'); else showToast(ui('editor.slidesCopiedKeys', { count: sources.length }));
+    },
+    /** Ctrl+V in the slide list: the slides kept by Ctrl+C or Ctrl+X go in after the open slide (one undo step), and the first one opens. */
+    pasteSlides() {
+      if (!this.slideClipboard || !this.slideClipboard.length) { showToast(ui('editor.slidesNothingToPaste')); return; }
+      let added = null, after = (this.pickedSlides() || [this.selected]).slice(-1)[0];
+      const label = this.nextLabel;
+      this.nextLabel = ui('editor.historyPasteSlides', { count: this.slideClipboard.length });
+      try { this.edit(() => { this.slideClipboard.forEach(source => { after = this.insertSlide(source, after); added = added || after; }); }, { render: false }); } finally { this.nextLabel = label; }
+      this.stepAt(added);
+      this.slidePicks = null;
+      this.select(added);
+      this.undoToast(ui('editor.slidesPasted', { count: this.slideClipboard.length }), 'clipboard');
+    },
+    /** Ctrl+A in the slide list: every slide is picked (Delete, Ctrl+C, the Slide tab's "selected slides" buttons then act on all). */
+    pickAllSlides() {
+      if (!this.selected) return;
+      editorCanvas.selectElement(null);
+      this.picksInHand = true;
+      this.slidePicks = new Set(this.modelScenes().map(scene => scene.getAttribute('data-name')));
+      this.renderSlideList();
+      this.renderPanel();
+      showToast(ui('editor.slidesPicked', { count: this.slidePicks.size }));
+    },
     /** Deletes the open slide, or the picked slides (one undo step); one slide always stays. */
     deleteSlide() {
       if (!this.selected) return;
@@ -97,7 +128,7 @@
       const title = editorLanguages.headingOf(this.selected);   // (what the slide list shows: its own heading)
       this.slidePicks = null;
       const label = this.nextLabel, where = this.nextWhere;
-      this.nextLabel = going.length > 1 ? ui('editor.historyDeleteSlides', { count: going.length }) : ui('editor.historyDeleteSlide');   // (History and Undo say a slide went, never "Change")
+      this.nextLabel = label || (going.length > 1 ? ui('editor.historyDeleteSlides', { count: going.length }) : ui('editor.historyDeleteSlide'));   // (a cut names itself: copySlides)   // (History and Undo say a slide went, never "Change")
       if (going.length > 1) this.nextWhere = '';
       try { this.edit(() => { going.forEach(scene => this.detachSlide(scene)); editorRoutes.dropMissing(); }, { render: false }); }   // (their names leave the talk versions in the same step)
       finally { this.nextLabel = label; this.nextWhere = where; }

@@ -121,7 +121,10 @@ test('A9: no problems but example texts left is not "No problems"', () => {
   assert.equal(words.checkSummary.call({}, [group('sample'), group('note')]), 'editor.checkSummaryNothingWrong editor.checkSummaryUnfinishedOne:1, editor.checkSummaryComment:1');
   assert.equal(words.checkSummary.call({}, [group('fit'), group('sample')]), 'editor.checkSummaryProblem:1, editor.checkSummarySample:1', 'with a problem the old words stay');
   assert.equal(words.checkSummary.call({}, []), 'editor.checkSummaryNoProblems');
-  assert.equal(words.checkSummary.call({}, [group('heavy')]), 'editor.checkSummaryNoProblems, editor.checkSummaryHeavy:1');
+  assert.equal(words.checkSummary.call({}, [group('heavy')]), 'editor.checkSummaryHeavy:1', 'round 302: never "No problems" next to a row to look at');
+  assert.equal(words.checkSummary.call({}, [group('eye', 4), group('heavy')]), 'editor.checkSummaryEyes:4, editor.checkSummaryHeavy:1');
+  assert.equal(words.checkSummary.call({}, [group('sample'), group('heavy')]), 'editor.checkSummaryHeavy:1, editor.checkSummarySample:1');
+  assert.equal(words.checkSummary.call({}, [group('note')]), 'editor.checkSummaryNoProblems, editor.checkSummaryComment:1');
 });
 
 // ---- A10 and A11: importing an outline or notes ----
