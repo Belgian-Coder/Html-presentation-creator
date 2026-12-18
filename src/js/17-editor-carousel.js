@@ -1,5 +1,5 @@
 //@ Section 17: carouselExport (chosen slides on square 1:1 or portrait 4:5 pages for a social post: a PDF and/or a zip of PNG pictures), carouselLayout and carouselPdf.
-//@ uses: editor, editorCanvas, exportScope, slidePictures, zipWriter, numberedPictureName, canvasToBlob, root, shownTitle, currentFileName, downloadFile, showToast (from 03d-zip, 17-editor-picture-name, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 17-editor-export, 17-editor-outline-pictures-2, 02-state, 04-texts, 13-files-import, 03c-interface)
+//@ uses: editor, editorCanvas, exportScope, slidePictures, zipWriter, numberedPictureName, canvasToBlob, root, shownTitle, currentFileName, downloadFile, showToast, fontsOrCap, CONFIG (from 03d-zip, 17-editor-picture-name, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 17-editor-export, 17-editor-outline-pictures-2, 02-state, 04-texts, 13-files-import, 03c-interface, 07-cover-title, 01-config)
 //@ where: editor-only
   /* ---- Carousel (square or portrait pages) ----
      Each slide is drawn as a picture of its finished state (slidePictures). Zoom in (the default): the part of the slide with its words
@@ -108,7 +108,7 @@
       picture.close();
       if (number && layout.number) {
         const font = '600 ' + layout.number.size * scale + 'px ' + (style.getPropertyValue('--font-body').trim() || 'sans-serif');
-        await document.fonts.load(font, number).catch(() => {});
+        await fontsOrCap(document.fonts.load(font, number), CONFIG.fontWaitMs);   // (round 300: a font that never comes does not stop the export)
         context.font = font;
         context.fillStyle = style.getPropertyValue('--color-text-muted').trim() || '#888';
         context.textAlign = 'center';

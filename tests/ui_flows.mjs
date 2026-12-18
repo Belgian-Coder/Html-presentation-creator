@@ -54,6 +54,7 @@
 //  32q. Round 296 slides and windows (r296a, tests/ui_flows_r296a.mjs): the next slide measured in a free moment, the cube front-on, the race width, the split-flap gap, the chapter strip's distance, the reading window's picture.
 //  32r. Round 297 more wow (r297, tests/ui_flows_r297.mjs): the cover's entrance, the thank-you fireworks, the presenter's click dots, the hero art's depth, the pill clear of slide words.
 //  32s. Round 298 B (r298b, tests/ui_flows_r298b.mjs): the narrated lesson in Share and export and the Simple menus, the production cue form, Ctrl+K paths, the narration window, Talk versions' first view, compact translation rows, review pins where clicked, transcript headings, the reading view's title.
+//  32t. Round 300 fonts (r300, tests/ui_flows_r300.mjs): a font that never loads holds the first slide unseen at most 1.5 s, Next works at once, a font that comes late fits the cover title again.
 //  32p. Round 295 phone and Settings a11y (r295a, tests/ui_flows_r295a.mjs): the Quick page in a phone lying down, Settings focus and Tab order, the Quick grid last row, the phone deck Up next, the tab strip arrow, Close 40 px, less motion.
 //  32p. Round 295 B (r295b, tests/ui_flows_r295b.mjs): the AI assistant's chips, help, guesses, add a slide in three languages, a one-slide talk; Share and export's Save labels, badges and JPEG pictures; planned seconds and spotlight out of audience copies; New presentation's one chosen card; a missing slide said at start-up.
 //  32q. Round 296 B (r296b, tests/ui_flows_r296b.mjs): a drag on a block outside any layout box places it freely (one undo step), Insert › Line of text types at once, one name for the theme sheet, toasts off the slide, the first Undo with the theme sheet open, the slide menu in groups, picked slides said in the panel, Edit data…, one Esc leaves the text, Insert › Picture's sources.
@@ -152,6 +153,7 @@ import { r296a } from './ui_flows_r296a.mjs';
 import { r297 } from './ui_flows_r297.mjs';
 import { r298a } from './ui_flows_r298a.mjs';
 import { r298b } from './ui_flows_r298b.mjs';
+import { r300 } from './ui_flows_r300.mjs';
 import { r287a } from './ui_flows_r287a.mjs';
 import { r287b } from './ui_flows_r287b.mjs';
 import { r288b } from './ui_flows_r288b.mjs';
@@ -6820,6 +6822,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r297', 16, () => r297({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page }));   // (round 297, more wow: the cover's word-by-word entrance within 1.2 s, the thank-you fireworks that light the title and stop by themselves, the presenter's click dots, the hero art's depth, the pill clear of slide words at 1366x768; tests/ui_flows_r297.mjs)
     await part('r298a', 16, () => r298a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page, startEditor }));   // (round 298, fixer A: the review's accessibility findings: presenter drawer Tab order, inert preview, Label in Name, short click announcements, click dots, focus rings; tests/ui_flows_r298a.mjs)
     await part('r298b', 16, () => r298b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, leavePage, page, folder }));   // (round 298 B, feature review: the narrated lesson, the cue form, Ctrl+K paths, the narration window, Talk versions, translations, review pins, transcript headings)
+    await part('r300', 16, () => r300({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page, folder }));   // (round 300: a font that never loads holds the first slide unseen at most CONFIG.fontWaitMs, Next works at once, a late font fits the cover title again; tests/ui_flows_r300.mjs)
     await part('r287a', 8, () => r287a({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 287, fixer A: Share and export opens with three cards and More formats..., Ctrl+K finds it for the folded copies; tests/ui_flows_r287a.mjs)
     await part('r287b', 2, () => r287b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 287, fixer B: the Simple menus for a new browser, View › Show all menus, the All menus chip in Ctrl+K, a used feature's row, no tip toast over the AI assistant; tests/ui_flows_r287b.mjs)
     await part('r288b', 12, () => r288b({ call, evaluate, waitFor, sleep, check, problems, startEditor, leavePage, page, folder, press, click }));   // (round 288, fixer B: the Code layout lights its lines per click, First steps as actions, "code" finds Code first, no false Text does not fit for code, code parts named in the Animations tab, Theme and settings on Look, Share and export button weights; tests/ui_flows_r288b.mjs)

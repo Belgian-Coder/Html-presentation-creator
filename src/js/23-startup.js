@@ -1,5 +1,5 @@
 //@ Section 23: init() and start-up.
-//@ uses: dataBlocks, deck, CONFIG, sync, showToast, SESSION_KEYS, runSafely, finishSaveAfterReload, offerEarlierDrafts, storage, toggleForcedMotion, whenIdle, addEditorStyles, slideComponents (from 01b-data-blocks, 02-state, 01-config, 05-sync, 03c-interface, 03-helpers, 17-editor-save-transaction, 09-controls-ink)
+//@ uses: dataBlocks, deck, CONFIG, sync, showToast, SESSION_KEYS, runSafely, finishSaveAfterReload, offerEarlierDrafts, storage, toggleForcedMotion, whenIdle, addEditorStyles, slideComponents, fontsOrCap (from 01b-data-blocks, 02-state, 01-config, 05-sync, 03c-interface, 03-helpers, 17-editor-save-transaction, 09-controls-ink, 07-cover-title)
 //@ where: shared
   /* ===========================================================================
      23. START-UP
@@ -152,9 +152,9 @@
   function printFromAddress(address) {
     const stem = deck.getAttribute('data-preview-copy'), kind = (address.match(/^#print-(pdf|handout|lines|cues)/) || [])[1];
     if (stem && kind) document.title = stem + '-' + (kind === 'pdf' ? 'slides' : kind === 'cues' ? 'cue-sheet' : kind);   // (the name "Save as PDF" offers: "Talk-Q4-handout.pdf")
-    if (((deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout|lines)(\?white=[01])?$/.test(address)) || (deck.hasAttribute('data-show-pack') && address === '#print-pdf'))) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(address.startsWith('#print-lines') ? 'lines' : address.startsWith('#print-handout'), /white=/.test(address) ? /white=1/.test(address) : undefined)), CONFIG.printWaitMs));   // (its fonts first; a show pack's print copy opens its audience copy at #print-pdf)
+    if (((deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout|lines)(\?white=[01])?$/.test(address)) || (deck.hasAttribute('data-show-pack') && address === '#print-pdf'))) fontsOrCap(document.fonts.ready, CONFIG.printFontWaitMs).then(() => setTimeout(() => runSafely('print', () => printSlides(address.startsWith('#print-lines') ? 'lines' : address.startsWith('#print-handout'), /white=/.test(address) ? /white=1/.test(address) : undefined)), CONFIG.printWaitMs));   // (its fonts first; a show pack's print copy opens its audience copy at #print-pdf)
     if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(address) && hasPresenterView()) {   // (the editor's cue sheet)
-      document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printCueSheetFromAddress(address)), CONFIG.printWaitMs));
+      fontsOrCap(document.fonts.ready, CONFIG.printFontWaitMs).then(() => setTimeout(() => runSafely('print', () => printCueSheetFromAddress(address)), CONFIG.printWaitMs));
     }
   }
 

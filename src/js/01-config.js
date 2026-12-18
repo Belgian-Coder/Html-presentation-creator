@@ -11,6 +11,7 @@
     ease: { out: 'cubic-bezier(.2,.75,.2,1)', in: 'cubic-bezier(.5,0,.75,0)' },   // the curves of css/base (--ease-out, --ease-in) for the script's own animations (element.animate)
     stepZoomLevel: 1.6, stepZoomMs: 900,             // Zoom in on this click: how much the slide is magnified (data-zoom-in can say otherwise); stepZoomMs: how long the glide takes (as in css/04)
     stepZoomMin: 1.1, stepZoomMax: 4,                // the least and most a data-zoom-in can magnify
+    printFontWaitMs: 5000,                            // round 300: a copy opened for printing waits at most this long for its fonts (a font that never comes prints with the fallback)
     printWaitMs: 600,                                 // a copy opened for printing prints this long after its fonts are in
     stepMotionMs: 800,                                // a click's own motion in an effect (terminal typing, chat typing) is done within about this (CSS --duration-step)
     focusFadeMs: 600,                                 // Dim the rest on this click: how long the rest takes to brighten again (CSS: .5 s)
