@@ -782,7 +782,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await sleep(1500); await evaluate(`document.getElementById('btnEditor').click(); 1`); await sleep(1500);
       await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`); await sleep(1200);   // (a draft the part before left behind: discarded)
-      await clickWord('button,article', 'Start a new talk'); await sleep(700); await clickWord('article,button', 'Blank'); await sleep(900); await clickWord('button', 'Start fresh'); await sleep(1500);
+      await clickWord('button,article', 'Start a new talk'); await sleep(700); await clickWord('article,button', 'Blank'); await sleep(900); await clickWord('button', 'Create my talk') || await clickWord('button', 'Start fresh'); await sleep(1500);
       return !!await evaluate(`!!document.querySelector('.editor-statusbar')`);
     };
     for (const width of [1100, 1200, 1280, 1366]) {

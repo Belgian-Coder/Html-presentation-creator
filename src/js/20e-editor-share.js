@@ -82,6 +82,7 @@
           '<div class="share-more" id="shareMore"' + (this.moreOpen ? '' : ' hidden') + '>' + (rest.length ? cards(rest, first.length) : '') +
           (later.length ? '<h3 class="share-later-title">' + escapeHtml(ui('share.notReady')) + '</h3><div class="share-later">' + later.map(card => this.laterHtml(card)).join('') + '</div>' : '') + '</div>' : '') + '</div>';
       const box = grid.querySelector('.share-box');
+      this.holdFactsHeight(box);
       box.addEventListener('click', event => {
         const toggle = event.target.closest('.share-more-toggle');
         if (toggle) { this.moreOpen = toggle.getAttribute('aria-expanded') !== 'true'; toggle.setAttribute('aria-expanded', String(this.moreOpen)); toggle.querySelector('span').textContent = ui(this.moreOpen ? 'share.fewerFormats' : 'share.moreFormats'); box.querySelector('.share-more').hidden = !this.moreOpen; return; }   // (one click; kept while the editor is open, never saved)
@@ -166,6 +167,18 @@
     laterHtml(card) {
       return '<article class="share-card is-off" data-card="' + card.id + '"><span class="share-ic">' + uiIcon(card.icon) + '</span><div><h3>' + escapeHtml(ui('share.' + card.id + '.name')) + '</h3>' +
         '<p class="share-why">' + escapeHtml(card.needs()) + '</p></div>' + (card.fix ? '<button type="button" data-fix="1">' + escapeHtml(ui(card.fix[1])) + '</button>' : '') + '</article>';
+    },
+    /** Round 301: a card with choices keeps the height of its longest list of facts (its choices are tried once, then the chosen one is back), so a choice never changes the card's height. */
+    holdFactsHeight(box) {
+      box.querySelectorAll('.share-cards > .share-card[data-card]').forEach(element => {
+        const card = SHARE_CARDS.find(entry => entry.id === element.dataset.card), facts = element.querySelector('.share-facts');
+        if (!card || !facts || this.variantsOf(card).length < 2 || !facts.getClientRects().length) return;
+        const sel = this.selection(card), keep = sel.variant;
+        let tallest = 0;
+        this.variantsOf(card).forEach(variant => { sel.variant = variant[0]; this.refresh(element, card); tallest = Math.max(tallest, facts.getBoundingClientRect().height); });
+        sel.variant = keep; this.refresh(element, card);
+        facts.style.minHeight = tallest + 'px';
+      });
     },
     /** Marks the chosen variant and writes what this copy holds and what stays private. */
     refresh(element, card) {
