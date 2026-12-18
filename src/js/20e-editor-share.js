@@ -204,7 +204,9 @@
       if (!destinations.has('slidesOnly')) kept.push('share.inNotes');
       if (file && !destinations.has('view')) kept.push('share.inEditor');
       if (options.cueSheet) kept.push('share.inCueSheet');
-      const model = editor.model && editor.model.querySelector ? editor.model : null, whatOf = row => (row[1] === 'remove' ? row[2] : row[2].split(' ')[0]);
+      const model = editor.model && editor.model.querySelector ? editor.model : null;
+      if (file && !destinations.has('slidesOnly') && !destinations.has('noNarration') && (shareHolds(model, 'data-estimate') || shareHolds(model, 'data-speaker'))) kept.push('share.inPlan');   // (round 303: the notes come with the plan: each slide's planned time and the chapters' speakers, said so nobody sends the plan by accident)
+      const whatOf = row => (row[1] === 'remove' ? row[2] : row[2].split(' ')[0]);
       const out = COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name)) && SHARE_PRIVATE[whatOf(row)] && shareHolds(model, whatOf(row))).map(row => SHARE_PRIVATE[whatOf(row)]).filter(key => !(options.cueSheet && key === 'share.privCues'));   // (round 253: only what this deck holds: no "your rehearsal recordings" in a deck without any)
       return { in: kept, out: Array.from(new Set(out)).sort((x, y) => (y === 'share.privNotes') - (x === 'share.privNotes')) };   // (the notes first: they are what most people look for)
     },

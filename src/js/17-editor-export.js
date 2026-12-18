@@ -218,7 +218,7 @@
         files.push({ name: how === 'zip' ? 'README.txt' : base + '-README.txt', text: this.readme(picked, now, files), type: 'text/plain;charset=utf-8' });
         if (how === 'zip') {
           const zip = zipWriter.start(), pack = exportStem(picked.route) + '-show-pack-' + formatDay(now);   // ("Talk-Q4-show-pack-2026-12-08.zip": says what it is)
-          for (const file of files) await zipWriter.add(zip, pack + '/' + file.name, new Blob([file.text], { type: file.type }), null);
+          for (const file of files) await zipWriter.addPacked(zip, pack + '/' + file.name, new Blob([file.text], { type: file.type }), null);   // (round 303: every file is text: deflated where the browser can)
           downloadFile(pack + '.zip', zipWriter.finish(zip), 'application/zip');
           showToast(ui('editor.pack.done', { count: files.length, name: pack + '.zip' }));
         } else {

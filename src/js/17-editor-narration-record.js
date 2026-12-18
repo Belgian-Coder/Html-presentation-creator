@@ -301,9 +301,10 @@
   /* ---- Branching lessons in the editor ----
      An answer of a quiz has "After this answer, show" in the Element tab (data-branch on the answer: a slide of extra help); the slide that ends
      the extra help has "When this extra-help slide is done" in the Slide tab (data-rejoin). Each choice is one undo step. */
-  /** True for a note line that only the presenter can use: it starts with a key to press ("Press → to start, or P for the presenter view"). */
+  /** True for a note line that only the presenter can use: it starts with a key to press ("Press → to start, or P for the presenter view"), or, round 303, it is a stage direction that starts with a click, tap or swipe ("Click three times: …", "Swipe left to start."), in English, Dutch or French. */
   function isPresenterHint(text) {
     const line = String(text || '').trim();
+    if (/^(click|tap|swipe|klik|tik|veeg|cliquez|touchez|balayez|glissez)\s+(once|twice|two|three|four|five|six|\d+|again|a|on|to|through|here|now|left|right|up|down|the|anywhere|een|één|twee|drie|vier|vijf|zes|keer|nog|op|naar|om|hier|links|rechts|une|deux|trois|quatre|cinq|fois|encore|sur|pour|ici|vers|à)\b/i.test(line)) return true;
     return /^(press|hit|druk( nu)? op|appuyez sur)\s/i.test(line) && /(→|←|↑|↓|\b(Space|Spatie|Espace|Enter|Entrée|Esc|Échap|[A-Z])\b)/.test(line);
   }
 

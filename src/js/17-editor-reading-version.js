@@ -1,6 +1,11 @@
 //@ Section 17: readingVersion, File › Share and export… › Reading version (one long accessible page of the talk: texts, tables, pictures, notes).
 //@ uses: notesWithoutSamples, editor, exportScope, editorCanvas, editorLanguages, deckLanguages, readingText, scenes, currentFileName, escapeHtml, formatChartNumber, ui, pictureCreditsOf, creditHtml, slideWordsHtml, uiHtml, englishHtml, interfaceWords (from 13-copy-policy, 17-editor-core-editor, 17-editor-core, 17-editor-export, 18-editor-canvas, 17-editor-languages, 04b-languages, 16c-reading-text, 02-state, 03-helpers, 07-chart-helpers, 04-texts)
 //@ where: editor-only
+  /** Round 303: a day as the slides' language writes it, its month in words ("December 18, 2026", "18 december 2026", "18 décembre 2026"); English when the language is unknown. */
+  function readingDate(date, lang) {
+    try { return date.toLocaleDateString(lang || 'en', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (error) { return date.toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' }); }
+  }
+
   /** File › Share and export… › Reading version: the talk as one plain page to read (texts, tables, pictures, optionally the notes). */
   const readingVersion = {
     PICTURE_MAX: 960,   // the longest side of an embedded picture, in pixels
@@ -76,7 +81,7 @@
         (chapter.slides.length > 1 ? ' <span class="count">(' + englishHtml(ui('reading.slideCount', { count: chapter.slides.length })) + ')</span>' : '') + '</li>').join('\n');
       const body = chapters.map((chapter, number) => '<section class="chapter" aria-labelledby="chapter-' + (number + 1) + '">\n<h2 id="chapter-' + (number + 1) + '">' + escapeHtml(chapter.title) + '</h2>\n' +
         chapter.slides.map(([scene, index]) => this.slideHtml(scene, index, context)).join('\n') + '\n</section>').join('\n');
-      const made = ui('reading.made', { date: new Date().toLocaleDateString('en'), count: ordered.length });   // (an English sentence: an English date)
+      const made = ui('reading.made', { date: readingDate(new Date(), lang), count: ordered.length });   // (round 303: the date in the slides' language, its month written out: never 12/18 or 18/12)
       const credits = this.creditsHtml(ordered);
       return '<!doctype html>\n<html lang="' + escapeHtml(lang) + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
         '<meta name="color-scheme" content="light dark">\n<title>' + escapeHtml(deckTitle) + '</title>\n<style>\n' + this.css() + '\n</style>\n</head>\n<body>\n' +
@@ -107,11 +112,11 @@
         'nav h2 { margin: 1.5rem 0 .5rem; padding: 0; border: 0; font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); } nav ol { margin: 0; padding-left: 2rem; } nav li { margin: .25rem 0; }',
         'section.slide { margin: 1.5rem 0; padding: 1.25rem 1.5rem; border-width: 1px; border-style: solid; border-color: var(--line); border-radius: 14px; background-color: color-mix(in srgb, var(--soft) 45%, var(--back)); } section.slide > h3:first-child { margin-top: 0; }',
         'html { scroll-behavior: smooth; scroll-padding-top: 1rem; } @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }',
-        '@media (min-width: 1100px) { body { max-width: 72rem; display: grid; grid-template-columns: 15rem minmax(0, 46rem); column-gap: 3rem; justify-content: center; } header { grid-column: 1 / -1; } nav { grid-row: 2; position: sticky; top: 1rem; align-self: start; max-height: calc(100vh - 2rem); overflow: auto; scrollbar-width: thin; scroll-target-group: auto; } nav ol { list-style: none; padding: 0; } nav a { display: block; padding: .15rem 0 .15rem .75rem; border-left-width: 3px; border-left-style: solid; border-left-color: var(--line); color: var(--muted); text-decoration: none; } nav a:hover { color: var(--text); } nav a:target-current { border-left-color: var(--link); color: var(--text); font-weight: 600; } nav li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .5rem; } nav li a { flex: 1 1 auto; } nav .count { padding-left: .75rem; font-size: .85rem; white-space: nowrap; } main { grid-row: 2; } }',
+        '@media (min-width: 1100px) { body { max-width: 72rem; display: grid; grid-template-columns: 15rem minmax(0, 46rem); column-gap: 3rem; justify-content: center; } header { grid-column: 1 / -1; } nav { grid-row: 2; position: sticky; top: 1rem; align-self: start; max-height: calc(100vh - 2rem); overflow: auto; scrollbar-width: thin; scroll-target-group: auto; } nav ol { list-style: none; padding: 0; } nav a { display: block; padding: .15rem 0 .15rem .75rem; border-left-width: 3px; border-left-style: solid; border-left-color: var(--line); color: var(--muted); text-decoration: none; } nav a:hover { color: var(--text); } nav a:target-current { border-left-color: var(--link); color: var(--text); font-weight: 600; } nav li { display: flex; align-items: baseline; column-gap: .5rem; } nav li a { flex: 1 1 auto; min-width: 0; } nav .count { flex: none; font-size: .85rem; white-space: nowrap; } main { grid-row: 2; } }',
         '@supports (animation-timeline: scroll()) { @keyframes reading-progress { to { transform: scaleX(1); } } body::before { content: ""; position: fixed; z-index: 2; inset: 0 0 auto 0; height: 3px; background-color: var(--link); transform: scaleX(0); transform-origin: 0 50%; animation: reading-progress linear both; animation-timeline: scroll(root); } }',
         'h4 { font-size: 1.05rem; margin: 1.25rem 0 .35rem; }',
         'a { color: var(--link); } a:focus-visible { outline-width: 3px; outline-style: solid; outline-color: var(--link); outline-offset: 2px; }',
-        '.meta, .count, .effect, figcaption { color: var(--muted); }',
+        '.meta, .count, .effect, figcaption { color: var(--muted); }', '.count { white-space: nowrap; }',
         '.effect { font-style: italic; margin-bottom: .25rem; }',
         'img { display: block; max-width: 100%; height: auto; border-radius: 10px; }',
         'figure { margin: 1rem 0; } figcaption { font-size: .95rem; margin-top: .3rem; }',

@@ -1,8 +1,8 @@
-//@ Section 3d: zipWriter, the one store-only zip writer (the editor's exports: slides as pictures, PowerPoint, carousel, show pack; the transcript's subtitles), and zipTextFiles.
+//@ Section 3d: zipWriter, the one zip writer (stored, or deflated by the browser's CompressionStream) (the editor's exports: slides as pictures, PowerPoint, carousel, show pack; the transcript's subtitles), and zipTextFiles.
 //@ uses: ui (from 04-texts)
 //@ where: shared
-  /* ---- A zip file without compression (store) ----
-     Made piece by piece: start(), add() (a blob, async) or addBytes() (bytes at hand) for each file, then finish() (one
+  /* ---- A zip file (stored; a text part deflated by the browser's own CompressionStream when it has one) ----
+     Made piece by piece: start(), add() (a blob, async), addPacked() (a text part: deflated when smaller) or addBytes() (bytes at hand) for each file, then finish() (one
      blob) or finishInto() (a file stream, set as zip.sink before the first add: nothing big stays in memory). Blobs stay
      blobs; their checksums are read in pieces. */
   const zipWriter = {
@@ -43,12 +43,31 @@
       }
       return (c ^ 0xFFFFFFFF) >>> 0;
     },
-    /** The headers of one file of `size` bytes with checksum `crc`: its local header and name now, its directory entry for the end. */
-    entry(zip, fileName, size, crc) {
-      const name = zip.encoder.encode(fileName);
-      const head = this.record(30, [[0, 4, 0x04034B50], [4, 2, 20], [6, 2, 0x0800], [8, 2, 0], [10, 2, zip.time], [12, 2, zip.date], [14, 4, crc], [18, 4, size], [22, 4, size], [26, 2, name.length], [28, 2, 0]]);
-      const central = this.record(46, [[0, 4, 0x02014B50], [4, 2, 20], [6, 2, 20], [8, 2, 0x0800], [10, 2, 0], [12, 2, zip.time], [14, 2, zip.date], [16, 4, crc], [20, 4, size], [24, 4, size], [28, 2, name.length], [30, 2, 0], [32, 2, 0], [34, 2, 0], [36, 2, 0], [38, 4, 0], [42, 4, zip.offset]]);
+    /** The headers of one file of `size` bytes with checksum `crc` (`packed`: its deflated size, method 8; none: stored): its local header and name now, its directory entry for the end. */
+    entry(zip, fileName, size, crc, packed) {
+      const name = zip.encoder.encode(fileName), method = packed === undefined ? 0 : 8, stored = packed === undefined ? size : packed;
+      const head = this.record(30, [[0, 4, 0x04034B50], [4, 2, 20], [6, 2, 0x0800], [8, 2, method], [10, 2, zip.time], [12, 2, zip.date], [14, 4, crc], [18, 4, stored], [22, 4, size], [26, 2, name.length], [28, 2, 0]]);
+      const central = this.record(46, [[0, 4, 0x02014B50], [4, 2, 20], [6, 2, 20], [8, 2, 0x0800], [10, 2, method], [12, 2, zip.time], [14, 2, zip.date], [16, 4, crc], [20, 4, stored], [24, 4, size], [28, 2, name.length], [30, 2, 0], [32, 2, 0], [34, 2, 0], [36, 2, 0], [38, 4, 0], [42, 4, zip.offset]]);
       return { head, name, central };
+    },
+    /** The blob deflated (raw deflate, the zip's method 8) by the browser's CompressionStream; null when the browser has none, it fails, or it is no smaller. */
+    async deflated(blob) {
+      if (typeof CompressionStream !== 'function' || blob.size < 128) return null;
+      try {
+        const packed = await new Response((typeof blob.stream === 'function' ? blob.stream() : new Response(blob).body).pipeThrough(new CompressionStream('deflate-raw'))).blob();
+        return packed.size < blob.size ? packed : null;
+      } catch (error) { return null; }
+    },
+    /** Adds one text part (HTML, XML, a text file: a blob): deflated when the browser can and it is smaller, else stored as add() does. False when stopped. */
+    async addPacked(zip, fileName, blob, cancelled) {
+      const packed = await this.deflated(blob);
+      if (!packed) return this.add(zip, fileName, blob, cancelled);
+      const crc = await this.crcOfBlob(blob, cancelled);
+      if (crc === null || (cancelled && cancelled())) return false;
+      const entry = this.entry(zip, fileName, blob.size, crc, packed.size);
+      await this.write(zip, [entry.head, entry.name, packed]);
+      this.counted(zip, entry, packed.size);
+      return true;
     },
     /** Counts a file in: its directory entry is kept and the offset moves on; stops at once past 4 GB (not after every slide is drawn). */
     counted(zip, entry, size) {

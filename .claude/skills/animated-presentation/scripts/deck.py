@@ -2054,7 +2054,7 @@ COPY_POLICY = [
     ('new slidesOnly', 'attr', 'data-routes'),
     ('new slidesOnly', 'attr', 'data-optional-chapters'),
     ('noNarration', 'attr', 'data-estimate', 'section.scene'),
-    ('slidesOnly', 'attr', 'data-spotlight'),
+    ('view slidesOnly noPresenter', 'attr', 'data-spotlight'),
     ('view slideCopy', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'),
     ('view new slideCopy', 'attr', 'data-trans-state'),
     ('view', 'attr', 'data-glossary'),

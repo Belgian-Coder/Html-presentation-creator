@@ -76,11 +76,14 @@ def check(path):
         for number in range(1, len(slides) + 1):
             slide = trees.get('ppt/slides/slide%d.xml' % number)
             note = trees.get('ppt/notesSlides/notesSlide%d.xml' % number)
-            if slide is None or note is None or not ({'ppt/media/image%d.png' % number, 'ppt/media/image%d.jpeg' % number} & names):
+            if slide is None or not ({'ppt/media/image%d.png' % number, 'ppt/media/image%d.jpeg' % number} & names):
                 problems.append('slide %d is incomplete' % number)
                 continue
             title = [shape for shape in slide.iter('{%s}sp' % NS['p']) if shape.find('.//p:ph[@type="title"]', NS) is not None]
             titles.append(''.join(text.text or '' for text in title[0].iter('{%s}t' % NS['a'])) if title else None)
+            if note is None:   # (round 303: a slide without notes has no notes part)
+                notes.append([])
+                continue
             body = [shape for shape in note.iter('{%s}sp' % NS['p']) if shape.find('.//p:ph[@type="body"]', NS) is not None]
             notes.append([''.join(text.text or '' for text in line.iter('{%s}t' % NS['a'])) for line in body[0].iter('{%s}p' % NS['a'])] if body else None)
         return problems, {'slides': len(slides), 'titles': titles, 'notes': notes}
@@ -102,7 +105,19 @@ class PptxPackage(unittest.TestCase):
                     package.writestr('ppt/media/image%d.png' % number, PNG)
             problems, found = check(path)
         self.assertEqual(problems, [])
-        self.assertEqual(found, {'slides': 2, 'titles': ['Ça & <co>', 'Two'], 'notes': [['First line', 'Tweede "regel"'], ['']]})
+        self.assertEqual(found, {'slides': 2, 'titles': ['Ça & <co>', 'Two'], 'notes': [['First line', 'Tweede "regel"'], []]})
+        self.assertNotIn('ppt/notesSlides/notesSlide2.xml', [part['name'] for part in parts])
+
+    def test_words_behind_the_picture(self):
+        """Round 303: the slide's words are a text box that parses, before the picture, and the picture's description is the slide's words."""
+        parts = {part['name']: part['text'] for part in parts_of('T', [{'title': 'Numbers', 'body': ['87% offline', 'A & <b>'], 'alt': 'Numbers. 87% offline', 'notes': []}])}
+        slide = ET.fromstring(parts['ppt/slides/slide1.xml'].encode('utf-8'))
+        tree = slide.find('p:cSld/p:spTree', NS)
+        kinds = [child.tag.split('}')[1] for child in tree if child.tag.split('}')[1] in ('sp', 'pic')]
+        self.assertEqual(kinds, ['sp', 'sp', 'pic'])
+        self.assertEqual([''.join(t.text or '' for t in p.iter('{%s}t' % NS['a'])) for p in tree.findall('p:sp', NS)[1].iter('{%s}p' % NS['a'])], ['87% offline', 'A & <b>'])
+        self.assertEqual(tree.find('p:pic/p:nvPicPr/p:cNvPr', NS).get('descr'), 'Numbers. 87% offline')
+        ET.fromstring(parts['docProps/app.xml'].encode('utf-8'))
 
     def test_jpeg_picture(self):
         parts = {part['name']: part['text'] for part in parts_of('T', [{'title': 'Photo', 'notes': [], 'picture': 'jpeg'}, {'title': 'Text', 'notes': []}])}
