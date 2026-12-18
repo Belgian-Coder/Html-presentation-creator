@@ -285,6 +285,7 @@
       // presentation file
       const printFrom = withNotes => (hasEditor() && editorIsOpen() ? editor.exportPdf(withNotes) : printSlides(withNotes));   // (inside the editor: its own PDF export)
       onClick('btnPrint', () => printFrom({ slides: false, lines: 'lines', notes: true }[byId('printKind').value] ?? false));   // (one Print: slides, handout with writing lines, or with notes)
+      byId('printVersion').addEventListener('change', event => { talkRoutes.printAll = event.target.value === 'all'; });   // (Print from a presented copy: This version or All slides)
       onClick('btnPrintInk', () => ink.printPdf());   // the slides with the lines drawn in this talk (section 9)
       onClick('btnClearInk', () => { ink.clearAll(); this.render(); });
       ['Slides', 'Handout'].forEach(kind => { const box = byId('printWhite' + kind); if (box) box.addEventListener('change', () => printOnWhite.set(kind.toLowerCase(), box.checked)); });   // (Print on white, kept in this browser)

@@ -1,5 +1,5 @@
 //@ Section 10: talk versions (talkRoutes), the place in the talk, slides left out for this run (runSkips), Next and Back order.
-//@ uses: parseJsonOr, scenes, mainSlideCount, deck, showToast, ui, sendToPeer, sync, runSafely, slideFooter, editorIsOpen, plannedSeconds, hasOwn, timePlan (from 03-helpers, 02-state, 03c-interface, 04-texts, 05-sync, 07-components-motion)
+//@ uses: goToSlide, presenterTimer, state, firstSlideOfTalk, parseJsonOr, scenes, mainSlideCount, deck, showToast, ui, sendToPeer, sync, runSafely, slideFooter, editorIsOpen, plannedSeconds, hasOwn, timePlan (from 03-helpers, 02-state, 03c-interface, 04-texts, 05-sync, 07-components-motion)
 //@ where: shared
   /* ---- Talk versions (data-routes on #deck): named routes through the talk, e.g. "10-minute version" ----
      data-routes='[{"id":"v-1k2","name":"10-minute version","slides":["title","numbers"],"order":false,"minutes":10}]': a route
@@ -11,7 +11,20 @@
      presented: Next and Back, the counter, the chapter bar, the time plan, the presenter view's lists and the print
      follow it; the other slides stay reachable from the slide lists ("not in this version"). Backup slides stay backup
      slides. No route chosen: the full talk, exactly as without routes. Both windows present the same route ('route'). */
+  /** The version asked for in an address: ?route= in the search, else in the hash ("#slide-name?route=v-5min", as a blob: preview tab has it), and whether it came from the hash. */
+  function routeFromAddress(search, hash) {
+    const read = text => { try { return new URLSearchParams(text).get('route') || ''; } catch (e) { return ''; } };
+    const own = read(search);
+    if (own) return { route: own, fromHash: false };
+    const text = String(hash || '').replace(/^#/, ''), at = text.search(/[?&]/);
+    const route = at < 0 ? '' : read(text.slice(at + 1));
+    return { route, fromHash: !!route };
+  }
+  /** What a switch of talk version does at slide `index`'s place: 'stay' (the slide is in the new version), 'first' (the talk has not started: go to its first slide) or 'ask' (mid-talk: stay and offer Go to slide 1). */
+  function routeSwitchLanding(leftOut, started) { return !leftOut ? 'stay' : started ? 'ask' : 'first'; }
   const talkRoutes = {
+    printAll: false,        // Settings › Print: every slide, not the version that plays (this window only, never saved)
+    fromHash: false,        // the version came from the address's hash: the start slide is the version's first when the slide named there is left out
     list: [],               // the routes in the file: [{ id, name, slides, order, minutes }]
     active: null,           // the route presented now, or null (the full talk)
     sequence: null,         // its slides as indexes in `scenes`, in the order presented (null: the full talk)
@@ -83,10 +96,18 @@
       const all = this.parse(deck);
       this.list = all.filter(route => this.sequenceOf(route).length);   // (a version with no slide to present is not offered)
       let wanted = '';
-      try { wanted = new URLSearchParams(location.search).get('route') || ''; } catch (e) { /* no address */ }
+      try { const asked = routeFromAddress(location.search, location.hash); wanted = asked.route; this.fromHash = asked.fromHash; } catch (e) { /* no address */ }
       if (wanted && !this.find(wanted)) showToast(ui(this.find(wanted, all) ? 'route.empty' : 'route.unknown', { name: wanted }));
       this.use(this.find(wanted));
     },
+    /** The slide to start on: `index` (the one the address names), but the version's first slide when the version came from the hash and `index` is left out (once). */
+    startIndex(index) {
+      const left = this.fromHash && this.isLeftOut(index);
+      this.fromHash = false;
+      return left ? firstSlideOfTalk() : index;
+    },
+    /** True once the talk is under way (the timer runs past its first slide; a copy without the timer: not on the first slide). */
+    started() { return presenterTimer.initialized ? !presenterTimer.waitingForFirstAdvance : state.currentIndex > firstSlideOfTalk(); },
     /** Presents talk version `route` (null: all slides) and works out its order of slides. */
     use(route) {
       const sequence = route ? this.sequenceOf(route) : [];
@@ -105,6 +126,7 @@
     isLeftOut(index) { return !!this.sequence && index >= 0 && index < mainSlideCount && !this.positions.has(index); },
     /** Presents route `name` ('' or unknown: the full talk) in both windows; what follows the order is drawn again. */
     choose(name, fromPeer) {
+      const before = state.currentIndex;
       let route = this.find(name);
       if (!route && name && editorIsOpen()) route = this.find(name, this.parse(editor.model.getElementById('deck')));   // (Settings over the editor lists its versions: the one picked there is found there)
       this.use(route);
@@ -117,6 +139,13 @@
         } catch (e) { /* the address cannot be changed here */ }
       }
       this.refresh();
+      if (!fromPeer && before >= 0 && !sync.isAudience) this.land(before);
+    },
+    /** After a switch: on a slide the new version leaves out, the talk before its start goes to the version's first slide; mid-talk it stays and a message offers Go to slide 1 of the version. */
+    land(index) {
+      const way = routeSwitchLanding(this.isLeftOut(index) && index < mainSlideCount, this.started());
+      if (way === 'first') goToSlide(firstSlideOfTalk());
+      else if (way === 'ask') showToast(ui('route.leftOut', { name: this.activeName() }), undefined, { label: ui('route.goFirst'), run: () => goToSlide(firstSlideOfTalk()) });
     },
     /** Everything that shows the order again: footers, counter, chapter bar, progress line, presenter view, settings. */
     refresh() {
@@ -149,8 +178,8 @@
       if (!this.sequence) return all;
       return this.sequence.concat(all.filter(index => this.isLeftOut(index)), all.slice(mainSlideCount));
     },
-    /** Print and handout: the route's slides in its order, then the backup slides (the full talk: every slide). */
-    printOrder() { return this.listOrder().filter(index => !this.isLeftOut(index) && (index >= mainSlideCount || !isSkipped(scenes[index]))); },   // (a slide marked Skip is not printed; backup slides are)
+    /** Print and handout: the route's slides in its order, then the backup slides (the full talk: every slide); `all` (Settings › Print › All slides): every slide in the file's order. */
+    printOrder(all) { return (all ? scenes.map((scene, index) => index) : this.listOrder()).filter(index => (all || !this.isLeftOut(index)) && (index >= mainSlideCount || !isSkipped(scenes[index]))); },   // (a slide marked Skip is not printed; backup slides are)
     /** CSS order of a slide's row in a list kept in file order (the presenter view's chapter list): '' without route. */
     rowOrder(index) {
       if (!this.sequence) return '';

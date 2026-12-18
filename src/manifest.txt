@@ -195,6 +195,7 @@ js/10b-presenter-view-2.js
 js/10b-presenter-view-3.js
 js/10b-presenter-more.js
 js/10b-presenter-states.js
+js/10b-presenter-routes.js
 js/10b-presenter-live.js
 js/10b-presenter-glance.js
 js/10b-presenter-runshow.js

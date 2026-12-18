@@ -12,9 +12,9 @@ const pure = load(['QUICK_TILES', 'quickTilesFor', 'quickGridMove', 'talkChapter
 const ids = tiles => tiles.map(tile => tile[0]);
 
 test('quickTilesFor: the presenter\'s file and a copy for viewing each get their own tiles, in the table\'s order', () => {
-  same(ids(pure.quickTilesFor(pure.QUICK_TILES, true)), ['language', 'captions', 'theme', 'easy', 'calm', 'length', 'rehearse', 'tech', 'print'], 'the presenter');
-  same(ids(pure.quickTilesFor(pure.QUICK_TILES, false)), ['language', 'captions', 'theme', 'size', 'easy', 'calm', 'readAloud', 'reading', 'notes'], 'a viewer (round 254: with Live captions)');
-  same(ids(pure.quickTilesFor(pure.QUICK_TILES, false, ['language', 'size', 'readAloud'])), ['captions', 'theme', 'easy', 'calm', 'reading', 'notes'], 'a file without languages, no words under the slide, no speech');
+  same(ids(pure.quickTilesFor(pure.QUICK_TILES, true)), ['language', 'captions', 'theme', 'easy', 'calm', 'length', 'rehearse', 'tech', 'print'], 'the presenter (round 304: the Talk version tile is for a copy for viewing; the presenter has the version button)');
+  same(ids(pure.quickTilesFor(pure.QUICK_TILES, false)), ['version', 'language', 'captions', 'theme', 'size', 'easy', 'calm', 'readAloud', 'reading', 'notes'], 'a viewer (round 254: with Live captions)');
+  same(ids(pure.quickTilesFor(pure.QUICK_TILES, false, ['language', 'size', 'readAloud'])), ['version', 'captions', 'theme', 'easy', 'calm', 'reading', 'notes'], 'a file without languages, no words under the slide, no speech');
 });
 
 test('QUICK_TILES: every tile names an interface text, and a switch or button names its control', () => {

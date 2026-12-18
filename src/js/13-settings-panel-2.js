@@ -300,6 +300,8 @@
       this.renderStorageNote();
       this.element.querySelectorAll('.settings-page').forEach(page => { page.dataset.label = ui(SETTINGS_GROUPS.find(([id]) => id === page.dataset.page)[2]); });   // (the page's name over its cards while searching)
       talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
+      byId('printVersionField').hidden = !talkRoutes.list.length || editorIsOpen();   // (the version to print: the one that plays or all slides; the editor has its own choice)
+      byId('printVersion').value = talkRoutes.printAll ? 'all' : 'this';
       rehearsals.drawVersionBars(byId('routeSection'));   // (round 252: each version's plan and its last rehearsal as a thin bar)
       if (this.page === 'look' || byId('settingsSections').classList.contains('is-searching')) this.renderLook();
       else this.lookStale = true;   // (the tiles are drawn when the Look page shows: showPage)

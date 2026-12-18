@@ -276,7 +276,7 @@
   function slideIndexFromHash() {
     const name = hashName();
     const index = scenes.findIndex(scene => scene.dataset.name === name);
-    return index < 0 ? firstSlideOfTalk() : index;
+    return talkRoutes.startIndex(index < 0 ? firstSlideOfTalk() : index);
   }
   /** A link to a slide name the file does not have (renamed or deleted): a toast says so, instead of a silent first slide (not for #print-…, nor in another window, whose address carries its own words). */
   function sayUnknownSlide() {

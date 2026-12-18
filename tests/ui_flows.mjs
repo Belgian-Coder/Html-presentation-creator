@@ -163,6 +163,7 @@ import { r300 } from './ui_flows_r300.mjs';
 import { r301a } from './ui_flows_r301a.mjs';
 import { r302a } from './ui_flows_r302a.mjs';
 import { r303a } from './ui_flows_r303a.mjs';
+import { r304c } from './ui_flows_r304c.mjs';
 import { r301b } from './ui_flows_r301b.mjs';
 import { r302b } from './ui_flows_r302b.mjs';
 import { r303b } from './ui_flows_r303b.mjs';
@@ -1058,7 +1059,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(rowShown && await evaluate(`!!document.querySelector('.presenter-setup:not([hidden])')`) && !moved.length, 'presenter start ' + width + 'x' + height + ': Start moved or resized ' + moved.slice(0, 4).join(' | ') + (rowShown ? '' : ' (the Set up row was not shown at rest)') + ' AFTER ' + running.filter(l => /presenter-top|time-sub|rows|speaker|setup-slot/.test(l)).join(' | '));
     }
     // round 225: a talk version that plays is named in the presenter view's top bar
-    if (await presenterAt(1366, 768, '?route=v-5min')) check(await evaluate(`(c => !!c && !c.hidden && c.textContent.trim().length > 1 && c.getBoundingClientRect().right <= document.querySelector('.presenter-head').getBoundingClientRect().right)(document.querySelector('.presenter-route-chip'))`), 'presenter route: the talk version that plays is not named in the top bar');
+    if (await presenterAt(1366, 768, '?route=v-5min')) check(await evaluate(`(c => !!c && !c.hidden && c.textContent.trim().length > 1 && c.getBoundingClientRect().right <= document.querySelector('.presenter-head').getBoundingClientRect().right)(document.querySelector('.presenter-route-button'))`), 'presenter route: the talk version that plays is not named in the top bar');
     else problems.push('presenter route: the presenter view did not open');
     // round 225: in a viewer's window the first Esc after B shows the slide again (as the guide says)
     await evaluate(`Storage.prototype.setItem = () => {}; sessionStorage.clear(); 1`);   // (no presenter view to come back)
@@ -6838,6 +6839,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r301a', 17, () => r301a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page, startEditor }));   // (round 301, fixer A: the size review: the editor's --ui-size at 2560 and 3840, the presenter's labelled Next and messages at 4K, Quick tiles with a line each and a plain All settings row; tests/ui_flows_r301a.mjs)
     await part('r302a', 18, () => r302a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page, folder, startEditor }));   // (round 302, fixer A: the layouts review: one corner scale, the Quote, the room under a heading, chart labels, light pyramid and funnel, calm first states, the cube, slide texts of applause and camera, the + New slide search; tests/ui_flows_r302a.mjs)
     await part('r303a', 18, () => r303a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, send, page }));   // (round 303, fixer A: the presenter view review: a compact recovery card beside Coming up, pictures kept with the warnings row, Rehearse moves nothing, one calm live line, numbered click cues, no lingering ring on Next, an End of the talk card, drawers clear of the clock, a calm talk end, the operator's type and picture; tests/ui_flows_r303a.mjs)
+    await part('r304c', 18, () => r304c({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, send, page }));   // (round 304, fixer C: talk versions while presenting: ?route= in the hash, the presenter's version button and popover, switching before and during the talk, Settings Quick's Talk version tile and Print's Version select; tests/ui_flows_r304c.mjs)
     await part('r301b', 17, () => r301b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, freshPage, send }));   // (round 301 B, the first-time journey: Rehearse and P ask before showing the example, Create my talk, the animation mark, Ready to present's list, a big number typed over, icon words to try, Save audience copy; tests/ui_flows_r301b.mjs)
     await part('r301b', 17, () => r301b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, freshPage, send }));
     await part('r302b', 18, () => r302b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, freshPage }));   // (round 302 B, the power-user review: Ctrl+K ranking and slides by title, focus kept after commands, Find's Tab and Ctrl+Alt+Enter, slide list keys, Ctrl+Space, Ctrl+Alt+L, an early Esc, Check my slides' summary; tests/ui_flows_r302b.mjs)   // (round 301 B, the first-time journey: Rehearse and P ask before showing the example, Create my talk, the animation mark, Ready to present's list, a big number typed over, icon words to try, Save audience copy; tests/ui_flows_r301b.mjs)
