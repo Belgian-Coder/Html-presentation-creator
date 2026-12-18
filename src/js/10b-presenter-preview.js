@@ -337,8 +337,7 @@
     panel.querySelectorAll('.presenter-phone-count, .presenter-nav-count').forEach(count => { count.textContent = slideCounterText(index); });   // (the compact row and the phone layout's Back / Next bar)
     const countChars = String(widestCounter());
     if (panel.style.getPropertyValue('--count-chars') !== countChars) panel.style.setProperty('--count-chars', countChars);   // (round 250 S1: the count keeps the room of its longest text, "26 / 26": 9 to 10 moves no button)
-    const routeChip = panel.querySelector('.presenter-route-chip');
-    if (routeChip) { routeChip.hidden = !talkRoutes.active; if (talkRoutes.active) { routeChip.textContent = talkRoutes.active.name; routeChip.title = talkRoutes.active.name; } }   // (which talk version plays)
+    presenterRoutes.update(panel);   // (which talk version plays, and the button to change it)
     drawToolButtons(panel);
     presenterStates.render(panel);   // the status strip above the slide: LIVE / HELD and the live states
     presenterSetup.render(panel);   // the set-up box: until the first Next, or from More

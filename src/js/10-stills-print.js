@@ -145,7 +145,7 @@
     }
     pages.style.setProperty('--print-scale', (widthMm * pixelsPerMm + (withNotes ? 0 : 1)) / CONFIG.stage.width);   // (a slide page: 1 px wider, so rounding never leaves a strip of page at the right; the slide clips it)
     const logo = stage.querySelector('.logo');
-    talkRoutes.printOrder().forEach(index => {   // (a route: its slides in its order, then the backup slides)
+    talkRoutes.printOrder(talkRoutes.printAll).forEach(index => {   // (a route: its slides in its order, then the backup slides)
       const scene = scenes[index];
       const page = document.createElement('section');
       page.className = 'print-page';
@@ -179,7 +179,7 @@
       }
       pages.appendChild(page);
     });
-    if (withNotes) pages.appendChild(printCreditsPage(talkRoutes.printOrder()));
+    if (withNotes) pages.appendChild(printCreditsPage(talkRoutes.printOrder(talkRoutes.printAll)));
     const pageStyle = document.createElement('style');
     pageStyle.className = 'print-page-size';
     pageStyle.textContent = withNotes ? '@page { size: A4 portrait; margin: 10mm; background: #fff; }' : '@page { size: ' + widthMm + 'mm ' + (widthMm * 9 / 16 + .2).toFixed(2) + 'mm; margin: 0; background: #fff; }';   // (a slide fills its page; A4 keeps white margins, also with Background graphics on)

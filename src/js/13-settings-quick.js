@@ -1,5 +1,5 @@
 //@ Section 13: Settings › Quick (round 253): quickTilesFor, quickTilesOrdered, quickGridMove and settingsQuick, the first page of Settings: tiles like a control centre (QUICK_TILES), each a switch on its card's own input or a press that opens its card, and All settings.
-//@ uses: QUICK_TILES, SETTINGS_STATES, settingsPanel, captionsState, switchState, byId, ui, uiIcon, escapeHtml, hasPresenterView, deck, phoneView, readAloud, audienceNotebook, colorSettings, themeLibrary, calmMotion, runSafely, CONFIG (from 13-settings-panel, 03-helpers, 04-texts, 03b-icons, 02-state, 16c-phone-view, 16c-read-aloud, 16c-notebook, 13-themes, 05-sync, 01-config)
+//@ uses: talkRoutes, QUICK_TILES, SETTINGS_STATES, settingsPanel, captionsState, switchState, byId, ui, uiIcon, escapeHtml, hasPresenterView, deck, phoneView, readAloud, audienceNotebook, colorSettings, themeLibrary, calmMotion, runSafely, CONFIG (from 13-settings-panel, 03-helpers, 04-texts, 03b-icons, 02-state, 16c-phone-view, 16c-read-aloud, 16c-notebook, 13-themes, 05-sync, 01-config)
 //@ where: shared
   /** The tiles of `tiles` (QUICK_TILES) to show: those for the presenter's file (`presenter` true) or for a copy for viewing, less the ids in `missing` (a card or button this copy or browser has not). */
   function quickTilesFor(tiles, presenter, missing = []) {
@@ -86,6 +86,7 @@
     tiles() {
       const missing = [], notes = byId('btnOpenNotes');
       if (byId('languageSection').hidden) missing.push('language');
+      if (byId('routeSection').hidden) missing.push('version');   // (round 304: no talk versions in this file: no tile)
       if (!deck.classList.contains('is-phone-view') && !deck.classList.contains('is-zoom-reading')) missing.push('size');
       if (byId('speechRow').hidden) missing.push('readAloud');
       if (!notes || notes.hidden) missing.push('notes');
@@ -127,6 +128,7 @@
       const first = key => (SETTINGS_STATES[key]() || [''])[0];
       switch (id) {
         case 'language': return first('lang.heading').replace(/\s*\([^)]*\)$/, '');   // (round 254: "English", not "English (original)": one line on a small phone; the card says the rest)
+        case 'version': return talkRoutes.active ? talkRoutes.activeName() : ui('route.allSlides');
         case 'captions': return captionsState()[0];
         case 'theme': return this.easyOn() ? ui('settings.quickThemeEasy', { theme: themeLibrary.labelOf('High contrast') }) : first('settings.themeHeading');   // (round 254: Easy reading's own colours, not "Custom")
         case 'size': return Math.round(phoneView.textScale() * 100) + ' %';

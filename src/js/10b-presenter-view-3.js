@@ -132,6 +132,7 @@
     onToolClick('.presenter-setup-toggle', () => presenterSetup.toggle());
     onToolClick('.presenter-setup-done', () => presenterSetup.toggle());
     onToolClick('.presenter-setup-open', () => presenterSetup.toggle());
+    presenterRoutes.setUp(panel);   // the talk version button's popover
     presenterStates.setUp(panel);   // the Stop buttons of the status strip above the slide
     panel.querySelectorAll('.presenter-head [data-drawer]').forEach(button => button.addEventListener('click', event => {   // Slides (G) and Keys (?) of the top bar
       drawerAccess.toggle(panel.querySelector('.' + button.dataset.drawer), event.detail === 0);

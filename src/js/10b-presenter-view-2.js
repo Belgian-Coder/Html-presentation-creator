@@ -53,7 +53,7 @@
       '<aside class="presenter-side" data-ui-aria-label="presenter.sideLabel">' +
         presenterHeadHtml() + presenterNextHtml() + presenterTopHtml() + presenterSetupHtml() + presenterRowsHtml() + presenterInfoHtml() + presenterControlsHtml() +
       '</aside>' + runShow.html() + presenterRoomHtml() + presenterNotesHtml() + stepDots.html() +   // (round 245: the status strip sits above the slide by its grid area; after the side column for Tab)   // (round 243: after the side column, so Tab meets the top bar (Slides, Keys, Full screen, Exit) first, as the eye does; the grid areas place it, nothing moves)
-      presenterPhoneNavHtml() + presenterWindowPopHtml() + presenterDrawersHtml();
+      presenterPhoneNavHtml() + presenterWindowPopHtml() + presenterRoutes.popHtml() + presenterDrawersHtml();
   }
 
   /** The top bar of the side column: the Slides and Keys drawers (G, ?), and Full screen and Exit in the corner. */
@@ -62,7 +62,7 @@
       '<div class="presenter-head">' +
         '<button type="button" class="presenter-open-drawer" data-drawer="slides-drawer" aria-expanded="false" aria-controls="presenter-slides-drawer" data-ui-title="slides.buttonTip">' + uiIcon('grid') + '<span data-ui="slides.title"></span></button>' +
         '<button type="button" class="presenter-open-drawer" data-drawer="keys-drawer" aria-expanded="false" aria-controls="presenter-keys-drawer" data-ui-aria-label="keys.title" data-ui-title="keys.buttonTip">' + uiIcon('keyboard') + '</button>' +
-        '<span class="presenter-route-chip" hidden></span>' +   // (the talk version that plays, when one does)
+        presenterRoutes.html() +   // (the talk version that plays and a popover to change it, when the file has versions)
         (document.fullscreenEnabled ? '<button type="button" class="presenter-nav-fullscreen" data-ui-aria-label="controls.fullscreen" data-ui-title="presenter.fullscreenTip">' + uiIcon('fullscreen') + '</button>' : '') +
         '<button type="button" class="presenter-exit close-x" data-ui-title="presenter.exitButton" data-ui-aria-label="presenter.exitButton"></button>' +   // (leaving is never hidden in a list)
       '</div>');
