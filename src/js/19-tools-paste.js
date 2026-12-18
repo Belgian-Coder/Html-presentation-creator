@@ -189,7 +189,7 @@
       const element = editorCanvas.selected;
       if (withModifier && key === 'd' && element) { event.preventDefault(); editor.withCommandLabel('duplicate', () => editorCanvas.runAction('duplicate')); return true; }
       if (withModifier && key === 'a' && !event.altKey && !event.shiftKey) { event.preventDefault(); this.selectAll(); return true; }   // every element placed freely on the slide
-      if (withModifier && event.altKey && !event.shiftKey && event.code === 'KeyL' && element) { event.preventDefault(); editorLayers.toggleLockKey(element); return true; }   // (round 302: Ctrl+Alt+L locks or unlocks)
+      if (withModifier && event.altKey && !event.shiftKey && event.key.toLowerCase() === 'l' && !(event.getModifierState && event.getModifierState('AltGraph')) && element) { event.preventDefault(); editorLayers.toggleLockKey(element); return true; }   // (round 302: Ctrl+Alt+L locks or unlocks)
       if (withModifier && event.key === ' ' && !event.altKey && !event.shiftKey && element) { event.preventDefault(); this.keyPick(element); return true; }   // (round 302: Ctrl+Space adds the selected element to the selection or takes it out, as Shift+click)
       if (withModifier && !event.altKey && !event.shiftKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && element) { event.preventDefault(); editorCanvas.runAction(event.key === 'ArrowUp' ? 'up' : 'down'); return true; }   // (Ctrl+Shift+arrows: a 1 px nudge, editorKeys.arrowKey)
       if (event.altKey && !withModifier && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && element) {   // (in the Layers tab: the row moves, as with the keyboard on the row)

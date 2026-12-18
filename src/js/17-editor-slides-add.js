@@ -92,8 +92,7 @@
       const sources = this.pickedSlides() || [this.selected];
       if (cut && sources.length >= this.modelScenes().length) { showToast(ui('editor.lastSlideStays')); return; }
       this.slideClipboard = sources.map(scene => scene.cloneNode(true));
-      if (cut) { this.nextLabel = ui('editor.historyCutSlides', { count: sources.length }); try { this.deleteSlide(); } finally { this.nextLabel = null; } }
-      if (cut) this.undoToast(ui('editor.slidesCut', { count: sources.length }), 'cut'); else showToast(ui('editor.slidesCopiedKeys', { count: sources.length }));
+      if (cut) { const label = this.nextLabel; this.nextLabel = ui('editor.historyCutSlides', { count: sources.length }); try { this.deleteSlide({ quiet: true }); } finally { this.nextLabel = label; } this.undoToast(ui('editor.slidesCut', { count: sources.length }), 'cut'); } else showToast(ui('editor.slidesCopiedKeys', { count: sources.length }));
     },
     /** Ctrl+V in the slide list: the slides kept by Ctrl+C or Ctrl+X go in after the open slide (one undo step), and the first one opens. */
     pasteSlides() {
@@ -118,7 +117,7 @@
       showToast(ui('editor.slidesPicked', { count: this.slidePicks.size }));
     },
     /** Deletes the open slide, or the picked slides (one undo step); one slide always stays. */
-    deleteSlide() {
+    deleteSlide(options) {
       if (!this.selected) return;
       const scenesBefore = this.modelScenes();
       // several slides picked (Ctrl or Shift+click): they all go, in one step; at least one slide stays
@@ -133,7 +132,7 @@
       try { this.edit(() => { going.forEach(scene => this.detachSlide(scene)); editorRoutes.dropMissing(); }, { render: false }); }   // (their names leave the talk versions in the same step)
       finally { this.nextLabel = label; this.nextWhere = where; }
       this.select(this.modelScenes()[Math.min(index, this.modelScenes().length - 1)]);
-      this.undoToast(going.length > 1 ? ui('editor.slidesDeleted', { count: going.length }) : ui('editor.slideDeleted', { title }));   // (no question first, as an element's Delete: the message says what went, with Undo)
+      if (!(options && options.quiet)) this.undoToast(going.length > 1 ? ui('editor.slidesDeleted', { count: going.length }) : ui('editor.slideDeleted', { title }));   // (no question first, as an element's Delete: the message says what went, with Undo)
     },
     /** Takes a slide out of the stage with its banner and the blank lines before them; returns the banner. */
     detachSlide(scene) {

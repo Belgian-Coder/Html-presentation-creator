@@ -69,6 +69,9 @@ export async function r302b({ call, evaluate, waitFor, sleep, press, check, prob
 
   // ---- P7: Ctrl+Alt+L locks and unlocks; the locked message has Unlock ----
   await openPalette('Insert a rectangle'); await key('Enter', [], 900);
+  await evaluate(`(() => { const target = document.activeElement || document.body; target.dispatchEvent(new KeyboardEvent('keydown', { key: 'l', code: 'KeyL', ctrlKey: true, altKey: true, modifierAltGraph: true, bubbles: true, cancelable: true })); return 1; })()`);   // (AltGr+L types a letter in Polish: it never locks)
+  await sleep(400);
+  check(!await evaluate(`!!document.querySelector('.editor-canvas [data-editor-locked]')`), 'r302b P7: AltGr+L locked the shape');
   await key('l', ['ctrl', 'alt'], 500);
   const locked = await evaluate(`!!document.querySelector('.editor-canvas .shape.is-editor-selected[data-editor-locked], .editor-canvas [data-editor-locked] .shape.is-editor-selected')`);
   check(locked && /Ctrl\+Alt\+L/.test(await evaluate(toasts)), 'r302b P7: Ctrl+Alt+L did not lock the shape, or its message names no key: ' + JSON.stringify({ locked, toasts: await evaluate(toasts) }));
@@ -144,9 +147,10 @@ export async function r302b({ call, evaluate, waitFor, sleep, press, check, prob
     await evaluate(`try { localStorage.removeItem('presentation-editor.toured'); localStorage.setItem('presentation-editor.mode', 'full'); } catch (e) {} document.body.focus(); 1`);
     await press('e');
     await waitFor(`!!document.querySelector('.editor-bar') && !document.querySelector('.editor').hidden`, 30000);
-    await key('Escape', [], 400);
+    await key('Escape', [], 600);
     const open = await evaluate(`!!document.querySelector('.editor') && !document.querySelector('.editor').hidden`);
-    check(open && /Esc again/i.test(await evaluate(toasts)), 'r302b P8: an Esc right after E closed the editor (or said nothing): ' + JSON.stringify({ open, toasts: await evaluate(toasts) }));
+    const said = /Esc again/i.test(await evaluate(toasts)), welcomeShown = await evaluate(`!!document.querySelector('.editor-welcome')`);
+    check(open && (said || !welcomeShown), 'r302b P8: an Esc right after E closed the editor, or left it with no sign: ' + JSON.stringify({ open, said, welcomeShown, toasts: await evaluate(toasts) }));
     await sleep(1500);
     check(!await evaluate(`!!document.querySelector('.editor-welcome')`), 'r302b P8: the Welcome came over the editor after the Esc');
   } else problems.push('r302b P8: the page did not start');

@@ -224,7 +224,7 @@
       const said = ui('editor.slidesPicked', { count: this.slidePicks.size });
       const shown = this.pickToast && this.pickToast.isConnected && !this.pickToast.classList.contains('is-leaving') ? this.pickToast : null;
       if (before < 2 && this.slidePicks.size >= 2 && !shown) { showToast(said); this.pickToast = Array.from(deck.querySelectorAll(':scope > .toast')).pop() || null; }
-      else { if (shown) shown.textContent = said; announce(said, true); }   // (round 302: a message still on screen follows the count, in place; each next pick is said quietly to a screen reader)   // (round 254: the message once, when slides are first picked; each next Shift+↑/↓ or Ctrl+click is said quietly to a screen reader)
+      else { if (shown) shown.textContent = said; announce(said, true); }   // (rounds 254 and 302: the message shows once, when slides are first picked, and a message still on screen follows the count in place; each next pick is said quietly to a screen reader)
     },
     /** Dragging slides in the list: a picture follows the pointer, a line shows where it lands, a drop moves it (picked slides go together). */
     setUpSlideDrag(list) {

@@ -109,7 +109,7 @@
       else if (editorHelp.closeNew()) { /* the What's new card (last: a dialog, typing or a menu go first) */ }
       else if (this.picksInHand) { this.picksInHand = false; this.focusRegion(0, true); }   // (a slide just clicked in the list: the first Esc lets go of it, never closes the editor at once; round 253)
       else if (this.keysAwayFromSlide(active, true)) this.focusRegion(0, true);   // (the slide list: the keyboard goes to the slide; only Esc on the slide closes the editor)
-      else if (escapeArmed || (!this.dirty && !isTouchScreen() && performance.now() - (this.openedAt || 0) > CONFIG.editor.escapeAgainMs)) this.askToClose();   // (round 302: in the first moments after E, before the start screen could show, Esc asks again)   // (nothing changed yet: there is nothing to lose, so the first Esc closes it)
+      else if (escapeArmed || (!this.dirty && !isTouchScreen() && performance.now() - (this.openedAt || 0) > CONFIG.editor.escapeAgainMs)) this.askToClose();   // (round 302: in the first moments after E, before the start screen could show, Esc asks again; nothing changed yet: there is nothing to lose, so the first Esc closes it)
       else if (!isTouchScreen()) { this.escapeAt = Date.now(); showToast(ui('editor.escapeAgain')); }   // (one Esc too many never closes the editor by surprise; a touch screen has no Esc to ask for: nothing is shown, nothing is armed)
     },
     /** Esc in the Check my slides results, opened from a menu: the keyboard goes back to that menu's button (once); false when there is none to go back to. */
