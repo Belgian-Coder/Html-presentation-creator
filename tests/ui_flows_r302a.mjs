@@ -8,6 +8,7 @@
 //   L7 the cube reads as a cube at rest (turned, so a second face shows); the particles keep a faint copy of the words while they gather.
 //   L8 the applause and camera words are slide texts: a French deck shows them in French.
 //   L9 + New slide: "chart" puts the chart layouts first (no Org chart in the top 8), "compare" the Compare tab's own, "chronologie" no timer or break; the sign of a words-only layout is a small badge top left.
+import { fileURLToPath } from 'node:url';
 import { pathToFileURL } from 'node:url';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -26,7 +27,7 @@ export async function r302a({ call, evaluate, waitFor, sleep, press, check, prob
     return true;
   };
   const ACTIVE = `document.querySelector('#stage > section.scene.is-active')`;
-  const themes = readFileSync(join(dirname(page), 'src', 'data', 'themes.html'), 'utf8');
+  const themes = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'data', 'themes.html'), 'utf8')   // (from the repository, not beside the page: the suite runs a copy in .work/suite);
   const light = JSON.parse('{' + /"Light": \{([\s\S]*?)\}/.exec(themes)[1] + '}');   // (the real Light theme's tokens)
   const LIGHT = `(() => { const r = document.documentElement; Object.entries(${JSON.stringify(light)}).forEach(([k, v]) => { if (/^--color-/.test(k)) r.style.setProperty(k, v); }); r.style.colorScheme = 'light'; return 1; })()`;
   const LUMA = `const luma = c => { const m = c.match(/[\\d.]+/g).map(Number); const unit = /^color\\(srgb/.test(c) ? 1 : 255; const [r, g, b] = m.slice(0, 3).map(v => { v /= unit; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };`;
