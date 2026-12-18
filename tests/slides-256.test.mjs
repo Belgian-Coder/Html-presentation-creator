@@ -75,8 +75,8 @@ test('Check my slides: a top-heavy row has its own words, its Fix and a part in 
   const ui = (key, values) => values && values.count !== undefined ? key + ':' + values.count : key;
   const api = load([['countText', '17-editor-core.js'], ['checkSummary', '19-tools-check-result.js']], { ui });
   const group = (kind, count = 1) => ({ kind, items: Array.from({ length: count }, () => [0, 0, 0, [], 0, 0]) });
-  assert.equal(api.checkSummary.call({}, [group('heavy')]), 'editor.checkSummaryNoProblems, editor.checkSummaryHeavy:1', 'a hint, not a problem');
-  assert.equal(api.checkSummary.call({}, [group('heavy'), group('heavy')]), 'editor.checkSummaryNoProblems, editor.checkSummaryHeavies:2');
+  assert.equal(api.checkSummary.call({}, [group('heavy')]), 'editor.checkSummaryHeavy:1', 'a hint, not a problem (round 302: and never "No problems" beside it)');
+  assert.equal(api.checkSummary.call({}, [group('heavy'), group('heavy')]), 'editor.checkSummaryHeavies:2');
   const result = read('src/js/19-tools-check-result.js') + read('src/js/19-tools-check-go.js');
   assert.match(result, /centre: 'editor\.checkFixCentre'/);
   assert.match(result, /heavy: '',/);

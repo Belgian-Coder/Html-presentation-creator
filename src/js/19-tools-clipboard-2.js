@@ -53,8 +53,10 @@
       if (!overlay) return;
       overlay.querySelectorAll('.editor-group-box').forEach(box => box.remove());
       this.group = this.group.filter(item => editorCanvas.scene && editorCanvas.scene.contains(item));
-      if (this.group.length < 2) { editorCommands.placeBar(); return; }
-      this.group.forEach(item => {
+      this.keyPicks = this.keyPicks.filter(item => editorCanvas.scene && editorCanvas.scene.contains(item));
+      const marked = this.group.length >= 2 ? this.group : this.keyPicks;   // (round 302: the ones kept with Ctrl+Space stay marked while Tab moves on)
+      if (marked.length < 1 || (marked === this.group && marked.length < 2)) { editorCommands.placeBar(); return; }
+      marked.forEach(item => {
         const box = editorCanvas.boxInStage(item);
         const outline = document.createElement('div');
         outline.className = 'editor-group-box';

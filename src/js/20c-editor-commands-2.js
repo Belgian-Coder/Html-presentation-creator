@@ -1,4 +1,4 @@
-//@ Section 20c: COMMAND_ICONS, COMMAND_INTERNET, SUBMENU_ICONS, PALETTE_GROUPS, commandScore, TIPS, editorTour (guided tour), editorA11y, editorTip, second half of 20c-editor-commands.
+//@ Section 20c: COMMAND_ICONS, COMMAND_INTERNET, SUBMENU_ICONS, PALETTE_GROUPS, commandScore, paletteSort, TIPS, editorTour (guided tour), editorA11y, editorTip, second half of 20c-editor-commands.
 //@ uses: editor, editorCommands, deck, root, editorLayers, clamp, agenda, editorBlocks, modalWindow, markInterface (from 17-editor-core-editor, 20c-commands-menus, 02-state, 20-editor-extras, 03-helpers, 19c-blocks, 09-controls-modal, 07-components-agenda-morph, 03c-interface)
 //@ where: editor-only
   /** One icon per command (UI_ICONS name) for the menus and "find an action"; a command without one gets the icon of its group. */
@@ -34,17 +34,38 @@
     go: ['chevron', 'cmd.groupGo'], find: ['search', 'editor.find'], settings: ['settings', 'cmd.groupSettings'],
   };
   /** How well `query` fits a command (0: not at all). `name` counts most, `extra` (everyday words, a setting's place) less. The tiers, best first:
-      the whole name, the start of the name, every typed word starts a word of the name, every word is in the name, every word is in the name or
-      the extra words, the letters in order. A shorter name wins within a tier. */
+      the whole name, the name starts with the typed words as whole words, every typed word is a whole word of the name, the start of the name,
+      every typed word starts a word of the name, every word is in the name, every word is in the name or the extra words, the letters in order.
+      A shorter name wins within a tier (round 302: "star" finds Insert a star before Start a new chapter). */
   function commandScore(name, extra, query) {
     const text = name.toLowerCase().replace(/…$/, ''), words = query.toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length) return 0;
     const phrase = words.join(' '), spaced = ' ' + text.replace(/[(:·./,-]/g, ' '), around = text + ' ' + String(extra || '').toLowerCase();
+    const whole = ' ' + text.replace(/\([^)]*\)/g, ' ').replace(/[(:·./,…?!)-]/g, ' ').replace(/\s+/g, ' ').trim() + ' ';   // (the words of the name; a note in brackets, "(animation panel)", only counts as word starts)
     const inOrder = word => { const start = text.indexOf(word[0]); let at = start; return start >= 0 && [...word].slice(1).every(letter => (at = text.indexOf(letter, at + 1)) >= 0) && at - start < word.length * 2; };   // (close together: a typo, not letters spread over a long name)
-    const tier = text === phrase ? 6 : text.startsWith(phrase) ? 5 : words.every(word => spaced.includes(' ' + word)) ? 4 : words.every(word => text.includes(word)) ? 3
-      : words.every(word => around.includes(word)) ? 2 : words.every(inOrder) ? 1 : 0;
+    const tier = text === phrase ? 8 : whole.startsWith(' ' + phrase + ' ') ? 7 : words.every(word => whole.includes(' ' + word + ' ')) ? 6 : text.startsWith(phrase) ? 5
+      : words.every(word => spaced.includes(' ' + word)) ? 4 : words.every(word => text.includes(word)) ? 3 : words.every(word => around.includes(word)) ? 2 : words.every(inOrder) ? 1 : 0;
     const first = (spaced.match(/ (\d+) /) || [])[1], number = first && words.includes(first) ? 40 : 0;   // ("go to 3": slide 3 before slide 32; the first number is the slide's)
-    return tier ? tier * 100 + Math.max(0, 60 - text.length) + number : 0;
+    return tier ? tier * 100 + Math.min(99, Math.max(0, 60 - text.length) + number) : 0;
+  }
+  /** The order of the rows of Find an action for `query` (round 302): `items` are { row, score } (score: commandScore, then the row's own
+      rank). Rows that can run come first, unless a greyed row fits the name far better (Enter then says what it needs, it never runs
+      something else); then the tier; rows of all menus after; an Insert before a choice that retypes the selected element ("circle"
+      inserts one; "change to circle" retypes it); then the closer fit, an action before a setting. A slide-wide action that removes or
+      restructures (Delete this slide, Start a new chapter here) is never first for a one-word search. */
+  function paletteSort(items, query) {
+    const tierOf = item => Math.floor(item.score / 100);
+    const changing = /\b(change|turn|switch|into|make it|convert)\b/i.test(query);
+    const prefer = row => (row.choice ? (changing ? 1 : -1) : 0);
+    const bestRunnable = Math.max(0, ...items.filter(item => !item.row.reason).map(tierOf));
+    const held = item => item.row.reason && !(tierOf(item) >= 6 && tierOf(item) > bestRunnable) ? 1 : 0;
+    const sorted = items.slice().sort((a, b) => held(a) - held(b) || tierOf(b) - tierOf(a) || (a.row.full ? 1 : 0) - (b.row.full ? 1 : 0) || prefer(b.row) - prefer(a.row) || b.score - a.score || (a.row.setting ? 1 : 0) - (b.row.setting ? 1 : 0)).map(item => item.row);
+    const sweeping = row => /^(delete-slide|chapter-start|remove-kept-ink|remove-kept-ink-slide|reset-layout|new)$/.test(row.id);
+    if (query.trim().split(/\s+/).length < 2 && sorted.length > 1 && sweeping(sorted[0])) {
+      const safe = sorted.findIndex(row => !sweeping(row));
+      if (safe > 0) sorted.unshift(sorted.splice(safe, 1)[0]);
+    }
+    return sorted;
   }
   /** Settings of other kinds of element, so "find an action" finds them when such an element is not selected: [the kind
       (interface text), where it is on the slide (selector), its settings: [label, attribute, value, press (a button)]].

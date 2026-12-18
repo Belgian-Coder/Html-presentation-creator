@@ -1549,13 +1549,19 @@ Editor:
 | F5 | Present from this slide |
 | F10 / Shift+F10 | Go to the menu bar / open the right-click menu |
 | Alt+T | Go to the button of the message on screen (for example "Present with presenter view") |
-| / or Ctrl+K (Ctrl+Shift+P too) | Find any action; go to a slide |
+| / or Ctrl+K (Ctrl+Shift+P too) | Find any action; go to a slide by its number or the words of its title. Enter runs the first row: an exact name comes first, an Insert before a choice that changes the selected element (type *change to circle* for that), and a greyed row that fits best says what it needs instead of running something else |
 | F6 / Shift+F6 | The keyboard to the next / previous part: slide, slide list, panel, menu bar |
-| Ctrl+F or Ctrl+H | Find and replace text |
+| Ctrl+F or Ctrl+H | Find and replace text. With the Replace row open, Tab goes from *Find* to *Replace with*, then Replace and Replace all, then the options |
+| Ctrl+Alt+Enter | Replace all (in Find and replace) |
 | Ctrl+P | Print or save as PDF |
-| F7 (Shift+F7) | Check spelling: next (previous) text |
+| Ctrl+Alt+N | Show or hide the speaker notes under the slide |
+| F11 | Full screen on or off |
+| F7 (Shift+F7) | Check spelling: next (previous) text, from the slide you are on |
 | ? | List of editor keys |
 | Tab / Shift+Tab | Select next / previous element |
+| Ctrl+A | Select every element placed freely on the slide (in the slide list: every slide) |
+| Ctrl+Space | Keep the selected element, Tab to another, Ctrl+Space again: several selected without the mouse (on a kept one: let it go; Esc lets them all go). The status bar says how many and the box round them |
+| Ctrl+Alt+L | Lock or unlock the selected element. The message about a locked element has an Unlock button too |
 | Alt+↑ | Select the block that holds it |
 | Arrows (Shift) | Move a freely placed element 1% of the slide (5%) |
 | Ctrl+Shift+arrows | Move a freely placed element 1 px |
@@ -1569,7 +1575,8 @@ Editor:
 | Ctrl+G / Ctrl+Shift+G | Group / ungroup |
 | Ctrl+Alt+C / Ctrl+Alt+V | Copy / paste style |
 | Ctrl+Shift+L / E / R | Text left / centred / right |
-| Ctrl+Shift+. / , | Text bigger / smaller |
+| Ctrl+Shift+. / Ctrl+Shift+, | Text bigger / smaller |
+| Ctrl+Shift+F | Focus mode: only the slide (Esc brings the panels back) |
 | Page Up / Page Down | Previous / next slide |
 | O | Overview of all slides |
 | T | Timeline |
@@ -1577,6 +1584,21 @@ Editor:
 | Ctrl + / Ctrl − / Ctrl+0 | Zoom in / out / fit |
 | Shift+2 / Shift+1 | Zoom to selection / whole slide |
 | Right-click | Menu: copy, paste, front, back, lock and more |
+
+In the slide list (a slide in focus):
+
+| Key | What it does |
+|---|---|
+| ↑ ↓ Home End | Go to another slide |
+| Shift+↑ / ↓, Ctrl+Space | Select a range of slides; select or drop this slide |
+| Ctrl+A | Select every slide |
+| Ctrl+C / Ctrl+X / Ctrl+V | Copy, cut or paste the selected slides; they are pasted after the open slide, one undo step each |
+| Alt+↑ / ↓ | Move the selected slides up or down |
+| Ctrl+D | Duplicate the selected slides |
+| Delete | Delete the selected slides (Ctrl+Z brings them back) |
+| Insert or Ctrl+M | New slide after this one (Shift+Ctrl+M: before it) |
+| ← / →, F2 | Fold or open the chapter; rename it |
+| Enter | Go to the slide (the keyboard goes to the slide area) |
 
 Full list: *Help › Keyboard shortcuts* (**?**) in the editor, **?** while presenting.
 

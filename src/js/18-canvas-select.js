@@ -27,6 +27,7 @@
     selectElement(element, quiet) {
       if (this.previewRun && element !== this.selected) this.stopPreview();   // a preview belongs to the element it plays on
       if (editorMotion.drawing && element !== this.selected) editorMotion.setDrawing(false);   // Draw a path was for the element before
+      if (!element || !editor.byKeyboard) editorTools.keyPicks = [];   // (round 302: the elements kept with Ctrl+Space stay while Tab moves on; a click or Esc lets them go)
       if (!editorTools.group.includes(element)) { editorTools.group = []; editorTools.drawGroup(); }   // a plain click ends a group
       if (this.selected) this.selected.classList.remove('is-editor-selected');
       if (element !== this.selected) this.dropStaleCaret(element);

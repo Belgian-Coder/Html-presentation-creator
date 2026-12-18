@@ -114,7 +114,7 @@
 .gallery-corner.is-bottom-right > u, .gallery-corner.is-bottom-left > u { bottom: 5px; }
 /* the Layers tab: one row per element (a grip, its kind, its name, and on hover: rename, hide, lock) */
 .editor-layers { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
-.layer-row { display: grid; grid-template-columns: 14px 16px minmax(0, 1fr); grid-auto-columns: auto; gap: 4px; align-items: center; padding-top: 1px; padding-right: 4px; padding-bottom: 1px; padding-left: calc(2px + var(--depth, 0) * 14px); border-radius: var(--r-sm); user-select: none; transition: var(--state-transition); }
+.layer-row { display: grid; grid-template-columns: 14px 16px minmax(0, 1fr); grid-auto-columns: auto; grid-auto-flow: column; gap: 4px; align-items: center; padding-top: 1px; padding-right: 4px; padding-bottom: 1px; padding-left: calc(2px + var(--depth, 0) * 14px); border-radius: var(--r-sm); user-select: none; transition: var(--state-transition); }
 .layer-row:hover { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .layer-row.is-selected { background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .layer-row.is-grouped { box-shadow: inset 0 0 0 1px var(--color-accent); }

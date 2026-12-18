@@ -10,13 +10,23 @@
     /** True (with a message) when one of the elements is locked: the caller does nothing then. */
     refuses(list) {
       if (!list.some(item => this.isLocked(item))) return false;
-      showToast(ui('editor.lockedNote'));
+      this.lockedToast(list, 'editor.lockedNote');
       return true;
+    },
+    /** The message of a locked element, with Unlock in it (round 302: no trip to the Layers tab; Ctrl+Alt+L does the same). */
+    lockedToast(list, key) {
+      const held = list.map(item => (item.closest && item.closest('[data-editor-locked]')) || (item.querySelector && item.querySelector('[data-editor-locked]'))).find(Boolean);
+      showToast(ui(key), 'lock', held ? { label: ui('editor.layerUnlock'), run: () => { if (held.isConnected && held.hasAttribute('data-editor-locked')) this.toggle(held, 'data-editor-locked'); } } : undefined);
+    },
+    /** Ctrl+Alt+L: locks the selected element, or unlocks it (or the locked box it is in), one undo step. */
+    toggleLockKey(element) {
+      const held = element.closest('[data-editor-locked]');
+      this.toggle(held || element, 'data-editor-locked');
     },
     /** Deleting or cutting: also refused when a locked element is inside (moving a container takes it along). */
     refusesRemoval(list) {
       if (!list.some(item => this.isLocked(item) || !!item.querySelector('[data-editor-locked]'))) return false;
-      showToast(ui(list.some(item => this.isLocked(item)) ? 'editor.lockedNote' : 'editor.lockedWithin'));
+      this.lockedToast(list, list.some(item => this.isLocked(item)) ? 'editor.lockedNote' : 'editor.lockedWithin');
       return true;
     },
     /** True (with a message) when a new block would go into a container locked in the Layers tab (it would be locked too):

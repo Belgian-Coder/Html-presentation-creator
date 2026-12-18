@@ -189,6 +189,8 @@
       const element = editorCanvas.selected;
       if (withModifier && key === 'd' && element) { event.preventDefault(); editor.withCommandLabel('duplicate', () => editorCanvas.runAction('duplicate')); return true; }
       if (withModifier && key === 'a' && !event.altKey && !event.shiftKey) { event.preventDefault(); this.selectAll(); return true; }   // every element placed freely on the slide
+      if (withModifier && event.altKey && !event.shiftKey && event.code === 'KeyL' && element) { event.preventDefault(); editorLayers.toggleLockKey(element); return true; }   // (round 302: Ctrl+Alt+L locks or unlocks)
+      if (withModifier && event.key === ' ' && !event.altKey && !event.shiftKey && element) { event.preventDefault(); this.keyPick(element); return true; }   // (round 302: Ctrl+Space adds the selected element to the selection or takes it out, as Shift+click)
       if (withModifier && !event.altKey && !event.shiftKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && element) { event.preventDefault(); editorCanvas.runAction(event.key === 'ArrowUp' ? 'up' : 'down'); return true; }   // (Ctrl+Shift+arrows: a 1 px nudge, editorKeys.arrowKey)
       if (event.altKey && !withModifier && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && element) {   // (in the Layers tab: the row moves, as with the keyboard on the row)
         if (editor.panelTab === 'layers') { event.preventDefault(); editorLayers.stepRow(element, event.key === 'ArrowUp' ? -1 : 1); return true; }
@@ -219,6 +221,24 @@
       if (event.code === 'Digit2' && event.shiftKey && !withModifier && !event.altKey) { event.preventDefault(); this.zoomToSelection(); return true; }   // Shift+2
       if (event.code === 'Digit1' && event.shiftKey && !withModifier && !event.altKey) { event.preventDefault(); this.setZoom(1); return true; }   // Shift+1: the whole slide
       return false;
+    },
+    /** Ctrl+Space on a selected element: it is kept (or let go); with two or more kept they are selected together, as with Shift+click.
+        Tab then goes on to another element while the kept ones stay marked; Ctrl+Space adds that one too (round 302). */
+    keyPick(element) {
+      const scene = editorCanvas.scene;
+      let picks = this.keyPicks.filter(item => scene && scene.contains(item));
+      if (!picks.length && this.group.length > 1) picks = this.group.slice();   // (a Shift+click selection goes on by keys)
+      picks = picks.includes(element) ? picks.filter(item => item !== element) : picks.filter(item => !item.contains(element) && !element.contains(item)).concat(element);
+      this.keyPicks = picks;
+      editorCanvas.finishTyping();
+      if (picks.length >= 2) {
+        this.group = picks.slice();
+        editorCanvas.selectElement(picks.includes(element) ? element : picks[picks.length - 1]);
+        editor.panelTab = 'element';
+        editor.renderPanel();
+      } else this.group = [];
+      this.drawGroup();
+      showToast(ui(picks.includes(element) ? 'editor.keyPickAdded' : 'editor.keyPickRemoved', { count: picks.length }));
     },
     /** Ctrl+plus / minus / 0 zoom the slide, not the whole page (also while a text or field has the keyboard). */
     onZoomKey(event) {

@@ -5,6 +5,7 @@
     clipboard: null,      // the last copied element(s): { html, files, label } (the label ends in a unique "#id")
     copyCount: 0,
     group: [],
+    keyPicks: [],         // round 302: elements kept with Ctrl+Space (the keyboard's Shift+click): Tab moves on, Ctrl+Space adds the next one
     copyToTicked: new Set(),   // Copy to other slides: the slides ticked (names)            // elements chosen with Shift+click (canvas copies), for align and spread
     playStep: -1,         // -1: the canvas is still; 0, 1, ...: the slide plays, this many clicks shown
 
@@ -60,7 +61,7 @@
       if (text) return text.length > 34 ? text.slice(0, 33) + '…' : text;
       if (element.matches('img, .image-frame')) return ui('editor.blockImage');
       if (element.matches('video, .video-frame')) return ui('editor.sectionVideo');
-      if (element.matches('.shape')) return ui('editor.blockShape');
+      if (element.matches('.shape')) { const kind = element.getAttribute('data-shape'); return (kind && SHAPES[kind] ? ui('editor.shapeKind_' + kind).replace(/^[^\p{L}\p{N}]+/u, '').trim() : '') || ui('editor.blockShape'); }   // (round 302: "Circle", "Rectangle": two shapes are not both "Shape")
       if (element.matches('.icon-art')) return ui('editor.iconArtName');
       const part = editorCanvas.partNameOf(element);   // (never the tag name: "div"; a QR code is a QR code)
       return part === editorCanvas.partNameOf(document.createElement('div')) && element.querySelector('svg') ? ui('editor.iconArtName') : part;

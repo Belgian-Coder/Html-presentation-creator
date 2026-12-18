@@ -19,6 +19,7 @@
     /** A key while the editor is open: the settings panel, the windows and menus that have the keyboard, the app keys (save, undo), then Esc or the slide's own keys. */
     onKeyDown(event) {
       this.byKeyboard = true;   // (renderPanel keeps the keyboard's place only for keyboard work)
+      this.keysBackToSlide();   // (round 302: whatever this key does, the keyboard is never left on the page behind the editor)
       const active = document.activeElement;
       const typing = !!active && (active.isContentEditable || active.matches('input, textarea, select'));
       const withModifier = event.ctrlKey || event.metaKey;
@@ -70,6 +71,20 @@
       if (!this.element.querySelector('.editor-dialog').hidden) return;
       this.onCanvasKey(event, active, withModifier, key);
     },
+    /** After a key, or a part that had the keyboard went away while the keys were used: when nothing has the keyboard (it is on the page
+        behind the editor), the slide area takes it, so the next key (Tab, Esc, an arrow) does what it does after a click on the slide (round 302).
+        Never while a window, the settings or Find an action are open, and never after a pointer (a click on the slide keeps its own rule). */
+    keysBackToSlide() {
+      if (this.focusCheckQueued) return;
+      this.focusCheckQueued = true;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        this.focusCheckQueued = false;
+        const active = document.activeElement;
+        if (!this.isOpen() || focusReturn.byPointer || (active && active !== document.body && active.isConnected)) return;
+        if (editorCommands.palette || settingsPanel.isOpen() || modalWindow.open.some(element => element.isConnected && !element.hidden) || !this.element.querySelector('.editor-dialog').hidden || Array.from(document.querySelectorAll('[aria-modal="true"]:not(.is-leaving)')).some(element => element.getClientRects().length)) return;
+        this.focusRegion(0, true);
+      }));
+    },
     /** Esc: closes the innermost thing open (a menu, a window, a drawer, the playing, the typing, the selection); with nothing left, Esc closes an editor with no changes, else a second Esc does. */
     onEscapeKey(active, typing, escapeArmed) {
       if (editorTools.pickingColour) return;   // it cancelled the colour picker
@@ -88,12 +103,13 @@
       else if (this.keysAwayFromSlide(active, false)) { if (!this.focusCheckOpener(active)) this.focusRegion(0, true); }   // a button of the panel, a results list, the menu bar: the keyboard goes back to the slide first
       else if (editorFocus.isOn()) editorFocus.set(false);   // Focus mode: Esc brings the panels back (also with a selection, as the hint says; before Esc closes the editor)
       else if (editorForm.on) editorForm.setView(false);   // the Form view: Esc goes back to the Slide view first (a step before the one that closes the editor)
+      else if (editorTools.keyPicks.length && editorTools.group.length < 2) { editorTools.keyPicks = []; editorTools.drawGroup(); }   // (round 302: the elements kept with Ctrl+Space are let go first)
       else if (editorCanvas.selected) editorCanvas.selectElement(editorTools.group.length > 1 ? null : editorCanvas.outerLevelOf(editorCanvas.selected));   // one level out: the part, then the block around it, then nothing
       else if (this.slidePicks) { this.slidePicks = null; this.renderSlideList(); this.renderPanel(); }   // (picked slides: Esc ends the picking first)
       else if (editorHelp.closeNew()) { /* the What's new card (last: a dialog, typing or a menu go first) */ }
       else if (this.picksInHand) { this.picksInHand = false; this.focusRegion(0, true); }   // (a slide just clicked in the list: the first Esc lets go of it, never closes the editor at once; round 253)
       else if (this.keysAwayFromSlide(active, true)) this.focusRegion(0, true);   // (the slide list: the keyboard goes to the slide; only Esc on the slide closes the editor)
-      else if (escapeArmed || (!this.dirty && !isTouchScreen())) this.askToClose();   // (nothing changed yet: there is nothing to lose, so the first Esc closes it)
+      else if (escapeArmed || (!this.dirty && !isTouchScreen() && performance.now() - (this.openedAt || 0) > CONFIG.editor.escapeAgainMs)) this.askToClose();   // (round 302: in the first moments after E, before the start screen could show, Esc asks again)   // (nothing changed yet: there is nothing to lose, so the first Esc closes it)
       else if (!isTouchScreen()) { this.escapeAt = Date.now(); showToast(ui('editor.escapeAgain')); }   // (one Esc too many never closes the editor by surprise; a touch screen has no Esc to ask for: nothing is shown, nothing is armed)
     },
     /** Esc in the Check my slides results, opened from a menu: the keyboard goes back to that menu's button (once); false when there is none to go back to. */

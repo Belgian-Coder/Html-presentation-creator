@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { load, plain, sourceOf } from './helpers.mjs';
 
-const ctx = load(['commandScore', 'rankScore', 'matchRows', 'COMMANDS', 'COMMAND_WORDS', 'SEARCH_WORDS', 'MENU_ONLY']);
+const ctx = load(['commandScore', 'paletteSort', 'rankScore', 'matchRows', 'COMMANDS', 'COMMAND_WORDS', 'SEARCH_WORDS', 'MENU_ONLY']);
 const uiTexts = readFileSync(new URL('../src/data/ui-texts.html', import.meta.url), 'utf8');
 const text = key => { const found = uiTexts.match(new RegExp('^\\s*"' + key.replace(/\./g, '\\.') + '": "(.*)",?$', 'm')); assert.ok(found, key + ' is an interface text'); return JSON.parse('"' + found[1] + '"'); };
 const search = { rankScore: ctx.rankScore, matchRows: ctx.matchRows };

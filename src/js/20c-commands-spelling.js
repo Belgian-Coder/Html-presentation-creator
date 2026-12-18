@@ -10,8 +10,9 @@
       const scenes = editor.modelScenes();
       if (!scenes.length) return;
       editor.closeDialog();
-      this.spell = { slide: 0, text: -1 };
-      editor.select(scenes[0]);
+      const from = Math.max(0, editor.selectedIndex());   // (round 302: from the slide you are on; past the last slide it goes on at the first, up to this one)
+      this.spell = { slide: from, text: -1, start: from, wrapped: from === 0 };
+      editor.select(scenes[from]);
       this.spellBar(true);
       this.spellStep(1);
     },
@@ -30,7 +31,9 @@
       let texts = this.spellTexts();
       let next = state.text + direction;
       while (next < 0 || next >= texts.length) {
-        const slide = state.slide + direction;
+        let slide = state.slide + direction;
+        if (direction > 0 && slide >= scenes.length && !state.wrapped) { slide = 0; state.wrapped = true; }
+        if (direction > 0 && state.wrapped && state.start > 0 && slide === state.start) slide = scenes.length;   // (back at the slide it began on: every slide was checked)
         if (slide < 0 || slide >= scenes.length) { this.stopSpelling(ui(direction > 0 ? 'editor.spellEnd' : 'editor.spellFirst')); return; }
         state.slide = slide;
         editor.select(scenes[slide]);
@@ -249,6 +252,13 @@
       if (!status) return;
       const show = text => setPlainText(status, text);   // (in place: X and Y change at every arrow press, and a replaced text restyles the whole editor)
       if (!selected || !editorCanvas.scene || !editorCanvas.scene.contains(selected)) { show(''); return; }
+      const several = editorTools.group.filter(item => item.isConnected);
+      if (several.length > 1) {   // (round 302: several selected: how many, and the box round them all when they are placed freely)
+        const boxes = several.every(item => editorCanvas.isFree(item)) ? several.map(item => { const value = key => editorCanvas.freeValue(item, key); const x = value('--x'), y = value('--y'); return [x, y, x + (value('--w') || item.offsetWidth), y + (value('--h') || item.offsetHeight)]; }) : null;
+        const edge = (at, pick) => Math.round(pick(...boxes.map(box => box[at])));
+        show(ui('editor.statusSeveral', { count: several.length }) + (boxes ? ' · X ' + edge(0, Math.min) + '  Y ' + edge(1, Math.min) + '  ' + (edge(2, Math.max) - edge(0, Math.min)) + ' × ' + (edge(3, Math.max) - edge(1, Math.min)) : ''));
+        return;
+      }
       const kind = this.statusKindOf(selected);   // (a table or a chart: its size, never its cells; the cells are in the tooltip)
       const name = kind ? kind.text : editorTools.labelOf(selected);
       if (status.title !== (kind ? kind.title : '')) status.title = kind ? kind.title : '';
