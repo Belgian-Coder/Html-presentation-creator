@@ -19,7 +19,7 @@
   const AI_HELP_SKIP = new Set(['how', 'what', 'where', 'which', 'can', 'could', 'make', 'get', 'the', 'and', 'with', 'from', 'this', 'that', 'my', 'slides', 'slide', 'file', 'hoe', 'wat', 'waar', 'welke', 'kan', 'kun', 'maak', 'mijn', 'van', 'het', 'een', 'naar', 'dia', "dia's", 'dia’s', 'bestand', 'comment',
     'faire', 'est-ce', 'que', 'mes', 'doe', 'ik', 'moet', 'puis-je', 'peut-on', 'dois-je', 'mon', 'des', 'les', 'une', 'diapositives', 'diapositive', 'fichier', 'change', 'verander', 'use', 'open', 'choose', 'press', 'click', 'go', 'gebruik', 'utiliser', 'wie', 'kann', 'ich', 'meine', 'mein', 'eine', 'einen', 'der', 'die', 'das', 'und', 'mit', 'folie', 'folien', 'datei']);
   /** A word folded for the help lists: lower case, without accents (NFD), "vidéo" is "video". */
-  function aiHelpFold(word) { return String(word || '').toLowerCase().normalize('NFD').replace(/\p{M}+/gu, ''); }
+  function aiHelpFold(word) { return foldAccents(String(word || '').toLowerCase()); }
   /** A word without a plural's s ("colours" is "colour", "process" stays). */
   function aiHelpStem(word) { return word.length > 3 && /[^s]s$/.test(word) ? word.slice(0, -1) : word; }
   /** True when two help words are the same word: equal, or one starts the other and both have 6 letters or more ("transition" never matches "transcripts"). */

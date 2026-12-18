@@ -24,7 +24,7 @@
   };
   /** The words of a text: lower case, without accents or signs ("Voilà, l’idée!" -> voila, l'idee). */
   function coachWords(text) {
-    return String(text || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[’`]/g, "'").split(/[^\p{L}\p{N}']+/u).filter(Boolean);
+    return foldAccents(String(text || '').toLowerCase()).replace(/[’`]/g, "'").split(/[^\p{L}\p{N}']+/u).filter(Boolean);
   }
   /** The filler words of `language` ('nl-BE', 'fr', ...) in a spoken text whose phrases (pauses) are lines or signs: { filler: count }. */
   function coachFillers(text, language) {

@@ -539,7 +539,7 @@ def pack_code(html):
     are found against the page with its data blocks plain (unpack_blocks), as code_is_current finds them in src/'s page."""
     start = html.index('<style>')
     end = html.index('</style>', start)
-    loader = '<script data-deck-unpack="">%s</script>' % read_part(os.path.join(SRC, UNPACK_PART)).decode('utf-8')
+    loader = '<script data-deck-unpack="">%s</script>' % strip_js(read_part(os.path.join(SRC, UNPACK_PART)).decode('utf-8'))   # (without comments, like the main script it starts)
     html = html[:start] + packed_pieces(html[start + 7:end], 'css', unpack_blocks(html)) + loader + html[end + 8:]
     start = html.index(MAIN_SCRIPT_BANNER) + len(MAIN_SCRIPT_BANNER)
     if not html.startswith('<script>', start):

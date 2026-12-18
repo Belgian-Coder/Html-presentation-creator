@@ -166,7 +166,7 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 .deck:not(.is-presenter, .is-editing, .is-reading-view, .is-phone-view) { touch-action: pan-x pan-y; }   /* (presenting: two fingers or a double tap never zoom the page, only the slide (js 9 touchView); panels still scroll) */
 .deck.is-presenter { touch-action: manipulation; }   /* (no double-tap zoom on the presenter's buttons; a pinch still zooms the page) */
 .deck:focus { outline: none; }   /* the keyboard goes back to the slides after Settings or the editor (focusReturn): no ring */
-.deck img { -webkit-user-drag: none; user-drag: none; }
+.deck img { -webkit-user-drag: none; }
 .stage { -webkit-touch-callout: none; }   /* (a long press on the slide shows no copy or save menu) */
 .stage :is(input, textarea, [contenteditable="true"]) { -webkit-touch-callout: default; }
 img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zoom (js 02: a cut-out copy where object-view-box is missing) */

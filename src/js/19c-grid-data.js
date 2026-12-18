@@ -120,7 +120,7 @@
   }
   /** A file name from words ("Q3 benchmark" and "Rows" make "q3-benchmark-rows.csv"). */
   function dataFileName(words, extension) {
-    const slug = words.filter(Boolean).join('-').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    const slug = fileSlug(words.filter(Boolean).join('-'));
     return (slug || 'data') + '.' + extension;
   }
 

@@ -65,9 +65,19 @@ export function sourceOf(name, file) {
   throw new Error('not found in src/js' + (typeof file === 'string' ? '/' + file : '') + ': ' + name);
 }
 
+/** Small helpers that many pieces call (src/js/03-helpers.js); load() adds one when a piece calls it. */
+const SHARED_HELPERS = ['fileSlug', 'slugWords', 'foldAccents'];
+
 /** A context holding the named pieces (methods of objects are wrapped as { name(…) {…} }) and the stubs; returns its globals.
     A piece is a name, or [name, file] to take it from that part (see sourceOf). */
-export function load(pieces, stubs = {}) {
+export function load(requested, stubs = {}) {
+  const pieces = [...requested];
+  for (let at = 0; at < pieces.length + SHARED_HELPERS.length; at++) {   // (the shared text helpers a piece calls come along, as in the built script: fileSlug calls slugWords, which calls foldAccents)
+    const have = pieces.map(piece => (Array.isArray(piece) ? piece[0] : piece));
+    const missing = SHARED_HELPERS.find(word => !have.includes(word) && pieces.some(piece => new RegExp('\\b' + word + '\\(').test(sourceOf(...[].concat(piece)))));
+    if (!missing) break;
+    pieces.push(missing);
+  }
   const names = pieces.map(piece => (Array.isArray(piece) ? piece[0] : piece));
   const code = pieces.map(piece => {
     const [name, file] = Array.isArray(piece) ? piece : [piece];
