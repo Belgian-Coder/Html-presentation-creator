@@ -53,6 +53,7 @@
 //  32o. Round 293 AI review (r293ai, tests/ui_flows_r293ai.mjs): how-to and "where is" with a text selected, the live "Understood as", a whole new talk, an instant result's own row, the waiting card, the Try chips with a proposal, focus after ×.
 //  32p. Round 295 phone and Settings a11y (r295a, tests/ui_flows_r295a.mjs): the Quick page in a phone lying down, Settings focus and Tab order, the Quick grid last row, the phone deck Up next, the tab strip arrow, Close 40 px, less motion.
 //  32p. Round 295 B (r295b, tests/ui_flows_r295b.mjs): the AI assistant's chips, help, guesses, add a slide in three languages, a one-slide talk; Share and export's Save labels, badges and JPEG pictures; planned seconds and spotlight out of audience copies; New presentation's one chosen card; a missing slide said at start-up.
+//  32q. Round 296 B (r296b, tests/ui_flows_r296b.mjs): a drag on a block outside any layout box places it freely (one undo step), Insert › Line of text types at once, one name for the theme sheet, toasts off the slide, the first Undo with the theme sheet open, the slide menu in groups, picked slides said in the panel, Edit data…, one Esc leaves the text, Insert › Picture's sources.
 //  32g. Round 283 start-up (r283b, tests/ui_flows_r283b.mjs): the first slide's font faces are loaded before the page is shown, for the first slide and a #name start, CLS 0.
 //  32f. Round 282 editor polish (r282b, tests/ui_flows_r282b.mjs): the Deck tab's long stepper name on one line, the field focus ring, accent tick boxes, level Save buttons in Share and export, the time chip's contrast.
 //  32e. Round 280 editor learning curve (r280b, tests/ui_flows_r280b.mjs): a list point comes one per click from the picker and the empty On a click card, Hide slide in the Slide menu, Background focuses the colour, Print or PDF.
@@ -153,6 +154,7 @@ import { r289b } from './ui_flows_r289b.mjs';
 import { r291b } from './ui_flows_r291b.mjs';
 import { r293ai } from './ui_flows_r293ai.mjs';
 import { r295b } from './ui_flows_r295b.mjs';
+import { r296b } from './ui_flows_r296b.mjs';
 import { slides253 } from './ui_flows_slides253.mjs';
 import { slides254 } from './ui_flows_slides254.mjs';
 import { slides255 } from './ui_flows_slides255.mjs';
@@ -5526,7 +5528,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(!placed.none && placed.area === 0 && placed.x >= 38 && placed.y >= 38 && placed.r <= placed.w - 38 && placed.b <= placed.h - 38 && !placed.chip && placed.ghosts === 1, 'editor249: Insert › Rectangle on a slide with room lies over its words or off the safe zone, or no ghost ' + JSON.stringify(placed));
       const names = await evaluate(`(async () => { document.querySelector('.editor-menubar [data-menu-id="insert"]').click(); await new Promise(r => setTimeout(r, 300)); const label = id => document.querySelector('[data-command="' + id + '"] .menu-label')?.textContent.trim(); const out = { image: label('insert-image') }; document.querySelector('.editor-menubar [data-menu-id="insert"]').click();
         out.deck = document.querySelector('.editor-tabs [data-tab="deck"]').title; out.code = document.querySelector('.editor-tabs [data-tab="code"]').title; return out; })()`);
-      check(names.image === 'Picture' && /^All slides: /.test(names.deck) && /^Code: /.test(names.code), 'editor249: Insert › Picture, or a tab\'s tooltip does not start with its own name ' + JSON.stringify(names));
+      check(names.image === 'Picture from this computer…' && /^All slides: /.test(names.deck) && /^Code: /.test(names.code), 'editor249: Insert › Picture, or a tab\'s tooltip does not start with its own name ' + JSON.stringify(names));
       // 5. E10: the resize handles and the turn dot of the selected shape take a press 10 px from their middle (a 24 px target)
       const hits = await evaluate(`[...document.querySelectorAll('.editor-selection .editor-handle, .editor-selection .editor-rotate, .editor-selection .editor-move')].filter(h => h.getClientRects().length && getComputedStyle(h).display !== 'none').map(h => { const r = h.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; const at = (dx, dy) => { const e = document.elementFromPoint(x + dx, y + dy); return !!e && (e === h || h.contains(e)); }; return { kind: h.dataset.dir || h.className, size: Math.round(r.width), ok: at(0, 0) && at(-10, 0) && at(10, 0) && at(0, -10) && at(0, 10) }; })`);
       check(hits.length >= 9 && hits.every(h => h.ok), 'editor249: a selection handle has no 24 px target ' + JSON.stringify(hits.filter(h => !h.ok)));
@@ -5632,7 +5634,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await evaluate(`document.querySelector('[data-command="theme-colours"]')?.click(); 1`); await sleep(900);
       const sheet = await evaluate(`({ top: Math.round(document.querySelector('.settings-panel.is-side-sheet .settings-card')?.getBoundingClientRect().top ?? -1), bar: Math.round(document.querySelector('.editor-bar').getBoundingClientRect().bottom), title: document.getElementById('settingsTitle').textContent,
         fold: document.getElementById('themeFold').open, nav: document.querySelector('.settings-nav').getClientRects().length, chips: document.querySelector('.settings-now').getClientRects().length })`);
-      check(sheet.top >= sheet.bar && sheet.title === 'Colours and fonts' && sheet.fold && !sheet.nav && !sheet.chips, 'editor250: Colours and fonts… covers the top bar, or shows the whole of Settings ' + JSON.stringify(sheet));
+      check(sheet.top >= sheet.bar && sheet.title === 'Theme and colours' && sheet.fold && !sheet.nav && !sheet.chips, 'editor250: Colours and fonts… covers the top bar, or shows the whole of Settings ' + JSON.stringify(sheet));
       await press('Escape'); await sleep(500);
       await evaluate(`document.querySelector('.editor-menubar [data-menu-id="file"]').click(); 1`); await sleep(300);
       await evaluate(`document.querySelector('[data-command="settings"]')?.click(); 1`); await sleep(800);
@@ -6816,6 +6818,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r291b', 7, () => r291b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 291, fixer B: a command while the download card waits, "add a slide" without a model, "undo" twice, the outline preview's numbers, the From my notes tile, a fresh talk's file name; tests/ui_flows_r291b.mjs)
     await part('r293ai', 2, () => r293ai({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 293, the AI review: how-to and where-is with a text selected, the live line, a whole new talk, an instant result's row, the waiting card, the Try chips, focus after ×)
     await part('r295b', 16, () => r295b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 295 B, the AI and Share review: no Hide chip first, one Try list, a guess said as one, add a slide in three languages, the panel's last model state, a one-slide talk, Save or Choose and save…, the Images badge, JPEG pictures, planned seconds and spotlight out of audience copies, one chosen card in New presentation, a missing slide said at start-up; tests/ui_flows_r295b.mjs)
+    await part('r296b', 16, () => r296b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, page, click, drag, mouse }));   // (round 296 B, the editor's first ten minutes: drag out of the layout, typing after Insert, one theme name, toasts off the slide, Undo with the theme sheet, the slide menu, picked slides, chart data words, Esc, adding a picture)
     await part('zoom250', 1, async () => {
     // ---- Round 250: a laptop zoomed in (a mouse window at most 640 px wide) shows the slide's words large beside a small slide: 342x192 at 4 device px a CSS px (400%),
     //      words of 48 device px or more, no sideways scroll at 320, Tab goes slide, words, bar; the words follow Next and light up the click's lines; forced colours keep the rings;

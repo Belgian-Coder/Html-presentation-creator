@@ -20,7 +20,7 @@ export async function ai269b({ call, evaluate, waitFor, sleep, check, problems, 
   await waitFor(`document.querySelector('.editor-assistant').classList.contains('is-no-model')`, 8000);
 
   // ---- A3: said at once, no download question ----
-  for (const [request, words] of [['Change the font to Arial', /Colours and fonts/], ['Make me a sandwich', /only help with this presentation/], ['Add a picture of a cat', /Insert a picture/], ['Make the background red', /Slide tab/]]) {
+  for (const [request, words] of [['Change the font to Arial', /Theme and colours/], ['Make me a sandwich', /only help with this presentation/], ['Add a picture of a cat', /Insert a picture/], ['Make the background red', /Slide tab/]]) {
     await type(request); await send();
     await waitFor(`${words}.test(${said})`, 8000).catch(() => null);
     const got = await evaluate(`({ said: ${said}, download: !!document.querySelector('.editor-assistant .ai-download-ask') })`);

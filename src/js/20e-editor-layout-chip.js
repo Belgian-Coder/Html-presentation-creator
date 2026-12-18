@@ -213,7 +213,9 @@
       const canvas = editor.element.querySelector('.editor-canvas');
       if (!canvas || !canvas.getClientRects().length) return;
       const scroll = canvas.querySelector('.editor-canvas-scroll'), lowest = (scroll || canvas).getBoundingClientRect().bottom - 8;   // (the Animations timeline or the notes open under the slide: a message stands above them, never over their rows)
-      if ((editor.element.classList.contains('timeline-open') || editor.element.classList.contains('has-notes-pane')) && toast.getBoundingClientRect().bottom > lowest) toast.style.bottom = Math.ceil(innerHeight - lowest) + 'px';
+      const notesRoom = this.notesRoom(toast);   // (round 296: the notes' empty foot holds the message, so the slide's own bottom lines stay in sight)
+      if (notesRoom !== null) { toast.style.top = notesRoom + 'px'; toast.style.bottom = 'auto'; }
+      else if ((editor.element.classList.contains('timeline-open') || editor.element.classList.contains('has-notes-pane')) && toast.getBoundingClientRect().bottom > lowest) toast.style.bottom = Math.ceil(innerHeight - lowest) + 'px';
       const bar = editor.element.querySelector('.editor-quickbar:not([hidden])');
       const taken = this.selection().concat(this.floating(toast), bar ? [bar.getBoundingClientRect()] : []);
       const box = toast.getBoundingClientRect(), area = canvas.getBoundingClientRect(), height = box.height;
@@ -226,6 +228,14 @@
       toast.style.top = Math.round(top) + 'px';
       toast.style.bottom = 'auto';
     },
+    /** Where a message may stand in the notes under the slide (a screen top in px): under their last line and above the window's foot, or null when the notes are closed or full. */
+    notesRoom(toast) {
+      const pane = editor.element.querySelector('.editor-notes-pane');
+      if (!pane || editor.element.classList.contains('timeline-open') || !pane.getClientRects().length) return null;
+      const box = pane.getBoundingClientRect(), height = toast.offsetHeight;
+      const used = Array.from(pane.querySelectorAll('.notes-pane-head, .notes-text, .notes-pane-lines > *')).map(node => node.getBoundingClientRect()).filter(rect => rect.height > 0).reduce((low, rect) => Math.max(low, rect.bottom), box.top);
+      return notesSpot(used, box.bottom, innerHeight, height);
+    },
     /** After a chip came or went: the chips, then the messages, then the selection bar find their places again. */
     settle() {
       if (!editor.isOpen()) return;
@@ -235,6 +245,11 @@
       editorCommands.placeBar();
     },
   };
+  /** The top of a message of `height` px in the notes under the slide: at their foot (`paneBottom`), else 8 px under their last line (`used`), its own foot inside the window; null when it does not fit there. */
+  function notesSpot(used, paneBottom, windowHeight, height) {
+    const top = Math.ceil(Math.max(used + 8, paneBottom - height - 4));
+    return top + height <= windowHeight - 4 ? top : null;
+  }
   toastCentre.room = toast => runSafely('message room', () => overlayRoom.placeToast(toast));
 
   /* ---- Fill from the Ctrl+D ghost (round 245) ----

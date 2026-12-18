@@ -128,9 +128,15 @@
       const opener = document.activeElement, fromList = !!opener && !!opener.closest && !!opener.closest('.editor-slides, .editor-filmstrip');   // (the keyboard's place: Esc takes it back there, round 254)
       if (scene !== editor.selected) editor.select(scene);
       const menu = editorTools.contextMenu(), row = (action, label) => editorTools.menuItemHtml(action, label);
-      menu.innerHTML = row('add-slide', 'editor.menuNewSlideAfter') + row('duplicate-slide', 'editor.duplicateSlide') + row('duplicate-glide', 'editor.glideName') + row('change-layout', 'editor.changeLayout') + row('slide-up', 'editor.slideUp') + row('slide-down', 'editor.slideDown') + row('slide-move-to', 'editor.touchMoveTo') + row('overview', 'editor.overview') + row('skip-slide', scene.hasAttribute('data-skip') ? 'editor.menuUnskipSlide' : 'editor.menuSkipSlide') + (slideChapters.canStartAt(Number(item.dataset.index)) ? row('chapter-start', 'editor.menuStartChapter') : '') +
+      // round 296: in groups (make, arrange, chapter), Delete apart at the end
+      menu.innerHTML = row('add-slide', 'editor.menuNewSlideAfter') + row('duplicate-slide', 'editor.duplicateSlide') + row('duplicate-glide', 'editor.glideName') + row('change-layout', 'editor.changeLayout') + '<hr>' +
+        row('slide-up', 'editor.slideUp') + row('slide-down', 'editor.slideDown') + row('slide-move-to', 'editor.touchMoveTo') + row('overview', 'editor.overview') + row('skip-slide', scene.hasAttribute('data-skip') ? 'editor.menuUnskipSlide' : 'editor.menuSkipSlide') + '<hr>' +
+        (slideChapters.canStartAt(Number(item.dataset.index)) ? row('chapter-start', 'editor.menuStartChapter') : '') +
         (slideChapters.runScenes(Number(item.dataset.index)).length > 1 ? row('chapter-fold', item.classList.contains('is-folded') ? 'editor.menuOpenChapter' : 'editor.menuFoldChapter') + row('chapter-rename', 'editor.menuRenameChapter') : '') +   // (round 254: the chapter of a thin list, where its head is a tick)
-        row('delete-slide', 'editor.deleteSlide');
+        '<hr>' + row('delete-slide', 'editor.deleteSlide');
+      menu.querySelectorAll('hr + hr').forEach(line => line.remove());   // (no chapter rows: one line before Delete)
+      const glide = menu.querySelector('[data-menu="duplicate-glide"]');
+      if (glide) glide.title = ui('editor.glideNameTip');   // (what the motion copy does, on the pointer)
       editor.element.appendChild(menu);
       menu.hidden = false;
       const box = item.getBoundingClientRect(), atPointer = Number.isFinite(y);   // (a right-click: at the pointer; a long press: above the slide)

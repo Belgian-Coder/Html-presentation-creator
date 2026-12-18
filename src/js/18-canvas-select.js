@@ -71,14 +71,14 @@
       const handle = event.target.closest('.editor-move, .editor-handle, .editor-rotate');
       if (handle && this.selected) {
         this.keepKeysOnSlide();   // (round 246: a press on a grip or a handle takes no focus itself: the keyboard goes to the slide area, never the page)
-        if (handle.classList.contains('editor-move') && !this.isFree(this.selected) && !this.canMoveAsGroup()) { this.startReorder(event); return; }   // a block in the layout: to another place in it, or out (several selected: they all move)
+        if (handle.classList.contains('editor-move') && !this.isFree(this.selected) && !this.canMoveAsGroup() && !this.canFreeMove(this.selected)) { this.startReorder(event); return; }   // a block in the layout: to another place in it, or out (several selected: they all move)
         this.startDrag(event, handle.classList.contains('editor-handle') ? 'resize' : handle.classList.contains('editor-rotate') ? 'rotate' : 'move', handle.dataset.dir);
         return;
       }
       if (this.selected && event.button === 0 && event.pointerType !== 'touch' && !event.shiftKey && this.onSelectionEdge(event) && !this.typingInPress(event)) {   // the selected box's own edge: a drag moves it (free: where you pull; in a layout: to another place in it, or out of it to place it freely)
         const node = this.selected;
         if (!editorLayers.isLocked(node) && !editorLayers.refuses([node])) {
-          if (this.isFree(node) || this.canMoveAsGroup()) { event.preventDefault(); this.armBodyDrag(event, node); return; }
+          if (this.isFree(node) || this.canMoveAsGroup() || this.canFreeMove(node)) { event.preventDefault(); this.armBodyDrag(event, node); return; }
           if (this.canReorder(node)) { event.preventDefault(); this.armBodyDrag(event, node, null, () => this.startReorder(event)); return; }
         }
       }
@@ -115,6 +115,8 @@
       if (block && !typingHere && (this.isFree(block) || this.canMoveAsGroup()) && canDrag(block)) this.armBodyDrag(event, block);   // (several selected: all of them)
       // a block in the layout that is no text (an image, a chart; a finger also on a text that is already selected): a drag moves it to another place in the layout, or out of it
       else if (block && !typingHere && (!this.hasText(block) || (event.pointerType === 'touch' && !this.touchFresh)) && this.canReorder(block) && canDrag(block)) this.armBodyDrag(event, block, null, () => this.startReorder(event));
+      // a picture or chart in the slide's own column (no layout box around it): a drag places it freely and moves it, one undo step
+      else if (block && !typingHere && !this.hasText(block) && this.canFreeMove(block) && canDrag(block)) this.armBodyDrag(event, block);
     },
     /** A counting number double-clicked (or Enter on it): its "Counts up to" field in the Element tab gets the cursor, its words selected, so typing a new number applies with Enter (the panel draws it, then takeNumberFocus runs; a closed panel keeps the focus on the slide; one click only selects it, so Delete, the arrows and Ctrl+D keep acting on the number). */
     focusNumberField(number) {

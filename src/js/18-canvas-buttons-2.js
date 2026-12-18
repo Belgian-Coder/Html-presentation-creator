@@ -285,18 +285,21 @@
       if (kind === 'image' && this.selected && this.selected.querySelector('img')) this.runAction('replace-image');
       const made = this.selected;
       if (!at) runSafely('smart place', () => smartPlace.after(made, room));   // (from a menu: a ghost flies to it; a full slide: the Make room chip)
-      requestAnimationFrame(() => requestAnimationFrame(() => runSafely('room', () => this.offerRoom(made))));   // (a block squeezed to a strip: the message offers a slide of its own)
+      const typed = TYPED_BLOCKS.includes(kind);
+      requestAnimationFrame(() => requestAnimationFrame(() => { runSafely('room', () => this.offerRoom(made)); if (typed && !editorForm.on && made.isConnected && this.selected === made) this.typeInNew(made); }));   // (a block squeezed to a strip: the message offers a slide of its own; round 296: a line of text or a heading still here then gets the caret, as on a new slide)
       this.lastInsert = this.selected;   // (made the slide too full: the message offers Put it on a new slide, js 20c checkOverflow)
       if (editorForm.on) { runSafely('form view', () => editorForm.focusInserted(this.selected)); return; }   // (the form shows, not the slide: its new field gets the keyboard)
-      const text = FREE_TEXTS.includes(kind) && this.selected;
-      if (text && text.isContentEditable) {   // type at once: the first key replaces "New text"
-        text.focus();
-        const range = document.createRange();
-        range.selectNodeContents(text);
-        const selection = window.getSelection();
-        selection.removeAllRanges();
-        selection.addRange(range);
-      }
+      if (FREE_TEXTS.includes(kind) && this.selected) this.typeInNew(this.selected);   // type at once: the first key replaces "New text"
+    },
+    /** A text just inserted gets the keyboard with all its words selected, so the first key replaces them. */
+    typeInNew(text) {
+      if (!text.isContentEditable) return;
+      text.focus();
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
     },
   };
 

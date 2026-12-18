@@ -88,7 +88,7 @@
       if (!scene) return '';
       const titled = editorLanguages.titleOf(scene), lang = this.model.documentElement.getAttribute('lang');
       const placeholder = [ui('editor.newTitle'), ui('editor.blankTitle'), this.sampleWord('New presentation', lang)].includes(titled.trim()) || this.layoutNames(lang).includes(titled.trim().toLowerCase());   // (still the layout's or the new talk's name: the field shows the slide's own heading, as the slide list does)
-      const pickedNote = this.slideTargets(scene).length > 1 ? '<p class="editor-note is-tip" data-picked-note>' + escapeHtml(ui('editor.appliesToPicked', { count: this.slideTargets(scene).length })) + '</p>' : '';   // (round 284: time, footer, logo, speaker, cues and layout change all picked slides)
+      const pickedNote = this.slideTargets(scene).length > 1 ? '<p class="editor-note is-picked-note" data-picked-note>' + escapeHtml(ui('editor.appliesToPicked', { count: this.slideTargets(scene).length })) + ' <button type="button" data-action="clear-picks">' + escapeHtml(ui('editor.clearPicks')) + '</button></p>' : '';   // (round 296: always in sight while slides are picked, with Clear; not a tip, so no second About this)   // (round 284: time, footer, logo, speaker, cues and layout change all picked slides)
       const chapterInput = '<input data-slide-field="title" value="' + escapeHtml(placeholder ? '' : titled) + '" placeholder="' + escapeHtml(titled.trim() || ui('editor.chapterNone')) + '">';   // (round 292: the stored chapter name, never the slide's heading; still the layout's name, or none: greyed as a hint, typing names it)
       return pickedNote + '<h4 data-ui="editor.sectionSlideBasics"></h4>' + this.field('editor.slideTitle', chapterInput, ui('editor.slideTitleNote')) + slideChapters.titleScopeHtml(scene, placeholder) +   // (round 254: the chapter's name, for all its slides or only this one)
         this.field('editor.slideName', '<input data-slide-field="name" value="' + escapeHtml(scene.getAttribute('data-name') || '') + '">', ui('editor.slideNameNote')) +
@@ -123,15 +123,10 @@
       if (!themeLibrary.usableNames().length) return '<div class="editor-buttons"><button data-action="theme-settings" data-ui="editor.themeButton"></button></div>';   // (no themes: Theme and colours… still here)
       const active = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();
       return '<h4 data-ui="editor.sectionTheme"></h4><p class="editor-note is-tip is-card-note">' + escapeHtml(ui('editor.themeGalleryNote')) + '</p>' +   // (round 292: its About this sits in the card's heading: foldSections)
-        editorGallery.summary('<i class="gallery-dot" style="background: ' + escapeHtml(colorSettings.valueOf('--color-accent')) + '"></i>' + escapeHtml(active || ui('theme.customNotSaved')), 'bar-theme', 'editor.chooseTheme') +
+        '<div class="gallery-choose"><span>' + '<i class="gallery-dot" style="background: ' + escapeHtml(colorSettings.valueOf('--color-accent')) + '"></i>' + escapeHtml(active || ui('theme.customNotSaved')) + '</span></div>' +   // (round 296: the theme in use; its one button is Theme and colours…)
         '<div class="editor-buttons"><button class="is-primary" data-action="theme-settings" data-ui="editor.themeButton"></button><button data-action="brand-kit" data-ui="brand.button"></button></div>';   // (Theme and colours…: the card's one main button; Theme from a brand…: js 20h)
     },
-    /** The pane of the themes: each a small slide in its colours and fonts (themeLibrary.tileHtml). */
-    themePaneHtml() {
-      const active = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();
-      return editorGallery.group(ui('editor.sectionTheme'), themeLibrary.usableNames().map(name => themeLibrary.tileHtml(name, name === active, 'data-action="pick-theme"')).join(''));
-    },
-    /** Colours and fonts…: Settings on its Look page, as a sheet at the side under the editor's top bar (the slide, Present and Save stay in sight), with only
+    /** Theme and colours…: Settings on its Look page, as a sheet at the side under the editor's top bar (the slide, Present and Save stay in sight), with only
         the themes and the colours and fonts (Customise opened at once), titled by what it is for. */
     openLook() {
       const bar = this.element && this.element.querySelector('.editor-bar'), panel = settingsPanel.element;
@@ -139,7 +134,9 @@
       panel.classList.add('is-side-sheet');
       panel.style.setProperty('--sheet-top', (bar && bar.getClientRects().length ? Math.round(bar.getBoundingClientRect().bottom) : 0) + 'px');
       settingsPanel.open();
-      byId('settingsTitle').textContent = ui('cmd.themeColours').replace(/…$/, '');   // (round 252: named as Format › Colours and fonts…; All slides says Theme and colours…)   // (after open: it writes the panel's texts)
+      const title = byId('settingsTitle');   // (round 296: one name, Theme and colours, in the menu, the panel and this title; data-ui too, so a redraw of the texts keeps it)
+      title.dataset.ui = 'editor.themeSheetTitle';
+      title.textContent = ui('editor.themeSheetTitle');
       byId('themeFold').open = true;
       this.fitSlideBesideSheet(true);
       const keepInSight = () => {   // (the focused tile 12 px clear of the sections' top and inside their bottom; said again when the layout moved after the first scroll)
@@ -159,7 +156,7 @@
         setTimeout(again, 400);
       });
     },
-    /** While the Colours and fonts sheet is open the slide area ends where the sheet begins (the right column is as wide as the sheet), so the whole slide stays in sight; closing gives the column back. */
+    /** While the Theme and colours sheet is open the slide area ends where the sheet begins (the right column is as wide as the sheet), so the whole slide stays in sight; closing gives the column back. */
     fitSlideBesideSheet(on) {
       if (!this.element) return;
       const card = on && matchMedia('(min-width: 900px)').matches ? settingsPanel.element.querySelector('.settings-card') : null;
@@ -174,6 +171,7 @@
       if (settingsPanel.element.hidden && settingsPanel.element.classList.contains('is-side-sheet')) {   // (the next Settings opens as the usual window, with its own title; not while Fix makes a step of its own)
         settingsPanel.element.classList.remove('is-side-sheet');
         this.fitSlideBesideSheet(false);
+        byId('settingsTitle').dataset.ui = 'settings.title';
         byId('settingsTitle').textContent = ui('settings.title');
       }
       const step = this.themeStep;
@@ -210,7 +208,7 @@
       });
       this.changed();   // (the file gets it when it is saved)
       this.renderPanel();
-      const again = this.element.querySelector('.editor-panel-body [data-action="bar-theme"]');
+      const again = this.element.querySelector('.editor-panel-body [data-action="theme-settings"]');
       if (again) again.focus({ preventScroll: true });
       showToast(ui('editor.themeUsed', { name }) + (before && before !== name ? ' ' + ui('editor.themeBack', { name: before }) : ''));
     },

@@ -22,7 +22,7 @@
       { heading: 'menu.secFind' }, 'find', 'find-replace', 'check-spelling', 'check-deck', 'comment', ['menu.subFit', ['shrink-to-fit', 'split-slide']]]],
     ['insert', 'menu.insert', [{ heading: 'menu.secText' }, 'insert-heading', 'insert-text', 'insert-list', 'insert-columns', 'insert-quote', 'insert-textbox',
       ['menu.subMoreText', ['insert-label', 'insert-note', 'insert-date', 'insert-slide-number', 'insert-footer', 'insert-link']],
-      { heading: 'menu.secMedia' }, 'insert-image', 'insert-video', 'insert-sound', 'insert-camera', 'insert-icon', ['menu.subMoreMedia', ['captions', 'captions-edit', 'insert-icon-library', 'insert-web-picture', 'insert-qr', 'insert-formula', 'insert-code']],
+      { heading: 'menu.secMedia' }, 'insert-image', 'insert-web-picture', 'insert-icon-library', 'insert-video', 'insert-sound', 'insert-camera', 'insert-icon', ['menu.subMoreMedia', ['captions', 'captions-edit', 'insert-qr', 'insert-formula', 'insert-code']],   // (round 296: the three sources of a picture side by side)
       { heading: 'menu.secData' }, 'insert-table', 'insert-chart', '-',
       ['menu.subBlocks', ['insert-cards', 'insert-numbers', 'insert-progress', 'insert-ring', 'insert-steps', 'insert-roadmap', 'insert-agenda', 'insert-reusable', 'insert-break']],
       ['menu.subShapes', ['insert-rect', 'insert-circle', 'insert-triangle', 'insert-arrow', 'insert-line', 'insert-star', 'insert-callout', 'insert-diamond', 'insert-hexagon', 'insert-heart', 'insert-chevron', 'insert-check', 'insert-cross', 'insert-plus', 'insert-pentagon', 'insert-octagon', 'insert-cloud', 'insert-curve', 'insert-twoway']]]],

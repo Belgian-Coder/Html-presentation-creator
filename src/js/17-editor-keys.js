@@ -27,6 +27,7 @@
         if (event.key === 'Escape') { event.preventDefault(); settingsPanel.close(); }
         else if (event.key === 'Tab') trapTab(settingsPanel.element, event);
         else if (withModifier && key === 's') { event.preventDefault(); settingsPanel.close(); if (event.shiftKey) this.saveAs(); else this.save(); }
+        else if (withModifier && !event.altKey && (key === 'z' || key === 'y') && settingsPanel.element.classList.contains('is-side-sheet') && !(typing && active.matches('input, textarea'))) { event.preventDefault(); if (key === 'y' || event.shiftKey) this.redo(); else this.undo(); }   // (round 296: the theme picked in the open sheet goes back at once)
         return;
       }
       if (editorTimeline.onKey(event)) return;   // the animation panel: Delete removes the selected keyframe (section 20d)

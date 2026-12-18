@@ -183,6 +183,7 @@
       });
       host.addEventListener('pointerleave', () => { button.hidden = true; over = null; });
       list.addEventListener('scroll', () => { button.hidden = true; }, { passive: true });
+      new MutationObserver(() => { if (!over || !over.isConnected || !list.contains(over)) { button.hidden = true; over = null; } }).observe(list, { childList: true });   // (round 296: its slide deleted or the list drawn again: no ⋯ left over an empty place)
       button.addEventListener('pointerdown', event => event.stopPropagation());
       button.addEventListener('click', event => {
         event.preventDefault();

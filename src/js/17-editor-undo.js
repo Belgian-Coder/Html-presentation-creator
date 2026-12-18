@@ -1,6 +1,6 @@
 //@ Section 17: editor continued: changes, undo and redo (snapshots of the slides, #deck and the data blocks) and drafts (written when the editor is idle).
 //@ inside: const editor = { ... } (from 17-editor-core-editor)
-//@ uses: stepMessageText, CONFIG, editorCanvas, editorForm, editorDrafts, deck, showToast, draftKey, editorCode, editorInk, UNDO_DECK_ATTRIBUTES, UNDO_BLOCKS, changedRange, fileFingerprint, machineTranslation, translationReview, typingStartIn, placeTextCaret, textCaretOffset (from 01-config, 18-editor-canvas, 20g-editor-form, 17-editor-storage, 02-state, 03c-interface, 20e-editor-code, 17-editor-ink, 17-editor-core, 17-editor-translate-run, 17-editor-translate-review, 17-editor-keys)
+//@ uses: stepMessageText, settingsPanel, runSafely, CONFIG, editorCanvas, editorForm, editorDrafts, deck, showToast, draftKey, editorCode, editorInk, UNDO_DECK_ATTRIBUTES, UNDO_BLOCKS, changedRange, fileFingerprint, machineTranslation, translationReview, typingStartIn, placeTextCaret, textCaretOffset (from 01-config, 18-editor-canvas, 20g-editor-form, 17-editor-storage, 02-state, 03c-interface, 20e-editor-code, 17-editor-ink, 17-editor-core, 17-editor-translate-run, 17-editor-translate-review, 17-editor-keys)
 //@ where: editor-only
     /* ---- Changes, undo and redo ---- */
     htmlOf(node) {
@@ -130,6 +130,8 @@
     /** Undo: the last step taken back (and kept for Redo), and said in a message. */
     undo() {
       editorOutline.commit();   // (words typed in the Outline view are a step first: Undo takes them back)
+      const sheet = this.themeStep && settingsPanel.isOpen();   // (round 296: Settings or the Theme and colours sheet open: what changed there is a step now, so this Undo takes it back)
+      if (sheet) { this.closeThemeStep(); this.openThemeStep(); }
       this.undoneTypingAt = typingStartIn(document.activeElement);   // (round 247: the typing in this text is what goes back: keepFocusAfterUndo puts the caret where it began)
       if (!this.history.length) return;
       editorCanvas.freshPoint = null;   // (Ctrl+Z in a new empty point: Undo takes it away, no Delete step first)
@@ -140,6 +142,7 @@
       const now = Object.assign(this.snapshot(), { id: step.id, label: step.label, time: step.time, where: step.where, themeChange: step.themeChange, inkAgain: step.inkTaken });   // (inkTaken: the talk's lines Keep drawings took, js 17-editor-ink)
       this.future.push(now);
       this.restore(step);
+      if (sheet) { this.openThemeStep(); runSafely('settings after undo', () => settingsPanel.render()); }   // (the sheet shows the theme that came back; changes from here are a new step)
       this.settleSoon();
       showToast(ui('editor.undid', { what: stepMessageText(step, now.children, ui('editor.historyChange')) }), 'undo');   // (what went back, and where)
     },
@@ -190,6 +193,7 @@
       const before = Object.assign(this.snapshot(), { id: step.id, label: step.label, time: step.time, where: step.where, themeChange: step.themeChange, inkTaken: step.inkAgain });
       this.history.push(before);
       this.restore(step);
+      if (this.themeStep && settingsPanel.isOpen()) { this.openThemeStep(); runSafely('settings after redo', () => settingsPanel.render()); }   // (the open sheet shows the theme that came back)
       this.settleSoon();
       showToast(ui('editor.redid', { what: stepMessageText(step, before.children, ui('editor.historyChange')) }), 'redo');
     },

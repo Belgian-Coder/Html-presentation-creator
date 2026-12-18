@@ -66,7 +66,7 @@ export async function editor252({ call, evaluate, sleep, check, problems, startE
     // 4. E2 and E8: Format › Colours and fonts… : the keyboard on a theme tile in sight under the pages' top; the sheet keeps the command's name, the All slides button says "Theme and colours…"
     const label = await menu('format', 'theme-colours'); await sleep(1100);
     const look = await evaluate(`(() => { const a = document.activeElement, r = a.getBoundingClientRect(), box = document.getElementById('settingsSections').getBoundingClientRect(); return { tile: a.classList.contains('gallery-tile'), inSight: r.top >= box.top + 12 - 1 && r.bottom <= box.bottom + 1, title: document.getElementById('settingsTitle').textContent }; })()`);
-    check(label === 'Colours and fonts…' && look.tile && look.inSight && look.title === 'Colours and fonts', 'editor252: Colours and fonts… leaves the focused theme out of sight, or is titled wrongly ' + JSON.stringify({ label, look }));
+    check(label === 'Theme and colours…' && look.tile && look.inSight && look.title === 'Theme and colours', 'editor252: Colours and fonts… leaves the focused theme out of sight, or is titled wrongly ' + JSON.stringify({ label, look }));
     await keyDown('Escape', 'Escape', 27); await sleep(500);
     await evaluate(`document.querySelector('.editor-tabs button[data-tab="deck"]').click(); 1`); await sleep(500);
     const allSlides = await evaluate(`document.querySelector('.editor-panel-body [data-action="theme-settings"]')?.textContent || null`);
@@ -145,7 +145,7 @@ export async function editor252({ call, evaluate, sleep, check, problems, startE
     check(names.length && names.every(item => item.name >= item.row * 0.6 && item.moveBelow), 'editor252: on a touch tablet the Animations tab leaves the names too little room ' + JSON.stringify(names));
     await evaluate(`(c => { c.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true })); c.click(); })(document.querySelector('.editor-canvas section.scene .chart, .editor-canvas section.scene .fx-bar-race')); 1`); await sleep(700);
     const button = await evaluate(`document.querySelector('[data-action="touch-numbers"]')?.textContent || null`);
-    check(button === 'Edit numbers…', 'editor252: the touch bar names the numbers button differently from the mouse bar ' + JSON.stringify(button));
+    check(button === 'Edit data…', 'editor252: the touch bar names the numbers button differently from the mouse bar ' + JSON.stringify(button));
   } else problems.push('editor252: the editor did not open at 1180x820 (touch)');
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });
 

@@ -201,6 +201,7 @@
         'insert-kind': () => { this.closeHistory(); smartPlace.remember(button); editorCanvas.insertBlock(button.dataset.kind); },
         'history-go': () => this.undoSteps(Number(button.dataset.steps) || 0),
         'transition-all': () => { this.closeHistory(); this.useOnEverySlide(scene => ['data-transition', 'data-transition-speed'].forEach(name => copyAttribute(editor.selected, scene, name))); },
+        'clear-picks': () => { editor.slidePicks = null; editor.renderSlideList(); editor.renderPanel(); },   // (round 296: the picked slides let go, as Esc does)
         'advance-all': () => { this.closeHistory(); this.useOnEverySlide(scene => copyAttribute(editor.selected, scene, 'data-advance')); },   // moves on by itself after the same seconds on every slide (a corner screen)
         'background-all': () => this.useOnEverySlide(scene => copySlideBackground(editor.selected, scene)),
         'overview-open': () => { const scene = this.sceneNamed(button.dataset.name); this.flyOverviewPicture(button, false); editor.closeDialog(); if (scene) editor.select(scene); },
