@@ -3,6 +3,7 @@
 //   A2 The slide list's lines carry version dots with the names in their screen-reader name; the slide's ⋯ / right-click menu has a Versions group of checkable rows.
 //   A3 The top bar's version switcher: All slides, the version (slides, time), Hide left-out slides, Manage…; picking 5 min dims left-out slides, numbers its slides,
 //      the status bar shows its time; Hide hides them; Play from here opens "#slide?route=v-5min"; Ctrl+K finds the switcher; the overview shows the marks.
+//   A5 Closing the editor presents the version it works in; Settings › Talk version picked while editing moves the editor's switcher (closing keeps it).
 //   A4 Duplicate joins the original's versions (right after it) and Add slide the version you work in, each one undo step.
 // The unit tests are tests/talk-routes-304.test.mjs.
 
@@ -102,6 +103,29 @@ export async function r304a({ call, evaluate, waitFor, sleep, press, check, prob
   await evaluate(`document.querySelector('.editor-version-menu [data-value=""]').click(); 1`); await sleep(800);
   const all = { second: await lineOf(second), bar: await evaluate(`document.querySelector('.editor-version-button').textContent.trim()`), dirty: await evaluate(`document.querySelector('.editor-status')?.title || ''`) };
   check(all.bar === 'All slides' && !all.second.off && all.second.shown && !all.second.number, 'r304a A3: All slides did not bring the full list back ' + JSON.stringify(all));
+
+  // ---- A5: closing the editor presents the version it works in; Settings › Talk version while editing moves the editor's version too ----
+  if (!await startEditor(1600, 900, false)) { problems.push('r304a A5: the editor did not open again'); return; }
+  const presented = () => evaluate(`({ off: document.querySelectorAll('.chapter-bar .is-off-route').length, route: new URLSearchParams(location.search).get('route') || '', editor: !!document.querySelector('.editor-canvas') && document.querySelector('.editor-canvas').getClientRects().length > 0 })`);
+  const closeEditor = async () => { await evaluate(`document.querySelector('.editor-bar [data-action="close"]').click(); 1`); await sleep(800); await evaluate(`[...document.querySelectorAll('button')].find(b => b.getClientRects().length && /^Close/.test(b.textContent.trim()) && b.closest('.editor-ask, .ask-choice, [role=alertdialog]'))?.click(); 1`); await sleep(1000); };
+  await evaluate(`document.querySelector('.editor-version-button').click(); 1`); await sleep(400);
+  await evaluate(`document.querySelector('.editor-version-menu [data-value="v-5min"]').click(); 1`); await sleep(700);
+  await closeEditor();
+  const afterClose = await presented();
+  check(!afterClose.editor && afterClose.off > 0 && afterClose.route === 'v-5min', 'r304a A5: E, 5 min, close did not present 5 min ' + JSON.stringify(afterClose));
+  await evaluate(`document.body.focus(); 1`); await press('e');
+  if (await waitFor(`!!document.querySelector('.editor-canvas') && document.querySelector('.editor-canvas').getClientRects().length > 0`, 20000)) {
+    await sleep(1000);
+    await evaluate(`document.getElementById('editorMenu-file').click(); 1`); await sleep(400);
+    await evaluate(`[...document.querySelectorAll('[role^=menuitem]')].find(e => /^Settings/.test(e.textContent.trim()))?.click(); 1`); await sleep(1000);
+    const changed = await evaluate(`(s => { if (!s) return false; s.value = ''; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })(document.getElementById('routeSelect'))`); await sleep(600);
+    const switcher = await evaluate(`document.querySelector('.editor-version-button').textContent.trim()`);
+    check(changed && switcher === 'All slides', 'r304a A5: Settings › Talk version All slides while editing did not move the editor\'s switcher ' + JSON.stringify({ changed, switcher }));
+    await press('Escape'); await sleep(600);
+    await closeEditor();
+    const settingsClose = await presented();
+    check(!settingsClose.editor && settingsClose.off === 0 && settingsClose.route === '', 'r304a A5: closing after Settings › All slides went back to the editor\'s old version ' + JSON.stringify(settingsClose));
+  } else problems.push('r304a A5: E did not open the editor again');
 
   // the slide strip of an upright tablet carries the marks too
   if (!await startEditor(820, 1180, true)) { problems.push('r304a: the editor did not open on a tablet'); return; }

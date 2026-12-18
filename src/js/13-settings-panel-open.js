@@ -115,7 +115,7 @@
       settingsQuick.build();
       this.buildEstimateFields();
       byId('timesFold').addEventListener('toggle', () => this.renderTimes());   // (the time of each slide: drawn when the fold opens)
-      byId('routeSelect').addEventListener('change', event => talkRoutes.choose(event.target.value));   // the talk version presented (section 10)
+      byId('routeSelect').addEventListener('change', event => { talkRoutes.choose(event.target.value); if (editorIsOpen()) editor.useTalkVersion(talkRoutes.activeId()); });   // the talk version presented (section 10; the editor, when open, works in it too)
       this.wirePresenting();
       this.wireTheme();
       this.wireTimePlan();

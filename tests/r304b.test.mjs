@@ -9,21 +9,22 @@ const scene = (name, attributes = {}) => ({ getAttribute: key => (key === 'data-
 const SLIDES = [scene('a'), scene('b'), scene('c'), scene('x', { 'data-backup': '' })];
 const ROUTES = [{ id: 'v-short', name: 'Five minutes', slides: ['c', 'a'], times: { a: 40 } }, { id: 'v-long', name: 'Long talk', slides: ['a', 'b', 'c'] }];
 
-/** outputScope with a deck of SLIDES and ROUTES; `active`: what editorRoutes.active holds (undefined: the property is not there, as before Fixer A). */
+/** outputScope with a deck of SLIDES and ROUTES; `active`: what editorTalkView.active holds (the version the editor works in; undefined or null: none). */
 function scopeWith(active, options = {}) {
   const routes = options.routes || ROUTES;
   const editorRoutes = { routes: () => routes, talkScenes: () => SLIDES.filter(item => !item.hasAttribute('data-backup')), playedOf: route => route.slides.map(name => SLIDES.find(item => item.getAttribute('data-name') === name)), secondsOf: () => 60 };
-  if (active !== undefined) editorRoutes.active = active;
+  const editorTalkView = { active: active || '', route() { const route = this.active ? routes.find(one => one.id === this.active) || null : null; if (!route) this.active = ''; return route; } };
   const exportScope = { scenesFor(choice, backups) {
     const route = choice === '' ? null : routes[Number(choice)];
     const talk = route ? route.slides.map(name => SLIDES.find(item => item.getAttribute('data-name') === name)) : SLIDES.filter(item => !item.hasAttribute('data-backup'));
     return talk.concat(backups ? SLIDES.filter(item => item.hasAttribute('data-backup')) : []);
   } };
-  const context = load(['fileStem', 'outputStem', 'exportStem', 'outputScope'], { editorRoutes, exportScope, editor: { modelScenes: () => SLIDES }, deckStem: () => 'Quarter-report', ui: key => key, escapeHtml: text => text, formatMinutesSeconds: String });
+  const context = load(['fileStem', 'outputStem', 'exportStem', 'outputScope'], { editorRoutes, editorTalkView, exportScope, editor: { modelScenes: () => SLIDES }, deckStem: () => 'Quarter-report', ui: key => key, escapeHtml: text => text, formatMinutesSeconds: String });
+  context.outputScope.view = editorTalkView;   // (the test's handle on the stub: switch the version the editor works in)
   return context.outputScope;
 }
 
-test('outputScope: without editorRoutes.active (or with All slides) every output holds All slides with the backup slides: the file as it is', () => {
+test('outputScope: without editorTalkView.active (or with All slides) every output holds All slides with the backup slides: the file as it is', () => {
   for (const active of [undefined, '', null]) {
     const scope = scopeWith(active), picked = scope.current();
     assert.deepEqual(plain(scope.choice()), { choice: '', backups: true });
@@ -42,7 +43,8 @@ test('outputScope: the version the editor works in is the default: its slides in
   assert.deepEqual(plain(picked.names), ['c', 'a']);
   assert.deepEqual(plain(scope.serializeScope(picked)), { names: ['c', 'a'], version: true, label: 'five-minutes', times: { a: 40 } });
   assert.equal(scope.previewOptions(picked).stem, 'Quarter-report-five-minutes', 'a print, a video or a take names its files and PDF title after the version');
-  assert.equal(scopeWith({ id: 'v-long' }).current().route.id, 'v-long', 'a route object as editorRoutes.active works too');
+  scope.view.active = 'v-long';
+  assert.equal(scope.current().route.id, 'v-long', 'a switch in the editor\'s version switcher moves the default with it');
   assert.equal(scopeWith('v-gone').current().route, null, 'a version that is gone: All slides');
 });
 

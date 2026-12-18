@@ -20,6 +20,17 @@
     const route = at < 0 ? '' : read(text.slice(at + 1));
     return { route, fromHash: !!route };
   }
+  /** The address's hash without its route ("#numbers?route=v-5min" gives "#numbers"); the hash as it is when it names none. */
+  function hashWithoutRoute(hash) {
+    const text = String(hash || ''), at = text.search(/[?&]/);
+    if (at < 0) return text;
+    let params;
+    try { params = new URLSearchParams(text.slice(at + 1)); } catch (e) { return text; }
+    if (!params.has('route')) return text;
+    params.delete('route');
+    const rest = params.toString();
+    return text.slice(0, at) + (rest ? '?' + rest : '');
+  }
   /** What a switch of talk version does at slide `index`'s place: 'stay' (the slide is in the new version), 'first' (the talk has not started: go to its first slide) or 'ask' (mid-talk: stay and offer Go to slide 1). */
   function routeSwitchLanding(leftOut, started) { return !leftOut ? 'stay' : started ? 'ask' : 'first'; }
   const talkRoutes = {
@@ -126,7 +137,7 @@
     isLeftOut(index) { return !!this.sequence && index >= 0 && index < mainSlideCount && !this.positions.has(index); },
     /** Presents route `name` ('' or unknown: the full talk) in both windows; what follows the order is drawn again. */
     choose(name, fromPeer) {
-      const before = state.currentIndex;
+      const before = state.currentIndex, wasStarted = this.started();   // (before the switch: a version's first slide may count as the start)
       let route = this.find(name);
       if (!route && name && editorIsOpen()) route = this.find(name, this.parse(editor.model.getElementById('deck')));   // (Settings over the editor lists its versions: the one picked there is found there)
       this.use(route);
@@ -135,15 +146,16 @@
         try {
           const url = new URL(location.href);
           if (this.active) url.searchParams.set('route', this.active.id); else url.searchParams.delete('route');
+          url.hash = hashWithoutRoute(url.hash);   // (a version that came from the hash "#slide?route=id" goes too: a reload presents the one chosen now)
           history.replaceState(null, '', url.href);
         } catch (e) { /* the address cannot be changed here */ }
       }
       this.refresh();
-      if (!fromPeer && before >= 0 && !sync.isAudience) this.land(before);
+      if (!fromPeer && before >= 0 && !sync.isAudience) this.land(before, wasStarted);
     },
     /** After a switch: on a slide the new version leaves out, the talk before its start goes to the version's first slide; mid-talk it stays and a message offers Go to slide 1 of the version. */
-    land(index) {
-      const way = routeSwitchLanding(this.isLeftOut(index) && index < mainSlideCount, this.started());
+    land(index, started) {
+      const way = routeSwitchLanding(this.isLeftOut(index) && index < mainSlideCount, started === undefined ? this.started() : started);
       if (way === 'first') goToSlide(firstSlideOfTalk());
       else if (way === 'ask') showToast(ui('route.leftOut', { name: this.activeName() }), undefined, { label: ui('route.goFirst'), run: () => goToSlide(firstSlideOfTalk()) });
     },

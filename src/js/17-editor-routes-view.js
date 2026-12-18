@@ -222,7 +222,7 @@
       const on = routeMembership(route, names) !== 'all';
       routesWithSlides(routes, number, names, on, editor.modelScenes().map(scene => scene.getAttribute('data-name')));
       editorRoutes.save(routes, on ? (names.length > 1 ? 'route.historyAddPicked' : 'route.historyAdd') : (names.length > 1 ? 'route.historyRemovePicked' : 'route.historyRemove'));
-      announce(ui(on ? 'route.addedTo' : 'route.removedFrom', { name: route.name, count: names.length }), true);
+      announce(ui(on ? 'route.addedTo' : 'route.removedFrom', { name: route.name }), true);
     },
 
     /* ---- New and duplicated slides (inside their own undo step) ---- */

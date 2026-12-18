@@ -219,7 +219,7 @@
       const over = !!limit && used > limit * 60;
       chip.classList.toggle('is-over', over);
       chip.classList.toggle('is-version', !!version);
-      const text = version ? ui(limit ? 'editor.statusVersionTime' : 'editor.statusVersionTimeFree', { name: version.name, used: formatMinutesSeconds(used), limit: limit + ':00' }) : ui('editor.statusTime', { used: formatMinutesSeconds(used), limit: limit + ':00' }), fix = over && !version ? ui('editor.statusTimeFix') : '';   // (round 292: past the limit the chip names its next step, Fit my talk, and its tooltip says what that offers)
+      const text = version ? ui(limit ? 'editor.statusVersionTime' : 'editor.statusVersionTimeFree', { name: version.name, used: formatMinutesSeconds(used), limit: formatMinutesSeconds(limit * 60) }) : ui('editor.statusTime', { used: formatMinutesSeconds(used), limit: limit + ':00' }), fix = over && !version ? ui('editor.statusTimeFix') : '';   // (round 292: past the limit the chip names its next step, Fit my talk, and its tooltip says what that offers)
       if (chip.textContent !== text + (fix ? ' ' + fix : '')) { chip.textContent = fix ? text + ' ' : text; if (fix) chip.insertAdjacentHTML('beforeend', '<span class="status-time-fix">' + escapeHtml(fix) + '</span>'); }
       chip.title = version ? ui('editor.statusVersionTooltip', { name: version.name }) : over ? ui('editor.statusTimeOverTooltip', { over: formatMinutesSeconds(used - limit * 60), minutes: limit }) : ui('editor.statusTimeTooltip');
     },

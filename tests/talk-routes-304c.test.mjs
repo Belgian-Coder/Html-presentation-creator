@@ -53,3 +53,12 @@ test('Settings › Quick: the Talk version tile is for a copy for viewing, and l
   assert.ok(!ids(false, ['version']).includes('version'));
   assert.ok(!ids(true, []).includes('version'));
 });
+
+test('hashWithoutRoute: choosing a version drops a route that came from the hash, and keeps the slide and other parameters', () => {
+  const { hashWithoutRoute } = load(['hashWithoutRoute'], { URLSearchParams });
+  assert.equal(hashWithoutRoute('#numbers?route=v-5min'), '#numbers');
+  assert.equal(hashWithoutRoute('#numbers?route=v-5min&step=2'), '#numbers?step=2');
+  assert.equal(hashWithoutRoute('#numbers'), '#numbers');
+  assert.equal(hashWithoutRoute('#print-pdf?white=1'), '#print-pdf?white=1');
+  assert.equal(hashWithoutRoute(''), '');
+});

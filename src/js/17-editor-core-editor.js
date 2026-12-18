@@ -156,6 +156,8 @@
       runSafely('outline view', () => editorOutline.commit());   // (words typed in the Outline view in its pause are written first: the slides and the draft have them)
       this.flushDraft();
       const editedName = this.selected && this.selected.getAttribute('data-name');
+      const versionId = editorTalkView.route() ? editorTalkView.active : '';   // (round 304: the talk presents the version the editor worked in; chosen while the editor is open, so its new versions are found)
+      if (versionId !== talkRoutes.activeId()) runSafely('talk version', () => talkRoutes.choose(versionId));
       this.element.hidden = true;
       document.dispatchEvent(new CustomEvent('editor-closed'));   // (panels that follow the editor, the AI assistant, close)
       deck.classList.remove('is-editing');

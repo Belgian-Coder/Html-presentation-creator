@@ -6,6 +6,7 @@
 //   V4 Present elsewhere (show pack) starts on 5 min: its zip and files are named after it, its cue sheet plans 4:00. Video starts on 5 min.
 //   V5 Ctrl+P with versions asks This version / All slides first (All slides chosen in an editor that works in All slides); 5 min and Enter prints the version; Enter alone prints all.
 //   V6 A deck without versions: no bar, and Ctrl+P prints at once.
+//   V7 (run before V6) 5 min picked in the top bar's switcher: Ctrl+P presets This version, Share and export's bar starts on 5 min.
 // The unit tests are tests/r304b.test.mjs.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -141,6 +142,23 @@ export async function r304b({ call, evaluate, waitFor, sleep, check, problems, s
     const all = await tabCount() > before ? await lastTab() : null;
     check(all && all.slides === total && all.stem === 'talk304' && all.routes === null, 'r304b V5: Ctrl+P then Enter did not print all slides (named talk304): ' + JSON.stringify(all && { slides: all.slides, stem: all.stem, total }));
   }
+
+  // ---- V7: the version picked in the top bar's switcher presets Ctrl+P (This version) and Share and export's bar ----
+  await openShare();
+  await evaluate(`(s => { s.value = ''; s.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('.share-scope-version')); 1`); await sleep(300);
+  await closeDialog();
+  await evaluate(`document.querySelector('.editor-version-button').click(); 1`); await sleep(400);
+  const picked = await evaluate(`(b => { if (!b) return false; b.click(); return true; })(document.querySelector('.editor-version-menu [data-action="pick-version"][data-value="v-5min"]'))`); await sleep(400);
+  check(picked && await evaluate(`document.querySelector('.editor-version-button .version-name').textContent`) === '5 min', 'r304b V7: the top bar\'s switcher did not offer or pick 5 min');
+  before = await tabCount();
+  await ctrlP();
+  const preset = await evaluate(`(f => f && [...f.querySelectorAll('input[type=radio]')].map(r => r.value + (r.checked ? '*' : '')))(document.querySelector('.editor-dialog:not([hidden]) .output-print'))`);
+  check(preset && preset.length === 2 && preset.filter(value => value.endsWith('*')).join() === '0*' && await tabCount() === before, 'r304b V7: Ctrl+P in an editor that works in 5 min does not preset This version: ' + JSON.stringify(preset));
+  if (preset) await closeDialog();
+  await openShare();
+  const preBar = await evaluate(`(s => s && s.value)(document.querySelector('.share-scope-version'))`);
+  check(preBar === '0', 'r304b V7: Share and export\'s bar does not start on 5 min, the version the editor works in: ' + JSON.stringify(preBar));
+  await closeDialog();
 
   // ---- V6: no versions: no bar, Ctrl+P prints at once ----
   if (!await startEditor(1600, 900, false, files.plain)) { problems.push('r304b V6: the editor did not open on the deck without versions'); return; }
