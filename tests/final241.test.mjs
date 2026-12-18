@@ -28,7 +28,7 @@ test('fontPairingAvailable: a pairing shows only when its display, text and code
 
 test('writeNewFile: "a file was made" (with its size) only once the new file is written; a failed write says nothing', async () => {
   const made = [], order = [];
-  const stubs = { PICKER_FAILED: {}, Blob, ui: key => key, showToast: () => {}, packedTextsOf: async html => html,
+  const stubs = { PICKER_FAILED: {}, Blob, ui: key => key, showToast: () => {}, packedTextsOf: async html => html, fileSizeText: bytes => bytes + ' B',
     document: { dispatchEvent: event => made.push(event) }, CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init && init.detail; } } };
   const editor = { canWriteFiles: () => true, pickFile: async () => ({ name: 'copy.html' }), previewSaved() {} };
   const ok = load([['writeNewFile', '17-editor-save-pick.js']], { ...stubs, saveTransaction: async work => { await work({ write: async () => { order.push(made.length); } }); } });

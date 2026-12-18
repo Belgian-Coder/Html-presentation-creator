@@ -12,7 +12,7 @@
 - **The demo:** the file opens on a 15-minute tour of the app in 27 slides, with notes to read out. *Settings › Talk › Language of the slides* shows the slides in Dutch or French (the interface stays in English).
 - Press **E** to edit. **Ctrl+S** saves into the same file. **F** is full screen. **P** is the presenter view. **S** is Settings.
 
-Make a copy of the file for each talk. Everything is inside it.
+**Your own talk:** open the file, press **E**, choose **Start a new talk**, then **Create my talk**. Your first **Ctrl+S** saves it as a file of its own, named after its title; `Presentation.html` keeps the example. Open your new file to present and rehearse it. Everything is inside that one file.
 
 ## Highlights
 

@@ -194,6 +194,13 @@
         if (dead) place(); else setTimeout(place);
         return true;
       }
+      // round 301: a character typed on a selected counted number: the number is typed over on the slide (its "%" or unit beside it is kept)
+      if (typed && !dead && editorCanvas.isTypableNumber(picked) && document.activeElement !== picked) {
+        event.preventDefault();
+        editorCanvas.editNumberInPlace(picked);
+        document.execCommand('insertText', false, event.key);
+        return true;
+      }
       // a letter typed on a selected item (a card, a step: editorCanvas.itemOf): it goes into the item's first text, at its end (example words: it replaces them)
       if (typed && !picked.isContentEditable) {
         const first = picked.querySelector('[contenteditable="true"]');

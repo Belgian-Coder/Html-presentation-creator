@@ -92,6 +92,7 @@
       historyRunMs: 200,                              // an undo or redo this soon after the one before is part of a run (a held Ctrl+Z): the panel and list are drawn once when the run ends
       keyRedrawMs: 300,                               // the panel and slide list are drawn again this long after the last arrow press
       previewLoopRestMs: 600,                         // the pointer over a quick animation: it repeats, resting this long at its end each time
+      demoWaveStepMs: 45, demoWaveMaxMs: 1400,          // round 301: an opened list of animations plays each tile once, one this long after the other, each at most this long
       previewMaxMs: 4000,                             // a preview (▶ Preview, the pointer over a quick animation) plays at most this long
       timelineLabelPx: 200,                           // the timeline panel: width of the names column
       timelineGraphPx: 64,                            // the timeline's graph: height of a property line
@@ -146,6 +147,7 @@
       wellBehindMs: 60000,                            // more behind than this turns the status rose
       slideMarginMs: 10000,                           // a slide may take this much longer than its estimate and still be "on time"
       minimumRealizedSeconds: 5,                      // shorter visits (skipping through) never become the plan
+      aheadAfterMs: 30000,                            // round 301: "ahead of plan" is said only once the talk has run this long (a few quick clicks to try the slides are no pace)
       maxPlanSeconds: 36000,                          // an imported time plan entry must be shorter than this (10 hours)
     },
     lesson: { skipPressMs: 4000 },                    // a narrated lesson: a second Next within this time skips an unanswered quiz

@@ -10,7 +10,7 @@
   const SHARE_CARDS = [
     // safeFirst: the window always opens this card on its first choice (round 244: Send to the audience on Slides only, never on the notes made last time)
     // { id, icon, badge (the file type on the picture; badges: another one for a variant), pic (its shape), variants: [[id, label key, command, serialize options (cueSheet: it also holds the cue sheet), when?]], needs? (why it cannot be made now), fix? ([command, label key]: the tool that makes it possible), language?, more?, go? }
-    { id: 'audience', icon: 'send', badge: 'HTML', pic: 'slide', safeFirst: true, more: ['export-slides-only', 'share.audience.choose', 'slides'], variants: [
+    { id: 'audience', icon: 'send', badge: 'HTML', pic: 'slide', safeFirst: true, go: 'share.audience.save', more: ['export-slides-only', 'share.audience.choose', 'slides'], variants: [
       ['slides', 'share.audience.slides', () => editor.exportWithout({ editor: true, presenter: true, scope: null }), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],   // (first: a copy for others carries no speaker notes unless you choose so)
       ['notes', 'share.audience.notes', 'export-clean', { withoutEditor: true }]] },
     { id: 'feedback', icon: 'comment', badge: 'HTML', pic: 'slide', go: 'share.feedback.save', more: ['review-import', 'share.feedback.import'], variants: [

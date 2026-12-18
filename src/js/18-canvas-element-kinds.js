@@ -50,7 +50,7 @@
     numberSectionHtml(element) {
       const { field, option } = this.panelBuilders();
       const number = element.matches('.count-up') ? element : element.querySelector('.count-up');
-      const inText = !number.closest('.stat-value, .progress, .progress-ring');   // a number counted in a text (Count up): it can stop again
+      const inText = !number.closest('.progress, .progress-ring');   // a number counted in a text or a big number (round 301: "1 in 3" needs words: it can stop counting); a progress bar or ring is drawn from it
       return '<h4 data-ui="editor.sectionNumber"></h4>' + (inText ? '<div class="editor-buttons"><button data-action="count-up-off" data-ui="editor.countUpOff"></button></div>' : '') + field('editor.numberValue', '<input data-element-field="countUp" value="' + escapeHtml(number.getAttribute('data-to') || '0') + '"><span class="editor-number-preview" data-number-preview aria-live="polite"></span>', ui(documentDecimalMark() === ',' ? 'editor.numberNoteComma' : 'editor.numberNote')) +
         '<div class="editor-row">' + field('editor.numberFrom', '<input type="number" step="any" data-element-field="countFrom" value="' + escapeHtml(number.getAttribute('data-from') || '0') + '">') +
         field('editor.numberDuration', '<input type="number" min="100" max="20000" step="100" data-element-field="countDuration" value="' + escapeHtml(number.getAttribute('data-duration') || String(CONFIG.countUp.durationMs)) + '">') + '</div>' +

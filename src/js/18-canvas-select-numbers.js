@@ -66,6 +66,8 @@
       selection.removeAllRanges();
       selection.addRange(range);
     },
+    /** Round 301: true for a counted number that can be typed over on the slide (no parts inside, not locked, the canvas not playing). */
+    isTypableNumber(element) { return !!element && element.matches('.count-up') && !element.children.length && !editorLayers.isLocked(element) && editorTools.playStep < 0; },
     /** Words typed with a count-up's number (splitCountUpTyped: "€ " before, " Md €" after) go into the text beside it, unless that text already starts (or ends) with them;
         a "%" or a currency sign alone is its data-unit (adoptCountUpUnit), written the way the shown language writes it. */
     placeCountUpWords(number, parts) {
@@ -135,7 +137,7 @@
     /** A double-click: fills a picture placeholder or an empty video, opens Crop or the numbers, or puts a text box on an empty spot. */
     onDoubleClick(event) {
       const counting = event.button === 0 && this.scene && this.scene.contains(event.target) && event.target.closest('.count-up');
-      if (counting && !editorLayers.isLocked(counting)) { event.preventDefault(); if (counting !== this.selected) this.selectElement(counting); this.focusNumberField(counting); return; }   // (the Counts up to field gets the cursor)
+      if (counting && !editorLayers.isLocked(counting)) { event.preventDefault(); if (editorTools.playStep < 0 && !counting.children.length) { this.editNumberInPlace(counting); return; } if (counting !== this.selected) this.selectElement(counting); this.focusNumberField(counting); return; }   // (round 301: typed over on the slide, as its field's note says; a number with parts inside: the Counts up to field gets the cursor)
       const placeholder = event.button === 0 && this.scene && this.scene.contains(event.target) && event.target.closest('.image-placeholder');
       if (placeholder) { event.preventDefault(); if (placeholder !== this.selected) this.selectElement(placeholder); this.fillPlaceholder(placeholder); return; }
       const formula = event.button === 0 && this.scene && this.scene.contains(event.target) && event.target.closest('.formula');

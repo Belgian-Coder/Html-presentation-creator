@@ -13,6 +13,17 @@
     const clock = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
     return { planned: clock(planned), minutes: Number(minutes), left: clock(total - planned) };
   }
+  /** Round 301: a removed text as the window names it, in quotes and cut at `max` characters ("“Growth”"); pure, unit-tested in tests/r301b.test.mjs. */
+  function readyQuote(text, max = 40) {
+    const words = String(text || '').replace(/\s+/g, ' ').trim();
+    return '\u201c' + (words.length > max ? words.slice(0, max - 1).trimEnd() + '\u2026' : words) + '\u201d';
+  }
+  /** Round 301: the slides without speaker notes, from one flag per slide of the talk (true: it has notes): { count, numbers: "3, 4" } (at most `max` numbers, then "…"), or null when every slide has notes; pure, unit-tested. */
+  function readyNotesMissing(flags, max = 6) {
+    const numbers = flags.map((has, index) => (has ? 0 : index + 1)).filter(Boolean);
+    if (!numbers.length) return null;
+    return { count: numbers.length, numbers: numbers.slice(0, max).join(', ') + (numbers.length > max ? ', \u2026' : '') };
+  }
   const editorReady = {
     cleaned: null,   // what the safe fixes did this time: { samples, empty }
     /** Whether a slide has texts and every one is still an example word: an unfinished slide the clean-up must not empty. */
@@ -32,7 +43,7 @@
     /** Applies Check my slides' Remove (example texts) and Remove (empty texts) to every slide that has them, as one undo step; the open slide stays open.
         A fix writes its slide back, so each pass takes one row of a slide and Check runs again (up to 4 passes: removing example words can leave new empty texts). */
     cleanUp() {
-      const done = { samples: 0, empty: 0 }, back = editor.selected;
+      const done = { samples: 0, empty: 0, items: [] }, back = editor.selected;   // (items, round 301: what was removed, by slide, so the window names it)
       const fixOf = group => (group.kind === 'sample' ? 'remove' : 'drop');
       const unfinished = new Set(this.unfinishedSlides());   // (left as they are: listed in the window with Go to and Delete unfinished slides)
       const wanted = () => editorTools.checkGroups(editorTools.deckFindings()).filter(group => group.scene && !unfinished.has(group.scene) && ['sample', 'empty'].includes(group.kind) && group.items.some(item => (item[3] || []).includes(fixOf(group)) && (group.kind !== 'sample' || editorTools.isSampleSafe(item[1]))));
@@ -47,6 +58,7 @@
             seen.add(name);
             const fix = fixOf(group), elements = group.items.filter(item => (item[3] || []).includes(fix) && item[1] && item[1].isConnected && (group.kind !== 'sample' || editorTools.isSampleSafe(item[1]))).map(item => item[1]);   // (a numbered place-holder in a real list stays: the window lists it)
             if (!elements.length) return;
+            elements.forEach(element => { const text = element.textContent.replace(/\s+/g, ' ').trim(); if (text) done.items.push({ slide: name, text }); });   // (said before it goes: an empty text has nothing to name)
             const targets = editorTools.canvasTwinsOf(group.scene, elements).filter(Boolean);
             const result = group.kind === 'sample' ? editorTools.removeSampleTexts(targets) : editorTools.dropEmptyTexts(targets);
             if (result) done[group.kind === 'sample' ? 'samples' : 'empty'] += group.kind === 'sample' ? result.removed + result.emptied : result.texts;
@@ -72,6 +84,11 @@
       closer.setAttribute('data-ui', ready ? 'editor.done' : 'ready.notYet'); closer.textContent = ui(ready ? 'editor.done' : 'ready.notYet');   // (round 273: "Done" only when nothing is left)   // (round 266: when the talk is ready, Play is the one main button; Done is the plain one)
       grid.innerHTML = '';
       const cleaned = [said.samples ? countText(said.samples, 'ready.cleanedSampleOne', 'ready.cleanedSamples') : '', said.empty ? countText(said.empty, 'ready.cleanedEmptyOne', 'ready.cleanedEmpty') : ''].filter(Boolean).join(' ');
+      const sceneOf = name => editor.modelScenes().find(scene => scene.getAttribute('data-name') === name);   // (round 301: each removed text by its slide, with Go to and one Undo for all)
+      const removedRows = (said.items || []).slice(0, 6).map(item => '<li><span>' + (sceneOf(item.slide) ? '<b>' + escapeHtml(editorTools.checkSlideName(sceneOf(item.slide))) + '</b> ' : '') + escapeHtml(readyQuote(item.text)) + '</span>' + (sceneOf(item.slide) ? ' <button type="button" data-ready-open="' + escapeHtml(item.slide) + '">' + escapeHtml(ui('editor.checkGo')) + '</button>' : '') + '</li>').join('');
+      const removed = removedRows ? '<ul class="editor-ready-list editor-ready-removed">' + removedRows + '</ul>' + ((said.items || []).length > 6 ? '<p class="editor-note">' + escapeHtml(ui('ready.removedMore', { count: said.items.length - 6 })) + '</p>' : '') : '';
+      const noNotes = readyNotesMissing(editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup')).map(scene => { const notes = scene.querySelector('aside.speaker-notes'); return !!notes && !!notes.textContent.trim(); }));
+      const notesLine = noNotes ? '<p class="editor-note editor-ready-nonotes">' + escapeHtml(noNotes.count === 1 ? ui('ready.noNotesOne', noNotes) : ui('ready.noNotes', noNotes)) + '</p>' : '';
       const unfinishedRows = unfinished.slice(0, 6).map(scene => '<li><span><b>' + escapeHtml(editorTools.checkSlideName(scene)) + '</b> ' + escapeHtml(ui('ready.unfinished')) + '</span> <button type="button" data-ready-open="' + escapeHtml(scene.getAttribute('data-name')) + '">' + escapeHtml(ui('editor.checkGo')) + '</button></li>').join('');
       const unfinishedMore = unfinished.length > 6 ? '<p class="editor-note">' + escapeHtml(ui('ready.more', { count: unfinished.length - 6 })) + '</p>' : '';
       const rows = problems.slice(0, 6).map(({ group, index }) => '<li><span>' + (group.scene ? '<b>' + escapeHtml(editorTools.checkSlideName(group.scene)) + '</b> ' : '') + escapeHtml(editorTools.checkGroupText(group)) + '</span>' + (group.scene ? ' <button type="button" data-ready-go="' + index + '" data-ready-fix="' + (group.kind === 'alt' ? 'alt' : '') + '">' + escapeHtml(ui(group.kind === 'alt' ? 'editor.pictureDescribe' : 'editor.checkGo')) + '</button>' : '') + '</li>').join('');
@@ -80,7 +97,7 @@
       const timeLine = !ready && !late && !tooShort ? '' : under ? '<p class="editor-note">' + escapeHtml(ui('ready.timeUnder', under)) + '</p>' : tooShort ? '<p>' + escapeHtml(ui('ready.tooShort', { minutes, shortest: formatMinutesSeconds(fitMinimum(editor.fitSlides(editor.modelScenes())).shortest) })) + '</p>' : late ? '<p>' + escapeHtml(ui('ready.late', { minutes })) + '</p>' : '<p class="editor-note">' + escapeHtml(minutes ? ui('ready.timeFits', { minutes }) : ui('ready.noLength')) + '</p>';
       grid.innerHTML = '<div class="editor-ready" style="grid-column:1 / -1">' +
         '<p class="editor-ready-summary ' + (ready ? 'is-good' : 'is-warn') + '" role="status" tabindex="-1"><b>' + escapeHtml(ready ? (notes ? countText(notes, 'ready.doneNoteOne', 'ready.doneNotes') : ui('ready.done')) : countText(problems.length + unfinished.length + (late ? 1 : 0), 'ready.leftOne', 'ready.left')) + '</b></p>' + (notes ? '<p class="editor-ready-links"><button type="button" data-ready="notes">' + escapeHtml(ui('ready.seeNotes')) + '</button></p>' : '') +
-        '<p class="editor-note">' + escapeHtml(cleaned || ui('ready.nothingCleaned')) + (cleaned ? ' ' + escapeHtml(ui('ready.undoHint')) : '') + '</p>' +
+        '<p class="editor-note">' + escapeHtml(said.undone ? ui('ready.undone') : cleaned || ui('ready.nothingCleaned')) + '</p>' + removed + (removed ? '<p class="editor-ready-links"><button type="button" data-ready="undo">' + escapeHtml(ui('ready.undoButton')) + '</button></p>' : '') + notesLine +
         (rows || unfinishedRows ? '<h4>' + escapeHtml(ui('ready.yoursHeading')) + '</h4><ul class="editor-ready-list">' + unfinishedRows + rows + '</ul>' + unfinishedMore + more : '') + timeLine +
         '<div class="editor-buttons">' + (unfinished.length && unfinished.length < editor.modelScenes().length ? '<button type="button" data-ready="delete-unfinished">' + escapeHtml(ui(unfinished.length === 1 ? 'ready.deleteUnfinishedOne' : 'ready.deleteUnfinished', { count: unfinished.length })) + '</button>' : '') + ((late && !tooShort) || under ? '<button type="button" data-ready="spread">' + escapeHtml(ui('ready.spread', { minutes })) + '</button>' : '') + (!minutes ? '<button type="button" data-ready="length">' + escapeHtml(ui('ready.setLength')) + '</button>' : '') +
         '<button type="button" data-ready="preview"' + (ready ? ' class="is-primary"' : '') + '>' + escapeHtml(ui('ready.preview')) + '</button></div></div>';
@@ -113,6 +130,11 @@
       } else if (button.dataset.ready === 'notes') {
         editor.closeDialog();
         editorCommands.revealSetting('deck', { attribute: 'data-action', value: 'check-deck', nth: 0, press: true });
+      } else if (button.dataset.ready === 'undo') {   // (round 301: the texts removed come back, one undo step; the window says so)
+        const last = editor.history.length && editor.history[editor.history.length - 1].label === ui('ready.history');   // (only the clean-up's own step: never a later one)
+        if (last) editor.undo();
+        this.cleaned = last ? { samples: 0, empty: 0, items: [], undone: true } : null;
+        this.draw();
       } else if (button.dataset.ready === 'delete-unfinished') {
         this.deleteUnfinished();
       } else if (button.dataset.readyGo !== undefined) {

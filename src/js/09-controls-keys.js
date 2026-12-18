@@ -263,7 +263,7 @@
   function commandKey(event) {
     if (isKey(event, 'startShow')) {
       event.preventDefault();
-      if (!document.fullscreenElement) toggleFullscreen();
+      if (!document.fullscreenElement && !(hasEditor() && editor.askBeforePresenting('present', toggleFullscreen))) toggleFullscreen();   // (round 301: unsaved work, or a talk in a file of its own: asked first)
       return true;
     }
     if (isKey(event, 'blank') || isKey(event, 'white')) {   // (B on a white screen makes it black, W on a black one white)
@@ -280,7 +280,7 @@
     }
     if (isKey(event, 'presenter') && !sync.isAudience) {
       event.preventDefault();
-      if (hasPresenterView()) openPresenterView(); else if (!event.repeat) showToast(ui(hasEditor() ? 'toast.noPresenterEditable' : 'toast.noPresenter'));   // (a copy without it: say so, never nothing; an editable copy is not for viewing only)
+      if (hasPresenterView()) { if (presenter.panel || !hasEditor() || !editor.askBeforePresenting('present', openPresenterView)) openPresenterView(); } else if (!event.repeat) showToast(ui(hasEditor() ? 'toast.noPresenterEditable' : 'toast.noPresenter'));   // (a copy without it: say so, never nothing; an editable copy is not for viewing only)
       return true;
     }
     if (isKey(event, 'editor') && !sync.isAudience && !event.repeat) {

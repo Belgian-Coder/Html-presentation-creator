@@ -233,7 +233,7 @@
       try {
         await saveTransaction(save => save.write(handle, html), false);
         document.dispatchEvent(new CustomEvent('deck-file-made', { detail: { size: new Blob([html]).size } }));   // (a new file, written and closed: Share and export notes what was made, and how big; a plain Save makes nothing new)
-        showToast(ui(noEditor ? 'editor.savedViewCopy' : 'editor.savedElsewhere', { file: handle.name }), null, preview);   // (a copy without the editor is for viewing: the work goes on here)
+        showToast(ui(noEditor ? 'editor.savedViewCopy' : 'editor.savedElsewhere', { file: handle.name, size: fileSizeText(new Blob([html]).size) }), null, preview);   // (a copy without the editor is for viewing: the work goes on here; round 301: its name and size)
         return true;
       } catch (error) {
         showToast(ui('editor.saveFailed', { error: error.message }));

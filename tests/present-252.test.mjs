@@ -26,7 +26,7 @@ test('versionBarParts: chapters are rows of slides with the same title, each wit
 });
 
 test('S4: before the first Next the pace line says where the timer starts; S5: speakers.planOf is gone', () => {
-  assert.match(read('src/data/ui-texts.html'), /"pace\.waitingForFirstNext": "Planned total \{time\} · timer starts at slide 2"/);
+  assert.match(read('src/data/ui-texts.html'), /"pace\.waitingForFirstNext": "Planned total \{time\} · the clock starts when you go to slide 2"/);
   assert.doesNotMatch(read('src/js/10-speakers-cues.js'), /\bplanOf\(/);
 });
 
