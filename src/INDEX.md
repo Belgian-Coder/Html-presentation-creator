@@ -161,7 +161,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-components-charts.js, 356 lines: Section 7: the chart component (bars, lines, ring, gridlines, labels) and the hover tooltip
 - js/07-qr-code.js, 242 lines: Section 7: the QR code encoder (byte mode, level M, versions 1 to 10), short links and the .qr-code drawing
 - js/07-components-charts-2.js, 183 lines: Section 7: charts with several series, the shared parts (stacked bars are in charts-4, the drawings in charts-multi): units and amounts, legend, target line, delta label, series colours, one series per click
-- js/07-components-charts-multi.js, 217 lines: Section 7: drawing charts with several series: grouped columns and lines (multiColumnScale, multiColumnSeries, multiColumnTarget), horizontal bars (drawMultiHBars) and drawMultiChart, which draws and shows the series of the click
+- js/07-components-charts-multi.js, 218 lines: Section 7: drawing charts with several series: grouped columns and lines (multiColumnScale, multiColumnSeries, multiColumnTarget), horizontal bars (drawMultiHBars) and drawMultiChart, which draws and shows the series of the click
 - js/07-components-charts-3.js, 292 lines: Section 7: story charts (one state per click: bars and lines that morph, rows that change places) and click-in callouts (data-note on a cell)
 - js/07-components-charts-4.js, 210 lines: Section 7: stacked bars (upright, in rows, or as shares of 100%): a colour for each section, names for thin sections outside the bar, totals, gaps, one section per click
 - js/07-components-media.js, 498 lines: Section 7: break timer, video and sound (sync, narration mix, captions); agenda and morph are in 07-components-agenda-morph.js
