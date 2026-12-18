@@ -67,6 +67,9 @@
 .narr-buttons[hidden], .narr .narr-play[hidden] { display: none; }   /* (while recording: nothing to press by mistake) */
 .narr-media-box { display: grid; gap: 12px; }
 .narr-media-box[hidden] { display: none; }
+.narr-captions-box { display: grid; gap: 8px; }   /* (round 298: the Captions heading sits close to its line) */
+.narr-captions-box[hidden], .narr-buttons button[hidden] { display: none; }
+.narr-captions-box h4 { margin: 0; }
 /* spoken by the computer: the words, the voice, the voices on this device */
 .narr-tts { display: grid; gap: 10px; }
 .narr-tts h4, .narr-tts p { margin: 0; }

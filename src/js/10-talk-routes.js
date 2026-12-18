@@ -97,6 +97,8 @@
     },
     /** The name of the chosen talk version, or "" for the whole talk. */
     activeName() { return this.active ? this.active.name : ''; },
+    /** Round 298: the counter's tooltip: the slide list, and the version presented when there is one. */
+    counterTitle() { return ui('controls.slideList') + (this.active ? ' \u00b7 ' + ui('route.counterVersion', { name: this.activeName() }) : ''); },
     /** The id of the route presented ('' : the full talk): what the windows tell each other and the address keeps. */
     activeId() { return this.active ? this.active.id : ''; },
     /** True for a slide of the talk that the chosen route leaves out. */
@@ -122,6 +124,7 @@
       this.paintBar();
       if (state.currentIndex >= 0) {
         slideCounter.textContent = slideCounterText(state.currentIndex);
+        slideCounter.title = this.counterTitle();
         progressLine.show(currentScene());
         updateChapterBar();
       }

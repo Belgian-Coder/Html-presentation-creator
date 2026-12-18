@@ -221,7 +221,7 @@
     /** The lines in All slides: how many tables and blocks there are, and the buttons of their two windows. */
     panelHtml() {
       return '<h4 data-ui="data.panelSection"></h4><p class="editor-note">' + escapeHtml(ui('data.panelNote', { tables: this.tables().length, blocks: editorBlocks.list().length })) + '</p>' +
-        '<div class="editor-buttons"><button data-action="data-tables" data-ui="cmd.dataTables"></button><button data-action="block-window" data-ui="cmd.reusableBlocks"></button></div>';
+        '<div class="editor-buttons"><button data-action="data-tables" data-ui="cmd.dataTables"></button><button data-action="reusable-blocks" data-ui="cmd.reusableBlocks"></button></div>';
     },
 
     /* ---- The Element tab ---- */

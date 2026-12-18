@@ -279,6 +279,8 @@
       const changed = page.getAttribute('data-slide') !== scene.dataset.name;
       const title = reading.title ? escapeHtml(reading.title) : englishHtml(ui('reading.slide', { number: index + 1 }));
       const more = live && !!scene.querySelector('[data-cue-hidden]');   // (click items not shown yet)
+      const deckName = this.box.querySelector('.rv-deck');
+      if (deckName) deckName.classList.toggle('sr-only', !!reading.title && reading.title.replace(/\s+/g, ' ').trim() === shownTitle().replace(/\s+/g, ' ').trim());   // (round 298: the bar's name is not shown twice when the page's heading says it; screen readers keep the page's h1)
       page.setAttribute('data-slide', scene.dataset.name);
       page.setAttribute('lang', document.documentElement.lang || 'en');
       const html = '<figure class="rv-slide still-slide" aria-hidden="true"></figure><p class="rv-count">' + englishHtml(ui('readview.slideOf', { place: slideCounterText(index) })) + '</p><h2 class="rv-title">' + title + '</h2>\n' +

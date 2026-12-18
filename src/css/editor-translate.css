@@ -5,8 +5,8 @@
 .trans-row .trans-actions { display: flex; flex-wrap: wrap; gap: 4px; align-content: start; }
 .trans-row .trans-actions button { min-height: 0; padding: 3px 8px; font-size: var(--fs-xs); }
 .trans-row .trans-actions [hidden] { display: none; }
-/* a mouse sees Copy original and Translate only on the row it is on, the row with the keyboard, and a row still to do (a finger always sees them) */
-@media (hover: hover) { .editor:not(.is-touch) .trans-row:not(.is-missing, :hover, :focus-within) .trans-actions :is([data-trans="copy"], [data-trans="row-machine"]) { opacity: 0; }
+/* a mouse sees Copy original and Translate faint (round 298: never hidden), full on the row it is on, the row with the keyboard, and a row still to do (a finger always sees them) */
+@media (hover: hover) { .editor:not(.is-touch) .trans-row:not(.is-missing, :hover, :focus-within) .trans-actions :is([data-trans="copy"], [data-trans="row-machine"]) { opacity: .6; }
   .editor:not(.is-touch) .trans-row .trans-actions :is([data-trans="copy"], [data-trans="row-machine"]) { transition: opacity var(--motion-quick) var(--ease-out); } }
 .trans-row.is-machine { border-left: 3px solid var(--color-teal); }
 .trans-row.is-machine .trans-chip:first-of-type { background: color-mix(in srgb, var(--color-teal) 30%, transparent); }
@@ -58,3 +58,14 @@
 @media (max-width: 760px) { .editor.is-touch .trans-row, .editor.is-compact .trans-row { grid-template-columns: minmax(0, 1fr); } .editor.is-touch .trans-row .trans-actions, .editor.is-compact .trans-row .trans-actions { grid-column: 1; } }
 
 @media (max-height: 800px) { .editor-dialog-card.is-flow .trans-intro { display: none; } }   /* (a low window: the list gets the room the intro took) */
+/* round 298: compact rows (one line for a short text, growing with it); the state is the colour of the left edge, so Done needs no chip of its own; a copy of the original is marked */
+.trans-row { padding-top: 4px; padding-bottom: 4px; row-gap: 2px; }
+.trans-row .trans-original { padding-top: 2px; padding-bottom: 2px; }
+.trans-row textarea { min-height: 2.1em; max-height: 12em; field-sizing: content; }
+.trans-row:not(.is-missing, .is-same, .is-machine, .is-outdated) { border-left-width: 3px; border-left-style: solid; border-left-color: color-mix(in srgb, var(--color-teal) 55%, transparent); }
+.trans-row:not(.is-missing, .is-same, .is-machine, .is-outdated) .trans-chip:first-of-type { display: none; }
+.trans-row.is-same { border-left-width: 3px; border-left-style: solid; border-left-color: var(--color-warning, #d9a400); }
+.trans-row.is-same .trans-chip:first-of-type { background-color: color-mix(in srgb, var(--color-warning, #d9a400) 30%, transparent); text-transform: none; white-space: nowrap; padding-left: 6px; padding-right: 6px; letter-spacing: 0; }
+.trans-row .trans-kind { padding-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
+.trans-row .trans-actions button { padding-top: 1px; padding-bottom: 1px; line-height: 1.3; }
+.trans-slide { gap: 4px; }

@@ -161,7 +161,7 @@
       const mark = element.querySelector('.notebook-mark');
       const marked = !!here && here.marked;   // (a quiet toggle: "☆ Bookmark this slide", pressed "★ Bookmarked")
       mark.setAttribute('aria-pressed', String(marked));
-      mark.innerHTML = '<span aria-hidden="true">' + (marked ? '★' : '☆') + '</span> ' + escapeHtml(ui(marked ? 'readview.bookmarked' : 'notebook.bookmark'));
+      mark.innerHTML = '<span aria-hidden="true">' + (marked ? '★' : '☆') + '</span> ' + escapeHtml(ui(marked ? 'notebook.bookmarkedToggle' : 'notebook.bookmark'));   // (round 298: pressed, it says a press removes it)
       const none = element.querySelector('.notebook-none');
       none.hidden = list.length > 0;
       const noneKey = isTouchScreen() ? 'notebook.noneTouch' : 'notebook.none';   // (a finger has no R or N key)
@@ -178,7 +178,7 @@
         buttons.className = 'notebook-actions';
         const make = (key, action, disabled) => { const button = document.createElement('button'); button.type = 'button'; button.textContent = ui(key); button.setAttribute('aria-label', labelValue(ui(key), this.label(item, true))); button.disabled = !!disabled; button.addEventListener('click', action); buttons.appendChild(button); return button; };
         make('notebook.go', () => this.jump(item), !scenes.some(scene => scene.dataset.name === item.name));
-        make('notebook.edit', () => { this.flushNote(); this.spotOpen = { name: item.name, step: item.step }; this.render(); this.dialog.querySelector('.notebook-text').focus(); });
+        make(item.note.trim() ? 'notebook.edit' : 'notebook.addNote', () => { this.flushNote(); this.spotOpen = { name: item.name, step: item.step }; this.render(); this.dialog.querySelector('.notebook-text').focus(); });
         make('notebook.remove', () => { if (this.spotOpen && this.spotOpen.name === item.name && this.spotOpen.step === item.step) clearTimeout(this.saveTimer); this.change({ name: item.name, step: item.step }, { marked: false, note: '' }); });
         row.appendChild(buttons);
         return row;

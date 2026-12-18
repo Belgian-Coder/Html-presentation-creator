@@ -1,4 +1,4 @@
-//@ Section 17: editorSpeakers, editorCues, editorRoutes (talk versions, fit to a time slot, compare).
+//@ Section 17: editorSpeakers, editorRoutes (talk versions, fit to a time slot, compare).
 //@ uses: editor, escapeHtml, formatMinutesSeconds, scenes, rehearsals, speakers, talkRoutes, parseJsonOr, timePlan (from 17-editor-core-editor, 03-helpers, 02-state, 10-rehearsals, 10-speakers-cues, 10-talk-routes, 10-timer)
 //@ where: editor-only
   /* ---- Speakers of the chapters in the editor (section 10 `speakers` says what the file means) ----
@@ -43,47 +43,6 @@
           editor.changedNodes.add(slide);
         }), { node: chapter[0] });
       } finally { editor.nextLabel = null; }
-    },
-  };
-
-  /* ---- Production cues in the editor (`productionCues` in section 10 says what the file means) ----
-     The Slide tab's Production cues field (one cue a line) writes data-cues on the open slide, and its Role field gives the speaker of
-     the slide a role for the broadcast overlay (data-speaker-roles on #deck, JSON name -> role). Each change is one undo step. */
-  const editorCues = {
-    /** The Slide tab's fields: the cues with what is wrong in them, and the role of the speaker in force (none without one). */
-    fieldHtml(scene) {
-      const cues = productionCues.parse(scene.getAttribute('data-cues')), notes = [], steps = stepsOf(scene);
-      cues.forEach((cue, at) => {
-        cue.problems.forEach(problem => notes.push(ui('editor.slideCuesProblem', { line: at + 1, problem: ui(problem.key, { part: problem.part }) })));
-        if (typeof cue.click === 'number' && cue.click > steps) notes.push(ui('editor.slideCuesClick', { line: at + 1, click: cue.click, steps }));
-      });
-      const name = scene.hasAttribute('data-backup') ? '' : editorSpeakers.inForce(scene);
-      return editor.field('editor.slideCues', '<textarea rows="4" spellcheck="false" data-slide-field="cues" placeholder="' + escapeHtml(ui('editor.slideCuesPlaceholder')) + '">' + escapeHtml(scene.getAttribute('data-cues') || '') + '</textarea>', ui('editor.slideCuesNote')) +
-        (notes.length ? '<p class="editor-note is-warning">' + notes.map(escapeHtml).join(' · ') + '</p>' : '') +
-        (name ? editor.field('editor.speakerRole', '<input data-slide-field="speakerRole" maxlength="80" autocomplete="off" value="' + escapeHtml(typeof this.rolesOf()[name] === 'string' ? this.rolesOf()[name] : '') + '" placeholder="' + escapeHtml(ui('editor.speakerRolePlaceholder')) + '">', ui('editor.speakerRoleNote', { name })) : '');
-    },
-    /** The roles written on the editor's file: { name: role }. */
-    rolesOf() {
-      const roles = parseJsonOr(editor.model.getElementById('deck').getAttribute('data-speaker-roles'), null);
-      return roles && typeof roles === 'object' && !Array.isArray(roles) ? roles : {};
-    },
-    /** Gives `scene` the cues in `text` (blank lines and doubled spaces tidied; '' takes them off), as ONE undo step. */
-    assign(scene, text) {
-      const value = String(text || '').split(/\r?\n/).map(line => line.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 40).join('\n').slice(0, 4000);
-      if (value === (scene.getAttribute('data-cues') || '')) { editor.renderPanel(); return; }
-      editor.edit(() => { if (value) scene.setAttribute('data-cues', value); else scene.removeAttribute('data-cues'); }, { node: scene });
-      editor.renderPanel();   // (what is wrong in the lines is noted again)
-    },
-    /** Gives the speaker in force on `scene` the role `text` ('' takes it off), as ONE undo step. */
-    assignRole(scene, text) {
-      const name = editorSpeakers.inForce(scene), role = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 80);
-      if (!name || role === (this.rolesOf()[name] || '')) { editor.renderPanel(); return; }
-      editor.edit(() => {
-        const roles = Object.assign({}, this.rolesOf());
-        if (role) roles[name] = role; else delete roles[name];
-        const deckElement = editor.model.getElementById('deck');
-        if (Object.keys(roles).length) deckElement.setAttribute('data-speaker-roles', JSON.stringify(roles)); else deckElement.removeAttribute('data-speaker-roles');
-      });
     },
   };
 
@@ -279,10 +238,12 @@
       const kept = chapters.filter(chapter => !chapter.cut);
       return { chapters, total, target, after: kept.reduce((sum, chapter) => sum + chapter.seconds, 0), kept: kept.reduce((list, chapter) => list.concat(chapter.scenes), []), stillOver, rehearsed: !!averages && Object.keys(averages).length > 0 };
     },
-    /** The minutes asked: what was typed, else the version shown in the window, else the talk length of Check my slides. */
+    /** The minutes asked: what was typed, else the version shown in the window, else 10 % less than the talk (its length in Check my slides, else its planned time). */
     fitMinutes(route) {
       if (this.fit.minutes !== null) return this.fit.minutes;
-      return (route && route.minutes) || parseInt(this.deckElement().getAttribute('data-talk-minutes'), 10) || 0;
+      if (route && route.minutes) return route.minutes;
+      const whole = parseInt(this.deckElement().getAttribute('data-talk-minutes'), 10) || Math.round(this.secondsSum(this.talkScenes().filter(scene => !scene.hasAttribute('data-skip'))) / 60);
+      return whole > 1 ? Math.max(1, Math.round(whole * 0.9)) : whole;   // (round 298: 10 % less than the talk, so Propose has something to propose)
     },
     /** The id of the version Apply writes to: the one chosen, else the one shown in the window; '' is a new version. */
     fitTarget(route) { return this.fit.target !== null ? this.fit.target : (route ? route.id : ''); },

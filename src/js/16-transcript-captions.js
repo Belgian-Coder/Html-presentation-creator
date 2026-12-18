@@ -1,5 +1,5 @@
 //@ Section 16: narratedTranscript, the captions of every slide as a searchable list.
-//@ uses: deck, scenes, mainSlideCount, state, clamp, ownNoteText, stepsOf, titleOf, ui, goToSlide, goToStep, narratedPlay, narratedLesson, fitStageToWindow, deckLanguages, languageNameInInterface, markInterface, uiHtml, shownLanguage (from 03c-interface, 02-state, 03-helpers, 04-texts, 08-navigation, 16-booth-captions, 16-lesson-paths, 21-audience-window, 04b-languages, 03-helpers-slide-refs, 08-navigation-2, 16-narrated-play)
+//@ uses: deck, scenes, mainSlideCount, state, clamp, ownNoteText, stepsOf, titleOf, slideHeadingOf, ui, goToSlide, goToStep, narratedPlay, narratedLesson, fitStageToWindow, deckLanguages, languageNameInInterface, markInterface, uiHtml, shownLanguage (from 03c-interface, 02-state, 03-helpers, 04-texts, 08-navigation, 16-booth-captions, 16-lesson-paths, 21-audience-window, 04b-languages, 03-helpers-slide-refs, 08-navigation-2, 16-narrated-play)
 //@ where: shared
      the viewer never saw stay out of it otherwise; "@2 text" = the line belongs to click step 2). The search box filters the lines and
      marks the words found. A press on a line goes to that slide, shows the click steps that were showing at that moment
@@ -63,7 +63,7 @@
         const extra = !!info && info.remedial.has(index);   // (extra help: listed after its quiz, once the viewer has seen it)
         if (index >= mainSlideCount && !extra) return;
         const lines = this.linesOf(scene);
-        if (lines.length) entries.push({ scene, index, title: titleOf(scene), lines, extra, order: extra ? info.owner.get(index) + .5 + index / 10000 : index });
+        if (lines.length) entries.push({ scene, index, title: slideHeadingOf(scene), chapter: titleOf(scene), lines, extra, order: extra ? info.owner.get(index) + .5 + index / 10000 : index });
       });
       if (info && info.remedial.size) entries.sort((first, second) => first.order - second.order);
       return entries;
@@ -119,6 +119,7 @@
       item.dataset.slide = String(entry.index);
       const heading = document.createElement('h3');
       heading.innerHTML = entry.extra ? uiHtml('transcript.extraSlide', { title: entry.title }) : uiHtml('transcript.slide', { number: entry.index + 1, title: entry.title });   // (the title in the slides' language)
+      if (entry.chapter && entry.chapter !== entry.title) { const chapter = document.createElement('small'); chapter.className = 'transcript-chapter'; chapter.textContent = entry.chapter; heading.append(' ', chapter); }   // (round 298: the slide's own heading first, its chapter small after it)
       if (deckLanguages.narrationFallback(entry.scene)) { fallback = deckLanguages.narrationCode(entry.scene); heading.append(' \u00b7 ' + fallback.toUpperCase()); }   // (its narration is the original's: its code here, the language's name once in the status line)
       const sub = document.createElement('ul');
       const timed = entry.lines.some(line => line.start !== null);   // (a slide whose lines have no time: no empty time column)

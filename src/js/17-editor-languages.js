@@ -185,6 +185,11 @@
     },
     /** True when a row still needs a translation in `code` (a part without words never does). */
     missing(row, code) { return !row.wordless && deckLanguages.translationOf(row.element, code) === null; },
+    /** Round 298: true when a row's translation in `code` is the original's words unchanged (a copy, or a name that stays the same): marked, so it is checked. */
+    same(row, code) {
+      const value = row.wordless ? null : deckLanguages.translationOf(row.element, code);
+      return value !== null && this.toText(row.kind, value).replace(/\s+/g, ' ').trim() === this.toText(row.kind, deckLanguages.readUnit(row.element)).replace(/\s+/g, ' ').trim();
+    },
     /** How many parts are done in `code` (translated, or without words): { done, total }. */
     progress(code, rows) {
       const all = rows || this.rows();

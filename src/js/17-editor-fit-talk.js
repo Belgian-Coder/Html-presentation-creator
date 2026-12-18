@@ -103,7 +103,7 @@
       else if (button.hasAttribute('data-fit-apply')) this.apply();
       else if (button.hasAttribute('data-fit-spread')) this.spread(this.askedMinutes());
       else if (button.hasAttribute('data-fit-show')) { const id = this.made; this.close(false); aiShorter.show(id); }
-      else if (button.hasAttribute('data-fit-more')) { this.close(false); editorRoutes.open(); editorRoutes.fit.shown = true; editorRoutes.render(); }   // (Talk versions with Fit to a time slot proposed, as the chip did before)
+      else if (button.hasAttribute('data-fit-more')) { this.close(false); editorRoutes.open(true); editorRoutes.fit.shown = true; editorRoutes.render(); }   // (Talk versions with Fit to a time slot proposed, as the chip did before)
       else if (button.hasAttribute('data-fit-close')) this.close(true);
     },
     /** Sets the length of the version to `seconds` and draws the plan (`fromSlider`: the slider is where it is; else it moves there). */

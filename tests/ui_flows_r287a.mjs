@@ -23,10 +23,10 @@ export async function r287a({ call, evaluate, waitFor, sleep, check, problems, s
     if (!first) { await key('Escape', 'Escape', 27); continue; }
     check(first.tall <= 1 && first.below <= 0, where + ': the three cards and More formats... do not fit without scrolling: ' + JSON.stringify(first));
     check(first.expanded === 'false' && first.hidden && first.controls === 'shareMore' && /^More formats/.test(first.label), where + ': More formats... is not a closed disclosure: ' + JSON.stringify(first));
-    // the keyboard: Enter on the button opens it, Enter again closes it
+    // the keyboard: Enter on the button opens it, Enter again closes it (round 298: the Narrated lesson is a full card there too, with no narration yet)
     await evaluate(`document.querySelector('.share-more-toggle').focus(); 1`); await enter(); await sleep(100);
     const open = await evaluate(`({ expanded: document.querySelector('.share-more-toggle').getAttribute('aria-expanded'), cards: [...document.querySelectorAll('.share-card:not(.is-off)')].filter(e => e.getClientRects().length).map(e => e.dataset.card), focus: document.activeElement.classList.contains('share-more-toggle') })`);
-    check(open.expanded === 'true' && open.cards.length === 9 && ['colleague', 'elsewhere', 'images', 'video', 'reading', 'language'].every(id => open.cards.includes(id)) && open.focus, where + ': Enter on More formats... does not show the other cards and keep the keyboard on it: ' + JSON.stringify(open));
+    check(open.expanded === 'true' && open.cards.length === 10 && ['selfrunning', 'colleague', 'elsewhere', 'images', 'video', 'reading', 'language'].every(id => open.cards.includes(id)) && open.focus, where + ': Enter on More formats... does not show the other cards and keep the keyboard on it: ' + JSON.stringify(open));
     await enter();
     check(await evaluate(`document.querySelector('.share-more-toggle').getAttribute('aria-expanded') === 'false' && document.querySelector('#shareMore').hidden`), where + ': a second Enter does not close More formats...');
     await key('Escape', 'Escape', 27); await sleep(400);
