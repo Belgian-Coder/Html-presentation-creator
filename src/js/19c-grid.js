@@ -1,10 +1,10 @@
-//@ Section 19c: editorGrid, the spreadsheet grid (keys and pasted cells of both grids, "Edit as a grid" for the lists of a chart or effect, keys and paste in the cells of a slide's table).
+//@ Section 19c: editorGrid, the spreadsheet grid (keys and pasted cells of both grids, "Edit data" for the lists of a chart or effect, keys and paste in the cells of a slide's table).
 //@ uses: editor, escapeHtml, editorTables, editorCanvas, fxParts, fxPair, ui, showToast, editorTouch (from 17-editor-core-editor, 03-helpers, 19c-tables, 18-editor-canvas, 07-effect-settings, 04-texts, 03c-interface, 20f-editor-touch-start)
 //@ where: editor-only
   /* ===========================================================================
      19c. SPREADSHEET GRID
        Every cell of a grid is an <input data-r="row" data-c="column"> (the header row of the Data tables window is row -1).
-       One set of keys and one paste for both grids: the Data tables window and the "Edit as a grid" window, which shows a
+       One set of keys and one paste for both grids: the Data tables window and the "Edit data" window, which shows a
        list field of the Element tab (chart rows, donut slices, funnel stages, ...) as cells and writes it back as the same lines.
        A list field's button holds its shape in data-grid: { mode: 'pair' (label: value, then | note) or 'pipes' (cells split by |),
        note (pair: a note column), flag (a mark in front of the line that a check box switches, "*" = highlighted), heads (ui keys
@@ -184,7 +184,7 @@
       return true;
     },
 
-    /* ---- Edit as a grid ---- */
+    /* ---- Edit data ---- */
     /** The button under a list field that opens the grid window (`spec`: see the banner). */
     buttonHtml(spec) {
       return '<button type="button" class="editor-grid-open" data-action="edit-grid" data-grid="' + escapeHtml(JSON.stringify(spec)) + '">' + uiIcon('table') + escapeHtml(ui('grid.open')) + '</button>';

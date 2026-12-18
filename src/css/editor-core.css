@@ -37,7 +37,7 @@
   .deck.is-editing .settings-panel.is-side-sheet { place-items: stretch end; background: linear-gradient(to right, transparent 40%, rgb(0 0 0 / .35)); }
   .deck.is-editing .is-side-sheet .settings-card { width: min(560px, 40vw); height: auto; margin: 0; margin-top: var(--sheet-top, 0px); padding: 18px 24px; gap: 10px; border-top-right-radius: 0; border-bottom-right-radius: 0; border-top-left-radius: 0; --ui-shift: 0px; }   /* (round 250: under the editor's top bar: Present, Save and Close stay in sight; round 290: from the bar's bottom edge down, no seam above it, the same width at every size) */
   .deck.is-editing .is-side-sheet .settings-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 10px; }
-  /* (round 250: Colours and fonts… only: no other pages, chips or search; the look page's other sections stay in Settings) */
+  /* (round 250: Theme and colours… only: no other pages, chips or search; the look page's other sections stay in Settings) */
   .deck.is-editing .is-side-sheet :is(.settings-now, .settings-side, .settings-find-jump, .settings-search-status, .settings-search-suggest) { display: none !important; }
   .deck.is-editing .is-side-sheet .settings-page[data-page="look"] > :not(#themeSection) { display: none; }
   .deck.is-editing .is-side-sheet #themeFold { scroll-margin-top: 16px; }   /* (round 252: its heading clear of the 12 px fade at the top of the pages) */

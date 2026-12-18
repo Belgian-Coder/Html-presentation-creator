@@ -1,4 +1,4 @@
-//@ Section 19c: the "Edit as a grid" window of editorGrid, second part: undo inside the window, names and focus, writing back, the live preview, drawing the cells.
+//@ Section 19c: the "Edit data" window of editorGrid, second part: undo inside the window, names and focus, writing back, the live preview, drawing the cells.
 //@ uses: editorGrid, ui, editor, showToast, runSafely, editorCanvas, scaleThumbnails, documentDecimalMark, escapeHtml, uiIcon, editorTouch (from 19c-grid, 04-texts, 17-editor-core-editor, 03c-interface, 03-helpers, 18-editor-canvas, 17-editor-layouts, 05b-numbers, 03b-icons, 20f-editor-touch-start)
 //@ where: editor-only
   /* ---- Undo inside the window ---- */
@@ -60,7 +60,7 @@
       state.box.querySelectorAll('[data-col-name]').forEach(th => { th.setAttribute('aria-label', this.columnName(state, Number(th.dataset.colName))); });
       state.box.querySelectorAll('[data-flag]').forEach(box => { box.setAttribute('aria-label', ui('grid.highlight') + ', ' + this.rowName(state, Number(box.dataset.flag))); });
     },
-    /** After the window closed: the keyboard goes to the list field's "Edit as a grid" button (the panel may have been drawn again), when nothing else has it;
+    /** After the window closed: the keyboard goes to the list field's "Edit data" button (the panel may have been drawn again), when nothing else has it;
         a window opened by Insert › Chart (or a double-click) sends it to the slide, the new element still selected, never back to the menu bar. */
     focusBack(state) {
       const active = document.activeElement, dialog = editor.element && editor.element.querySelector('.editor-dialog');

@@ -1,6 +1,6 @@
 // ui_flows part r264b (round 264, fixer B, the editor): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r264b node tests/ui_flows.mjs).
 //   E1: Alt+Arrow with several slides picked moves the group in order, one undo step, the picks stay. E2: Save one language says how many texts are untranslated, with Translate first….
-//   E3: Colours and fonts… leaves the whole slide in sight at 1366x768. E4: the Check my slides count of untranslated texts equals the Translations window's card.
+//   E3: Theme and colours… leaves the whole slide in sight at 1366x768. E4: the Check my slides count of untranslated texts equals the Translations window's card.
 //   E8: the colour tiles are one height with the grade line in one place. The feature: an arrow or hover on a theme or palette tile shows it on the open slide, Esc puts it back, Enter keeps it as one undo step.
 
 /** The part, with the helpers of ui_flows.mjs. */
@@ -61,7 +61,7 @@ export async function r264b({ call, evaluate, waitFor, sleep, press, check, prob
     if (await evaluate(`!!document.querySelector('.editor-dialog:not([hidden])')`)) await key('Escape', 'Escape', 27);
   } else problems.push('r264b: no Translations window');
 
-  // ---- E3, E8, feature: Colours and fonts… ----
+  // ---- E3, E8, feature: Theme and colours… ----
   const steps1 = await undoSteps();
   const start = await bg();
   await menu('format', 'theme-colours'); await sleep(1300);

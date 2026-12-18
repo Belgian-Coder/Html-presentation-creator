@@ -68,12 +68,12 @@ export async function r261b({ call, evaluate, waitFor, sleep, press, check, prob
   check(new Set(heads).size === heads.length, 'r261b: G4 Ctrl+K repeats a group heading: ' + JSON.stringify(heads));
   await key('Escape', 'Escape', 27); await sleep(300);
 
-  // ---- E9: Edit as a grid has no blank column left of the preview ----
+  // ---- E9: Edit data has no blank column left of the preview ----
   await command('Insert chart'); await sleep(1200);
   const opened = await evaluate(`(b => { if (!b) return false; b.click(); return true; })(document.querySelector('.editor .editor-grid-open'))`);
   if (opened) {
     await waitFor(`!!document.querySelector('.editor-dialog:not([hidden]) .is-grid-window .data-grid')`, 8000); await sleep(600);
     const gap = await evaluate(`(() => { const box = document.querySelector('.editor-dialog:not([hidden]) .is-grid-window'), card = box.closest('.editor-dialog-card'), kids = [...box.querySelectorAll('.data-grid, .grid-preview, .data-tools')].map(e => { const r = e.getBoundingClientRect(); return [e.className.slice(0, 20), Math.round(r.left), Math.round(r.width)]; }); const c = card.getBoundingClientRect(); return { card: [Math.round(c.left), Math.round(c.width)], kids, boxLeft: Math.round(box.getBoundingClientRect().left), cols: getComputedStyle(box).gridTemplateColumns, last: Math.round(Math.max(...[...box.querySelectorAll('.data-tools > *')].map(e => e.getBoundingClientRect().right))), rows: [...new Set([...box.querySelectorAll('.data-tools > *')].map(e => Math.round(e.getBoundingClientRect().top)))].length }; })()`);
-    check(gap.rows > 1 || gap.kids.find(k => k[0] === 'grid-preview')[1] - gap.last < 40, 'r261b: E9 Edit as a grid leaves a blank stretch left of the preview: ' + JSON.stringify(gap));
-  } else problems.push('r261b: no Edit as a grid button after Insert chart');
+    check(gap.rows > 1 || gap.kids.find(k => k[0] === 'grid-preview')[1] - gap.last < 40, 'r261b: E9 Edit data leaves a blank stretch left of the preview: ' + JSON.stringify(gap));
+  } else problems.push('r261b: no Edit data button after Insert chart');
 }

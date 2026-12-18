@@ -186,6 +186,7 @@
         'set-background': () => { this.closeHistory(); editorTools.setBackground({ colour: button.dataset.colour, asset: button.dataset.asset }); },
         'pick-field': () => { this.closeHistory(); editorGallery.choose(button.dataset.value); },
         'pick-language': () => { this.closeHistory(); editorLanguages.choose(button.dataset.value); },
+        // (pick-theme stays: it is the action name that the theme tiles of the sheet and the checks share, not a word shown to anyone)
         'pick-theme': () => editor.pickTheme(button.dataset.name, () => this.closeHistory()),
         'pick-transition': () => { this.closeHistory(); editor.setTransition(button.dataset.value); },
         'paste-appear': () => this.pasteAppear(),

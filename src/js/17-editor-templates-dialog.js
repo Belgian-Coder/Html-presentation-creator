@@ -216,7 +216,7 @@
       layoutPreview.stop();
       const dialog = this.element.querySelector('.editor-dialog');
       const grid = dialog.querySelector('.editor-template-grid');
-      const closed = grid.whenClosed;   // (Edit as a grid: closing keeps the changes, written before the window goes)
+      const closed = grid.whenClosed;   // (Edit data: closing keeps the changes, written before the window goes)
       grid.whenClosed = null;
       const back = closed ? closed() : null;   // (it may answer where the keyboard goes: the panel was drawn again)
       this.element.classList.remove('has-dialog');

@@ -88,7 +88,7 @@
       this.apply();
       this.update();
       setInterval(() => this.updateStatus(), 1500);
-      addEventListener('resize', () => this.fitPicture());
+      addEventListener('resize', () => this.refitPicture());
       addEventListener('hashchange', () => setTimeout(() => this.followHash(), 0));   // (after the page's own handler has moved the talk)
     },
     /** A link to a slide (#name) after the window opened (round 244): a window on its own shows that slide; one tied to a talk keeps following the presenter. */
@@ -298,8 +298,18 @@
       picture.className = 'rv-slide-stage';
       picture.appendChild(makeStillCopy(index, this.onLive(index) ? state.step : undefined));   // (following a talk: as far as the talk is, not the final state)
       figure.appendChild(picture);
+      this.fittedRem = getComputedStyle(document.documentElement).fontSize;
       this.fitPicture();   // (its size first: the cover title is fitted in it)
       runSafely('reading cover title', () => fitHeroTitles(picture));   // (a slide this window never showed has no fitted cover title: it would draw at its largest size)
+      this.fitPicture();
+    },
+    /** After a resize: the picture is scaled again, and its cover title is fitted again when this window's root font (its rem) changed. */
+    refitPicture() {
+      this.fitPicture();
+      const rem = getComputedStyle(document.documentElement).fontSize, stage = this.box && this.box.querySelector('.rv-slide-stage');
+      if (!stage || rem === this.fittedRem) return;
+      this.fittedRem = rem;
+      runSafely('reading cover title', () => fitHeroTitles(stage));
       this.fitPicture();
     },
     /** Scales the slide's picture to its box (the box grows with a wide window). */

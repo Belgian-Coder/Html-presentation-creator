@@ -27,7 +27,7 @@
       const altCopy = mode === 'move' && event.altKey && !editorMotion.records(mode);   // (Alt pressed at the start copies; Alt held then does not also turn snapping off)
       const copies = mode === 'move' && (event.ctrlKey || event.metaKey || altCopy) && !editorMotion.records(mode) ? editorLayers.leaveCopies([element].concat(editorTools.group.filter(other => other !== element && this.isFree(other) && !editorLayers.isLocked(other)))) : [];
       // everything the drag needs from its start to its end (moved and heightTouched change on the way)
-      const drag = { mode, dir, element, together, freeFirst, connected, copies, altCopy, moved: false };
+      const drag = { mode, dir, element, together, freeFirst, connected, copies, altCopy, moved: false, touch: event.pointerType === 'touch' };
       drag.start = this.dragStartOf(event, element, mode);
       const turned = (parseFloat(element.style.rotate) || 0) * Math.PI / 180;
       drag.turn = { cos: Math.cos(turned), sin: Math.sin(turned) };   // a resize follows the element's own (turned) sides
@@ -144,7 +144,8 @@
     dragMove(drag, moveEvent) {
       const start = drag.start;
       const dx = (moveEvent.clientX - start.x) / this.scale, dy = (moveEvent.clientY - start.y) / this.scale;
-      if (!drag.moved && Math.abs(moveEvent.clientX - start.x) + Math.abs(moveEvent.clientY - start.y) > 3) {
+      const wobble = drag.freeFirst && drag.mode === 'move' ? (drag.touch ? Math.max(CONFIG.editor.detachPx, 64 / this.scale) : CONFIG.editor.detachPx) : 0;   // (a block of the layout leaves its column only after a real drag: a wobble leaves it in place)
+      if (!drag.moved && (wobble ? Math.hypot(dx, dy) >= wobble : Math.abs(moveEvent.clientX - start.x) + Math.abs(moveEvent.clientY - start.y) > 3)) {
         drag.moved = true;
         if (drag.freeFirst) showToast(ui(drag.mode === 'move' ? 'editor.placedFreelyToast' : 'editor.placedFreelyToSize'));   // (taken out of the layout to move or size it: said once it really moves)
       }
@@ -155,7 +156,7 @@
       } else if (drag.mode === 'rotate') {
         if (!drag.moved) return;   // (not before the pointer really moves: a typed 12.5° stays)
         this.dragRotate(drag, moveEvent);
-      } else this.dragMoveBy(drag, moveEvent, dx, dy, free);
+      } else if (drag.moved || !drag.freeFirst) this.dragMoveBy(drag, moveEvent, dx, dy, free);   // (a block of the column waits for its real drag)
       this.drawSelection();
     },
     /** A resize step: the side or corner you drag moves, the opposite one stays (Ctrl: the middle stays); a group's members scale along. */

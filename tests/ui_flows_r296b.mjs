@@ -40,6 +40,8 @@ export async function r296b({ call, evaluate, waitFor, sleep, press, check, prob
   const before = await box(picture), s0 = await steps();
   if (!before) problems.push('r296b D1: Insert › Picture put no picture on the empty slide');
   else {
+    await drag(before.x + before.w / 2, before.y + before.h / 2, before.x + before.w / 2 + 6, before.y + before.h / 2, 4); await sleep(500);
+    check(!await evaluate(`${picture}?.classList.contains('is-free')`) && await steps() === s0, 'r296b D1: a 6 px wobble on the picture took it out of the layout ' + JSON.stringify({ free: await evaluate(`${picture}?.classList.contains('is-free')`), steps: [s0, await steps()] }));
     await drag(before.x + before.w / 2, before.y + before.h / 2, before.x + before.w / 2 + 260, before.y + before.h / 2 - 40, 14); await sleep(600);
     const after = await box(picture), free = await evaluate(`${picture}?.classList.contains('is-free')`), said = await toast();
     check(free && after && Math.abs(after.x - before.x - 260) < 40 && await steps() === s0 + 1 && /Placed freely/.test(said), 'r296b D1: a drag on a picture of the layout did not place it freely where it was let go in one undo step ' + JSON.stringify({ before, after, free, steps: [s0, await steps()], said }));
@@ -71,6 +73,12 @@ export async function r296b({ call, evaluate, waitFor, sleep, press, check, prob
   await evaluate(`document.querySelector('.settings-card').focus(); 1`);
   await key('z', 'KeyZ', 90, 2); await sleep(900);
   check(await colour() === look0 && !await evaluate(`document.getElementById('settingsPanel').hidden`), 'r296b U5: Ctrl+Z in the open theme sheet did not take the picked theme back ' + JSON.stringify({ look0, now: await colour() }));
+  // a second pick with the sheet open, then Redo: the pick is a step first (the undone theme does not come back over it)
+  await evaluate(`(t => t && t.click())([...document.querySelectorAll('#themePane .gallery-tile')].filter(t => t.getClientRects().length)[1]); 1`); await sleep(1200);
+  const look2 = await colour();
+  await evaluate(`document.querySelector('.settings-card').focus(); 1`);
+  await key('Z', 'KeyZ', 90, 10); await sleep(900);
+  check(await colour() === look2, 'r296b U5: Redo with the theme sheet open took the new pick away ' + JSON.stringify({ look2, now: await colour() }));
   await key('Escape', 'Escape', 27); await sleep(500);
   await evaluate(`document.querySelector('.editor-tabs button[data-tab="deck"]').click(); 1`); await sleep(500);
   const themeButtons = await evaluate(`[...document.querySelectorAll('.editor-panel-body [data-action="theme-settings"], .editor-panel-body [data-action="bar-theme"]')].map(b => b.textContent.trim())`);

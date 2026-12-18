@@ -50,7 +50,7 @@
 :where(.settings-panel:not([hidden])) .settings-card { --ui-shift: 10px; --ui-scale: .98; animation: ui-in var(--motion-base) var(--ease-out) backwards; }
 .settings-header { display: flex; justify-content: space-between; align-items: center; touch-action: none; }   /* (the title pulls the sheet down, js pullSheet) */
 .settings-header h2 { font-size: var(--fs-lg); font-weight: 700; letter-spacing: normal; }   /* (round 290: the one title scale of the editor's windows) */
-/* round 288: on a roomy screen the title has the icon tile of the editor's windows (a gear on the accent's tint; round 290: the side sheet of Colours and fonts too, with a palette) */
+/* round 288: on a roomy screen the title has the icon tile of the editor's windows (a gear on the accent's tint; round 290: the side sheet of Theme and colours too, with a palette) */
 @media (min-width: 761px) and (min-height: 501px) {
   .settings-panel .settings-header > h2 { position: relative; min-height: 34px; padding-left: 46px; display: flex; align-items: center; }
   .settings-panel .settings-header > h2::before { content: ""; position: absolute; left: 0; top: 50%; width: 34px; height: 34px; margin-top: -17px; border-radius: var(--r-md); background-color: color-mix(in srgb, var(--color-accent) 16%, transparent); }

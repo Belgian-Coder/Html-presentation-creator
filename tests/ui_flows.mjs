@@ -1,7 +1,7 @@
 // ui_flows.mjs: five flows of the real page in a browser, end to end.
 //   1. Export subtitles…: a kept transcript (a stand-in speech recognizer) is saved as a zip that really downloads; Python's zipfile reads it
 //      and its .vtt and .srt hold the words said.
-//   2. The grid window (Edit as a grid…): Esc closes it; Esc in a cell just typed in first takes the typing back, a second Esc closes.
+//   2. The grid window (Edit data…): Esc closes it; Esc in a cell just typed in first takes the typing back, a second Esc closes.
 //   3. The Animations tab: dragging a row by its grip with the mouse reorders the rows; the ▲ button (the keyboard's way) does too.
 //   4. Insert › Picture and Insert › Camera on full slides: the new element keeps a visible size on the slide (a full flex column or grid
 //      once squeezed it to 1 px), is selected, and one Undo takes it away.
@@ -20,7 +20,7 @@
 //  16. Round 237 start-up: no frame of the page before the main script started (the deck's own background), a start after 15 s takes its message away, an error while starting shows it; marker words in a slide survive Save as; no narration in a copy without notes or for review.
 //  17. Round 241 presenting: B / W with the pen (the board, the key list), the 768x1024 confidence monitor (no band over 24 px; Start and Hold move nothing), More over the Hold strip,
 //      reconnect on a short screen, 24 px targets, the venn label's contrast during the glow, the reading view at 1366, Settings at 200%.
-//  18. Round 250 editor (editor250): + New slide search, tips above the timeline, Colours and fonts…, Insert › Chart and Esc, Replace all's undo, the ▾ beside Present, Make room, the notes under the slide.
+//  18. Round 250 editor (editor250): + New slide search, tips above the timeline, Theme and colours…, Insert › Chart and Esc, Replace all's undo, the ▾ beside Present, Make room, the notes under the slide.
 //  21. Round 252 presenting (present252, tests/ui_flows_present252.mjs): a version's own times in the pace words, chapter headings, cue sheet; a rehearsal used as the version's times, its Run of show bar; the French process slide on touch.
 //  22. Round 253 slides (slides253, tests/ui_flows_slides253.mjs): the chapter glide (on, off, data-morph="off", Back, reduced motion), entrance timings, the Studio tagline, quiz badge, odometer sign, zoom spot, benchmark takeaway, Dutch phone words.
 //  25. Round 256 slides (slides256, tests/ui_flows_slides256.mjs): a short list and kinetic words at the optical centre under their heading, a table and a column with a free part close under it, the French process slide clear of the controls bar, Check my slides' top-heavy row and its Centre in the free room (one undo step).
@@ -39,8 +39,8 @@
 //  23. Round 254 editor (editor254, tests/ui_flows_editor254.mjs): the slide never smaller in a wider window, chapters as sections of the slide list, and the editor's fixes.
 //  24. Round 255 editor (editor255, tests/ui_flows_editor255.mjs): a large window shows the wide slide list with its chapters, the thin list's chapter ticks, and the editor's fixes.
 //  27. Round 257 editor (r257b, tests/ui_flows_r257b.mjs): a plain AI command clears the ask box and shows no toast, the welcome's Import replaces the example, Spread over N min says the 5 s floor, the talk length follows the notes, the syntax folds on touch, slide pictures with times and set-apart chapters in the notes window.
-//  32. Round 264 editor (r264b, tests/ui_flows_r264b.mjs): Alt+arrows move picked slides together in one undo step, Save one language says how many texts are untranslated, Colours and fonts leaves the slide fully visible and previews a theme or palette tile (Esc restores, Enter applies once), tile sizes, one count of texts.
-//  31. Round 261 editor (r261b, tests/ui_flows_r261b.mjs): Ready to present lists an unfinished slide and deletes it in one undo step, + Slide search finds Empty slide by blank, leeg, vide, Ctrl+K lists greyed commands last, Edit as a grid has no blank column.
+//  32. Round 264 editor (r264b, tests/ui_flows_r264b.mjs): Alt+arrows move picked slides together in one undo step, Save one language says how many texts are untranslated, Theme and colours leaves the slide fully visible and previews a theme or palette tile (Esc restores, Enter applies once), tile sizes, one count of texts.
+//  31. Round 261 editor (r261b, tests/ui_flows_r261b.mjs): Ready to present lists an unfinished slide and deletes it in one undo step, + Slide search finds Empty slide by blank, leeg, vide, Ctrl+K lists greyed commands last, Edit data has no blank column.
 //  31. Round 262 AI panel (ai262b, tests/ui_flows_ai262b.mjs): rename, note, time and theme commands without a model; a wish still asks for it; From my notes count; New presentation in a ?lang=nl deck starts in Dutch.
 //  32h. Round 284 editor power use (r284b, tests/ui_flows_r284b.mjs): Hide footer and Change layout apply to every picked slide in one undo step, Format has strikethrough, superscript and subscript.
 //  32i. Round 287 Share and export (r287a, tests/ui_flows_r287a.mjs): three cards on the first screen that fit at 1366x768 and 1920x1080, More formats... holds the other six, Ctrl+K finds Share and export for the folded copies.
@@ -386,7 +386,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const gridOpen = () => evaluate(`!!document.querySelector('.is-grid-window') && !document.querySelector('.editor-dialog').hidden`);
     const openGrid = async () => { await evaluate(`(b => { const d = b && b.closest('details'); if (d) d.open = true; return 1; })(document.querySelector('.editor-grid-open'))`); await click(`document.querySelector('.editor-grid-open')`); await waitFor(`!!document.querySelector('.is-grid-window') && !document.querySelector('.editor-dialog').hidden`, 5000); await sleep(200); };
     await openGrid();
-    if (!await gridOpen()) problems.push('grid: Edit as a grid… did not open the window ' + await evaluate(`JSON.stringify({ chart: !!document.querySelector('.editor-canvas section.scene figure.chart'), button: !!document.querySelector('.editor-grid-open'), dialog: !!document.querySelector('.editor-dialog:not([hidden])'), selected: (document.querySelector('.editor-canvas .is-editor-selected') || {}).tagName || '', welcome: !!document.querySelector('.editor-welcome') })`));
+    if (!await gridOpen()) problems.push('grid: Edit data… did not open the window ' + await evaluate(`JSON.stringify({ chart: !!document.querySelector('.editor-canvas section.scene figure.chart'), button: !!document.querySelector('.editor-grid-open'), dialog: !!document.querySelector('.editor-dialog:not([hidden])'), selected: (document.querySelector('.editor-canvas .is-editor-selected') || {}).tagName || '', welcome: !!document.querySelector('.editor-welcome') })`));
     else {
       check(await evaluate(`!!document.activeElement.closest('.is-grid-window [data-r][data-c]')`), 'grid: no cell has the keyboard after opening');
       await press('Escape'); await sleep(300);
@@ -5585,7 +5585,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     });
 
     await part('editor250', 6, async () => {
-    // ---- Round 250 editor: + New slide search (whole words, q&a, typos, new task words), a tip above the open timeline, Colours and fonts… under the top bar, Insert › Chart
+    // ---- Round 250 editor: + New slide search (whole words, q&a, typos, new task words), a tip above the open timeline, Theme and colours… under the top bar, Insert › Chart
     // then Esc back to the slide, Replace all's undo names the slides, ↑ ↓ on one row, the tablet's chips in one row, the small window's tray row, the All slides timing group,
     // the ▾ beside Present, the grid's keys on request, no app keys behind a window, the Make room chip and command, and the notes under the slide (the feature)
     const deckFile = join(folder, 'editor250.html');
@@ -5630,18 +5630,18 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(tip.open && (!!tip.tip || !!tip.line) && (!tip.tip || tip.bottom <= tip.top) && (!tip.line || (tip.lineSeen && !tip.lineOver)), 'editor250: a tip lies over the open Animations timeline ' + JSON.stringify(tip));
       await evaluate(`document.querySelector('.editor [data-action="view-timeline"]')?.click(); 1`); await sleep(500);
     } else problems.push('editor250: the editor did not open at 1366x768');
-    // 5. E2: Colours and fonts… opens under the editor's top bar, named for what it is, with Customise open and no other pages; Settings is itself again afterwards
+    // 5. E2: Theme and colours… opens under the editor's top bar, named for what it is, with Customise open and no other pages; Settings is itself again afterwards
     if (await startEditor(1366, 768, false, deckFile, 'e250-a')) {
       await evaluate(`document.querySelector('.editor-menubar [data-menu-id="format"]').click(); 1`); await sleep(300);
       await evaluate(`document.querySelector('[data-command="theme-colours"]')?.click(); 1`); await sleep(900);
       const sheet = await evaluate(`({ top: Math.round(document.querySelector('.settings-panel.is-side-sheet .settings-card')?.getBoundingClientRect().top ?? -1), bar: Math.round(document.querySelector('.editor-bar').getBoundingClientRect().bottom), title: document.getElementById('settingsTitle').textContent,
         fold: document.getElementById('themeFold').open, nav: document.querySelector('.settings-nav').getClientRects().length, chips: document.querySelector('.settings-now').getClientRects().length })`);
-      check(sheet.top >= sheet.bar && sheet.title === 'Theme and colours' && sheet.fold && !sheet.nav && !sheet.chips, 'editor250: Colours and fonts… covers the top bar, or shows the whole of Settings ' + JSON.stringify(sheet));
+      check(sheet.top >= sheet.bar && sheet.title === 'Theme and colours' && sheet.fold && !sheet.nav && !sheet.chips, 'editor250: Theme and colours… covers the top bar, or shows the whole of Settings ' + JSON.stringify(sheet));
       await press('Escape'); await sleep(500);
       await evaluate(`document.querySelector('.editor-menubar [data-menu-id="file"]').click(); 1`); await sleep(300);
       await evaluate(`document.querySelector('[data-command="settings"]')?.click(); 1`); await sleep(800);
       const again = await evaluate(`({ side: document.querySelector('.settings-panel').classList.contains('is-side-sheet'), title: document.getElementById('settingsTitle').textContent })`);
-      check(!again.side && again.title === 'Settings', 'editor250: Settings after Colours and fonts… is still the side sheet ' + JSON.stringify(again));
+      check(!again.side && again.title === 'Settings', 'editor250: Settings after Theme and colours… is still the side sheet ' + JSON.stringify(again));
       await press('Escape'); await sleep(400);
       // 6. E4 + E11: Insert › Chart opens its grid (the keys folded away); Esc goes back to the slide, the new chart still selected
       await evaluate(`document.querySelector('.editor-menubar [data-menu-id="insert"]').click(); 1`); await sleep(300);
@@ -5666,7 +5666,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await evaluate(`document.activeElement.blur(); 1`); await keyDown('z', 'KeyZ', 90, 2); await sleep(500);
       const undone = await evaluate(`[...document.querySelectorAll('#deck > .toast')].map(t => t.textContent).join(' | ')`);
       check(/Replace text, [2-9] slides/.test(undone), 'editor250: the undo of Replace all does not say on how many slides ' + JSON.stringify(undone));
-    } else problems.push('editor250: the editor did not open for Colours and fonts');
+    } else problems.push('editor250: the editor did not open for Theme and colours');
     // 9. F1 + Make room as a command: Insert › Rectangle on a full slide offers Make room; another selection takes the chip away (no timer); Arrange › Make room still does it
     if (await startEditor(1366, 768, false, deckFile, 'e250-packed')) {
       await evaluate(`(async () => { document.querySelector('.editor-menubar [data-menu-id="insert"]').click(); await new Promise(r => setTimeout(r, 300)); const head = [...document.querySelectorAll('.menu-sub-head')].find(b => b.textContent.includes('Shapes')); if (head) { head.click(); await new Promise(r => setTimeout(r, 300)); } document.querySelector('[data-command="insert-rect"]').click(); })()`); await sleep(1200);
@@ -6702,7 +6702,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r258b', 14, () => r258b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, openPanel }));   // (round 258, fixer B: Undo, swap, several slides, twice, by title as AI commands, the "Understood as" line while typing, the scope row folds with a proposal; tests/ui_flows_r258b.mjs)
     await part('r259b', 6, () => r259b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor }));   // (round 259, fixer B: Present ▾ Ready to present and Rehearse, Ctrl+K fit my talk, Alt+↓ after a click, the Ready to present window)
     await part('editor268', 3, () => editor268({ call, evaluate, sleep, check, problems, startEditor, page }));   // (round 268: the saved noscript stays as built and a save into the identical file asks nothing; tests/ui_flows_editor268.mjs)
-    await part('r264b', 3, () => r264b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor }));   // (round 264, fixer B: moving picked slides, Save one language unfinished note, Colours and fonts leaves the slide in sight and previews, one count; tests/ui_flows_r264b.mjs)
+    await part('r264b', 3, () => r264b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor }));   // (round 264, fixer B: moving picked slides, Save one language unfinished note, Theme and colours leaves the slide in sight and previews, one count; tests/ui_flows_r264b.mjs)
     await part('r261b', 9, () => r261b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor }));   // (round 261, fixer B: Ready to present lists an unfinished slide and deletes it, + Slide search by blank/leeg/vide, Ctrl+K order, the dialog widths; tests/ui_flows_r261b.mjs)
     await part('r266b', 5, () => r266b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor }));   // (round 266, fixer B: Layers rows, Translations columns, Share width and Done, Esc from Check, Ready main button, Comments Add, canvas ring; tests/ui_flows_r266b.mjs)
     await part('r265a', 7, () => r265a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page, startEditor }));   // (round 265: Quick card height, chapter bar target, Quick arrow hint, review copy says saved, show pack list; tests/ui_flows_r265a.mjs)
@@ -6815,7 +6815,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r287a', 8, () => r287a({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 287, fixer A: Share and export opens with three cards and More formats..., Ctrl+K finds it for the folded copies; tests/ui_flows_r287a.mjs)
     await part('r287b', 2, () => r287b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 287, fixer B: the Simple menus for a new browser, View › Show all menus, the All menus chip in Ctrl+K, a used feature's row, no tip toast over the AI assistant; tests/ui_flows_r287b.mjs)
     await part('r288b', 12, () => r288b({ call, evaluate, waitFor, sleep, check, problems, startEditor, leavePage, page, folder, press, click }));   // (round 288, fixer B: the Code layout lights its lines per click, First steps as actions, "code" finds Code first, no false Text does not fit for code, code parts named in the Animations tab, Theme and settings on Look, Share and export button weights; tests/ui_flows_r288b.mjs)
-    await part('r290b', 6, () => r290b({ call, evaluate, waitFor, sleep, check, problems, startEditor, click }));   // (round 290, fixer B: code paste keeps lines and indents, Ctrl+A in a code line, Replace code, first click takes the code window, one title scale and close rule, the editor's toast, Animate's reason line and label, the Colours and fonts sheet and Share and export widths; tests/ui_flows_r290b.mjs)
+    await part('r290b', 6, () => r290b({ call, evaluate, waitFor, sleep, check, problems, startEditor, click }));   // (round 290, fixer B: code paste keeps lines and indents, Ctrl+A in a code line, Replace code, first click takes the code window, one title scale and close rule, the editor's toast, Animate's reason line and label, the Theme and colours sheet and Share and export widths; tests/ui_flows_r290b.mjs)
     await part('r292b', 8, () => r292b({ call, evaluate, waitFor, sleep, check, problems, startEditor, click }));   // (round 292 B: Place all freely, Group and Align on layout elements, auto Height, A+ after undo, slide-list speed, Chapter field, time chip, Simple menus More..., Share and export, smaller file fonts, draft question, Find bar, layout search, Zoom detail, Code layout; tests/ui_flows_r292b.mjs)
     await part('r289b', 5, () => r289b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 289, fixer B: the question quoted and the ask field kept while Download / Not now waits, no ticking seconds; Bigger text / Smaller text without a model; Notes chip; the AI menu's note; the On-device AI window ~640 px; tests/ui_flows_r289b.mjs)
     await part('r291b', 7, () => r291b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 291, fixer B: a command while the download card waits, "add a slide" without a model, "undo" twice, the outline preview's numbers, the From my notes tile, a fresh talk's file name; tests/ui_flows_r291b.mjs)

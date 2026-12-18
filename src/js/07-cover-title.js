@@ -199,7 +199,7 @@
   function fitHeroTitlesIfChanged(scene) {
     const titles = scene.querySelectorAll('.hero h1, .fx-fill-word, ' + WORD_HEADS);
     if (!titles.length) return;
-    const look = scene.clientWidth + 'x' + scene.clientHeight + '|' + document.documentElement.className + document.documentElement.dataset.theme + document.documentElement.getAttribute('style') + '|' + document.fonts.size + document.fonts.status + '|' + [...titles].map(title => title.textContent.length).join(',');
+    const look = scene.clientWidth + 'x' + scene.clientHeight + '|' + document.documentElement.className + document.documentElement.dataset.theme + document.documentElement.getAttribute('style') + '|' + document.fonts.size + document.fonts.status + '|' + [...titles].map(title => title.textContent + '~' + title.className + '~' + (title.getAttribute('style') || '')).join('|');
     if (fittedLook.get(scene) === look) return;
     fitHeroTitles(scene);
     fittedLook.set(scene, look);

@@ -47,7 +47,7 @@
         if (setting.type === 'list') {
           const grid = setting.grid && Object.assign({ min: setting.min, max: setting.max }, typeof setting.grid === 'function' ? setting.grid(host) : setting.grid);   // (the cells of a row; rows() reads it)
           input = '<textarea rows="' + clamp(value.length + 1, 3, 10) + '" spellcheck="false"' + attributes + ' data-fx-min="' + setting.min + '" data-fx-max="' + setting.max + '"' + (grid ? ' data-grid="' + escapeHtml(JSON.stringify(grid)) + '"' : '') + '>' + escapeHtml(value.join('\n')) + '</textarea>' +
-            (grid && !fed ? editorGrid.buttonHtml(grid) : '');   // (Edit as a grid…)
+            (grid && !fed ? editorGrid.buttonHtml(grid) : '');   // (Edit data…)
         } else if (setting.type === 'code') {   // (round 290: a box to paste code into: its lines and indents kept, never cut into rows)
           input = '<textarea class="fx-code-input" rows="4" spellcheck="false" wrap="off" placeholder="' + escapeHtml(ui('fx.set.codeReplacePlaceholder')) + '"' + attributes + '>' + escapeHtml(String(value)) + '</textarea>';
         } else if (setting.type === 'choice') {

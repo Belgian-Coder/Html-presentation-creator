@@ -62,6 +62,10 @@
         const point = this.stagePoint(moveEvent);
         const [dx, dy] = keepOnSlide((moveEvent.clientX - downEvent.clientX) / this.scale, (moveEvent.clientY - downEvent.clientY) / this.scale);
         const outside = point.x < parentBox.left - reach || point.x > parentBox.left + parentBox.width + reach || point.y < parentBox.top - reach || point.y > parentBox.top + parentBox.height + reach;
+        if (!outside && !others.length && Math.hypot(dx, dy) < reach) {   // (alone in its box: a wobble leaves it in place, a real drag places it freely)
+          drop = null; line.hidden = true; dropBox.hidden = true;
+          return;
+        }
         if (outside || !others.length) {
           drop = { free: true };
           line.hidden = true;
@@ -72,7 +76,7 @@
         const target = this.reorderTarget(others, startBox, point);
         if (this.reorderKeepsPlace(others.map(other => other.node), element, target)) {   // (round 296: no other place in the layout there: a real drag places it freely where it is let go, never a silent nothing)
           line.hidden = true;
-          drop = Math.hypot(dx, dy) >= CONFIG.editor.detachPx ? { free: true } : null;
+          drop = Math.hypot(dx, dy) >= Math.max(reach, 24 / this.scale) ? { free: true } : null;   // (the finger's margin, at least 24 screen px: a small drag near its own place stays in the layout)
           if (!drop) { dropBox.hidden = true; return; }
           show(dropBox, { left: startBox.left + dx + 'px', top: startBox.top + dy + 'px', width: startBox.width + 'px', height: startBox.height + 'px' });
           dropBox.dataset.label = ui(copying ? 'editor.dropCopyFreely' : 'editor.dropPlaceFreely');

@@ -1,9 +1,9 @@
 // ui_flows part r290b (round 290, fixer B): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r290b node tests/ui_flows.mjs).
 //   B1 the Code layout: the first click takes the window, the next a line; Ctrl+A in a line and a paste keep the lines and indents, clear the lit lines and pick the language; one undo step;
 //      the Effect panel's Replace code does the same; the Language label is one word.
-//   B2 one title scale: Settings and the editor's windows, the icon tile on the Colours and fonts sheet.   B3 the one close rule: Share and export has the x alone (round 293: no Done).
+//   B2 one title scale: Settings and the editor's windows, the icon tile on the Theme and colours sheet.   B3 the one close rule: Share and export has the x alone (round 293: no Done).
 //   B4 a toast in the editor on the editor's type scale.   B5 the Animate menu says why Quick animations waits; the floating bar's sparkle says Animate.
-//   B7 the Colours and fonts sheet: the same width at 1366 and 1920, its top at the bar's bottom.   B8 Share and export at most 1400 px wide at 1920.
+//   B7 the Theme and colours sheet: the same width at 1366 and 1920, its top at the bar's bottom.   B8 Share and export at most 1400 px wide at 1920.
 //   G2 the editor canvas shows the compare slide's "Now" column whole.   G3 typing, Ctrl+A and typing, and a cut over several code lines replace all of them, one undo step each.
 //   G4 the lit lines stay numbered one after another after a paste or a delete.   G5 a few words pasted into one code line stay an in-line paste with the caret after them; a paste cut at 20,000 characters says so.
 
@@ -76,27 +76,27 @@ export async function r290b({ call, evaluate, waitFor, sleep, check, problems, s
   const toast = await evaluate(`(t => t && { size: getComputedStyle(t).fontSize, button: (b => b && { size: getComputedStyle(b).fontSize, radius: getComputedStyle(b).borderTopLeftRadius, height: Math.round(b.getBoundingClientRect().height) })(t.querySelector('button')) })([...document.querySelectorAll('.toast')].find(t => t.getClientRects().length && !t.hidden))`);
   check(toast && toast.size === '14px' && (!toast.button || (toast.button.size === '14px' && toast.button.height <= 34)), 'r290b B4: a toast in the editor is not on the editor\'s type scale ' + JSON.stringify(toast));
 
-  // ---- B2 and B7: the Colours and fonts sheet ----
+  // ---- B2 and B7: the Theme and colours sheet ----
   const sheet = async () => evaluate(`(() => { const c = document.querySelector('.settings-panel.is-side-sheet:not([hidden]) .settings-card'), bar = document.querySelector('.editor-bar'); if (!c) return null; const r = c.getBoundingClientRect(), h = c.querySelector('.settings-header > h2');
     return { width: Math.round(r.width), top: Math.round(r.top), bar: Math.round(bar.getBoundingClientRect().bottom), tile: getComputedStyle(h, '::before').width, size: getComputedStyle(h).fontSize, weight: getComputedStyle(h).fontWeight }; })()`);
   await key('Escape', 'Escape', 27); await sleep(300);
-  if (!await menu('format', 'theme-colours')) problems.push('r290b B7: Format has no Colours and fonts');
+  if (!await menu('format', 'theme-colours')) problems.push('r290b B7: Format has no Theme and colours');
   await sleep(600);
   const small = await sheet();
   await key('Escape', 'Escape', 27); await sleep(700);
   const dialogTitle = async () => { if (!await menu('file', 'share-export')) return null; await sleep(400); const out = await evaluate(`(h => h && { size: getComputedStyle(h).fontSize, weight: getComputedStyle(h).fontWeight })(document.querySelector('.editor-dialog:not([hidden]) .editor-dialog-head h2'))`); return out; };
   const title = await dialogTitle();
-  check(small && title && small.size === title.size && small.weight === title.weight && small.tile === '34px', 'r290b B2: the Colours and fonts title is not on the windows\' title scale with its icon tile ' + JSON.stringify({ small, title }));
+  check(small && title && small.size === title.size && small.weight === title.weight && small.tile === '34px', 'r290b B2: the Theme and colours title is not on the windows\' title scale with its icon tile ' + JSON.stringify({ small, title }));
   // (round 293, on purpose: one close control, the x, no Done; only the first card's button is primary)
   const close = await evaluate(`(h => h && { closers: [...h.querySelectorAll('[data-action="close-dialog"]')].filter(b => b.getClientRects().length > 0).map(b => ({ text: b.textContent.trim(), primary: b.classList.contains('is-primary'), width: Math.round(b.getBoundingClientRect().width) })) })(document.querySelector('.editor-dialog:not([hidden]) .editor-dialog-head'))`);
   check(close && close.closers.length === 1 && close.closers[0].text === '' && !close.closers[0].primary && close.closers[0].width === 34, 'r290b B3 (round 293): Share and export does not show one 34 px x and no Done ' + JSON.stringify(close));
   await key('Escape', 'Escape', 27); await sleep(500);
 
   await call('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false }); await sleep(900);
-  if (!await menu('format', 'theme-colours')) problems.push('r290b B7: Format has no Colours and fonts at 1920');
+  if (!await menu('format', 'theme-colours')) problems.push('r290b B7: Format has no Theme and colours at 1920');
   await sleep(600);
   const big = await sheet();
-  check(small && big && small.width <= 560 && big.width <= 560 && Math.abs(big.width - small.width) <= 20 && small.top === small.bar && big.top === big.bar, 'r290b B7: the Colours and fonts sheet is not the same width at 1366 and 1920, or leaves a seam under the bar ' + JSON.stringify({ small, big }));
+  check(small && big && small.width <= 560 && big.width <= 560 && Math.abs(big.width - small.width) <= 20 && small.top === small.bar && big.top === big.bar, 'r290b B7: the Theme and colours sheet is not the same width at 1366 and 1920, or leaves a seam under the bar ' + JSON.stringify({ small, big }));
   await key('Escape', 'Escape', 27); await sleep(700);
 
   // ---- B8: Share and export at 1920 ----

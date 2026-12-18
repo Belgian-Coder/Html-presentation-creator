@@ -186,6 +186,7 @@
     redo() {
       editorOutline.commit();
       this.undoneTypingAt = null;
+      if (this.themeStep && settingsPanel.isOpen()) { this.closeThemeStep(); this.openThemeStep(); }   // (round 296: what changed in the open sheet is a step first, as in Undo)
       if (!this.future.length) return;
       editorLayers.closeHistory();
       const step = this.future.pop();

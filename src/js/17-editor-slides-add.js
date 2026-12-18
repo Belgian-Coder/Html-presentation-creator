@@ -53,7 +53,7 @@
       selection.removeAllRanges();
       selection.addRange(range);
     },
-    /** glide: ⧉ Duplicate to glide: first every block of the slide (its freely placed elements and the blocks of its layout
+    /** glide: ⧉ Duplicate with motion: first every block of the slide (its freely placed elements and the blocks of its layout
         column) gets a data-morph name of its own, so in the copy right after it they glide from where they were to where you
         put them (move, resize, recolour them there). */
     duplicateSlide(glide) {

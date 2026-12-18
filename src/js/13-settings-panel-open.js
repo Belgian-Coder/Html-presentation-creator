@@ -141,8 +141,8 @@
         if (!pressStartedOutside || event.target !== this.element) return;
         const beside = this.element.classList.contains('is-side-sheet');
         this.close();
-        const under = beside ? document.elementFromPoint(event.clientX, event.clientY) : null, button = under && under.closest('button');   // (round 296: the sheet beside the editor: a press on a button next to it, such as Undo, closes the sheet and does its work in the same click)
-        if (button && !button.disabled) button.click();
+        const under = beside ? document.elementFromPoint(event.clientX, event.clientY) : null, button = under && under.closest('.editor-bar button');   // (round 296: the sheet beside the editor: a press on a button of the top bar, such as Undo, closes the sheet and does its work in the same click; any other button only closes it)
+        if (button && !button.disabled && !button.matches('[data-action="close"], [data-action="delete"]')) button.click();
       });
     },
 

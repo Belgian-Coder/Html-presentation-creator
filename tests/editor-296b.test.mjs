@@ -23,7 +23,7 @@ test('D1: a block of the slide\'s own column moves by placing it freely first, i
   const drag = sourceOf('startDrag', '18-canvas-drag.js');
   assert.match(drag, /mode === 'move' && !together\.length && this\.canFreeMove\(this\.selected\)/);
   assert.match(sourceOf('dragMove', '18-canvas-drag.js'), /drag\.mode === 'move' \? 'editor\.placedFreelyToast'/);
-  assert.match(sourceOf('startReorder', '18-canvas-select-2.js'), /reorderKeepsPlace\([^)]*\)[\s\S]*CONFIG\.editor\.detachPx/);
+  assert.match(sourceOf('startReorder', '18-canvas-select-2.js'), /reorderKeepsPlace\([^)]*\)[\s\S]*Math\.max\(reach, 24 \/ this\.scale\)/);
 });
 
 test('Q4: a message in the notes stands at their foot, under their last line, inside the window; else it is not placed there', () => {
@@ -52,7 +52,9 @@ test('N3: one name for the theme sheet: Format, the sheet\'s title (kept by a re
 
 test('U5: Undo with the theme sheet open makes the sheet\'s change a step first; a press beside the sheet on a button does that button\'s work', () => {
   assert.match(sourceOf('undo', '17-editor-undo.js'), /const sheet = this\.themeStep && settingsPanel\.isOpen\(\);[^\n]*\n\s*if \(sheet\) \{ this\.closeThemeStep\(\); this\.openThemeStep\(\); \}/);
-  assert.match(readRepo('src/js/13-settings-panel-open.js'), /const under = beside \? document\.elementFromPoint\(event\.clientX, event\.clientY\) : null, button = under && under\.closest\('button'\);/);
+  assert.match(readRepo('src/js/13-settings-panel-open.js'), /const under = beside \? document\.elementFromPoint\(event\.clientX, event\.clientY\) : null, button = under && under\.closest\('\.editor-bar button'\);/);
+  assert.match(readRepo('src/js/13-settings-panel-open.js'), /\.editor-bar button.*\n\s*if \(button && !button\.disabled && !button\.matches\('\[data-action="close"\], \[data-action="delete"\]'\)\)/);   // (Close and Delete of the bar only close the sheet)
+  assert.match(sourceOf('redo', '17-editor-undo.js'), /if \(this\.themeStep && settingsPanel\.isOpen\(\)\) \{ this\.closeThemeStep\(\); this\.openThemeStep\(\); \}[^\n]*\n\s*if \(!this\.future\.length\) return;/);   // (Redo records the sheet's pending change first, as Undo does)
 });
 
 test('M6: the slide menu in groups, Delete apart at the end; Duplicate with motion in plain words', () => {

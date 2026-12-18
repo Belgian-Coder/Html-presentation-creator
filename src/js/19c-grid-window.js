@@ -1,4 +1,4 @@
-//@ Section 19c: the "Edit as a grid" window of editorGrid, first part: opening it, filling cells from a paste or a file, the notes on kept and dropped values.
+//@ Section 19c: the "Edit data" window of editorGrid, first part: opening it, filling cells from a paste or a file, the notes on kept and dropped values.
 //@ uses: editorGrid, ui, parseWrittenNumber, dataHasHeader, editor, editorTouch, editorCanvas, clamp, dataDecimalMark, documentDecimalMark, dataLoneMark, dataUnitText, deck, dataNumber, dataBlankCorner, dataTargetRatio (from 19c-grid, 04-texts, 05b-numbers, 19c-grid-data, 17-editor-core-editor, 20f-editor-touch-start, 18-editor-canvas, 03-helpers, 02-state)
 //@ where: editor-only
   /* ===========================================================================

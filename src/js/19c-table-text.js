@@ -6,7 +6,7 @@
      header), cells split by tabs (Excel, Google Sheets), or by ; or , (CSV, only when a column after the first holds numbers in every row). A table
      whose columns after the first are mostly numbers becomes a chart (bars across for long labels), else a table slide. Slides from an outline lists it
      as "Chart · Sales by region · 2 rows × 1 series" with Chart and Table buttons; a paste on the canvas with nothing selected asks first. A chart's rows
-     also become a data table of the file (named after the slide), so All slides › Data tables… and Edit as a grid… show them. */
+     also become a data table of the file (named after the slide), so All slides › Data tables… and Edit data… show them. */
   /** The mark that splits `line` into cells: '|' (a Markdown row), '\t' (a spreadsheet), ';' or ',' (CSV); '' for a line that is no row (a point, a heading, a quote). */
   function tableMarkOf(line) {
     const text = String(line).trim();

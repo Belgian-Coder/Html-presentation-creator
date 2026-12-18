@@ -3,7 +3,7 @@
 //   "9: " on a slide of 2 clicks is no chip (E3); a tall row leaves the slide half the room in a smaller window (E4); a tablet lying down has the row (E5);
 //   Slide › Speaker notes… opens the row (E9); the resize edge is 18 px and a double-click switches its height (E13); a too small window names Properties › Slide (E12).
 //   The feature: the "At click N" chip is a button with the slide's clicks (Alt+↓ too), the click's parts outlined on the slide, a pick is one undo step, a missing click has a dot.
-//   Also: the main New presentation card's hover keeps its words readable (E6), Colours and fonts… with Enter puts the keyboard on the theme (E7), the link field refuses words
+//   Also: the main New presentation card's hover keeps its words readable (E6), Theme and colours… with Enter puts the keyboard on the theme (E7), the link field refuses words
 //   and links a slide's title (E10), the starter tiles' "Aa" inside the tile (E11), "contact" finds Thank you first (E14), chapter names in the slide list never cut at 1920 (E15).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -123,12 +123,12 @@ export async function editor251({ call, evaluate, sleep, check, problems, startE
     await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 600, deviceScaleFactor: 1, mobile: false }); await sleep(1200);
     const small = await geometry();
     check(big.pane >= 400 && small.pane <= small.area / 2 + 1 && small.max <= small.area / 2 + 1 && small.slide >= 200, 'editor251: after the window shrinks the tall notes row crushes the slide ' + JSON.stringify({ big, small }));
-    // 11. E7: Format › Colours and fonts… with Enter puts the keyboard on the theme in use
+    // 11. E7: Format › Theme and colours… with Enter puts the keyboard on the theme in use
     await call('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false }); await sleep(600);
     await evaluate(`document.querySelector('[data-menu-id="format"]').click(); 1`); await sleep(400);
     await evaluate(`document.querySelector('.editor-menubar-menu [data-command="theme-colours"]').focus(); 1`); await enter(); await sleep(900);
     const look = await evaluate(`({ tag: document.activeElement.tagName, current: document.activeElement.classList.contains('is-current') && document.activeElement.classList.contains('gallery-tile'), ring: document.activeElement.matches(':focus-visible') })`);
-    check(look.current && look.ring, 'editor251: Colours and fonts… with Enter leaves the keyboard off the themes ' + JSON.stringify(look));
+    check(look.current && look.ring, 'editor251: Theme and colours… with Enter leaves the keyboard off the themes ' + JSON.stringify(look));
     await keyDown('Escape', 'Escape', 27); await sleep(400);
     // 12. E15: no chapter name of the slide list is cut at 1920
     const cut = await evaluate(`[...document.querySelectorAll('.editor-chapter-label')].filter(l => l.getClientRects().length && (l.scrollHeight > l.clientHeight + 1 || l.scrollWidth > l.clientWidth + 1)).map(l => l.textContent)`);
