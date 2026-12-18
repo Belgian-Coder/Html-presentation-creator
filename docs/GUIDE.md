@@ -129,7 +129,9 @@ Press **P**. Use it with a projector: set Windows to **Extend** these displays (
 
 ![Presenter view](presenter-view.png)
 
-The slide sits at the top left in its own 16:9 frame. Your notes fill the width under it. On a slide with clicks, small dots at the right of the strip above it show where you are (*Click 2 of 4*); only you see them. The side column shows what comes next, the time and the buttons.
+The slide sits at the top left in its own 16:9 frame. Your notes fill the width under it. On a slide with clicks, small dots centred just under the slide show where you are (*Click 2 of 4*); only you see them. The side column shows what comes next, the time and the buttons.
+
+![The click dots under the slide](presenter-click-dots.png)
 
 | Part | What it shows |
 |---|---|
@@ -379,6 +381,9 @@ On a touch screen a swipe sideways over the text turns the slide; on a phone lyi
 
 **Operator window and production cues.** For whoever runs sound, lights or a demo. When the browser blocks a window (Operator window, Broadcast overlay or another extra window), the message names it and has **Open again**: allow pop-ups for the file, then press it.
 - **Write cues.** In the editor, the Slide tab's **Production cues** shows one row per cue: **Kind** (Sound, Light, Video, Lower third…), **What happens**, **When** (at the start, at a click, at the last click) and **Stand by** (clicks or slides before, or none). **+ Add a cue** adds a row, **×** removes one; a line under them says whether every cue is understood. Each row is stored as one line: `Sound: intro music | at click 2 | stand by 1 slide before`. **Edit as text** shows those lines to type yourself: after *Kind: text* write `at start`, `at click N` or `at end`, then `stand by N slides before`, `stand by N clicks before` or `no stand by`. The default is one click before.
+
+![The Production cues form](editor-cues.png)
+
 - **Cues in another language.** Add a part such as `nl = Geluid: zachte intromuziek` to a cue line. The operator window and the cue light then show it while the page is in that language.
 - **Open it.** *More › Connect… › More windows › Operator window*, *File › Windows › Operator window… (All menus)*, or `?view=operator`. A dark window that follows you.
 - **Stand by and Go.** A cue turns amber **Stand by** before its moment and green **Go** at the exact slide and click, each with **Ready** or **Done**. Space, Enter or A answer the most urgent one. Your presenter view shows a small light for the cue that needs an answer. The **Ready** and **Done** button spans the whole card. With **Beep on cues** on, a stand by or go also plays a tone, and a phone buzzes.
@@ -509,7 +514,7 @@ The slide list and the panel are pinned beside the slide from 1100 px wide. The 
 
 **Cinematic opening.** `data-opening="cinematic"` opens a slide with a dark hold, title letters rising from a mask, a light sweep and a slow push-in of the background (2.4 s). The first slide of a new deck has it. Back, still copies and reduced motion show the end state.
 
-**Themes.** In **All slides**, *Theme* shows every theme as a small slide. A click uses it for all slides. Ten themes: Dark, Light, High contrast, Editorial, Swiss, Boardroom, Studio, Forest, Nocturne, Launch.
+**Themes.** In **All slides**, *Theme* names the theme in use and has **Theme and colours…** and **Theme from a brand…**. **Theme and colours…** shows every theme as a small slide: a click uses it for all slides. Ten themes: Dark, Light, High contrast, Editorial, Swiss, Boardroom, Studio, Forest, Nocturne, Launch.
 - **Hero art.** The title, section and *Thank you* layouts carry a calm shape on their right side, drawn by each theme in its own colours (class `hero-art` on the slide; remove it for a plain slide).
 - **Logo.** The example logo (*Your logo*) shows only in the editor. While presenting, the corner stays empty until you set your own.
 - **Theme from a brand.** *All slides › Theme from a brand…* takes a logo picture or a PowerPoint theme (.potx, .pptx or .thmx). From a logo it finds the 2 to 4 main colours; from a PowerPoint file it reads the theme's colours and its heading and text fonts. You get three themes, **Light**, **Dark** and **Bold**, each shown as your title slide, and every colour pair passes the contrast check. A font that is not on this computer gets the closest built-in font, and the window says which. **Use this theme** keeps it (one undo step); *Save* writes it into the file's themes. A light logo on a see-through background starts on **Dark**; a grey, black or white logo gets a neutral **Bold** page with a blue accent. A theme never takes the name of one you already have: the second gets "2". Under the status line, **Main colour** shows the colours found in a logo as round chips: press another one and the three themes are made again around it (a green and orange logo can lead with its green). Without a file, **Or pick a colour** makes the same three themes from one colour.
@@ -519,6 +524,8 @@ The slide list and the panel are pinned beside the slide from 1100 px wide. The 
 | Light | High contrast |
 |---|---|
 | ![Light theme](theme-light.png) | ![High contrast theme](theme-high-contrast.png) |
+
+![The Theme and colours sheet](editor-theme-colours.png)
 
 **Links between slides.** *Slide › Links and data › Links between slides… (All menus)* lists every link that jumps to a slide: agenda items, buttons, shapes and text links. Each row says where the link is, what it says and where it goes. A link whose slide is gone is red. **Fix…** or **Change…** picks another slide, as one undo step. Choose a *Talk version* to see which links leave it. A link to a backup slide is fine. An agenda item whose chapter ends before it starts is flagged.
 
@@ -885,6 +892,8 @@ Click a counting number and the **Counts up to** field in the Element tab has th
 - **Left out.** Slides a version leaves out stay in the editor's lists, marked *Not in this version*. A slide marked *Hide slide* is not played in a version either.
 - **Ids.** Each version has an id that stays when you rename it, so *Team Update* and *Team-Update* are two versions.
 
+![The Talk versions window](editor-talk-versions.png)
+
 **Chapters that can be left out.** In the Talk versions window, tick the chapters that *can be left out*. The presenter view's time recovery suggests them when the talk runs late.
 
 **Fit to a time slot.** In the Talk versions window, *Fit to a time slot* proposes which of those chapters to leave out so the talk fits your minutes. The window shows the cuts, old total → new total and time to spare, using your rehearsal averages where you have them. Nothing changes until you press **Make this version** or **Update this version** (one undo step).
@@ -1062,6 +1071,8 @@ On a phone held upright, the line being spoken shows in large type under the sli
 **Share and export.** *File › Share and export…* is the place to start. It opens with three cards: *Send to the audience* (slides only unless you choose otherwise), *Print or PDF* and *Get feedback*. **More formats…** under them (one click, or Enter) shows every other card (*Narrated lesson* first, then *Present elsewhere*, *Images*, *Video*, *Reading version*, *Hand over*, *In one language*), and it stays open until you close the editor. Ctrl+K finds all of them: typing *carousel*, *show pack* or *narrated* lists *Share and export…*. Each card says what the file holds and what stays private (a long list shows three, then **+N more**). A card's button says **Save** when it writes the file at once, and **Choose and save…** when a second window asks which slides and how. A copy for the audience or for review leaves out the planned time of each slide and your pointer and spotlight settings. Your own file does not change, except for *Get feedback*: it marks your texts so each comment finds its place, so save afterwards. After a copy for viewing is saved, the message offers **Preview as the audience**: it opens that copy in a new tab. A card you made before in this session says what was made (**Last made at 14:32: Slides only**) with **Make it again**, which makes the choice the card shows now; when that is another choice, the button names it (*Make it again as: Slides only*). If the browser will not open its save window, the copy goes to your Downloads folder and the message says so. A card that cannot be made yet sits small at the end of More formats…, under *Not ready yet*, with a button to what it needs (**Add a language…**); *Narrated lesson* stays a full card whose button is **Record a narration…** until a slide has one. *Get feedback*'s button is **Save review copy**. **Choose slides…** is greyed (not gone) while *For presenters: with notes* is chosen. A card made before shows *Last made at 14:32 · 3.4 MB* (the size of a file the browser downloaded).
 - **Names and titles.** Every export starts its file name with your file's name. A file still called *Presentation.html* uses the talk's title instead, made short and safe (no accents, spaces or characters Windows refuses): `Title-of-your-talk-slides.html`. Every output and the browser tab show the same title: the presentation title, else the first slide's heading.
 
+![Share and export, with More formats open](editor-share-export.png)
+
 The cards:
 
 | Card | You get |
@@ -1079,7 +1090,7 @@ The cards:
 
 **The File menu.** The Simple menus show *Share and export…*, *Save*, *Save as…*, *Earlier versions…*, *New presentation*, *Import*, *Settings* and *Close*. *Import* holds slides from a PowerPoint or Word file, from another presentation file and from an outline (Markdown). All menus (*View › Show all menus*) add the other copies and exports, printing, the pictures list and the extra windows. *Import* and *Windows* open their choices under them.
 
-The picture below shows all menus.
+The picture below shows the File menu in the Simple menus; *View › Show all menus* adds the rest.
 
 ![File menu](editor-file-menu.png)
 
@@ -1280,8 +1291,10 @@ Every result shows first in a window. Change it if you like, then **Accept** (on
 
 *AI › AI assistant…* (or **Ctrl+K**, *assistant*). The assistant is a panel at the right of the slide, in the place of the panel while it is open. **Esc** closes it and gives the keyboard back; drag its left edge (or use the arrow keys on it) to make it wider. On a phone it is a sheet at the bottom. Ask for a change in your own words: *make this slide shorter and add notes*, *add a timeline slide about our plan*, *make this Dutch*.
 
+![The AI assistant panel, before a model is set up](editor-ai-assistant.png)
+
 - **Scope.** The chip above the ask field says what it works on: **This selection** (the default when a text is selected), **This slide** or **All slides**. Change it with the chip. For all slides only the slide titles are sent to the model, to fit its memory. A line under the chip says what it looked at.
-- **The model.** The top of the panel names the model, whether it runs on the GPU or the CPU, and its state (ready, downloading with a percentage, not available and why). When the model is not on the computer yet, the panel asks first: the download is a few gigabytes. The question has the keyboard, not **Download**, so a second **Enter** never starts it: press **Download** (or Tab to it), or **Cancel** or **Esc** to go back to your request, still typed.
+- **The model.** The top of the panel names the model, whether it runs on the GPU or the CPU, and its state (ready, downloading with a percentage, not available and why). When the model is not on the computer yet, the panel asks first: the download is a few gigabytes. The question has the keyboard, not **Download**, so a second **Enter** never starts it: press **Download** (or Tab to it), or **Cancel** or **Esc** to go back to your request, still typed. A **Smaller model** line under the buttons names the 1 GB model and its size; it opens *AI › On-device AI…* to download that one instead.
 - **Quick start.** An empty panel offers *Write speaker notes*, *Make this shorter* and *Translate to …*. The intro and these chips go after the first question; the whole panel scrolls as one.
 - **Point and ask.** Select a text on the slide and the panel offers **Shorter**, **Punchier**, **Translate to …** and **Notes** for exactly that text, whatever the scope chip says. Notes asked this way come after the notes the slide has. A text with a keyboard and a touch version changes in both, so phone viewers see the same words; a Translate row names the text (*Point 1*) and the slide's own heading.
 - **Translate.** The editor drives it itself, one text at a time: *translate to Dutch*, *make this French*. The translation is written next to the original (`data-tr-nl`, the language joins the list on the deck); the original is never changed. Names, `{placeholders}`, file names and addresses stay as they are. One **Ctrl+Z** takes the whole translation back.

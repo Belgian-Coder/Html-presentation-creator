@@ -50,7 +50,8 @@ const click = (selector, words = '') => js(`const e = [...document.querySelector
 const calm = () => js(`document.activeElement && document.activeElement.blur && document.activeElement.blur(); document.querySelectorAll('.toast, .editor-toast').forEach(t => t.remove()); return 1;`);
 
 /** Opens `file` at `hash` (with `query`) in a `width` × `height` window, storage cleared, first-run hints marked as seen. */
-async function open(hash = '', { query = '', width = 1600, height = 900, file = FILE, theme = '' } = {}) {
+let useFile = null;   // (a copy of the file that a job made, opened instead of the real one)
+async function open(hash = '', { query = '', width = 1600, height = 900, file = useFile || FILE, theme = '' } = {}) {
   await b.call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   const url = pathToFileURL(file).href + query + hash;
   await b.call('Page.navigate', { url: pathToFileURL(file).href + '?docs-shots=0' });
@@ -67,6 +68,7 @@ const settle = (ms = 2500) => sleep(ms);
 /** Opens the editor on the slide `hash` and closes its start screen. */
 async function editor(hash = '#numbers', options = {}) {
   await open(hash, options);
+  if (options.prepare) await js(options.prepare + '; return 1;');   // (e.g. production cues put on a slide before the editor reads the file)
   await press('e');
   await b.waitFor(`!!document.querySelector('.editor:not([hidden]) .editor-stage .scene')`, 20000);
   await sleep(1500);
@@ -155,6 +157,16 @@ function narratedCopy() {
   writeFileSync(narratedFile, html);
   return narratedFile;
 }
+/** A copy of the file with `attributes` added to the slide `name` (the production cues are read when the page starts): its path. */
+function fileWithSlideAttributes(name, attributes) {
+  const tag = name === 'deck' ? '(<div\\b[^>]*\\bid="deck")' : '(<section\\b[^>]*\\bdata-name="' + name + '")';   // ('deck': the presentation itself)
+  const html = readFileSync(FILE, 'utf8').replace(new RegExp(tag), '$1 ' + attributes);
+  const folder = mkdtempSync(join(tmpdir(), 'docs-shots-'));
+  tempFolders.push(folder);
+  writeFileSync(join(folder, 'Presentation.html'), html);
+  return join(folder, 'Presentation.html');
+}
+const tempFolders = [];
 /** The print pages of `kind` ('slides' or 'notes', as Settings › Print builds them) shown with print media in a window `width` px wide; the clip of the page of the slide `name` (or of its `part`), at most `maxHeight` px high. */
 async function printPage(kind, name, maxHeight, width, part = '') {   // (the other pages are hidden: the page sits at the top, where the screen is)
   await open('#' + name, { width, height: 1400 });
@@ -194,28 +206,41 @@ const jobs = {
   'presenter-slides.png': async () => { await presenter(); await press('g'); await sleep(2500); },
   'presenter-texts.png': async () => { await presenter(); await press('t'); await sleep(1500); },
   'presenter-checks.png': async () => {   // (a low battery and fonts still loading, as the guide shows the row with something to look at)
-    const added = await b.call('Page.addScriptToEvaluateOnNewDocument', { source: `navigator.getBattery = () => Promise.resolve({ level: .18, charging: false }); Object.defineProperty(FontFaceSet.prototype, 'status', { get: () => 'loading' });` });
+    const added = await b.call('Page.addScriptToEvaluateOnNewDocument', { source: `navigator.getBattery = () => Promise.resolve({ level: .18, charging: false });` });
     afterJob = () => b.call('Page.removeScriptToEvaluateOnNewDocument', { identifier: added.result.identifier });
-    await presenter('#cockpit'); await sleep(2500);
+    await presenter('#cockpit');
+    await js(`Object.defineProperty(document.fonts, 'status', { get: () => 'loading', configurable: true }); return 1;`);   // (only once the page runs: fonts that stay "loading" from the start keep the cover title measuring)
+    await sleep(3500);
     return rectOf('.presenter-checks', 8);
   },
   'presenter-images.png': async () => { await presenter('#numbers'); await press('t'); await sleep(1000); await click('.texts-drawer button, .texts-drawer [role="tab"]', '^Images$'); await sleep(1500); },
+  'settings-panel.png': async () => { await open('#numbers'); await press('s'); await sleep(2500); await calm(); },
+  'presenter-click-dots.png': async () => {   // (the dots under the slide: "Click 3 of 4")
+    await presenter('#coach'); await press('ArrowRight'); await sleep(1200); await press('ArrowRight'); await sleep(1800); await calm();
+    const slide = await rectOf('.presenter-view > .scene, .presenter-slide, .presenter-stage', 0), dots = await rectOf('.presenter-steps', 0);
+    if (!dots) throw new Error('no click dots');
+    return { x: 20, y: Math.max(0, dots.y - 440), width: 900, height: 470, scale: 1 };
+  },
   // ---- extra windows (each opened from the presenter view's file in its own address) ----
   'confidence-monitor.png': async () => { await open('#numbers', Object.assign({ query: '?view=confidence' }, WINDOW)); await settle(3000); },
   'teleprompter.png': async () => { await open('#numbers', Object.assign({ query: '?view=prompter' }, WINDOW)); await settle(3000); },
   'reading-view.png': async () => { await open('#numbers', Object.assign({ query: '?view=reading' }, WINDOW)); await settle(3000); },
   'operator-window.png': async () => {
     const cues = 'Sound: short jingle\\nLights: spot on the speaker | at click 1\\nDemo: open the rehearsal report | at click 2';
-    const operator = await presenterWindow('#coach', 'operator', `document.querySelector('[data-name="coach"]').setAttribute('data-cues', '${cues}')`, /view=operator/);
+    useFile = fileWithSlideAttributes('coach', 'data-cues="' + cues.replace(/\\n/g, '&#10;') + '"');
+    afterJob = () => { useFile = null; };
+    const operator = await presenterWindow('#coach', 'operator', '1', /view=operator/);
     await sleep(2000);
     for (let i = 0; i < 2; i++) { await b.call('Page.bringToFront'); await press('ArrowRight'); await sleep(1500); }
     await operator.front(); await sleep(1500);
     return { call: operator.call };
   },
   'broadcast-overlay.png': async () => {
-    const overlay = await presenterWindow('#chapter-2', 'overlay', `document.getElementById('deck').setAttribute('data-speaker-roles', '{"Guest":"Guest speaker"}')`, /view=overlay/);
+    useFile = fileWithSlideAttributes('deck', `data-speaker-roles='{"Sam":"Product lead"}'`);
+    afterJob = () => { useFile = null; };
+    const overlay = await presenterWindow('#chapter-2', 'overlay', '1', /view=overlay/);
     await sleep(1500);
-    await b.call('Page.bringToFront'); await press('ArrowLeft'); await sleep(1200); await press('ArrowRight'); await sleep(1500);
+    await b.call('Page.bringToFront'); await sleep(800); await click('button', '^Controls'); await sleep(800); if (!await click('.presenter-overlay-show')) throw new Error('no Show lower third button'); await sleep(1200);
     await overlay.front(); await sleep(2500);
     return { call: overlay.call };
   },
@@ -248,6 +273,18 @@ const jobs = {
   'editor-insert.png': async () => { await editor(); await click('.editor button', '^Insert$'); await sleep(1200); },
   'editor-versions.png': async () => { await editor('#numbers', { width: 1920, height: 1080 }); await command('earlier versions'); await sleep(2000); },
   'editor-ai-skill.png': async () => { await editor(); await command('use with an ai assistant'); await sleep(1500); },
+  'editor-cues.png': async () => {   // (the Slide tab's Production cues form, filled)
+    const cues = 'Sound: short jingle | at start\\nLights: spot on the speaker | at click 1 | stand by 1 click before\\nDemo: open the rehearsal report | at click 2 | no stand by';
+    useFile = fileWithSlideAttributes('coach', 'data-cues="' + cues.replace(/\\n/g, '&#10;') + '"');
+    afterJob = () => { useFile = null; };
+    await editor('#coach');
+    await click('.editor-tabs [data-tab="slide"]'); await sleep(1500);
+    await js(`const f = document.querySelector('.cue-form'); if (!f) return 0; const d = f.closest('details'); if (d) d.open = true; f.scrollIntoView({ block: 'center' }); return 1;`); await sleep(1000);
+  },
+  'editor-share-export.png': async () => { await editor('#numbers', { width: 1920, height: 1080 }); await command('share and export'); await sleep(2000); await click('.share-more-toggle'); await sleep(1500); },
+  'editor-theme-colours.png': async () => { await editor(); await command('theme and colours'); await sleep(2500); },
+  'editor-talk-versions.png': async () => { await editor('#numbers', { width: 1920, height: 1080 }); await command('talk versions'); await sleep(2500); },
+  'editor-ai-assistant.png': async () => { await editor(); await command('ai assistant'); await sleep(2500); },
   'translations-window.png': async () => { await editor(); await command('translations every text'); await sleep(2500); },
 };
 
@@ -273,4 +310,5 @@ for (const [name, job] of Object.entries(jobs)) {
 }
 await b.close();
 if (narratedFile) rmSync(dirname(narratedFile), { recursive: true, force: true });
+for (const folder of tempFolders) rmSync(folder, { recursive: true, force: true });
 process.exit(failed ? 1 : 0);
