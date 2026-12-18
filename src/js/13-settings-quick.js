@@ -62,18 +62,20 @@
     /** The number of columns of the tiles' grid now (2 while it is not on screen). */
     columns() { const box = byId('quickTiles'), list = box && box.getClientRects().length ? getComputedStyle(box).gridTemplateColumns : ''; return list && list !== 'none' ? list.trim().split(/\s+/).length : 2; },
     /** Every tile is a Tab stop, in the order the eye meets them (round 295); the arrows go along them too. */
-    rove() {
+    tabStops() {
       byId('quickTiles').querySelectorAll('button[data-quick], .quick-all').forEach(button => { button.tabIndex = 0; });
     },
     /** The last tile of the grid takes the empty places of the last row (round 295: no lone half tile, no gap beside it): measured from where it stands, with its own span taken off first. */
     fillLast() {
       const box = byId('quickTiles');
       if (!box || !box.getClientRects().length) return;
-      const items = Array.from(box.children).filter(item => item.getClientRects().length), last = items[items.length - 1];
+      const items = Array.from(box.children).filter(item => item.getClientRects().length);
+      let last = items[items.length - 1];
+      if (last && last.classList.contains('quick-all') && items.length > 1) last = items[items.length - 2];   // (All settings takes the whole row itself: the tile before it fills the row above)
       items.forEach(item => item.style.removeProperty('grid-column'));
       const tracks = getComputedStyle(box).gridTemplateColumns.trim().split(/\s+/).map(parseFloat), gap = parseFloat(getComputedStyle(box).columnGap) || 0;
       if (!last || tracks.length < 2 || tracks.some(Number.isNaN)) return;
-      const edge = box.getBoundingClientRect().left + parseFloat(getComputedStyle(box).paddingLeft || 0), left = last.getBoundingClientRect().left - edge;
+      const inside = last.offsetParent === box ? last.offsetLeft : last.offsetLeft - box.offsetLeft - box.clientLeft, left = inside - parseFloat(getComputedStyle(box).paddingLeft || 0);   // (layout offsets: the card's opening animation scales the rectangles)
       let start = 0, at = 0;
       for (; at < tracks.length - 1 && start + tracks[at] + gap <= left + 1; at++) start += tracks[at] + gap;
       if (tracks.length - at > 1) last.style.gridColumn = 'span ' + (tracks.length - at);
@@ -100,7 +102,7 @@
         box.append(all);   // (All settings is the last tile: it fills the row's empty place, and the page fits a phone with an Undo message under it)
         this.shown = ids;
         const again = held === 'all' ? all : held && box.querySelector('[data-quick="' + held + '"]');
-        this.rove();
+        this.tabStops();
         if (again) again.focus({ preventScroll: true });
       }
       this.paint();

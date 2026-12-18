@@ -278,7 +278,7 @@
         canvas.width = width;
         canvas.height = height;
         const context = canvas.getContext('2d');
-        if (smaller && smaller.jpeg) { context.fillStyle = getComputedStyle(deck).backgroundColor || '#fff'; context.fillRect(0, 0, width, height); }   // (round 295: a JPEG has no see-through parts: the slide's own background under them)
+        if (smaller && smaller.jpeg) { context.fillStyle = (c => c && !/^(transparent|rgba\(\s*0,\s*0,\s*0,\s*0\s*\))$/.test(c) ? c : '#fff')(getComputedStyle(document.body).backgroundColor); context.fillRect(0, 0, width, height); }   // (round 295: a JPEG has no see-through parts: the slide's own background under them)
         context.drawImage(image, 0, 0, width, height);
         let blob = await canvasToBlob(canvas, smaller && smaller.jpeg ? 'image/jpeg' : 'image/png', smaller && smaller.jpeg ? smaller.quality : undefined);
         if (smaller && blob.size > smaller.above) { const jpeg = await canvasToBlob(canvas, 'image/jpeg', smaller.quality); if (jpeg.type === 'image/jpeg' && jpeg.size < blob.size) blob = jpeg; }

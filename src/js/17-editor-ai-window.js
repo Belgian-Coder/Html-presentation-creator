@@ -110,6 +110,8 @@
         draw();
       });
       ask();
+      const pick = options.model && box.querySelector('[data-ai-dl="' + options.model + '"]');   // (round 295: the smaller model of the waiting card: its card marked and its Download button has the keyboard)
+      if (pick && !pick.hidden) { const card = pick.closest('.ai-dl-card'); if (card) card.classList.add('is-picked'); pick.scrollIntoView({ block: 'nearest' }); pick.focus({ preventScroll: true }); }
     },
   };
 

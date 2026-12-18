@@ -164,7 +164,7 @@ test('the status line stops saying "Reading the guide" once the model writes', (
 
 test('the waiting card names the smaller model\'s real size, hides Stop while it waits, and has no stray bullet; the "Try:" chips fold with a proposal', () => {
   const size = load(['aiLocalSize'], { fileSizeText: bytes => bytes + ' B' }).aiLocalSize(1023645440);
-  assert.equal(englishUi('ai.downloadSmaller', { name: 'Granite 4.0 1b Q4_K_M', size }), 'Or download a smaller model, Granite 4.0 1b Q4_K_M (1.02 GB), in AI › On-device AI…');
+  assert.equal(englishUi('ai.downloadSmaller', { name: 'Granite 4.0 1b Q4_K_M', size }), 'Download a smaller model (Granite 4.0 1b Q4_K_M, 1.02 GB)…');
   const panelSource = readRepo('src/js/17-editor-ai-assistant-panel.js');
   assert.match(panelSource, /if \(stop\) stop\.hidden = true;/);
   assert.match(panelSource, /aiDlModel\('granite'\)/);

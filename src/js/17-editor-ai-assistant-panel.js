@@ -328,7 +328,7 @@
           if (had && !answer) { const field = this.panel.querySelector('.ai-compose textarea'); if (field) field.focus({ preventScroll: true }); }   // (Cancel: back to the request, still typed)
           resolve(answer);
         };
-        ask.querySelector('.ai-download-smaller').addEventListener('click', () => { done(false); onDeviceAI.openStatus(); });   // (round 295: the smaller model is a choice to press, in the window that downloads it)
+        ask.querySelector('.ai-download-smaller').addEventListener('click', () => onDeviceAI.openStatus({ model: small && small.id }));   // (round 295: the request stays pending: the window opens with the smaller model's card chosen; Download or Not now still answers it)
         yes.addEventListener('click', () => done(true));
         no.addEventListener('click', () => done(false));
         signal.addEventListener('abort', () => done(false), { once: true });

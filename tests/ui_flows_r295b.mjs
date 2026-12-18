@@ -123,6 +123,8 @@ export async function r295b({ call, evaluate, waitFor, sleep, check, problems, s
     await waitFor(`!!document.querySelector('#stage > section.scene.is-active')`, 60000);
     const toast = await waitFor(`[...document.querySelectorAll('.toast')].some(t => /No slide is named “no-such-slide”/.test(t.textContent))`, 4000);
     check(toast, 'r295b U1: a link to a missing slide starts at the first slide without a word');
+    const spoken = await waitFor(`/No slide is named “no-such-slide”/.test((document.getElementById('srAnnouncer') || {}).textContent || '')`, 4000);
+    check(spoken, 'r295b U1: the screen reader says the missing name too (the first slide does not cancel it)');
   } finally {
     await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: added });
   }

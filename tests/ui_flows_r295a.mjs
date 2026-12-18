@@ -24,7 +24,7 @@ export async function r295a({ call, evaluate, waitFor, sleep, press, check, prob
   const GRID = `(() => { const box = document.getElementById('quickTiles'), b = box.getBoundingClientRect(), pad = parseFloat(getComputedStyle(box).paddingRight) || 0;
     const items = [...box.children].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return { id: e.dataset.quick || e.className.split(' ').slice(0, 2).join('.'), l: r.left, r: r.right, t: r.top, b: r.bottom }; });
     const lastTop = Math.max(...items.map(i => i.t)), lastRow = items.filter(i => i.t > lastTop - 4).sort((a, c) => a.l - c.l);
-    return { right: b.right - pad, left: b.left, lastRow, count: items.length }; })()`;
+    return { right: b.right - pad, left: b.left, lastRow, items, count: items.length }; })()`;
 
   // ---- T1: a phone lying down: the switch stands clear of the tile's name and state ----
   if (await open(844, 390, { touch: true })) {
@@ -68,6 +68,18 @@ export async function r295a({ call, evaluate, waitFor, sleep, press, check, prob
     check(grid.lastRow.length >= 1 && Math.abs(last.r - grid.right) <= 3 && grid.lastRow.every((tile, at) => at === 0 || Math.abs(tile.l - grid.lastRow[at - 1].r) <= 16), 'r295a T4: at ' + name + ' px the last row of the Quick grid leaves an empty place ' + JSON.stringify({ right: grid.right, lastRow: grid.lastRow }));
     if (name === '390') check(grid.lastRow.length === 1 && grid.lastRow[0].id.startsWith('quick-all') && grid.lastRow[0].r - grid.lastRow[0].l > 300, 'r295a T4: at 390 px All settings is not a whole row ' + JSON.stringify(grid.lastRow));
   }
+
+  // T4b: a deck without languages (its Language tile left out): All settings is the last item, so the tile before it fills the row above
+  const noLanguages = (await call('Page.addScriptToEvaluateOnNewDocument', { source: `document.addEventListener('DOMContentLoaded', () => { const d = document.getElementById('deck'); if (d) d.removeAttribute('data-languages'); document.querySelectorAll('[data-tr-nl],[data-tr-fr]').forEach(e => [...e.attributes].filter(x => /^data-tr-/.test(x.name)).forEach(x => e.removeAttribute(x.name))); }, true);` })).identifier;
+  for (const [w, h, touch, name] of [[390, 844, true, '390'], [1366, 768, false, '1366'], [683, 384, false, '683']]) {
+    if (!await open(w, h, { touch })) continue;
+    await openSettings();
+    const grid = await evaluate(GRID), spans = await evaluate(`[...document.getElementById('quickTiles').children].map(e => (e.dataset.quick || e.className.split(' ')[0]) + ':' + e.style.gridColumn + ':' + getComputedStyle(e).display).join(' ') + ' | ' + getComputedStyle(document.getElementById('quickTiles')).gridTemplateColumns`), noLanguage = await evaluate(`!document.querySelector('#quickTiles [data-quick="language"]')`);
+    const rows = {}; grid.items.forEach(i => { (rows[Math.round(i.t)] = rows[Math.round(i.t)] || []).push(i); });
+    const full = Object.values(rows).filter(row => row.length && row.some(i => !i.id.startsWith('quick-all'))).every(row => Math.abs(Math.max(...row.map(i => i.r)) - grid.right) <= 3);
+    check(noLanguage && full, 'r295a T4b: at ' + name + ' px, without languages, a row of the Quick grid stops short of the right edge (a half tile beside an empty place) ' + JSON.stringify({ spans, noLanguage, right: grid.right, rows: Object.values(rows).map(row => row.map(i => i.id + ':' + Math.round(i.l) + '-' + Math.round(i.r))) }));
+  }
+  await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: noLanguages });
 
   // ---- T5: the phone deck: a finger swipes, nothing says Press; Up next is 14 px; a message stays off it ----
   if (await open(390, 844, { touch: true })) {

@@ -281,7 +281,9 @@
   /** A link to a slide name the file does not have (renamed or deleted): a toast says so, instead of a silent first slide (not for #print-…, nor in another window, whose address carries its own words). */
   function sayUnknownSlide() {
     const name = hashName();
-    if (!name || /^print-/.test(name) || !scenes.length || sync.view || sync.isAudience || scenes.some(scene => scene.dataset.name === name)) return;
-    showToast(ui('toast.noSlideNamed', { name: name.slice(0, 60) }));
+    if (!name || /^print-/.test(name) || !scenes.length || sync.view || sync.isAudience || scenes.some(scene => scene.dataset.name === name)) return '';
+    const message = ui('toast.noSlideNamed', { name: name.slice(0, 60) });
+    showToast(message);
+    return message;
   }
 

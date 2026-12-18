@@ -87,8 +87,9 @@
   /** Goes to the first slide (or the kept place) and starts the modes that need a slide: booth, lessons, review, devices, reading. */
   function initTalk() {
     const firstIndex = slideIndexFromHash(), keptPlace = talkResume.take(firstIndex);   // (a reloaded presenting window goes on where the talk was)
-    sayUnknownSlide();             // (#name of no slide: a toast, the talk starts at its first slide; round 295: read before the first slide writes its own #name into the address)
+    const unknownSlide = sayUnknownSlide();   // (#name of no slide: a toast, the talk starts at its first slide; round 295: read before the first slide writes its own #name into the address)
     goToSlide(firstIndex, false, keptPlace || undefined);
+    if (unknownSlide) announce(unknownSlide, true);   // (the first slide's own announcement would cancel the toast's: said again after it)
     emptyDeck.show();              // (a file without slides: a calm line instead of a blank page)
     if (keptPlace) resumeKeptPlace(keptPlace);
     reopenSettingsAfterLanguage();
