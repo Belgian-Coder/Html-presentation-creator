@@ -5,7 +5,7 @@
 .fx-equation { list-style: none; margin: 0; padding: 0; width: 1280px; display: grid; grid-auto-columns: minmax(0, max-content); justify-content: center; align-items: stretch; column-gap: 14px; }
 /* (every tile as tall as the tallest and at least 300px wide, so the sum reads as one row; balanced lines) */
 .fx-equation li { grid-row: 1; position: relative; box-sizing: border-box; display: grid; place-items: center; min-width: 300px; max-width: 380px; padding: 54px 30px; text-align: center; text-wrap: balance; overflow-wrap: anywhere;
-  border-radius: calc(20px * var(--radius-scale)); background: var(--color-surface); border: 2px solid var(--color-line); box-shadow: 0 12px 26px rgb(0 0 0 / .25);
+  border-radius: var(--radius-l); background: var(--color-surface); border-width: 2px; border-style: solid; border-color: var(--color-line); box-shadow: 0 12px 26px rgb(0 0 0 / .25);
   font-family: var(--font-display); font-weight: 800; font-size: clamp(var(--label-size), calc(var(--eq-room, 320px) / (var(--eq-word, 6) * .62)), var(--eq-size, 3.2rem)); line-height: 1.15; color: var(--color-text); }
 /* (a sum of 4 or more tiles: narrower tiles so the row still fits the 1280px column; past 5 tiles (more than the layout is made for) a compact row:
    small tiles and signs. --eq-room is a tile's inner width, --eq-word its longest word (js build): a long word makes the text smaller, so it does not break) */
@@ -61,14 +61,14 @@
 .fx-mind-map { position: relative; width: 1280px; height: 540px; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 16px; }
 .fx-mind-map .mm-center { flex-basis: 100%; margin: 0; text-align: center; font-family: var(--font-display); font-size: 3rem; font-weight: 800; color: var(--color-accent); }
 .fx-mind-map .mm-topics { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
-.fx-mind-map .mm-topics li { padding: 10px 22px; border: 2px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); background: var(--color-surface); font-size: 1.6rem; }
+.fx-mind-map .mm-topics li { padding: 10px 22px; border-width: 2px; border-style: solid; border-color: var(--color-line); border-radius: var(--radius-l); background: var(--color-surface); font-size: 1.6rem; }
 /* the drawn version replaces the plain texts (they stay in the file, out of sight) */
 .fx-mind-map.fx-drawn > :not([data-fx-runtime]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .fx-mind-map .mm-stage { position: absolute; inset: 0; }
 .fx-mind-map .mm-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .fx-mind-map .mm-line { fill: none; stroke: var(--mm); stroke-width: 5; stroke-dasharray: 1 2; }
 .fx-mind-map .mm-bubble { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; box-sizing: border-box; min-width: 150px; max-width: 270px; padding: 14px 26px;
-  border: 3px solid var(--mm); border-radius: calc(18px * var(--radius-scale)); text-align: center; line-height: 1.15; font-size: 1.7rem; font-weight: 700; color: var(--color-text);
+  border-width: 3px; border-style: solid; border-color: var(--mm); border-radius: var(--radius-l); text-align: center; line-height: 1.15; font-size: 1.7rem; font-weight: 700; color: var(--color-text);
   background: color-mix(in srgb, var(--mm) 16%, var(--color-background)); }
 .fx-mind-map .mm-bubble.mm-core { --mm: var(--color-accent); min-width: 230px; min-height: 120px; font-family: var(--font-display); font-size: 2.5rem; font-weight: 800;
   background: color-mix(in srgb, var(--mm) 28%, var(--color-background)); box-shadow: 0 0 0 10px color-mix(in srgb, var(--mm) 14%, transparent); }
@@ -90,7 +90,7 @@
 .fx-org-tree li { position: relative; display: flex; flex-direction: column; align-items: center; padding: 56px 10px 0; }
 .fx-org-tree > li { padding-top: 0; }
 .fx-org-tree .node { position: relative; z-index: 1; box-sizing: border-box; min-width: min(190px, 100%); max-width: 100%; padding: 16px 26px; text-align: center; font-size: 1.75rem; font-weight: 700; line-height: 1.15; color: var(--color-text); text-wrap: balance;
-  border: 3px solid var(--color-teal); border-radius: calc(18px * var(--radius-scale)); background: color-mix(in srgb, var(--color-teal) 14%, var(--color-background)); }
+  border-width: 3px; border-style: solid; border-color: var(--color-teal); border-radius: var(--radius-l); background-image: none; background-color: color-mix(in srgb, var(--color-teal) 14%, var(--color-background)); }
 .fx-org-tree > li > .node { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 22%, var(--color-background)); font-family: var(--font-display); font-size: 2rem; font-weight: 800; }
 .fx-org-tree > li > ul > li > ul .node { border-color: var(--color-violet); background: color-mix(in srgb, var(--color-violet) 14%, var(--color-background)); font-size: 1.55rem; }
 /* five or more boxes side by side: smaller boxes, so the row stays on the slide (the first of at least five, and the ones after it) */

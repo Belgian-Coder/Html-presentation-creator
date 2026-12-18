@@ -21,7 +21,7 @@
   offset-rotate: 0deg; offset-distance: 100%; box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 28%, transparent), 0 0 28px 8px color-mix(in srgb, var(--color-accent) 60%, transparent); pointer-events: none; }
 .fx-line-draw .callout { position: absolute; width: 0; height: 0; pointer-events: none; }
 .fx-line-draw .callout span { position: absolute; left: 0; bottom: 20px; transform: translateX(calc(-50% + var(--shift, 0px))); transform-origin: calc(50% - var(--shift, 0px)) 100%;
-  white-space: nowrap; padding: 8px 18px; border-radius: calc(14px * var(--radius-scale)); background: var(--color-accent); color: var(--color-background);
+  white-space: nowrap; padding: 8px 18px; border-radius: var(--radius-m); background: var(--color-accent); color: var(--color-background);
   font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; line-height: 1.2; box-shadow: 0 10px 22px rgb(0 0 0 / .28); }
 .fx-line-draw .callout span::after { content: ""; position: absolute; top: 100%; left: calc(50% - var(--shift, 0px)); margin-left: -8px; border: 8px solid transparent; border-top-color: var(--color-accent); border-bottom: 0; }
 
@@ -53,7 +53,7 @@
 .fx-line-draw .line-focus, .fx-line-draw .area-focus, .fx-line-draw .focus-callout span { opacity: 0; }
 .fx-line-draw .focus-callout { position: absolute; width: 0; height: 0; pointer-events: none; }
 .fx-line-draw .focus-callout span { position: absolute; left: 0; bottom: 20px; transform: translateX(calc(-50% + var(--shift, 0px))); white-space: nowrap; padding: 10px 20px;
-  border-radius: calc(14px * var(--radius-scale)); background: var(--color-text); color: var(--color-background); font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; line-height: 1.2; box-shadow: 0 10px 22px rgb(0 0 0 / .28); }
+  border-radius: var(--radius-m); background: var(--color-text); color: var(--color-background); font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; line-height: 1.2; box-shadow: 0 10px 22px rgb(0 0 0 / .28); }
 .fx-line-draw .focus-callout span::after { content: ""; position: absolute; top: 100%; left: calc(50% - var(--shift, 0px)); margin-left: -8px; border: 8px solid transparent; border-top-color: var(--color-text); border-bottom: 0; }
 .fx-line-draw.fx-live :is(.line, .area, .pt, .dot, .line-focus, .area-focus, .callout span, .focus-callout span), .fx-line-draw.fx-live li :is(span, b) { transition: opacity .6s var(--ease-out); }
 .fx-line-draw.is-zoomed .fx-line-draw-plot { clip-path: inset(-240px 0 -40px 0); }
@@ -80,7 +80,7 @@
 .fx-funnel { --fx-funnel-row: 78px; --fx-funnel-gap: 36px; position: relative; width: 1280px; }
 .fx-funnel ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: var(--fx-funnel-gap); }
 .fx-funnel li { box-sizing: border-box; min-width: max-content; height: var(--fx-funnel-row); display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 0 36px;
-  border-radius: calc(16px * var(--radius-scale)); background: var(--color-accent); color: var(--color-background); box-shadow: 0 12px 26px rgb(0 0 0 / .25); }
+  border-radius: var(--radius-l); background: var(--color-accent); color: var(--color-background); box-shadow: 0 12px 26px rgb(0 0 0 / .25); }
 .fx-funnel li b { font-family: var(--font-display); font-size: 1.9rem; font-weight: 800; }
 .fx-funnel li span { font-family: var(--font-mono); font-size: 1.9rem; font-weight: 700; }
 .fx-funnel li:nth-child(1) { width: 100%; background: var(--color-accent); }   /* (one hue, stepping in lightness towards the text colour: never amber mixed with teal into khaki) */
@@ -88,6 +88,15 @@
 .fx-funnel li:nth-child(3) { width: 68%; background: color-mix(in srgb, var(--color-accent) 64%, var(--color-text)); }
 .fx-funnel li:nth-child(4) { width: 52%; background: color-mix(in srgb, var(--color-accent) 48%, var(--color-text)); }
 .fx-funnel li:nth-child(n+5) { width: 38%; background: color-mix(in srgb, var(--color-accent) 34%, var(--color-text)); }
+/* round 302: on a light theme the steps turn paler (towards the page) with dark words, never towards the dark text colour (brown); a dark theme keeps the steps above */
+@supports (color: light-dark(#000, #fff)) {
+  .fx-funnel { --fx-funnel-tint: light-dark(var(--color-background), var(--color-text)); }
+  .fx-funnel li:nth-child(n+2) { color: light-dark(var(--color-text), var(--color-background)); }
+  .fx-funnel li:nth-child(2) { background-color: color-mix(in srgb, var(--color-accent) 82%, var(--fx-funnel-tint)); }
+  .fx-funnel li:nth-child(3) { background-color: color-mix(in srgb, var(--color-accent) 64%, var(--fx-funnel-tint)); }
+  .fx-funnel li:nth-child(4) { background-color: color-mix(in srgb, var(--color-accent) 48%, var(--fx-funnel-tint)); }
+  .fx-funnel li:nth-child(n+5) { background-color: color-mix(in srgb, var(--color-accent) 34%, var(--fx-funnel-tint)); }
+}
 .fx-funnel .badge { position: absolute; left: 50%; top: calc(var(--i) * (var(--fx-funnel-row) + var(--fx-funnel-gap)) + var(--fx-funnel-row) + var(--fx-funnel-gap) / 2);
   translate: -50% -50%; padding: 4px 16px; border-radius: 999px; background: var(--color-surface); border: 2px solid var(--color-line); color: var(--color-text);
   font-family: var(--font-mono); font-weight: 700; font-size: 1.3rem; white-space: nowrap; }
@@ -107,7 +116,7 @@
 /* ---- fx-heatmap: GitHub-style calendar heatmap, the squares light up week by week ---- */
 .fx-heatmap, .fx-heatmap-legend { --l0: color-mix(in srgb, var(--color-text) 9%, var(--color-background)); --l1: color-mix(in srgb, var(--color-accent) 28%, var(--color-background));
   --l2: color-mix(in srgb, var(--color-accent) 52%, var(--color-background)); --l3: color-mix(in srgb, var(--color-accent) 76%, var(--color-background)); --l4: var(--color-accent); }
-.fx-heatmap { --fx-heatmap-lead: .4s; --cell: min(48px, calc((1180px - (var(--weeks) - 1) * 10px) / var(--weeks))); width: 1280px; display: grid; grid-template-columns: auto auto; column-gap: 16px; row-gap: 10px; justify-content: start; }
+.fx-heatmap { --fx-heatmap-lead: .4s; --cell: min(43px, calc((1180px - (var(--weeks) - 1) * 10px) / var(--weeks))); width: 1280px; display: grid; grid-template-columns: auto auto; column-gap: 16px; row-gap: 10px; justify-content: start; }
 .fx-heatmap .grid { grid-area: 2 / 2; display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, var(--cell));
   grid-auto-columns: var(--cell); gap: 10px; justify-content: start; }
 /* the days beside the rows and a week number every 4 weeks above the columns */
@@ -115,7 +124,7 @@
 .fx-heatmap .days { grid-area: 2 / 1; grid-template-rows: repeat(7, var(--cell)); align-items: center; justify-items: end; }
 .fx-heatmap .weeks { grid-area: 1 / 2; grid-auto-columns: var(--cell); grid-auto-flow: column; }
 .fx-heatmap .weeks span { padding-left: 2px; }
-.fx-heatmap .cell { background: var(--c); border-radius: calc(8px * var(--radius-scale)); }
+.fx-heatmap .cell { background: var(--c); border-radius: var(--radius-s); }
 .fx-heatmap .l0 { --c: var(--l0); }
 .fx-heatmap .l1 { --c: var(--l1); }
 .fx-heatmap .l2 { --c: var(--l2); }
@@ -123,7 +132,8 @@
 .fx-heatmap .l4 { --c: var(--l4); }
 .fx-heatmap-legend { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-mono); font-size: 1.3rem; color: var(--color-text-muted); }
 .fx-heatmap-legend span { margin: 0 6px; }
-.fx-heatmap-legend i { width: 28px; height: 28px; border-radius: calc(7px * var(--radius-scale)); background: var(--l0); }
+.fx-heatmap + .fx-heatmap-legend { margin-top: -14px; }   /* (round 302: cells of 43 px and the key close under them: a heading on two lines (French, Dutch) still leaves 64 px under the key) */
+.fx-heatmap-legend i { width: 28px; height: 28px; border-radius: var(--radius-s); background: var(--l0); }
 .fx-heatmap-legend i:nth-of-type(2) { background: var(--l1); }
 .fx-heatmap-legend i:nth-of-type(3) { background: var(--l2); }
 .fx-heatmap-legend i:nth-of-type(4) { background: var(--l3); }
@@ -145,14 +155,14 @@
 }
 
 /* ---- fx-map-pins: simple world map, pins drop one per click with a ripple and a label ---- */
-.fx-map-pins { position: relative; width: 1100px; aspect-ratio: 5 / 2; margin: 0 auto; border-radius: calc(18px * var(--radius-scale)); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); }
-.fx-map-pins svg { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: inset(0 round calc(18px * var(--radius-scale))); }
+.fx-map-pins { position: relative; width: 1100px; aspect-ratio: 5 / 2; margin: 0 auto; border-radius: var(--radius-l); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); }
+.fx-map-pins svg { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: inset(0 round var(--radius-l)); }
 .fx-map-pins .grid { fill: none; stroke: var(--color-line); stroke-width: 1; stroke-dasharray: 2 7; }
 .fx-map-pins .land { fill: color-mix(in srgb, var(--color-text) 20%, var(--color-surface)); }
 .fx-map-pins .sea { fill: var(--color-surface); }
 .fx-map-pins ul { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
 .fx-map-pins ul li[data-reveal-step] { position: absolute; left: var(--x); top: var(--y); margin-left: 22px; translate: 0 -50%; padding: 5px 16px; white-space: nowrap;
-  border-radius: calc(12px * var(--radius-scale)); background: var(--color-background); border: 2px solid var(--color-line); color: var(--color-text);
+  border-radius: var(--radius-m); background: var(--color-background); border-width: 2px; border-style: solid; border-color: var(--color-line); color: var(--color-text);
   font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; line-height: 1.2; opacity: 1; transform: none; transition: opacity .15s var(--ease-out); --clip-from: inset(-100px 100% -100px -100px); }
 .fx-map-pins ul li::before, .fx-map-pins ul li::after { content: ""; position: absolute; left: -24px; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; pointer-events: none; }
 .fx-map-pins ul li::before { background: var(--color-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 30%, transparent); }

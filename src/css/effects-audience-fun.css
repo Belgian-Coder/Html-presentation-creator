@@ -50,7 +50,7 @@
 .fx-particles.fx-live.fx-static.is-second .fx-particles-line:not(.fx-particles-second) { display: none; }
 
 /* ---- fx-parallax: a scene of CSS layers that move at different depths, drift, and dolly apart on a click ---- */
-.fx-parallax { position: relative; width: 100%; height: 520px; overflow: hidden; isolation: isolate; border-radius: calc(18px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); --mx: 0; --my: 0; }
+.fx-parallax { position: relative; width: 100%; height: 520px; overflow: hidden; isolation: isolate; border-radius: var(--radius-l); border-width: 1px; border-style: solid; border-color: var(--color-line); background: var(--color-surface); --mx: 0; --my: 0; }
 /* a layer is bigger than the frame, so moving it never shows an edge; the end pose (after the dolly) is the default */
 .fx-parallax .fx-parallax-layer { position: absolute; inset: -60px -90px; --depth: 20; --zoom: 1; --lift: 0px;
   transform: translate3d(calc(var(--mx) * var(--depth) * -1px), calc(var(--my) * var(--depth) * -.6px), 0); scale: var(--zoom); translate: 0 var(--lift); transform-origin: 50% 72%;
@@ -110,7 +110,7 @@
 /* markers for the three clicks: take no room */
 .fx-cube > [data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .fx-cube .fx-cube-face { --tint: var(--color-accent); display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; align-content: start; justify-items: center; gap: 10px; padding: 28px; min-height: 190px; text-align: center;
-  background: linear-gradient(color-mix(in srgb, var(--tint) 10%, var(--color-surface)), var(--color-surface) 60%); border: 2px solid var(--tint); border-radius: calc(18px * var(--radius-scale));
+  background-color: transparent; background-image: linear-gradient(color-mix(in srgb, var(--tint) 10%, var(--color-surface)), var(--color-surface) 60%); border-width: 2px; border-style: solid; border-color: var(--tint); border-radius: var(--radius-l);
   box-shadow: inset 0 6px 0 var(--tint); }   /* (a clean surface with its own colour as the edge and a band at the top: no murky tint) */
 .fx-cube .fx-cube-face:nth-child(2) { --tint: var(--color-teal); }
 .fx-cube .fx-cube-face:nth-child(3) { --tint: var(--color-violet); }
@@ -128,7 +128,7 @@
 .fx-cube.fx-live > [data-reveal-step="2"].is-revealed ~ .fx-cube-stage { --face: 2; }
 .fx-cube.fx-live > [data-reveal-step="3"].is-revealed ~ .fx-cube-stage { --face: 3; }
 .fx-cube.fx-live .fx-cube-box { position: absolute; inset: 0; display: block; transform-style: preserve-3d;
-  transform: translateZ(calc(var(--cube) / -2)) rotateY(calc(var(--face) * -90deg));   /* (at rest a face exactly front-on, moved back half a cube so it is at its own size and sharp; round 296: no tilt, so no lid and no keystone at rest) */ transition-property: transform; transition-duration: .7s; transition-timing-function: var(--ease-turn);   /* (a turn is done in .7 s: strong ease-out, a hair of overshoot at most) */
+  transform: translateZ(calc(var(--cube) / -2)) rotateY(calc(var(--face) * -90deg - 20deg));   /* (moved back half a cube so the face is at its own size; round 302: turned 20 degrees, so the next face shows beside it and it reads as a cube at rest; no lid: round 296) */ transition-property: transform; transition-duration: .7s; transition-timing-function: var(--ease-turn);   /* (a turn is done in .7 s: strong ease-out, a hair of overshoot at most) */
   animation: fx-cube-float 4.2s var(--ease-in-out) infinite alternate; }
 .fx-cube.fx-live .fx-cube-face { position: absolute; inset: 0; backface-visibility: hidden; align-content: center; min-height: 0; padding: 40px; gap: 16px; }
 .fx-cube.fx-live .fx-cube-face:nth-child(1) { transform: translateZ(calc(var(--cube) / 2)); }

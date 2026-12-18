@@ -92,6 +92,7 @@
     fx.sets = [particlesTargets(lines[0], width, height), particlesTargets(lines[1] || lines[0], width, height)];
     fx.which = fx.wanted;
     fx.solid = jump ? 1 : 0;
+    fx.shownAt = performance.now();
     const rest = fx.sets[fx.which];
     const now = performance.now();
     fx.particles = [];
@@ -161,6 +162,8 @@
     }
     fx.solid = clamp(fx.solid + (moving ? -0.12 : 0.05) * speed, 0, 1);   // once the particles rest the word fills in solid; a push or a burst melts it again
     context.clearRect(0, 0, fx.cssWidth, fx.cssHeight);
+    const ghost = 0.24 * clamp((now - (fx.shownAt || 0)) / 1200, 0, 1) * (1 - fx.solid);   // (round 302: a faint solid copy of the words under the dust while it gathers, so the line reads from the back of the room)
+    if (ghost > 0.01) { context.globalAlpha = ghost; context.fillStyle = fx.colors[fx.which]; fx.sets[fx.which].draw(context); }
     context.globalAlpha = 1 - fx.solid * 0.7;
     for (let tone = 0; tone < 2; tone++) {
       context.fillStyle = fx.colors[tone];
@@ -183,6 +186,7 @@
     fx.which = which;
     const rest = fx.sets[which];
     const now = performance.now();
+    fx.shownAt = now;
     const centerX = fx.cssWidth / 2;
     const centerY = fx.cssHeight / 2;
     if (jump) fx.solid = 1;

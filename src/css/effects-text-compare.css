@@ -39,9 +39,9 @@
 .fx-decode.fx-live.is-decoded > .fx-decode-sub { opacity: 1; transform: none; }
 
 /* ---- fx-split-flap: an airport departure board; letters flip through the alphabet and land on the message ---- */
-.fx-split-flap { position: relative; display: grid; gap: 12px; padding: 28px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); }
+.fx-split-flap { position: relative; display: grid; gap: 12px; padding: 28px; background: var(--color-surface); border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--radius-l); }
 /* the authored lines: the finished board without the script; with it they only stay for readers */
-.fx-split-flap > p { margin: 0; padding: 12px 22px; font-family: var(--font-mono); font-size: 3.2rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; background: color-mix(in srgb, var(--color-text) 9%, var(--color-surface)); border-radius: calc(8px * var(--radius-scale)); }
+.fx-split-flap > p { margin: 0; padding: 12px 22px; font-family: var(--font-mono); font-size: 3.2rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; background-image: none; background-color: color-mix(in srgb, var(--color-text) 9%, var(--color-surface)); border-radius: var(--radius-s); }
 .fx-split-flap > p:first-child { color: var(--color-accent); }
 .fx-split-flap.fx-live > p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .fx-split-flap:not(.fx-live) > .fx-flap-board { display: none; }
@@ -53,8 +53,8 @@
 .fx-split-flap .fx-flap-cell::after { content: ""; position: absolute; left: 0; right: 0; top: calc(50% - 1px); height: 2px; background: var(--color-surface); z-index: 3; }
 .fx-split-flap .fx-flap-half { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; backface-visibility: hidden; background: color-mix(in srgb, var(--color-text) 9%, var(--color-surface)); }
 .fx-split-flap .fx-flap-half i { position: absolute; left: 0; right: 0; height: 200%; display: grid; place-items: center; font-style: normal; line-height: 1; }
-.fx-split-flap .fx-flap-half.top, .fx-split-flap .fx-flap-half.flap-top { top: 0; border-radius: calc(6px * var(--radius-scale)) calc(6px * var(--radius-scale)) 0 0; }
-.fx-split-flap .fx-flap-half.bottom, .fx-split-flap .fx-flap-half.flap-bottom { bottom: 0; border-radius: 0 0 calc(6px * var(--radius-scale)) calc(6px * var(--radius-scale)); }
+.fx-split-flap .fx-flap-half.top, .fx-split-flap .fx-flap-half.flap-top { top: 0; border-top-left-radius: var(--radius-s); border-top-right-radius: var(--radius-s); border-bottom-right-radius: 0; border-bottom-left-radius: 0; }
+.fx-split-flap .fx-flap-half.bottom, .fx-split-flap .fx-flap-half.flap-bottom { bottom: 0; border-top-left-radius: 0; border-top-right-radius: 0; border-bottom-right-radius: var(--radius-s); border-bottom-left-radius: var(--radius-s); }
 .fx-split-flap .fx-flap-half.top i, .fx-split-flap .fx-flap-half.flap-top i { top: 0; }
 .fx-split-flap .fx-flap-half.bottom i, .fx-split-flap .fx-flap-half.flap-bottom i { bottom: 0; }
 .fx-split-flap .fx-flap-half.top, .fx-split-flap .fx-flap-half.bottom { z-index: 1; }
@@ -151,7 +151,7 @@
 .fx-word-cloud.fx-live:not(.is-shown) > li { opacity: 0; }
 
 /* ---- fx-terminal: a terminal window; commands type out after a prompt, output follows, one command per click ---- */
-.fx-terminal { position: relative; overflow: hidden; border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); background: color-mix(in srgb, var(--color-text) 5%, var(--color-background)); box-shadow: 0 30px 70px color-mix(in srgb, var(--color-text) 16%, transparent); font-family: var(--font-mono); font-size: 1.7rem; }
+.fx-terminal { position: relative; overflow: hidden; border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--radius-l); background-image: none; background-color: color-mix(in srgb, var(--color-text) 5%, var(--color-background)); box-shadow: 0 30px 70px color-mix(in srgb, var(--color-text) 16%, transparent); font-family: var(--font-mono); font-size: 1.7rem; }
 .fx-terminal .fx-term-bar { display: flex; align-items: center; gap: 14px; box-sizing: border-box; height: 56px; padding: 0 22px; background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
 .fx-terminal .fx-term-dots { display: flex; gap: 10px; }
 .fx-terminal .fx-term-dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--color-rose); }
@@ -177,7 +177,7 @@
 @keyframes fx-term-blink { 50% { opacity: 0; } }
 
 /* ---- fx-before-after: before/after slider, the divider sweeps on click 1 and can be dragged ---- */
-.fx-before-after { --ba-pos: 50%; position: relative; height: 500px; overflow: hidden; border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); background: var(--color-surface); user-select: none; -webkit-user-select: none; }
+.fx-before-after { --ba-pos: 50%; position: relative; height: 500px; overflow: hidden; border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--radius-l); background: var(--color-surface); user-select: none; -webkit-user-select: none; }
 .fx-before-after.fx-live { --ba-pos: 94%; }
 /* labels live in a bar above the pictures, so the divider never crosses them */
 .fx-before-after::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 83px; height: 1px; background: var(--color-line); }
@@ -228,7 +228,7 @@
 .fx-balance.bal-lean-r3 { --bal-tilt: 7.5deg; }
 .fx-balance.bal-lean-r4 { --bal-tilt: 10deg; }
 .fx-balance .bal-stand { position: absolute; top: 100px; left: calc(50% - 9px); width: 18px; height: 392px; border-radius: 9px; background: linear-gradient(90deg, var(--color-line), var(--color-text-muted), var(--color-line)); }
-.fx-balance .bal-stand::after { content: ""; position: absolute; top: 384px; left: -141px; width: 300px; height: 24px; border-radius: 12px; background: var(--color-line); border: 1px solid var(--color-text-muted); }
+.fx-balance .bal-stand::after { content: ""; position: absolute; top: 384px; left: -141px; width: 300px; height: 24px; border-radius: var(--radius-m); background: var(--color-line); border-width: 1px; border-style: solid; border-color: var(--color-text-muted); }
 .fx-balance .bal-beam { position: absolute; top: 93px; left: calc(50% - 390px); width: 780px; height: 14px; border-radius: 7px; background: var(--color-accent); rotate: var(--bal-tilt); }
 .fx-balance .bal-beam::before, .fx-balance .bal-beam::after { content: ""; position: absolute; top: -4px; width: 22px; height: 22px; border-radius: 50%; background: var(--color-accent); border: 3px solid var(--color-background); box-sizing: border-box; }
 .fx-balance .bal-beam::before { left: -8px; }
@@ -249,7 +249,7 @@
 .fx-balance .bal-pros .bal-plate b { color: var(--color-teal); }
 .fx-balance .bal-cons .bal-plate b { color: var(--color-rose); }
 .fx-balance .bal-load { position: absolute; left: 36px; right: 36px; bottom: 48px; display: flex; flex-direction: column-reverse; align-items: center; gap: 8px; padding-bottom: 6px; }
-.fx-balance .bal-item { padding: 8px 18px; border: 2px solid var(--color-line); border-radius: calc(14px * var(--radius-scale)); font-family: var(--font-body); font-size: 1.45rem; font-weight: 600; line-height: 1.2; white-space: nowrap; color: var(--color-text); }
+.fx-balance .bal-item { padding: 8px 18px; border-width: 2px; border-style: solid; border-color: var(--color-line); border-radius: var(--radius-m); font-family: var(--font-body); font-size: 1.45rem; font-weight: 600; line-height: 1.2; white-space: nowrap; color: var(--color-text); }
 .fx-balance .bal-pros .bal-item { background: color-mix(in srgb, var(--color-teal) 14%, transparent); border-color: var(--color-teal); }
 .fx-balance .bal-cons .bal-item { background: color-mix(in srgb, var(--color-rose) 14%, transparent); border-color: var(--color-rose); }
 /* an item sits in its pan (end state); while playing it waits above the pan and drops on its click */
@@ -259,7 +259,7 @@
 .fx-balance.fx-instant .bal-item[data-reveal-step][data-reveal-step] { transition: none; }
 
 /* ---- fx-versus: versus screen, two diagonal halves slide in and the VS settles in with a soft glow (no slam, no shake, no flicker) ---- */
-.fx-versus { position: relative; height: 520px; overflow: hidden; isolation: isolate; border-radius: calc(18px * var(--radius-scale)); background: var(--color-surface); }
+.fx-versus { position: relative; height: 520px; overflow: hidden; isolation: isolate; border-radius: var(--radius-l); background: var(--color-surface); }
 /* the whole box is the click item: it is always on screen, its parts play */
 .fx-versus[data-reveal-step][data-reveal-step] { opacity: 1; transform: none; transition: none; }
 .fx-versus .vs-side { position: absolute; inset: 0; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 22px; padding: 0 56px; }

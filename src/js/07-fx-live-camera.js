@@ -1,5 +1,5 @@
 //@ Effects: live camera (cameraBubble, the round or rounded camera picture on the stage that Record a take shares; liveCamera, the bubble while presenting: V or the presenter view, in the window that shows the slides; the fx-webcam element, a camera placed on one slide)
-//@ uses: effects, sync, peerWindow, postToWindow, sendToPeer, storage, CONFIG, presenter, scenes, currentScene, stage, showToast, ui, runSafely, updatePresenterView (from 07-effects-registry, 05-sync, 03-helpers, 01-config, 10-timer, 02-state, 03c-interface, 04-texts, 10-presenter-bridges)
+//@ uses: effects, sync, peerWindow, postToWindow, sendToPeer, storage, CONFIG, presenter, scenes, currentScene, stage, showToast, ui, slideText, markSlideText, runSafely, updatePresenterView (from 07-effects-registry, 05-sync, 03-helpers, 01-config, 10-timer, 02-state, 03c-interface, 04-texts, 04b-languages, 10-presenter-bridges)
 //@ where: shared
   /* ---- Live camera ----
      The bubble: V (or the presenter view's Camera row) shows your camera on the slides, in a corner, round or rounded, small, medium or large,
@@ -221,7 +221,8 @@
       const ask = document.createElement('button');   // (the camera is asked only on this click, never when the slide comes)
       ask.type = 'button';
       ask.className = 'fx-webcam-ask';
-      ask.textContent = ui('fx.camera.turnOn');
+      ask.textContent = slideText('camera.turnOn');
+      markSlideText(ask);   // (words on the slide: in the slides' language, round 302)
       ask.setAttribute('data-fx-runtime', '');
       ask.addEventListener('click', event => {
         event.stopPropagation();

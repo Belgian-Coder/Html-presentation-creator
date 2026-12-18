@@ -97,6 +97,9 @@
   /* the words on an accent fill (a primary button): the theme's ink for its accent (js inkOnFills) */
   --on-accent: var(--ink-on-accent, var(--color-background));
 }
+/* the corners of a slide's boxes, one scale for every layout and effect (round 302): small marks and chips, inner boxes, cards and frames,
+   big panels; each follows the theme's --radius-scale (declared again on a slide, so a scale set on a slide counts there) */
+:root, .scene { --radius-s: calc(8px * var(--radius-scale)); --radius-m: calc(12px * var(--radius-scale)); --radius-l: calc(18px * var(--radius-scale)); --radius-xl: calc(28px * var(--radius-scale)); }
 @supports (color: light-dark(#000, #fff)) {   /* (browsers before Chrome 123 / Firefox 120 / Safari 17.5 keep the dark values above) */
   :root {
     --shadow-1: 0 1px 2px light-dark(rgb(16 24 40 / .08), rgb(0 0 0 / .25));

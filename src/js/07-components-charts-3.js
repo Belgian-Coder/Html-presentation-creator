@@ -96,7 +96,7 @@
     svg.querySelectorAll('.chart-note').forEach(group => {
       const found = anchors.find(item => item.i === +group.dataset.noteRow && item.s === +group.dataset.noteState);
       if (!found || (only && !only(group))) return;
-      const first = outside(found), size = { w: Math.ceil(chartTextWidth(group.textContent, 21, figure)) + 40, h: 42 };
+      const first = outside(found), size = { w: Math.ceil(chartTextWidth(group.textContent, 22, figure)) + 40, h: 44 };
       const rowsTakeaway = group.classList.contains('is-takeaway') && /^h/.test(figure.getAttribute('data-chart') || '');
       const pinned = rowsTakeaway ? chartTakeawaySpot(found, size) : null, pin = pinned && chartBoxFree(pinned, bounds, taken);   // (bars in rows: the takeaway's pill sits just above the end of its bar, so it plainly belongs to that bar)
       const spot = pin ? pinned : chartNotePlace(first, size, bounds, taken, rowsTakeaway);

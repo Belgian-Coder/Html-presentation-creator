@@ -14,12 +14,12 @@
    itself made the browser style the whole page again after every change) */
 .two-columns > .big-list:first-child:has(+ :is(.image-placeholder, .image-frame)) { --pic-list-size: 2.2rem; --pic-list-line: 1.25; --pic-list-sub: 1.8rem; }
 .two-columns h2 { margin-bottom: 24px; }
-.image-frame { border-radius: calc(18px * var(--radius-scale)); overflow: hidden; border: 1px solid var(--color-line); }
+.image-frame { border-radius: var(--radius-l); overflow: hidden; border-width: 1px; border-style: solid; border-color: var(--color-line); }
 .image-frame img { display: block; width: 100%; }
 /* Frame (editor, Image and Video): data-frame="browser" a browser window around a screenshot (a bar with three dots), "polaroid" a photo
    print (a white edge, wider at the bottom). Drawn with the frame's border (its background shows through the bar), so the
    frame still cuts the picture inside it, also when it zooms (Slow zoom, Zoom). */
-:is(.image-frame, .video-frame)[data-frame="browser"] { border-style: solid; border-width: 34px 1px 1px; border-color: transparent var(--color-line) var(--color-line); border-radius: calc(12px * var(--radius-scale)); box-shadow: 0 18px 40px rgb(0 0 0 / .35);
+:is(.image-frame, .video-frame)[data-frame="browser"] { border-style: solid; border-width: 34px 1px 1px; border-top-color: transparent; border-right-color: var(--color-line); border-bottom-color: var(--color-line); border-left-color: var(--color-line); border-radius: var(--radius-m); box-shadow: 0 18px 40px rgb(0 0 0 / .35);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='34'%3E%3Ccircle cx='20' cy='17' r='5.5' fill='%23ff5f57'/%3E%3Ccircle cx='39' cy='17' r='5.5' fill='%23febc2e'/%3E%3Ccircle cx='58' cy='17' r='5.5' fill='%2328c840'/%3E%3C/svg%3E"),
     linear-gradient(color-mix(in srgb, var(--color-text) 9%, var(--color-surface)) 0 34px, var(--color-surface) 34px);
   background-origin: border-box; background-clip: border-box; background-repeat: no-repeat; background-size: 80px 34px, auto; }   /* (the three dots are vector circles: print draws gradient dots with black rings) */
@@ -47,7 +47,7 @@
 .count-roll-strip { position: absolute; inset: 0 auto auto 0; width: 100%; display: flex; flex-direction: column; }
 .count-roll-strip > span { display: block; text-align: center; }
 /* a place for a picture: an abstract scene in the theme's colours (a sun, two hills, a soft glow) with a small hint; a click in the editor chooses the picture */
-.image-placeholder { --ph-a: var(--color-accent); --ph-b: var(--color-teal); --ph-c: var(--color-violet); position: relative; isolation: isolate; overflow: hidden; aspect-ratio: 16 / 10; display: grid; place-items: start; padding: 20px 24px; text-align: left; border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); border-radius: calc(18px * var(--radius-scale)); color: color-mix(in srgb, var(--color-text) 80%, var(--color-surface)); font-family: var(--font-mono); font-size: 1.4rem; letter-spacing: .04em; background: linear-gradient(165deg, color-mix(in srgb, var(--color-surface) 88%, var(--color-text)), var(--color-surface)); }
+.image-placeholder { --ph-a: var(--color-accent); --ph-b: var(--color-teal); --ph-c: var(--color-violet); position: relative; isolation: isolate; overflow: hidden; aspect-ratio: 16 / 10; display: grid; place-items: start; padding: 20px 24px; text-align: left; border-width: 1px; border-style: solid; border-top-color: color-mix(in srgb, var(--color-text) 12%, transparent); border-right-color: color-mix(in srgb, var(--color-text) 12%, transparent); border-bottom-color: color-mix(in srgb, var(--color-text) 12%, transparent); border-left-color: color-mix(in srgb, var(--color-text) 12%, transparent); border-radius: var(--radius-l); color: color-mix(in srgb, var(--color-text) 80%, var(--color-surface)); font-family: var(--font-mono); font-size: 1.4rem; letter-spacing: .04em; background-color: transparent; background-image: linear-gradient(165deg, color-mix(in srgb, var(--color-surface) 88%, var(--color-text)), var(--color-surface)); }
 .image-placeholder::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background:
     radial-gradient(ellipse 62% 40% at 22% 106%, color-mix(in srgb, var(--ph-b) 34%, var(--color-surface)) 97%, transparent 100%),
@@ -69,7 +69,7 @@
 .quote-source { font-family: var(--font-mono); font-size: 1.5rem; color: var(--color-text-muted); }
 .quote-source::before { content: ""; display: inline-block; width: 40px; height: 2px; margin-right: 16px; vertical-align: middle; background: var(--color-accent); }   /* (a short amber rule before the name) */
 .compare-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
-.compare-column { display: grid; gap: 22px; align-content: start; min-height: 360px; box-sizing: border-box; padding: 40px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); }
+.compare-column { display: grid; gap: 22px; align-content: start; min-height: 360px; box-sizing: border-box; padding: 40px; background: var(--color-surface); border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--radius-l); }
 .compare-column { grid-template-columns: minmax(0, 1fr); }   /* (a long word never widens its column) */
 .compare-column h3 { margin: 0; display: grid; grid-template-columns: 12px minmax(0, 1fr); align-items: center; gap: 14px; overflow-wrap: anywhere; hyphens: auto; font-family: var(--font-mono); font-size: 1.7rem; letter-spacing: .12em; text-transform: uppercase; }
 .compare-column ul { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 14px; font-size: 2.7rem; line-height: 1.25; }
@@ -83,7 +83,7 @@
 .compare-column.after { border-color: color-mix(in srgb, var(--color-teal) 60%, var(--color-line)); }
 .compare-column.after h3 { color: var(--color-teal); }
 .process-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; counter-reset: process-step; font-size: 1.95rem; }   /* (sizes in em: Text size on the list changes all of it) */
-.process-steps li { counter-increment: process-step; display: grid; gap: 12px; align-content: start; min-height: 260px; box-sizing: border-box; padding: 40px; background: var(--color-surface); border-style: solid; border-width: 4px 1px 1px; border-right-color: var(--color-line); border-bottom-color: var(--color-line); border-left-color: var(--color-line); border-top-color: var(--color-accent); border-radius: calc(14px * var(--radius-scale)); }
+.process-steps li { counter-increment: process-step; display: grid; gap: 12px; align-content: start; min-height: 260px; box-sizing: border-box; padding: 40px; background: var(--color-surface); border-style: solid; border-width: 4px 1px 1px; border-right-color: var(--color-line); border-bottom-color: var(--color-line); border-left-color: var(--color-line); border-top-color: var(--color-accent); border-radius: var(--radius-m); }
 .process-steps li::before { content: counter(process-step, decimal-leading-zero); font-family: var(--font-mono); font-size: 1.25em; font-weight: 700; color: var(--color-accent); }
 .process-steps b { font-family: var(--font-display); font-size: 1.29em; }
 .scene .process-steps b { overflow-wrap: normal; hyphens: auto; }   /* (round 252 S2: a step's title never breaks inside a word, "Enregistre / r"; fitWordHeads makes a long word smaller instead) */
@@ -138,7 +138,7 @@
 /* leave: there from the start; its click makes it rise away and disappear */
 .scene [data-reveal-step][data-reveal-effect="leave"].is-revealed { opacity: 0; transform: translateY(-18px); }
 .scene [data-reveal-step][data-reveal-effect="fade-out"].is-revealed { opacity: calc(.12 * var(--element-opacity, 1)); }
-.scene [data-reveal-step][data-reveal-effect="highlight"] { transition: color var(--duration-medium) var(--ease-out), background-color var(--duration-medium) var(--ease-out); border-radius: calc(10px * var(--radius-scale)); }
+.scene [data-reveal-step][data-reveal-effect="highlight"] { transition-property: color, background-color; transition-duration: var(--duration-medium), var(--duration-medium); transition-timing-function: var(--ease-out), var(--ease-out); border-radius: var(--radius-s); }
 .scene [data-reveal-step][data-reveal-effect="highlight"].is-revealed { color: var(--color-accent-text, var(--color-accent)); background-color: color-mix(in srgb, var(--color-accent) 14%, transparent); }
 .scene [data-reveal-step][data-reveal-effect="strike"] { text-decoration: line-through; text-decoration-color: transparent; text-decoration-thickness: max(2px, .07em); transition: text-decoration-color .5s var(--ease-out), color .5s var(--ease-out); }
 .scene [data-reveal-step][data-reveal-effect="strike"].is-revealed { text-decoration-color: var(--color-rose); color: var(--color-text-muted); }

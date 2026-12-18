@@ -5,7 +5,7 @@
 .fx-cycle { position: relative; width: 1280px; height: 540px; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 16px; }
 .fx-cycle .cy-center { flex-basis: 100%; margin: 0; text-align: center; font-family: var(--font-display); font-size: 2.6rem; font-weight: 800; color: var(--color-accent); }
 .fx-cycle .cy-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
-.fx-cycle .cy-steps li { padding: 10px 22px; border: 2px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); background: var(--color-surface); font-size: 1.6rem; }
+.fx-cycle .cy-steps li { padding: 10px 22px; border-width: 2px; border-style: solid; border-color: var(--color-line); border-radius: var(--radius-l); background: var(--color-surface); font-size: 1.6rem; }
 /* the centre text stays (sized by its longest word, --cy-word from js cycleCentreFit, so no word breaks; four lines at most; the padding keeps the tall glyphs of a font such as Red Hat Display from being cut); the list is replaced by the drawn ring */
 .fx-cycle.fx-drawn > .cy-center { position: absolute; left: 640px; top: 270px; width: 280px; flex-basis: auto; transform: translate(-50%, -50%); max-height: 4.5em; font-size: clamp(var(--label-size), calc(280px / (var(--cy-word, 4) * .64)), 2.6rem); padding-block: .1em; line-height: 1.1; overflow: hidden; text-wrap: balance; }
 .fx-cycle.fx-drawn > .cy-steps { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -23,7 +23,7 @@
 .fx-cycle .cy-head { position: absolute; left: 50%; top: 3px; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: var(--color-accent);
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 30%, transparent), 0 0 24px 6px color-mix(in srgb, var(--color-accent) 60%, transparent); }
 .fx-cycle .cy-node { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 12px; box-sizing: border-box; padding: 10px 24px 10px 12px; white-space: nowrap;
-  border: 3px solid var(--color-accent); border-radius: calc(18px * var(--radius-scale)); background: color-mix(in srgb, var(--color-accent) var(--node-tint, 24%), var(--color-background)); color: var(--color-text);
+  border-width: 3px; border-style: solid; border-color: var(--color-accent); border-radius: var(--radius-l); background-image: none; background-color: color-mix(in srgb, var(--color-accent) var(--node-tint, 24%), var(--color-background)); color: var(--color-text);
   font-size: 1.7rem; font-weight: 700; box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .fx-cycle .cy-node span { max-width: 300px; white-space: normal; hyphens: auto; text-wrap: balance; line-height: 1.15; }   /* (a long step name wraps, a long word with a hyphen, instead of a wide box over its neighbours) */
 .fx-cycle.cy-many .cy-node { gap: 8px; padding: 6px 16px 6px 8px; font-size: 1.4rem; }   /* (six steps or more, js build: smaller boxes, so the neighbours at the bottom of the ring do not cover each other) */
@@ -57,6 +57,10 @@
 .fx-pyramid .layer { grid-column: 1; justify-self: center; display: grid; place-items: center; box-sizing: border-box; width: calc(var(--W) * (var(--k) + 2) / (var(--n) + 1)); height: 100%;
   clip-path: polygon(calc(50% / (var(--k) + 2)) 0, calc(100% - 50% / (var(--k) + 2)) 0, 100% 100%, 0 100%); white-space: nowrap;
   background: var(--pc); font-family: var(--font-display); font-size: 2rem; font-weight: 800; color: var(--color-background); }
+/* round 302: on a light theme the layers are tints of the theme colours with dark words (the full colours are heavy on a pale page); a dark theme keeps them */
+@supports (color: light-dark(#000, #fff)) {
+  .fx-pyramid .layer { background-color: color-mix(in srgb, var(--pc) 36%, light-dark(var(--color-background), var(--pc))); color: light-dark(var(--color-text), var(--color-background)); }
+}
 .fx-pyramid .note { grid-column: 2; margin-left: calc(var(--E) - var(--W) + 52px); max-width: 520px; font-size: 1.6rem; line-height: 1.2; color: var(--color-text-muted); text-wrap: balance; }
 /* a short line from the layer's edge to the note, and a dot where it starts */
 .fx-pyramid > li::before { content: ""; position: absolute; top: 50%; left: var(--E); width: 38px; height: 3px; margin-top: -1.5px; background: var(--pc); transform-origin: 0 50%; }
@@ -91,7 +95,7 @@
   --fx-deep: color-mix(in srgb, var(--color-teal) 40%, var(--color-surface));
   --fx-ice: color-mix(in srgb, var(--color-teal) 14%, var(--color-surface));
   position: relative; height: 500px; overflow: hidden;
-  background: var(--fx-sky); border-radius: calc(18px * var(--radius-scale));   /* (no outer frame: the water line is the only edge that matters) */
+  background: var(--fx-sky); border-radius: var(--radius-l);   /* (no outer frame: the water line is the only edge that matters) */
 }
 .fx-iceberg .fx-step { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .fx-iceberg .fx-camera { position: absolute; left: 0; top: 0; width: 1280px; height: 500px; }

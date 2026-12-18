@@ -3,7 +3,7 @@
 /*@ where: shared */
 /* agenda: one button per chapter; a click goes there, Next at the chapter's end comes back */
 .agenda { row-gap: 18px; counter-reset: agenda-item; }   /* (the columns: components.css, by the number of items) */
-.agenda-item { all: unset; cursor: pointer; display: grid; gap: 12px; align-content: start; min-height: var(--agenda-min, 300px); box-sizing: border-box; padding-top: var(--agenda-pad-v, 48px); padding-bottom: var(--agenda-pad-v, 48px); padding-left: var(--agenda-pad-h, 40px); padding-right: var(--agenda-pad-h, 40px); counter-increment: agenda-item; border-radius: calc(18px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); transition: border-color var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out); }
+.agenda-item { all: unset; cursor: pointer; display: grid; gap: 12px; align-content: start; min-height: var(--agenda-min, 300px); box-sizing: border-box; padding-top: var(--agenda-pad-v, 48px); padding-bottom: var(--agenda-pad-v, 48px); padding-left: var(--agenda-pad-h, 40px); padding-right: var(--agenda-pad-h, 40px); counter-increment: agenda-item; border-radius: var(--radius-l); border-width: 1px; border-style: solid; border-color: var(--color-line); background: var(--color-surface); transition-property: border-color, transform; transition-duration: var(--duration-fast), var(--duration-fast); transition-timing-function: ease, var(--ease-out); }
 .agenda-item:hover, .agenda-item:focus-visible { border-color: var(--color-accent); transform: translateY(-4px); }
 .agenda-item:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 4px; }
 @media (forced-colors: active) { .agenda-item:focus-visible { outline: 3px solid Highlight; } }   /* (high contrast: the focus ring stays) */
@@ -75,7 +75,7 @@
 .progress { display: grid; grid-template-columns: minmax(0, max-content) minmax(6em, 1fr) auto; gap: 18px; align-items: center; width: min(100%, 900px); font-size: 1.6rem; }
 .progress > .progress-label { font-weight: 600; color: inherit; font-size: inherit; }   /* (> : also inside a card, whose spans are muted) */
 .progress > .progress-value { font-family: var(--font-mono); color: var(--color-accent); font-size: inherit; font-variant-numeric: tabular-nums; }
-.progress-track { height: 18px; border-radius: calc(9px * var(--radius-scale)); background: color-mix(in srgb, var(--color-line) 80%, transparent); overflow: hidden; }
+.progress-track { height: 18px; border-radius: var(--radius-s); background-image: none; background-color: color-mix(in srgb, var(--color-line) 80%, transparent); overflow: hidden; }
 .progress-fill { display: block; height: 100%; width: var(--value, 50%); border-radius: inherit; background: var(--color-accent); transform-origin: left center; }
 @keyframes progress-fill { from { transform: scaleX(0); } to { transform: none; } }
 /* (a click effect that keeps it visible: it fills with the slide, like an item without a click) */

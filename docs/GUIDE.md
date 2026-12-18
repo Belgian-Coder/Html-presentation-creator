@@ -638,13 +638,15 @@ The slide list and the panel are pinned beside the slide from 1100 px wide. The 
 
 **Composition.** The heading stays at its place. A short list, a row of cards or a short effect under it stands at the optical centre of the room that is left, never more than 120 px lower, and nothing is pushed off the slide. A table, two columns, a QR code, the answers of a quiz and a column that holds a freely placed part stay close under the heading.
 
+**Calm first state.** A roadmap, a conversion funnel and a pyramid show the places of their steps (a faint track, outline or layer) before the first click; each click fills one in. The boxes of all layouts share one corner scale, which a theme's corner setting rounds or squares. The words the applause meter and the live camera draw on the slide (*Allow microphone*, *Turn on camera*) follow the language of the slides.
+
 **Basics** (10, plus Empty slide). Empty slide. Title slide. Hero split. Section divider. Title and bullet points. Bullet points, one per click. Cards. Clickable agenda. Backup slide. Team. Thank you. *Hero split* puts a big title beside a soft half of colour made from the theme’s own colours; it follows every theme.
 
-**Text** (11). Quote. Quote with portrait. Click effects. Kinetic text. Decode headline. Split-flap board. Marker phrases. Swap a word. Gradient fill word. Word cloud. Terminal.
+**Text** (11). Quote (a large faint opening mark above the words, the name under them). Quote with portrait. Click effects. Kinetic text. Decode headline. Split-flap board. Marker phrases. Swap a word. Gradient fill word. Word cloud. Terminal.
 
 **Big numbers** (11). Numbers. One big number. Formula. Table. Odometer. Donut chart. Waffle chart. Gauge. Conversion funnel. Equation. What-if slider.
 
-**Charts** (17). Chart. Race over the years. Line that draws itself. Calendar heatmap. Map with pins. Waterfall chart. Small multiples. Uncertainty chart. Benchmark. Trends. Stacked. Radar chart. Slope chart. Dumbbell chart. Bubble chart. Performance breakdown. Score breakdown.
+**Charts** (17). Chart. Race over the years. Line that draws itself. Calendar heatmap. Map with pins. Waterfall chart. Small multiples. Range chart (confidence). Benchmark chart. Trend chart. Stacked. Radar chart. Slope chart. Dumbbell chart. Bubble chart. Performance breakdown. Score breakdown.
 
 **Diagrams** (14). Steps, one per click. Roadmap. Mind map. Org chart. Venn diagram. Cycle. Pyramid. Iceberg. 2x2 matrix. Kanban board. Orbit. Constellation. Sankey flow. Decision tree.
 
@@ -884,11 +886,11 @@ Type over a big counted number on the slide: select it and type, double-click it
 
 ![A what-if slide](layout-what-if.png)
 
-**Uncertainty chart.** A dot and an interval bar per row on one scale with a reference line. One line per row: `name | estimate | low | high`. A line starting with `#` begins a group, and each group appears with one click. Negative and decimal numbers work. The Reference field is the dashed line (empty: none). An estimate outside its interval stretches the bar and is flagged.
+**Range chart (confidence)** (an uncertainty chart). A dot and an interval bar per row on one scale with a reference line. One line per row: `name | estimate | low | high`. A line starting with `#` begins a group, and each group appears with one click. Negative and decimal numbers work. The Reference field is the dashed line (empty: none). An estimate outside its interval stretches the bar and is flagged.
 
-| Uncertainty chart | Decision tree |
+| Range chart (confidence) | Decision tree |
 |---|---|
-| ![Uncertainty chart](layout-uncertainty.png) | ![Decision tree](layout-decision-tree.png) |
+| ![Range chart (confidence)](layout-uncertainty.png) | ![Decision tree](layout-decision-tree.png) |
 
 **In the reading version.** *File › Share and export… › Save a reading version…* lists the presets of a what-if and every row of an uncertainty chart as tables.
 

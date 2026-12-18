@@ -1,5 +1,5 @@
 //@ Effects: applause meter (the room claps, the microphone level fills a gauge live with a peak mark, the next click stamps "Loudest: 87")
-//@ uses: effects, effectSend, fxRuntimeVars, chartPart, listenToLevel, microphone, sync, scenes, currentScene, motion, isCalmMotion, revealStepOf, clamp, setPlainText, ui (from 07-effects-registry, 07-chart-helpers, 03-helpers, 16-microphone, 05-sync, 02-state, 04-texts, 03-helpers-data)
+//@ uses: effects, effectSend, fxRuntimeVars, chartPart, listenToLevel, microphone, sync, scenes, currentScene, motion, isCalmMotion, revealStepOf, clamp, setPlainText, slideText, markSlideText (from 07-effects-registry, 07-chart-helpers, 03-helpers, 16-microphone, 05-sync, 02-state, 04b-languages, 03-helpers-data)
 //@ where: shared
   /* ---- fx-applause: "Clap if you agree" ----
      As written (editor, thumbnails, print, still copies) the gauge stands at the sample in .applause-value (87) and the stamp shows it.
@@ -79,11 +79,11 @@
       if (!ap || ap.stop || ap.mic || ap.asking) return;
       const token = ++ap.token;
       ap.asking = true;
-      this.say(el, ui('fx.applause.asking'));
+      this.say(el, slideText('applause.asking'));
       const stream = await microphone.open();
       ap.asking = false;
       if (token !== ap.token || el.closest('section.scene') !== currentScene() || ap.final !== null) { if (stream) microphone.close(stream); this.say(el, ''); return; }   // (the slide or the click went while the browser asked)
-      if (!stream) { this.say(el, ui('fx.applause.noMic')); this.retryButton(el); return; }
+      if (!stream) { this.say(el, slideText('applause.noMic')); this.retryButton(el); return; }
       ap.mic = stream;
       el.classList.add('is-listening');
       this.say(el, '');
@@ -99,7 +99,8 @@
       again.setAttribute('data-fx-runtime', '');
       icon.setAttribute('viewBox', '0 0 24 24'); icon.setAttribute('aria-hidden', 'true');
       icon.innerHTML = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>';
-      again.append(icon, ui(ap.refused ? 'fx.applause.retry' : 'fx.applause.allow'));
+      again.append(icon, slideText(ap.refused ? 'applause.retry' : 'applause.allow'));
+      markSlideText(again);   // (words on the slide: in the slides' language, round 302)
       ap.refused = true;
       again.addEventListener('click', () => this.listen(el));
       status.append(again);
@@ -143,7 +144,7 @@
       el.classList.toggle('is-silent', ap.final === 0);   // (a round with no sound: the stamp stays away)
     },
     /** The status line of the presenting window (asking, no microphone). */
-    say(el, text) { const status = el.querySelector('.applause-msg'); if (status) status.textContent = text; el.classList.remove('is-needs-mic'); },
+    say(el, text) { const status = el.querySelector('.applause-msg'); if (status) markSlideText(status).textContent = text; el.classList.remove('is-needs-mic'); },
   };
 
   effects.push({

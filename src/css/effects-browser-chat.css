@@ -6,14 +6,14 @@
 .fx-browser .fx-click { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
 .fx-browser .fx-bar { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 16px; box-sizing: border-box; background: color-mix(in srgb, var(--color-text) 5%, var(--color-surface)); border-bottom: 1px solid var(--color-line); }
 .fx-browser .fx-nav-dots { width: 90px; height: 22px; flex: none; background: radial-gradient(circle at 11px 11px, color-mix(in srgb, var(--color-text) 28%, transparent) 9px, transparent 10px) 0 0 / 34px 22px repeat-x; }
-.fx-browser .fx-pill { position: relative; flex: 1; display: flex; align-items: center; height: 36px; padding-left: 40px; border-radius: 18px; background: color-mix(in srgb, var(--color-text) 8%, var(--color-background)); }
+.fx-browser .fx-pill { position: relative; flex: 1; display: flex; align-items: center; height: 36px; padding-left: 40px; border-radius: var(--radius-l); background-image: none; background-color: color-mix(in srgb, var(--color-text) 8%, var(--color-background)); }
 .fx-browser .fx-pill::before { content: ""; position: absolute; left: 16px; width: 10px; height: 10px; border-radius: 50%; background: var(--color-teal); }
 .fx-browser .fx-url, .fx-browser .fx-typed { font-family: var(--font-mono); font-size: 1.35rem; color: var(--color-text); white-space: nowrap; }
 .fx-browser .fx-view { height: var(--fx-view-h); overflow: hidden; background: color-mix(in srgb, var(--color-background) 90%, var(--color-text)); }
 .fx-browser .fx-site { display: grid; gap: 16px; align-content: start; padding: 20px 28px 44px; }
 .fx-browser .fx-site > * { display: block; position: relative; }
 .fx-browser .fx-nav { height: 24px; border-radius: 7px; background: color-mix(in srgb, var(--color-text) 14%, transparent); }
-.fx-browser .fx-hero { height: 150px; border-radius: calc(12px * var(--radius-scale)); background: linear-gradient(135deg, var(--color-accent), color-mix(in srgb, var(--color-violet) 70%, var(--color-accent))); }
+.fx-browser .fx-hero { height: 150px; border-radius: var(--radius-m); background-color: transparent; background-image: linear-gradient(135deg, var(--color-accent), color-mix(in srgb, var(--color-violet) 70%, var(--color-accent))); }
 .fx-browser .fx-hero.alt { height: 110px; background: linear-gradient(135deg, var(--color-teal), color-mix(in srgb, var(--color-accent) 60%, var(--color-teal))); }
 .fx-browser .fx-hero::before, .fx-browser .fx-hero::after { content: ""; position: absolute; left: 28px; border-radius: 9px; background: rgb(255 255 255 / .75); }
 .fx-browser .fx-hero::before { top: 34px; width: 42%; height: 20px; }
@@ -23,7 +23,7 @@
 .fx-browser .fx-line.s { width: 45%; }
 .fx-browser .fx-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .fx-browser .fx-cards.two { grid-template-columns: repeat(2, 1fr); }
-.fx-browser .fx-cards b { display: block; height: 90px; border-radius: calc(10px * var(--radius-scale)); background: var(--color-surface); border: 1px solid var(--color-line); }
+.fx-browser .fx-cards b { display: block; height: 90px; border-radius: var(--radius-s); background: var(--color-surface); border-width: 1px; border-style: solid; border-color: var(--color-line); }
 .fx-browser img { display: block; width: 100%; }
 /* run-time parts: the typed address and the loading bar (only while live) */
 .fx-browser .fx-typed, .fx-browser .fx-loading { display: none; }
@@ -48,15 +48,15 @@
 @keyframes fx-browser-block { from { opacity: 0; transform: translateY(26px) scale(.97); } to { opacity: 1; transform: none; } }
 
 /* ---- fx-chat: a chat panel; each click shows "typing..." then the next bubble, which pushes the older ones up ---- */
-.fx-chat { position: relative; box-sizing: border-box; width: 1000px; height: 540px; margin: 0 auto; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; padding: 80px 28px 14px; overflow: hidden; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(22px * var(--radius-scale)); box-shadow: 0 18px 40px rgb(0 0 0 / .25); }
+.fx-chat { position: relative; box-sizing: border-box; width: 1000px; height: 540px; margin: 0 auto; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; padding: 80px 28px 14px; overflow: hidden; background: var(--color-surface); border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--radius-l); box-shadow: 0 18px 40px rgb(0 0 0 / .25); }
 .fx-chat .fx-chat-head { position: absolute; left: 0; right: 0; top: 0; z-index: 2; box-sizing: border-box; height: 70px; display: flex; align-items: center; gap: 12px; padding: 0 24px; font-size: 1.6rem; background: color-mix(in srgb, var(--color-text) 6%, var(--color-surface)); border-bottom: 1px solid var(--color-line); }
 .fx-chat .fx-chat-head small { color: var(--color-teal); font-family: var(--font-mono); font-size: .8em; font-weight: 700; }
 .fx-chat .fx-avatar { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; font-family: var(--font-mono); font-size: 1.3rem; font-weight: 700; color: var(--color-text); background-color: color-mix(in srgb, var(--color-violet) 40%, var(--color-surface)); --avatar-line: color-mix(in srgb, var(--color-violet) 70%, transparent); border-width: 1px; border-style: solid; border-color: var(--avatar-line); }
 .fx-chat .me .fx-avatar { background: color-mix(in srgb, var(--color-accent) 40%, var(--color-surface)); border-color: color-mix(in srgb, var(--color-accent) 70%, transparent); }
 .fx-chat .fx-msg { display: flex; align-items: flex-end; gap: 10px; max-width: 78%; }
 .fx-chat .fx-msg.me { flex-direction: row-reverse; align-self: flex-end; }
-.fx-chat .fx-bubble { margin: 0; padding: 12px 20px; font-size: 1.55rem; line-height: 1.35; color: var(--color-text); background: color-mix(in srgb, var(--color-text) 9%, var(--color-surface)); border: 1px solid var(--color-line); border-radius: calc(20px * var(--radius-scale)) calc(20px * var(--radius-scale)) calc(20px * var(--radius-scale)) 5px; }
-.fx-chat .me .fx-bubble { background: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface)); border-color: color-mix(in srgb, var(--color-accent) 55%, transparent); border-radius: calc(20px * var(--radius-scale)) calc(20px * var(--radius-scale)) 5px calc(20px * var(--radius-scale)); }
+.fx-chat .fx-bubble { margin: 0; padding: 12px 20px; font-size: 1.55rem; line-height: 1.35; color: var(--color-text); background-image: none; background-color: color-mix(in srgb, var(--color-text) 9%, var(--color-surface)); border-width: 1px; border-style: solid; border-color: var(--color-line); border-top-left-radius: var(--radius-l); border-top-right-radius: var(--radius-l); border-bottom-right-radius: var(--radius-l); border-bottom-left-radius: 5px; }
+.fx-chat .me .fx-bubble { background-image: none; background-color: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface)); border-top-color: color-mix(in srgb, var(--color-accent) 55%, transparent); border-right-color: color-mix(in srgb, var(--color-accent) 55%, transparent); border-bottom-color: color-mix(in srgb, var(--color-accent) 55%, transparent); border-left-color: color-mix(in srgb, var(--color-accent) 55%, transparent); border-top-left-radius: var(--radius-l); border-top-right-radius: var(--radius-l); border-bottom-right-radius: 5px; border-bottom-left-radius: var(--radius-l); }
 /* older bubbles fade out under the header instead of being cut */
 .fx-chat::before { content: ""; position: absolute; left: 0; right: 0; top: 70px; z-index: 1; height: 26px; pointer-events: none; background: linear-gradient(to bottom, var(--color-surface), transparent); }
 /* the run-time "typing..." bubble */
@@ -82,8 +82,8 @@
 .fx-notifications .fx-lock span { font-size: 1.8rem; color: var(--color-text-muted); }
 /* the end state without the script: a plain column of all notifications at the right */
 .fx-notifications .fx-note { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; box-sizing: border-box; width: 620px; height: 116px; margin: 0 0 14px auto; padding: 14px 18px; transform-origin: 100% 0;
-  background: color-mix(in srgb, color-mix(in srgb, var(--color-text) 8%, var(--color-surface)) calc(100% - var(--note-fade, 0%)), var(--color-background)); border: 1px solid var(--color-line); border-radius: calc(22px * var(--radius-scale)); box-shadow: 0 12px 28px rgb(0 0 0 / .28); }
-.fx-notifications .fx-icon { width: 56px; height: 56px; display: grid; place-items: center; overflow: hidden; border-radius: calc(14px * var(--radius-scale)); font-family: var(--font-display); font-size: 1.8rem; font-weight: 800; color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 45%, var(--color-surface)); }
+  background-image: none; background-color: color-mix(in srgb, color-mix(in srgb, var(--color-text) 8%, var(--color-surface)) calc(100% - var(--note-fade, 0%)), var(--color-background)); border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--radius-l); box-shadow: 0 12px 28px rgb(0 0 0 / .28); }
+.fx-notifications .fx-icon { width: 56px; height: 56px; display: grid; place-items: center; overflow: hidden; border-radius: var(--radius-m); font-family: var(--font-display); font-size: 1.8rem; font-weight: 800; color: var(--color-text); background-image: none; background-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-surface)); }
 .fx-notifications .fx-icon img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .fx-notifications .fx-icon.b { background: color-mix(in srgb, var(--color-teal) 45%, var(--color-surface)); }
 .fx-notifications .fx-icon.c { background: color-mix(in srgb, var(--color-violet) 45%, var(--color-surface)); }
@@ -114,7 +114,7 @@
 /* ---- fx-code-diff: a code diff; each click applies one hunk (red lines fold away, green lines slide in); line numbers by CSS counters ---- */
 /* (the rows are 26 px, so the written end state, with the red and the green lines both shown, fits the stage: 859 px before, 760 allowed) */
 .fx-code-diff { --diff-row: 26px; counter-reset: fx-old 2 fx-new 2; box-sizing: border-box; width: 1200px; margin: 0 auto; padding-bottom: 8px; overflow: hidden; font-family: var(--font-mono); font-size: 1.3rem;
-  background: color-mix(in srgb, var(--color-background) 75%, var(--color-surface)); border: 1px solid var(--color-line); border-radius: calc(16px * var(--radius-scale)); box-shadow: 0 16px 36px rgb(0 0 0 / .25); }
+  background-image: none; background-color: color-mix(in srgb, var(--color-background) 75%, var(--color-surface)); border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--radius-l); box-shadow: 0 16px 36px rgb(0 0 0 / .25); }
 .fx-code-diff .fx-code-diff-head { display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 20px; font-size: 1.4rem; margin-bottom: 4px; color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 7%, var(--color-surface)); border-bottom: 1px solid var(--color-line); }
 .fx-code-diff .fx-code-diff-head small { font-size: 1em; }
 .fx-code-diff .fx-code-diff-head .plus { color: var(--color-teal); }
@@ -141,7 +141,7 @@
 
 /* ---- fx-code: a code window with syntax colours written in the markup (tok-k keyword, tok-s string, tok-c comment, tok-n number); a line with a click lights up at it, the rest dims ---- */
 .fx-code { counter-reset: fx-code-line; box-sizing: border-box; width: 1200px; max-width: 100%; margin: 0 auto; overflow: hidden; text-align: left; font-family: var(--font-mono); font-size: 1.3rem;
-  background-color: color-mix(in srgb, var(--color-background) 75%, var(--color-surface)); border-width: 1px; border-style: solid; border-color: var(--color-line); border-top-left-radius: calc(16px * var(--radius-scale)); border-top-right-radius: calc(16px * var(--radius-scale)); border-bottom-right-radius: calc(16px * var(--radius-scale)); border-bottom-left-radius: calc(16px * var(--radius-scale)); box-shadow: 0 16px 36px rgb(0 0 0 / .25); }
+  background-color: color-mix(in srgb, var(--color-background) 75%, var(--color-surface)); border-width: 1px; border-style: solid; border-color: var(--color-line); border-top-left-radius: var(--radius-l); border-top-right-radius: var(--radius-l); border-bottom-right-radius: var(--radius-l); border-bottom-left-radius: var(--radius-l); box-shadow: 0 16px 36px rgb(0 0 0 / .25); }
 .fx-code .fx-code-head { display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 20px; font-size: 1.4rem; color: var(--color-text); background-color: color-mix(in srgb, var(--color-text) 7%, var(--color-surface)); border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: var(--color-line); }
 .fx-code .fx-code-head small { color: var(--color-text-muted); font-size: .85em; text-transform: uppercase; letter-spacing: .08em; }
 .fx-code .fx-code-body { display: block; padding: 10px 0 14px; font: inherit; }
@@ -158,7 +158,7 @@
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-code .code-line { transition: none !important; } }
 
 /* ---- fx-photo-pile: polaroid photos drop onto a table one per click, landing at random angles with a bounce ---- */
-.fx-photo-pile { position: relative; box-sizing: border-box; height: 470px; overflow: hidden; border-radius: calc(22px * var(--radius-scale));
+.fx-photo-pile { position: relative; box-sizing: border-box; height: 470px; overflow: hidden; border-radius: var(--radius-l);
   background: linear-gradient(rgb(0 0 0 / .12), transparent 30%, rgb(0 0 0 / .18)), repeating-linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 9%, var(--color-surface)) 0 118px, color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)) 118px 121px);
   border: 1px solid var(--color-line); box-shadow: inset 0 0 60px rgb(0 0 0 / .25); }
 .fx-photo-pile .fx-photo { position: absolute; left: 50%; top: 50%; box-sizing: border-box; width: 220px; margin: -118px 0 0 -110px; padding: 14px 14px 0; background: #f6f3ec; border-radius: 3px;

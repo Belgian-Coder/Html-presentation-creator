@@ -113,7 +113,7 @@
     const { place, centre, thick, labelSet, frame } = stackFrame, height = stackFrame.height + droppedRoom;
     const box = (i, lo, hi) => (horizontal ? [lo, centre(i) - thick / 2, hi - lo, thick] : [centre(i) - thick / 2, lo, thick, hi - lo]);
     const nearTarget = value => setup.target !== null && Math.abs(place(value) - place(setup.target)) < (horizontal ? 60 : 30);
-    const stagger = chartStagger(n, .04, .6), size = horizontal ? clamp(thick - 10, 12, 20) : 20, outSize = 18;
+    const stagger = chartStagger(n, .04, .6), size = horizontal ? clamp(thick - 10, 12, 23) : 23, outSize = 22;   // (round 302: 23 and 22 design px, at least 24 px on a 1920 screen)
     return { stacks, hidden, ticks, tickText, tickWidth, tickRoom, textOf, cumulative, decimals, group, totalOf, headOf, legend, dropped, plotRight, place, centre, thick, labelSet, frame, height, box, nearTarget, stagger, size, outSize };
   }
   /** Stacked bars, step 2: the sections of every bar, with the numbers that fit inside and the totals; the others are kept in `outside`. */

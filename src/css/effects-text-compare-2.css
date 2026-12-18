@@ -7,7 +7,7 @@
 .fx-plans .plan { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
 /* the recommended plan is the click item, but it is always on screen: its card does the moving */
 .fx-plans .plan[data-reveal-step][data-reveal-step] { opacity: 1; transform: none; transition: none; }
-.fx-plans .plan-card { position: relative; display: grid; align-content: start; gap: 16px; padding: 32px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); transition: transform .7s var(--ease-pop), opacity .5s var(--ease-out), filter .5s var(--ease-out), box-shadow .5s var(--ease-out), border-color .5s var(--ease-out), color .5s var(--ease-out), background-color .5s var(--ease-out); }
+.fx-plans .plan-card { position: relative; display: grid; align-content: start; gap: 16px; padding: 32px; background: var(--color-surface); border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--radius-l); transition-property: transform, opacity, filter, box-shadow, border-color, color, background-color; transition-duration: .7s, .5s, .5s, .5s, .5s, .5s, .5s; transition-timing-function: var(--ease-pop), var(--ease-out), var(--ease-out), var(--ease-out), var(--ease-out), var(--ease-out), var(--ease-out); }
 .fx-plans .plan-card { grid-template-columns: minmax(0, 1fr); }
 .fx-plans .plan-card > * { position: relative; }
 .fx-plans h3 { margin: 0; font-family: var(--font-display); font-size: 2.2rem; font-weight: 800; line-height: 1.1; }
@@ -51,7 +51,7 @@
 /* ---- fx-ranking: a ranking ladder, rows glide (FLIP) from a jumbled order to their final place ---- */
 @property --rk-num { syntax: '<integer>'; inherits: true; initial-value: 0; }
 .fx-ranking { counter-reset: rk-final; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
-.fx-ranking .rank-row { counter-increment: rk-final; display: flex; align-items: center; gap: 24px; box-sizing: border-box; height: 78px; padding: 0 28px 0 12px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); }
+.fx-ranking .rank-row { counter-increment: rk-final; display: flex; align-items: center; gap: 24px; box-sizing: border-box; height: 78px; padding: 0 28px 0 12px; background: var(--color-surface); border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--radius-l); }
 /* more rows than the ladder is made for (6 or more): lower rows and smaller words; under a long title the rows also give up height (to 46px) so the list stays on the slide */
 .content > .fx-ranking { min-height: 0; }
 .fx-ranking .rank-row { min-height: 46px; }
@@ -82,9 +82,9 @@
 .fx-device :is(.fx-click, .fx-stop) { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
 .fx-device .fx-screen { overflow: hidden; background: color-mix(in srgb, var(--color-background) 88%, var(--color-text)); }
 .fx-device .fx-laptop { --fx-h: 380px; position: absolute; left: 110px; bottom: 30px; width: 660px; }
-.fx-device .fx-laptop-lid { padding: 14px; background: var(--fx-bezel); border-radius: calc(20px * var(--radius-scale)) calc(20px * var(--radius-scale)) 6px 6px; box-shadow: 0 0 0 2px #3a3a3a, 0 24px 48px rgb(0 0 0 / .35); }
-.fx-device .fx-laptop .fx-screen { height: var(--fx-h); border-radius: calc(6px * var(--radius-scale)); }
-.fx-device .fx-laptop-base { position: relative; width: calc(100% + 90px); height: 18px; margin-left: -45px; background: linear-gradient(#3a4045, #1a1d20); border-radius: 0 0 calc(22px * var(--radius-scale)) calc(22px * var(--radius-scale)); box-shadow: 0 14px 26px rgb(0 0 0 / .3); }
+.fx-device .fx-laptop-lid { padding: 14px; background: var(--fx-bezel); border-top-left-radius: var(--radius-l); border-top-right-radius: var(--radius-l); border-bottom-right-radius: 6px; border-bottom-left-radius: 6px; box-shadow: 0 0 0 2px #3a3a3a, 0 24px 48px rgb(0 0 0 / .35); }
+.fx-device .fx-laptop .fx-screen { height: var(--fx-h); border-radius: var(--radius-s); }
+.fx-device .fx-laptop-base { position: relative; width: calc(100% + 90px); height: 18px; margin-left: -45px; background: linear-gradient(#3a4045, #1a1d20); border-top-left-radius: 0; border-top-right-radius: 0; border-bottom-right-radius: var(--radius-l); border-bottom-left-radius: var(--radius-l); box-shadow: 0 14px 26px rgb(0 0 0 / .3); }
 .fx-device .fx-laptop-base::after { content: ""; position: absolute; left: 50%; top: 0; width: 130px; height: 6px; margin-left: -65px; background: #0c0e10; border-radius: 0 0 8px 8px; }
 /* phone: the end state is "forward and tilted" */
 .fx-device .fx-phone-wrap { position: absolute; left: 880px; bottom: 0; width: 232px; z-index: 2; transform: translate(-190px, -4px) rotateY(-12deg) rotate(-6deg) scale(1.1); }
@@ -95,7 +95,7 @@
 .fx-device img.fx-page { display: block; height: auto; padding: 0; }
 .fx-device .fx-page > * { display: block; }
 .fx-device .fx-nav { height: 22px; border-radius: 6px; background: color-mix(in srgb, var(--color-text) 14%, transparent); }
-.fx-device .fx-hero { height: 150px; border-radius: calc(10px * var(--radius-scale)); background: linear-gradient(135deg, var(--color-accent), color-mix(in srgb, var(--color-violet) 70%, var(--color-accent))); }
+.fx-device .fx-hero { height: 150px; border-radius: var(--radius-s); background-color: transparent; background-image: linear-gradient(135deg, var(--color-accent), color-mix(in srgb, var(--color-violet) 70%, var(--color-accent))); }
 .fx-device .fx-hero.alt { height: 110px; background: linear-gradient(135deg, var(--color-teal), color-mix(in srgb, var(--color-accent) 60%, var(--color-teal))); }
 .fx-device .fx-hero.rose { height: 120px; background: linear-gradient(135deg, var(--color-rose), color-mix(in srgb, var(--color-violet) 60%, var(--color-rose))); }
 .fx-device .fx-line { height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--color-text) 22%, transparent); }
@@ -103,7 +103,7 @@
 .fx-device .fx-line.s { width: 45%; }
 .fx-device .fx-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .fx-device .fx-cards.two { grid-template-columns: repeat(2, 1fr); }
-.fx-device .fx-cards b { display: block; height: 80px; border-radius: calc(8px * var(--radius-scale)); background: var(--color-surface); border: 1px solid var(--color-line); }
+.fx-device .fx-cards b { display: block; height: 80px; border-radius: var(--radius-s); background: var(--color-surface); border-width: 1px; border-style: solid; border-color: var(--color-line); }
 /* live: the phone waits beside the laptop, floats, and comes forward at click 1; the pages scroll while the slide is on */
 .fx-device.fx-live .fx-phone-wrap { transform: translate(30px, 0) scale(.94); transition: transform 1s var(--ease-pop); }
 .fx-device.fx-live .fx-click.is-revealed ~ .fx-phone-wrap { transform: translate(-190px, -4px) rotateY(-12deg) rotate(-6deg) scale(1.1); }

@@ -17,7 +17,7 @@
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .chart-note-line { transition: none; stroke-dashoffset: 0 !important; } }
 .chart-note-dot { fill: var(--chart-hi); stroke: var(--color-background); stroke-width: 3; }
 .chart-note-pill { fill: var(--color-background); stroke: var(--chart-hi); stroke-width: 2.5; filter: drop-shadow(0 6px 14px rgb(0 0 0 / .28)); }
-.chart-note-text { fill: var(--color-text); font-family: var(--font-body); font-size: 21px; font-weight: 700; text-anchor: middle; }
+.chart-note-text { fill: var(--color-text); font-family: var(--font-body); font-size: 22px; font-weight: 700; text-anchor: middle; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .chart-note { transform: none !important; transition: opacity .2s; } html:not(.force-motion) .chart-note.is-story.is-here { animation-duration: .2s; } }
 /* stacked bars (js 07 charts 4): the number on a section is black or white, whichever reads on the section's colour; a thin section's number stands outside with a leader; gaps replace the outline */
 .chart-series { --on: var(--color-background); }
