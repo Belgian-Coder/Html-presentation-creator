@@ -200,6 +200,7 @@
         const hide = command.kind === 'hide', targets = (command.slides || [command.slide]).map(number => scenes[number - 1]).filter(Boolean), several = targets.length > 1, changing = targets.filter(each => each.hasAttribute('data-skip') !== hide);
         const words = aiSlideNumbers(command.slides || [number]);
         if (!changing.length) { editor.select(targets[0] || scene); run.say(several ? ui(hide ? 'ai.cmdHiddenAlreadyMany' : 'ai.cmdShownAlreadyMany', { slides: words }) : ui(hide ? 'ai.cmdHiddenAlready' : 'ai.cmdShownAlready', { number, title: title() })); return; }
+        if (hide && !aiShownAfterHide(scenes, changing)) { editor.select(targets[0] || scene); run.say(ui('ai.cmdHideLastShown')); return; }   // (round 295: the talk keeps a slide to present)
         const label = editor.nextLabel;
         editor.nextLabel = ui(hide ? 'editor.slideSkip' : 'ai.historyShowSlide');
         try { editor.edit(() => changing.forEach(each => { each.toggleAttribute('data-skip', hide); editor.changedNodes.add(each); }), { node: changing[0] }); } finally { editor.nextLabel = label; }   // (round 258: every slide of "slides 3 to 5" in one undo step)

@@ -1,6 +1,6 @@
 // ui_flows part ai267b (round 267, fixer B): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=ai267b node tests/ui_flows.mjs).
 //   A1: a request nothing matches says "I could not match that", offers chips, shows no "Understood as Rewrite" and no download card.
-//   A3: after the first answer one "Try:" row of up to three chips stays.   A4: the result sentence shows once.
+//   A3: after the first answer one "Try:" row of up to three chips stays (round 295: folded while the answer has its own Try: line).   A4: the result sentence shows once.
 //   A6: after Not now no "Understood as" line and one "Instant commands work" sentence.
 //   A7: a Dutch talk made from notes is a Dutch file, with no example languages.   A8: 17 points on one slide warn.
 
@@ -29,10 +29,12 @@ export async function ai267b({ call, evaluate, waitFor, sleep, check, problems, 
   const none = await evaluate(`({ download: !!document.querySelector('.editor-assistant .ai-download-ask'), understood: !!document.querySelector('.editor-assistant .ai-understood'), chips: document.querySelectorAll('.editor-assistant .ai-log .ai-chip').length, log: ${log} })`);
   check(!none.download && !none.understood && none.chips >= 2, 'ai267b: A1 an unmatched request shows a download card or "Understood as", or no chips: ' + JSON.stringify(none));
   const compact = await evaluate(`({ row: ${shown('.ai-empty.is-compact')}, label: ${shown('.ai-empty .ai-try')}, intro: ${shown('.ai-empty > p')}, chips: [...document.querySelectorAll('.editor-assistant .ai-empty .ai-chip')].filter(c => getComputedStyle(c).display !== 'none').length })`);
-  check(compact.row && compact.label && !compact.intro && compact.chips >= 1 && compact.chips <= 3, 'ai267b: A3 after the first answer the Try: row is missing or wrong: ' + JSON.stringify(compact));
+  check(!compact.row && !compact.label && !compact.intro && none.chips >= 2 && none.chips <= 4, 'ai267b: A3 after an unmatched request the Try: chips show twice (round 295: the answer\'s own Try: line is the one list), or the line is wrong: ' + JSON.stringify({ compact, log: none.chips }));
   await evaluate(`document.querySelector('.editor-assistant .ai-log .ai-chip').click(); 1`); await sleep(900);
   const tried = await evaluate(`${log}`);
   check(tried !== none.log && !/could not match/.test(await evaluate(said)), 'ai267b: A3 a chip of the Try: row did not ask: ' + tried);
+  const back = await evaluate(`({ row: ${shown('.ai-empty.is-compact')}, chips: [...document.querySelectorAll('.editor-assistant .ai-empty .ai-chip')].filter(c => getComputedStyle(c).display !== 'none').length, line: document.querySelectorAll('.editor-assistant .ai-log .ai-try-line').length })`);
+  check(back.line > 0 || (back.row && back.chips >= 1 && back.chips <= 3), 'ai267b: A3 after the next answer one "Try:" row of up to three chips does not come back: ' + JSON.stringify(back));
 
   // ---- A6 and A4: Not now ----
   await type('Make the title shorter'); await send();

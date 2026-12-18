@@ -1,6 +1,8 @@
 //@ Section 17: aiAssistant, the on-device AI assistant (AI › AI assistant…) as a docked panel, first part: its state, the scope chip and what it looked at, the parts a phone sheet covers, the model line, the panel (build, resizer, chips, open, close, the download question, Stop; the point-and-ask bar is in 17-editor-ai-assistant-point). Asking is in 17-editor-ai-assistant-ask, Apply and the change list in 17-editor-ai-assistant-apply.
 //@ uses: aiDlModel, aiLocalSize, SHARE_CARDS, editorShare, onDeviceAI, aiFailedText, aiOptionsFor, aiBaseLanguage, aiWriting, aiRangeAt, aiDeck, outlineSlides, themeLibrary, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, machineTranslation, deckLanguages, slideWordsHtml, motion, playAgain, isTabStop, uiIcon, escapeHtml, ui, showToast, countText, runSafely, LANGUAGE_NAMES, aiParseJson, aiReviewSheet, aiWordCount, aiModelInfoOf, AI_LANGUAGE_ENGLISH, editorCommands, MENUS, MENU_OF, COMMAND_WORDS, aiActionsFor, aiAsksNewSlide, aiRequestLanguage, aiIsQuestion, aiWantsIdeas, aiWantsShorter, aiWantsEvery, aiKeepsLength, aiAsksTiming, aiTotalSeconds, aiScaleTimes, aiAnswerLines, aiHelpItems, aiCapLengths, aiPlansTalk, aiRangeAt, CONFIG, deckLanguages, localAI (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-commands-menu-table, 16-model-helpers, 17-editor-ai-text, 17-editor-languages, 17-editor-routes, 17-editor-translate-run, 05-sync, 03b-icons, 17-editor-ai-local, 20c-commands-menus, 01-config, 17-editor-ai-review-sheet, 17-editor-ai-download)
 //@ where: editor-only
+  /** Round 295: whether the last model check of this browser found no model set up (the panel then opens with the instant chips, no "Checking…"). */
+  const AI_NO_MODEL_KEY = 'presentation-editor.ai-no-model';
   const aiAssistant = {
     askId: 0,          // the number of the newest ask (an older one that ends later leaves the buttons alone)
     listening: false,  // the model-state listener is added once
@@ -54,6 +56,8 @@
       const scope = this.result && this.result.scope || this.scopeNow(), select = panel.querySelector('.ai-scope-select'), scene = editor.selected;
       const name = scene ? editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene) || scene.getAttribute('data-name') : '', number = scene ? editor.modelScenes().indexOf(scene) + 1 : 0;   // (the slide's own heading and number: the slides of a chapter share a title)
       const looked = scope === 'selection' && this.pick ? aiFillHtml('ai.lookedSelection', { name, number, what: this.pick.label }, this.pick.quoted ? ['name', 'what'] : ['name']) : scope === 'deck' ? aiFillHtml('ai.lookedDeck', { count: editor.modelScenes().length }, []) : aiFillHtml('ai.lookedSlide', { name, number }, ['name']);
+      const several = aiShownAfterHide(editor.modelScenes(), []) > 1;
+      if (this.noModel && several !== this.chipsSeveral) { this.chipsSeveral = several; this.drawChips(); }   // (round 295: Hide this slide only while another slide stays in the talk)
       const key = [scope, !!this.pick, looked].join('|');
       if (key === this.signature) return;
       this.signature = key;
@@ -113,7 +117,8 @@
       reason.textContent = line.reason && state !== 'ready' && !checking ? line.reason : ''; reason.hidden = !reason.textContent;
       const setup = panel.querySelector('.ai-model-setup');   // (not set up: a button to the On-device AI window, not words about a menu)
       setup.hidden = state !== 'not-set-up';
-      const bare = state === 'not-set-up';   // (round 260: no model set up: instant commands first, the model card shrinks to one line until a request needs it)
+      if (!checking) storage.write(AI_NO_MODEL_KEY, state === 'not-set-up');   // (round 295: the next panel opens in its final state at once)
+      const bare = state === 'not-set-up' || (checking && storage.read(AI_NO_MODEL_KEY) === true);   // (round 260: no model set up: instant commands first, the model card shrinks to one line until a request needs it; round 295: while the check runs, as it ended last time)
       if (bare !== !!this.noModel) { this.noModel = bare; this.drawChips(); panel.querySelector('textarea').placeholder = ui(bare ? 'ai.assistantPlaceholderInstant' : 'ai.assistantPlaceholder'); }
       panel.classList.toggle('is-no-model', bare); panel.querySelector('.ai-model-instant').hidden = !bare;
       if (!bare) panel.classList.remove('is-model-wanted');
@@ -219,7 +224,8 @@
     /** The quick-start chips as [label, request] pairs (round 267: also offered after a request that matched nothing). */
     chipList() {
       const original = editorLanguages.originalCode().split('-')[0], other = ['nl', 'fr', 'en'].find(code => code !== original) || 'en';
-      const chips = this.noModel ? [ui('ai.chipHide'), ui('ai.chipDuplicate'), ui('ai.chipPlan', { minutes: Math.round(Number(editor.model.getElementById('deck').getAttribute('data-talk-minutes'))) || 10 }), ui('ai.chipLayout')].map(text => [text, text]) : [[ui('ai.chipNotes'), ui('ai.chipNotesAsk')], [ui('ai.chipShorter'), ui('ai.chipShorterAsk')], [ui('ai.chipTranslate', { language: AI_LANGUAGE_ENGLISH[other] }), ui('ai.chipTranslateAsk', { language: AI_LANGUAGE_ENGLISH[other] })]];
+      const minutes = Math.round(Number(editor.model.getElementById('deck').getAttribute('data-talk-minutes'))) || 10;
+      const chips = this.noModel ? aiInstantChipKeys(aiShownAfterHide(editor.modelScenes(), [])).map(key => ui(key, { minutes })).map(text => [text, text]) : [[ui('ai.chipNotes'), ui('ai.chipNotesAsk')], [ui('ai.chipShorter'), ui('ai.chipShorterAsk')], [ui('ai.chipTranslate', { language: AI_LANGUAGE_ENGLISH[other] }), ui('ai.chipTranslateAsk', { language: AI_LANGUAGE_ENGLISH[other] })]];
       return chips;
     },
     /** Opens the panel beside the slide (AI › AI assistant…); the keyboard goes to the ask field, and Esc gives it back. */
@@ -303,7 +309,7 @@
         ask.tabIndex = -1;
         ask.setAttribute('aria-labelledby', 'aiDownloadAskTitle');
         ask.setAttribute('aria-describedby', 'aiDownloadAskNote');
-        ask.innerHTML = '<p><b id="aiDownloadAskTitle"></b></p><div class="editor-buttons"><button type="button" class="is-primary"></button><button type="button"></button></div><p class="editor-note ai-download-smaller"></p><details class="ai-download-details"><summary></summary><p class="editor-note" id="aiDownloadAskNote"></p></details>';   // (round 265: one line, two buttons, the hardware words folded)
+        ask.innerHTML = '<p><b id="aiDownloadAskTitle"></b></p><div class="editor-buttons"><button type="button" class="is-primary"></button><button type="button"></button></div><button type="button" class="ai-download-smaller"></button><details class="ai-download-details"><summary></summary><p class="editor-note" id="aiDownloadAskNote"></p></details>';   // (round 265: one line, two buttons, the hardware words folded)
         ask.querySelector('b').textContent = ui('ai.assistantDownloadAsk');
         ask.querySelector('#aiDownloadAskNote').textContent = ui('ai.sizeNote');   // (the hardware words under Details; round 292: by its id, as the smaller-model line is an editor-note too)
         ask.querySelector('summary').textContent = ui('ai.downloadDetails');
@@ -322,6 +328,7 @@
           if (had && !answer) { const field = this.panel.querySelector('.ai-compose textarea'); if (field) field.focus({ preventScroll: true }); }   // (Cancel: back to the request, still typed)
           resolve(answer);
         };
+        ask.querySelector('.ai-download-smaller').addEventListener('click', () => { done(false); onDeviceAI.openStatus(); });   // (round 295: the smaller model is a choice to press, in the window that downloads it)
         yes.addEventListener('click', () => done(true));
         no.addEventListener('click', () => done(false));
         signal.addEventListener('abort', () => done(false), { once: true });

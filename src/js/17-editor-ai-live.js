@@ -28,7 +28,7 @@
       if (route.courtesy) return ui('ai.liveCourtesy');
       if (route.menu) return ui('ai.liveMenu');   // (round 291: save, print, export, zoom: the menu item, at once)
       if (route.refusal) return ui(route.refusal.key, route.refusal.args);
-      if (route.missing) return route.number ? ui('ai.slideMissing', { number: route.number, count }) : ui('ai.slideNameMissing', { name: route.missingName });
+      if (route.missing) return route.number ? ui(aiSlideMissingKey(count), { number: route.number, count }) : ui('ai.slideNameMissing', { name: route.missingName });
       if (route.remove) return ui('ai.liveRemove');
       return aiRouteParts(route, slides).map(part => { const found = aiUnderstood.options(part.part, route, slides).find(option => option[0] === part.value); return found ? found[1] : ''; }).filter(Boolean).join(' · ');
     },

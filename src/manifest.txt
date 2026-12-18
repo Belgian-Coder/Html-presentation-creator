@@ -345,6 +345,7 @@ js/17-editor-ai-assistant-changes.js
 js/17-editor-ai-requests.js
 js/17-editor-ai-writes.js
 js/17-editor-ai-impossible.js
+js/17-editor-ai-chips.js
 js/17-editor-ai-route.js
 js/17-editor-ai-route-plan.js
 js/17-editor-ai-guard.js

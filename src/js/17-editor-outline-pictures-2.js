@@ -22,11 +22,12 @@
         '<div class="picture-options">' +
         '<label class="editor-field"><span class="pic-size-label"></span><select class="pic-size"></select></label>' +
         '<label class="editor-field"><span class="pic-state-label"></span><select class="pic-state"></select></label>' +
-        '<label class="editor-field"><span class="pic-pack-label"></span><select class="pic-pack"></select></label></div>' +
+        '<label class="editor-field"><span class="pic-pack-label"></span><select class="pic-pack"></select></label>' +
+        '<label class="editor-field"><span class="pic-type-label"></span><select class="pic-type"></select></label></div><p class="editor-note pic-type-note"></p>' +
         '<p class="editor-note picture-progress" role="status" aria-live="polite" hidden></p>' +
         '<div class="editor-buttons"><button type="button" class="is-primary pic-go"></button></div></div>';
       const box = grid.querySelector('.reading-box'), go = box.querySelector('.pic-go'), progress = box.querySelector('.picture-progress');
-      const size = box.querySelector('.pic-size'), state = box.querySelector('.pic-state'), pack = box.querySelector('.pic-pack');
+      const size = box.querySelector('.pic-size'), state = box.querySelector('.pic-state'), pack = box.querySelector('.pic-pack'), type = box.querySelector('.pic-type');
       box.querySelector('.editor-note').textContent = ui('pictures.intro');
       box.querySelector('.pic-size-label').textContent = ui('pictures.size');
       box.querySelector('.pic-state-label').textContent = ui('pictures.state');
@@ -34,6 +35,10 @@
       this.SIZES.forEach(([width, height]) => size.appendChild(new Option(width + ' × ' + height, width + 'x' + height)));
       state.replaceChildren(new Option(ui('pictures.stateEnd'), 'end'), new Option(ui('pictures.stateFirst'), 'first'));
       pack.replaceChildren(new Option(ui('pictures.packZip'), 'zip'), new Option(ui('pictures.packFiles'), 'files'));
+      box.querySelector('.pic-type-label').textContent = ui('pictures.type');   // (round 295: PNG is sharp but large, about 1.2 MB a slide; JPEG is for e-mail)
+      type.replaceChildren(new Option(ui('pictures.typePng'), 'png'), new Option(ui('pictures.typeJpeg'), 'jpeg'));
+      const typeNote = () => { box.querySelector('.pic-type-note').textContent = ui(type.value === 'jpeg' ? 'pictures.typeJpegNote' : 'pictures.typePngNote'); };
+      type.addEventListener('change', typeNote); typeNote();
       go.textContent = ui('pictures.save');
       const scope = exportScope.bind(box, { onChange: picked => { go.disabled = !picked.scenes.length; } });
       if (this.job) this.job.stopped = true;   // (an older window's run ends here, whatever it is doing)
@@ -47,7 +52,7 @@
         go.disabled = true;
         const job = this.job = { stopped: false };
         jobs.push(job);
-        const options = { scenes: picked.scenes, route: picked.route, width, height, first: state.value === 'first', zip: pack.value === 'zip' && picked.scenes.length > 1, job };
+        const options = { scenes: picked.scenes, route: picked.route, width, height, first: state.value === 'first', zip: pack.value === 'zip' && picked.scenes.length > 1, jpeg: type.value === 'jpeg', job };
         if (options.zip) {
           options.sink = await this.openZipFile(this.baseName(options));   // (a zip goes straight to its file when the browser lets it; else it is built in memory)
           if (options.sink === false) { go.disabled = false; return; }   // (the save window was cancelled)
@@ -84,9 +89,9 @@
           const scene = options.scenes[at], slug = exportScope.slugOf(scene.getAttribute('data-name')) || 'slide';
           const blob = await this.draw(scene, options);
           if (job.stopped) return zip ? 0 : count;   // (closed while this slide was drawn: this one is not saved either)
-          const numbered = numberedPictureName(at, options.scenes.length, slug);
-          if (zip) { if (!(await zipWriter.add(zip, single ? base + '-' + slug + '.png' : numbered, blob, () => job.stopped))) return 0; }
-          else downloadFile(single ? base + '-' + slug + '.png' : base + '-' + numbered, blob, 'image/png');   // (a picture leaves memory as soon as it is handed over)
+          const ending = options.jpeg ? '.jpg' : '.png', numbered = numberedPictureName(at, options.scenes.length, slug).replace(/\.png$/, ending);
+          if (zip) { if (!(await zipWriter.add(zip, single ? base + '-' + slug + ending : numbered, blob, () => job.stopped))) return 0; }
+          else downloadFile(single ? base + '-' + slug + ending : base + '-' + numbered, blob, options.jpeg ? 'image/jpeg' : 'image/png');   // (a picture leaves memory as soon as it is handed over)
           count++;
         }
         if (job.stopped) return zip ? 0 : count;
@@ -160,7 +165,7 @@
         this.freezeMedia(box);
         const markup = new XMLSerializer().serializeToString(box).replace('<div ', '<div id="deck" ');
         const svg = this.svgOf(markup, this.fontsUsedBy(box), options.width, options.height);
-        return await this.rasterize(svg, options.width, options.height, options.smaller);
+        return await this.rasterize(svg, options.width, options.height, options.jpeg ? { jpeg: true, quality: 0.85 } : options.smaller);
       } finally { host.remove(); }
     },
 
@@ -272,8 +277,10 @@
         const canvas = document.createElement('canvas');
         canvas.width = width;
         canvas.height = height;
-        canvas.getContext('2d').drawImage(image, 0, 0, width, height);
-        let blob = await canvasToBlob(canvas, 'image/png');
+        const context = canvas.getContext('2d');
+        if (smaller && smaller.jpeg) { context.fillStyle = getComputedStyle(deck).backgroundColor || '#fff'; context.fillRect(0, 0, width, height); }   // (round 295: a JPEG has no see-through parts: the slide's own background under them)
+        context.drawImage(image, 0, 0, width, height);
+        let blob = await canvasToBlob(canvas, smaller && smaller.jpeg ? 'image/jpeg' : 'image/png', smaller && smaller.jpeg ? smaller.quality : undefined);
         if (smaller && blob.size > smaller.above) { const jpeg = await canvasToBlob(canvas, 'image/jpeg', smaller.quality); if (jpeg.type === 'image/jpeg' && jpeg.size < blob.size) blob = jpeg; }
         canvas.width = canvas.height = 0;   // (the 4K canvas memory goes back at once)
         return blob;

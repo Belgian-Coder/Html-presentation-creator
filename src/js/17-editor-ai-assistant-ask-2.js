@@ -67,18 +67,20 @@
       run.instant = true;   // (round 293: its result, when no answer card shows, gets its own row)
       const best = aiHelpItems(this.helpIndex(), request, 1);
       this.panel.classList.remove('is-model-wanted');
-      if (best.length && !aiHelpWeak(best[0], request)) { this.showAnswer(ui('ai.mayHelp', { path: best[0].path }), 'en', best); run.say(ui('ai.answerShown')); return; }
+      if (best.length && !aiHelpWeak(best[0], request)) { this.showAnswer(ui('ai.mayHelp', { path: best[0].path }), 'en', best); run.say(ui('ai.answerShown')); this.panel.querySelector('.ai-progress').classList.add('is-echoed'); return; }   // (round 295: that sentence is for screen readers: the answer is on screen)
       run.say(ui(best.length ? 'ai.howToNotFound' : 'ai.capabilityAnswer'));   // (round 291: a menu item that fits only "add" or "new" is no answer)
       this.drawNoMatch();
     },
     /** After a request nothing matched: the quick-start chips as a "Try:" line in the conversation (round 291: the ones that fit its words first, four at most). */
     drawNoMatch() {
       const line = document.createElement('li'), label = document.createElement('span');
+      line.className = 'ai-try-line';   // (round 295: a row of chips, no bullet)
       label.textContent = ui('ai.tryLabel') + ' ';
       line.append(label);
       const related = aiRelatedChips(this.request).map(key => [ui(key), ui(key)]), chips = related.concat(this.chipList().filter(([text]) => !related.some(([same]) => same === text))).slice(0, 4);   // (round 291: chips that fit the words first)
       chips.forEach(([text, ask]) => { const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'ai-chip'; chip.dataset.aiChip = ask; chip.textContent = text; line.append(chip, ' '); });
       this.panel.querySelector('.ai-log').appendChild(line);
+      this.panel.classList.add('has-try-line');   // (round 295: this line is the one list of chips: the "Try:" row above folds)
     },
     /** Round 289: the question asked, quoted at the top of the conversation (above "Understood as"), once a run. */
     quoteAsked(run) {
@@ -180,7 +182,7 @@
       const where = asked && asked.chapter && !asked.slide ? aiChapterEndPlace(asked, scenes.map(scene => ({ chapter: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '', backup: scene.hasAttribute('data-backup') })), scenes.indexOf(editor.selected) + 1) : asked;   // (round 254: "at the end of chapter 2": after its last slide)
       if (where && where.chapter && !where.slide && where.missing && answer.ok.some(action => action.type === 'addSlide' || action.type === 'suggestChart')) answer.message = ui('ai.chapterMissing', { number: where.chapter, count: where.count }) + (answer.message ? ' ' + answer.message : '');
       const place = where && !where.here && !where.end && !(where.chapter && !where.slide) ? where : null, added = answer.ok.filter(action => action.type === 'addSlide' || action.type === 'suggestChart');   // (round 254: "at the end", or the place the chips set)
-      if (place && added.length && place.slide > scenes.length) answer.message = ui('ai.placeMissing', { number: place.slide, count: scenes.length }) + (answer.message ? ' ' + answer.message : '');   // (round 252: "after slide 99" is said, not dropped in silence)
+      if (place && added.length && place.slide > scenes.length) answer.message = ui(aiSlideMissingKey(scenes.length, true), { number: place.slide, count: scenes.length }) + (answer.message ? ' ' + answer.message : '');   // (round 252: "after slide 99" is said, not dropped in silence)
       else if (place) added.forEach(action => { if (place.after) action.at = scenes[place.after - 1].getAttribute('data-name'); else action.first = true; });   // (round 251: "after slide 3": the new slide goes there, not after the current one; round 252: "before slide 1": at the start)
       else if ((ctx.closing && !(where && where.here)) || (where && where.end)) { const last = scenes.filter(scene => !scene.hasAttribute('data-backup')).pop(); if (last) added.forEach(action => { action.at = last.getAttribute('data-name'); }); }   // (round 253: a closing slide goes at the end, before the backup slides)
       if (typed && answer.message && aiRequestLanguage(answer.message) && aiRequestLanguage(answer.message) !== typed) answer.message = '';   // (a reply in another language than the request's: the panel's own words instead)

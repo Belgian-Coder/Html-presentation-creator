@@ -1,5 +1,5 @@
 //@ Section 17: aiUnderstood (round 254), the AI assistant's "Understood as" line: before the model runs, the route of a request as chips (Slide, Action, Place), each a short menu; a correction asks again with that route (no guess from the words) and is kept for the same request (the last 20, in this browser, per presentation); Enter on a chip or Ask again asks, Forget drops a kept correction.
-//@ uses: aiDraftsTalk, aiMenuAsked, aiRoute, aiTranslateTarget, aiCapabilityAsked, AI_LANGUAGE_ENGLISH, LANGUAGE_NAMES, aiShorter, aiSlideNumbers, aiAssistant, aiActionsFor, aiWritesText, aiNewSlidePlace, aiRouteAction, aiRouteParts, aiRouteWith, aiRouteFixKey, aiRememberFix, aiSlideOfRequest, editorLanguages, formatMinutesSeconds, DECK_ID, storage, escapeHtml, ui (from 17-editor-ai-talk, 17-editor-ai-impossible, 17-editor-ai-assistant-panel, 17-editor-ai-requests, 17-editor-ai-route, 17-editor-languages, 04b-languages, 02-state, 03-helpers, 04-texts)
+//@ uses: aiRouteGuessed, aiDraftsTalk, aiMenuAsked, aiRoute, aiTranslateTarget, aiCapabilityAsked, AI_LANGUAGE_ENGLISH, LANGUAGE_NAMES, aiShorter, aiSlideNumbers, aiAssistant, aiActionsFor, aiWritesText, aiNewSlidePlace, aiRouteAction, aiRouteParts, aiRouteWith, aiRouteFixKey, aiRememberFix, aiSlideOfRequest, editorLanguages, formatMinutesSeconds, DECK_ID, storage, escapeHtml, ui (from 17-editor-ai-talk, 17-editor-ai-impossible, 17-editor-ai-assistant-panel, 17-editor-ai-requests, 17-editor-ai-route, 17-editor-languages, 04b-languages, 02-state, 03-helpers, 04-texts)
 //@ where: editor-only
   /** Where the kept corrections of this presentation live in this browser (localStorage, per deck id): [{ request, route }], the newest first. */
   const AI_ROUTE_FIXES_KEY = DECK_ID + '-deck.ai.routeFixes';
@@ -102,7 +102,9 @@
       }
       const chip = part => '<select class="ai-route-chip" data-route-part="' + part.part + '" aria-label="' + escapeHtml(ui(AI_ROUTE_PART_LABELS[part.part])) + '">' +
         this.options(part.part, route, slides).map(([value, label, lang]) => '<option value="' + escapeHtml(value) + '"' + (lang ? ' lang="' + escapeHtml(lang) + '"' : '') + (value === part.value ? ' selected' : '') + '>' + escapeHtml(label) + '</option>').join('') + '</select>';
-      line.innerHTML = '<span class="ai-understood-label" id="' + id + '">' + escapeHtml(ui('ai.understood')) + '</span><span class="ai-understood-chips" role="group" aria-labelledby="' + id + '">' +
+      const guessed = !route.kept && !this.routeOf(request) && aiRouteGuessed(request, action);   // (round 295: a request that names no part and no change is said as a guess, its chips the way to correct it)
+      if (guessed) line.classList.add('is-guess');
+      line.innerHTML = '<span class="ai-understood-label" id="' + id + '">' + escapeHtml(ui(guessed ? 'ai.understoodGuess' : 'ai.understood')) + '</span><span class="ai-understood-chips" role="group" aria-labelledby="' + id + '">' +
         aiRouteParts(route, slides).map(chip).join('<span class="ai-understood-dot" aria-hidden="true">·</span>') + (route.closing ? '<span class="ai-understood-tag">' + escapeHtml(ui('ai.routeClosing')) + '</span>' : '') + '</span>' +
         '<button type="button" class="ai-understood-again" data-route-again hidden>' + escapeHtml(ui('ai.routeAskAgain')) + '</button>' +
         (route.kept ? '<button type="button" class="ai-understood-forget" data-route-forget>' + escapeHtml(ui('ai.routeForget')) + '</button>' : '');
