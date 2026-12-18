@@ -1,5 +1,5 @@
 //@ Effects: particles, parallax, cube, zoom detail, fireworks.
-//@ uses: chartPart, glide, effects, clamp (from 03-helpers, 07-effects-registry, 07-chart-helpers)
+//@ uses: chartPart, glide, effects, clamp, fontsOrCap, CONFIG (from 03-helpers, 07-effects-registry, 07-chart-helpers, 07-cover-title, 01-config)
 //@ where: shared
   /* ---- fx-particles: a headline of about 2000 particles that fly in, burst apart on a click and re-form as a second line ---- */
   const PARTICLE_COUNT = 2200;
@@ -246,7 +246,7 @@
       const begin = () => {
         if (el._fx === fx && fx.token === token) particlesStart(el, info.showEndState);
       };
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(begin);
+      if (document.fonts && document.fonts.ready) fontsOrCap(document.fonts.ready, CONFIG.fontWaitMs).then(begin);   // (round 300: a font that never comes does not keep the particles from starting)
       else begin();
     },
     /** Step 0 shows the headline, step 1 (the click) the second line. */

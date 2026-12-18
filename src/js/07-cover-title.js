@@ -133,14 +133,29 @@
     const loads = ['--font-display', '--font-body', '--font-mono'].map(name => document.fonts.load('1em ' + look.getPropertyValue(name)).catch(() => {}));
     const waited = new Promise(done => setTimeout(() => {
       fontWait.over = true;
-      if (document.fonts.status === 'loading') slideComponents.measureAgain(true);   // (waited long enough: measured with the fonts there are; the fonts measure again when they come)
-      done();
+      try {
+        if (document.fonts.status === 'loading') {   // (waited long enough: measured with the fallback fonts there are; round 300: measured again whenever a late face comes)
+          runSafely('fonts late', () => slideComponents.measureAgain(true));
+          refitWhenFontsCome(document.fonts, () => runSafely('late fonts', () => slideComponents.measureAgain(true)));
+        }
+      } finally { done(); }   // (round 300: the slides show after the cap whatever happens: never a page held unseen)
     }, CONFIG.fontWaitMs));
     Promise.race([Promise.all(loads).then(() => document.fonts.ready), waited]).then(() => {   // (ready: also the weights and accents the slides use, which load only once the hidden slides are laid out)
       if (!fontsStillComing()) runSafely('first slide fonts', () => slideComponents.measureAgain(true));   // (the slide on screen is fitted in this same task, before it shows: fonts.ready answers a task later, and a frame between showed the title at its first size and moved it)
       root.removeAttribute('data-fonts');
       runSafely('start-up mark', () => performance.mark('deck-shown'));   // (round 250: the first slide shows, its cover title fitted: what a start-up measure times)
     });
+  }
+  /** Round 300: `wait` (a font load or fonts.ready), or `ms` at most: a font that never loads (a stalled request, a blocked or broken face) holds nothing up. */
+  function fontsOrCap(wait, ms) {
+    return Promise.race([Promise.resolve(wait).catch(() => {}), new Promise(done => setTimeout(done, ms))]);
+  }
+  /** Round 300: calls `measure` once for each batch of the faces still loading now that comes after all (one call for faces that arrive together; a face that fails or never comes calls nothing). */
+  function refitWhenFontsCome(fonts, measure) {
+    if (!fonts || typeof fonts.forEach !== 'function') return;
+    let queued = false;
+    const came = () => { if (queued) return; queued = true; setTimeout(() => { queued = false; measure(); }, 0); };
+    fonts.forEach(face => { if (face.status === 'loading' && face.loaded) face.loaded.then(came, () => {}); });
   }
   /** Round 247: how many font faces of the page are loaded, as a short text (a new face loaded changes it: the slides measure again). */
   function loadedFontFaces() {
