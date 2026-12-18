@@ -248,6 +248,31 @@
     drawNextWords(panel, index, left);
   }
 
+  /** Round 297: the presenter's click dots just under the slide ("Click 2 of 4"): one dot a click step, lit up to the step on show; only in this view, never on the audience's slide. */
+  const stepDots = {
+    most: 12,   // (more click steps than this: the words instead of dots)
+    /** The empty box under the slide (drawn by draw). */
+    html() {
+      return '<span class="presenter-steps" role="img" hidden></span>';
+    },
+    /** Lights the dots of slide `index` up to the step on show; hidden on a slide without click steps and when the talk has ended. */
+    draw(panel, index) {
+      const box = panel.querySelector('.presenter-steps');
+      if (!box) return;
+      const steps = talkEnd.element || !scenes[index] ? 0 : stepsOf(scenes[index]), step = Math.min(state.step, steps), key = steps + '|' + step;
+      if (box.dataset.key === key) return;   // (written only when it changes: no work at every tick)
+      box.dataset.key = key;
+      box.hidden = !steps;
+      if (!steps) return;
+      const label = ui('presenter.stepsOf', { step, steps });
+      box.setAttribute('aria-label', label);
+      box.title = label;
+      if (steps > this.most) { box.textContent = label; return; }
+      if (box.children.length !== steps || box.firstChild.nodeType !== 1) box.innerHTML = '<i></i>'.repeat(steps);   // (the same dots stay from click to click, so their colour can glide)
+      Array.from(box.children).forEach((dot, at) => { dot.classList.toggle('is-done', at < step); dot.classList.toggle('is-now', at === step - 1); });
+    },
+  };
+
   /** Marks the phone's Next as done when the talk has ended (the closing grid is up): muted, same size, named "Next (talk ended): Previous goes back to the last slide" (its name holds the word it shows, WCAG 2.5.3; a phone has no Esc). */
   function markNextEnded(button, ended) {
     if (!button || button.hasAttribute('aria-disabled') === ended) return;
@@ -282,6 +307,7 @@
     liveScreen.updateRow();   // the Live screen row: Share, Pause, Stop for a slide that shows a window live
     liveCamera.updateRow();   // the Camera row: your camera on the slides (V), its corner, size, shape, mirror and blur
     drawNextCue(panel, index, left);
+    stepDots.draw(panel, index);
     if (panel.dataset.previewFor !== String(index)) {   // the slide changed (or a text did: previewFor is cleared)
       if (panel.dataset.previewFor === '') upNextStrip.clear();   // (a text or picture changed: the Coming up pictures are made again)
       panel.dataset.previewFor = index;

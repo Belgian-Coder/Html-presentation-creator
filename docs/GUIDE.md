@@ -129,7 +129,7 @@ Press **P**. Use it with a projector: set Windows to **Extend** these displays (
 
 ![Presenter view](presenter-view.png)
 
-The slide sits at the top left in its own 16:9 frame. Your notes fill the width under it. The side column shows what comes next, the time and the buttons.
+The slide sits at the top left in its own 16:9 frame. Your notes fill the width under it. On a slide with clicks, small dots at the right of the strip above it show where you are (*Click 2 of 4*); only you see them. The side column shows what comes next, the time and the buttons.
 
 | Part | What it shows |
 |---|---|

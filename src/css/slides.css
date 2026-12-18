@@ -224,7 +224,7 @@
    --------------------------------------------------------------------------- */
 .scene[data-name="compare"] .compare-column { min-height: 300px; }
 .scene[data-name="compare"] .compare-column ul { font-size: 2.8rem; gap: 20px; }
-.scene[data-name="myth-fact"] .big-list { --pic-list-size: 3.5rem; gap: 56px; }
+.scene[data-name="myth-fact"] .big-list { --pic-list-size: 3.5rem; gap: 40px; }   /* (round 297: 40, not 56: in French two points take two lines, and the last one ran under the controls pill at 1366 x 768) */
 .scene[data-name="next"] .big-list { --pic-list-size: 3.8rem; gap: 72px; }
 .scene[data-name="agenda"] .agenda-item, .scene[data-name="process"] .process-steps li, .scene[data-name="in-the-room"] .cards .card { min-height: 250px; }   /* (round 216: a card row fills about a third of the slide, not a fifth) */
 .scene[data-name="process"] .process-steps { font-size: 2.1rem; }

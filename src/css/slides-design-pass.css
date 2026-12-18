@@ -132,6 +132,18 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 @keyframes hero-turn { to { rotate: 1turn; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .scene.hero-art.hero-turn > .content::after { animation: none; } }
 @media print { .scene.hero-art.hero-turn > .content::after { opacity: .35; } }
+/* round 297, the cover's entrance (.hero-turn): each title word rises out of a soft blur, 65 ms apart; the line above, the tagline and the hint come
+   into focus after it; everything stands sharp within 1.2 s (only transform, opacity and filter: nothing moves the layout); less motion: at once (css print) */
+@keyframes hero-word-in { from { opacity: 0; transform: translateY(.3em); filter: blur(.08em); } 70% { filter: blur(0); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes hero-line-in { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } to { opacity: var(--element-opacity, 1); transform: none; filter: none; } }
+.scene.is-visible.hero-turn > .hero > .template-title.reveal[data-split="word"]:not([data-split-effect]) .split-part { animation-name: hero-word-in; animation-duration: 560ms; animation-timing-function: cubic-bezier(.16, 1, .3, 1); animation-fill-mode: backwards;
+  animation-delay: calc(var(--scene-enter-delay) + 90ms + var(--i, 0) * 65ms); }
+.scene.is-visible.hero-turn > .hero > .reveal:not([data-split]) { animation-name: hero-line-in; animation-duration: 560ms; animation-timing-function: cubic-bezier(.16, 1, .3, 1); animation-fill-mode: backwards; animation-delay: var(--scene-enter-delay); }
+.scene.is-visible.hero-turn > .hero > .tagline.reveal { animation-delay: calc(var(--scene-enter-delay) + 330ms); }
+.scene.is-visible.hero-turn > .hero > .subtitle.reveal { animation-delay: calc(var(--scene-enter-delay) + 460ms); }
+/* round 297, depth for a title or chapter slide: its art comes in from a little further right and a hair larger than the words, so the slide arrives in two layers */
+@keyframes hero-art-in { from { opacity: 0; transform: translateX(56px) scale(1.04); } }
+.scene.is-visible.hero-art::before, .scene.is-visible.hero-art::after { animation-name: hero-art-in; animation-duration: 1s; animation-timing-function: cubic-bezier(.16, 1, .3, 1); animation-fill-mode: backwards; animation-delay: var(--scene-enter-delay); }
 /* chart series on the light themes: their four ink colours are all dark (for text), so neighbouring series looked alike (olive, rust, plum);
    the second and fourth series are lighter, so next to each other they differ by more than 15 points of lightness.
    (:where keeps the weight of ".scene > *": a colour slide's own chart colours still win) */
@@ -177,7 +189,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .scene.is-visible[data-name="agenda"] .agenda-number { animation-name: rise-in; animation-duration: .6s; animation-timing-function: var(--ease-out); animation-fill-mode: both; animation-delay: calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay) + 80ms); }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .scene.is-visible[data-name="agenda"] .agenda-number { animation: none; } }
 /* myth or fact: a crossed myth carries a rose cross, a fact a teal tick (drawn as masks, so no font is needed) */
-.scene[data-name="myth-fact"] .big-list { margin-top: 24px; }
+.scene[data-name="myth-fact"] .big-list { margin-top: 12px; }
 .scene[data-name="myth-fact"] .big-list li[data-reveal-effect]::before { width: 24px; height: 24px; border-radius: 0; transform: none; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain; }
 .scene[data-name="myth-fact"] .big-list li[data-reveal-effect="strike"]::before { margin-right: 8px; background-color: var(--color-rose); -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M5 5l14 14M19 5L5 19'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M5 5l14 14M19 5L5 19'/%3E%3C/svg%3E"); }
 .scene[data-name="myth-fact"] .big-list li[data-reveal-effect="pop"] { gap: 8px; }

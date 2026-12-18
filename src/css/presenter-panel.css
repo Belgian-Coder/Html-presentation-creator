@@ -90,3 +90,12 @@
 .presenter-room-tag[hidden] + .presenter-ready { display: none; }
 .presenter-ready:not([data-ready="building"]) .presenter-ready-word { visibility: hidden; }
 @media (forced-colors: active) { .presenter-ready { color: CanvasText; } }
+/* round 297: the click dots just under the slide, in the gap above the notes (js stepDots): one dot a click step, lit up to the step on show; the presenter's own,
+   never on the audience's slide. They lie over the slide's grid cell and take no room, so nothing moves when they come or go; a phone's one column has no gap for them */
+.presenter-view > .presenter-steps { grid-area: slide; align-self: end; justify-self: center; position: relative; z-index: 7; translate: 0 calc(100% + 3px); display: flex; align-items: center; gap: 5px; height: 10px; pointer-events: none; color: var(--color-text-muted); font-size: .7rem; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.presenter-view > .presenter-steps[hidden] { display: none; }
+.deck.is-presenter:not([data-presenter-look="match"]) .presenter-steps { --color-text: #ecf3f1; --color-text-muted: #9fb8bb; --color-accent: #f4b63f; }   /* (the presenter's own dark look, as the strip and the notes) */
+.presenter-steps > i { width: 6px; height: 6px; border-radius: 50%; background-color: color-mix(in srgb, var(--color-text) 28%, transparent); transition-property: background-color, box-shadow; transition-duration: .25s; transition-timing-function: ease-out; }
+.presenter-steps > i.is-done { background-color: var(--color-accent); }
+.presenter-steps > i.is-now { box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 35%, transparent); }   /* (the click on show: a soft ring, no change of size) */
+@media (max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) { .presenter-view > .presenter-steps { display: none; } }

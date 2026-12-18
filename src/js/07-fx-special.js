@@ -388,7 +388,7 @@
   });
 
   /* ---- fx-fireworks: rockets launch from the bottom on enter and on every click and burst into sparks ---- */
-  const ROCKET_GRAVITY = 0.12;
+  const ROCKET_GRAVITY = 0.18;   // (round 297: a quicker climb, so the first burst comes while the slide is still new)
   const SPARK_GRAVITY = 0.06;
   const MAX_SPARKS = 1400;
 
@@ -414,38 +414,50 @@
     let aimY = height * 0.12;
     let startX = aimX;
     let best = -Infinity;
+    const others = fx.rockets.map(rocket => [rocket.aimX, rocket.aimY]);   // (round 297: the rockets still in the air: a burst keeps 280 px from theirs, so a volley spreads over the free room instead of three in one corner)
     for (let tries = 0; tries < 200 && best < FIREWORKS_CLEAR; tries++) {
       const left = Math.random() < 0.5;
       const x = width * (left ? 0.1 + Math.random() * 0.22 : 0.68 + Math.random() * 0.22), y = height * (0.06 + Math.random() * 0.59);
       const from = x + (Math.random() - 0.5) * 120;
       const path = fireworksPathClearance(fx, from, height, x, y), clear = Math.min(fireworksClearance(fx, x, y), path < 0 ? path - FIREWORKS_CLEAR : path + FIREWORKS_CLEAR / 2);   // (a trail may pass a little nearer than a burst, never through words while another place is free)
-      if (clear > best) { best = clear; aimX = x; aimY = y; startX = from; }
+      const near = others.reduce((least, [ox, oy]) => Math.min(least, Math.hypot(ox - x, oy - y)), Infinity);
+      const score = clear > 0 ? clear - Math.max(0, 280 - near) : clear - 10000;   // (a clear place always wins over one on the words)
+      if (score > best) { best = score; aimX = x; aimY = y; startX = from; }
     }
     const climb = Math.sqrt(2 * ROCKET_GRAVITY * (height - aimY));
     const frames = climb / ROCKET_GRAVITY;
     fx.rockets.push({ x: startX, y: height + 8, px: startX, py: height + 8, vx: (aimX - startX) / frames, vy: -climb, aimX, aimY });
   }
 
-  /** A burst of sparks at a point, in one colour of the theme (sometimes a ring, sometimes a ball). */
-  function fireworksBurst(el, x, y) {
+  /** A burst of sparks at a point in the theme's colours: in turn a full ball, a ball with a ring of the second colour round it, and (the finale) a ring
+      whose sparks glitter as they fade (round 297). */
+  function fireworksBurst(el, x, y, finale) {
     const fx = el._fx;
     const bright = fx.colors.slice(0, 4);   // the theme's colours (the last one, the text colour, is for the rocket)
-    const main = bright[Math.floor(Math.random() * bright.length)];
-    const second = bright[Math.floor(Math.random() * bright.length)];
+    const kind = finale ? 2 : fx.bursts % 2;
+    fx.bursts++;   // (each burst takes the next colour of the theme)
+    const main = bright[fx.bursts % bright.length];
+    const second = bright[(fx.bursts + 1 + Math.floor(Math.random() * 2)) % bright.length];
     fx.flashes.push({ x, y, color: main, born: performance.now() });   // a short bright flash at the centre
-    const ring = false;
-    const count = 160 + Math.floor(Math.random() * 90);
+    const count = finale ? 260 : 160 + Math.floor(Math.random() * 70);
     for (let index = 0; index < count && fx.sparks.length < MAX_SPARKS; index++) {
       const angle = Math.random() * Math.PI * 2;
-      const force = ring ? 7 : 1.5 + Math.random() * 6.5;
-      const life = 70 + Math.random() * 45;
-      fx.sparks.push({ x, y, px: x, py: y, vx: Math.cos(angle) * force, vy: Math.sin(angle) * force, life, maxLife: life, color: Math.random() < 0.3 ? second : main });
+      const ring = kind === 2 ? index % 3 > 0 : kind === 1 && index % 4 === 0;   // (the ring's sparks all fly at one speed, so they stay a circle)
+      const force = ring ? (kind === 2 ? 7.5 : 6.8) : 1.5 + Math.random() * 5.2;
+      const life = (ring ? 80 : 65) + Math.random() * 40;
+      fx.sparks.push({ x, y, px: x, py: y, vx: Math.cos(angle) * force, vy: Math.sin(angle) * force, life, maxLife: life, color: ring && kind === 1 ? second : Math.random() < 0.25 ? second : main, glitter: kind === 2 && ring });
     }
-    const title = el.querySelector('.fx-fireworks-title');   // a short flash of the title with every burst
-    if (title && title.animate) {
-      if (fx.flash) fx.flash.cancel();
-      fx.flash = title.animate([{ filter: 'brightness(1)', transform: 'scale(1)' }, { filter: 'brightness(1.6)', transform: 'scale(1.025)' }, { filter: 'brightness(1)', transform: 'scale(1)' }], { duration: 800, easing: 'ease-out' });
-    }
+    fireworksTitleGlow(el, fx, main);
+  }
+
+  /** The title answers every burst: the effect's own title flashes; the slide's heading (a thank-you slide) glows once in the burst's colour, nothing moves. */
+  function fireworksTitleGlow(el, fx, color) {
+    const own = el.querySelector('.fx-fireworks-title'), scene = el.closest('section.scene');
+    const title = own || (scene && scene.querySelector('h1'));
+    if (!title || !title.animate || (!own && document.documentElement.getAttribute('data-theme') === 'High contrast')) return;   // (High contrast: sharp letters, no glow)
+    if (fx.flash) fx.flash.cancel();
+    fx.flash = own ? title.animate([{ filter: 'brightness(1)', transform: 'scale(1)' }, { filter: 'brightness(1.6)', transform: 'scale(1.025)' }, { filter: 'brightness(1)', transform: 'scale(1)' }], { duration: 800, easing: 'ease-out' })
+      : title.animate([{ textShadow: '0 0 0 transparent' }, { textShadow: '0 0 .3em color-mix(in srgb, ' + color + ' 60%, transparent), 0 0 .9em color-mix(in srgb, ' + color + ' 28%, transparent)', offset: 0.25 }, { textShadow: '0 0 0 transparent' }], { duration: 1100, easing: 'ease-out' });
   }
 
   /** Draws the flashes of the bursts (a radial gradient fading in 150 ms) and drops the ones that are over. */
@@ -479,13 +491,13 @@
       rocket.y += rocket.vy * speed;
       context.globalAlpha = 1;
       context.strokeStyle = fx.colors[fx.colors.length - 1];
-      context.lineWidth = 4;
+      context.lineWidth = 3;
       context.beginPath();
       context.moveTo(rocket.px, rocket.py);
       context.lineTo(rocket.x, rocket.y);
       context.stroke();
       if (rocket.vy >= -0.3 || rocket.y <= rocket.aimY) {
-        fireworksBurst(el, rocket.x, rocket.y);
+        fireworksBurst(el, rocket.x, rocket.y, rocket.finale);
         fx.rockets.splice(index, 1);
       }
     }
@@ -506,7 +518,7 @@
         fx.sparks.splice(index, 1);
         continue;
       }
-      const fade = Math.min(1, spark.life / 30);
+      const fade = Math.min(1, spark.life / 30) * (spark.glitter && spark.life < spark.maxLife * 0.55 && Math.random() < 0.45 ? 0.2 : 1);   // (the finale's ring glitters as it fades)
       const thick = 2 + 2 * (spark.life / spark.maxLife);
       context.strokeStyle = spark.color;
       context.beginPath();
@@ -531,6 +543,7 @@
     while (fx.queue.length && fx.queue[0] <= now) {
       fx.queue.shift();
       fireworksLaunch(fx);
+      if (fx.queue.length === 0 && fx.finale) { fx.finale = false; fx.rockets[fx.rockets.length - 1].finale = true; }   // (the last rocket of the volley is the finale)
     }
     const context = fx.context;
     context.globalCompositeOperation = 'destination-out';   // fade what is there, so the paths leave trails
@@ -561,6 +574,8 @@
     fx.sparks = [];
     fx.queue = [];
     fx.flashes = [];
+    fx.bursts = 0;
+    fx.finale = false;
     if (fx.flash) fx.flash.cancel();
     fx.flash = null;
     if (fx.context) fx.context.clearRect(0, 0, fx.cssWidth || 0, fx.cssHeight || 0);
@@ -591,10 +606,11 @@
     fx.ready = true;
     if (fx.volley) { fx.volley = false; fireworksVolley(el, fx); }
   }
-  /** Three rockets, one after the other, and the loop that draws them. */
+  /** Three rockets, one after the other (the last one the finale), and the loop that draws them; it stops by itself when the last spark is gone. */
   function fireworksVolley(el, fx) {
     const now = performance.now();
-    fx.queue.push(now + 100, now + 450, now + 850);
+    fx.queue.push(now + 60, now + 360, now + 720);
+    fx.finale = true;
     if (!fx.running) {
       fx.running = true;
       fx.last = now;
@@ -611,7 +627,7 @@
       fireworksStop(el);
       const canvas = chartPart('canvas', 'fx-fireworks-canvas');
       el.appendChild(canvas);
-      el._fx = { canvas, context: canvas.getContext('2d'), rockets: [], sparks: [], flashes: [], avoid: [], queue: [], colors: [], running: false, frame: 0, last: 0, flash: null, cssWidth: 1600, cssHeight: 900, ready: false, volley: false, prepare: 0 };
+      el._fx = { canvas, context: canvas.getContext('2d'), rockets: [], sparks: [], flashes: [], avoid: [], queue: [], colors: [], running: false, frame: 0, last: 0, flash: null, cssWidth: 1600, cssHeight: 900, ready: false, volley: false, prepare: 0, bursts: 0, finale: false };
     },
     /** The slide comes on: the canvas is sized and the theme's colours read a moment later (fireworksPrepare), once its entrance is over, so the entrance never waits on the canvas. */
     enter(el) {
