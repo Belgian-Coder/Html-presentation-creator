@@ -26,9 +26,13 @@ test('cue rows: numbers, words and the running time per slide', () => {
   assert.deepEqual(rows.map(row => [row.number, row.title, row.doneAt, row.by, row.cues[0]]), [['1', 'A', 30, 'by 30', 'cue a'], ['2', 'B', 75, 'by 75', 'cue b']]);
 });
 
-test('step cues: one per click of the slide', () => {
-  const { stepCues } = load(['stepCues'], { stepsOf: () => 3 });
-  assert.deepEqual(plain(stepCues('s', (scene, step) => scene + step)), ['s1', 's2', 's3']);
+test('step cues: one per click of the slide; round 303: read whole (the click item\'s words are not cut at 40 characters on a cue sheet), and cut again after', () => {
+  const revealStepsBehaviour = { labelWhole: false };
+  const { stepCues } = load(['stepCues'], { stepsOf: () => 3, revealStepsBehaviour });
+  assert.deepEqual(plain(stepCues('s', (scene, step) => scene + step + (revealStepsBehaviour.labelWhole ? '' : ' cut'))), ['s1', 's2', 's3']);
+  assert.equal(revealStepsBehaviour.labelWhole, false);
+  assert.throws(() => stepCues('s', () => { throw new Error('broken'); }));
+  assert.equal(revealStepsBehaviour.labelWhole, false, 'a failing cue leaves the live labels cut');
 });
 
 test('a show that plays by itself skips break slides and ends with -1', () => {

@@ -24,7 +24,8 @@
       if (oneForward && !this.showingEnd) runSafely('confetti', () => celebrateOnStep(scene, newlyShown));
       zoomOnStep(scene, step);
     },
-    /** The words a screen reader says for click `step`: the click item's text, cut at 40 characters. */
+    labelWhole: false,   // round 303: true while a cue sheet reads the clicks (stepCues): the words are not cut on paper
+    /** The words a screen reader says for click `step`: the click item's text, cut at 40 characters (whole while labelWhole). */
     stepLabel(step, scene) {
       const element = scene.querySelector('[data-reveal-step="' + step + '"]');
       // the text pieces: a space within one block, " — " between blocks ("Step one — What happens here", not "Step oneWhat ...")
@@ -39,7 +40,7 @@
         }
       }
       if (!text) text = chartStoryName(scene, step) || ui('cue.stepNumber', { step });
-      return text.length > 40 ? text.slice(0, 39) + '…' : text;
+      return text.length > 40 && !this.labelWhole ? text.slice(0, 39) + '…' : text;
     },
   };
 

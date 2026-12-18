@@ -54,7 +54,7 @@
         jobs.push(job);
         const options = { scenes: picked.scenes, route: picked.route, width, height, first: state.value === 'first', zip: pack.value === 'zip' && picked.scenes.length > 1, jpeg: type.value === 'jpeg', job };
         if (options.zip) {
-          options.sink = await this.openZipFile(this.baseName(options));   // (a zip goes straight to its file when the browser lets it; else it is built in memory)
+          options.sink = await this.openZipFile(this.zipName(options));   // (a zip goes straight to its file when the browser lets it; else it is built in memory)
           if (options.sink === false) { go.disabled = false; return; }   // (the save window was cancelled)
         }
         if (job.stopped) { if (options.sink) options.sink.abort().catch(() => {}); return; }
@@ -97,7 +97,7 @@
         if (job.stopped) return zip ? 0 : count;
         onProgress(count, options.scenes.length);
         if (zip && zip.sink) { if (!(await zipWriter.finishInto(zip, () => job.stopped))) return 0; job.finished = true; document.dispatchEvent(new Event('deck-file-made')); }   // (closed during the last writes: the file is dropped, not finished; written and closed: Share and export notes it as made)
-        else if (zip) downloadFile(base + '-slides.zip', zipWriter.finish(zip), 'application/zip');
+        else if (zip) downloadFile(this.zipName(options), zipWriter.finish(zip), 'application/zip');
         return count;
       } finally {
         if (this.job === job || !this.job) this.cssCache = null;
@@ -106,6 +106,8 @@
     },
     /** The file name without its ending: the presentation's, with the talk version's name. */
     baseName(options) { return exportStem(options.route); },
+    /** Round 303: the zip's name says it holds pictures and of which kind ("Talk-pictures-png.zip", "Talk-pictures-jpeg.zip"): a PNG zip never overwrites a JPEG one. */
+    zipName(options) { return this.baseName(options) + '-pictures-' + (options.jpeg ? 'jpeg' : 'png') + '.zip'; },
     /** The slides of another export (PowerPoint, carousel) one by one: `work(scene, at)` for each (it draws with draw), the count shown
         between slides by `onProgress`; false when `job` was stopped or `work` returned false. The page's CSS is read once for the run. */
     async eachSlide(scenes, job, onProgress, work) {
@@ -122,10 +124,10 @@
     },
     /** A zip goes straight to a file on disk (showSaveFilePicker, then a writable stream: no big blob in memory). Returns the stream,
         null when the browser has no such window (the zip is built in memory), false when the save window was cancelled. */
-    async openZipFile(base) {
+    async openZipFile(name) {
       if (window.top !== window || typeof window.showSaveFilePicker !== 'function') return null;
       try {
-        const handle = await window.showSaveFilePicker({ suggestedName: base + '-slides.zip', types: [{ description: ui('pictures.zipType'), accept: { 'application/zip': ['.zip'] } }] });
+        const handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: ui('pictures.zipType'), accept: { 'application/zip': ['.zip'] } }] });
         return await handle.createWritable();
       } catch (error) {
         if (error && error.name === 'AbortError') { editorShare.pending = null; return false; }   // (cancelled: Share and export made nothing)

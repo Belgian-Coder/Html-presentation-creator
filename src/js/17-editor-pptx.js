@@ -1,12 +1,29 @@
-//@ Section 17: pptxExport (File › Share and export… › PowerPoint (.pptx)…: one picture per slide, its title and its speaker notes) and pptxParts (the package's XML).
-//@ uses: notesWithoutSamples, editor, editorCanvas, editorLanguages, readingText, exportScope, slidePictures, zipWriter, shownTitle, currentFileName, downloadFile, showToast (from 03d-zip, 13-copy-policy, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 17-editor-languages, 16c-reading-text, 17-editor-export, 17-editor-outline-pictures-2, 04-texts, 13-files-import, 03c-interface)
+//@ Section 17: pptxExport (File › Share and export… › PowerPoint (.pptx)…: one picture per slide, its title and words as text, its speaker notes), pptxLinesOf and pptxAltText (the slide's words), and pptxParts (the package's XML).
+//@ uses: notesWithoutSamples, editor, editorCanvas, editorLanguages, readingText, readingVersion, runSafely, exportScope, slidePictures, zipWriter, shownTitle, currentFileName, downloadFile, showToast (from 03d-zip, 17-editor-reading-version, 03-helpers, 13-copy-policy, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 17-editor-languages, 16c-reading-text, 17-editor-export, 17-editor-outline-pictures-2, 04-texts, 13-files-import, 03c-interface)
 //@ where: editor-only
   /* ---- File › Share and export… › PowerPoint (.pptx)… ----
      A PowerPoint file made offline, without a library: each slide is one picture at its last click (slidePictures draws it, 1920 x 1080),
-     with the slide's title in the title placeholder (behind the picture: PowerPoint's outline and its slide list read it) and, only when
+     with the slide's title in the title placeholder and its other words in a text box (both behind the picture: PowerPoint's outline, its search and a screen reader
+     read them; the picture's description is the slide's words too) and, only when
      Include the speaker notes is ticked (off at every opening: the file usually goes to a client), the notes as real notes (never a starter's example tip), all in the language the editor shows. The package is the smallest one PowerPoint opens (pptxParts below), written with the
-     store-only zip writer (zipWriter). Nothing is editable: the slides are pictures. */
+     zip writer (zipWriter; its XML deflated where the browser can). A slide without notes has no notes part. The slides look as they do in the talk: pictures. */
   const PPTX_SMALLER = { above: 600 * 1024, quality: 0.88 };   // a slide picture over 600 KB as a PNG (a photo) is saved as a JPEG at this quality when that is smaller
+
+  /** Round 303: the lines of a slide's reading HTML (readingText): a block or a line break starts a line, table cells are joined with " · ", tags and entities become text; at most 40 lines. */
+  function pptxLinesOf(html) {
+    const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+    const text = String(html || '').replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/gi, '').replace(/<\/t[dh]>\s*(?=<t[dh]\b)/gi, ' · ').replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/?(p|div|li|h[1-6]|tr|figcaption|blockquote|pre|section|ul|ol|dl|dt|dd|table|thead|tbody|figure|caption|header|footer|aside)\b[^>]*>/gi, '\n').replace(/<[^>]*>/g, '')
+      .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code) => (code[0] === '#' ? String.fromCodePoint(parseInt(code[1] === 'x' || code[1] === 'X' ? code.slice(2) : code.slice(1), code[1] === 'x' || code[1] === 'X' ? 16 : 10)) : named[code.toLowerCase()] || whole));
+    return text.split('\n').map(line => line.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 40);
+  }
+  /** Round 303: the description of a slide's picture: its title and its words, cut at a word near 250 characters ("…" when cut). */
+  function pptxAltText(title, lines) {
+    const all = [title].concat(lines || []).filter(Boolean).join('. ').replace(/([.!?:;])\. /g, '$1 ');
+    if (all.length <= 250) return all;
+    const cut = all.slice(0, 249), space = cut.lastIndexOf(' ');
+    return (space > 200 ? cut.slice(0, space) : cut).replace(/[\s.,;:·]+$/, '') + '…';
+  }
 
   const pptxExport = {
     job: null,   // the run in progress ({ stopped }): closing the window stops it
@@ -45,8 +62,9 @@
       });
     },
 
-    /** The title and notes of one model slide in the language shown: its first heading (with a big number shown before it: "87% of …"; example text of a layout
-        not typed over: the chapter title instead), else its chapter title, and the lines of its notes (none unless withNotes; never a starter's example tip). */
+    /** The title, words and notes of one model slide in the language shown: its first heading (with a big number shown before it: "87% of …"; example text of a layout
+        not typed over: the chapter title instead), else its chapter title; its other words as lines (read as the reading version reads them, without key hints) and
+        a description of the picture from them; the lines of its notes (none unless withNotes; never a starter's example tip). */
     textsOf(scene, number, withNotes) {
       const baked = editorLanguages.bakedScene(scene), clean = text => String(text || '').replace(/\s+/g, ' ').trim();
       const heading = Array.from(baked.querySelectorAll('h1, h2, h3')).find(element => !element.closest('.speaker-notes') && !element.hasAttribute('data-sample'));
@@ -56,7 +74,10 @@
       const aside = withNotes ? notesWithoutSamples(baked.querySelector(':scope > .speaker-notes')) : null;   // (round 246: no bridge lines either)
       let notes = aside ? Array.from(aside.querySelectorAll('p, li')).map(line => clean(line.textContent)).filter(Boolean) : [];
       if (aside && !notes.length && clean(aside.textContent)) notes = [clean(aside.textContent)];
-      return { title, notes };
+      const read = runSafely('pptx words', () => readingText.render(baked, readingText.context({ noHints: true, effect: element => readingVersion.effectHtml(element) })).html, '');
+      const own = new Set([clean(words), clean(big && big.textContent), title].filter(Boolean));   // (the title's own lines are in the title)
+      const body = pptxLinesOf(read).filter(line => !own.has(line));
+      return { title, body, alt: pptxAltText(title, body), notes };
     },
 
     /** Makes the package and downloads it; resolves true when saved, false when the window was closed first. */
@@ -67,7 +88,7 @@
       });
       if (!drawn) return false;
       const slides = scenes.map((scene, at) => Object.assign(this.textsOf(scene, at + 1, picked.notes), { picture: pictures[at].type === 'image/jpeg' ? 'jpeg' : 'png' }));
-      for (const part of pptxParts(editorTitle(), slides)) await zipWriter.add(zip, part.name, new Blob([part.text], { type: 'application/xml' }), null);
+      for (const part of pptxParts(editorTitle(), slides)) await zipWriter.addPacked(zip, part.name, new Blob([part.text], { type: 'application/xml' }), null);
       for (let at = 0; at < pictures.length; at++) {
         if (job.stopped || !(await zipWriter.add(zip, 'ppt/media/image' + (at + 1) + '.' + slides[at].picture, pictures[at], () => job.stopped))) return false;
       }
@@ -88,8 +109,9 @@
       '<a:effectStyleLst>' + three('<a:effectStyle><a:effectLst/></a:effectStyle>') + '</a:effectStyleLst><a:bgFillStyleLst>' + three(fill) + '</a:bgFillStyleLst></a:fmtScheme></a:themeElements><a:objectDefaults/><a:extraClrSchemeLst/></a:theme>';
   }
 
-  /** The XML parts of a .pptx (16:9) with one picture per slide (ppt/media/imageN.png, added by the caller), its title and its notes:
-      [{ name, text }]. slides: [{ title, notes: [lines], picture: 'png' (default) or 'jpeg' }]. The smallest package PowerPoint opens: one master, one layout, a notes master, a theme each. */
+  /** The XML parts of a .pptx (16:9) with one picture per slide (ppt/media/imageN.png, added by the caller), its title, its words and its notes:
+      [{ name, text }]. slides: [{ title, body: [lines] (a text box behind the picture), alt (the picture's description; default the title), notes: [lines] (none: no notes part), picture: 'png' (default) or 'jpeg' }].
+      The smallest package PowerPoint opens: one master, one layout, a notes master, a theme each, and the document's properties. */
   function pptxParts(deckTitle, slides) {
     const xml = text => String(text).replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
@@ -110,16 +132,17 @@
     const background = '<p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg>';
     const level = size => '<a:lvl1pPr><a:defRPr sz="' + size + '"/></a:lvl1pPr>';
     const theme = pptxThemeXml(HEAD);
-    const numbers = slides.map((slide, at) => at + 1);
+    const numbers = slides.map((slide, at) => at + 1), noted = numbers.filter(n => (slides[n - 1].notes || []).some(Boolean));   // (round 303: a notes part only for a slide with notes)
     const parts = [
       { name: '[Content_Types].xml', text: HEAD + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/>' +
         [['/ppt/presentation.xml', 'presentationml.presentation.main'], ['/ppt/slideMasters/slideMaster1.xml', 'presentationml.slideMaster'], ['/ppt/slideLayouts/slideLayout1.xml', 'presentationml.slideLayout'],
           ['/ppt/notesMasters/notesMaster1.xml', 'presentationml.notesMaster'], ['/ppt/theme/theme1.xml', 'theme'], ['/ppt/theme/theme2.xml', 'theme']]
-          .concat(numbers.flatMap(n => [['/ppt/slides/slide' + n + '.xml', 'presentationml.slide'], ['/ppt/notesSlides/notesSlide' + n + '.xml', 'presentationml.notesSlide']]))
+          .concat(numbers.map(n => ['/ppt/slides/slide' + n + '.xml', 'presentationml.slide']), noted.map(n => ['/ppt/notesSlides/notesSlide' + n + '.xml', 'presentationml.notesSlide']))
           .map(([part, type]) => '<Override PartName="' + part + '" ContentType="' + TYPE + type + '+xml"/>').join('') +
-        '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>' },
-      { name: '_rels/.rels', text: rels([['officeDocument', 'ppt/presentation.xml'], ['http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties', 'docProps/core.xml']]) },
+        '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="' + TYPE + 'extended-properties+xml"/></Types>' },
+      { name: '_rels/.rels', text: rels([['officeDocument', 'ppt/presentation.xml'], ['http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties', 'docProps/core.xml'], ['extended-properties', 'docProps/app.xml']]) },
+      { name: 'docProps/app.xml', text: HEAD + '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Microsoft Office PowerPoint</Application><PresentationFormat>Widescreen</PresentationFormat><Slides>' + slides.length + '</Slides><Notes>' + noted.length + '</Notes></Properties>' },
       { name: 'docProps/core.xml', text: HEAD + '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>' + xml(deckTitle) + '</dc:title></cp:coreProperties>' },
       { name: 'ppt/presentation.xml', text: HEAD + '<p:presentation' + NS + '><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:notesMasterIdLst><p:notesMasterId r:id="rId2"/></p:notesMasterIdLst>' +
         '<p:sldIdLst>' + numbers.map(n => '<p:sldId id="' + (255 + n) + '" r:id="rId' + (n + 3) + '"/>').join('') + '</p:sldIdLst><p:sldSz cx="' + W + '" cy="' + H + '"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>' },
@@ -137,11 +160,14 @@
     ];
     slides.forEach((slide, at) => {
       const n = at + 1;
-      const picture = '<p:pic><p:nvPicPr><p:cNvPr id="3" name="Slide picture" descr="' + xml(slide.title) + '"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>' +
+      const words = (slide.body || []).filter(Boolean), notes = noted.includes(n);
+      const text = words.length ? '<p:sp><p:nvSpPr><p:cNvPr id="3" name="Slide text"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>' + box(838200, 1825625, 10515600, 4351338) + '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>' +
+        '<p:txBody><a:bodyPr wrap="square"><a:normAutofit/></a:bodyPr><a:lstStyle/>' + paragraphs(words) + '</p:txBody></p:sp>' : '';   // (round 303: the slide's words as text, behind the picture)
+      const picture = '<p:pic><p:nvPicPr><p:cNvPr id="4" name="Slide picture" descr="' + xml(slide.alt || slide.title) + '"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>' +
         '<p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>' + box(0, 0, W, H) + '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>';
-      parts.push({ name: 'ppt/slides/slide' + n + '.xml', text: HEAD + '<p:sld' + NS + '><p:cSld><p:spTree>' + group + title([slide.title]) + picture + '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>' },   // (the title first: the picture covers it)
-        { name: 'ppt/slides/_rels/slide' + n + '.xml.rels', text: rels([['slideLayout', '../slideLayouts/slideLayout1.xml'], ['image', '../media/image' + n + '.' + (slide.picture || 'png')], ['notesSlide', '../notesSlides/notesSlide' + n + '.xml']]) },
-        { name: 'ppt/notesSlides/notesSlide' + n + '.xml', text: HEAD + '<p:notes' + NS + '><p:cSld><p:spTree>' + group + notesImage + notesBody(slide.notes) + '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>' },
+      parts.push({ name: 'ppt/slides/slide' + n + '.xml', text: HEAD + '<p:sld' + NS + '><p:cSld><p:spTree>' + group + title([slide.title]) + text + picture + '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>' },   // (the title and words first: the picture covers them)
+        { name: 'ppt/slides/_rels/slide' + n + '.xml.rels', text: rels([['slideLayout', '../slideLayouts/slideLayout1.xml'], ['image', '../media/image' + n + '.' + (slide.picture || 'png')]].concat(notes ? [['notesSlide', '../notesSlides/notesSlide' + n + '.xml']] : [])) });
+      if (notes) parts.push({ name: 'ppt/notesSlides/notesSlide' + n + '.xml', text: HEAD + '<p:notes' + NS + '><p:cSld><p:spTree>' + group + notesImage + notesBody(slide.notes) + '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>' },
         { name: 'ppt/notesSlides/_rels/notesSlide' + n + '.xml.rels', text: rels([['notesMaster', '../notesMasters/notesMaster1.xml'], ['slide', '../slides/slide' + n + '.xml']]) });
     });
     return parts;

@@ -1,5 +1,5 @@
 //@ Section 10: speakers of the chapters, production cues, the cue sheet rows and table.
-//@ uses: scenes, mainSlideCount, previousSlideIndex, nextSlideIndex, timePlan, paceTracker, notesOf, CONFIG, ui, escapeHtml, slideWordsHtml, shownLanguage, slidesNotEnglish (from 02-state, 10-talk-routes, 10-timer, 10-stills-print, 01-config, 04-texts, 03-helpers, 04b-languages)
+//@ uses: revealStepsBehaviour, scenes, mainSlideCount, previousSlideIndex, nextSlideIndex, timePlan, paceTracker, notesOf, CONFIG, ui, escapeHtml, slideWordsHtml, shownLanguage, slidesNotEnglish (from 06-behaviours, 02-state, 10-talk-routes, 10-timer, 10-stills-print, 01-config, 04-texts, 03-helpers, 04b-languages)
 //@ where: shared
   /* ---- Speakers: who presents which chapter ----
      A chapter is the slides in a row with the same data-title. It goes to a speaker with data-speaker="Anna" on its FIRST slide
@@ -145,10 +145,11 @@
       return { scene, number: source.number(scene, at), title, chapter: opens ? chapter : '', speaker: source.speaker(scene), clicks: source.clicks(scene), cues: productionCues.of(scene), notes: source.notes(scene), seconds, doneAt: done, by: source.by(done) };
     });
   }
-  /** One cue for each click of a slide, in the words of wordsOf(scene, step). */
+  /** One cue for each click of a slide, in the words of wordsOf(scene, step); round 303: whole, not cut at 40 characters as the live cue is (a cue sheet has room to wrap). */
   function stepCues(scene, wordsOf) {
     const words = [];
-    for (let step = 1; step <= stepsOf(scene); step++) words.push(wordsOf(scene, step));
+    revealStepsBehaviour.labelWhole = true;
+    try { for (let step = 1; step <= stepsOf(scene); step++) words.push(wordsOf(scene, step)); } finally { revealStepsBehaviour.labelWhole = false; }
     return words;
   }
 

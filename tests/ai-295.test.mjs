@@ -71,16 +71,17 @@ const policy = load([...DATA_BLOCK_PIECES, 'COPY_UNUSED_TEXTS', 'COPY_POLICY', '
 const deckOf = () => parseDocument('<div id="deck" data-spotlight=\'{"sizePercent":20}\'><div id="stage"><section class="scene" data-name="a" data-estimate="45"><h1>A</h1></section></div></div>');
 const made = options => { const doc = deckOf(); policy.applyCopyPolicy(doc, policy.copyDestinations(options)); return { estimate: doc.querySelector('section.scene').getAttribute('data-estimate'), spotlight: doc.getElementById('deck').getAttribute('data-spotlight') }; };
 
-test('audience (slides only) and review copies drop the planned seconds and the spotlight settings; a narrated copy keeps its seconds; the author and a presenting copy keep both', () => {
+test('audience (slides only) and review copies drop the planned seconds and the spotlight settings; a narrated copy keeps its seconds; a presenting copy keeps its seconds (round 303: not this browser\'s spotlight); only the author\'s own file keeps both', () => {
   for (const options of [{ withoutEditor: true, withoutPresenter: true, withoutNotes: true }, { review: true }]) assert.deepEqual(made(options), { estimate: null, spotlight: null }, JSON.stringify(options));
   assert.deepEqual(made({ narrated: true }), { estimate: '45', spotlight: null });
-  for (const options of [{}, { withoutEditor: true }, { withoutPresenter: true }]) assert.deepEqual(made(options), { estimate: '45', spotlight: '{"sizePercent":20}' }, JSON.stringify(options));
+  for (const options of [{ withoutEditor: true }, { withoutPresenter: true }, { withoutEditor: true, showPack: true }, { previewCopy: true, withoutEditor: true }]) assert.deepEqual(made(options), { estimate: '45', spotlight: null }, JSON.stringify(options));
+  assert.deepEqual(made({}), { estimate: '45', spotlight: '{"sizePercent":20}' });
 });
 
 test('deck.py keeps the same two rows (its export of a slides-only copy drops them too)', () => {
   const deckpy = readRepo('.claude/skills/animated-presentation/scripts/deck.py');
   assert.match(deckpy, /\('noNarration', 'attr', 'data-estimate', 'section\.scene'\)/);
-  assert.match(deckpy, /\('slidesOnly', 'attr', 'data-spotlight'\)/);
+  assert.match(deckpy, /\('view slidesOnly noPresenter', 'attr', 'data-spotlight'\)/);
   const receipt = readRepo('src/js/20e-editor-copy-receipt.js'), share = readRepo('src/js/20e-editor-share.js');
   assert.match(receipt, /'data-spotlight': 'copy\.receipt\.spotlight'/);
   assert.match(share, /'data-estimate': 'share\.privEstimates', 'data-spotlight': 'share\.privPointer'/);
