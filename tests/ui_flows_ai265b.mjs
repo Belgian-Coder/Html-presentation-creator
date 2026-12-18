@@ -40,7 +40,7 @@ export async function ai265b({ call, evaluate, waitFor, sleep, check, problems, 
   check(/Needs the on-device AI model, a download of a few gigabytes/.test(ask.title) && ask.buttons.slice(0, 2).join('|') === 'Download|Not now', 'ai265b: A12 the question is not one line with Download / Not now: ' + JSON.stringify(ask));
   check(ask.details && !ask.noteShown && !ask.card, 'ai265b: A12 the hardware words are not folded, or the model card shows twice: ' + JSON.stringify(ask));
   // (round 293: the card also names the smaller model and its size, one line of its own, in AI › On-device AI…; the rest of the card keeps the 150 px it had; the hardware words under Details are there)
-  check(/^Or download a smaller model, Granite .+ \([\d.]+ (GB|MB)\), in AI › On-device AI…$/.test(ask.smallerWords) && ask.smaller > 0 && ask.smaller <= 56 && /\S/.test(ask.noteWords) && ask.noteWords !== ask.smallerWords, 'ai265b: A12 the smaller-model line is missing, too tall, or the hardware words under Details are empty: ' + JSON.stringify(ask));
+  check(/^Smaller model: Granite .+, [\d.]+ (GB|MB)…$/.test(ask.smallerWords) && ask.smaller > 0 && ask.smaller <= 56 && /\S/.test(ask.noteWords) && ask.noteWords !== ask.smallerWords, 'ai265b: A12 the smaller-model line is missing, too tall, or the hardware words under Details are empty: ' + JSON.stringify(ask));
   check(ask.height > 0 && ask.height - ask.smaller < 150, 'ai265b: A12 the question is a tall card: ' + ask.height + ' (the smaller-model line with its gap ' + ask.smaller + ')');
   await evaluate(`[...document.querySelectorAll('.editor-assistant .ai-download-ask button')].find(b => b.textContent === 'Not now').click(); 1`);
   await waitFor(`!document.querySelector('.editor-assistant .ai-download-ask')`, 5000);

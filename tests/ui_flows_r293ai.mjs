@@ -73,7 +73,7 @@ export async function r293ai({ call, evaluate, waitFor, sleep, check, problems, 
     else {
       const wait = await evaluate(`(() => { const c = document.querySelector('.editor-assistant .ai-download-ask'), b = document.querySelector('.editor-assistant .ai-body').getBoundingClientRect(), r = c.getBoundingClientRect(), fold = document.querySelector('.editor-assistant .ai-log li.ai-note-fold');
         return { smaller: c.querySelector('.ai-download-smaller')?.textContent || '', stop: document.querySelector('.editor-assistant [data-ai="stop"]').hidden, inside: r.left >= b.left && r.right <= b.right + 0.5, fold: fold ? getComputedStyle(fold).listStyleType : 'missing' }; })()`);
-      check(/Granite 4\.0 1b .*\(1\.02 GB\)/.test(wait.smaller) && wait.stop && wait.inside && wait.fold === 'none', 'r293ai W1: the card should name the smaller model\'s size, hide Stop, fit the panel, and the folded hint has no bullet: ' + JSON.stringify(wait));
+      check(/^Smaller model: Granite 4\.0 1b.*, 1\.02 GB…$/.test(wait.smaller) && wait.stop && wait.inside && wait.fold === 'none', 'r293ai W1: the card should name the smaller model\'s size, hide Stop, fit the panel, and the folded hint has no bullet: ' + JSON.stringify(wait));
       await notNow();
     }
 

@@ -315,6 +315,7 @@
         ask.querySelector('summary').textContent = ui('ai.downloadDetails');
         const small = aiDlModel('granite');   // (round 293: the smaller model's real size, a choice in AI › On-device AI…)
         ask.querySelector('.ai-download-smaller').textContent = small ? ui('ai.downloadSmaller', { name: small.name, size: aiLocalSize(small.size) }) : '';
+        ask.querySelector('.ai-download-smaller').title = ask.querySelector('.ai-download-smaller').textContent;
         ask.querySelector('.ai-download-smaller').hidden = !small;
         const [yes, no] = ask.querySelectorAll('button');
         yes.textContent = ui('ai.download');
