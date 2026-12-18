@@ -140,7 +140,7 @@
   }
   /** Horizontal bars as a story: a row per table row, from the top by rank; { svg, height, paint(svg, frame), anchor(i, frame), avoid(frame) (the bars, for callouts to keep off) }. */
   function chartStoryRows(figure, model) {
-    const { rows, high, ticks } = model, n = rows.length, { width } = CHART_SIZE;
+    const { rows, high, ticks } = model, n = rows.length, width = 1380;   // (round 296: wider than the other charts' 1100, so on a 16:9 slide, where its height is what the heading leaves, the bars reach the right margin: at 1100 they used 70% of the width)
     const nameSize = 72, pad = Math.round(nameSize * .8) + 12, rowHeight = clamp(Math.floor((440 - pad) / n), 40, 92), barHeight = Math.round(rowHeight * .66), height = pad + 8 + n * rowHeight;   // (the big name stands above the rows, at the right, so no bar or number runs over it)
     const valueSize = clamp(Math.round(barHeight * .62), 18, 34), labelSize = clamp(Math.round(barHeight * .55), 18, 30);
     const texts = rows.flatMap((row, i) => row.values.map((x, k) => model.textOf(i, k)));
@@ -155,7 +155,7 @@
         '<text class="chart-value is-start" style="--i:' + i + '; font-size:' + valueSize + 'px" y="' + (middle + valueSize * .35).toFixed(1) + '"></text></g>';
     });
     return {
-      svg, height,
+      svg, height, width,
       paint(root, frame) {
         const cover = chartStoryCover(frame);
         root.querySelectorAll('.chart-story-row').forEach((group, i) => {
@@ -225,7 +225,7 @@
       colour: i => (rows[i].highlight ? 'var(--chart-hi)' : kind === 'hbar' ? 'var(--chart-' + [1, 2, 3, 5, 6, 7, 8][i % 7] + ')' : 'var(--chart-1)'),
     };
     const layout = kind === 'hbar' ? chartStoryRows(figure, model) : chartStoryColumns(figure, model), first = revealStepOf(figure);
-    chartShow(figure, '<svg class="chart-drawing is-multi is-story" viewBox="0 0 ' + CHART_SIZE.width + ' ' + layout.height + '" aria-hidden="true">' + layout.svg + chartNotesSvg(chartNotesOf(rows), first, true) + '</svg>');
+    chartShow(figure, '<svg class="chart-drawing is-multi is-story" viewBox="0 0 ' + (layout.width || CHART_SIZE.width) + ' ' + layout.height + '" aria-hidden="true">' + layout.svg + chartNotesSvg(chartNotesOf(rows), first, true) + '</svg>');
     const svg = figure.querySelector('.chart-drawing');
     const story = {
       count: series.length, k: -1, frame: null, run: 0, svg, target, names, rows,

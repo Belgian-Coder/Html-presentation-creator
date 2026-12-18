@@ -128,15 +128,13 @@
 .fx-cube.fx-live > [data-reveal-step="2"].is-revealed ~ .fx-cube-stage { --face: 2; }
 .fx-cube.fx-live > [data-reveal-step="3"].is-revealed ~ .fx-cube-stage { --face: 3; }
 .fx-cube.fx-live .fx-cube-box { position: absolute; inset: 0; display: block; transform-style: preserve-3d;
-  transform: translateZ(calc(var(--cube) / -2)) rotateX(-12deg) rotateY(calc(var(--face) * -90deg));   /* (at rest a face straight on, seen a little from above: the lid shows it is a cube; moved back half a cube, so the front face is at its own size and sharp) */ transition: transform .7s var(--ease-turn);   /* (a turn is done in .7 s: strong ease-out, a hair of overshoot at most) */
+  transform: translateZ(calc(var(--cube) / -2)) rotateY(calc(var(--face) * -90deg));   /* (at rest a face exactly front-on, moved back half a cube so it is at its own size and sharp; round 296: no tilt, so no lid and no keystone at rest) */ transition-property: transform; transition-duration: .7s; transition-timing-function: var(--ease-turn);   /* (a turn is done in .7 s: strong ease-out, a hair of overshoot at most) */
   animation: fx-cube-float 4.2s var(--ease-in-out) infinite alternate; }
 .fx-cube.fx-live .fx-cube-face { position: absolute; inset: 0; backface-visibility: hidden; align-content: center; min-height: 0; padding: 40px; gap: 16px; }
 .fx-cube.fx-live .fx-cube-face:nth-child(1) { transform: translateZ(calc(var(--cube) / 2)); }
 .fx-cube.fx-live .fx-cube-face:nth-child(2) { transform: rotateY(90deg) translateZ(calc(var(--cube) / 2)); }
 .fx-cube.fx-live .fx-cube-face:nth-child(3) { transform: rotateY(180deg) translateZ(calc(var(--cube) / 2)); }
 .fx-cube.fx-live .fx-cube-face:nth-child(4) { transform: rotateY(-90deg) translateZ(calc(var(--cube) / 2)); }
-.fx-cube.fx-live .fx-cube-box::before { content: ""; position: absolute; inset: 0; transform: rotateX(90deg) translateZ(calc(var(--cube) / 2));   /* (the lid) */
-  background: color-mix(in srgb, var(--color-text) 14%, var(--color-surface)); }   /* (the lid: lighter than the faces, as if lit from above; square, no edge: round corners showed as thin lines beside the faces) */
 /* the shadow on the floor below the cube (the front face reaches about 25px under the box); it shrinks as the cube floats up */
 .fx-cube.fx-live .fx-cube-shadow { display: block; position: absolute; left: 50%; bottom: -40px; width: var(--cube); height: 36px; margin-left: calc(var(--cube) * -.5); border-radius: 50%;
   background: radial-gradient(ellipse at center, color-mix(in srgb, var(--color-text) 34%, transparent), transparent 70%); filter: blur(6px); animation: fx-cube-shadow 4.2s var(--ease-in-out) infinite alternate; pointer-events: none; }

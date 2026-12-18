@@ -194,6 +194,16 @@
   function markFreeHolders(container) {
     if (container) container.querySelectorAll('section.scene > .content > .is-free').forEach(part => part.parentElement.classList.add('holds-free'));
   }
+  const fittedLook = new WeakMap();   // slide -> what its titles were fitted for (round 296: the first frame of a slide change never measures a title again for nothing)
+  /** Fits a slide's titles unless the room, the words and the fonts are what they were at the last fit. */
+  function fitHeroTitlesIfChanged(scene) {
+    const titles = scene.querySelectorAll('.hero h1, .fx-fill-word, ' + WORD_HEADS);
+    if (!titles.length) return;
+    const look = scene.clientWidth + 'x' + scene.clientHeight + '|' + document.documentElement.className + document.documentElement.dataset.theme + document.documentElement.getAttribute('style') + '|' + document.fonts.size + document.fonts.status + '|' + [...titles].map(title => title.textContent.length).join(',');
+    if (fittedLook.get(scene) === look) return;
+    fitHeroTitles(scene);
+    fittedLook.set(scene, look);
+  }
   /** Every cover title, giant gradient word and box heading in `container` (a slide, the stage, a list of pictures) fitted again;
       each waiting slide among them is shown once for the measuring (not once per title). */
   function fitHeroTitles(container) {
@@ -298,10 +308,20 @@
       this.enterEffects(scene, showEndState);   // (normally already done by the first step)
       scene.querySelectorAll(':is(.shape, .icon-art)[data-draw]').forEach(shape => runSafely('shape draw', () => measureShapeDraw(shape)));
       scene.querySelectorAll('[data-split="line"]').forEach(element => runSafely('text by line', () => numberLines(element)));
-      if (!measured && !fontsStillComing()) fitHeroTitles(scene);   // (a theme with other fonts, or texts changed meanwhile; not twice, and not for fonts still coming)
+      if (!measured && !fontsStillComing()) fitHeroTitlesIfChanged(scene);   // (a theme with other fonts, or texts changed meanwhile; not twice, and not for fonts still coming)
       scene.querySelectorAll('.break-timer').forEach(timer => runSafely('break timer', () => startBreakTimer(timer, scene, !!showEndState)));
       agenda.markVisited(scene);
+      this.warmNext(scene);
       runSafely('picture pop-out', () => picturePopout.prepare(scene));   // (its pictures that open full screen take a click and Enter, section 8)
+    },
+    /** Round 296: the slide Next goes to is measured for the fonts in a free moment after this one has settled (not in the first frame of the slide change, where measuring it froze the press for 100 ms or more). */
+    warmNext(scene) {
+      if (!this.fontsPending || !this.fontsPending.size) return;
+      const next = scenes[nextSlideIndex(scenes.indexOf(scene))];
+      if (!next || !this.fontsPending.has(next)) return;
+      setTimeout(() => whenIdle(() => {
+        if (this.fontsPending && this.fontsPending.has(next) && next !== currentScene() && !fontsStillComing() && !deck.classList.contains('is-editing')) this.settle(next);
+      }, 1200), 900);
     },
     /** A step (click) of the slide's videos; also called right after enter with its first step. */
     step(scene, step) {

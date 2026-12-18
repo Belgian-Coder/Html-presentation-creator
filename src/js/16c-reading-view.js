@@ -298,13 +298,17 @@
       picture.className = 'rv-slide-stage';
       picture.appendChild(makeStillCopy(index, this.onLive(index) ? state.step : undefined));   // (following a talk: as far as the talk is, not the final state)
       figure.appendChild(picture);
+      this.fitPicture();   // (its size first: the cover title is fitted in it)
       runSafely('reading cover title', () => fitHeroTitles(picture));   // (a slide this window never showed has no fitted cover title: it would draw at its largest size)
       this.fitPicture();
     },
     /** Scales the slide's picture to its box (the box grows with a wide window). */
     fitPicture() {
       const figure = this.box && this.box.querySelector('.rv-slide'), stage = figure && figure.querySelector('.rv-slide-stage');
-      if (stage && figure.clientWidth) stage.style.transform = 'scale(' + (figure.clientWidth - 2) / CONFIG.stage.width + ')';   // (inside the 1 px border)
+      if (!stage || !figure.clientWidth) return;
+      const grown = Math.max(1, (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16);   // (round 296: this window's rem grows with the screen, the slide's words with it: the picture is laid out that much larger, so a slide fills its box on a big screen too)
+      stage.style.width = CONFIG.stage.width * grown + 'px'; stage.style.height = CONFIG.stage.height * grown + 'px';
+      stage.style.transform = 'scale(' + (figure.clientWidth - 2) / (CONFIG.stage.width * grown) + ')';   // (inside the 1 px border)
     },
     /** The bookmark button says whether the slide on the page is bookmarked. */
     refreshMarks() {
