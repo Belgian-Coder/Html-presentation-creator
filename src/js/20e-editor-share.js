@@ -16,7 +16,7 @@
     { id: 'feedback', icon: 'comment', badge: 'HTML', pic: 'slide', more: ['review-import', 'share.feedback.import'], variants: [
       ['one', 'share.feedback.plain', 'review-copy', { review: true }],
       ['ink', 'share.feedback.withInk', () => editorReview.exportCopy(true), { review: true, withInk: true }, () => editorInk.hasKept()]] },   // (drawings kept from a talk: left out unless chosen)
-    { id: 'elsewhere', icon: 'package', badge: 'ZIP', pic: 'stack', variants: [['one', '', 'show-pack', { withoutEditor: true, cueSheet: true }]] },
+    { id: 'elsewhere', icon: 'package', badge: 'ZIP', pic: 'stack', asks: true, variants: [['one', '', 'show-pack', { withoutEditor: true, cueSheet: true }]] },
     { id: 'selfrunning', icon: 'video', badge: 'HTML', pic: 'slide', needs: () => (editorNarration.hasAny() ? '' : ui('share.selfrunning.why')), fix: ['narration', 'share.selfrunning.fix'], variants: [['one', '', 'narrated-copy', { narrated: true }]] },
     { id: 'language', icon: 'globe', badge: 'HTML', pic: 'slide', language: true, needs: () => (editorLanguages.list().length ? '' : ui('share.language.why')), fix: ['language-add', 'share.language.fix'], variants: [
       ['view', 'share.language.view', sel => editorLanguages.saveOne(sel.language, true), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
@@ -26,14 +26,14 @@
       ['handout', 'share.print.handout', 'print-handout', { previewCopy: true, withoutEditor: true }],
       ['lines', 'share.print.lines', 'print-lines', { previewCopy: true, withoutEditor: true, withoutNotes: true }],
       ['cues', 'share.print.cues', 'print-cues', { previewCopy: true, cueSheet: true }, hasPresenterView]] },
-    { id: 'images', icon: 'image', badge: 'PNG', badges: { pptx: 'PPTX' }, pic: 'strip', variants: [
+    { id: 'images', icon: 'image', badge: 'PNG', badges: { carousel: 'PDF', pptx: 'PPTX' }, pic: 'strip', asks: true, variants: [
       ['pictures', 'share.images.pictures', 'save-pictures', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
       ['carousel', 'share.images.carousel', 'export-carousel', { previewCopy: true, withoutNotes: true }],
       ['pptx', 'share.images.pptx', 'export-pptx', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }]] },   // (PowerPoint: a picture per slide with its title; the speaker notes only when ticked in its window)
     { id: 'video', icon: 'video', badge: 'MP4', pic: 'slide', go: 'video.record', needs: () => (videoCanRecord() ? '' : ui('video.unsupported')), variants: [
       ['auto', 'share.video.auto', 'export-video', { previewCopy: true, withoutNotes: true }],
       ['take', 'share.video.take', 'record-take', { previewCopy: true, withoutNotes: true }]] },
-    { id: 'reading', icon: 'book', badge: 'HTML', pic: 'page', variants: [
+    { id: 'reading', icon: 'book', badge: 'HTML', pic: 'page', asks: true, variants: [
       ['plain', 'share.reading.plain', () => editorShare.openReading(false), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
       ['notes', 'share.reading.notes', () => editorShare.openReading(true), { withoutEditor: true, withoutPresenter: true }]] },
     { id: 'colleague', icon: 'users', badge: 'HTML', pic: 'slide', variants: [
@@ -43,7 +43,7 @@
   /** Round 287: the cards on the first screen of Share and export, in order; every other card waits under More formats…. */
   const SHARE_FIRST = ['audience', 'print', 'feedback'];
   /** The private things COPY_POLICY can name, by a row's "what" (a 'remove' row: its whole selector; other rows: their first name): the interface text that names it for people (other rows are plumbing). */
-  const SHARE_PRIVATE = { 'data-rehearsal-audio': 'share.privRecordings', 'data-transcripts': 'share.privTranscripts', 'data-cues': 'share.privCues', 'data-editor-note': 'share.privComments', deckTables: 'share.privTables', '.speaker-notes': 'share.privNotes', 'svg[data-ink]': 'share.privInk' };
+  const SHARE_PRIVATE = { 'data-rehearsal-audio': 'share.privRecordings', 'data-transcripts': 'share.privTranscripts', 'data-cues': 'share.privCues', 'data-editor-note': 'share.privComments', deckTables: 'share.privTables', '.speaker-notes': 'share.privNotes', 'svg[data-ink]': 'share.privInk', 'data-estimate': 'share.privEstimates', 'data-spotlight': 'share.privPointer' };
 
   /** Round 253: true when the deck `doc` holds the private thing a SHARE_PRIVATE entry names (an attribute with a value that is not an empty list, a selector, or the deckTables block with rows); true without a deck to look at. */
   function shareHolds(doc, what) {
@@ -140,10 +140,12 @@
       element.innerHTML = (n ? '' : '<span class="share-top">' + escapeHtml(ui('share.mostPeople')) + '</span>') + '<div class="share-head"><span class="share-ic">' + uiIcon(card.icon) + '</span><h3>' + escapeHtml(ui('share.' + card.id + '.name')) + '</h3>' +
         '<span class="share-pic is-' + card.pic + '" aria-hidden="true"><i></i><i></i><i></i><b>' + card.badge + '</b></span></div>' +
         '<p class="share-text">' + escapeHtml(ui('share.' + card.id + '.text')) + '</p>' + choices + language + '<ul class="share-facts"></ul>' + this.lastHtml(card) +
-        '<div class="share-actions"><button type="button" class="' + (n ? '' : 'is-primary') + '" data-go="1" aria-label="' + escapeHtml(ui(card.go || 'share.save').replace(/\u2026$/, '') + ' \u2013 ' + ui('share.' + card.id + '.name')) + '">' + escapeHtml(ui(card.go || 'share.save')) + '</button>' + more + '</div>';
+        '<div class="share-actions"><button type="button" class="' + (n ? '' : 'is-primary') + '" data-go="1" aria-label="' + escapeHtml(ui(this.goKey(card)).replace(/\u2026$/, '') + ' \u2013 ' + ui('share.' + card.id + '.name')) + '">' + escapeHtml(ui(this.goKey(card))) + '</button>' + more + '</div>';
       this.refresh(element, card);
       return element.outerHTML;
     },
+    /** Round 295: the label of a card's button: its own (Print…), "Choose and save…" when a second window asks which slides and how, else "Save" (the file is written at once). */
+    goKey(card) { return card.go || (card.asks ? 'share.saveChoose' : 'share.save'); },
     /** The "Last made at 14:32: Slides only · Make it again" line of a card made before in this session ('' when it was not); round 245: it names what was made. */
     lastHtml(card) {
       const made = this.made[card.id];

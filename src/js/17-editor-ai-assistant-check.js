@@ -105,7 +105,7 @@
       if (route.courtesy) { run.say(ui({ thanks: 'ai.courtesyThanks', hello: 'ai.courtesyHello' }[route.courtesy] || 'ai.courtesyOk')); return true; }   // (round 255: courtesy is answered here, the model is never asked)
       if (route.capability) { run.say(ui('ai.capabilityAnswer')); this.panel.classList.remove('is-model-wanted'); this.drawNoMatch(); return true; }   // (round 273: what can you do, help: said with the chips, the model is never asked)
       if (route.menu) { this.answerHowTo(route.menu, run); return true; }   // (round 291: "save", "afdrukken", "export as pdf", "zoom in": the menu item with Show me, never the model)
-      if (route.missing) { run.say(route.number ? ui('ai.slideMissing', { number: route.number, count: scenes.length }) : ui('ai.slideNameMissing', { name: route.missingName })); return true; }
+      if (route.missing) { run.say(route.number ? ui(aiSlideMissingKey(scenes.length), { number: route.number, count: scenes.length }) : ui('ai.slideNameMissing', { name: route.missingName })); return true; }
       if (route.refusal) { run.say(ui(route.refusal.key, route.refusal.args)); return true; }   // (round 265: a command that cannot be done is said at once, never sent to the model)
       aiUnderstood.draw(run, request, route, slides);
       if (route.talk) { run.say(ui('ai.talkOpened')); aiDeck.notes = aiDeck.notes.trim() ? aiDeck.notes.replace(/\s+$/, '') + '\n' + request : request; aiDeck.openNotes(); return true; }   // (round 293: a whole new talk: Slides from my notes, the request in it, never a rewrite of this slide)
@@ -150,7 +150,7 @@
       const fromLog = !!document.activeElement && log.contains(document.activeElement);   // (round 255: a button in the conversation, such as Ask again or Forget, goes with it)
       log.innerHTML = ''; box.querySelector('.ai-actions').innerHTML = ''; this.drawApply(false); box.querySelector('.ai-changes').innerHTML = ''; this.result = null; this.applied = []; this.appliedSkipped = 0;
       const fold = box.querySelector('.ai-log-fold'); if (fold) fold.replaceWith(log);   // (round 255: the notes of the last run were folded: the new run's show as they come)
-      progress.classList.remove('is-echoed');
+      progress.classList.remove('is-echoed'); box.classList.remove('has-try-line', 'is-model-wanted');   // (round 295: a new question starts with one line of model state; the waiting card asks again when it needs a model)
       box.querySelector('.ai-empty').classList.add('is-compact'); box.classList.remove('is-fresh');   // (round 267: the intro goes, one "Try:" row of chips stays)
       if (document.activeElement === go || (document.activeElement && document.activeElement.matches('[data-ai-point], [data-ai="retry-named"]'))) box.querySelector('textarea').focus({ preventScroll: true });   // (a disabled button cannot keep the keyboard; round 244: nor can a point-and-ask button; round 245: nor the named Try again, which the new question takes away)
       else if (fromLog || document.activeElement === document.body) box.querySelector('textarea').focus({ preventScroll: true });   // (round 255: nor a button in the conversation, such as Ask again or Forget, which the new question clears)   // (a disabled button cannot keep the keyboard; round 244: nor can a point-and-ask button; round 245: nor the named Try again, which the new question takes away)

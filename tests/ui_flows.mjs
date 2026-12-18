@@ -51,6 +51,7 @@
 //  32m. Round 291 AI review (r291b, tests/ui_flows_r291b.mjs): an instant command while the download card waits, "add a slide" without a model, "undo" twice, the outline preview's numbers, the From my notes tile, a fresh talk's file name at its first save.
 //  32n. Round 292 editor (r292b, tests/ui_flows_r292b.mjs): Place all freely, Group and Align on layout elements, auto Height, A+ after undo, slide-list speed, Chapter field, time chip, Simple menus More..., Share and export, smaller-file fonts, the draft question, Find bar, layout search, Zoom detail, Code layout.
 //  32o. Round 293 AI review (r293ai, tests/ui_flows_r293ai.mjs): how-to and "where is" with a text selected, the live "Understood as", a whole new talk, an instant result's own row, the waiting card, the Try chips with a proposal, focus after ×.
+//  32p. Round 295 B (r295b, tests/ui_flows_r295b.mjs): the AI assistant's chips, help, guesses, add a slide in three languages, a one-slide talk; Share and export's Save labels, badges and JPEG pictures; planned seconds and spotlight out of audience copies; New presentation's one chosen card; a missing slide said at start-up.
 //  32g. Round 283 start-up (r283b, tests/ui_flows_r283b.mjs): the first slide's font faces are loaded before the page is shown, for the first slide and a #name start, CLS 0.
 //  32f. Round 282 editor polish (r282b, tests/ui_flows_r282b.mjs): the Deck tab's long stepper name on one line, the field focus ring, accent tick boxes, level Save buttons in Share and export, the time chip's contrast.
 //  32e. Round 280 editor learning curve (r280b, tests/ui_flows_r280b.mjs): a list point comes one per click from the picker and the empty On a click card, Hide slide in the Slide menu, Background focuses the colour, Print or PDF.
@@ -149,6 +150,7 @@ import { r292b } from './ui_flows_r292b.mjs';
 import { r289b } from './ui_flows_r289b.mjs';
 import { r291b } from './ui_flows_r291b.mjs';
 import { r293ai } from './ui_flows_r293ai.mjs';
+import { r295b } from './ui_flows_r295b.mjs';
 import { slides253 } from './ui_flows_slides253.mjs';
 import { slides254 } from './ui_flows_slides254.mjs';
 import { slides255 } from './ui_flows_slides255.mjs';
@@ -6810,6 +6812,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r289b', 5, () => r289b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 289, fixer B: the question quoted and the ask field kept while Download / Not now waits, no ticking seconds; Bigger text / Smaller text without a model; Notes chip; the AI menu's note; the On-device AI window ~640 px; tests/ui_flows_r289b.mjs)
     await part('r291b', 7, () => r291b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 291, fixer B: a command while the download card waits, "add a slide" without a model, "undo" twice, the outline preview's numbers, the From my notes tile, a fresh talk's file name; tests/ui_flows_r291b.mjs)
     await part('r293ai', 2, () => r293ai({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 293, the AI review: how-to and where-is with a text selected, the live line, a whole new talk, an instant result's row, the waiting card, the Try chips, focus after ×)
+    await part('r295b', 1, () => r295b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 295 B, the AI and Share review: no Hide chip first, one Try list, a guess said as one, add a slide in three languages, the panel's last model state, a one-slide talk, Save or Choose and save…, the Images badge, JPEG pictures, planned seconds and spotlight out of audience copies, one chosen card in New presentation, a missing slide said at start-up; tests/ui_flows_r295b.mjs)
     await part('zoom250', 1, async () => {
     // ---- Round 250: a laptop zoomed in (a mouse window at most 640 px wide) shows the slide's words large beside a small slide: 342x192 at 4 device px a CSS px (400%),
     //      words of 48 device px or more, no sideways scroll at 320, Tab goes slide, words, bar; the words follow Next and light up the click's lines; forced colours keep the rings;

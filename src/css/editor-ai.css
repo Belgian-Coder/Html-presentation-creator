@@ -160,6 +160,13 @@
 /* ---- Round 293: the AI assistant's polish ---- */
 .editor .ai-apply-bar [data-ai="apply"][aria-disabled="true"] { opacity: var(--disabled-opacity); cursor: default; }   /* (no row ticked: Apply looks off; a press still says why) */
 .editor-assistant.has-proposal .ai-empty.is-compact { display: none; }   /* (a proposal is listed: the "Try:" chips fold away, the rows keep the room on a 768 px screen) */
+.ai-log .ai-try-line { list-style: none; margin-inline-start: -1.2em; }
+.editor-assistant.has-try-line .ai-empty.is-compact { display: none; }   /* (round 295: an answer with its own "Try:" line: one list of chips, never two) */
+.editor-assistant.is-no-model .ai-model-reason { display: none; }   /* (round 295: no model: the header stays one calm line; the waiting card explains the download) */
+.editor-assistant:not(.is-fresh) .ai-body { flex: 0 1 auto; }   /* (round 295: the ask field sits right under the conversation, no empty band between) */
+.ai-log .ai-asked { max-inline-size: 85%; margin-inline-start: auto; padding: 6px 10px; background-color: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface)); border-top-left-radius: var(--r-md); border-top-right-radius: var(--r-md); border-bottom-left-radius: var(--r-md); border-bottom-right-radius: 2px; inline-size: fit-content; }   /* (round 295: the question as the person's own bubble, on the right) */
 .ai-log .ai-note-fold { list-style: none; margin-inline-start: -1.2em; }   /* (a folded hint: its own triangle, no bullet beside it) */
 .ai-log .ai-instant-said { list-style: none; margin-inline-start: -1.2em; color: var(--color-text); }   /* (an instant command's result, next to its question) */
 .ai-download-ask { margin-block: 1px; margin-inline: 1px; }   /* (the card's border stays inside the scroller) */
+.editor .ai-download-ask .ai-download-smaller { display: block; min-height: 32px; padding: 4px 0; border-width: 0; background-color: transparent; color: var(--color-accent-text, var(--color-accent)); font-size: var(--fs-sm); text-align: start; text-decoration-line: underline; white-space: normal; cursor: pointer; }   /* (round 295: the smaller model is a button, set as a link under Download) */
+.editor .ai-download-ask .ai-download-smaller[hidden] { display: none; }
