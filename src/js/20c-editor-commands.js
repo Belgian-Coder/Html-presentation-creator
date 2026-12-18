@@ -1,5 +1,5 @@
 //@ Section 20c: COMMANDS table (every action of Find an action, the menus and the bars).
-//@ uses: editor, editorCommands, designIdeas, deck, root, editorLayers, clamp, agenda, editorBlocks, modalWindow, liveCaptions (from 17-editor-core-editor, 17-editor-design-ideas, 20c-commands-menus, 02-state, 20-editor-extras, 03-helpers, 19c-blocks, 09-controls-modal, 07-components-agenda-morph, 16-live-captions)
+//@ uses: editor, editorCommands, designIdeas, deck, root, editorLayers, clamp, agenda, editorBlocks, modalWindow, liveCaptions, editorTalkView (from 17-editor-core-editor, 17-editor-design-ideas, 20c-commands-menus, 02-state, 20-editor-extras, 03-helpers, 19c-blocks, 09-controls-modal, 07-components-agenda-morph, 16-live-captions, 17-editor-routes-view)
 //@ where: editor-only
   /* ===========================================================================
      20c. EDITOR COMMANDS: find any action, the bar over the selection, number
@@ -145,6 +145,7 @@
     ['slide-background', 'cmd.slideBackground', '', () => editorCommands.revealSetting('slide', editorCanvas.scene && editorCanvas.scene.hasAttribute('data-asset-background') ? { attribute: 'data-action', value: 'background-image', nth: 0 } : { attribute: 'data-tool-field', value: 'backgroundColor', nth: 0 })],
     ['slide-transition', 'cmd.slideTransition', '', () => editorCommands.revealSetting('slide', { attribute: 'data-action', value: 'bar-transition', nth: 0, press: true })],
     ['talk-versions', 'cmd.talkVersions', '', () => editorRoutes.open()],   // (section 17 editorRoutes)
+    ['talk-version-switch', 'cmd.talkVersionSwitch', '', () => editorTalkView.openMenu()],   // (round 304: the top bar's version switcher; no version yet: Talk versions…)
     ['slide-in-versions', 'cmd.slideInVersions', '', () => editorCommands.revealSetting('slide', { attribute: 'data-action', value: 'talk-versions', nth: 0 })],
     ['data-tables', 'cmd.dataTables', '', () => editorTables.open()],   // (js 19c)
     ['make-reusable', 'cmd.makeReusable', '', () => editorBlocks.make(), 'element'],

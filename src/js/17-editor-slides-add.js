@@ -1,6 +1,6 @@
 //@ editor methods for slides continued: add, duplicate, delete, detach and move a slide (addSlide to moveSelectedBy).
 //@ inside: const editor = { ... } (from 17-editor-slides)
-//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, placeSlide, designIdeas (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 13-copy-policy, 17-editor-design-ideas, 03-helpers-slide-refs)
+//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, placeSlide, designIdeas, editorTalkView (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 13-copy-policy, 17-editor-design-ideas, 03-helpers-slide-refs, 17-editor-routes-view)
 //@ where: editor-only
     /** Adds a slide made from `source` after the open one, or in the gap the + between slides chose (`addGap`: after its slide, or first; round 253) (one undo step named New slide; `then`: the second slide of a pair of layouts, after it) and opens it. */
     addSlide(source, then) {
@@ -9,7 +9,7 @@
       this.addGap = null;
       this.nextLabel = ui('cmd.addSlide');   // (History and Undo: "New slide", whatever layout it came from)
       const ownChapter = !!(gap && gap.newChapter);
-      try { this.edit(() => { added = this.insertSlide(source, after, false, ownChapter); if (ownChapter) this.startChapter(added, after); if (gap && !after) this.putFirst(added); if (then) this.insertSlide(then, added); }, { render: false }); }   // (then: the second slide of a pair, the morph's "after", right behind it)
+      try { this.edit(() => { added = this.insertSlide(source, after, false, ownChapter); if (ownChapter) this.startChapter(added, after); if (gap && !after) this.putFirst(added); const second = then ? this.insertSlide(then, added) : null; editorTalkView.joinActive([added, second]); }, { render: false }); }   // (then: the second slide of a pair, the morph's "after", right behind it; round 304: both join the talk version you work in, in the same step)
       finally { this.nextLabel = label; }
       this.stepAt(added);
       this.select(added);
@@ -79,7 +79,9 @@
           this.changedNodes.add(this.selected);
         }
         let after = sources[sources.length - 1];
-        sources.forEach(source => { after = this.insertSlide(source, after); added = added || after; });   // (each copy after the one before it)
+        const pairs = [];
+        sources.forEach(source => { after = this.insertSlide(source, after); added = added || after; pairs.push([source, after]); });   // (each copy after the one before it)
+        editorTalkView.joinCopies(pairs);   // (round 304: each copy joins every talk version of its original, right after it, and the version you work in: the same undo step)
       }, { render: false }); } finally { this.nextLabel = label; }
       this.stepAt(added);
       this.slidePicks = null;

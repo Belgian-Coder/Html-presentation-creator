@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for the panel's section folds, the transition tiles, the Slide tab and the themes gallery, second half of 17-editor-panel (the object continues in 17-editor-panel-3).
 //@ inside: const editor = { ... } (from 17-editor-panel-tabs)
-//@ uses: slideChapters, editor, escapeHtml, editorTools, editorCanvas, deck, editorLayers, showToast, internetBadge, settingsPanel, whenIdle, fitHeroTitles, scaleThumbnailsNow, editorNotesPane (from 17-editor-core-editor, 03-helpers, 19-tools-animations-2, 18-editor-canvas, 02-state, 20-editor-extras, 03c-interface, 13-settings-panel, 07-cover-title, 17-editor-layouts, 20f-editor-notes-pane)
+//@ uses: slideChapters, editor, escapeHtml, editorTools, editorCanvas, deck, editorLayers, showToast, internetBadge, settingsPanel, whenIdle, fitHeroTitles, scaleThumbnailsNow, editorNotesPane, editorTalkView (from 17-editor-core-editor, 03-helpers, 19-tools-animations-2, 18-editor-canvas, 02-state, 20-editor-extras, 03c-interface, 13-settings-panel, 07-cover-title, 17-editor-layouts, 20f-editor-notes-pane, 17-editor-routes-view)
 //@ where: editor-only
     /** A click on a section's heading: folds or opens it, and remembers that. */
     toggleSection(head) {
@@ -89,6 +89,7 @@
       const titled = editorLanguages.titleOf(scene), lang = this.model.documentElement.getAttribute('lang');
       const placeholder = [ui('editor.newTitle'), ui('editor.blankTitle'), this.sampleWord('New presentation', lang)].includes(titled.trim()) || this.layoutNames(lang).includes(titled.trim().toLowerCase());   // (still the layout's or the new talk's name: the field shows the slide's own heading, as the slide list does)
       const pickedNote = this.slideTargets(scene).length > 1 ? '<p class="editor-note is-picked-note" data-picked-note>' + escapeHtml(ui('editor.appliesToPicked', { count: this.slideTargets(scene).length })) + ' <button type="button" data-action="clear-picks">' + escapeHtml(ui('editor.clearPicks')) + '</button></p>' : '';   // (round 296: always in sight while slides are picked, with Clear; not a tip, so no second About this)   // (round 284: time, footer, logo, speaker, cues and layout change all picked slides)
+      const versions = editorRoutes.routes().length > 0;
       const chapterInput = '<input data-slide-field="title" value="' + escapeHtml(placeholder ? '' : titled) + '" placeholder="' + escapeHtml(titled.trim() || ui('editor.chapterNone')) + '">';   // (round 292: the stored chapter name, never the slide's heading; still the layout's name, or none: greyed as a hint, typing names it)
       return pickedNote + '<h4 data-ui="editor.sectionSlideBasics"></h4>' + this.field('editor.slideTitle', chapterInput, ui('editor.slideTitleNote')) + slideChapters.titleScopeHtml(scene, placeholder) +   // (round 254: the chapter's name, for all its slides or only this one)
         this.field('editor.slideName', '<input data-slide-field="name" value="' + escapeHtml(scene.getAttribute('data-name') || '') + '">', ui('editor.slideNameNote')) +
@@ -96,10 +97,11 @@
         // In the talk
         '<h4 data-ui="editor.sectionSlideTalk"></h4>' +
         this.notesFieldHtml(scene) +
-        '<details class="editor-more-text" data-more="slideTalk"' + (['data-skip', 'data-backup', 'data-speaker', 'data-cues'].some(name => scene.hasAttribute(name)) || scene.hasAttribute('data-routes') ? ' open' : '') + '><summary>' + escapeHtml(ui('editor.moreSlideOptions')) + '</summary>' +
+        (versions ? editorTalkView.pillsHtml(scene) : '') +   // (round 304: with versions, In versions shows without opening the fold)
+        '<details class="editor-more-text" data-more="slideTalk"' + (['data-skip', 'data-backup', 'data-speaker', 'data-cues'].some(name => scene.hasAttribute(name)) ? ' open' : '') + '><summary>' + escapeHtml(ui('editor.moreSlideOptions')) + '</summary>' +
         '<label class="editor-check" title="' + escapeHtml(ui('editor.slideSkipTip')) + '"><input type="checkbox" data-slide-field="skip"' + (scene.hasAttribute('data-skip') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideSkip')) + '</span></label>' +
         '<label class="editor-check" title="' + escapeHtml(ui('editor.slideBackupTip')) + '"><input type="checkbox" data-slide-field="backup"' + (scene.hasAttribute('data-backup') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideBackup')) + '</span></label>' +
-        editorRoutes.slideRowHtml(scene) +   // In versions: ☑ 10 min ☐ Workshop
+        (versions ? '' : editorTalkView.pillsHtml(scene)) +   // In versions (no version yet: the button that makes one)
         editorSpeakers.fieldHtml(scene) +    // Speaker of this chapter
         editorCues.fieldHtml(scene) + '</details>' +        // Production cues of this slide and the role of its speaker
         // Layout: what the slide shows besides its own content

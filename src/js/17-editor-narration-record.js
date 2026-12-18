@@ -1,6 +1,6 @@
 //@ Section 17: editorNarration, second half: recording, keeping and removing a narration, captions, the preview player, transcripts; then editorLesson (branching lessons).
 //@ inside: const editorNarration = { ... } (from 17-editor-narration; the object ends here)
-//@ uses: editor, showToast, lessonPaths, state, escapeHtml, editorCanvas, mediaCaptions, microphone, listenToLevel, titleOf, narratedPlay, deckLanguages, editorLanguages, canRecordSound, makeRecorder, stopRecorder, ui, blobToDataUrl (from 17-editor-core-editor, 03c-interface, 16-lesson-paths, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 16-microphone, 04b-languages, 17-editor-languages, 04-texts, 03-helpers-data, 16-narrated-play)
+//@ uses: editor, showToast, lessonPaths, state, escapeHtml, editorCanvas, mediaCaptions, microphone, listenToLevel, titleOf, narratedPlay, deckLanguages, editorLanguages, canRecordSound, makeRecorder, stopRecorder, ui, blobToDataUrl, editorTalkView (from 17-editor-core-editor, 03c-interface, 16-lesson-paths, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 16-microphone, 04b-languages, 17-editor-languages, 04-texts, 03-helpers-data, 16-narrated-play, 17-editor-routes-view)
 //@ where: editor-only
     /* ---- Recording ---- */
     /** Starts recording: the browser asks for the microphone now, not before; then the 3-2-1 count-in (it can be switched off). */
@@ -293,7 +293,8 @@
     playInTab() {
       editorCanvas.finishTyping();
       if (!this.hasAny(editorLanguages.code())) { menuMode.reveal('narration'); showToast(ui('editor.narrationNoneAnywhere')); return; }   // (the copy plays the language shown here: editor.serialize bakes it)
-      const opened = editor.openPreviewTab('#' + (editor.selected ? editor.selected.getAttribute('data-name') : '') + '?narrated=1');
+      const version = editorTalkView.routeQuery();   // (round 304: the talk version you work in goes along, "#slide?route=id&narrated=1")
+      const opened = editor.openPreviewTab('#' + (editor.selected ? editor.selected.getAttribute('data-name') : '') + '?' + (version ? version + '&' : '') + 'narrated=1');
       showToast(ui(opened ? 'editor.playOpened' : 'toast.popupBlockedTab'));
     },
   };

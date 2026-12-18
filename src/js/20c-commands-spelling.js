@@ -1,6 +1,6 @@
 //@ Section 20c: editorCommands methods for spelling, docks, status bar, second half of 20c-commands-menubar.
 //@ inside: const editorCommands = { ... } (from 20c-commands-menubar)
-//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, toastCentre, internetBadge, COMMAND_INTERNET, setPlainText, menuRowsHtml, MENUS, MENU_SHORT_LABELS, editorLayers, editorNotesPane, listRoomOf (from 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 20c-commands-menu-table, 20f-editor-touch-start, 20c-editor-commands-2, 20-editor-extras)
+//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, toastCentre, internetBadge, COMMAND_INTERNET, setPlainText, menuRowsHtml, MENUS, MENU_SHORT_LABELS, editorLayers, editorNotesPane, listRoomOf, editorTalkView (from 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 20c-commands-menu-table, 20f-editor-touch-start, 20c-editor-commands-2, 20-editor-extras, 17-editor-routes-view)
 //@ where: editor-only
     /* ======== SPELLING (F7, Edit › Check spelling) ========
        Offline there is no dictionary this page can read; the browser's own checker underlines the words of the text that
@@ -201,10 +201,11 @@
 
     /** The talk-time chip after the slide's words ("≈ 14:20 of 15:00", amber past the limit): only when the talk's minutes are set; a press opens Talk versions › Fit to a time slot. */
     updateTalkTime(element, slide) {
-      const limit = parseInt(editor.model.getElementById('deck').getAttribute('data-talk-minutes'), 10) || 0;
+      const version = editorTalkView.statusTime();   // (round 304: working in a talk version: its planned time against its length; a press opens it in Talk versions)
+      const limit = version ? version.limit : parseInt(editor.model.getElementById('deck').getAttribute('data-talk-minutes'), 10) || 0;
       let chip = element.querySelector('.status-time');
-      if (!limit) { if (chip) chip.hidden = true; return; }
-      const used = editor.presentedScenes().reduce((sum, scene) => sum + plannedSeconds(scene), 0);
+      if (!limit && !version) { if (chip) chip.hidden = true; return; }
+      const used = version ? version.used : editor.presentedScenes().reduce((sum, scene) => sum + plannedSeconds(scene), 0);
       if (!chip) {
         chip = document.createElement('button');
         chip.className = 'status-time';
@@ -214,11 +215,13 @@
         if (slide) slide.after(chip); else element.querySelector('.editor-statusbar').prepend(chip);
       }
       chip.hidden = false;
-      const over = used > limit * 60;
+      chip.dataset.action = version ? 'version-time' : 'status-time';
+      const over = !!limit && used > limit * 60;
       chip.classList.toggle('is-over', over);
-      const text = ui('editor.statusTime', { used: formatMinutesSeconds(used), limit: limit + ':00' }), fix = over ? ui('editor.statusTimeFix') : '';   // (round 292: past the limit the chip names its next step, Fit my talk, and its tooltip says what that offers)
+      chip.classList.toggle('is-version', !!version);
+      const text = version ? ui(limit ? 'editor.statusVersionTime' : 'editor.statusVersionTimeFree', { name: version.name, used: formatMinutesSeconds(used), limit: limit + ':00' }) : ui('editor.statusTime', { used: formatMinutesSeconds(used), limit: limit + ':00' }), fix = over && !version ? ui('editor.statusTimeFix') : '';   // (round 292: past the limit the chip names its next step, Fit my talk, and its tooltip says what that offers)
       if (chip.textContent !== text + (fix ? ' ' + fix : '')) { chip.textContent = fix ? text + ' ' : text; if (fix) chip.insertAdjacentHTML('beforeend', '<span class="status-time-fix">' + escapeHtml(fix) + '</span>'); }
-      chip.title = over ? ui('editor.statusTimeOverTooltip', { over: formatMinutesSeconds(used - limit * 60), minutes: limit }) : ui('editor.statusTimeTooltip');
+      chip.title = version ? ui('editor.statusVersionTooltip', { name: version.name }) : over ? ui('editor.statusTimeOverTooltip', { over: formatMinutesSeconds(used - limit * 60), minutes: limit }) : ui('editor.statusTimeTooltip');
     },
     /** A selected table or chart as "Table · 31 rows" or "Chart · 12 bars" (its cells go in the tooltip); null for anything else. */
     statusKindOf(element) {

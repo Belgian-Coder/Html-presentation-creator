@@ -1,5 +1,5 @@
 //@ Section 17: editorSpeakers, editorRoutes (talk versions, fit to a time slot, compare).
-//@ uses: editor, escapeHtml, formatMinutesSeconds, scenes, rehearsals, speakers, talkRoutes, parseJsonOr, timePlan (from 17-editor-core-editor, 03-helpers, 02-state, 10-rehearsals, 10-speakers-cues, 10-talk-routes, 10-timer)
+//@ uses: editor, escapeHtml, formatMinutesSeconds, scenes, rehearsals, speakers, talkRoutes, parseJsonOr, timePlan, editorTalkView (from 17-editor-core-editor, 03-helpers, 02-state, 10-rehearsals, 10-speakers-cues, 10-talk-routes, 10-timer, 17-editor-routes-view)
 //@ where: editor-only
   /* ---- Speakers of the chapters in the editor (section 10 `speakers` says what the file means) ----
      The Slide tab's Speaker field: the chapter of the open slide (slides in a row with the same title) goes to a speaker,
@@ -46,7 +46,7 @@
     },
   };
 
-  /* ---- Talk versions in the editor (section 10 talkRoutes presents them): the Slide tab's "In versions" ticks and
+  /* ---- Talk versions in the editor (section 10 talkRoutes presents them): the Slide tab's "In versions" pills (17-editor-routes-view) and
      All slides › Talk versions… (a window): make, rename and delete versions, tick their slides, drag them into an order
      of their own, and see each one's planned time against its length. Each change is one undo step (data-routes on
      #deck, in the editor's snapshot). ---- */
@@ -141,14 +141,7 @@
         ui(left >= 0 ? 'route.spare' : 'route.over', { time: formatMinutesSeconds(Math.abs(left)) }), over: left < 0 };
     },
     /** Where a slide goes in a version with its own order: after the version's slides that come before it in the file. */
-    placeFor(route, name) {
-      if (!route.order) return route.slides.length;
-      const order = editor.modelScenes().map(scene => scene.getAttribute('data-name'));
-      const at = order.indexOf(name);
-      let place = 0;
-      route.slides.forEach((other, index) => { const where = order.indexOf(other); if (where >= 0 && where < at) place = index + 1; });
-      return place;
-    },
+    placeFor(route, name) { return routePlace(route, name, editor.modelScenes().map(scene => scene.getAttribute('data-name'))); },
     /** Slide `name` in or out of version `number` (the Slide tab's ticks and the window's). */
     setSlide(number, name, on) {
       const routes = this.routes(), route = routes[number];
@@ -158,15 +151,7 @@
       this.save(routes, on ? 'route.historyAdd' : 'route.historyRemove');
     },
 
-    /* ---- The Slide tab and the All slides tab ---- */
-    /** "In versions: ☑ 10 min ☐ Workshop" and the window's button (nothing for a backup slide: it is in every version). */
-    slideRowHtml(scene) {
-      if (scene.hasAttribute('data-backup')) return '';
-      const name = scene.getAttribute('data-name'), routes = this.routes();
-      const ticks = routes.map((route, number) => '<label class="editor-check"><input type="checkbox" data-route-slide="' + number + '"' + (route.slides.includes(name) ? ' checked' : '') + '><span>' + escapeHtml(route.name) + '</span></label>').join('');
-      return '<div class="editor-route-ticks"><span>' + escapeHtml(ui('route.inVersions')) + '</span>' + ticks +
-        '<button data-action="talk-versions">' + escapeHtml(ui(routes.length ? 'route.manage' : 'route.make')) + '</button></div>';
-    },
+    /* ---- The All slides tab (the Slide tab's In versions: editorTalkView.pillsHtml, 17-editor-routes-view) ---- */
     /** All slides › Talk versions: each version with its slides and time, and the window's button. */
     deckSectionHtml() {
       const routes = this.routes();

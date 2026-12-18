@@ -23,10 +23,10 @@
   const MENU_USED_BY = (() => {
     const slides = selector => editor.modelScenes().some(scene => scene.matches(selector) || !!scene.querySelector(selector));
     const deckHas = name => { const deck = editor.model && editor.model.getElementById('deck'); return !!deck && deck.hasAttribute(name); };
-    const routes = () => deckHas('data-routes') || slides('[data-routes]'), speakers = () => slides('[data-speaker], [data-cues]'), languages = () => deckHas('data-languages');
+    const routes = () => deckHas('data-routes'), speakers = () => slides('[data-speaker], [data-cues]'), languages = () => deckHas('data-languages');
     const tables = () => (dataBlocks.read('deckTables', {}, editor.model).tables || []).length > 0;
     const narration = () => slides('[data-narration]'), keptInk = () => slides('svg[data-ink]'), blocks = () => slides('[data-block]');
-    return { 'talk-versions': routes, 'slide-in-versions': routes, 'slide-speaker': speakers, 'slide-cues': speakers, 'operator-window': speakers, 'overlay-window': speakers,
+    return { 'talk-versions': routes, 'talk-version-switch': routes, 'slide-in-versions': routes, 'slide-speaker': speakers, 'slide-cues': speakers, 'operator-window': speakers, 'overlay-window': speakers,
       translations: languages, 'language-add': languages, 'data-tables': tables, 'make-reusable': blocks, 'update-reusable': blocks, 'detach-reusable': blocks, 'reusable-blocks': blocks,
       'slide-skip': () => slides('[data-skip]'), 'slide-backup': () => slides('[data-backup]'), 'slide-advance': () => slides('[data-advance]'),
       narration: () => true, 'play-narrated': narration, 'keep-ink': () => keptInk() || ink.byName().size > 0, 'remove-kept-ink-slide': keptInk, 'remove-kept-ink': keptInk };

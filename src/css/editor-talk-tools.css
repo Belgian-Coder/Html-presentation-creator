@@ -1,4 +1,4 @@
-/*@ Section 13: editor: the Slide tab's production cue form (js 17-editor-cues editorCues) and the Talk versions window's empty card and version link (js 17-editor-routes-2), round 298. */
+/*@ Section 13: editor: the Slide tab's production cue form (js 17-editor-cues editorCues), the Talk versions window's empty card and version link (js 17-editor-routes-2), round 298; the talk version you work in (round 304, js 17-editor-routes-view editorTalkView): version dots and numbers, left-out slides, the Slide tab's pills, the top bar's switcher. */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css; .editor-field of css/editor-core-2.css */
 /*@ where: editor-only */
 /* ==== Production cues: one row per cue ==== */
@@ -26,3 +26,47 @@
 .editor-route-link > summary { cursor: pointer; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .editor-route-link .editor-buttons { align-items: center; }
 .editor-route-link code { padding: 2px 6px; border-radius: var(--r-sm); background-color: color-mix(in srgb, var(--color-text) 8%, transparent); }
+/* ==== Talk versions while editing (round 304) ==== */
+/* a version's colour: by its place in the list, always with its name beside it or in the tooltip */
+.route-dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-background); }
+.route-dot.is-route-1 { background-color: var(--color-teal); }
+.route-dot.is-route-2 { background-color: var(--color-violet); }
+.route-dot.is-route-3 { background-color: var(--color-rose); }
+/* the marks over a slide's picture (list, overview, strip): dots, "+N", the place in the version you work in */
+.route-marks { position: absolute; z-index: 3; display: inline-flex; align-items: center; gap: 3px; padding: 2px 4px; border-radius: var(--r-pill); background-color: color-mix(in srgb, var(--color-surface) 88%, transparent); pointer-events: none; font-size: .6875rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.route-marks .route-more { font-weight: 600; color: var(--color-text-muted); }
+.route-marks .route-number { min-width: 14px; padding: 1px 4px; border-radius: var(--r-pill); text-align: center; font-weight: 700; color: var(--color-text); background-color: color-mix(in srgb, var(--color-text) 16%, transparent); }
+.editor-slide-routes { right: 12px; top: 12px; }
+.editor.is-thin-list .editor-slide-routes { right: 6px; top: 6px; padding: 1px 3px; gap: 2px; }
+.editor-template-grid.is-overview > button { position: relative; }
+.overview-route-marks { right: 14px; top: 14px; }
+.film-route-marks { right: 8px; top: 8px; }
+/* a slide left out of the version you work in: dimmed (or hidden, with Hide left-out slides; the open slide stays) */
+.editor-slide-list > li.is-off-version > :is(.editor-thumb, .editor-slide-title, .editor-slide-number, .editor-badge), .editor-template-grid.is-overview > button.is-off-version > :is(.editor-thumb, .overview-caption), .film-item.is-off-version > :is(.editor-thumb, .film-caption) { opacity: .38; }
+.editor-slide-list.hides-off-version > li.is-off-version:not(.is-selected) { display: none; }
+/* the Slide tab's In versions: a pill per version (pressed: the slide is in it; mixed: some of the selected slides are), "+" for Talk versions… */
+.editor-route-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 10px; }
+.editor-route-pills-label { flex-basis: 100%; color: var(--color-text-muted); font-size: var(--fs-md); }
+.editor .editor-route-pills > .editor-route-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; max-width: 100%; padding: 2px 10px 2px 8px; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: transparent; color: var(--color-text-muted); font-size: var(--fs-sm); }
+.editor-route-pill > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-route-pill[aria-pressed="false"] .route-dot { background-color: transparent; box-shadow: inset 0 0 0 1.5px var(--color-text-muted); }
+.editor .editor-route-pills > .editor-route-pill[aria-pressed="true"] { color: var(--color-text); border-color: var(--color-text); background-color: color-mix(in srgb, var(--color-text) 12%, transparent); font-weight: 600; }
+.editor .editor-route-pills > .editor-route-pill[aria-pressed="mixed"] { color: var(--color-text); border-style: dashed; border-color: var(--color-text); }
+.editor .editor-route-pills > .editor-route-pill[aria-pressed="true"]::before { content: "✓"; }
+.editor .editor-route-pills > .editor-route-pill[aria-pressed="mixed"]::before { content: "–"; }
+.editor .editor-route-pills > .editor-route-add { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; padding: 0; border-radius: 50%; }
+.editor.is-touch :is(.editor-route-pill, .editor-route-add) { min-height: 44px; min-width: 44px; }
+/* the top bar's switcher (beside the language) and its menu */
+.editor .editor-version-button { display: inline-flex; align-items: center; gap: 6px; max-width: 13em; min-height: 33px; padding: 3px 10px; font-size: var(--fs-md); }
+.editor-version-button .version-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor .editor-version-button.is-version { color: var(--color-text); background-color: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+@media (max-width: 1760px) { .editor-version-button .version-name { max-width: 7em; } }
+.editor.is-compact .editor-version-group, .editor .editor-version-group[hidden] { display: none; }
+.editor-version-menu { width: 290px; }
+.editor .editor-version-menu button { display: flex; align-items: center; gap: 10px; }
+.editor-version-menu .version-row-text { display: grid; min-width: 0; }
+.editor-version-menu .version-row-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-version-menu small { color: var(--color-text-muted); font-size: var(--fs-xs); }
+.editor-version-menu button[aria-checked="true"]::after { content: "✓"; margin-left: auto; color: var(--color-accent-text, var(--color-accent)); }
+.editor.is-touch .editor-version-menu button { min-height: 44px; }
+@media (forced-colors: active) { .route-dot { forced-color-adjust: none; border-width: 1px; border-style: solid; border-color: CanvasText; } .editor-route-pill[aria-pressed="true"] { border-width: 2px; } }

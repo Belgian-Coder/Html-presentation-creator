@@ -1,6 +1,6 @@
 //@ Section 17: editor.build, the editor's screen: top bar, slide list, canvas, panel, animation panel, status bar, and the page-wide listeners.
 //@ inside: const editor = { ... } (from 17-editor-slides-add)
-//@ uses: editor, uiIcon, deck, applyInterfaceTexts, modalWindow, editorCanvas, editorTools, editorLayers, editorTouch, editorForm, editorCommands, editorMotion, editorTimeline, editorCode, runSafely (from 17-editor-core-editor, 03b-icons, 02-state, 04-texts, 09-controls-modal, 18-editor-canvas, 19-tools-animations-2, 20-editor-extras, 20g-editor-form, 20c-commands-menus, 20b-editor-motion, 20d-editor-timeline, 20e-editor-code, 03-helpers, 20f-editor-touch-start)
+//@ uses: editor, uiIcon, deck, applyInterfaceTexts, modalWindow, editorCanvas, editorTools, editorLayers, editorTouch, editorForm, editorCommands, editorMotion, editorTimeline, editorCode, runSafely, editorTalkView (from 17-editor-core-editor, 03b-icons, 02-state, 04-texts, 09-controls-modal, 18-editor-canvas, 19-tools-animations-2, 20-editor-extras, 20g-editor-form, 20c-commands-menus, 20b-editor-motion, 20d-editor-timeline, 20e-editor-code, 03-helpers, 20f-editor-touch-start, 17-editor-routes-view)
 //@ where: editor-only
     /* ---- Screen ---- */
     /** Builds the editor's screen once (the first time it opens) and sets up its parts and listeners. */
@@ -112,6 +112,7 @@
             '<button class="editor-insert-button" data-action="insert-menu" data-ui-title="editor.insertMenuTooltip">' + uiIcon('shapes') + '<span class="bar-label" data-ui="editor.insertMenu"></span></button>' +
             '<button class="editor-find-button" data-action="command-palette" data-ui-title="editor.findButtonTooltip">' + uiIcon('search') + '<span class="bar-label" data-ui="editor.findButton"></span></button>' +
           '</span><span class="editor-bar-group editor-lang-group"><button class="editor-lang-button" data-action="language-menu" aria-haspopup="menu"><i class="lang-chip" aria-hidden="true"></i><span class="lang-name"></span></button></span>' +   // the language of the slides
+          '<span class="editor-bar-group editor-version-group" hidden><button class="editor-version-button" data-action="version-menu" aria-haspopup="menu">' + uiIcon('route') + '<span class="version-name"></span></button></span>' +   // (round 304: the talk version you work in, only with versions: editorTalkView)
           '<span class="editor-bar-spacer"></span>' +
           '<span class="editor-bar-group">' +
             '<button data-action="play" data-ui-title="editor.playTooltip">' + uiIcon('play') + '<span class="bar-label" data-ui="editor.play"></span></button>' +

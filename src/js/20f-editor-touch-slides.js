@@ -1,6 +1,6 @@
 //@ Section 20f: editorTouch, tablets and phones, last part (✓ Done, pan mode, Move to…, Download, the slide menu and holding slides in the slide list). Closes `editorTouch`.
 //@ inside: const editorTouch = { ... } (from 20f-editor-touch-typing; the object ends here)
-//@ uses: slideChapters, editorLanguages, slideWordsHtml, applyInterfaceTexts, SCROLL_CUE_ROWS, editor, editorCanvas, editorTools, showToast, ui, editorLayers, escapeHtml, currentFileName, clamp, focusMenuRow (from 04-texts, 17-editor-languages, 04b-languages, 20f-editor-touch-start, 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 20-editor-extras, 03-helpers, 17-editor-core)
+//@ uses: slideChapters, editorLanguages, slideWordsHtml, applyInterfaceTexts, SCROLL_CUE_ROWS, editor, editorCanvas, editorTools, showToast, ui, editorLayers, escapeHtml, currentFileName, clamp, focusMenuRow, editorTalkView (from 04-texts, 17-editor-languages, 04b-languages, 20f-editor-touch-start, 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 20-editor-extras, 03-helpers, 17-editor-core, 17-editor-routes-view)
 //@ where: editor-only
     /* ---- ✓ Done, pan mode, Move to…, Download and the file name, scroll cues ---- */
     /** Once: ✓ Done above the keyboard, ✋ Pan in the status bar, Move to… under the slide list, the cues of rows that scroll. */
@@ -133,6 +133,7 @@
         row('slide-up', 'editor.slideUp') + row('slide-down', 'editor.slideDown') + row('slide-move-to', 'editor.touchMoveTo') + row('overview', 'editor.overview') + row('skip-slide', scene.hasAttribute('data-skip') ? 'editor.menuUnskipSlide' : 'editor.menuSkipSlide') + '<hr>' +
         (slideChapters.canStartAt(Number(item.dataset.index)) ? row('chapter-start', 'editor.menuStartChapter') : '') +
         (slideChapters.runScenes(Number(item.dataset.index)).length > 1 ? row('chapter-fold', item.classList.contains('is-folded') ? 'editor.menuOpenChapter' : 'editor.menuFoldChapter') + row('chapter-rename', 'editor.menuRenameChapter') : '') +   // (round 254: the chapter of a thin list, where its head is a tick)
+        editorTalkView.versionRowsHtml(scene) +   // (round 304: Versions, a checkable row per talk version)
         '<hr>' + row('delete-slide', 'editor.deleteSlide');
       menu.querySelectorAll('hr + hr').forEach(line => line.remove());   // (no chapter rows: one line before Delete)
       const glide = menu.querySelector('[data-menu="duplicate-glide"]');

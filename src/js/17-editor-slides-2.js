@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for slide actions (runAction), redrawing and the status; continues in 17-editor-slide-list, second half of 17-editor-slides.
 //@ inside: const editor = { ... } (from 17-editor-screen)
-//@ uses: notesStart, editor, editorCanvas, editorTools, showToast, announce, uiParts, editorLanguages, slideChapters, motion, editorCommands, runSafely, slideRefs, setPlainText, editorTouch, slideGaps, freshFileName (from 17-editor-outline-notes, 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 03-helpers-slide-refs, 20f-editor-touch-start, 17-editor-core)
+//@ uses: notesStart, editor, editorCanvas, editorTools, showToast, announce, uiParts, editorLanguages, slideChapters, motion, editorCommands, runSafely, slideRefs, setPlainText, editorTouch, slideGaps, freshFileName, editorTalkView (from 17-editor-outline-notes, 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 03-helpers-slide-refs, 20f-editor-touch-start, 17-editor-core, 17-editor-routes-view)
 //@ where: editor-only
     runAction(action, button) {
       // while the slide plays on the canvas, a change first brings the still slide back (the playing copy is never written)
@@ -47,6 +47,7 @@
         'make-it-mine': () => brandKit.open(true),   // Make it mine… (your logo, its theme, your name on the title slide)
       };
       if (actions[action]) runSafely('editor: ' + action, actions[action]);
+      else if (editorTalkView.runAction(action, button)) { /* (round 304: the version switcher, its menu, the Slide tab's version pills) */ }
       else if (!aiWriting.runAction(action, button) && !editorTools.runAction(action, button) && !editorComments.runAction(action, button) && !editorLayers.runAction(action, button) && !editorMotion.runAction(action, button) && !editorCommands.runAction(action, button) && !editorCode.runAction(action)) editorCanvas.runAction(action, button);
     },
     /** `opened`: the slide that was open until now, when only another slide was opened (the slide list then moves two marks, nothing more). */
@@ -57,6 +58,7 @@
       ['data-font-headings', 'data-font-text', 'data-text-scale'].forEach(name => { const value = this.model.getElementById('deck').getAttribute(name); if (value) deck.setAttribute(name, value); else deck.removeAttribute(name); });
       this.renderStatus();
       runSafely('languages', () => editorLanguages.renderBar());   // the language switcher, and the Translations window
+      runSafely('talk version', () => editorTalkView.renderBar());   // (round 304: the version you work in; an undo may take it away)
       if (soon === 'open') ['list', 'panel'].forEach(part => this.redrawParts.add(part));
       else if (soon) this.redrawSoon(['list', 'panel'], typeof soon === 'number' ? soon : 0);
       else if (!opened || !this.markOpenLine(opened)) this.renderSlideList();

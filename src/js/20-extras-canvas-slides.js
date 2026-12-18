@@ -1,6 +1,6 @@
 //@ Section 20: editorLayers methods for grid, snap, pan, distances, copies left by a drag, every slide, overview and transition preview; continues in 20-extras-logo-history.
 //@ inside: const editorLayers = { ... } (from 20-extras-style-appearance)
-//@ uses: editor, stage, editorCanvas, escapeHtml, editorTools, scenes, CONFIG, SHAPES, applyCueState, slideMorph, slideGaps (from 17-editor-core-editor, 02-state, 18-editor-canvas, 03-helpers, 19-tools-animations-2, 01-config, 19-tools-animations, 06-behaviours, 07-components-agenda-morph)
+//@ uses: editor, stage, editorCanvas, escapeHtml, editorTools, scenes, CONFIG, SHAPES, applyCueState, slideMorph, slideGaps, editorTalkView (from 17-editor-core-editor, 02-state, 18-editor-canvas, 03-helpers, 19-tools-animations-2, 01-config, 19-tools-animations, 06-behaviours, 07-components-agenda-morph, 17-editor-routes-view)
 //@ where: editor-only
     /** Shows the grid on the canvas when it is on. */
     showView() {
@@ -162,7 +162,7 @@
       const dialog = editor.openDialog(ui('editor.overviewTitle'), { overview: true, done: true, icon: 'deck' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
-      const assets = editor.modelAssets(), byName = new Map(), chapters = editor.chapterRuns();
+      const assets = editor.modelAssets(), byName = new Map(), chapters = editor.chapterRuns(), marks = editorTalkView.marks(editor.modelScenes());   // (round 304: talk-version dots, the place in the version you work in)
       editor.modelScenes().forEach((scene, index) => {
         byName.set(scene.getAttribute('data-name'), scene);
         const item = document.createElement('button');
@@ -171,10 +171,12 @@
         item.draggable = true;
         item.classList.toggle('is-selected', scene === editor.selected);
         item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
+        item.classList.toggle('is-off-version', !!marks[index] && marks[index].off);
         const chapter = chapters[index] && chapters[index].text ? editorLanguages.titleOf(scene) || scene.getAttribute('data-title') : '';   // (round 254: the chapter's name once, at its first slide; each caption its own slide's heading)
-        item.innerHTML = (chapter ? '<b class="overview-chapter"></b>' : '') + '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><span class="overview-caption"></span>';
+        item.innerHTML = (chapter ? '<b class="overview-chapter"></b>' : '') + '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><span class="overview-caption"></span>' + editorTalkView.markHtml(marks[index], 'overview-route-marks');
         if (chapter) item.querySelector('.overview-chapter').textContent = chapter;
         item.querySelector('.overview-caption').textContent = (index + 1) + '. ' + editorLanguages.headingOf(scene) + (scene.hasAttribute('data-backup') ? ' · ' + ui('editor.badgeBackup') : '') + (scene.hasAttribute('data-skip') ? ' · ' + ui('editor.badgeSkipped') : '');
+        if (marks[index]) item.setAttribute('aria-description', editorTalkView.words(marks[index]));
         grid.appendChild(item);
       });
       this.watchOverviewPictures(grid, card, byName, assets);   // (each picture made as it comes near: 300 slides open at once)

@@ -1,5 +1,5 @@
 //@ Section 20f: editorFilmstrip, the slide strip for tablets and phones.
-//@ uses: editor, editorCanvas, editorCommands, editorTouch, scenes, runSafely, stage, slideHeadingOf, editorLanguages, ui, uiIcon, slideGaps (from 17-editor-core-editor, 17-editor-languages, 18-editor-canvas, 20c-commands-menus, 20f-editor-touch-start, 02-state, 03-helpers, 04-texts, 03b-icons)
+//@ uses: editor, editorCanvas, editorCommands, editorTouch, scenes, runSafely, stage, slideHeadingOf, editorLanguages, ui, uiIcon, slideGaps, editorTalkView (from 17-editor-core-editor, 17-editor-languages, 18-editor-canvas, 20c-commands-menus, 20f-editor-touch-start, 02-state, 03-helpers, 04-texts, 03b-icons, 17-editor-routes-view)
 //@ where: editor-only
   /* ===========================================================================
      20f. TABLETS AND PHONES (editorTouch; css/13 "Tablets and phones")
@@ -57,8 +57,9 @@
         this.mount(entry.target);
       }), { root: strip, rootMargin: '0px 240px' }) : null;
       const cells = [];
+      const marks = editorTalkView.marks(scenes);   // (round 304: talk-version dots, the place in the version you work in)
       scenes.forEach((scene, index) => {
-        const line = this.filmLine(scene, index, scenes[index - 1]);
+        const line = this.filmLine(scene, index, scenes[index - 1], marks[index]);
         live.add(scene.getAttribute('data-name') || '');
         cells.push(line.cell);
         items.push(line.item);
@@ -76,7 +77,7 @@
     },
     /** The kept line of the slide `scene` at `index` in the row ({ markup, index, item, cell, title }): made the first time,
         its number and heading (and the chapter's name over the first slide of a chapter, after `previous`) and its picture renewed only when they changed, its marks (open, skipped) set. */
-    filmLine(scene, index, previous) {
+    filmLine(scene, index, previous, mark = null) {
       // a slide keeps its cell (found by its name): a moved slide only gets its new number, an edited one only a new picture
       const words = editorLanguages.code(), markup = scene.outerHTML, name = scene.getAttribute('data-name') || '', title = slideHeadingOf(scene, words), chapter = editorLanguages.titleOf(scene);   // (round 255: in the language the slides are edited in)
       const opens = !previous || editorLanguages.titleOf(previous) !== chapter ? chapter : '';   // (the slides of one chapter differ by their own headings)
@@ -93,7 +94,10 @@
         this.kept.set(name, line);
       }
       const lang = words || editorLanguages.originalCode();
-      if (line.index !== index || line.title !== title || line.opens !== opens || line.lang !== lang) {
+      const markKey = mark ? mark.key : '';
+      if (line.index !== index || line.title !== title || line.opens !== opens || line.lang !== lang || line.markKey !== markKey) {
+        line.markKey = markKey;
+        editorTalkView.putMark(line.item, mark);
         line.index = index;
         line.lang = lang;
         line.cell.lang = lang;   // (the chapter's name over the picture and the caption are slide words)
@@ -102,7 +106,7 @@
         line.cell.dataset.chapter = opens;
         line.cell.classList.toggle('opens-chapter', !!opens && index > 0);
         line.item.dataset.index = index;
-        line.item.querySelector('.film-hit').setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title: chapter && chapter !== title ? title + ', ' + chapter : title }));
+        line.item.querySelector('.film-hit').setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title: chapter && chapter !== title ? title + ', ' + chapter : title }) + (mark ? ', ' + editorTalkView.words(mark) : ''));
         line.item.querySelector('.film-number').textContent = index + 1;
         line.item.querySelector('.film-title').textContent = title;
       }

@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for drawing the slide list, its pictures, the open line and focus regions, second half of 17-editor-slides-2.
 //@ inside: const editor = { ... } (from 17-editor-slides-2)
-//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, setPlainText, editorTouch, slideWordsHtml, slideGaps, slideChapters, uiIcon (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 04b-languages, 03-helpers-slide-refs, 20f-editor-touch-start)
+//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, setPlainText, editorTouch, slideWordsHtml, slideGaps, slideChapters, uiIcon, editorTalkView (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 04b-languages, 03-helpers-slide-refs, 20f-editor-touch-start, 17-editor-routes-view)
 //@ where: editor-only
     /** Draws the slide list again: a small picture of each slide, its number and marks. */
     renderSlideList() {
@@ -14,6 +14,7 @@
       // the pictures of the lines around the open slide are built now, the others in free moments (fillListPictures): opening a big file does not wait for all of them
       const openAt = scenesNow.indexOf(this.selected), nearby = index => Math.abs(index - openAt) <= CONFIG.editor.listPicturesFirst;
       const folds = slideChapters.statesOf(scenesNow, chapters, openAt);   // (round 254: '' shown, 'folded' the first slide of a folded chapter, 'hidden' folded away)
+      const marks = editorTalkView.marks(scenesNow);   // (round 304: each slide's talk versions and its place in the version you work in; part of the line's key, so a change renumbers the line, its picture stays)
       let waiting = false;
       scenesNow.forEach((scene, index) => {
         const selected = scene === this.selected, picked = !!this.slidePicks && this.slidePicks.has(scene.getAttribute('data-name'));
@@ -23,23 +24,23 @@
         livePictures.add(pictureKey);
         const stamp = this.slideChanged.get(scene);   // (the same slide element, not changed since its line was drawn: its HTML is not written out to compare)
         const markup = picture && picture.node === scene && picture.stamp === stamp ? picture.markup : scene.outerHTML;
+        const chapterKey = chapters[index].size + chapters[index].text + folds[index] + (marks[index] ? '|' + marks[index].key : '');
         // nothing changed in this slide's line (its slide, its number, selected or picked): the same line stays in the list
-        if (picture && picture.item && picture.markup === markup && picture.index === index && picture.selected === selected && picture.picked === picked && picture.chapter === chapters[index].size + chapters[index].text + folds[index]) {
+        if (picture && picture.item && picture.markup === markup && picture.index === index && picture.selected === selected && picture.picked === picked && picture.chapter === chapterKey) {
           picture.item.classList.remove('is-drop-before', 'is-drop-after', 'is-dragging', 'is-lifted');   // (marks of a drag that is over)
           Object.assign(picture, { node: scene, stamp });
           items.push(picture.item);
           return;
         }
-        const chapterKey = chapters[index].size + chapters[index].text + folds[index];
         if (picture && picture.item && picture.markup === markup && picture.selected === selected && picture.picked === picked && (picture.chapter === chapterKey || (!folds[index] && !picture.fold))) {   // (round 292: only its number or its chapter's count moved (a slide added or taken out before it): the line is renumbered where it is, its picture never leaves the page)
-          this.renumberLine(picture.item, this.slideLine(scene, index, chapters[index], selected, picked, folds[index]));
+          this.renumberLine(picture.item, this.slideLine(scene, index, chapters[index], selected, picked, folds[index], marks[index]));
           Object.assign(picture, { node: scene, stamp, index, chapter: chapterKey });
           items.push(picture.item);
           return;
         }
         const newCopy = !picture || picture.markup !== markup;   // (a line drawn again for another number keeps its picture, already fitted)
         if (newCopy) { picture = { markup, copy: null }; if (!repeated) this.listPictures.set(pictureKey, picture); }
-        const item = this.slideLine(scene, index, chapters[index], selected, picked, folds[index]);
+        const item = this.slideLine(scene, index, chapters[index], selected, picked, folds[index], marks[index]);
         Object.assign(picture, { item, node: scene, stamp, index, selected, picked, chapter: chapterKey, fold: folds[index] });
         item.listPicture = picture;
         if (folds[index] === 'hidden') { /* (folded away: its picture is made when its chapter opens) */ } else if (picture.copy || nearby(index)) freshStages.push(this.buildListPicture(picture, assets, true)); else waiting = true;
@@ -70,8 +71,8 @@
         if (!event.skipped && item.parentElement === list) setTimeout(() => { if (item.parentElement === list) { this.buildListPicture(item.listPicture); fitListPicture(item); } });
       }, true);
     },
-    /** One line of the slide list: the head of its chapter (on a chapter's first slide), number, picture box, title and badges (the picture is put in by the caller); `fold`: '', 'folded' or 'hidden'. */
-    slideLine(scene, index, chapter, selected, picked, fold = '') {
+    /** One line of the slide list: the head of its chapter (on a chapter's first slide), number, picture box, title, badges and talk-version marks (the picture is put in by the caller); `fold`: '', 'folded' or 'hidden'; `mark`: editorTalkView.marks' entry. */
+    slideLine(scene, index, chapter, selected, picked, fold = '', mark = null) {
       const item = document.createElement('li');
       item.dataset.index = index;
       item.draggable = true;
@@ -86,6 +87,7 @@
       item.classList.toggle('is-chapter-start', !!chapter.text);   // (round 254: the head of a chapter; a thin list keeps a gap and an accent tick there)
       item.classList.toggle('is-folded', fold === 'folded');
       item.classList.toggle('is-folded-away', fold === 'hidden');
+      item.classList.toggle('is-off-version', !!mark && mark.off);   // (round 304: left out of the version you work in: dimmed, or hidden)
       const badges = (scene.hasAttribute('data-backup') ? '<span class="editor-badge" data-ui="editor.badgeBackup"></span>' : '') +
         (scene.hasAttribute('data-skip') ? '<span class="editor-badge is-hidden-badge" data-ui="editor.badgeSkipped"></span>' : '') +
         (scene.querySelector('[data-editor-note]:not([data-editor-note-done])') ? '<span class="editor-badge" data-ui="editor.badgeComments" data-ui-title="editor.badgeCommentsTooltip"></span>' : '');
@@ -96,10 +98,10 @@
       const hiddenMark = (scene.hasAttribute('data-skip') ? '<span class="editor-thumb-hidden">' + uiIcon('eyeOff') + '</span>' : '') +   // (round 254: a thin list marks a hidden slide on its picture, without a line more)
         (fold === 'folded' ? '<span class="editor-thumb-more">+' + (chapter.size - 1) + '</span>' : '');   // (round 255: a folded chapter in a thin list: "+3", the slides folded under its picture)
       item.innerHTML = head + '<span class="editor-slide-number" data-ui-title="editor.slideMoveTip">' + (index + 1) + '</span> <div class="editor-thumb still-slide" aria-hidden="true"><div class="editor-thumb-stage"></div>' + hiddenMark + '</div> ' +
-        '<span class="editor-slide-title" title="' + escapeHtml(editorLanguages.headingOf(scene)) + '">' + slideWordsHtml(editorLanguages.headingOf(scene), wordsLanguage) + '</span> ' + badges;
+        '<span class="editor-slide-title" title="' + escapeHtml(editorLanguages.headingOf(scene)) + '">' + slideWordsHtml(editorLanguages.headingOf(scene), wordsLanguage) + '</span> ' + badges + editorTalkView.markHtml(mark, 'editor-slide-routes');
       item.title = editorLanguages.headingOf(scene);   // (the thin list of a laptop window shows no names: the pointer finds it here, round 253)
       const spoken = (chapter.text ? chapterName + ' ' : '') + (index + 1) + ' ' + editorLanguages.headingOf(scene);
-      const about = [].concat(chapter.text ? ui('editor.chapterSizeSr', { count: chapter.size }) : [], fold === 'folded' ? ui('editor.chapterFoldedTip') : [], scene.hasAttribute('data-backup') ? ui('editor.badgeBackup') : [], scene.hasAttribute('data-skip') ? ui('editor.badgeSkipped') : [], badges.includes('badgeComments') ? ui('editor.badgeCommentsTooltip') : []);
+      const about = [].concat(chapter.text ? ui('editor.chapterSizeSr', { count: chapter.size }) : [], fold === 'folded' ? ui('editor.chapterFoldedTip') : [], scene.hasAttribute('data-backup') ? ui('editor.badgeBackup') : [], scene.hasAttribute('data-skip') ? ui('editor.badgeSkipped') : [], badges.includes('badgeComments') ? ui('editor.badgeCommentsTooltip') : [], mark ? editorTalkView.words(mark) : []);
       if (wordsLanguage.split('-')[0] === 'en') { item.removeAttribute('lang'); item.removeAttribute('aria-describedby'); item.setAttribute('aria-label', [spoken].concat(about).join(', ')); return item; }   // (rows out of view draw no text: content-visibility)
       item.lang = wordsLanguage;   // (round 255: slides in another language: the name in that language, the English words about it a description of their own)
       item.setAttribute('aria-label', spoken);

@@ -1,5 +1,5 @@
 //@ Section 20f: editorTouch, tablets and phones, first part (the touch object: set-up, hit tests, taps). Continues in 20f-editor-touch-typing.
-//@ uses: isTouchScreen, editor, editorCanvas, editorCommands, scenes, runSafely, stage, interfaceTexts, escapeHtml, slideHeadingOf, titleOf, slideSpokenName, editorWelcome (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 02-state, 03-helpers, 04-texts, 20e-editor-welcome)
+//@ uses: isTouchScreen, editor, editorCanvas, editorCommands, scenes, runSafely, stage, interfaceTexts, escapeHtml, slideHeadingOf, titleOf, slideSpokenName, editorWelcome, editorTalkView (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 02-state, 03-helpers, 04-texts, 20e-editor-welcome, 17-editor-routes-view)
 //@ where: editor-only
   /** The rows that scroll sideways on a small screen and show a fade where more is hidden (editorTouch.updateCues). */
   const SCROLL_CUE_ROWS = '.editor-template-tabs, .editor-template-tabs > .editor-segments, .editor-textbar, .editor-quickbar';
@@ -349,6 +349,7 @@
       box.innerHTML = this.fileInfoHtml() + '<div class="editor-more-items" role="menu">' + rows.map(([id, label, disabled, sign]) => (id === 'find' ? '<hr>' : '') + '<button role="menuitem" data-more="' + id + '"' + (disabled ? ' disabled' : '') + '>' +
         uiIcon(id.startsWith('menu:') ? PALETTE_GROUPS[id.slice(5)][0] : MORE_ICONS[id]) + '<span>' + escapeHtml(label) + '</span>' + (sign ? '<small>' + sign + '</small>' : '') + '</button>').join('') + '</div>';   // (the language row sits beside the menu, not inside it: a menu holds only items)
       this.addLanguageRow(box);
+      editorTalkView.addMoreRow(box);   // (round 304: the talk version you work in, beside the language)
       element.appendChild(box);
       const anchor = element.querySelector('.editor-more-button').getBoundingClientRect();
       box.style.left = Math.max(8, anchor.right - box.offsetWidth) + 'px';

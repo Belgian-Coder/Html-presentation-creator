@@ -1,6 +1,6 @@
 //@ Section 17: editor methods continued: sample words in the starter's language, New presentation, New here, Play from here, Export as PDF and the cue sheet.
 //@ inside: const editor = { ... } (from 17-editor-new)
-//@ uses: presentGuarded, unshownWork, boundFreshFile, freshFileName, currentFileName, askChoice, draftStrip, runSafely, giveNewDeckId, packedJsonNow, editor, showToast, editorCanvas, editorTools, editorRoutes, presenterView, hasPresenterView, placeSlide, themeLibrary, CONFIG, uiIcon, escapeHtml, scaleThumbnails, colorSettings, editorHelp, editorFirstRun (from 17-editor-core-editor, 03c-interface, 18-editor-canvas, 19-tools-animations-2, 17-editor-routes, 10b-presenter-more, 03-helpers, 13-copy-policy, 13-themes, 01-config, 03b-icons, 17-editor-layouts, 03-helpers-data, 20e-editor-help, 20e-editor-first-run)
+//@ uses: presentGuarded, unshownWork, boundFreshFile, freshFileName, currentFileName, askChoice, draftStrip, runSafely, giveNewDeckId, packedJsonNow, editor, showToast, editorCanvas, editorTools, editorRoutes, presenterView, hasPresenterView, placeSlide, themeLibrary, CONFIG, uiIcon, escapeHtml, scaleThumbnails, colorSettings, editorHelp, editorFirstRun, editorTalkView (from 17-editor-core-editor, 03c-interface, 18-editor-canvas, 19-tools-animations-2, 17-editor-routes, 10b-presenter-more, 03-helpers, 13-copy-policy, 13-themes, 01-config, 03b-icons, 17-editor-layouts, 03-helpers-data, 20e-editor-help, 20e-editor-first-run, 17-editor-routes-view)
 //@ where: editor-only
     /** The SAMPLE WORDS block: { languages: ['fr', 'nl'], words: { 'English text': ['texte', 'tekst'] } }, read once per block. */
     sampleWords() {
@@ -174,7 +174,8 @@
     /** Play from here: the edited presentation in a new tab, on the chosen slide (`start`: another slide, as Ready to present's first slide). */
     playFromHere(start = this.selected) {
       editorCanvas.finishTyping();
-      const opened = this.openPreviewTab('#' + (start ? start.getAttribute('data-name') : ''));
+      const version = editorTalkView.routeQuery();   // (round 304: the talk version you work in, "#slide?route=id": the preview presents it)
+      const opened = this.openPreviewTab('#' + (start ? start.getAttribute('data-name') : '') + (version ? '?' + version : ''));
       this.lastPreview = opened;   // (the preview may ask this tab for the presenter view: handlePeerMessage)
       // texts emptied by Check my slides show as nothing: said once, for the slide it starts on
       const empty = start ? editorTools.emptyTextsOf(start).length : 0;

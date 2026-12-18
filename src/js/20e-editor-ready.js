@@ -1,5 +1,5 @@
 //@ Section 20e: editorReady, Present ▾ › Ready to present…: Check my slides, its safe fixes in one undo step, what is left for the author, the talk length and a play from the first slide.
-//@ uses: editor, editorTools, editorCanvas, editorCommands, fitTalk, ui, uiIcon, escapeHtml, countText, showToast, runSafely, formatMinutesSeconds, fitMinimum (from 17-editor-core-editor, 19-tools-check-result, 18-editor-canvas, 20c-commands-menus, 17-editor-fit-talk, 04-texts, 03b-icons, 03-helpers, 17-editor-core, 03c-interface)
+//@ uses: editor, editorTools, editorCanvas, editorCommands, fitTalk, ui, uiIcon, escapeHtml, countText, showToast, runSafely, formatMinutesSeconds, fitMinimum, editorTalkView (from 17-editor-core-editor, 19-tools-check-result, 18-editor-canvas, 20c-commands-menus, 17-editor-fit-talk, 04-texts, 03b-icons, 03-helpers, 17-editor-core, 03c-interface, 17-editor-routes-view)
 //@ where: editor-only
   /* ---- Ready to present ----
      One window for a first-time author: it runs Check my slides, applies only the safe fixes (example texts left, empty texts and rows) as ONE undo step, lists what only the
@@ -150,7 +150,7 @@
         fitTalk.open(editor.element.querySelector('.status-time:not([hidden])'), true);
       } else if (button.dataset.ready === 'preview') {
         editor.closeDialog();
-        editor.playFromHere(editor.modelScenes()[0]);
+        editor.playFromHere(editorTalkView.firstScene() || editor.modelScenes()[0]);   // (round 304: the version you work in, from its first slide)
       }
     },
   };

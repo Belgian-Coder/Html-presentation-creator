@@ -1,5 +1,5 @@
 //@ Section 17: saveTransaction, one save of this tab: the file lock, the write and the moment the write is really over; after Save's reload: finishSaveAfterReload, restoreEditorPlace, savedPill, offerEarlierDrafts.
-//@ uses: isTouchScreen, CONFIG, ui, showToast, editor, textFingerprint, DECK_ID, currentFileName, deck, SESSION_KEYS, whenIdle, storage, editorDrafts, readDrafts, draftKey, isDraft, fileFingerprint, editorCanvas, editorLanguages, editorHeldImports, editorVersions, imageSwaps (from 01-config, 04-texts, 03c-interface, 17-editor-core-editor, 17-editor-core, 02-state, 03-helpers, 17-editor-storage, 18-editor-canvas, 17-editor-languages, 17-editor-shrink, 17-editor-versions, 15-images)
+//@ uses: isTouchScreen, CONFIG, ui, showToast, editor, textFingerprint, DECK_ID, currentFileName, deck, SESSION_KEYS, whenIdle, storage, editorDrafts, readDrafts, draftKey, isDraft, fileFingerprint, editorCanvas, editorLanguages, editorHeldImports, editorVersions, imageSwaps, editorTalkView (from 01-config, 04-texts, 03c-interface, 17-editor-core-editor, 17-editor-core, 02-state, 03-helpers, 17-editor-storage, 18-editor-canvas, 17-editor-languages, 17-editor-shrink, 17-editor-versions, 15-images, 17-editor-routes-view)
 //@ where: editor-only
   /** The latest save of this tab (the next one starts when it is released), and the texts that a cancelled write may still have put into a file. */
   const saves = { last: null, maybeLanded: new Set() };
@@ -152,6 +152,7 @@
       // the save went into another copy of this file: the editor opens again on the same slide, where your work is kept
       // as a draft of this page (it asks to bring it back), so nothing seems lost
       editorLanguages.chosen = reopen.language || null;   // (the editor comes back in the language you were working in)
+      Object.assign(editorTalkView, { active: reopen.version || '', hide: !!reopen.versionHide });   // (round 304: and in the talk version)
       await editor.open(reopen.slide);
       restoreEditorPlace(reopen);
       showToast([ui('editor.savedOtherFile'), editorHeldImports.afterReload(false)].filter(Boolean).join(' '));
@@ -161,6 +162,7 @@
     [CONFIG.storageKeys.estimates, CONFIG.storageKeys.talkMinutes, CONFIG.storageKeys.slideTexts, CONFIG.storageKeys.interfaceTexts, CONFIG.storageKeys.colors,
       CONFIG.storageKeys.theme, CONFIG.storageKeys.spotlight].forEach(key => storage.write(key, null));
     editorLanguages.chosen = reopen.language || null;
+    Object.assign(editorTalkView, { active: reopen.version || '', hide: !!reopen.versionHide });   // (round 304: the talk version you worked in)
     await editor.open(reopen.slide);   // (first: the page is hidden until the editor is up)
     restoreEditorPlace(reopen);
     await imageSwaps.clearStore();
