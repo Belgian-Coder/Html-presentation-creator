@@ -2748,7 +2748,7 @@ try {
     return { page: tab && tab.dataset.page, open: !document.getElementById('settingsPanel').hidden, fits: s.scrollHeight <= s.clientHeight + 1, all: (b => { const r = b.getBoundingClientRect(); return r.height >= 44 && r.bottom <= s.getBoundingClientRect().bottom + 1; })(document.getElementById('btnQuickAll')),
       tiles: [...document.querySelectorAll('#quickTiles .quick-tile')].map(t => (t.dataset.quick || t.querySelector('[data-quick]').dataset.quick.split('-')[0].replace(/size.*/, 'size'))),
       small: [...document.querySelectorAll('#quickTiles button')].filter(b => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 44; }).map(b => b.dataset.quick),
-      stops: [...document.querySelectorAll('#quickTiles button')].filter(b => b.tabIndex === 0).length }; })()`;
+      stops: [...document.querySelectorAll('#quickTiles button')].filter(b => b.tabIndex === 0).length, buttons: document.querySelectorAll('#quickTiles button').length }; })()`;
   const openSettings = async phone => { if (phone) { await tapOn('#btnPhoneMore'); await sleep(450); await tapOn('.phone-menu [data-opens="btnSettings"]'); } else await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(700); };
   const PRESENTER = ['language', 'captions', 'theme', 'easy', 'calm', 'length', 'rehearse', 'tech', 'print'], VIEWER_PHONE = ['language', 'captions', 'theme', 'size', 'easy', 'calm', 'readAloud', 'notes'], VIEWER_WIDE = ['language', 'captions', 'theme', 'easy', 'calm', 'readAloud', 'reading', 'notes'];   // (round 254: a viewer has Live captions; an upright phone leaves out Reading view)
   try {
@@ -2761,7 +2761,7 @@ try {
       check(quick.open && quick.page === 'quick', label + ': Settings does not open on Quick ' + JSON.stringify(quick));
       check(quick.fits && quick.all, label + ': the Quick page does not fit without scrolling (All settings in view, 44 px) ' + JSON.stringify(quick));
       check(JSON.stringify(quick.tiles.filter((id, i, all) => all.indexOf(id) === i)) === JSON.stringify(want.filter(id => id !== 'language' || quick.tiles.includes('language'))), label + ': the tiles are ' + quick.tiles.join(' '));
-      check(!quick.small.length && quick.stops === 1, label + ': a tile under 44 px or not one Tab stop ' + JSON.stringify(quick));
+      check(!quick.small.length && quick.stops === quick.buttons && quick.buttons > 1, label + ': a tile under 44 px or not a Tab stop (round 295: every tile is one) ' + JSON.stringify(quick));
       // roving keys: Right goes along, Down goes a row down, Home back to the first
       await evaluate(`document.querySelector('#quickTiles button').focus(); 1`);
       await key('ArrowRight', 'ArrowRight', 39); await sleep(120);

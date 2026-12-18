@@ -89,6 +89,7 @@
 .settings-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .settings-card .text-field.settings-search { width: 100%; min-height: 36px; box-sizing: border-box; }
 @media (pointer: coarse) { .settings-card .text-field.settings-search, .settings-card .settings-chip { min-height: 44px; } }   /* (a finger: the search field and the state chips are 44 px) */
+@media (pointer: fine) { :root .settings-card button.close-x { width: 40px; height: 40px; } }   /* (round 295: Close is 40 px for a mouse, 44 for a finger (base.css), not 34) */
 .settings-nav { display: flex; flex-direction: column; gap: 2px; align-content: start; }
 .settings-card .settings-nav button { position: relative; display: flex; align-items: center; gap: 10px; min-height: 38px; box-sizing: border-box; padding: 6px 10px; border-color: transparent; background: none; color: var(--color-text-muted); font-size: var(--fs-base); transition: var(--state-transition); }
 .settings-card .settings-nav button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); }
@@ -158,6 +159,8 @@
   .settings-nav > button { scroll-snap-align: center; }   /* (the tab you are on rests in the middle: a snap to the start would undo fitNavStrip) */
   .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 70px), transparent calc(100% - 22px)); }   /* (a page cut at the edge: the strip fades out well before it, so no half letter shows, and scrolls) */
   .settings-nav.has-less { mask-image: linear-gradient(to left, #000 calc(100% - 70px), transparent calc(100% - 22px)); }
+  .settings-side { position: relative; }
+  .settings-side.has-more-tabs::after { content: "\203A" / ""; position: absolute; right: 2px; bottom: 6px; width: 24px; height: 32px; display: grid; place-items: center; color: var(--color-accent-text, var(--color-accent)); font-size: 1.6em; line-height: 1; pointer-events: none; }   /* (round 295: more pages wait to the right: a plain arrow at the strip's end says so, beside the fade) */
   .settings-nav.has-more.has-less { mask-image: linear-gradient(to right, transparent 6px, #000 92px, #000 calc(100% - 70px), transparent calc(100% - 22px)); }
   .settings-card .settings-nav button { flex: none; padding: 4px 10px; }
   .settings-card .settings-nav button:focus-visible { outline-offset: -3px; }   /* (inside the tab: the strip scrolls, so a ring outside would be cut off) */

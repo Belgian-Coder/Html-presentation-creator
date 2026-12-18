@@ -183,6 +183,7 @@
       const nav = byId('settingsNav');
       nav.classList.toggle('has-more', nav.scrollWidth - nav.clientWidth - nav.scrollLeft > 4);
       nav.classList.toggle('has-less', nav.scrollLeft > 4);
+      nav.parentElement.classList.toggle('has-more-tabs', nav.classList.contains('has-more') && getComputedStyle(nav).flexDirection === 'row');   // (round 295: the arrow at the strip's end, phone only)
     },
     /** Each card's state beside its heading, and the "What's on now" chips (the cards that are shown). */
     renderStates() {
