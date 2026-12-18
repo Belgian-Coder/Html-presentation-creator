@@ -8,7 +8,7 @@
   const SIMPLE_MENUS = {
     file: ['share-export', 'save', 'save-as', 'versions', 'new', 'menu.subImport', 'settings', 'close'],
     edit: ['undo', 'redo', 'cut', 'copy', 'paste', 'duplicate', 'delete', 'find', 'check-deck'],
-    insert: ['insert-heading', 'insert-text', 'insert-list', 'insert-image', 'insert-video', 'insert-table', 'insert-chart', 'menu.subShapes'],
+    insert: ['insert-heading', 'insert-text', 'insert-list', 'insert-image', 'insert-web-picture', 'insert-icon-library', 'insert-video', 'insert-table', 'insert-chart', 'menu.subShapes'],
     format: ['style-title', 'style-heading', 'style-body', 'bold', 'accent', 'theme-colours'],
     slide: ['add-slide', 'duplicate-slide', 'delete-slide', 'change-layout', 'design-ideas', 'slide-background', 'slide-notes', 'slide-transition'],
     animate: ['animate-quick', 'play-slide'],

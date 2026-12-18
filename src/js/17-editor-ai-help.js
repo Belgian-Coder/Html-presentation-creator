@@ -131,7 +131,7 @@
       if (edit.item && !paths.includes(edit.item)) paths.push(edit.item);
       from = edit.to;
     });
-    out = (out + text.slice(from)).replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+([.,;!?])/g, '$1').replace(/^[ \t]+|[ \t]+$/gm, '').replace(/…\.(?=\s|$)/gu, '…');   // ("Colours and fonts…." ends on the item's own "…")
+    out = (out + text.slice(from)).replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+([.,;!?])/g, '$1').replace(/^[ \t]+|[ \t]+$/gm, '').replace(/…\.(?=\s|$)/gu, '…');   // ("Theme and colours…." ends on the item's own "…")
     return { text: spans.length ? out : String(answer || ''), paths };
   }
   /** An answer to a question about the editor with the menu path it needs (round 242): when it names none of `best` (the menu items that fit the question best, aiHelpItems), the first of them goes on its own line after it (a small model often names a menu item that does not exist, or the wrong one). */

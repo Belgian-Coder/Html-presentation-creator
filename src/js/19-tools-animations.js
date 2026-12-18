@@ -186,6 +186,8 @@
   };
   /** Texts placed freely (Insert, the menu of an empty spot): a text box, a label (a text in a badge). */
   const FREE_TEXTS = ['textbox', 'label', 'note', 'icon'];
+  /** Blocks of the layout that are one text (Insert › Heading, Line of text…): inserted, they get the caret with their words selected. */
+  const TYPED_BLOCKS = ['heading', 'text', 'eyebrow', 'quote'];
   /** + Insert (section 20, Blocks tab): its groups, in this order ([interface text, kinds]). */
   const INSERT_GROUPS = [
     ['editor.insertGroupText', ['heading', 'text', 'eyebrow', 'list', 'columns', 'quote', 'textbox', 'label', 'note']],

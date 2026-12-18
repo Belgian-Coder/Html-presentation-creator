@@ -6,7 +6,7 @@
     startDrag(event, mode, dir) {
       event.preventDefault();
       const together = mode === 'move' && this.movesAsGroup() && !editorMotion.records(mode) ? this.groupLayoutMembers() : [];   // several selected: the layout ones are placed freely first
-      const freeFirst = mode === 'resize' && dir && dir.length === 2 && this.canFreeResize(this.selected);   // a picture in the layout, by a corner
+      const freeFirst = (mode === 'resize' && dir && dir.length === 2 && this.canFreeResize(this.selected)) || (mode === 'move' && !together.length && this.canFreeMove(this.selected));   // a picture in the layout by a corner, or a block of the slide's own column moved
       if ((!this.isFree(this.selected) && !together.includes(this.selected) && !freeFirst) || editorLayers.refuses([this.selected])) {
         if (mode === 'move' && event.pointerType === 'touch' && !editorLayers.refuses([this.selected]) && this.layoutHintFor !== this.selected) { this.layoutHintFor = this.selected; showToast(ui('editor.touchLayoutHint')); }   // (a finger on a part of the layout: say why it stays, once per part)
         return false;
@@ -146,7 +146,7 @@
       const dx = (moveEvent.clientX - start.x) / this.scale, dy = (moveEvent.clientY - start.y) / this.scale;
       if (!drag.moved && Math.abs(moveEvent.clientX - start.x) + Math.abs(moveEvent.clientY - start.y) > 3) {
         drag.moved = true;
-        if (drag.freeFirst) showToast(ui('editor.placedFreelyToSize'));   // (a picture taken out of the layout to size it: said once it really moves)
+        if (drag.freeFirst) showToast(ui(drag.mode === 'move' ? 'editor.placedFreelyToast' : 'editor.placedFreelyToSize'));   // (taken out of the layout to move or size it: said once it really moves)
       }
       const free = (moveEvent.altKey && !drag.altCopy) || !editorLayers.snapping;   // Alt, or Snap switched off under the canvas: no snapping (an Alt+drag copy still snaps)
       if (drag.mode === 'resize') {

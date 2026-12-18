@@ -100,7 +100,7 @@ test('E2, E7-E11: tabs that fit a narrow touch panel, one name per tab, Picture,
   const texts = read('src/data/ui-texts.html');
   assert.match(texts, /"editor\.tabDeckTooltip": "All slides: /);
   assert.match(texts, /"editor\.tabCodeTooltip": "Code: /);
-  assert.match(texts, /"menu\.rowImage": "Picture",/);
+  assert.match(texts, /"menu\.rowImage": "Picture from this computer…",/);   // (round 296: beside Picture from the web… and Icon from the library…)
   assert.match(texts, /"menu\.rowShapeRect": "Rectangle",/);
   const table = read('src/js/20c-commands-menu-table.js');
   for (const shape of ['rect', 'circle', 'triangle', 'arrow', 'line', 'star', 'callout', 'diamond', 'hexagon', 'heart', 'chevron', 'check', 'cross', 'plus', 'pentagon', 'octagon', 'cloud', 'curve', 'twoway']) assert.match(table, new RegExp("'insert-" + shape + "': 'menu\\.rowShape"), shape);

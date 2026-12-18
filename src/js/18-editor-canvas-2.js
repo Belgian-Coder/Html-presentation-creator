@@ -15,6 +15,12 @@
       area.scrollLeft += along(box.left, box.right, view.left, area.clientWidth);
       area.scrollTop += along(box.top, box.bottom, view.top, area.clientHeight);
     },
+    /** The screen box of the canvas above the notes or the timeline under the slide (the whole canvas when neither is open): where floating bars may go. */
+    slideArea() {
+      const canvas = this.stageElement.closest('.editor-canvas'), box = canvas.getBoundingClientRect(), scroll = canvas.querySelector('.editor-canvas-scroll');
+      const below = editor.element && (editor.element.classList.contains('has-notes-pane') || editor.element.classList.contains('timeline-open')) && scroll ? Math.min(box.bottom, scroll.getBoundingClientRect().bottom) : box.bottom;
+      return { left: box.left, right: box.right, width: box.width, top: box.top, bottom: below, height: below - box.top };
+    },
     /** Fits the slide again only when the canvas area has another size than at the last fit (the window edge dragged, a dock opened); true when it did. */
     refitIfResized() {
       const area = this.stageElement && this.stageElement.closest('.editor-canvas-scroll');

@@ -69,16 +69,25 @@ try {
       await waitFor(`document.querySelectorAll('.editor-slide-list > li').length > 0`, 10000);
       const slideCount = await evaluate(`document.querySelectorAll('.editor-slide-list > li').length`);
       if (!slideCount) { console.error('The editor shows no slides: nothing was checked.'); process.exitCode = 2; }
-      const openThemes = `document.querySelector('[data-action="pick-theme"]') || document.querySelector('[data-action="bar-theme"]').click(); true`;   // (the theme pane opens from its button and closes after a pick)
+      // the themes: an older file's theme pane (its button opens it; it closes after a pick), else the tiles of the Theme and colours sheet (opened once to read
+      // their names; a pick is then a hidden pick-theme button, the editor's own one undo step per theme)
+      const paneButton = await evaluate(`!!document.querySelector('[data-action="bar-theme"]')`);
+      const openThemes = paneButton ? `document.querySelector('[data-action="pick-theme"]') || document.querySelector('[data-action="bar-theme"]').click(); true` : `true`;
+      if (!paneButton) {
+        await evaluate(`document.querySelector('.editor-panel-body [data-action="theme-settings"]').click(); true`);
+        await waitFor(`document.querySelectorAll('#themePane .gallery-tile').length > 0`, 10000);
+      }
       await evaluate(openThemes);
-      const names = (await evaluate(`[...document.querySelectorAll('[data-action="pick-theme"]')].map(tile => tile.dataset.name)`)) || [];
+      const names = (await evaluate(paneButton ? `[...document.querySelectorAll('[data-action="pick-theme"]')].map(tile => tile.dataset.name)` : `[...document.querySelectorAll('#themePane .gallery-tile')].map(tile => tile.dataset.name)`)) || [];
+      if (!paneButton) { await evaluate(`document.getElementById('btnCloseSettings').click(); true`); await sleep(400); }
       if (!names.length) { console.error('The theme gallery has no themes.'); process.exitCode = 2; }
       console.log(`${slideCount} slides${withTemplates && target !== page ? ' (with the layouts)' : ''}, ${names.length} themes.`);
       for (const name of names) {
         if (onlyThemeNames && !onlyThemeNames.has(name)) continue;
         const before = errors.length;
         await evaluate(openThemes);
-        await evaluate(`document.querySelector('[data-action="pick-theme"][data-name="' + CSS.escape(${JSON.stringify(name)}) + '"]').click(); true`);
+        await evaluate(paneButton ? `document.querySelector('[data-action="pick-theme"][data-name="' + CSS.escape(${JSON.stringify(name)}) + '"]').click(); true`
+          : `(() => { const b = document.createElement('button'); b.dataset.action = 'pick-theme'; b.dataset.name = ${JSON.stringify(name)}; b.hidden = true; document.querySelector('.editor').appendChild(b); b.click(); b.remove(); return true; })()`);
         await sleep(400);
         await waitFor(`!!document.querySelector('[data-action="check-deck"]')`, 15000);   // (the theme change glides: the panel is drawn again after it)
         await evaluate(`document.querySelector('[data-action="check-deck"]').click(); true`);

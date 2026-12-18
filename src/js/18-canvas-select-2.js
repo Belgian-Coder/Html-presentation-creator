@@ -27,6 +27,11 @@
       return !!element && !this.isFree(element) && !editorLayers.isLocked(element) && !element.closest('[data-group]') &&
         element.parentElement !== this.scene && (element.matches('.image-frame, .video-frame') || (element.matches('img, video') && !element.parentElement.matches('.image-frame, .video-frame')));
     },
+    /** A block in the slide's own column (no layout box to reorder in): a drag places it freely first (startDrag), one undo step. */
+    canFreeMove(element) {
+      return !!element && !this.isFree(element) && !editorLayers.isLocked(element) && !element.closest('[data-group]') &&
+        element.parentElement === this.scene && !element.matches('.speaker-notes, [data-fx-runtime]');
+    },
     /** A block that lies in a layout (not the slide's own column, not the slide itself): it can move to another place there. */
     canReorder(element) {
       return !!element && !!element.parentElement && element.parentElement !== this.scene && this.scene.contains(element.parentElement) && !element.matches('.speaker-notes, td, th');
@@ -64,8 +69,16 @@
           dropBox.dataset.label = ui(copying ? 'editor.dropCopyFreely' : 'editor.dropPlaceFreely');
           return;
         }
-        dropBox.hidden = true;
         const target = this.reorderTarget(others, startBox, point);
+        if (this.reorderKeepsPlace(others.map(other => other.node), element, target)) {   // (round 296: no other place in the layout there: a real drag places it freely where it is let go, never a silent nothing)
+          line.hidden = true;
+          drop = Math.hypot(dx, dy) >= CONFIG.editor.detachPx ? { free: true } : null;
+          if (!drop) { dropBox.hidden = true; return; }
+          show(dropBox, { left: startBox.left + dx + 'px', top: startBox.top + dy + 'px', width: startBox.width + 'px', height: startBox.height + 'px' });
+          dropBox.dataset.label = ui(copying ? 'editor.dropCopyFreely' : 'editor.dropPlaceFreely');
+          return;
+        }
+        dropBox.hidden = true;
         drop = { node: target.node, before: target.before };
         show(line, this.insertLineStyle(target, thickness));
       };
@@ -106,6 +119,11 @@
       const box = nearest.box;
       const before = across ? point.x < box.left + box.width / 2 : point.y < box.top + box.height / 2;
       return { node: nearest.node, box, before, across };
+    },
+    /** True when dropping `element` at `target` ({ node, before }) leaves it where it is among `nodes` (its neighbours in the layout, in their order). */
+    reorderKeepsPlace(nodes, element, target) {
+      const at = nodes.filter(node => node.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING).length;   // (how many neighbours come before it now)
+      return nodes.indexOf(target.node) + (target.before ? 0 : 1) === at;
     },
     /** The place and size of the line that shows a reorder target ({ box, before, across }): beside the block, or over or under it. */
     insertLineStyle({ box, before, across }, thickness) {

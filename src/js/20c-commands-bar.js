@@ -34,7 +34,7 @@
       bar.hidden = false;
       this.markBarHolders(bar);
       if (docked) { bar.style.left = bar.style.top = bar.style.maxWidth = ''; editorTouch.updateCues(bar); return; }
-      const area = editorCanvas.stageElement.closest('.editor-canvas').getBoundingClientRect();
+      const area = editorCanvas.slideArea();   // (round 296: the slide's part of the canvas: never on the notes or the timeline under it)
       bar.style.maxWidth = Math.max(160, area.width - 8) + 'px';   // (it wraps to a second row rather than leave the canvas)
       let { left, top } = this.quickbarSpot(bar, element, members, outline, area);
       if (editorTouch.on && window.innerWidth < 600 && window.innerHeight >= 500) {   // (a phone held upright: the bar sits in the free room just under the slide, never on its words)
@@ -66,7 +66,7 @@
           button('group-make', 'cmd.barGroup', 'cmd.group') + button('duplicate', 'cmd.barDuplicate', 'cmd.duplicate', 'copy') + button('group-delete', 'cmd.barDelete', 'cmd.delete', 'trash')
         : (numbers ? button('touch-numbers', element.matches('table') ? 'cmd.barTable' : 'cmd.barNumbers', 'editor.touchNumbersTooltip') : '') + (isText && editorTouch.on ? button('touch-edit-text', 'editor.touchEditText', 'editor.touchEditTextTooltip') : '') + (isText ? button('bar-styles', 'cmd.barStyles', 'cmd.styles') + button('bold', 'cmd.barBold', 'cmd.bold') + button('accent', 'cmd.barAccent', 'cmd.accent', 'highlighter') + button('plain', 'cmd.barPlain', 'cmd.plain', 'plainText') +
           button('bar-smaller', 'cmd.barSmaller', 'cmd.smaller') + button('bar-bigger', 'cmd.barBigger', 'cmd.bigger') + gap : '') +
-        (isImage ? button('replace-image', 'cmd.barReplace', 'cmd.replaceImage', 'image') + gap : '') +
+        (isImage ? button('replace-image', 'cmd.barReplace', 'cmd.replaceImage', 'image', true) + gap : '') +   // (round 296: the picture and its word, Replace…)
         (editorCanvas.isFree(element) ? button('bar-align', 'cmd.barAlign', 'cmd.alignOnSlide') + button('to-front', 'cmd.barFront', 'cmd.toFront', 'toFront') + button('to-back', 'cmd.barBack', 'cmd.toBack', 'toBack') + gap : '') +
         button('bar-animate', 'cmd.barAnimate', 'cmd.animate', 'animations', true) + button('duplicate', 'cmd.barDuplicate', 'cmd.duplicate', 'copy') + button('delete', 'cmd.barDelete', 'cmd.delete', 'trash') +
         '<button data-action="bar-more" class="is-icon" title="' + escapeHtml(ui('cmd.more')) + '" aria-label="' + escapeHtml(ui('cmd.more')) + '">' + uiIcon('more') + '<span class="quickbar-more-word">' + escapeHtml(ui('editor.touchMoreWord')) + '</span></button>';   // ("⋯ More" on a small screen: css/13)
@@ -172,10 +172,6 @@
       if (action === 'bar-gradient') {   // the slide's background: colours, gradients, pictures
         editorGallery.open(button, 'editor-gradient-menu', editorTools.backgroundGalleryHtml(), tile => editorTools.previewBackground(tile));
         if (editorLayers.historyList) editorTools.fillBackgroundPictures(editorLayers.historyList);
-        return true;
-      }
-      if (action === 'bar-theme') {   // the themes (the pointer on one shows it on the slides until it leaves)
-        editorGallery.open(button, 'editor-theme-menu', editor.themePaneHtml(), tile => colorSettings.tryOut(tile.dataset.preview));
         return true;
       }
       if (action === 'bar-animate') {   // the quick animations under the button (the pointer over one plays it)

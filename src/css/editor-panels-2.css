@@ -191,3 +191,4 @@
 .tl-dot { position: absolute; width: 11px; height: 11px; margin: -6px 0 0 -6px; border-radius: 50%; box-sizing: border-box; background: #fff; border: 2px solid var(--color-teal); cursor: move; z-index: 1; }
 .tl-dot.is-selected { background: var(--color-accent); border-color: var(--color-accent); }
 .tl-dot.is-fixed { cursor: default; opacity: .6; }
+.editor-panel-body .editor-note.is-picked-note { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; color: var(--color-text); }   /* (round 296: the picked slides' line stays at the top of the Slide tab, with Clear) */

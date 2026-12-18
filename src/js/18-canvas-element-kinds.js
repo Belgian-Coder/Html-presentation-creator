@@ -12,8 +12,8 @@
         const image = element.matches('img') ? element : element.querySelector('img');
         html += '<h4 data-ui="editor.sectionImage"></h4><div class="editor-buttons"><button data-action="replace-image" data-ui="' + (image.getAttribute('data-asset') === 'img/placeholder.svg' ? 'editor.choosePicture' : 'editor.replaceImage') + '"></button><button data-action="crop-image" data-ui="editor.cropButton" data-ui-title="editor.cropTooltip"></button></div>' +
           field('editor.altText', '<input data-element-field="alt" placeholder="' + escapeHtml(ui('editor.newImageAlt')) + '" value="' + escapeHtml(image.getAttribute('alt') || '') + '">', ui('editor.altTextNote')) +
-          this.elementCheckHtml('popout', picturePopout.opens(image), 'editor.popout') + '<p class="editor-note">' + escapeHtml(ui('editor.popoutNote')) + '</p>' +   // a click while presenting shows it full screen (js 08)
           pictureTools.sectionHtml(element, image) +   // Shape, Make a colour transparent (js 19d)
+          this.elementCheckHtml('popout', picturePopout.opens(image), 'editor.popout') + '<p class="editor-note is-tip">' + escapeHtml(ui('editor.popoutNote')) + '</p>' +   // a click while presenting shows it full screen (js 08); round 296: after Shape and Crop, its long words behind About this
           editorTools.imageFitHtml(image);
       } else if (kind === 'video') {
         const video = element.matches('video') ? element : element.querySelector('video');
@@ -67,6 +67,7 @@
         field('editor.chartUnit', '<input data-element-field="chartUnit" value="' + escapeHtml(element.getAttribute('data-unit') || '') + '">') +
         (type === 'pie' ? '' : field('editor.chartSeries', '<input type="number" min="1" max="8" data-element-field="chartSeries" value="' + series.length + '">')) +
         field('editor.chartRows', '<textarea rows="6" data-element-field="chartRows">' + escapeHtml(chartRowsText(element)) + '</textarea>' + editorGrid.buttonHtml(editorGrid.chartSpec(element)), ui(many ? 'editor.chartSeriesNote' : 'editor.chartRowsNote')) +
+        (many ? '' : '<p class="editor-note" data-star-note>' + escapeHtml(ui('editor.chartStarNote')) + '</p>') +   // (round 296: the * rule in sight, not only behind the ⓘ)
         (type === 'pie' || element.getAttribute('data-stack') === 'percent' ? '' : field('editor.chartMax', '<input type="number" min="0" step="any" data-element-field="chartMax" placeholder="' + escapeHtml(ui('editor.chartMaxAuto')) + '" value="' + escapeHtml(element.getAttribute('data-max') || '') + '">', ui('editor.chartMaxNote'))) +   // (the axis end: 20 for marks out of 20)
         (many && !element.hasAttribute('data-story') ? editorCanvas.chartColoursHtml(element, series) : '') +
         (many && /^h?stacked$/.test(type) ? field('editor.chartGap', '<select data-element-field="chartGap">' + [['', 'editor.chartGapNone'], ['3', 'editor.chartGapThin'], ['7', 'editor.chartGapWide']].map(([value, label]) => option(value, ui(label), element.getAttribute('data-stack-gap') || '')).join('') + '</select>') +
