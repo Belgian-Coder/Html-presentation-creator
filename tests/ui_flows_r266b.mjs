@@ -1,5 +1,5 @@
 // ui_flows part r266b (round 266, fixer B, the editor): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r266b node tests/ui_flows.mjs).
-//   E1 Layers rows keep their room for the name (the buttons come out on hover), E2 Translations rows have three columns, E5 Share and export is no wider than 1200 px and has Done,
+//   E1 Layers rows keep their room for the name (the buttons come out on hover), E2 Translations rows have three columns, E5 Share and export is no wider than 1200 px and has one way out (round 293: its × Close, no Done),
 //   E6 Esc from Check my slides (opened from the Edit menu) goes back to the Edit menu button, E7 Ready to present has one main button, E10 the Comments tab has an Add button that adds,
 //   E11 the slide area shows a ring when Tab or F6 brings the keyboard there.
 
@@ -33,8 +33,8 @@ export async function r266b({ call, evaluate, waitFor, sleep, press, check, prob
 
   // ---- E5: Share and export ----
   await command('Share and export');
-  const share = await evaluate(`(() => { const c = document.querySelector('.editor-dialog-card'); const done = [...document.querySelectorAll('.editor-dialog-head button')].filter(b => b.getClientRects().length && /^Done$/.test(b.textContent.trim())).length; return { width: Math.round(c.getBoundingClientRect().width), done }; })()`);
-  check(share.width <= 1200 && share.done === 1, 'r266b E5: Share and export is too wide or has no Done ' + JSON.stringify(share));
+  const share = await evaluate(`(() => { const c = document.querySelector('.editor-dialog-card'); const shown = [...document.querySelectorAll('.editor-dialog-head button')].filter(b => b.getClientRects().length), done = shown.filter(b => /^Done$/.test(b.textContent.trim())).length, close = shown.filter(b => b.getAttribute('aria-label') === 'Close' && b.getBoundingClientRect().width >= 24 && b.getBoundingClientRect().height >= 24).length; return { width: Math.round(c.getBoundingClientRect().width), done, close }; })()`);
+  check(share.width <= 1200 && share.done === 0 && share.close === 1, 'r266b E5: Share and export is too wide or has not one way out, its \u00d7 Close (round 293: no Done beside it) ' + JSON.stringify(share));
   await key('Escape', 'Escape', 27); await sleep(500);
 
   // ---- E7: Ready to present has one main button ----

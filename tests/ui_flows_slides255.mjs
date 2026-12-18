@@ -69,11 +69,13 @@ export async function slides255({ call, evaluate, waitFor, sleep, press, check, 
   check(box.open && box.inert && !await evaluate(`document.getElementById('stage').inert`), 'slides255 S5: Go to… leaves the page behind reachable, or keeps it inert after Esc ' + JSON.stringify(box));
   check(/slides/i.test(found.first || '') && found.why.some(word => /^capt/i.test(word)), 'slides255 S5: Go to… while presenting does not put the slides first or show the matched word ' + JSON.stringify(found));
 
-  // S7: the progress line: a 24 px target, the line thin
+  // S7: the progress line: a 24 px target, the line thin. Round 292: the line lies under the pill, at the window's bottom edge: its target box (the bar with its ::after) is 24 px tall,
+  //     and every point of it inside the window takes the pointer (the part past the edge cannot be pointed at, nor missed: the pointer stops there)
   await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 683, y: 740 }); await sleep(500);
-  const bar = await evaluate(`(b => { if (!b) return null; const r = b.getBoundingClientRect(), x = r.left + r.width / 2; const hits = [-6, -3, 0, 3, 5].map(dy => { const e = document.elementFromPoint(x, (dy < 0 ? r.top : dy > 0 ? r.bottom : r.top + r.height / 2) + dy); return !!e && !!e.closest('.chapter-bar'); });
-    return { h: Math.round(r.height), hits }; })(document.querySelector('.controls .chapter-bar'))`);
-  check(!bar || (bar.h <= 16 && bar.hits.every(Boolean)), 'slides255 S7: the progress line is not thin with a 24 px target ' + JSON.stringify(bar));
+  const bar = await evaluate(`(b => { if (!b) return null; const r = b.getBoundingClientRect(), x = r.left + r.width / 2, after = getComputedStyle(b, '::after'), top = r.top + parseFloat(after.top), bottom = r.bottom - parseFloat(after.bottom);
+    const hits = [-6, -3, 0, 3, 5].map(dy => (dy < 0 ? r.top : dy > 0 ? r.bottom : r.top + r.height / 2) + dy).filter(y => y < innerHeight).concat([Math.min(bottom, innerHeight - 1)]).map(y => { const e = document.elementFromPoint(x, y); return !!e && !!e.closest('.chapter-bar'); });
+    return { h: Math.round(r.height), target: Math.round(bottom - top), hits }; })(document.querySelector('.controls .chapter-bar'))`);
+  check(!bar || (bar.h <= 16 && bar.target >= 24 && bar.hits.length >= 4 && bar.hits.every(Boolean)), 'slides255 S7: the progress line is not thin with a 24 px target ' + JSON.stringify(bar));
 
   // S6: Settings › Quick and Look
   await press('s'); await sleep(900);

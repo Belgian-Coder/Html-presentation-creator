@@ -29,14 +29,20 @@ export async function r288b({ call, evaluate, waitFor, sleep, check, problems, s
       await sleep(1500); await evaluate(`document.body.focus(); 1`);
       const state = () => evaluate(`(s => { const lines = [...s.querySelectorAll('.code-line')], box = s.querySelector('.fx-code'), rect = box.getBoundingClientRect(), slide = s.getBoundingClientRect();
         return { live: box.classList.contains('fx-live'), dim: box.classList.contains('fx-code-focusing'), focus: lines.map((l, i) => (l.classList.contains('is-focus') ? i + 1 : 0)).filter(Boolean),
-          opacity: lines.map(l => Math.round(parseFloat(getComputedStyle(l).opacity) * 100) / 100), coloured: getComputedStyle(s.querySelector('.tok-k')).color !== getComputedStyle(lines[1]).color && getComputedStyle(s.querySelector('.tok-s')).color !== getComputedStyle(lines[1]).color,
+          opacity: lines.map(l => Math.round(parseFloat(getComputedStyle(l).opacity) * 100) / 100),
+          ink: (() => { const rgb = c => (c.match(/[\\d.]+/g) || []).map(Number), lum = c => { const [r, g, b] = rgb(c).map(v => v / 255).map(v => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)); return .2126 * r + .7152 * g + .0722 * b; }, ratio = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05);
+            let bgEl = box; while (bgEl && (/rgba\\(0, 0, 0, 0\\)|transparent/.test(getComputedStyle(bgEl).backgroundColor))) bgEl = bgEl.parentElement; const bg = bgEl ? getComputedStyle(bgEl).backgroundColor : 'rgb(255, 255, 255)';
+            return lines.map(l => { const own = getComputedStyle(l).color, words = [...l.querySelectorAll('*')].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).map(e => getComputedStyle(e).color); return { contrast: Math.round(ratio(own, bg) * 100) / 100, flat: words.every(c => c === own), opacity: parseFloat(getComputedStyle(l).opacity) }; }); })(),
+          coloured: getComputedStyle(s.querySelector('.tok-k')).color !== getComputedStyle(lines[1]).color && getComputedStyle(s.querySelector('.tok-s')).color !== getComputedStyle(lines[1]).color,
           hidden: lines.some(l => l.inert || l.closest('[aria-hidden="true"]')), oneRow: box.scrollHeight <= box.clientHeight + 2 && lines.every(l => l.offsetHeight < 1.5 * parseFloat(getComputedStyle(l).lineHeight)), inside: rect.bottom <= slide.bottom + 1 && rect.right <= slide.right + 1 }; })(document.querySelector('#stage > section.scene[data-name="r288-code"]'))`);
       let now = await state();
       check(now.live && !now.dim && !now.focus.length && now.coloured && !now.hidden && now.inside && now.oneRow && now.opacity.every(value => value > .95), 'r288b B5: before the first click the code window is not whole (a line of code on one row, nothing cut), coloured and undimmed ' + JSON.stringify(now));
       const expect = [[2], [3, 4], [5]];
       for (const [n, lines] of expect.entries()) {
         await press('ArrowRight'); await sleep(900); now = await state();
-        const lit = lines.every(line => now.opacity[line - 1] > .95), dimmed = now.opacity.every((value, index) => lines.includes(index + 1) || value < .6);
+        // (round 292: a dimmed line is one flat muted colour, not see-through: it stays readable at 4.5:1 or more, and still reads clearly fainter than a lit line (a third less contrast at most); its syntax colours go)
+        const litInk = lines.map(line => now.ink[line - 1]), top = Math.min(...litInk.map(ink => ink.contrast));
+        const lit = lines.every(line => now.opacity[line - 1] > .95), dimmed = now.ink.every((ink, index) => lines.includes(index + 1) || (ink.flat && ink.opacity > .95 && ink.contrast >= 4.5 && ink.contrast <= top / 1.5));
         check(now.dim && same(now.focus, lines) && lit && dimmed && !now.hidden, 'r288b B5: click ' + (n + 1) + ' does not light lines ' + lines.join(', ') + ' and dim the rest ' + JSON.stringify(now));
       }
       await press('ArrowLeft'); await sleep(900); now = await state();

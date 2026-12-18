@@ -107,11 +107,11 @@ export async function r289b({ call, evaluate, waitFor, sleep, check, problems, s
     } else problems.push('r289b G2: no picture to select on #versions');
   } else problems.push('r289b G2: the editor did not open on #versions');
 
-  // ---- F4: the AI menu's internet note ----
+  // ---- F4: the AI menu's internet note (round 292: Simple menus end in a More… row, which shows the rest and needs no internet: not one of the AI rows) ----
   for (const menus of ['simple', 'full']) {
     if (!await startEditor(1366, 800, false, page, 'title', '', false, menus)) { problems.push('r289b F4: the editor did not open with the ' + menus + ' menus'); continue; }
     await evaluate(`document.querySelector('.editor-menubar [data-menu-id="ai"]').click(); 1`); await sleep(400);
-    const menu = await evaluate(`(m => m && { rows: m.querySelectorAll('[data-command]').length, note: (n => n ? n.textContent : '')(m.querySelector('.editor-menu-note.is-top')) })(document.querySelector('.editor-menubar-menu'))`);
+    const menu = await evaluate(`(m => m && { rows: m.querySelectorAll('[data-command]:not([data-more])').length, note: (n => n ? n.textContent : '')(m.querySelector('.editor-menu-note.is-top')) })(document.querySelector('.editor-menubar-menu'))`);
     if (!menu) { problems.push('r289b F4: the AI menu did not open (' + menus + ')'); continue; }
     check(!(menu.rows < 2 && /^Some of these/.test(menu.note)) && !(menu.rows > 1 && /^This downloads/.test(menu.note)), 'r289b F4: the AI menu\'s note does not fit its rows (' + menus + '): ' + JSON.stringify(menu));
     await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(300);

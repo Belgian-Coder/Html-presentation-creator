@@ -39,6 +39,7 @@
 .presenter-upnext.is-compact .presenter-upnext-tile { width: auto; min-height: 24px; align-content: center; }   /* (round 237: a target of at least 24 px) */
 .presenter-upnext-tile:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }   /* (round 241: the strip is one Tab stop, the arrows go along it) */
 @media (min-height: 1100px) { .presenter-side > .presenter-upnext { justify-content: flex-start; } }   /* (a tall window: Coming up sits under the Speaker row; the spare room goes above the tools) */
+.presenter-side > .presenter-upnext.is-compact { justify-content: flex-start; }   /* (round 292: titles only (the larger type of a wide window leaves no room for pictures at 1920x1080): they sit under the Speaker row, the spare room goes above the tools, never a band between) */
 .presenter-upnext-row { display: grid; grid-template-columns: repeat(var(--upnext-n, 3), var(--upnext-tile, 200px)); justify-content: space-between; gap: 10px; }   /* (the columns fill the width: the spare room goes between the pictures) */
 .presenter-upnext-tile { all: unset; cursor: pointer; display: grid; gap: 5px; grid-template-columns: minmax(0, 1fr); width: var(--upnext-tile, 200px); min-width: 0; border-top-left-radius: var(--r-sm); border-top-right-radius: var(--r-sm); border-bottom-right-radius: var(--r-sm); border-bottom-left-radius: var(--r-sm); }
 .presenter-upnext-picture { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-sm); background: var(--color-background);

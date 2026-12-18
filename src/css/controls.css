@@ -28,11 +28,11 @@
   .controls .chapter-bar { position: absolute; left: 18px; right: 18px; top: calc(100% + 2px); bottom: auto; height: 10px; gap: 3px; padding: 0 8px; box-sizing: border-box; border-radius: var(--r-pill);
     background: color-mix(in srgb, var(--color-surface) 50%, transparent); backdrop-filter: blur(12px); }
   .controls .chapter-bar .chapter-tip { bottom: calc(100% + 72px); }   /* (round 292: the strip lies in the free margin under the pill, never over slide words; its card opens above the pill) */
-  .controls .chapter-bar::after, .controls .chapter-bar button::after { content: ""; position: absolute; inset: -5px 0; }
+  .controls .chapter-bar::after, .controls .chapter-bar button::after { content: ""; position: absolute; inset: -7px 0; }   /* (round 292: the 10 px strip and each of its ticks reach 24 px high) */
   .controls .chapter-bar::after { inset: -7px 0 -7px; }   /* (round 242: the bar's target reaches up to the pill, no dead line between them; 10 px + 14 = 24 px) */
   .controls .chapter-bar { cursor: pointer; }
   .controls .chapter-bar button { pointer-events: none; }   /* (round 242: as for a finger, the whole bar is the mouse's target and the nearest segment is the one meant (js 9 segmentAt): a 9 px segment is no target to aim at) */
-  .controls .chapter-bar.is-dense button::after { inset: -5px -8px; }   /* (a dense bar: each tick's own target is 24 px wide at least; the bar takes the pointer: the buttons ignore it) */
+  .controls .chapter-bar.is-dense button::after { inset: -7px -8px; }   /* (a dense bar: each tick's own target is 24 px wide at least; the bar takes the pointer: the buttons ignore it) */
   .controls .chapter-bar::after { z-index: -1; }   /* (behind the segments: on top it took their hover and click) */   /* (the slim bar is 10 px high: the pointer's target is 24 px, as the bar looks the same) */
   .controls .chapter-bar button::before { height: 3px; }
   .controls .chapter-bar button:is(:hover, .is-pointed, :focus-visible)::before { height: 6px; }

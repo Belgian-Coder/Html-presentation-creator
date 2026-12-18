@@ -24,7 +24,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 SKILL = os.path.join(ROOT, '.claude', 'skills', 'animated-presentation', 'scripts')
 PAGE = os.path.join(ROOT, 'Presentation.html')
 SHARDS = int(os.environ.get('TEST_SHARDS', '4'))
-UI_FLOW_SHARDS = 12   # ui_flows has twelve groups of parts (see `part`), balanced by measured part times (TEST_LAPS=1) to about 391 s of parts each (round 261: ten groups of 464-467 s of laps still ran 540-600 s on this machine, so twelve groups of about 391 s (about 470 s run); nine groups of 504-559 s stopped one at the 10-minute limit; round 259: the laps summed 412-572 s before, 500-508 s now; round 251: seven groups took 450-630 s, four stopped at the 10-minute limit)
+UI_FLOW_SHARDS = 16   # ui_flows has sixteen groups of parts (see `part`), balanced by measured part times (TEST_LAPS=1) to at most 395 s of parts each (round 292: twelve groups had grown to 461-599 s of laps and five stopped at the 10-minute limit; a group runs about 10 s more than its laps; round 261: ten groups of 464-467 s of laps still ran 540-600 s on this machine, so twelve groups of about 391 s; round 251: seven groups took 450-630 s, four stopped at the 10-minute limit)
 TOUCH_FLOW_SHARDS = 6   # touch_flows has six groups of parts (round 244: group 1 alone took 10 minutes, so its longest parts went to groups 4 and 5)
 SNAPSHOT = os.path.join(ROOT, '.work', 'suite', 'Presentation.html')   # the copy the browser steps test (made at the start of the browser steps)
 STAGGER = float(os.environ.get('TEST_STAGGER', '1.5'))   # seconds between the starts of a check's browsers

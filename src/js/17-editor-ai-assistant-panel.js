@@ -305,7 +305,7 @@
         ask.setAttribute('aria-describedby', 'aiDownloadAskNote');
         ask.innerHTML = '<p><b id="aiDownloadAskTitle"></b></p><div class="editor-buttons"><button type="button" class="is-primary"></button><button type="button"></button></div><p class="editor-note ai-download-smaller"></p><details class="ai-download-details"><summary></summary><p class="editor-note" id="aiDownloadAskNote"></p></details>';   // (round 265: one line, two buttons, the hardware words folded)
         ask.querySelector('b').textContent = ui('ai.assistantDownloadAsk');
-        ask.querySelector('.editor-note').textContent = ui('ai.sizeNote');
+        ask.querySelector('#aiDownloadAskNote').textContent = ui('ai.sizeNote');   // (the hardware words under Details; round 292: by its id, as the smaller-model line is an editor-note too)
         ask.querySelector('summary').textContent = ui('ai.downloadDetails');
         const small = aiDlModel('granite');   // (round 293: the smaller model's real size, a choice in AI › On-device AI…)
         ask.querySelector('.ai-download-smaller').textContent = small ? ui('ai.downloadSmaller', { name: small.name, size: aiLocalSize(small.size) }) : '';
