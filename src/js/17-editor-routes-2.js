@@ -95,8 +95,10 @@
 
     /* ---- The window ---- */
     isOpen() { return !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && !!editor.element.querySelector('.editor-dialog .editor-routes'); },
-    /** Opens the Talk versions window. */
-    open() {
+    /** Opens the Talk versions window; round 298: on the first version when the full talk is chosen (what most people come to edit), unless `keep` (Fit my talk's More options…). */
+    open(keep) {
+      const routes = this.routes();
+      if (!keep && !this.selected && routes.length) this.selected = routes[0].id;
       editor.openDialog(ui('route.title'), { done: true, icon: 'route', xl: true });
       this.render();
     },
@@ -109,7 +111,8 @@
       const route = routes[number] || null;
       const talk = this.talkScenes();
       let html = this.tabsHtml(routes, talk);
-      html += route ? this.routeHtml(route, talk) : '<p class="editor-note is-tip">' + escapeHtml(ui('route.fullNote')) + '</p>';
+      html += route ? this.routeHtml(route, talk) : '<p class="editor-note is-tip">' + escapeHtml(ui('route.fullNote')) + '</p>' +
+        (routes.length ? '' : '<div class="editor-route-empty"><p>' + escapeHtml(ui('route.emptyCard')) + '</p><button type="button" class="is-primary" data-route-act="new">' + escapeHtml(ui('route.newVersion')) + '</button></div>');   // (round 298: no version yet: making one is the main button)
       html += this.compareHtml();   // Compare…
       html += this.fitHtml(route);   // Fit to a time slot
       const box = document.createElement('div');
@@ -161,9 +164,16 @@
         '<span class="editor-buttons">' + (route.order ? '<button type="button" data-route-act="file-order">' + escapeHtml(ui('route.fileOrder')) + '</button>' : '') +
         (emptied ? '<button type="button" class="is-primary" data-route-act="pick">' + escapeHtml(ui('route.pickSlides')) + '</button>' : '') + '<button type="button" data-route-act="delete">' + escapeHtml(ui('route.delete')) + '</button></span></div>' +
         '<p class="editor-note is-tip">' + escapeHtml(ui('route.dragHint')) + '</p>' +
+        '<details class="editor-route-link"><summary>' + escapeHtml(ui('route.linkTitle')) + '</summary><p class="editor-note">' + escapeHtml(ui('route.linkNote')) + '</p><div class="editor-buttons"><code>?route=' + escapeHtml(route.id) + '</code><button type="button" data-route-act="copy-link">' + escapeHtml(ui('route.copyLink')) + '</button></div></details>' +   // (round 298: the address of a version, folded away)
         '<ol class="editor-route-slides">' + inRoute.map(row).join('') +
         (out.length ? '<li class="editor-route-heading">' + escapeHtml(ui('route.leftOutHeading')) + '</li>' + out.map(scene => row(scene, -1)).join('') : '') + '</ol>';
       return html;
+    },
+    /** Copies the address that opens this file on version `route` (?route=id) to the clipboard, and says so. */
+    copyLink(route) {
+      const link = location.href.split('#')[0].split('?')[0] + '?route=' + encodeURIComponent(route.id);
+      const done = () => showToast(ui('route.linkCopied', { link }));
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, () => showToast(link)); else showToast(link);
     },
     /** The version shown in the window, with what changed in it. */
     current() {
@@ -190,6 +200,7 @@
         return;
       }
       if (!route) return;
+      if (act && act.dataset.routeAct === 'copy-link') { this.copyLink(route); return; }
       if (act && act.dataset.routeAct === 'pick') { const first = editor.element.querySelector('.editor-routes [data-route-tick]'); if (first) first.focus(); return; }   // (a version without slides: the keyboard goes to the first slide to tick)
       if (act && act.dataset.routeAct === 'delete') {
         if (!askToConfirm(ui('route.confirmDelete', { name: route.name }))) return;

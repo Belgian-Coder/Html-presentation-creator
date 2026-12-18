@@ -1,4 +1,4 @@
-//@ Section 20c: wordCount, MENUS (the menu bar), MENU_HINT_LINES, MENU_SHORT_LABELS, MENU_ONLY, SEARCH_WORDS, COMMAND_WORDS, MENU_OF.
+//@ Section 20c: wordCount, MENUS (the menu bar), MENU_HINT_LINES, MENU_SHORT_LABELS, MENU_ONLY, SEARCH_WORDS, COMMAND_WORDS, MENU_OF, menuPathOf.
 //@ where: editor-only
   /** The words on a slide (not its speaker notes): shown in the status bar, as Word and PowerPoint do. Text node by
       text node (no copy of the slide: this runs while you type and drag), so two blocks never run together into one word. */
@@ -142,6 +142,13 @@
     const walk = items => items.forEach(row => { if (Array.isArray(row)) walk(row[1]); else if (typeof row === 'string' && row !== '-' && !MENU_OF[row]) MENU_OF[row] = menuId; });
     walk(rows);
   });
+  /** Round 298: the menu path of a command as people read it in the menu bar ("Slide › Links and data"), from MENUS; '' for a command in no menu. */
+  function menuPathOf(id) {
+    let found = '';
+    const walk = (names, items) => items.forEach(row => { if (found) return; if (Array.isArray(row)) walk(names.concat(ui(row[0])), row[1]); else if (row === id) found = names.join(' \u203a '); });
+    MENUS.forEach(([, key, rows]) => walk([ui(key)], rows));
+    return found;
+  }
   /** Commands that only Share and export, the palette or a key reach: filed where a person looks for them (else they would all sit under Edit). */
   ['export-carousel', 'export-clean', 'export-no-presenter', 'export-pdf', 'export-pptx', 'export-slides-only', 'export-transcript', 'export-video', 'narrated-copy', 'print-cues', 'print-handout', 'print-lines',
     'reading-version', 'record-take', 'review-copy', 'save-one-language', 'save-pictures', 'show-pack', 'transcripts'].forEach(id => { if (!MENU_OF[id]) MENU_OF[id] = 'file'; });

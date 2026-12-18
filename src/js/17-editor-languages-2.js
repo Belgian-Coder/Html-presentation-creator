@@ -270,7 +270,7 @@
       const line = document.createElement('div');
       line.className = 'trans-row';
       line.dataset.row = String(index);
-      line.innerHTML = '<span class="trans-kind"><span></span><i class="trans-chip"></i><i class="trans-chip trans-warn" hidden></i></span><div class="trans-original"></div><textarea class="trans-field" rows="2" spellcheck="true"></textarea><div class="trans-actions"><button type="button" data-trans="copy"></button></div>';
+      line.innerHTML = '<span class="trans-kind"><span></span><i class="trans-chip"></i><i class="trans-chip trans-warn" hidden></i></span><div class="trans-original"></div><textarea class="trans-field" rows="1" spellcheck="true"></textarea><div class="trans-actions"><button type="button" data-trans="copy"></button></div>';
       line.querySelector('.trans-kind span').textContent = ui('editor.transKind_' + row.label);
       line.querySelector('[data-trans="copy"]').textContent = ui('editor.transCopy');
       line.querySelector('[data-trans="copy"]').title = ui('editor.transCopyTip');
@@ -307,14 +307,18 @@
       if (field !== document.activeElement || field.dataset.shown !== field.value) { if (field.value !== text) field.value = text; }
       field.dataset.shown = field.value;
       this.chipField(line, row, translation);   // (a translation with formatting: its tags as chips)
-      line.classList.toggle('is-missing', this.missing(row, this.target));
-      line.querySelector('.trans-chip').textContent = ui(this.missing(row, this.target) ? 'editor.transToDo' : 'editor.transDone');
+      const missing = this.missing(row, this.target), same = !missing && this.same(row, this.target);
+      line.classList.toggle('is-missing', missing);
+      line.classList.toggle('is-same', same);   // (round 298: a copy of the original is marked, not taken for done)
+      line.querySelector('.trans-chip').textContent = ui(missing ? 'editor.transToDo' : 'editor.transDone');
+      if (field !== document.activeElement) field.rows = Math.min(6, Math.max(1, field.value.split('\n').reduce((sum, part) => sum + Math.max(1, Math.ceil(part.length / 70)), 0)));   // (round 298: one line for a short text, more as it grows)
       const warn = line.querySelector('.trans-warn');   // (the original has formatting that the translation lost)
       warn.hidden = !(row.kind === 'text' && translation && this.INLINE_TAG_TEST.test(original) && this.tagKey(original) !== this.tagKey(translation));   // (all of the original's marks gone, or one missing or added)
       warn.textContent = ui('editor.transLostFormat');
       warn.title = ui('editor.transLostFormatTip');
       field.lang = this.target;   // (the spelling check of the translation's language)
       translationReview.decorateRow(line, row);
+      if (same && !line.classList.contains('is-machine') && !line.classList.contains('is-outdated')) line.querySelector('.trans-chip').textContent = ui('editor.transSame');   // (round 298: after the review's words: a copy of the original says so)
       line.dataset.stamp = this.rowStamp(row);
     },
     /** The field of a row whose translation has formatting: the tags show as chips that cannot be typed into (the textarea hides and

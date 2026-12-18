@@ -268,7 +268,7 @@
       if (!scene || !box.width || !box.height) return;
       const x = Math.round((event.clientX - box.left) / box.width * 1000) / 10, y = Math.round((event.clientY - box.top) / box.height * 1000) / 10;
       if (x < 0 || x > 100 || y < 0 || y > 100) return;
-      this.placing = { x, y, target: this.describe(scene, event.target) };
+      this.placing = { x, y, target: this.withOffset(scene, this.describe(scene, event.target), event.clientX, event.clientY) };
       event.stopPropagation();   // (pinning on a link, agenda item or quiz answer must not also press it)
       stage.addEventListener('click', click => {   // (only the click of this press: a later one, after a swipe that had none, goes through)
         if (click.timeStamp - event.timeStamp > 1000) return;
@@ -276,6 +276,13 @@
       }, { capture: true, once: true });
       this.refresh();
       stage.addEventListener('pointerup', () => { const field = this.panel.querySelector('textarea'); if (field && !this.touch()) setTimeout(() => field.focus({ preventScroll: true })); }, { once: true });   // (after the press: the keyboard goes to the comment, so what is typed next is not lost)
+    },
+    /** Round 298: a place with the spot clicked inside its element (dx, dy: 0 to 1 of the element's box), so the pin sits where the reviewer clicked whatever the window's size; the place itself still names the element (rid first). */
+    withOffset(scene, target, clientX, clientY) {
+      const element = target && this.findElement(scene, target), rect = element && element.getBoundingClientRect();
+      if (!rect || !rect.width || !rect.height) return target;
+      const part = (value, from, size) => Math.round(Math.min(1, Math.max(0, (value - from) / size)) * 1000) / 1000;
+      return Object.assign({}, target, { dx: part(clientX, rect.left, rect.width), dy: part(clientY, rect.top, rect.height) });
     },
     /** True on a touch screen: the hints say tap, not click or Tab. */
     touch() { return isTouchScreen(); },
@@ -353,7 +360,10 @@
       open.querySelector('.is-short').classList.toggle('has-unsent', unsent > 0 && count > 0);
       open.setAttribute('aria-label', count ? ui('review.openName', { short: ui('review.openShort', { count }), state: unsent ? ui('review.openNameUnsent', { unsent }) : ui('review.openNameSent') }) : full);   // (the name starts with the visible words: WCAG 2.5.3)
       this.bar.querySelector('.review-open').title = ui('review.openTooltip');
-      this.bar.querySelector('.review-download').classList.toggle('is-primary', unsent > 0 && count > 0);   // (round 265: Download my comments is the main button once there is a comment to save)
+      const download = this.bar.querySelector('.review-download');
+      download.classList.toggle('is-primary', unsent > 0 && count > 0);   // (round 265: Download my comments is the main button once there is a comment to save)
+      download.setAttribute('aria-disabled', String(!count));   // (round 298: nothing to download yet: greyed, and its tooltip says why; a press still says so)
+      download.title = ui(count ? 'review.downloadTooltip' : 'review.downloadFirst');
       this.drawPins(here);
       if (this.isOpen()) this.drawPanel(here);
       this.drawTip();
@@ -375,17 +385,21 @@
       if (!this.pins) return;
       const scene = currentScene(), box = stage.getBoundingClientRect();
       const percent = (value, size) => Math.min(100, Math.max(0, Math.round(value / size * 1000) / 10));
+      const offset = target => target && typeof target.dx === 'number' && typeof target.dy === 'number' && target.dx >= 0 && target.dx <= 1 && target.dy >= 0 && target.dy <= 1;
       const spot = (target, x, y) => {
-        const element = scene && target && box.width && box.height ? this.findElement(scene, target) : null, rect = element && (this.textEnd(element) || element.getBoundingClientRect());
-        return rect && rect.width ? { x: percent(rect.right - box.left, box.width), y: percent(rect.top - box.top, box.height), corner: true } : { x: Number(x), y: Number(y), corner: false };
+        const element = scene && target && box.width && box.height ? this.findElement(scene, target) : null, whole = element && element.getBoundingClientRect();
+        if (whole && whole.width && offset(target)) return { x: percent(whole.left + target.dx * whole.width - box.left, box.width), y: percent(whole.top + target.dy * whole.height - box.top, box.height), corner: false, element: whole };   // (round 298: the spot clicked inside the element)
+        const rect = element && (this.textEnd(element) || whole);
+        return rect && rect.width ? { x: percent(rect.right - box.left, box.width), y: percent(rect.top - box.top, box.height), corner: true, element: whole } : { x: Number(x), y: Number(y), corner: false };
       };
+      const outline = at => (at && at.element && at.element.width ? '<span class="review-target" aria-hidden="true" style="left:' + percent(at.element.left - box.left, box.width) + '%;top:' + percent(at.element.top - box.top, box.height) + '%;width:' + percent(at.element.width, box.width) + '%;height:' + percent(at.element.height, box.height) + '%"></span>' : '');   // (round 298: a faint frame round the element the new comment is about)
       const style = at => 'left:' + at.x + '%;top:' + at.y + '%';
       const fresh = this.placing ? spot(this.placing.target, this.placing.x, this.placing.y) : null;
       this.pins.innerHTML = here.map((item, at) => {
         if (item.x === null || item.x === undefined) return '';
         const place = spot(item.target, item.x, item.y);
         return '<button type="button" class="review-pin' + (place.corner ? ' is-corner' : '') + '" style="' + style(place) + '" aria-label="' + escapeHtml(ui('review.pinLabel', { number: at + 1, text: item.text })) + '" title="' + escapeHtml(item.text) + '">' + (at + 1) + '</button>';
-      }).join('') + (fresh ? '<span class="review-pin is-new' + (fresh.corner ? ' is-corner' : '') + '" style="' + style(fresh) + '" aria-hidden="true">+</span>' : '');
+      }).join('') + (fresh && this.isOpen() ? outline(fresh) : '') + (fresh ? '<span class="review-pin is-new' + (fresh.corner ? ' is-corner' : '') + '" style="' + style(fresh) + '" aria-hidden="true">+</span>' : '');
     },
     /** Draws the panel: the name or the comment form, and the comments on this slide (`here`). */
     drawPanel(here) {
@@ -398,6 +412,7 @@
         (this.naming ? '<label>' + escapeHtml(ui('review.nameLabel')) + '<input class="review-name-field" maxlength="40" autocomplete="name"></label><div><button type="button" class="review-name-ok">' + escapeHtml(ui('review.nameOk')) + '</button></div>' :
           '<p>' + escapeHtml(this.reviewer ? ui('review.reviewer', { name: this.reviewer }) : ui('review.anonymous')) + ' <button type="button" class="review-name-change">' + escapeHtml(ui(this.reviewer ? 'review.changeName' : 'review.addName')) + '</button></p>');   // (the comment and Add first, the name last and optional: on a short phone screen they stay in view)
       this.panel.innerHTML = '<div class="review-panel-head"><b>' + escapeHtml(ui('review.panelTitle', { number })) + '</b><button type="button" class="review-close" aria-label="' + escapeHtml(ui('review.close')) + '">×</button></div>' + form +
+        (this.comments.some(item => !this.sent.has(item.id)) ? '<p class="review-hint review-send-hint">' + escapeHtml(ui('review.sendBack')) + '</p>' : '') +   // (round 298: the second half of the round trip)
         '<h4>' + escapeHtml(ui('review.thisSlide')) + '</h4>' +
         (here.length ? '<ul class="review-list">' + here.map((item, at) => '<li><b>' + (at + 1) + '</b><span>' + escapeHtml(item.text) + (item.reviewer && item.reviewer !== this.reviewer ? '<small>' + escapeHtml(ui('review.by', { name: item.reviewer })) + '</small>' : '') + '</span><button type="button" data-remove="' + escapeHtml(item.id) + '">' + escapeHtml(ui('review.delete')) + '</button>' +
           (item.x === null || item.x === undefined ? '<small>' + escapeHtml(ui('review.wholeSlide')) + '</small>' : '') + '</li>').join('') + '</ul>' : '<p class="review-hint">' + escapeHtml(ui('review.none')) + '</p>');

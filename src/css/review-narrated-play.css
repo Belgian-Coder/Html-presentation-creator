@@ -108,6 +108,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .narrated-transcript ol, .narrated-transcript ul { list-style: none; margin: 0; padding: 0; }
 .narrated-transcript h3 { margin: 12px 6px 4px; font-size: var(--fs-md); font-weight: 700; letter-spacing: .04em; color: var(--color-text-muted); }
 .narrated-transcript .transcript-slide.is-current h3 { color: var(--color-accent-text, var(--color-accent)); }
+.narrated-transcript .transcript-chapter { font-weight: 400; font-size: .85em; color: var(--color-text-muted); }   /* (round 298: the chapter after the slide's own heading) */
 .narrated-transcript .transcript-line { font: inherit; display: flex; gap: 10px; width: 100%; box-sizing: border-box; min-height: 40px; padding: 6px 10px; text-align: left; border-radius: var(--r-sm); border: 1px solid transparent; background: transparent; color: var(--color-text); cursor: pointer; line-height: 1.35; }
 .narrated-transcript .transcript-line:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .narrated-transcript .transcript-line[aria-current="true"] { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }

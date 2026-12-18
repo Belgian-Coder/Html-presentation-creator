@@ -209,6 +209,7 @@
     deck.dataset.slide = scene.dataset.name;     // used by the CSS (glow colour)
     updateChapterBar();
     slideCounter.textContent = slideCounterText(index);
+    slideCounter.title = talkRoutes.counterTitle();   // (round 298: names the talk version presented)
     updateUrlHash(scene);
     if (showEndState) state.step = stepsOf(scene);
     else if (restore) state.step = clamp(Math.round(Number(restore.step) || 0), 0, stepsOf(scene));

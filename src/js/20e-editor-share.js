@@ -13,11 +13,12 @@
     { id: 'audience', icon: 'send', badge: 'HTML', pic: 'slide', safeFirst: true, more: ['export-slides-only', 'share.audience.choose', 'slides'], variants: [
       ['slides', 'share.audience.slides', () => editor.exportWithout({ editor: true, presenter: true, scope: null }), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],   // (first: a copy for others carries no speaker notes unless you choose so)
       ['notes', 'share.audience.notes', 'export-clean', { withoutEditor: true }]] },
-    { id: 'feedback', icon: 'comment', badge: 'HTML', pic: 'slide', more: ['review-import', 'share.feedback.import'], variants: [
+    { id: 'feedback', icon: 'comment', badge: 'HTML', pic: 'slide', go: 'share.feedback.save', more: ['review-import', 'share.feedback.import'], variants: [
       ['one', 'share.feedback.plain', 'review-copy', { review: true }],
       ['ink', 'share.feedback.withInk', () => editorReview.exportCopy(true), { review: true, withInk: true }, () => editorInk.hasKept()]] },   // (drawings kept from a talk: left out unless chosen)
+    // round 298: the narrated lesson is the first card under More formats, always a full card; with no narration yet its button records one (fixInCard)
+    { id: 'selfrunning', icon: 'video', badge: 'HTML', pic: 'slide', fixInCard: true, needs: () => (editorNarration.hasAny() ? '' : ui('share.selfrunning.why')), fix: ['narration', 'share.selfrunning.fix'], variants: [['one', '', 'narrated-copy', { narrated: true }]] },
     { id: 'elsewhere', icon: 'package', badge: 'ZIP', pic: 'stack', asks: true, variants: [['one', '', 'show-pack', { withoutEditor: true, cueSheet: true }]] },
-    { id: 'selfrunning', icon: 'video', badge: 'HTML', pic: 'slide', needs: () => (editorNarration.hasAny() ? '' : ui('share.selfrunning.why')), fix: ['narration', 'share.selfrunning.fix'], variants: [['one', '', 'narrated-copy', { narrated: true }]] },
     { id: 'language', icon: 'globe', badge: 'HTML', pic: 'slide', language: true, needs: () => (editorLanguages.list().length ? '' : ui('share.language.why')), fix: ['language-add', 'share.language.fix'], variants: [
       ['view', 'share.language.view', sel => editorLanguages.saveOne(sel.language, true), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
       ['edit', 'share.language.edit', sel => editorLanguages.saveOne(sel.language, false), { newFile: true }]] },
@@ -71,7 +72,7 @@
       const dialog = editor.openDialog(ui('share.title'), { icon: 'send', close: true, wide: true, quietFocus: true });   // (round 293: one close control, the ×; only the first card's button is amber)
       this.keepFocusPlace(dialog);
       const grid = dialog.querySelector('.editor-template-grid');
-      const later = SHARE_CARDS.filter(card => card.needs && card.needs());
+      const later = SHARE_CARDS.filter(card => !card.fixInCard && card.needs && card.needs());   // (round 298: a fixInCard card stays a full card whose button makes it possible)
       SHARE_CARDS.forEach(card => { if (card.safeFirst && this.chosen[card.id]) this.chosen[card.id].variant = card.variants[0][0]; });   // (round 244: speaker notes go to the audience only when chosen this time)
       const ready = SHARE_CARDS.filter(card => !later.includes(card)), first = SHARE_FIRST.map(id => ready.find(card => card.id === id)).filter(Boolean), rest = ready.filter(card => !first.includes(card));
       if (want && !first.some(card => card.id === want)) this.moreOpen = true;   // (a card in More formats that someone asked for: shown open)
@@ -126,13 +127,13 @@
     },
     /** One card's markup. */
     cardHtml(card, n) {
-      const sel = this.selection(card), variants = this.variantsOf(card);
+      const sel = this.selection(card), variants = this.variantsOf(card), why = card.fixInCard && card.needs ? card.needs() : '';   // (round 298: what it still needs, and its fix as the card's button)
       const choices = variants.length > 1 ? '<div class="share-choices ' + (variants.length <= 3 ? 'is-few' : 'is-many') + '" role="group" aria-label="' + escapeHtml(ui('share.' + card.id + '.name')) + '">' +
         variants.map(variant => '<button type="button" data-choice="' + variant[0] + '">' + escapeHtml(ui(variant[1])) + '</button>').join('') + '</div>' : '';
       const language = card.language ? '<label class="editor-field"><span>' + escapeHtml(ui('share.language.label')) + '</span><select>' +
         '<option value="">' + escapeHtml(ui('editor.langOriginal', { name: editorLanguages.originalName() })) + '</option>' +
         editorLanguages.list().map(entry => '<option value="' + escapeHtml(entry.code) + '"' + (entry.code === sel.language ? ' selected' : '') + '>' + escapeHtml(entry.name) + '</option>').join('') + '</select></label>' : '';
-      const more = card.more ? '<button type="button" class="share-choose" data-more="1"' + (card.more[2] && card.more[2] !== sel.variant ? ' hidden' : '') + (card.more[2] ? ' data-more-for="' + card.more[2] + '"' : '') + '>' + escapeHtml(ui(card.more[1])) + '</button>' : '';
+      const more = card.more ? '<button type="button" class="share-choose" data-more="1"' + (card.more[2] && card.more[2] !== sel.variant ? ' disabled' : '') + (card.more[2] ? ' data-more-for="' + card.more[2] + '"' : '') + '>' + escapeHtml(ui(card.more[1])) + '</button>' : '';
       const element = document.createElement('article');
       element.className = 'share-card';
       element.dataset.card = card.id;
@@ -140,7 +141,8 @@
       element.innerHTML = (n ? '' : '<span class="share-top">' + escapeHtml(ui('share.mostPeople')) + '</span>') + '<div class="share-head"><span class="share-ic">' + uiIcon(card.icon) + '</span><h3>' + escapeHtml(ui('share.' + card.id + '.name')) + '</h3>' +
         '<span class="share-pic is-' + card.pic + '" aria-hidden="true"><i></i><i></i><i></i><b>' + card.badge + '</b></span></div>' +
         '<p class="share-text">' + escapeHtml(ui('share.' + card.id + '.text')) + '</p>' + choices + language + '<ul class="share-facts"></ul>' + this.lastHtml(card) +
-        '<div class="share-actions"><button type="button" class="' + (n ? '' : 'is-primary') + '" data-go="1" aria-label="' + escapeHtml(ui(this.goKey(card)).replace(/\u2026$/, '') + ' \u2013 ' + ui('share.' + card.id + '.name')) + '">' + escapeHtml(ui(this.goKey(card))) + '</button>' + more + '</div>';
+        (why ? '<p class="share-why">' + escapeHtml(why) + '</p>' : '') +
+        '<div class="share-actions">' + (why ? '<button type="button" class="is-primary" data-fix="1">' + escapeHtml(ui(card.fix[1])) + '</button>' : '<button type="button" class="' + (n ? '' : 'is-primary') + '" data-go="1" aria-label="' + escapeHtml(ui(this.goKey(card)).replace(/\u2026$/, '') + ' \u2013 ' + ui('share.' + card.id + '.name')) + '">' + escapeHtml(ui(this.goKey(card))) + '</button>') + more + '</div>';
       this.refresh(element, card);
       return element.outerHTML;
     },
@@ -169,7 +171,7 @@
     refresh(element, card) {
       const sel = this.selection(card), variant = card.variants.find(entry => entry[0] === sel.variant);
       element.querySelectorAll('[data-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.choice === sel.variant)));
-      element.querySelectorAll('[data-more-for]').forEach(button => { button.hidden = button.dataset.moreFor !== sel.variant; });   // (Choose slides… belongs to the slides-only choice)
+      element.querySelectorAll('[data-more-for]').forEach(button => { button.disabled = button.dataset.moreFor !== sel.variant; button.title = button.disabled ? ui('share.chooseOnlyFor', { name: ui(card.variants.find(entry => entry[0] === button.dataset.moreFor)[1]) }) : ''; });   // (Choose slides… belongs to the slides-only choice; round 298: greyed, not gone, so the cards keep their height)
       const badge = (card.badges && card.badges[sel.variant]) || card.badge, mark = element.querySelector('.share-pic b');
       if (mark) mark.textContent = badge;   // (the file type of the chosen variant)
       const kept = this.contents(variant[3]);

@@ -42,7 +42,8 @@
       const shown = this.once(rows), { done, total } = this.progress(code, shown), percent = total ? Math.round(100 * done / total) : 100;
       const machine = shown.filter(row => !row.wordless && translationMarks.status(row.element, code) === 'machine').length;
       const look = machine && code === this.target ? translationReview.lookRows(shown).length : 0;   // (round 246: the translations that seem off, before the rest to check)
-      return { percent, words: ui(look ? 'editor.transProgressLook' : machine ? 'editor.transProgressMachine' : 'editor.transProgress', { done, total, percent, machine, look }) };
+      const same = shown.filter(row => this.same(row, code)).length;   // (round 298: copies of the original, said apart)
+      return { percent, words: ui(look ? 'editor.transProgressLook' : machine ? 'editor.transProgressMachine' : 'editor.transProgress', { done, total, percent, machine, look }) + (same ? ' \u00b7 ' + ui(same === 1 ? 'editor.transSameOne' : 'editor.transSameCount', { count: same }) : '') };
     },
     /** The progress of each language: its name, a bar and "42 of 60 texts (70%)", and (round 245) how many of them a machine wrote that nobody checked yet ("12 to check"). */
     renderProgress(rows) {

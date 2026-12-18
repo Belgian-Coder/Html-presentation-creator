@@ -19,7 +19,7 @@
   };
   /** The panel tabs only the full menus show (a tab opened by its command stays for the session). */
   const FULL_ONLY_TABS = ['layers', 'code'];
-  /** A feature of the full menus that the open file already uses keeps its row in Simple: the row's id -> a test of the editor's model. */
+  /** A feature of the full menus that the open file already uses keeps its row in Simple: the row's id -> a test of the editor's model (round 298: Narration… always, so Slide › Talk and timing offers it to everyone). */
   const MENU_USED_BY = (() => {
     const slides = selector => editor.modelScenes().some(scene => scene.matches(selector) || !!scene.querySelector(selector));
     const deckHas = name => { const deck = editor.model && editor.model.getElementById('deck'); return !!deck && deck.hasAttribute(name); };
@@ -29,7 +29,7 @@
     return { 'talk-versions': routes, 'slide-in-versions': routes, 'slide-speaker': speakers, 'slide-cues': speakers, 'operator-window': speakers, 'overlay-window': speakers,
       translations: languages, 'language-add': languages, 'data-tables': tables, 'make-reusable': blocks, 'update-reusable': blocks, 'detach-reusable': blocks, 'reusable-blocks': blocks,
       'slide-skip': () => slides('[data-skip]'), 'slide-backup': () => slides('[data-backup]'), 'slide-advance': () => slides('[data-advance]'),
-      narration, 'play-narrated': narration, 'keep-ink': () => keptInk() || ink.byName().size > 0, 'remove-kept-ink-slide': keptInk, 'remove-kept-ink': keptInk };
+      narration: () => true, 'play-narrated': narration, 'keep-ink': () => keptInk() || ink.byName().size > 0, 'remove-kept-ink-slide': keptInk, 'remove-kept-ink': keptInk };
   })();
   const MENU_MODE_KEY = 'presentation-editor.mode';   // 'simple' | 'full', this browser only (never in the file)
   /** Editor keys that only an earlier visit writes: a browser with any of them is no new user and keeps every menu. */

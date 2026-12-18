@@ -148,6 +148,7 @@
 .share-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding-top: 4px; }
 .editor-template-grid .share-box .share-actions button { display: inline-flex; padding: 6px 14px; }
 .editor-template-grid .share-box .share-actions button[hidden] { display: none; }
+.share-card[data-card="feedback"] .share-actions { flex-wrap: wrap-reverse; }   /* (round 298: Save review copy and Import comments… may not fit one line: Save stays on the bottom line, level with the other cards' Save) */
 .share-why { font-size: var(--fs-sm); color: var(--color-text-muted); }
 .editor.is-touch .editor-template-grid .share-box button { min-height: 44px; }
 @media (max-width: 699px) { .editor.is-touch .share-cards { grid-template-columns: minmax(0, 1fr); } }   /* (one column on a phone; two from about 700 px) */

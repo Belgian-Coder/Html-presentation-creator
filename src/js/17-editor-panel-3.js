@@ -74,6 +74,7 @@
       if (input.matches('textarea[data-js], select[data-js-snippet]')) { editorCode.onJsChange(input); return; }
       const scene = this.selected;
       if (input.hasAttribute('data-route-slide') && scene) { editorRoutes.setSlide(Number(input.getAttribute('data-route-slide')), scene.getAttribute('data-name'), input.checked); return; }   // In versions (editorRoutes)
+      if (input.hasAttribute('data-cue-part') && scene) { editorCues.fromForm(input, scene); return; }   // a field of a production cue's row (round 298)
       if (input.hasAttribute('data-title-scope')) return;   // (round 254: read when the Chapter field changes)
       if (input.dataset.slideField && scene) {
         this.onSlideFieldChange(input, scene);

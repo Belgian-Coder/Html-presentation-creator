@@ -303,7 +303,7 @@
       const name = instance.getAttribute('data-block'), known = this.list().some(entry => entry.name === name);
       return '<h4 data-ui="block.section"></h4><p class="editor-note">' + escapeHtml(ui(known ? 'block.reusable' : 'block.unknown', { name, uses: this.usesText(this.usesOf(name).length) })) + '</p>' +
         (instance !== element ? '<p class="editor-note is-tip">' + escapeHtml(ui('block.partOf')) + '</p>' : '') +
-        '<div class="editor-buttons">' + button('block-update', 'block.update', 'block.updateTip') + button('block-detach', 'block.detach', 'block.detachTip') + button('block-window', 'block.manage') + '</div>';
+        '<div class="editor-buttons">' + button('block-update', 'block.update', 'block.updateTip') + button('block-detach', 'block.detach', 'block.detachTip') + button('reusable-blocks', 'block.manage') + '</div>';
     },
 
     /* ---- The window ---- */

@@ -48,7 +48,7 @@
           '<div class="data-uses-box">' + this.usesHtml(table) + '</div>';
       } else html += emptyState('table', 'data.emptyTitle', 'data.empty');
       html += '<details class="data-paste"' + (table ? '' : ' open') + '><summary>' + escapeHtml(ui('data.pasteTitle')) + '</summary><p class="editor-note">' + escapeHtml(ui('data.pasteNote')) + '</p>' +
-        '<textarea rows="5" data-dt-paste spellcheck="false" aria-label="' + escapeHtml(ui('data.pasteTitle')) + '"></textarea><div class="editor-buttons">' +
+        '<textarea rows="5" data-dt-paste spellcheck="false" aria-label="' + escapeHtml(ui('data.pasteTitle')) + '" placeholder="' + escapeHtml(ui('data.pastePlaceholder')) + '"></textarea><div class="editor-buttons">' +
         (table ? button('paste-replace', 'data.pasteReplace') : '') + button('paste-new', 'data.pasteNew') + '</div></details>';
       const box = document.createElement('div');
       box.className = 'data-box';

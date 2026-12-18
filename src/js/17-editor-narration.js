@@ -76,15 +76,15 @@
         '<p class="narr-status" role="status" aria-live="polite"></p><p class="narr-steps"></p>' + button('next-click', 'editor.narrationNextClick', 'next') + '</div></div>' +
         '<div class="narr-take"><button type="button" class="narr-play" data-narr="play"></button><canvas class="narr-wave" aria-hidden="true"></canvas><span class="narr-length"></span></div>' +
         '<div class="editor-buttons narr-buttons">' + button('delete', 'editor.narrationDelete', 'trash') + button('import', 'editor.narrationImport', 'upload') + '</div>' +
-        '<h4>' + text('editor.narrationCaptions') + '</h4><p class="narr-captions"></p>' +
-        '<div class="editor-buttons narr-buttons">' + button('captions-add', 'editor.narrationCaptionsAdd') + button('captions-remove', 'editor.narrationCaptionsRemove') + '</div>' +
+        '<div class="narr-captions-box"><h4>' + text('editor.narrationCaptions') + '</h4><p class="narr-captions"></p>' +
+        '<div class="editor-buttons narr-buttons">' + button('captions-add', 'editor.narrationCaptionsAdd') + button('captions-remove', 'editor.narrationCaptionsRemove') + '</div></div>' +
         '<div class="narr-media-box"><h4>' + text('editor.narrationMedia') + '</h4>' +
         '<select class="narr-media" data-narr-media aria-label="' + text('editor.narrationMedia') + '"><option value="duck">' + text('editor.narrationMediaDuck') + '</option><option value="pause">' + text('editor.narrationMediaPause') + '</option><option value="both">' + text('editor.narrationMediaBoth') + '</option></select></div>' +
         '<div class="narr-tts"><h4>' + text('editor.ttsHeading') + '</h4><p class="editor-note">' + text('editor.ttsIntro') + '</p>' +
-        '<textarea class="text-field narr-tts-text" rows="4" spellcheck="true" aria-label="' + text('editor.ttsHeading') + '"></textarea>' +
+        '<textarea class="text-field narr-tts-text" rows="4" spellcheck="true" aria-label="' + text('editor.ttsHeading') + '" placeholder="' + text('editor.ttsPlaceholder') + '"></textarea>' +
         '<label class="narr-tts-voice"><span>' + text('editor.ttsVoice') + '</span> <select data-narr-voice></select></label>' +
         '<p class="editor-note narr-tts-state" role="status"></p>' +
-        '<div class="editor-buttons narr-buttons">' + button('tts-test', 'editor.ttsTest', 'play') + button('tts-translate', 'editor.ttsTranslate', 'globe') + button('tts-save', 'editor.ttsSave', 'check') + button('tts-notes', 'editor.ttsFromNotes') + button('tts-all', 'editor.ttsAll') + button('tts-remove', 'editor.ttsRemove', 'trash') + '</div></div></div>';
+        '<div class="editor-buttons narr-buttons">' + button('tts-notes', 'editor.ttsFromNotes', 'text') + button('tts-save', 'editor.ttsSave', 'check') + button('tts-test', 'editor.ttsTest', 'play') + button('tts-translate', 'editor.ttsTranslate', 'globe') + button('tts-all', 'editor.ttsAll') + button('tts-remove', 'editor.ttsRemove', 'trash') + '</div></div></div>';
       this.box = grid.querySelector('.narr');
       this.box.querySelector('.narr-mic').replaceWith(microphone.picker(true));   // the microphone to record with (shared with the captions)
       this.box.addEventListener('click', event => {
@@ -138,11 +138,13 @@
       play.setAttribute('aria-label', ui(playing ? 'editor.narrationPause' : 'editor.narrationPlay'));
       box.querySelector('.narr-take').hidden = !has && !recording;
       setButton('delete', '', busy || !has).parentElement.hidden = busy;   // (Delete and Use an audio file wait until the take is over)
+      box.querySelector('[data-narr="delete"]').hidden = !has;   // (round 298: Delete shows once there is a recording)
       setButton('import', '', busy);
       const cues = this.captionCount(scene), name = scene.getAttribute(this.at('data-narration'));
       set('.narr-captions', cues ? ui('editor.narrationCaptionsCount', { count: cues }) : ui('editor.narrationCaptionsNone'));
       setButton('captions-add', '', busy || !has);
-      setButton('captions-remove', '', busy || !scene.hasAttribute(this.at('data-narration-captions')));
+      setButton('captions-remove', '', busy).hidden = !scene.hasAttribute(this.at('data-narration-captions'));   // (round 298: only when there are captions to remove)
+      box.querySelector('.narr-captions-box').hidden = !has && !cues;   // (captions go with a recording: shown once there is one)
       const hasClips = !!scene.querySelector(MEDIA_PLAYED), policy = box.querySelector('[data-narr-media]');   // (the slide's own video or sound: how it shares the sound with the voice)
       policy.value = ['pause', 'both'].includes(scene.getAttribute('data-narration-media')) ? scene.getAttribute('data-narration-media') : 'duck';
       policy.disabled = busy;
@@ -261,7 +263,10 @@
       const test = box.querySelector('[data-narr="tts-test"]');
       test.disabled = busy || !can;
       test.querySelector('span').textContent = ui(testing ? 'editor.ttsStop' : 'editor.ttsTest');
-      box.querySelector('[data-narr="tts-remove"]').disabled = busy || !has;
+      box.querySelector('[data-narr="tts-remove"]').disabled = busy;
+      box.querySelector('[data-narr="tts-remove"]').hidden = !has;   // (round 298: only when there are spoken words to remove)
+      const fromNotes = box.querySelector('[data-narr="tts-notes"]');   // (round 298: an empty box on a slide with notes: making the words from the notes is the main button)
+      fromNotes.classList.toggle('is-primary', !area.value.trim() && !!narrationFromNotes(this.notesOf(scene)));
       const translate = box.querySelector('[data-narr="tts-translate"]');
       translate.hidden = !this.lang || !onDeviceAI.has('translator');   // (the original's words in this language, made on this computer)
       translate.disabled = busy || this.translating;
