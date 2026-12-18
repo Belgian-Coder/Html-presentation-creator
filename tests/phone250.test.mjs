@@ -59,7 +59,7 @@ test('the switch, its texts and its wiring: Settings › Talk › Reading view a
   assert.match(readRepo('src/js/21-audience-window.js'), /size\.width\) \* zoomReading\.share\(\) : container\.clientWidth;/, 'beside the words the slide takes its share of the width');
 });
 
-test('P5: the agenda becomes buttons in the words and the slide\'s own is hidden; P6: the lying Colours button opens the colour choices only; P1: the transparent outline', () => {
+test('P5: the agenda becomes buttons in the words and the slide\'s own is hidden; P6: the lying Colours button opens the colour choices only; P1: the field ring is a real outline (round 295)', () => {
   const view = readRepo('src/js/16c-phone-view-words.js');   // (round 253: the words half of phoneView)
   assert.match(view, /keep: node => node\.matches\(KEEP\) && !said\.has\(node\),/);
   assert.match(view, /this\.markNumbered\(\);\n {6}this\.agendaButtons\(scene\);/);
@@ -67,7 +67,7 @@ test('P5: the agenda becomes buttons in the words and the slide\'s own is hidden
   assert.match(readRepo('src/markup/controls.html'), /<button id="btnComfort" data-ui-aria-label="phone\.comfortLook" data-ui-title="phone\.comfortLook" aria-haspopup="menu" aria-expanded="false"><\/button>/);
   assert.match(readRepo('src/js/16c-phone-menu.js'), /if \(lookOnly\) return '<div class="phone-comfort" role="none">/);
   assert.match(readRepo('src/css/phone-view.css'), /#btnPhoneMore, #btnComfort, \.phone-menu,/, 'hidden unless a lying phone shows it');
-  assert.match(readRepo('src/css/settings-rehearsals.css'), /\[type="number"\]\)\):focus-visible \{ outline: 2px solid transparent; outline-offset: 1px; border-color: var\(--color-accent\);/);
+  assert.match(readRepo('src/css/settings-rehearsals.css'), /\[type="number"\]\)\):focus-visible \{ outline-width: 2px; outline-style: solid; outline-color: var\(--color-accent-text, var\(--color-accent\)\); outline-offset: 1px; border-color: var\(--color-accent\);/);
   const css = readRepo('src/css/zoom-reading.css');
   for (const [, name, value] of css.matchAll(/(?<![\w-])(border|border-color|border-radius|outline|transition|animation|background|font|margin|padding|inset)\s*:\s*([^;{}]*)/g)) assert.ok(!value.includes('var(') || /^var\([^()]*(\([^()]*\))?[^()]*\)$/.test(value.trim()), 'no var() inside a shorthand: ' + name + ': ' + value);
   assert.match(css, /@media \(forced-colors: active\)/);

@@ -80,6 +80,7 @@
 .chapter-bar li:last-of-type .chapter-tip { left: auto; right: 0; transform: translateY(6px); }
 .chapter-bar button:is(:hover, .is-pointed) .chapter-tip, .chapter-bar.is-arrowed button:focus-visible .chapter-tip { opacity: 1; transform: translateX(-50%); }   /* (round 289: the first Tab only rings the bar; the card comes with the pointer or an arrow key, so it never covers the title slide) */
 .chapter-bar :is(li:first-of-type, li:last-of-type) button:is(:hover, .is-pointed) .chapter-tip, .chapter-bar.is-arrowed :is(li:first-of-type, li:last-of-type) button:focus-visible .chapter-tip { transform: none; }
+@media (max-height: 500px) and (min-width: 601px) and (pointer: fine) { .controls { bottom: max(18px, env(safe-area-inset-bottom, 0px)); } }   /* (round 295: a low window: the strip under the pill keeps 6 px of air above the window's edge and the home bar) */
 /* a phone upright: the chapter bar and the counter on a row of their own, the buttons (44 px, a finger's size) below */
 @media (max-width: 600px) {
   .controls { flex-wrap: wrap; gap: 6px; left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); bottom: max(8px, env(safe-area-inset-bottom, 0px)); padding: 6px; }

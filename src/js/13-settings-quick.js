@@ -36,7 +36,7 @@
     shown: null,   // the ids of the tiles drawn now, joined (render makes them again when the set changes)
     drawnColumns: 0,   // the columns of the grid they were ordered for (quickTilesOrdered)
 
-    /** Wires the page once: a press on a tile acts (press), the arrows move the keyboard along the tiles (one Tab stop for them all), All settings goes on to the first page. */
+    /** Wires the page once: a press on a tile acts (press), the arrows move the keyboard along the tiles (each tile is a Tab stop too), All settings goes on to the first page. */
     build() {
       const box = byId('quickTiles');
       box.addEventListener('click', event => { const button = event.target.closest('button[data-quick]'); if (button) this.press(button); });
@@ -47,8 +47,7 @@
         const boxes = buttons.map(button => { const r = button.getBoundingClientRect(); return { x: r.left + r.width / 2, top: r.top, bottom: r.bottom }; });
         buttons[quickGridMove(boxes, at, event.key)].focus();
       });
-      box.addEventListener('focusin', event => { if (event.target.matches('button[data-quick], .quick-all')) this.rove(event.target); });
-      if (window.ResizeObserver) new ResizeObserver(() => { if (this.shown && this.columns() !== this.drawnColumns) this.render(); }).observe(box);   // (round 254: a wider or narrower grid orders the tiles again, so the eye and the arrows meet them in one order)
+      if (window.ResizeObserver) new ResizeObserver(() => { if (!this.shown) return; if (this.columns() !== this.drawnColumns) this.render(); else this.fillLast(); }).observe(box);   // (round 254: a wider or narrower grid orders the tiles again, so the eye and the arrows meet them in one order)
       byId('btnQuickAll').addEventListener('click', () => {
         settingsPanel.showAllPages = true;   // (a phone's viewer copy: the folded tabs come out)
         settingsPanel.renderNav();
@@ -62,10 +61,22 @@
     buttons() { return Array.from(byId('quickTiles').querySelectorAll('button[data-quick], .quick-all')).filter(button => button.getClientRects().length); },   // (a phone lying down hides All settings: its page list is beside)
     /** The number of columns of the tiles' grid now (2 while it is not on screen). */
     columns() { const box = byId('quickTiles'), list = box && box.getClientRects().length ? getComputedStyle(box).gridTemplateColumns : ''; return list && list !== 'none' ? list.trim().split(/\s+/).length : 2; },
-    /** One Tab stop for the tiles: the button `target` (else the first one). */
-    rove(target) {
-      const buttons = Array.from(byId('quickTiles').querySelectorAll('button[data-quick], .quick-all')), stop = buttons.includes(target) ? target : buttons[0];   // (all of them: the page may be drawn while Settings is closed)
-      buttons.forEach(button => { button.tabIndex = button === stop ? 0 : -1; });
+    /** Every tile is a Tab stop, in the order the eye meets them (round 295); the arrows go along them too. */
+    rove() {
+      byId('quickTiles').querySelectorAll('button[data-quick], .quick-all').forEach(button => { button.tabIndex = 0; });
+    },
+    /** The last tile of the grid takes the empty places of the last row (round 295: no lone half tile, no gap beside it): measured from where it stands, with its own span taken off first. */
+    fillLast() {
+      const box = byId('quickTiles');
+      if (!box || !box.getClientRects().length) return;
+      const items = Array.from(box.children).filter(item => item.getClientRects().length), last = items[items.length - 1];
+      items.forEach(item => item.style.removeProperty('grid-column'));
+      const tracks = getComputedStyle(box).gridTemplateColumns.trim().split(/\s+/).map(parseFloat), gap = parseFloat(getComputedStyle(box).columnGap) || 0;
+      if (!last || tracks.length < 2 || tracks.some(Number.isNaN)) return;
+      const edge = box.getBoundingClientRect().left + parseFloat(getComputedStyle(box).paddingLeft || 0), left = last.getBoundingClientRect().left - edge;
+      let start = 0, at = 0;
+      for (; at < tracks.length - 1 && start + tracks[at] + gap <= left + 1; at++) start += tracks[at] + gap;
+      if (tracks.length - at > 1) last.style.gridColumn = 'span ' + (tracks.length - at);
     },
     /** The tiles this copy shows: a card or button that is not here (a file without languages, a browser without speech, words that are not under the slide) leaves its tile out. */
     tiles() {
@@ -89,10 +100,11 @@
         box.append(all);   // (All settings is the last tile: it fills the row's empty place, and the page fits a phone with an Undo message under it)
         this.shown = ids;
         const again = held === 'all' ? all : held && box.querySelector('[data-quick="' + held + '"]');
-        this.rove(again);
+        this.rove();
         if (again) again.focus({ preventScroll: true });
       }
       this.paint();
+      this.fillLast();
     },
     /** The HTML of one tile: its picture, name and state; a tile of several choices (Theme, Size of the words) is a group with a button for each. */
     tileHtml([id, icon, key, , kind]) {

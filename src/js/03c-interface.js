@@ -138,8 +138,14 @@
     markInterface(toast);
     deck.appendChild(toast);
     if (toastCentre.at) toast.style.setProperty('--canvas-mid', toastCentre.at);   // (the editor: over the slide area, css 13)
-    const upNext = deck.classList.contains('is-phone-view') && !deck.classList.contains('is-zoom-reading') && !action ? deck.querySelector('.phone-text .phone-next') : null;   // (a phone: the message stands above the "Up next" line, never over it; beside the slide at high zoom it is a slim line just above the bar: css zoom-reading)
-    if (upNext) { const at = upNext.getBoundingClientRect(); if (at.height && at.top > 0 && at.top < innerHeight) toast.style.bottom = Math.ceil(innerHeight - at.top + 6) + 'px'; }
+    const liftOffUpNext = () => {   // (a phone: the message stands above the "Up next" line, never over it; beside the slide at high zoom it is a slim line just above the bar and rises only when it would touch the line (round 295, with 12 px to spare: the words settle after the message comes))
+      const upNext = deck.classList.contains('is-phone-view') && !action && toast.isConnected ? deck.querySelector('.phone-text .phone-next') : null;
+      if (!upNext) return;
+      const at = upNext.getBoundingClientRect(), zoomed = deck.classList.contains('is-zoom-reading'), top = at.top + (zoomed ? parseFloat(getComputedStyle(upNext).paddingTop) || 0 : 0), over = toast.getBoundingClientRect();
+      if (at.height && at.top > 0 && at.top < innerHeight && (!zoomed || (over.bottom > top && over.top < at.bottom + 12 && over.right > at.left && over.left < at.right))) toast.style.bottom = Math.ceil(innerHeight - top + 6) + 'px';
+    };
+    liftOffUpNext();
+    if (deck.classList.contains('is-zoom-reading')) setTimeout(liftOffUpNext, 700);
     if (toastCentre.avoid) toastCentre.avoid(toast);
     if (toastCentre.room) toastCentre.room(toast);
     announce(action ? toastButtonText(message, action.label) : message, true);   // (a button is said, and how to reach it: Alt+T)
