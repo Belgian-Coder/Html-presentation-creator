@@ -202,7 +202,7 @@
 }
 /* QHD and taller (1300 px and up): the side column's type and its small print keep growing, so 2560 x 1440 does not leave 13 to 18 px labels in a column that has room (round 221) */
 @media (min-height: 1300px) {
-  .presenter-side { --fs-xs: clamp(.75rem, 1.35vh, 1.6rem); --fs-sm: clamp(.8125rem, 1.45vh, 1.7rem); --fs-md: clamp(.875rem, 1.55vh, 1.8rem); --fs-base: clamp(1rem, 1.75vh, 2rem); gap: clamp(10px, 1.2vh, 24px); }
+  .deck.is-presenter .presenter-side { --fs-xs: clamp(.75rem, 1.35vh, 1.6rem); --fs-sm: clamp(.8125rem, 1.45vh, 1.7rem); --fs-md: clamp(.875rem, 1.55vh, 1.8rem); --fs-base: clamp(1rem, 1.75vh, 2rem); gap: clamp(10px, 1.2vh, 24px); }
   .presenter-view { --label-fs: clamp(.75rem, 1.3vh, 1.6rem); }
   .presenter-head > button { font-size: clamp(.875rem, 1.45vh, 1.7rem); }
   .presenter-cue { font-size: clamp(1.05rem, 2vh, 2.4rem); }

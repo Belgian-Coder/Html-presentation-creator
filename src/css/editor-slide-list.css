@@ -22,6 +22,12 @@
   .editor.is-list-room:not(.left-unpinned) { --left-width: var(--list-left, 168px); }
   .editor.is-list-room:not(.right-unpinned) { --right-width: var(--list-right, 376px); }
 }
+@media (min-width: 3000px) and (min-height: 1700px) {   /* (round 301: 4K's 25.6 px words, --ui-size 1.6) */
+  .editor.is-thin-list:not(.left-unpinned) { --left-width: 215px; }
+  .editor.is-thin-list:not(.right-unpinned) { --right-width: 481px; }
+  .editor.is-list-room:not(.left-unpinned) { --left-width: var(--list-left, 215px); }
+  .editor.is-list-room:not(.right-unpinned) { --right-width: var(--list-right, 481px); }
+}
 /* ==== Chapters as sections (round 254, js slideChapters): a head over a chapter's first slide (fold, name, count); a thin list keeps a gap and an accent tick there ==== */
 .editor-slide-list > li.is-folded-away { display: none; }
 .editor-chapter-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; min-width: 0; min-height: 24px; margin-left: -6px; font-size: var(--fs-xs); color: var(--color-text-muted); cursor: grab; }

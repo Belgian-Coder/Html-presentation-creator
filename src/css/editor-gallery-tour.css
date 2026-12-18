@@ -157,7 +157,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 .editor-tour-card.is-welcome .editor-tour-art { display: block; }
 .editor-tour-card.is-welcome h3 { font-size: var(--fs-xl); }
 /* the start screen (20e editorWelcome): the tour's glass card, centred, with a bigger floating picture and three tiles; then the coach marks (a ring and a small bubble) */
-.editor-welcome-card { inset: 0; margin: auto; height: fit-content; width: min(660px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; padding: 28px 28px 18px; }
+.editor-welcome-card { inset: 0; margin: auto; height: fit-content; width: min(calc(660px * var(--ui-size, 1)), calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; padding: 28px 28px 18px; }
 .editor-welcome-card h2 { margin: 0 0 4px; font-size: var(--fs-xl); color: var(--color-accent-text, var(--color-accent)); }
 .editor-welcome-card > p { margin: 0 0 18px; color: var(--color-text-muted); }
 .editor-welcome-card .editor-tour-art { width: 150px; height: 112px; }
@@ -181,6 +181,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 .editor .welcome-close { position: absolute; top: 8px; right: 8px; z-index: 2; width: 32px; min-width: 32px; height: 32px; padding: 0; display: inline-grid; place-items: center; border-radius: var(--r-pill); border-color: transparent; background: transparent; color: var(--color-text-muted); }
 .editor .welcome-close:hover { background: color-mix(in srgb, var(--color-text) 10%, transparent); color: var(--color-text); }
 .editor .welcome-close .ic { width: 16px; height: 16px; }
+@media (pointer: coarse) { .editor .welcome-close { top: 4px; right: 4px; width: 44px; min-width: 44px; height: 44px; } }   /* (round 301: a finger's 44 px) */
+.editor-welcome-card :is(.editor-tour-art, .welcome-close, .welcome-tile > .ic, .welcome-mine > .ic) { zoom: var(--ui-size, 1); }   /* (round 301: a big screen's card grows with its words, --ui-size) */
 @media (max-width: 560px) { .welcome-tiles { grid-template-columns: minmax(0, 1fr); } .editor .welcome-tile { grid-template-columns: auto 1fr; column-gap: 12px; padding: 10px 12px; } .welcome-tile > .ic { grid-row: span 2; margin: 0; align-self: center; } .editor-welcome-card .editor-tour-art { width: 90px; height: 68px; } .editor-welcome-card h2 { font-size: var(--fs-xl); } }
 @media (max-height: 600px) { .editor-tour-card.editor-welcome-card { padding: 14px 20px 10px; } .editor-tour-card.is-welcome .editor-tour-art { display: none; } .editor-tour-card.is-welcome h2 { font-size: var(--fs-lg); } .editor-welcome-card > p { margin-bottom: 10px; }
   .welcome-tiles { gap: 8px; margin-bottom: 10px; } .editor .welcome-tile { grid-template-columns: auto 1fr; column-gap: 10px; padding: 8px 10px; } .welcome-tile > .ic { grid-row: span 2; margin: 0; align-self: center; padding: 6px; } .editor .editor-welcome-card .welcome-mine { margin-bottom: 8px; padding: 6px 12px; } .editor-welcome .editor-tour-foot { margin-top: 0; } }   /* a short window (a sideways phone, a laptop at 200 %): no picture, the tiles flat, so every choice and the tour link stay on screen */

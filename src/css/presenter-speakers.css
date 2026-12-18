@@ -1,4 +1,4 @@
-/*@ Section 9: presenter view: speakers, time recovery, the Tech check, the presenter's side of production cues (cue light, captions row). */
+/*@ Section 9: presenter view: speakers, time recovery, the Tech check, the presenter's side of production cues (cue light, captions row); a big screen's Next and messages, a tablet's Set up row (round 301). */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: presenter-only */
 /* ==== Speakers, live time recovery and the Tech check (js 10 speakers, js 10b speakerPanel, timeRecovery, techCheck) ==== */
@@ -129,3 +129,21 @@
   .presenter-speaker-open { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; min-height: 2.6em; }   /* (round 270: a narrower desktop presenter view (not a phone on its side) lets "Opens with" use two lines, the box the same height on every slide; the title has all of it) */
   .presenter-solo-hint > span { white-space: normal; line-height: 1.25; }   /* (and the hint under the slide wraps instead of cutting its words) */
 }
+/* ==== Round 301: a big screen (2560 x 1440 and up) keeps the labelled amber Next, as a tablet has it, for a mouse and a finger alike; 4K grows the time and puts messages in the notes, off the live slide ==== */
+@media (min-width: 2200px) and (min-height: 1200px) {
+  .deck.is-presenter .presenter-nav .presenter-nav-next { gap: .4em; grid-auto-flow: column; min-width: clamp(64px, 4.6vh, 100px); min-height: clamp(64px, 4.6vh, 100px); padding-inline: .9em; font-weight: 600; font-size: clamp(1.25rem, 1.5vh, 2rem); }
+  .deck.is-presenter .presenter-nav .presenter-nav-back { min-width: clamp(64px, 4.6vh, 100px); min-height: clamp(64px, 4.6vh, 100px); }
+  .deck.is-presenter .presenter-nav-next-label { display: inline; }
+}
+@media (min-width: 3000px) and (min-height: 1700px) {
+  .deck.is-presenter .presenter-countdown { font-size: clamp(3rem, 3vw, 6rem); }
+  .deck.is-presenter .presenter-pause { min-height: 56px; padding-inline: 20px; }
+  .deck.is-presenter:not(.is-talk-end) .toast { top: auto; bottom: calc(var(--pv-pad-y) + 24px); left: calc(var(--pv-pad-x) + 24px); max-width: 720px; font-size: 1.5rem; }   /* (in the notes' empty foot, never over the live slide) */
+  .deck.is-presenter .toast button { min-height: 48px; font-size: 1.375rem; }
+}
+/* a finger: the Set up row is a 44 px target, and the tool names 14 px */
+@media (pointer: coarse) {
+  .deck.is-presenter .presenter-setup .presenter-setup-open { min-height: 44px; }
+  .deck.is-presenter .presenter-setup-slot { min-height: 44px; }
+}
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 521px) { .deck.is-presenter .presenter-tools > button .presenter-tool-label { font-size: min(max(.875rem, 1em), 3.5cqi); } }   /* (round 241: a narrow column still shrinks the names) */

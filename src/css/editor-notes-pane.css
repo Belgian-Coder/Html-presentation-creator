@@ -13,6 +13,11 @@
     border-top-width: 1px; border-top-style: solid; border-top-color: var(--color-line); background-color: var(--color-presenter-background); }
   .editor.has-notes-pane.is-compact:not(.is-sheet, .is-phone, .is-focus, .is-form-view, .is-outline-view) .editor-canvas-scroll { bottom: var(--notes-height, 120px); }
 }
+@media (min-width: 700px) and (min-height: 900px) {   /* (round 301: an upright tablet has the row too, in the band the slide left empty above the strip; the open properties sheet takes its place) */
+  .editor.has-notes-pane.is-sheet:not(.sheet-open, .is-phone, .is-focus, .is-form-view, .is-outline-view) .editor-notes-pane { grid-row: 2; grid-column: 2; align-self: end; position: relative; z-index: 5; display: grid; grid-template-rows: auto minmax(0, 1fr); height: var(--notes-height, 120px); min-width: 0; box-sizing: border-box;
+    border-top-width: 1px; border-top-style: solid; border-top-color: var(--color-line); background-color: var(--color-presenter-background); }
+  .editor.has-notes-pane.is-sheet:not(.sheet-open, .is-phone, .is-focus, .is-form-view, .is-outline-view) .editor-canvas-scroll { bottom: var(--notes-height, 120px); }
+}
 .notes-pane-resize { position: absolute; left: 0; right: 0; top: -12px; height: 24px; z-index: 2; cursor: ns-resize; touch-action: none; }   /* (round 251: 18 px to grab, round 292: 24 px; a double-click makes the row low or tall) */
 .notes-pane-resize::after { content: ""; position: absolute; left: 0; right: 0; top: 11px; height: 2px; background-color: var(--color-accent); opacity: 0; transition-property: opacity; transition-duration: var(--motion-quick); transition-timing-function: var(--ease-out); }
 .notes-pane-resize:is(:hover, :focus-visible)::after { opacity: .8; }

@@ -41,11 +41,13 @@
 .editor-slide-list .editor-thumb { contain: layout paint; }   /* (round 292: a picture laid out again never lays out its line or the list) */
 .deck.is-editing > .stage { content-visibility: hidden; }
 
-/* a large screen (2560 x 1440 and up): the editor's words and its side panels grow with it; the slides keep the presentation's own sizes */
+/* a large screen: the editor's words, controls and side panels grow with --ui-size (1.25 from 2560 x 1440, 1.6 from 3840 x 2160, round 301); the slides keep the presentation's own sizes */
 @media (min-width: 2200px) and (min-height: 1200px) {
-  .editor { --fs-xs: .9375rem; --fs-sm: 1.0156rem; --fs-md: 1.0938rem; --fs-base: 1.25rem; --fs-lg: 1.4063rem; --fs-xl: 1.875rem; --left-width: 320px; --right-width: 480px; }   /* (1.25 times the usual tokens) */
+  .editor { --ui-size: 1.25; --fs-xs: calc(.75rem * var(--ui-size)); --fs-sm: calc(.8125rem * var(--ui-size)); --fs-md: calc(.875rem * var(--ui-size)); --fs-base: calc(1rem * var(--ui-size)); --fs-lg: calc(1.125rem * var(--ui-size)); --fs-xl: calc(1.5rem * var(--ui-size));
+    --left-width: calc(256px * var(--ui-size)); --right-width: calc(384px * var(--ui-size)); --control-h-bar: calc(32px * var(--ui-size)); --control-h-panel: calc(28px * var(--ui-size)); }
   .editor :is(.scene, .editor-stage) { --fs-xs: .75rem; --fs-sm: .8125rem; --fs-md: .875rem; --fs-base: 1rem; --fs-lg: 1.125rem; --fs-xl: 1.5rem; }
 }
+@media (min-width: 3000px) and (min-height: 1700px) { .editor { --ui-size: 1.6; } }
 .editor-panel .editor-dock-head > b[data-tab-name]::after { content: " · " attr(data-tab-name); }
 .editor-statusbar .status-time { border: 0; background-color: color-mix(in srgb, var(--color-text) 8%, transparent); border-radius: var(--r-pill); padding: 1px 8px; font-size: var(--fs-xs); font-weight: 600; color: var(--color-text); }   /* (one chip recipe with .status-position, round 282: the ink colour, 4.5:1 on the tint in every theme) */
 .editor-statusbar .status-time.is-over { color: var(--color-accent-text, var(--color-accent)); background-color: color-mix(in srgb, var(--color-accent) 16%, transparent); }

@@ -32,6 +32,8 @@
     return beyond.filter(item => item.gap <= row + 24).sort((a, b) => a.dx - b.dx)[0].index;   // (the nearest row: a tile of choices is taller, its buttons lower)
   }
 
+  /** Round 301: the hint lines of tiles that have no state (a roomy window shows them, so no tile is hollow). */
+  const QUICK_HINTS = ['settings.quickRehearseHint', 'settings.quickTechHint', 'settings.quickPrintHint'];
   const settingsQuick = {
     shown: null,   // the ids of the tiles drawn now, joined (render makes them again when the set changes)
     drawnColumns: 0,   // the columns of the grid they were ordered for (quickTilesOrdered)
@@ -133,6 +135,9 @@
         case 'length': return first('settings.timesHeading');
         case 'readAloud': return readAloud.on() ? ui('settings.stateOn') : '';
         case 'notes': { const count = audienceNotebook.available() ? audienceNotebook.items().length : 0; return count ? ui('settings.stateKept', { count }) : ''; }
+        case 'rehearse': return first('rehearse.heading') || ui('settings.quickRehearseHint');   // (round 301: a line under every tile's name, never a hollow tile)
+        case 'tech': return ui('settings.quickTechHint');
+        case 'print': return ui('settings.quickPrintHint');
         default: return '';
       }
     },
@@ -142,7 +147,7 @@
     paint() {
       const box = byId('quickTiles');
       if (!box || !this.shown) return;
-      box.querySelectorAll('[data-state]').forEach(place => { place.textContent = runSafely('quick state', () => this.stateOf(place.dataset.state)) || ''; });
+      box.querySelectorAll('[data-state]').forEach(place => { place.textContent = runSafely('quick state', () => this.stateOf(place.dataset.state)) || ''; place.classList.toggle('is-hint', QUICK_HINTS.some(key => place.textContent === ui(key))); });   // (a hint, not a state: only a roomy window shows it, css settings-quick)
       box.querySelectorAll('[data-quick="captions"], [data-quick="calm"]').forEach(button => {
         const input = byId(button.dataset.quick === 'calm' ? 'calmMotion' : 'captionsOn'), usable = !input.disabled && !(button.dataset.quick === 'captions' && captionsState()[1]);
         if (usable) { button.setAttribute('role', 'switch'); button.setAttribute('aria-checked', String(input.checked)); } else { button.removeAttribute('role'); button.removeAttribute('aria-checked'); }

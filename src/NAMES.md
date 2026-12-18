@@ -38,7 +38,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/presenter-glance.css: Chapter time bar, Coming up, The talk ended
 - css/presenter-runshow.css: 9r. RUN OF SHOW
 - css/presenter-2.css: Cue sheet, Hold screen of the audience window a, Extra windows, The teleprompter
-- css/presenter-speakers.css: Speakers, live time recovery and the, Production cues and the broadcast ov
+- css/presenter-speakers.css: Speakers, live time recovery and the, Production cues and the broadcast ov, Round 301
 - css/reading.css: Reading view and audience notebook
 - css/phone-view.css: Phone view
 - css/zoom-reading.css: Words beside the slide
@@ -199,7 +199,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/13-settings-panel-search.js: Methods: settingsPanel.cardText, settingsPanel.ownText, settingsPanel.rowsOf, settingsPanel.resultName, settingsPanel.resultScore, settingsPanel.firstHit, settingsPanel.renderShortcuts, settingsPanel.renderSuggestions, settingsPanel.keyAction, settingsPanel.search, settingsPanel.keepFolds, settingsPanel.rankCards, settingsPanel.markWords, settingsPanel.onlyRows, settingsPanel.markResult, settingsPanel.useResult
 - js/13-settings-panel-reset.js: Methods: settingsPanel.talkChanged, settingsPanel.extraControls, settingsPanel.extraValue, settingsPanel.extrasChanged, settingsPanel.extrasNow, settingsPanel.putExtras, settingsPanel.resetPrint, settingsPanel.resetTalk, settingsPanel.resetBrowser, settingsPanel.resetLook, settingsPanel.resetVoice, settingsPanel.redraw, settingsPanel.undoToast, settingsPanel.markUndoToast, settingsPanel.dropUndoToasts, settingsPanel.undoable, settingsPanel.valueOf, settingsPanel.wireUndo, settingsPanel.finder, settingsPanel.controlName, settingsPanel.controlValue, settingsPanel.lookChanged
 - js/13-settings-panel-2.js: Methods: settingsPanel.buildThemePane, settingsPanel.easyReading, settingsPanel.easyReadingOff, settingsPanel.themeState, settingsPanel.putThemeState, settingsPanel.paletteSource, settingsPanel.buildColorPickers, settingsPanel.fixColours, settingsPanel.paintColors, settingsPanel.buildEstimateFields, settingsPanel.planSlides, settingsPanel.planNames, settingsPanel.planSecondsByName, settingsPanel.planTotalSeconds, settingsPanel.renderThemeChoice, settingsPanel.renderLook, settingsPanel.palettes, settingsPanel.renderRealized, settingsPanel.browserValues, settingsPanel.renderSource, settingsPanel.renderStorageNote, settingsPanel.render, settingsPanel.renderTimes, settingsPanel.renderRehearsals, settingsPanel.drawRehearsals, settingsPanel.renderBoothAndCaptions, settingsPanel.renderSpotlight
-- js/13-settings-quick.js: quickTilesFor, quickTilesOrdered, quickGridMove, settingsQuick
+- js/13-settings-quick.js: quickTilesFor, quickTilesOrdered, quickGridMove, QUICK_HINTS, settingsQuick
 - js/13-projector-check.js: projectorCheck, handleStorageChange
 - js/13-colour-picker.js: eyeDropperHex, canPickScreenColour, pickScreenColour, colorPicker
 - js/14-texts.js: textRoleOf, collectTextItems, editableValueOf, originalValueOf, parseCountUpValue, splitCountUpTyped, setCountUpValue, writeTextItem, slideTexts, importTexts, afterTextsChanged, refreshInterfaceTexts, textEditor

@@ -83,7 +83,7 @@
 .editor.is-compact:not(.is-narrow) .editor-bar [data-action="save"] { padding-inline: 10px 16px; }   /* (Save with its name: room on both sides, the unsaved dot clear of the word) */
 .editor.is-compact .editor-compact-button > span[aria-hidden] { font-size: var(--fs-lg); line-height: 1; }
 .editor.is-compact .editor-compact-button { flex: none; }
-.editor.is-compact:not(.hides-menubar) .editor-compact-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (next to the menu bar: the icon only) */
+.editor.is-compact:not(.hides-menubar) :not(.editor-compact-panel) > .editor-compact-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (next to the menu bar: the icon only; round 301: Properties keeps its name, the one way to the panel on a tablet lying down) */
 /* the status bar: the save state, the slide number and the zoom (the rest is in the View menu) */
 .editor.is-compact .editor-statusbar { gap: 8px; padding: 2px 8px; }
 .editor.is-compact .editor-statusbar { padding-bottom: calc(2px + env(safe-area-inset-bottom, 0px)); }   /* (round 269: the status bar's words clear the home bar) */

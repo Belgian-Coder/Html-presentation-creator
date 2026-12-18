@@ -61,7 +61,14 @@
 @media (max-height: 450px) and (min-width: 400px) and (max-width: 760px) { :root .settings-card.is-scrolled > button.settings-pin-close { display: none; } }   /* (the one-row layout keeps its own Close in view) */
 /* a big screen: the dialog and its words grow with the window */
 @media (min-width: 1900px) { .settings-card { zoom: 1.25; width: min(1080px, calc((100% - 32px) / 1.25)); height: min(820px, 88%); }   /* (a percentage already counts in the zoomed box: 88% of the window high, not divided again) */ }
-@media (min-width: 2400px) { .settings-card { zoom: 1.6; width: min(1080px, calc((100% - 32px) / 1.6)); height: min(820px, 88%); } }
+@media (min-width: 2400px) { .settings-card { zoom: 1.6; width: min(1080px, calc((100% - 32px) / 1.6)); height: min(640px, 88%); } }   /* (round 301: 640 px high, not 820: the other pages scroll inside) */
+@media (min-width: 3000px) and (min-height: 1700px) { .settings-card { zoom: 2; width: min(1080px, calc((100% - 32px) / 2)); height: min(640px, 88%); } }   /* (4K: the dialog grows with the editor's --ui-size step) */
+/* round 301: a big screen's Quick page is as high as its tiles (no empty band under them); the card's top stays where the other pages have it, so the page list never moves */
+@media (min-width: 2400px) and (min-height: 1200px) {
+  .settings-panel:not(.is-side-sheet) { align-items: start; padding-top: max(12px, calc((100vh - 1024px) / 2)); box-sizing: border-box; }
+  .settings-panel:not(.is-side-sheet) .settings-card.is-quick { height: auto; max-height: min(640px, 88%); }
+}
+@media (min-width: 3000px) and (min-height: 1700px) { .settings-panel:not(.is-side-sheet) { padding-top: max(12px, calc((100vh - 1280px) / 2)); } }
 /* the More fold of a page and the folds inside a card */
 .settings-sections .is-filtered-out, .settings-more[hidden] { display: none; }
 .settings-more > summary, .settings-fold > summary { cursor: pointer; width: fit-content; min-height: 32px; box-sizing: border-box; display: flex; align-items: center; padding: 6px 12px; border-radius: var(--r-sm); color: var(--color-text-muted); font-weight: 600; transition: var(--state-transition); }
