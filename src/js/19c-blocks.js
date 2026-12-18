@@ -241,7 +241,7 @@
       } finally { editor.nextLabel = null; }
       editor.panelTab = 'element';
       editor.renderPanel();
-      showToast(ui('block.made', { name }));
+      showToast(ui('block.made', { name, path: ui('menu.insert') + ' › ' + ui('menu.subBlocks') + ' › ' + ui('menu.rowReusable') }));
     },
     /** Update all: the selected instance (with the changes made to it) becomes the master; every other instance follows. */
     updateAll() {
