@@ -24,7 +24,7 @@
 //  17. Round 222: Settings tabs fully in view after a tap (en, nl, fr), the fade at a cut tab strip, every switch a 44 px row, a dense progress bar scrubbed by a finger with a bubble.
 // Every tappable control met is also measured: under 44x44 px it goes in a WARN list (printed, never fails the test).
 //
-//   node tests/touch_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs six side by side)   exit 1 when a flow fails, 2 when the check could not run
+//   node tests/touch_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs eight side by side)   exit 1 when a flow fails, 2 when the check could not run
 import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { launch, openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
@@ -45,7 +45,7 @@ import { r289a } from './touch_flows_r289a.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 let page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
-const { call, evaluate, waitFor, errors, close, key, send } = await launch({ width: 1366, height: 768, minutes: 10 });   // (the flows: about 2 to 4 minutes in six shards, about 12 alone, more under load)
+const { call, evaluate, waitFor, errors, close, key, send } = await launch({ width: 1366, height: 768, minutes: 10 });   // (the flows: about 2 to 4 minutes in eight shards, about 12 alone, more under load)
 const problems = [], warnings = new Map();
 const CLOSE = '#btnCloseSettings';
 const FAKE_SPEECH = `(() => { class R { constructor() { this.started = false; this.results = []; } start() { if (this.started) throw new DOMException('started', 'InvalidStateError'); this.started = true; window.__recognition = this; } stop() { this.started = false; setTimeout(() => this.onend && this.onend(), 5); } abort() { this.stop(); } }
@@ -2960,25 +2960,25 @@ try {
   }
   });
 
-  await part('phone255', 2, () => phone255({ call, evaluate, sleep, check, problems, device, swipe, index, pageOf: () => page, usePage: file => { page = file; } }));   // (round 255: Enter and Space on the full-screen slide's buttons, the tablet's In this talk, Go on as the main action, Reset forgets the place; tests/touch_flows_phone255.mjs)
+  await part('phone255', 6, () => phone255({ call, evaluate, sleep, check, problems, device, swipe, index, pageOf: () => page, usePage: file => { page = file; } }));   // (round 255: Enter and Space on the full-screen slide's buttons, the tablet's In this talk, Go on as the main action, Reset forgets the place; tests/touch_flows_phone255.mjs)
 
-  await part('r257a', 2, () => r257a({ call, evaluate, sleep, check, problems, device, tap, goTo }));   // (round 257: a tap on the picture opens the slide full screen; tests/touch_flows_r257a.mjs)
+  await part('r257a', 6, () => r257a({ call, evaluate, sleep, check, problems, device, tap, goTo }));   // (round 257: a tap on the picture opens the slide full screen; tests/touch_flows_r257a.mjs)
 
-  await part('r258a', 2, () => r258a({ call, evaluate, waitFor, sleep, check, problems, device, tap, goTo, pageOf: () => page, usePage: file => { page = file; } }));   // (round 258: narrow Settings, no keycap on touch, counter in forced colours, one Tab stop, Share this slide; tests/touch_flows_r258a.mjs)
+  await part('r258a', 6, () => r258a({ call, evaluate, waitFor, sleep, check, problems, device, tap, goTo, pageOf: () => page, usePage: file => { page = file; } }));   // (round 258: narrow Settings, no keycap on touch, counter in forced colours, one Tab stop, Share this slide; tests/touch_flows_r258a.mjs)
 
-  await part('r260a', 2, () => r260a({ call, evaluate, waitFor, sleep, check, problems, device, pageOf: () => page, usePage: file => { page = file; } }));   // (round 260: result card after a vote or quiz answer, gestures sheet name, menu focus; tests/touch_flows_r260a.mjs)
+  await part('r260a', 6, () => r260a({ call, evaluate, waitFor, sleep, check, problems, device, pageOf: () => page, usePage: file => { page = file; } }));   // (round 260: result card after a vote or quiz answer, gestures sheet name, menu focus; tests/touch_flows_r260a.mjs)
 
-  await part('r262a', 2, () => r262a({ call, evaluate, waitFor, sleep, check, problems, device, pageOf: () => page, usePage: file => { page = file; } }));   // (round 262: Save as picture, Share fallback sheet, folded Settings tabs, notebook heading; tests/touch_flows_r262a.mjs)
+  await part('r262a', 6, () => r262a({ call, evaluate, waitFor, sleep, check, problems, device, pageOf: () => page, usePage: file => { page = file; } }));   // (round 262: Save as picture, Share fallback sheet, folded Settings tabs, notebook heading; tests/touch_flows_r262a.mjs)
 
-  await part('r265a', 2, () => r265a({ call, evaluate, waitFor, sleep, check, problems, device, pageOf: () => page, usePage: file => { page = file; } }));   // (round 265: the tablet's answer strip, named poll group and menu, narrow sheet, whole file link, Poll pulse; tests/touch_flows_r265a.mjs)
-  await part('r267a', 2, () => r267a({ evaluate, waitFor, sleep, check, problems, device }));   // (round 267: viewport-fit, theme-color, marked vote, eased poll fill; tests/touch_flows_r267a.mjs)
-  await part('r269a', 2, () => r269a({ call, evaluate, waitFor, sleep, check, problems, device }));   // (round 269: safe-area insets on Settings, reading, editor, presenter, share sheet; theme-color while Black and White; tests/touch_flows_r269a.mjs)
-  await part('r271a', 2, () => r271a({ call, evaluate, waitFor, sleep, check, problems, device }));   // (round 271: Tab in the phone's More menu keeps the keyboard on ⋯; tests/touch_flows_r271a.mjs)
-  await part('r273a', 2, () => r273a({ call, evaluate, waitFor, sleep, check, problems, device, send, pageOf: () => page }));   // (round 273: the remote's talk clock, the click in Next, the slide list row, the keep-awake note, a dead link, the talk pulse; tests/touch_flows_r273a.mjs)
-  await part('r275a', 2, () => r275a({ call, evaluate, waitFor, sleep, check, problems, device }));   // (round 275: larger device text keeps the slides inside the stage, the lying phone's bar, the counter at 320 px, the reading view's foot row; tests/touch_flows_r275a.mjs)
-  await part('r279a', 2, () => r279a({ evaluate, waitFor, sleep, check, problems, device }));   // (round 279: the phone poll makes no claim of a shared count, picks kept after a reload, no editor line in the phone's words, the foot clears the bar; tests/touch_flows_r279a.mjs)
-  await part('r281a', 2, () => r281a({ call, evaluate, waitFor, sleep, check, problems, device }));   // (round 281: tablet presenter targets 44 px, the tablet audience view, the editor's docks fold under the keyboard, the tablet hint; tests/touch_flows_r281a.mjs)
-  await part('r289a', 2, () => r289a({ call, evaluate, waitFor, sleep, check, problems, device }));   // (round 289: Settings > Quick at 360 px keeps the switch off the words, the phone's ... sheet starts on the chosen colour, the kicker balances; tests/touch_flows_r289a.mjs)
+  await part('r265a', 6, () => r265a({ call, evaluate, waitFor, sleep, check, problems, device, pageOf: () => page, usePage: file => { page = file; } }));   // (round 265: the tablet's answer strip, named poll group and menu, narrow sheet, whole file link, Poll pulse; tests/touch_flows_r265a.mjs)
+  await part('r267a', 6, () => r267a({ evaluate, waitFor, sleep, check, problems, device }));   // (round 267: viewport-fit, theme-color, marked vote, eased poll fill; tests/touch_flows_r267a.mjs)
+  await part('r269a', 7, () => r269a({ call, evaluate, waitFor, sleep, check, problems, device }));   // (round 269: safe-area insets on Settings, reading, editor, presenter, share sheet; theme-color while Black and White; tests/touch_flows_r269a.mjs)
+  await part('r271a', 7, () => r271a({ call, evaluate, waitFor, sleep, check, problems, device }));   // (round 271: Tab in the phone's More menu keeps the keyboard on ⋯; tests/touch_flows_r271a.mjs)
+  await part('r273a', 7, () => r273a({ call, evaluate, waitFor, sleep, check, problems, device, send, pageOf: () => page }));   // (round 273: the remote's talk clock, the click in Next, the slide list row, the keep-awake note, a dead link, the talk pulse; tests/touch_flows_r273a.mjs)
+  await part('r275a', 7, () => r275a({ call, evaluate, waitFor, sleep, check, problems, device }));   // (round 275: larger device text keeps the slides inside the stage, the lying phone's bar, the counter at 320 px, the reading view's foot row; tests/touch_flows_r275a.mjs)
+  await part('r279a', 7, () => r279a({ evaluate, waitFor, sleep, check, problems, device }));   // (round 279: the phone poll makes no claim of a shared count, picks kept after a reload, no editor line in the phone's words, the foot clears the bar; tests/touch_flows_r279a.mjs)
+  await part('r281a', 7, () => r281a({ call, evaluate, waitFor, sleep, check, problems, device }));   // (round 281: tablet presenter targets 44 px, the tablet audience view, the editor's docks fold under the keyboard, the tablet hint; tests/touch_flows_r281a.mjs)
+  await part('r289a', 7, () => r289a({ call, evaluate, waitFor, sleep, check, problems, device }));   // (round 289: Settings > Quick at 360 px keeps the switch off the words, the phone's ... sheet starts on the chosen colour, the kicker balances; tests/touch_flows_r289a.mjs)
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
