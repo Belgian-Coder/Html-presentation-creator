@@ -87,6 +87,14 @@
 .share-box { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
 .share-box .editor-note { margin: 0; }
 .share-box { container-type: inline-size; }
+.share-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 12px; border-radius: var(--r-md); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: color-mix(in srgb, var(--color-accent) 6%, transparent); }   /* (round 304: Slides to output, js 20e outputScope) */
+.share-scope-field { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.share-scope-label { font-weight: 600; white-space: nowrap; }
+.editor .share-scope select.share-scope-version { min-width: 0; max-width: 100%; min-height: 36px; }
+.share-scope-backups { display: flex; align-items: center; gap: 6px; }
+.editor .share-scope input.share-scope-backups-box { width: 16px; height: 16px; margin: 0; flex: none; }
+.share-scope-count { margin-left: auto; color: var(--color-text-muted, var(--color-text)); font-size: var(--fs-sm); }
+.editor.is-touch .share-scope select.share-scope-version { min-height: 44px; }
 .share-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; padding: 2px 2px 8px; }
 @container (min-width: 1000px) { .share-cards { grid-template-columns: repeat(var(--share-cols, 4), minmax(0, 1fr)); } }   /* (a wide window: equal columns, the last row never a lone card) */
 .share-card { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; container-type: inline-size; padding: 16px; border-radius: var(--r-md); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: color-mix(in srgb, var(--color-surface) 70%, transparent);

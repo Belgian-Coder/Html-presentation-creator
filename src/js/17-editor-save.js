@@ -23,7 +23,7 @@
       held.forEach(item => { if (item.element.id !== 'deckAssets') parts.push([item.marker, item.data]); });
       if (reshape) reshape(copy);   // (New presentation: the clone becomes a fresh deck, then goes through the same policy and pruning as every copy)
       applyGlobalSettingsTo(copy, options && options.theme, copyDestinations(options).size === 1);   // (only 'all': a file the author keeps (Save, Save as) keeps its interface texts packed)
-      if (scope) narrowToSlides(copy, scope.names, !!scope.version);   // only the slides chosen (Save a copy with the slides only…); their pictures stay, the others' go with the pruning
+      if (scope) narrowToSlides(copy, scope.names, !!scope.version, scope.times);   // only the slides chosen (Save a copy with the slides only…); their pictures stay, the others' go with the pruning
       if (narrated && notesTranscript) editorNarration.bakeTranscripts(copy);   // (a slide with a narration but no captions keeps its notes as its transcript, before the notes go)
       dataBlocks.restore(copy, broken, held.map(item => item.element.id));   // (before the policy: a private block still leaves a shared copy; a block held out as a marker comes back with its own text)
       const destinations = copyDestinations(options);
@@ -53,7 +53,7 @@
       copyDeck.removeAttribute('data-open-language');   // (an author's file never keeps it: only the copy made now may carry it)
       const openLanguage = this.openLanguageOf(options, destinations);
       if (openLanguage) copyDeck.setAttribute('data-open-language', openLanguage);   // (a show pack or any copy: all translations stay, the talk opens in the language shown when it was saved until a viewer picks another)
-      if (previewCopy) copyDeck.setAttribute('data-preview-copy', exportStem());   // "Play from here": no editor there; its value names the files it saves (a video, a take)
+      if (previewCopy) copyDeck.setAttribute('data-preview-copy', options.stem || exportStem());   // "Play from here": no editor there; its value names the files it saves (a video, a take)
       if (bakedLanguage) {   // one language written into the slides, the others and the list taken out (before the unused files go)
         const original = (copy.documentElement.getAttribute('lang') || deckLanguages.originalCode).toLowerCase();
         left.translations = Array.from(copy.getElementById('stage').querySelectorAll('*')).filter(element => Array.from(element.attributes).some(attribute => /^data-tr-/.test(attribute.name))).length;

@@ -463,6 +463,7 @@ js/20e-editor-tray.js
 js/20e-editor-smart-place.js
 js/20e-editor-share.js
 js/20e-editor-copy-receipt.js
+js/20e-editor-output-scope.js
 js/20e-editor-video-export.js
 js/20e-editor-take.js
 js/20e-editor-transcript.js

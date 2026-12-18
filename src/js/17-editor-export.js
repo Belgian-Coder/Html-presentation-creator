@@ -1,5 +1,5 @@
 //@ Section 17: exportScope and editorShowPack (which slides go in a shared copy; the show pack).
-//@ uses: notesWithoutSamples, slideHeadingOf, editorLanguages, editor, escapeHtml, scenes, editorRoutes, showToast, shownTitle, mediaInventory, currentFileName, formatClockTime, formatDay, fileSlug, mediaShrink, zipWriter, CONFIG, slideWordsHtml, packedTextsOf (from 03d-zip, 17-editor-file-shrink, 13-copy-policy, 17-editor-shrink, 01-config, 17-editor-core-editor, 17-editor-core, 03-helpers, 02-state, 04-texts, 17-editor-routes, 03c-interface, 17-editor-links-media, 04b-languages)
+//@ uses: outputScope, notesWithoutSamples, slideHeadingOf, editorLanguages, editor, escapeHtml, scenes, editorRoutes, showToast, shownTitle, mediaInventory, currentFileName, formatClockTime, formatDay, fileSlug, mediaShrink, zipWriter, CONFIG, slideWordsHtml, packedTextsOf (from 20e-editor-output-scope, 03d-zip, 17-editor-file-shrink, 13-copy-policy, 17-editor-shrink, 01-config, 17-editor-core-editor, 17-editor-core, 03-helpers, 02-state, 04-texts, 17-editor-routes, 03c-interface, 17-editor-links-media, 04b-languages)
 //@ where: editor-only
   /* ---- Which slides go in a shared copy (Save a copy with the slides only…, Save a reading version…) ----
      The whole talk or one talk version, with or without the backup slides, and the list of slides that will be in the
@@ -18,15 +18,15 @@
     slugOf(text) { return fileSlug(text || ''); },
     /** The choice's markup: whole talk / each version, the backup tick, the count and the list. */
     html(withCurrent, currentFirst = withCurrent) {   // withCurrent: a first choice, the selected slide only; currentFirst: it is the one chosen at the start (else the whole talk is)
-      const talk = editorRoutes.talkScenes(), backups = editor.modelScenes().length - talk.length;
+      const talk = editorRoutes.talkScenes(), backups = editor.modelScenes().length - talk.length, start = outputScope.choice();   // (round 304: the outputs' choice, Share and export's bar or the version the editor works in)
       const versions = editorRoutes.routes().map((route, number) => {
         const scenes = editorRoutes.playedOf(route), seconds = scenes.reduce((sum, scene) => sum + editorRoutes.secondsOf(scene, route), 0);
-        return '<label class="editor-check"><input type="radio" name="scope" value="' + number + '"><span>' + escapeHtml(ui('scope.version', { name: route.name || ui('route.newName', { number: number + 1 }), count: scenes.length, time: formatMinutesSeconds(seconds) })) + '</span></label>';
+        return '<label class="editor-check"><input type="radio" name="scope" value="' + number + '"' + (!(withCurrent && currentFirst) && start.choice === String(number) ? ' checked' : '') + '><span>' + escapeHtml(ui('scope.version', { name: route.name || ui('route.newName', { number: number + 1 }), count: scenes.length, time: formatMinutesSeconds(seconds) })) + '</span></label>';
       }).join('');
       return '<fieldset class="scope-box"><legend>' + escapeHtml(ui('scope.legend')) + '</legend>' +
         (withCurrent ? '<label class="editor-check"><input type="radio" name="scope" value="current"' + (currentFirst ? ' checked' : '') + '><span>' + escapeHtml(ui('scope.current')) + '</span></label>' : '') +
-        '<label class="editor-check"><input type="radio" name="scope" value=""' + (withCurrent && currentFirst ? '' : ' checked') + '><span>' + escapeHtml(ui('scope.whole', { count: talk.length })) + '</span></label>' + versions +
-        (backups ? '<label class="editor-check scope-backups-row"><input type="checkbox" class="scope-backups" checked><span>' + escapeHtml(ui('scope.backups', { count: backups })) + '</span></label>' : '') +
+        '<label class="editor-check"><input type="radio" name="scope" value=""' + (withCurrent && currentFirst || start.choice !== '' ? '' : ' checked') + '><span>' + escapeHtml(ui('scope.whole', { count: talk.length })) + '</span></label>' + versions +
+        (backups ? '<label class="editor-check scope-backups-row"><input type="checkbox" class="scope-backups"' + (start.backups ? ' checked' : '') + '><span>' + escapeHtml(ui('scope.backups', { count: backups })) + '</span></label>' : '') +
         '<p class="scope-count" aria-live="polite"></p><ol class="scope-list"></ol><p class="editor-note scope-extra"></p></fieldset>';
     },
     /** Wires the choice inside `box` (markup from html()); options.left: the slides marked Skip are left out of the file;
@@ -141,15 +141,18 @@
         const picked = scope.picked();
         if (!picked.scenes.length) return;
         editor.closeDialog();
-        const names = picked.scenes.map(scene => scene.getAttribute('data-name'));
         const whole = !picked.route && picked.backups;   // (everything: the file as it is)
-        editor.exportWithout({ editor: true, presenter: true, scope: whole ? null : { names, version: !!picked.route, label: picked.route ? this.slugOf(picked.route.name) : '' } });
+        editor.exportWithout({ editor: true, presenter: true, scope: whole ? null : this.scopeOf(picked) });
       });
     },
     /** The serialize options of a copy of the chosen slides (`picked`): `base` with the scope Save the copy gives it (null: the whole talk). */
     copyOptions(picked, base) {
       const whole = !picked.route && picked.backups;   // (everything: the file as it is)
-      return Object.assign({}, base, { scope: whole ? null : { names: picked.scenes.map(scene => scene.getAttribute('data-name')), version: !!picked.route } });
+      return Object.assign({}, base, { scope: whole ? null : this.scopeOf(picked) });
+    },
+    /** The scope serialize narrows a copy of `picked` with: the names, one version or not, its file name part and (round 304) its own times. */
+    scopeOf(picked) {
+      return { names: picked.scenes.map(scene => scene.getAttribute('data-name')), version: !!picked.route, label: picked.route ? this.slugOf(picked.route.name) : '', times: picked.route && picked.route.times ? picked.route.times : null };
     },
     /** How many links (agenda buttons, links to a slide) in these slides point to a slide that is left out. */
     linksCut(scenes) {
@@ -202,9 +205,8 @@
     /** Makes the files and saves them. */
     async save(picked, how) {
       const now = new Date(), base = this.baseName(picked, now);
-      const names = picked.scenes.map(scene => scene.getAttribute('data-name'));
       const whole = !picked.route && picked.backups;   // (everything: the file as it is)
-      const scope = whole ? null : { names, version: !!picked.route, label: '' };
+      const scope = whole ? null : exportScope.scopeOf(picked);   // (round 304: a version's own times go into its talk copy)
       showToast(ui('editor.pack.working'));
       await new Promise(resume => setTimeout(resume, 30));   // (the message shows before the heavy work)
       try {
@@ -272,7 +274,7 @@
       const { talk, backups } = this.slideLists(picked);
       const slideTitle = scene => this.titleIn(scene);
       const rows = cueRowsOf(talk, {
-        number: (scene, at) => at + 1, title: scene => slideHeadingOf(scene, editorLanguages.code()), chapter: slideTitle, seconds: plannedSeconds, by: formatMinutesSeconds,
+        number: (scene, at) => at + 1, title: scene => slideHeadingOf(scene, editorLanguages.code()), chapter: slideTitle, seconds: scene => editorRoutes.secondsOf(scene, picked.route), by: formatMinutesSeconds,   // (round 304: a version plans its own times)
         speaker: scene => editorSpeakers.inForce(scene),   // (from the whole talk: a version may start after the name was given)
         clicks: scene => stepCues(scene, this.clickCue),
         notes: scene => Array.from((this.notesIn(scene) || { children: [] }).children).map(part => {   // (the starter's example tips are not the speaker's words; round 246: nor the bridge lines, notesWithoutSamples)

@@ -1,5 +1,5 @@
 //@ Section 20e: videoExport, File › Share and export… as video…: the deck plays by itself in a new tab that records its own slide (screen share of this tab, cut to the stage) into a WebM or MP4 file.
-//@ uses: isTouchScreen, editor, editorCanvas, editorLanguages, deckLanguages, narratedPlay, stepsOf, clicksLeft, goNext, goToSlide, nextPlayedIndex, isBreakSlide, firstSlideOfTalk, currentScene, state, stage, deck, scenes, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle (from 17-editor-core-editor, 18-editor-canvas, 16-booth-captions, 03-helpers, 10-timer, 08-navigation, 10-talk-routes, 02-state, 13-files-import, 03b-icons, 03c-interface, 17-editor-languages, 04b-languages, 16-narrated-play, 08-navigation-2, 04-texts)
+//@ uses: outputScope, isTouchScreen, editor, editorCanvas, editorLanguages, deckLanguages, narratedPlay, stepsOf, clicksLeft, goNext, goToSlide, nextPlayedIndex, isBreakSlide, firstSlideOfTalk, currentScene, state, stage, deck, scenes, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle (from 20e-editor-output-scope, 17-editor-core-editor, 18-editor-canvas, 16-booth-captions, 03-helpers, 10-timer, 08-navigation, 10-talk-routes, 02-state, 13-files-import, 03b-icons, 03c-interface, 17-editor-languages, 04b-languages, 16-narrated-play, 08-navigation-2, 04-texts)
 //@ where: editor-only
   /* ---- Export as video ----
      The editor's window (videoExport.open) picks the size (1080p, 720p), the file type (MP4 or WebM, as this browser can write them)
@@ -163,7 +163,7 @@
       const grid = dialog.querySelector('.editor-template-grid');
       const code = editorLanguages.code(), narrated = narratedPlay.hasAny(editor.modelScenes(), code);   // (the narration of the language shown here, else the original's)
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' +
-        '<div class="picture-options">' + VIDEO_FORMAT_FIELDS +
+        '<div class="picture-options">' + outputScope.fieldHtml() + VIDEO_FORMAT_FIELDS +   // (round 304: with talk versions, which slides)
         (narrated ? '' : '<label class="editor-field"><span class="vid-pace-label"></span><select class="vid-pace"></select></label>') + '</div>' +
         '<p class="editor-note vid-estimate" role="status"></p><p class="editor-note vid-limits"></p>' +
         '<div class="editor-buttons"><button type="button" class="is-primary vid-go"></button></div></div>';
@@ -181,26 +181,26 @@
       go.textContent = ui('video.record');
       const update = () => {
         this.choice = { height: Number(size.value), format: format.value, pace: pace ? Number(pace.value) : 0 };
-        const talk = editor.presentedScenes(), breaks = talk.filter(isBreakSlide);
+        const talk = editor.presentedScenes(outputScope.fieldPicked(box).scenes), breaks = talk.filter(isBreakSlide);
         const slides = talk.filter(scene => !isBreakSlide(scene)).map(scene => videoSlideInfo(scene, code));
         const total = videoTimeline(slides, videoPace(this.choice.pace, narrated)).total, breakSeconds = breaks.reduce((sum, scene) => sum + plannedSeconds(scene), 0);
         estimate.textContent = ui('video.estimate', { length: formatMinutesSeconds(total), mb: Math.max(1, Math.round(total / 60 * videoMegabytesPerMinute(this.choice.height))) }) +
           (breaks.length ? ' ' + ui(breaks.length === 1 ? 'video.breaksLeftOne' : 'video.breaksLeft', { count: breaks.length, length: formatMinutesSeconds(breakSeconds) }) : '');   // (the time plan counts the breaks: say why the video is shorter)
       };
-      [size, format, pace].forEach(field => { if (field) field.addEventListener('change', update); });
+      [size, format, pace, box.querySelector('.output-version')].forEach(field => { if (field) field.addEventListener('change', update); });
       update();
       if (!videoCanRecord() || !videoMimeChoice(can, 'auto', true)) {
         go.disabled = true;
         estimate.textContent = ui('video.unsupported');
       }
-      go.addEventListener('click', () => this.start());
+      go.addEventListener('click', () => this.start(outputScope.fieldPicked(box)));
       size.focus();
     },
-    /** Record: the work as it is now in a new tab that records itself. */
-    start() {
+    /** Record: the work as it is now (the slides `picked`, outputScope) in a new tab that records itself; its file is named after the version. */
+    start(picked) {
       editor.closeDialog();
       const address = '#?video=' + this.choice.height + '&format=' + encodeURIComponent(this.choice.format) + '&pace=' + this.choice.pace;
-      const opened = editor.openPreviewTab(address);
+      const opened = editor.openPreviewTab(address, outputScope.previewOptions(picked || outputScope.current()));
       showToast(ui(opened ? 'video.opened' : 'toast.popupBlockedTab'));
     },
   };
