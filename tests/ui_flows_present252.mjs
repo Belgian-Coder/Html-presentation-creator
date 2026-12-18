@@ -1,6 +1,6 @@
 // ui_flows part present252 (round 252, presenting): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=present252 node tests/ui_flows.mjs).
 //   A copy of the sample deck whose "5 min" version has times of its own (data-routes "times", 4:00 in all, the title 0:20):
-//   the pace line before the start says "Planned total 4:00 · timer starts at slide 2" (S4), the countdown 3:40, the chapter headings count only the version's slides (S3),
+//   the pace line before the start says "Planned total 4:00 · the clock starts when you go to slide 2" (S4), the countdown 3:40, the chapter headings count only the version's slides (S3),
 //   the cue sheet follows the version; a rehearsal of the version shows the version's thin Run of show bar and "Use as the times of 5 min", which writes the version's
 //   browser key (estimates:v-5min), never the full talk's plan (S1 and the feature); the kept run names the version; Settings › Talk versions has the bar with the run as a ghost,
 //   Settings › Rehearsals lists only the version's 7 slides; the full talk's cue sheet keeps its plan. In the editor, Rehearsals… › Use my average times writes the version's
@@ -61,7 +61,7 @@ export async function present252({ call, evaluate, waitFor, sleep, press, check,
     if (await evaluate(`!!document.querySelector('.presenter-tools')`)) {
       const start = await evaluate(`({ pace: document.querySelector('.presenter-pace').title, countdown: document.querySelector('.presenter-countdown').textContent,
         heads: [...document.querySelectorAll('.presenter-chapter-head')].map(h => ({ hidden: h.hidden, sum: h.querySelector('.chapter-sum').textContent })) })`);
-      check(start.pace === 'Planned total 4:00 · timer starts at slide 2', 'present252 S4: before the start the pace line does not say "Planned total 4:00 · timer starts at slide 2" ' + JSON.stringify(start.pace));
+      check(start.pace === 'Planned total 4:00 · the clock starts when you go to slide 2', 'present252 S4: before the start the pace line does not say "Planned total 4:00 · the clock starts when you go to slide 2" ' + JSON.stringify(start.pace));
       check(/3:40/.test(start.countdown), 'present252 S4: the countdown before the start is not 3:40 (4:00 without the title slide) ' + JSON.stringify(start.countdown));
       const planned = start.heads.reduce((sum, head) => sum + secondsOf(head.sum), 0);
       check(start.heads.length > 3 && start.heads.every(head => head.hidden) && planned === 240, 'present252 S3: the chapter headings of a version show, or plan slides the version leaves out (expected 4:00 in all) ' + JSON.stringify({ planned, heads: start.heads }));

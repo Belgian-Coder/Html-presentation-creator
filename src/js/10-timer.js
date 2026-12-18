@@ -103,6 +103,7 @@
       const button = presenter.panel.querySelector('.presenter-pause');
       if (!button.dataset.sized && button.offsetParent) this.sizeButton(button);
       button.textContent = this.paused ? ui(this.elapsedMs() ? 'presenter.resume' : 'presenter.start') : ui('presenter.pause');   // (not started yet: Start)
+      button.title = this.paused && !this.elapsedMs() ? ui('presenter.startTooltip') : '';   // (round 301: Start is the talk clock, not a rehearsal)
       presenter.panel.querySelector('.presenter-timer').classList.toggle('is-paused', this.paused);
     },
   };

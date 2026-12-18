@@ -1,10 +1,19 @@
 //@ Section 17: draftStrip, the strip over the presentation after the editor closed with unsaved work: Back to my changes, Save, Discard (round 286).
-//@ uses: editor, deck, ui, askChoice (from 17-editor-core-editor, 02-state, 04-texts, 17-editor-storage)
+//@ uses: editor, deck, ui, askChoice, boundFreshFile, currentFileName (from 17-editor-core-editor, 02-state, 04-texts, 17-editor-storage, 17-editor-core)
 //@ where: editor-only
   /* ---- Unsaved work after the editor closed (round 286) ----
      The page always shows the file as it is saved: its slides and its theme. Work not saved yet waits in the editor (and as a draft
      in this browser); this strip says so and offers it back, until it is saved or discarded. It fades with the controls bar while
-     presenting (#deck.is-idle), so the audience does not see it. */
+     presenting (#deck.is-idle), so the audience does not see it. Round 301: a fresh talk saved into a file of its own (this tab keeps the
+     example) gets the strip too, saved or not: it names the file to open. */
+  /** Round 301: why this tab would not present the work the editor holds: 'elsewhere' (a fresh talk saved into a file of its own, while this tab keeps the example),
+      'fresh' (a fresh talk of the example, not saved yet), 'unsaved' (changes not in this file yet), else '' (the page is the work). Pure: tests/r301b.test.mjs. */
+  function unshownWork({ model, dirty, bound, fresh }) {
+    if (!model) return '';
+    if (bound) return 'elsewhere';
+    if (fresh) return 'fresh';
+    return dirty ? 'unsaved' : '';
+  }
   const draftStrip = {
     element: null,
     /** Shows the strip (made the first time). */
@@ -23,10 +32,13 @@
         deck.appendChild(strip);
         this.element = strip;
       }
-      this.element.querySelector('.draft-strip-text').textContent = ui(editor.draftFailed ? 'editor.draftStripNoDraft' : 'editor.draftStrip');
+      const bound = boundFreshFile(), text = bound ? ui('editor.draftStripElsewhere', { file: bound.name, current: currentFileName() }) : ui(editor.draftFailed ? 'editor.draftStripNoDraft' : 'editor.draftStrip');   // (round 301: the talk lives in its own file: this tab shows the example)
+      this.element.querySelector('.draft-strip-text').textContent = text;
+      this.element.querySelector('[data-draft="back"]').textContent = ui(bound ? 'editor.draftStripBackTalk' : 'editor.draftStripBack');
+      this.element.querySelector('[data-draft="save"]').hidden = this.element.querySelector('[data-draft="discard"]').hidden = !editor.dirty;   // (nothing to save or discard: the talk is in its file)
       this.element.hidden = false;
       if (typeof showControlsBriefly === 'function') showControlsBriefly(true);   // (an idle page shows its controls, and the strip with them)
-      announce(ui('editor.draftStrip'), true);   // (a screen reader is told the work waits)
+      announce(text, true);   // (a screen reader is told the work waits)
     },
     /** Hides the strip (the editor opened, or the work was discarded). */
     hide() { if (this.element) this.element.hidden = true; },

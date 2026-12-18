@@ -10,8 +10,9 @@
       const start = addNode(empty, 'button', 'is-primary', ui('rehearse.startNow'));
       start.addEventListener('click', () => this.startFromFirstSlide());
     },
-    /** Rehearse from the first slide: the editor and Settings close, the presenter view opens, and the rehearsal starts (it says so in a message). */
-    startFromFirstSlide() {
+    /** Rehearse from the first slide (`asked`: the question about unsaved work was answered): the editor and Settings close, the presenter view opens, and the rehearsal starts (it says so in a message). */
+    startFromFirstSlide(asked) {
+      if (!asked && hasEditor() && editor.askBeforePresenting('rehearse', () => this.startFromFirstSlide(true))) return;   // (round 301: this tab holds something else than the talk being edited: asked first)
       if (editorIsOpen()) editor.close();
       settingsPanel.close(true);
       if (!presenter.panel) openPresenterView();

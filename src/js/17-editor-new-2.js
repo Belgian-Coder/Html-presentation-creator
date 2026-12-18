@@ -1,6 +1,6 @@
 //@ Section 17: editor methods continued: sample words in the starter's language, New presentation, New here, Play from here, Export as PDF and the cue sheet.
 //@ inside: const editor = { ... } (from 17-editor-new)
-//@ uses: giveNewDeckId, packedJsonNow, editor, showToast, editorCanvas, editorTools, editorRoutes, presenterView, hasPresenterView, placeSlide, themeLibrary, CONFIG, uiIcon, escapeHtml, scaleThumbnails, colorSettings, editorHelp, editorFirstRun (from 17-editor-core-editor, 03c-interface, 18-editor-canvas, 19-tools-animations-2, 17-editor-routes, 10b-presenter-more, 03-helpers, 13-copy-policy, 13-themes, 01-config, 03b-icons, 17-editor-layouts, 03-helpers-data, 20e-editor-help, 20e-editor-first-run)
+//@ uses: unshownWork, boundFreshFile, freshFileName, currentFileName, askChoice, draftStrip, runSafely, giveNewDeckId, packedJsonNow, editor, showToast, editorCanvas, editorTools, editorRoutes, presenterView, hasPresenterView, placeSlide, themeLibrary, CONFIG, uiIcon, escapeHtml, scaleThumbnails, colorSettings, editorHelp, editorFirstRun (from 17-editor-core-editor, 03c-interface, 18-editor-canvas, 19-tools-animations-2, 17-editor-routes, 10b-presenter-more, 03-helpers, 13-copy-policy, 13-themes, 01-config, 03b-icons, 17-editor-layouts, 03-helpers-data, 20e-editor-help, 20e-editor-first-run)
 //@ where: editor-only
     /** The SAMPLE WORDS block: { languages: ['fr', 'nl'], words: { 'English text': ['texte', 'tekst'] } }, read once per block. */
     sampleWords() {
@@ -71,8 +71,9 @@
         (its slides are replaced, one undo step) or in a new file, for the starter chosen above. The first card is the main one: a new file from the welcome tile, else this file. */
     addNewHowRow(grid) {
       const card = (kind, icon, title) => '<button type="button" class="new-how-card new-' + kind + '" aria-describedby="new' + kind + 'Note">' + uiIcon(icon) + '<b>' + escapeHtml(ui(title)) + '</b><small id="new' + kind + 'Note"></small></button>';
-      const cards = [card('file', 'filePlus', 'editor.newAsFile'), card('here', 'rotateCcw', 'editor.newHere')];
       const first = this.modelScenes()[0], eyebrow = first && first.querySelector('.eyebrow'), isDemo = !!eyebrow && /^HTML presentation creator/i.test(eyebrow.textContent.trim());   // (the shipped demo: nothing of it is worth keeping beside the new talk)
+      this.newIsDemo = isDemo;   // (round 301: the demo's main card is "Create my talk", and its note says where the talk is saved)
+      const cards = [card('file', 'filePlus', 'editor.newAsFile'), card('here', 'rotateCcw', isDemo ? 'editor.newHereDemo' : 'editor.newHere')];
       if (!this.newFromWelcome || isDemo) cards.reverse();   // (the demo is always started over in this file)
       const row = document.createElement('div');
       row.className = 'new-how';
@@ -99,7 +100,7 @@
       const field = grid.querySelector('.new-minutes'), note = grid.querySelector('.new-here small');
       if (field) field.value = String(this.starterMinutes(id) || 10);
       if (field && field.getAttribute('aria-describedby')) document.getElementById(field.getAttribute('aria-describedby')).textContent = ui(id ? 'editor.newTalkMinutesNote' : 'editor.newTalkMinutesBlankNote');
-      if (note) note.textContent = ui('editor.newHowIntro' + (id ? '' : 'Blank') + (count === 1 ? 'One' : ''), { count });
+      if (note) note.textContent = this.newIsDemo ? ui('editor.newHowIntroDemo') : ui('editor.newHowIntro' + (id ? '' : 'Blank') + (count === 1 ? 'One' : ''), { count });
     },
     /** Start fresh in this file: every slide is replaced by the starter's (and the theme chosen is used); one undo step. `made` (round 256, a talk from notes): { fill() puts the
         new slides in and returns the first, title, label, done } instead of the starter's slides. */
@@ -130,7 +131,7 @@
       this.freshDeckId = this.model.getElementById('deck').getAttribute('data-deck-id');   // (round 291: its first save suggests a name of its own, freshFileName)
       this.select(this.modelScenes()[0]);
       this.renderStatus();
-      this.undoToast(made ? made.done : ui('editor.newHereDone'));   // (its Undo takes back this step only: never a later one)
+      this.undoToast(made ? made.done : ui(freshFileName() ? 'editor.newHereDoneFresh' : 'editor.newHereDone'));   // (round 301: a fresh talk of the example is told where its first Save puts it)   // (its Undo takes back this step only: never a later one)
       editorFirstRun.start();   // (the First steps pill beside Save, until Share it or Hide)
     },
     /** The new deck `doc` is written in the language chosen in the New presentation window (<html lang>) and has no translations yet (the old deck's languages stay with its slides). */
@@ -182,6 +183,27 @@
       else showToast(ui('editor.playOpened'));   // (nothing changes here: say where it went and how to come back)
     },
 
+    /** Round 301: why this tab would not present the work (unshownWork, 17-editor-draft-strip), from the editor's state now. */
+    unshownReason() {
+      const bound = boundFreshFile();
+      return unshownWork({ model: !!this.model, dirty: !!this.dirty, bound: bound ? bound.name : '', fresh: freshFileName() });
+    },
+    /** Round 301: Rehearse, the presenter view or full screen asked for while this tab holds something else than the work (unshownReason): a question
+        first (save, a preview tab of the work, or the saved file anyway) and true (the caller waits for the answer); false when `go` may run at once. `kind`: 'rehearse' or 'present'. */
+    askBeforePresenting(kind, go) {
+      const reason = this.unshownReason();
+      if (!reason) return false;
+      if (this.isOpen()) editorCanvas.finishTyping();
+      const bound = boundFreshFile(), words = { what: ui(kind === 'rehearse' ? 'guard.whatRehearse' : 'guard.whatPresent'), file: bound ? bound.name : freshFileName() || currentFileName(), current: currentFileName() };
+      const choices = reason === 'unsaved' ? [['save', 'guard.saveFirst'], ['go', 'guard.savedFile'], ['stay', 'editor.cancel']]
+        : reason === 'fresh' ? [['save', 'guard.saveTalk'], ['preview', 'guard.preview'], ['stay', 'editor.cancel']] : [['preview', 'guard.preview'], ['stay', 'guard.ok']];
+      askChoice(ui('guard.' + reason, words), choices, 'stay').then(choice => runSafely('present check', () => {
+        if (choice === 'go') go();
+        else if (choice === 'save') { if (this.isOpen()) this.save(); else draftStrip.run('save'); }
+        else if (choice === 'preview') this.playFromHere(this.modelScenes()[0]);
+      }));
+      return true;
+    },
     /** File › Share and export… as PDF: the work as it is now (also unsaved) in a new tab that opens the browser's print window
         by itself (#print-pdf, section 23): there, choose "Save as PDF" as the printer. One slide per page. */
     exportPdf(handout) {   // handout: two slides a page with their speaker notes (File › Share and export… › Handout); 'lines': with writing lines instead of notes

@@ -7,6 +7,7 @@
     selectAll(like) {
       const scene = editorCanvas.scene;
       if (!scene) return;
+      if (!like && editorCanvas.isTypableNumber(editorCanvas.selected)) { editorCanvas.editNumberInPlace(editorCanvas.selected); return; }   // (round 301: Ctrl+A on a selected number: its digits, ready to type over)
       const kindOf = item => (item.matches('.shape') ? 'shape:' + item.getAttribute('data-shape') : item.hasAttribute('data-group') ? 'group' : item.matches('.label-box') ? 'label' : item.matches('.note-box') ? 'note' : item.tagName + '.' + (item.classList[0] || ''));
       let items = Array.from(scene.querySelectorAll('.is-free')).filter(item => !item.parentElement.closest('.is-free') && !editorLayers.isLocked(item) && !item.closest('[data-editor-hidden]') && item.getClientRects().length);
       if (like && like.parentElement.closest('.is-free')) { showToast(ui('editor.selectLikeInGroup')); return; }   // (inside a group: the group is what is selected with the others)

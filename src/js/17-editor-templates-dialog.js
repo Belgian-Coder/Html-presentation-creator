@@ -99,7 +99,7 @@
       const segments = document.createElement('div');   // (a segmented control: its mark slides to the chosen tab, placeSegmentMark)
       segments.className = 'editor-segments';
       tabs.appendChild(segments);
-      ['all'].concat(layoutFinder.TABS, used).forEach(category => {   // (Favourites and Recent: layoutFinder)
+      ['all'].concat(used, layoutFinder.TABS).forEach(category => {   // (Favourites and Recent: layoutFinder; round 301: last, so the tab that shows after a first use moves no other tab)
         const tab = document.createElement('button');
         tab.type = 'button';
         tab.setAttribute('role', 'tab');

@@ -15,6 +15,26 @@
        allows commercial use are offered; the picked icon is cleaned (only shapes and safe attributes)
        before it is embedded. Offline, the built-in icons keep working.
      =========================================================================== */
+  /** Round 301: words people search for that no built-in icon name or tag has, and the icon words to try instead (Lucide's own words, in English). */
+  const ICON_SYNONYMS = {
+    bee: ['bug', 'flower', 'sprout'], bees: ['bug', 'flower', 'sprout'], honeybee: ['bug', 'flower'], insect: ['bug', 'snail'], butterfly: ['bug', 'flower'], ant: ['bug'], spider: ['bug'], wasp: ['bug'],
+    honey: ['flower', 'droplet'], pollen: ['flower', 'sprout'], hive: ['hexagon', 'bug'], farm: ['tractor', 'wheat', 'sprout'], agriculture: ['tractor', 'wheat'], cow: ['milk', 'tractor'], sheep: ['tractor'],
+    team: ['users', 'handshake'], employee: ['user', 'users'], staff: ['users'], customer: ['user', 'users'], client: ['user', 'handshake'], meeting: ['users', 'calendar', 'presentation'],
+    success: ['trophy', 'award'], win: ['trophy', 'award'], celebrate: ['party', 'trophy'], profit: ['banknote', 'trending', 'coins'], revenue: ['banknote', 'trending'], sales: ['trending', 'shopping'],
+    strategy: ['target', 'compass', 'route'], plan: ['calendar', 'route', 'milestone'], mission: ['target', 'flag', 'rocket'], solution: ['lightbulb', 'puzzle'], value: ['gem', 'heart'], quality: ['award', 'badge'],
+    teach: ['graduation', 'school', 'book'], think: ['brain', 'lightbulb'], risk: ['triangle', 'shield'], global: ['globe', 'earth'], international: ['globe', 'earth'], sad: ['smile'],
+  };
+  /** Round 301: whether `word` is a whole word (or its plural) of an icon's search words `hay` (its name parts and tags, lower case): "bee" is not in "beef". Pure. */
+  function iconWordHit(hay, word) {
+    const padded = ' ' + String(hay).replace(/-/g, ' ') + ' ';
+    return padded.includes(' ' + word + ' ') || padded.includes(' ' + word + 's ') || (word.length > 3 && word.endsWith('s') && padded.includes(' ' + word.slice(0, -1) + ' '));
+  }
+  /** Round 301: the icon words to try for search words that no icon names (ICON_SYNONYMS, only those `has` finds), at most four. Pure. */
+  function iconTries(words, has) {
+    const tries = [];
+    words.forEach(word => (ICON_SYNONYMS[word] || []).forEach(other => { if (!tries.includes(other) && has(other)) tries.push(other); }));
+    return tries.slice(0, 4);
+  }
   const editorIcons = {
     API: 'https://api.iconify.design',
     LICENCES: ['MIT', 'Apache-2.0', 'ISC', 'CC0-1.0', 'OFL-1.1', 'CC-BY-4.0', 'Unlicense'],   // commercial use without asking
@@ -58,14 +78,23 @@
     /** The names of the library's icons that match `text`, best first (every icon for no words). */
     search(text) {
       const words = this.wordsOf(text);
+      this.lastMiss = null;   // (round 301: { words, tries } when no icon has the words as whole words: the window says so)
       if (!words.length) return this.names;
       const whole = words.join('-'), scored = [];
       this.names.forEach(name => {
         const hay = this.haystack[name];
         if (!words.every(word => hay.includes(word))) return;
-        scored.push([name === whole ? 0 : name.startsWith(words[0]) ? 1 : name.includes(words[0]) ? 2 : 3, name]);
+        const exact = words.every(word => iconWordHit(hay, word));   // (round 301: "bee" finds no "beef" first)
+        scored.push([(name === whole ? 0 : name.startsWith(words[0]) ? 1 : name.includes(words[0]) ? 2 : 3) + (exact ? 0 : 10), name]);
       });
-      return scored.sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1)).map(item => item[1]);
+      let found = scored.sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1)).map(item => item[1]);
+      if (!scored.some(item => item[0] < 10)) {
+        const tries = iconTries(words, word => this.names.some(name => iconWordHit(this.haystack[name], word)));
+        this.lastMiss = { words: words.join(' '), tries };
+        const near = tries.flatMap(word => this.names.filter(name => iconWordHit(this.haystack[name], word)));   // (the icons of the words to try first, then the partial matches)
+        found = Array.from(new Set(near.concat(found)));
+      }
+      return found;
     },
 
     /** Open the window (mode 'insert': a new icon; 'replace': the selected icon gets another drawing). */
@@ -79,7 +108,7 @@
         '<div class="icon-picker-tabs" role="tablist" aria-label="' + escapeHtml(ui('editor.iconTabsLabel')) + '"><button role="tab" data-icon-tab="builtin" aria-selected="true">' + escapeHtml(ui('editor.iconTabBuiltin')) + '</button>' +
         '<button role="tab" data-icon-tab="online" aria-selected="false">' + escapeHtml(ui('editor.iconTabOnline')) + internetBadge('always') + '</button></div>' +
         '<div class="icon-pane" data-icon-pane="builtin"><div class="icon-picker-bar"><input type="search" data-icon-search placeholder="' + escapeHtml(ui('editor.iconSearch')) + '" aria-label="' + escapeHtml(ui('editor.iconSearch')) + '">' +
-        '<span class="icon-count"></span></div>' + (mode === 'insert' ? this.optionsHtml() : '') + '<div class="icon-recent" hidden></div><div class="icon-results"><div class="icon-spacer"></div></div></div>' +
+        '<span class="icon-count"></span></div>' + (mode === 'insert' ? this.optionsHtml() : '') + '<div class="icon-recent" hidden></div><p class="icon-miss" role="status"></p><div class="icon-results"><div class="icon-spacer"></div></div></div>' +
         '<div class="icon-pane" data-icon-pane="online" hidden><p class="editor-note is-tip icon-online-intro">' + escapeHtml(ui('editor.iconOnlineIntro')) + '</p>' +
         '<div class="icon-picker-bar"><input type="search" data-icon-online-search placeholder="' + escapeHtml(ui('editor.iconSearch')) + '" aria-label="' + escapeHtml(ui('editor.iconSearch')) + '">' +
         '<button data-icon-online-go class="is-primary">' + escapeHtml(ui(this.onlineAllowed ? 'editor.iconOnlineSearch' : 'editor.iconOnlineAllow')) + '</button></div>' +
@@ -136,6 +165,7 @@
         scroller.scrollTop = 0;
         first = last = -1;
         count.textContent = ui('editor.iconCount', { count: list.length });
+        this.drawMiss(picker);
         spacer.innerHTML = list.length ? '' : emptyState('search', 'cmd.nothingTitle', 'editor.iconNone');
         if (!list.length) spacer.style.height = 'auto';
         draw();
@@ -160,6 +190,24 @@
         if (cell) this.chooseBuiltin(list[Number(cell.dataset.iconIndex)]);
       });
       refresh();
+    },
+    /** Round 301: no icon has the words typed: one line says so, with a button per word to try and one for the online search (empty when the words were found). */
+    drawMiss(picker) {
+      const line = picker.querySelector('.icon-miss'), miss = this.lastMiss;
+      if (!line) return;
+      line.innerHTML = !miss ? '' : escapeHtml(ui(miss.tries.length ? 'editor.iconMissTry' : 'editor.iconMiss', { words: miss.words })) + ' ' +
+        miss.tries.map(word => '<button type="button" class="icon-try" data-icon-try="' + escapeHtml(word) + '">' + escapeHtml(word) + '</button>').join(' ') +
+        ' <button type="button" class="icon-try" data-icon-try-online="1">' + escapeHtml(ui('editor.iconMissOnline')) + '</button>';
+      if (line.wired) return;
+      line.wired = true;
+      line.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        const input = picker.querySelector(button.dataset.iconTryOnline ? '[data-icon-online-search]' : '[data-icon-search]');
+        input.value = button.dataset.iconTryOnline ? (this.lastMiss ? this.lastMiss.words : '') : button.dataset.iconTry;
+        if (button.dataset.iconTryOnline) picker.querySelector('[data-icon-tab="online"]').click();
+        else { input.dispatchEvent(new Event('input')); input.focus(); }
+      });
     },
     /** The Recent row: its label and a chip per icon name; a chip inserts its icon. */
     fillRecent(recent, names) {

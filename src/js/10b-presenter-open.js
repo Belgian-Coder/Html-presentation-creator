@@ -20,7 +20,8 @@
     setTimeout(() => window.close(), 150);
   }
   /** The presentation's own tab: closes the editor and opens the presenter view on the slide the preview was on. */
-  function presentFromPreviewMessage(name) {
+  function presentFromPreviewMessage(name, asked) {
+    if (!asked && hasEditor() && editor.askBeforePresenting('present', () => presentFromPreviewMessage(name, true))) return;   // (round 301: this tab holds the saved file or the example, not the work the preview shows)
     if (editorIsOpen()) editor.close();
     settingsPanel.close(true);
     const at = scenes.findIndex(scene => scene.getAttribute('data-name') === name);

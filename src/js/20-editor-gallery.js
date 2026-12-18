@@ -48,17 +48,24 @@
     /** The preview ends and what it changed is as it was. */
     stopHover() { if (this.endHover) this.endHover(); },
 
-    /** The animation tiles show their sample halfway and play it again and again under the pointer or the keyboard (not with reduced motion). */
+    /** The animation tiles show their sample halfway and play it again and again under the pointer or the keyboard (not with reduced motion).
+        Round 301: when the pane opens, each tile plays its sample once, one after the other, so the tiles show how they differ before any is tried. */
     playDemos(list) {
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      list.querySelectorAll('[data-preset] .gallery-demo i').forEach(sample => {
+      Array.from(list.querySelectorAll('[data-preset] .gallery-demo i')).forEach((sample, index) => {
         const definition = ANIMATION_PRESETS[sample.closest('[data-preset]').dataset.preset];
         if (!definition) return;
         const { keyframes, timing } = webAnimation(definition);
         const animation = sample.animate(keyframes, Object.assign(timing, { iterations: Infinity, endDelay: CONFIG.editor.previewLoopRestMs })), tile = sample.closest('[data-preset]');
-        const rest = () => { animation.pause(); animation.currentTime = (timing.delay || 0) + timing.duration * 0.45; };
+        let held = false;   // (the pointer or the keyboard is on it: it loops)
+        const rest = () => { held = false; animation.pause(); animation.currentTime = (timing.delay || 0) + timing.duration * 0.45; };
         rest();
-        ['pointerenter', 'focus'].forEach(name => tile.addEventListener(name, () => animation.play()));
+        setTimeout(() => {   // (the opening wave: once, then the tile rests again unless it is held)
+          if (held || !sample.isConnected) return;
+          animation.currentTime = 0; animation.play();
+          setTimeout(() => { if (!held && sample.isConnected) rest(); }, Math.min((timing.delay || 0) + timing.duration, CONFIG.editor.demoWaveMaxMs));
+        }, index * CONFIG.editor.demoWaveStepMs);
+        ['pointerenter', 'focus'].forEach(name => tile.addEventListener(name, () => { held = true; animation.play(); }));
         ['pointerleave', 'blur'].forEach(name => tile.addEventListener(name, rest));
       });
     },

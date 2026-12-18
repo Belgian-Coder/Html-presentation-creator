@@ -163,7 +163,7 @@
       const at = editedName ? scenes.findIndex(scene => scene.getAttribute('data-name') === editedName) : -1;
       if (at >= 0 && at !== state.currentIndex) goToSlide(at);   // (the talk opens on the slide you were editing)
       editorTouch.onClose();   // (the touch wording, the toast room and the history step of a sheet go with the editor)
-      if (this.dirty) { this.leaveTheme(); draftStrip.show(); }   // (round 286: the page shows the file, in the file's theme; the strip offers the work back)
+      if (this.dirty || boundFreshFile()) { this.leaveTheme(); draftStrip.show(); }   // (round 286: the page shows the file, in the file's theme; the strip offers the work back; round 301: also a fresh talk saved into its own file)
       slideComponents.resume();   // (a theme picked in the editor: the slide on screen fits its cover title now, the others in free moments)
       focusReturn.restore(this.returnFocus);   // the control that opened the editor, or the slides
       this.returnFocus = null;

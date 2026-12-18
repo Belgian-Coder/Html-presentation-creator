@@ -18,10 +18,12 @@
     return ui('duration.aboutMinutes', { minutes: halfMinutes.toLocaleString('en') });
   }
 
+  /** Round 301: the pace said for `status` after `elapsedMs` of the talk: "ahead" only once the talk has run `settleMs` (clicking through the first slides to try them is no pace); pure, unit-tested. */
+  function paceShown(status, elapsedMs, settleMs) { return status === 'ahead' && elapsedMs < settleMs ? 'on-time' : status; }
   /** The pace line (ahead/behind), the chapter times and the coloured chapter bar. */
   function updatePace(panel) {
     const deviation = runSkips.size ? timeRecovery.lateMs() : paceTracker.deviationMs();   // (chapters left out for this run count as time won back, as the recovery box says)
-    const status = paceTracker.status(deviation);
+    const status = paceShown(paceTracker.status(deviation), presenterTimer.elapsedMs(), CONFIG.pace.aheadAfterMs);   // (round 301: a few quick clicks at the start are not "1 min ahead")
     // the whole talk's plan, as Check my slides and Settings › Talk › Talk length count it (the countdown is what is left of it)
     const total = formatMinutesSeconds(timePlan.totalMs() / 1000), planTotal = escapeHtml(ui('pace.planTotal', { time: total }));
     let text;

@@ -108,6 +108,10 @@
   function animationLabel(name) {
     return String(name || '').replace(/[-_]+/g, ' ').trim().replace(/^./, letter => letter.toUpperCase());
   }
+  /** Round 301: the animation an element names, without the "preset:" mark and a copy's number ("bounce-in-2" is "bounce-in"). */
+  function animationBaseName(name) {
+    return String(name || '').replace(/^preset:/, '').replace(/(-\d+)+$/, '');
+  }
   const INSERT_BLOCKS = ['heading', 'text', 'eyebrow', 'list', 'columns', 'cards', 'numbers', 'progress', 'ring', 'table', 'steps', 'roadmap', 'chart', 'image', 'video', 'sound', 'quote', 'qr', 'break', 'agenda', 'icon-art'];
   /** The resize handles around a selection: corners and sides, by compass direction. */
   const RESIZE_HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];

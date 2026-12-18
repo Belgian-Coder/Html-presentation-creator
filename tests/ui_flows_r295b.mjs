@@ -104,7 +104,7 @@ export async function r295b({ call, evaluate, waitFor, sleep, check, problems, s
       await evaluate(`(b => { if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); })(document.querySelector('.share-more-toggle')); 1`); await sleep(300);
       const go = id => `document.querySelector('.share-card[data-card="${id}"] [data-go]')?.textContent`;
       const labels = await evaluate(`({ audience: ${go('audience')}, feedback: ${go('feedback')}, colleague: ${go('colleague')}, images: ${go('images')}, reading: ${go('reading')}, elsewhere: ${go('elsewhere')} })`);
-      check(labels.audience === 'Save' && labels.feedback === 'Save review copy' &&   // (round 298: Get feedback's button names what it saves)
+      check(labels.audience === 'Save audience copy' && labels.feedback === 'Save review copy' &&   // (round 298: Get feedback's button names what it saves)
          labels.colleague === 'Save' && labels.images === 'Choose and save…' && labels.reading === 'Choose and save…' && labels.elsewhere === 'Choose and save…', 'r295b E1: the Save buttons do not say which save at once: ' + JSON.stringify(labels));
       const badges = [];
       for (const choice of ['pictures', 'carousel', 'pptx']) { await evaluate(`document.querySelector('.share-card[data-card="images"] [data-choice="${choice}"]').click(); 1`); await sleep(200); badges.push(await evaluate(`document.querySelector('.share-card[data-card="images"] .share-pic b').textContent`)); }
