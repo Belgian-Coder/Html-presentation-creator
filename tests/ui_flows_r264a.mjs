@@ -31,9 +31,13 @@ export async function r264a({ call, evaluate, waitFor, sleep, press, check, prob
     check(wrapHidden && cardBefore < cardWith && await cardHeight() === cardBefore, 'r264a G4: the empty ghost row still takes room in the time card ' + JSON.stringify({ wrapHidden, cardBefore, cardWith }));
     await evaluate(`document.querySelector('.presenter-pause').click(); 1`); await sleep(800);
     await evaluate(`document.querySelector('.presenter-rehearse').click(); 1`); await sleep(1200);
+    const cardRehearsing = await cardHeight();
+    check(cardRehearsing === cardBefore, 'r264a G4 (round 303): the time card changes height when a first rehearsal starts ' + JSON.stringify({ cardBefore, cardRehearsing }));
     for (let k = 0; k < 4; k++) { await evaluate(`document.querySelector('.presenter-nav-next').click(); 1`); await sleep(1700); }
     await evaluate(`document.querySelector('.presenter-rehearse').click(); 1`);
     const shown = await waitFor(`!document.querySelector('.presenter-ghost').hidden`, 8000);
+    await sleep(600); const cardKept = await cardHeight();
+    check(cardKept === cardBefore, 'r264a G4 (round 303): the time card changes height when the first rehearsal is kept ' + JSON.stringify({ cardBefore, cardKept }));
     check(hiddenAtFirst && shown, 'r264a S1: the ghost line did not appear after a rehearsal was kept in the same presenter view ' + JSON.stringify({ hiddenAtFirst, shown }));
   } else problems.push('r264a: the presenter view did not open (S1)');
   await leavePage('about:blank');

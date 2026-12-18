@@ -53,6 +53,16 @@
     });
   }
 
+  let lastTabAt = -Infinity;   // when Tab was last pressed (round 303: a focus ring for a focus the keyboard moved)
+  document.addEventListener('keydown', event => { if (event.key === 'Tab') lastTabAt = performance.now(); }, true);
+  /** Round 303: `button` shows its focus ring only when Tab brought the focus to it; a slide key, a click or the view opening leave it there without a ring. */
+  function markKeyFocus(button) {
+    if (!button) return;
+    button.addEventListener('focus', () => button.classList.toggle('is-key-focus', performance.now() - lastTabAt < 400));
+    button.addEventListener('blur', () => button.classList.remove('is-key-focus'));
+    button.addEventListener('keydown', event => { if (event.key !== 'Tab') button.classList.remove('is-key-focus'); });
+  }
+
   /** Wires the presenter view's buttons (tools, More list, rows, notes size, phone Back and Next) and sets up the boxes that own a part of it. */
   function wirePresenterTools(panel) {
     const onToolClick = (selector, action) => panel.querySelector(selector).addEventListener('click', event => {
@@ -112,6 +122,7 @@
     onNavClick('.presenter-phone-back, .presenter-nav-back', goBack);
     onNavClick('.presenter-phone-next, .presenter-nav-next', goNext);
     onNavClick('.presenter-nav-fullscreen', toggleFullscreen);
+    markKeyFocus(panel.querySelector('.presenter-nav-next'));
     panel.addEventListener('click', event => {
       const close = event.target.closest('.presenter-sheet-close');
       if (close) close.closest('.presenter-drawer').classList.remove('is-open');

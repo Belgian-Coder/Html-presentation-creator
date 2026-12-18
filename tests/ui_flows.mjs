@@ -57,6 +57,7 @@
 //  32t. Round 300 fonts (r300, tests/ui_flows_r300.mjs): a font that never loads holds the first slide unseen at most 1.5 s, Next works at once, a font that comes late fits the cover title again.
 //  32u. Round 301 sizes (r301a, tests/ui_flows_r301a.mjs): the editor, Welcome, presenter view and Settings grow on 2560 and 3840 wide screens; Next is the same labelled button for a mouse and a finger; Quick tiles are never hollow.
 //  32v. Round 302 layouts (r302a, tests/ui_flows_r302a.mjs): one corner scale for the layouts' boxes, a modern Quote, blocks in the middle of the room under a heading, chart labels of 24 px, pale pyramid and funnel on a light theme, calm first states, a cube that reads as one, applause and camera words in the slides' language, the + New slide search order.
+//  32w. Round 303 presenter view (r303a, tests/ui_flows_r303a.mjs): the time-recovery card beside Coming up, Coming up's pictures with the warnings row, Rehearse and its message, the live line and the ready word, numbered click cues, Next's focus ring, the End of the talk card, the drawers, the talk end, the operator window.
 //  32u. Round 301 B (r301b, tests/ui_flows_r301b.mjs): the first-time journey: Rehearse and P never show the example instead of the talk, Create my talk, the animation mark and tile wave, Ready to present's list, a big number typed over, the icon search's words to try, Save audience copy and its size, the clock's words.
 //  32v. Round 302 B (r302b, tests/ui_flows_r302b.mjs): the power-user review: Ctrl+K ranking and slides by title, the keyboard never left on the page, Find's Tab order and Replace all key, the slide list's Ctrl+A/C/X/V, Ctrl+Space and Ctrl+Alt+L, an early Esc, Check my slides' summary, F7 from the open slide.
 //  32p. Round 295 phone and Settings a11y (r295a, tests/ui_flows_r295a.mjs): the Quick page in a phone lying down, Settings focus and Tab order, the Quick grid last row, the phone deck Up next, the tab strip arrow, Close 40 px, less motion.
@@ -160,6 +161,7 @@ import { r298b } from './ui_flows_r298b.mjs';
 import { r300 } from './ui_flows_r300.mjs';
 import { r301a } from './ui_flows_r301a.mjs';
 import { r302a } from './ui_flows_r302a.mjs';
+import { r303a } from './ui_flows_r303a.mjs';
 import { r301b } from './ui_flows_r301b.mjs';
 import { r302b } from './ui_flows_r302b.mjs';
 import { r287a } from './ui_flows_r287a.mjs';
@@ -3863,8 +3865,8 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const after = await evaluate(sidePlaces);
       await clickTool('Release'); await sleep(700);
       const back = await evaluate(`(f => f && f.dataset.room)(document.querySelector('.presenter-live-frame'))`);
-      check(live && !live.hidden && live.room === 'live' && live.tag === 'Live' && /198, 42, 47/.test(live.ring) && held && held.room === 'held' && held.tag === 'Held' && held.hold && live.size === held.size && before === after && back === 'live',
-        'present 243 S-feature: the live frame (red LIVE, amber HELD with the hold screen) or Hold moved something ' + JSON.stringify({ live, held, back, moved: before !== after && [before, after] }));
+      check(live && !live.hidden && live.room === 'live' && live.tag === 'Live' && /31, 158, 140/.test(live.ring) && !/198, 42, 47/.test(live.ring) && held && held.room === 'held' && held.tag === 'Held' && held.hold && live.size === held.size && before === after && back === 'live',
+        'present 243 S-feature: the live frame (round 303: one teal line LIVE, amber HELD with the hold screen) or Hold moved something ' + JSON.stringify({ live, held, back, moved: before !== after && [before, after] }));
       for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
     }
     // S2: Set up › Yes, record: a quiet "Recording run" state once the talk runs (not "Rehearsing")
@@ -6370,13 +6372,13 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         const title = await evaluate(`document.title`);
         check(title && !/^Pr[eé]sentati/.test(title), `present 250 S3 ${query}: the tab shows the translated default title ` + JSON.stringify(title));
       }
-      // S4: the last slide at 1280 x 720: the chip, the Next button's name and the picture all say Show all slides (a small grid of the slides, the last one lit)
+      // S4: the last slide at 1280 x 720: the chip, the Next button's name and the picture all say Show all slides (round 303: the picture is an "End of the talk" card that says so)
       if (await presenterAt(1280, 720, '#thanks')) {
         await sleep(800);
         const last = await evaluate(`({ chip: document.querySelector('.presenter-clicks-count').textContent, chipShown: !document.querySelector('.presenter-clicks').hidden, next: document.querySelector('.presenter-nav-next').getAttribute('aria-label'),
-          tip: document.querySelector('.presenter-nav-next').title, cue: document.querySelector('.presenter-cue').textContent, tiles: document.querySelectorAll('.presenter-preview-all i').length, lit: document.querySelectorAll('.presenter-preview-all i.is-last').length,
+          tip: document.querySelector('.presenter-nav-next').title, cue: document.querySelector('.presenter-cue').textContent, card: (g => g ? g.textContent : '')(document.querySelector('.presenter-preview-all')),
           gridName: (g => g && g.getAttribute('aria-label'))(document.querySelector('.presenter-preview-all')), fits: (c => c.scrollWidth <= c.clientWidth + 1)(document.querySelector('.presenter-clicks')) })`);
-        check(last.chipShown && last.chip === 'Show all slides' && last.next === 'Next: show all slides' && last.tip === 'Show all slides' && !/zoom/i.test(last.cue) && last.tiles === 27 && last.lit === 1 && last.gridName === 'Show all slides' && last.fits,
+        check(last.chipShown && last.chip === 'Show all slides' && last.next === 'Next: show all slides' && last.tip === 'Show all slides' && !/zoom/i.test(last.cue) && /^End of the talk/.test(last.card) && /all 27 slides, for questions/.test(last.card) && last.gridName === 'Show all slides' && last.fits,
           'present 250 S4 1280x720: the last slide does not say Show all slides everywhere ' + JSON.stringify(last));
         await press('ArrowLeft'); await sleep(900);
         check(await evaluate(`document.querySelector('.presenter-nav-next').getAttribute('aria-label')`) === 'Next', 'present 250 S4: back on the slide before, Next is not called Next again');
@@ -6833,6 +6835,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await part('r300', 17, () => r300({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page, folder }));   // (round 300: a font that never loads holds the first slide unseen at most CONFIG.fontWaitMs, Next works at once, a late font fits the cover title again; tests/ui_flows_r300.mjs)
     await part('r301a', 17, () => r301a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page, startEditor }));   // (round 301, fixer A: the size review: the editor's --ui-size at 2560 and 3840, the presenter's labelled Next and messages at 4K, Quick tiles with a line each and a plain All settings row; tests/ui_flows_r301a.mjs)
     await part('r302a', 18, () => r302a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page, folder, startEditor }));   // (round 302, fixer A: the layouts review: one corner scale, the Quote, the room under a heading, chart labels, light pyramid and funnel, calm first states, the cube, slide texts of applause and camera, the + New slide search; tests/ui_flows_r302a.mjs)
+    await part('r303a', 18, () => r303a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, send, page }));   // (round 303, fixer A: the presenter view review: a compact recovery card beside Coming up, pictures kept with the warnings row, Rehearse moves nothing, one calm live line, numbered click cues, no lingering ring on Next, an End of the talk card, drawers clear of the clock, a calm talk end, the operator's type and picture; tests/ui_flows_r303a.mjs)
     await part('r301b', 17, () => r301b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, freshPage, send }));   // (round 301 B, the first-time journey: Rehearse and P ask before showing the example, Create my talk, the animation mark, Ready to present's list, a big number typed over, icon words to try, Save audience copy; tests/ui_flows_r301b.mjs)
     await part('r301b', 17, () => r301b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, freshPage, send }));
     await part('r302b', 18, () => r302b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, freshPage }));   // (round 302 B, the power-user review: Ctrl+K ranking and slides by title, focus kept after commands, Find's Tab and Ctrl+Alt+Enter, slide list keys, Ctrl+Space, Ctrl+Alt+L, an early Esc, Check my slides' summary; tests/ui_flows_r302b.mjs)   // (round 301 B, the first-time journey: Rehearse and P ask before showing the example, Create my talk, the animation mark, Ready to present's list, a big number typed over, icon words to try, Save audience copy; tests/ui_flows_r301b.mjs)

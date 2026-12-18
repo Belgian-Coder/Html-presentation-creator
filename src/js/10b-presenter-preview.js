@@ -46,10 +46,9 @@
     markNextClicks(box, step > 0 ? 0 : stepsOf(scenes[index]));
   }
 
-  /** The Next picture on the last slide: a small grid of the talk's slides (as the closing grid shows them), this last one lit. */
+  /** The Next picture on the last slide (round 303): a clear "End of the talk" card that says Next opens all slides, for questions (no mosaic of empty tiles). */
   function drawAllSlidesPreview(box) {
-    const count = talkLength(), columns = Math.max(3, Math.ceil(Math.sqrt(count * 1.6)));
-    box.innerHTML = '<div class="presenter-preview-all" role="img" style="--all-columns:' + columns + '">' + '<i></i>'.repeat(Math.max(0, count - 1)) + '<i class="is-last"></i></div>';
+    box.innerHTML = '<div class="presenter-preview-all" role="img"><b>' + escapeHtml(ui('presenter.endCardTitle')) + '</b><span>' + escapeHtml(ui('presenter.endCardNext', { count: talkLength() })) + '</span></div>';
     box.firstElementChild.setAttribute('aria-label', ui('presenter.phoneShowAll'));
   }
 
@@ -216,6 +215,15 @@
     if (line.classList.contains('is-due') !== due) line.classList.toggle('is-due', due);
   }
 
+  /** The next click's cue with its number when another click of this slide says the same words ("2 of 3: shows the next scenario"), as HTML; '' otherwise (round 303). */
+  function numberedClickCue() {
+    const scene = currentScene(), total = scene ? stepsOf(scene) : 0, step = state.step + 1;
+    if (!scene || total < 2 || step > total) return '';
+    const all = Array.from({ length: total }, (_, at) => stepClickCue(scene, at + 1)), words = all[step - 1];
+    if (!words || all.filter(other => other === words).length < 2) return '';
+    return escapeHtml(ui('cue.numbered', { n: step, total, what: words }));
+  }
+
   /** Draws the Next row: the cue line (what the next click does), the clicks-left chip and the phone's Next button. */
   function drawNextCue(panel, index, left) {
     const isLastSlide = nextSlideIndex(index) < 0;
@@ -230,8 +238,8 @@
     clicksBadge.title = zoomsOut ? '' : !left ? ui('presenter.clicksOne') : isLastSlide ? ui('presenter.clicksLast', { clicks: left }) : '';
     const lastText = isBackupSlide(index) ? ui('presenter.lastBackupSlide') : ui('presenter.lastSlide');
     const selfRunningSeconds = Number(scenes[index] && scenes[index].getAttribute('data-advance'));   // a slide that moves on by itself (section 8)
-    panel.querySelector('.presenter-cue').innerHTML = talkEnd.element ? '' : '<b>' + (isLastClick ? escapeHtml(lastText) : plainIndex >= 0 ? escapeHtml(slideNumberText(plainIndex)) + '. ' + slideWordsHtml(slideHeadingOf(scenes[plainIndex])) : (nextClickCue(true) || escapeHtml(ui('cue.goesOn')))) + '</b>' +   // (the closing grid is up: the heading says "Talk ended")
-      (!isLastClick && nextClickWaits() ? ' <span class="presenter-cue-wait">' + escapeHtml(ui('cue.fxWaits')) + '</span>' : '') +
+    panel.querySelector('.presenter-cue').innerHTML = talkEnd.element ? '' : '<b>' + (isLastClick ? escapeHtml(lastText) : plainIndex >= 0 ? escapeHtml(slideNumberText(plainIndex)) + '. ' + slideWordsHtml(slideHeadingOf(scenes[plainIndex])) : (numberedClickCue() || nextClickCue(true) || escapeHtml(ui('cue.goesOn')))) + '</b>' +   // (the closing grid is up: the heading says "Talk ended")
+      (!isLastClick && nextClickWaits() && clicksBadge.hidden ? ' <span class="presenter-cue-wait">' + escapeHtml(ui('cue.fxWaits')) + '</span>' : '') +   // (round 303: the "N clicks left" chip says it already)
       (selfRunningSeconds > 0 ? ' <span class="presenter-cue-self">' + escapeHtml(ui('cue.selfRunning', { seconds: selfRunningSeconds })) + '</span>' : '');
     const upNext = panel.querySelector('.presenter-phone-next-title'), afterSlide = nextSlideIndex(index);   // (the Next button on a phone names what it does: the next click, or the next slide)
     upNext.textContent = talkEnd.element || isLastClick ? '' : state.step < stepsOf(scenes[index]) || agenda.cue() || afterSlide < 0 ? nextClickCue() : slideHeadingOf(scenes[afterSlide]);
@@ -317,7 +325,7 @@
       scrollChapterListTo(index);
     }
     const nextStep = state.step < stepsOf(scenes[index]) ? state.step + 1 : 0;   // the Next picture: the next click while the slide has one, else the next slide
-    if (panel.dataset.talkEnded !== String(!!talkEnd.element)) { panel.dataset.talkEnded = !!talkEnd.element; panel.dataset.previewStep = ''; }   // (the closing grid opened or closed: draw the end text again)
+    if (panel.dataset.talkEnded !== String(!!talkEnd.element)) { panel.dataset.talkEnded = !!talkEnd.element; panel.dataset.previewStep = ''; presenterTimer.render(); }   // (the closing grid opened or closed: draw the end text again)
     if (panel.dataset.previewStep !== String(nextStep)) {
       panel.dataset.previewStep = nextStep;
       if (nextStep) renderNextSlidePreview(index, nextStep);

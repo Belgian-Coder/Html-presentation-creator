@@ -102,7 +102,9 @@
       if (!presenter.panel) return;
       const button = presenter.panel.querySelector('.presenter-pause');
       if (!button.dataset.sized && button.offsetParent) this.sizeButton(button);
-      button.textContent = this.paused ? ui(this.elapsedMs() ? 'presenter.resume' : 'presenter.start') : ui('presenter.pause');   // (not started yet: Start)
+      const reopen = this.paused && !!this.elapsedMs() && !!talkEnd.element;   // (round 303: the talk ended: a quiet "Reopen the clock", never an inviting Resume)
+      button.textContent = reopen ? ui('presenter.reopenClock') : this.paused ? ui(this.elapsedMs() ? 'presenter.resume' : 'presenter.start') : ui('presenter.pause');   // (not started yet: Start)
+      button.classList.toggle('is-reopen', reopen);
       button.title = this.paused && !this.elapsedMs() ? ui('presenter.startTooltip') : '';   // (round 301: Start is the talk clock, not a rehearsal)
       presenter.panel.querySelector('.presenter-timer').classList.toggle('is-paused', this.paused);
     },

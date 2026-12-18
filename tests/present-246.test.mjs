@@ -97,13 +97,15 @@ test('S7: the strip\'s size watcher is made again for every presenter view', () 
   assert.doesNotMatch(sourceOf('render', '10b-presenter-states.js'), /new ResizeObserver/);
 });
 
-test('S8: the live ring has a light outer line: 3:1 or more on the dark presenter background', () => {
+test('S8 (round 303): the live ring is one calm 2 px teal line: 3:1 or more on the dark presenter background and on a white slide inside it, never the red of an alarm', () => {
   const css = read('src/css/presenter.css');
-  assert.match(css, /\.presenter-live-frame \{[^}]*box-shadow: inset 0 0 0 1px #ff9ea1, inset 0 0 0 4px #c62a2f;/);
+  assert.match(css, /\.presenter-live-frame \{[^}]*box-shadow: inset 0 0 0 2px #1f9e8c; \}/);
+  assert.doesNotMatch(css.match(/\.presenter-live-frame \{[^}]*\}/)[0], /#c62a2f|#ff9ea1/);
   const lum = hex => { const [r, g, b] = [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16) / 255).map(c => (c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4)); return .2126 * r + .7152 * g + .0722 * b; };
   const ratio = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05);
-  assert.ok(ratio('#ff9ea1', '#091316') >= 3 && ratio('#ff9ea1', '#071216') >= 3);
-  assert.ok(ratio('#c62a2f', '#ffffff') >= 3);   // (the red keeps its contrast against a light slide inside it)
+  assert.ok(ratio('#1f9e8c', '#091316') >= 3 && ratio('#1f9e8c', '#071216') >= 3);
+  assert.ok(ratio('#1f9e8c', '#ffffff') >= 3);   // (the line keeps its contrast against a light slide inside it)
+  assert.ok(ratio('#176f63', '#091316') >= 3);   // (dimmer while the audience screen builds, still 3:1)
 });
 
 test('S9: a portrait tablet gives Coming up one line of titles, the notes the room', () => {

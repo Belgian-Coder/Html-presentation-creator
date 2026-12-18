@@ -27,7 +27,14 @@
 .presenter-recover button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 /* round 256: on a wide view the suggestion lies over Coming up (js timeRecovery.place: its bottom on Coming up's, at least as high), so the Next picture and the rows keep their places; words left, buttons right */
 .presenter-side.has-recover-card { position: relative; }
-.presenter-side.has-recover-card > .presenter-upnext { visibility: hidden; }
+.presenter-side.has-recover-card[data-recover-over="upnext"] > .presenter-upnext { visibility: hidden; }   /* (no room for a line of Coming up under the card and no speaker box: the card takes Coming up's place) */
+/* round 303: over the top of Coming up: two lines (how late and what to skip; then muted, when you would finish or what stays behind), the buttons side by side; Coming up's titles or pictures stay under it */
+.presenter-side.has-recover-card[data-recover-over="upnext-top"] > .presenter-recover { padding-top: 4px; padding-bottom: 4px; }
+.presenter-side.has-recover-card > .presenter-recover .presenter-recover-ask > span:first-child { display: grid; -webkit-line-clamp: none; line-clamp: none; }
+.presenter-side.has-recover-card > .presenter-recover :is(.presenter-recover-line, .presenter-recover-more) { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }   /* (one line each: the whole words in the tooltip) */
+.presenter-side.has-recover-card[data-recover-over="upnext-top"] > .presenter-recover .presenter-recover-done > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.presenter-recover-more { color: var(--color-text-muted); }
+.presenter-recover-more:empty { display: none; }
 .presenter-side.has-recover-card[data-recover-over="speaker"] > .presenter-speaker { visibility: hidden; }   /* (round 259 S1: a phone has no Coming up: the card takes the speaker box's place, so the notes keep their size) */
 .presenter-side.has-recover-card > .presenter-recover { position: absolute; z-index: 4; box-sizing: border-box; align-content: center; box-shadow: var(--shadow-pop-up); }
 .presenter-side.has-recover-card > .presenter-recover :is(.presenter-recover-ask, .presenter-recover-done) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; }
@@ -39,9 +46,11 @@
   .presenter-side.has-recover-card[data-recover-over="speaker"] > .presenter-recover:not(.is-open) > [data-recover-speaker] :is(.presenter-speaker-label, .presenter-speaker-time) { display: none; }
   .presenter-side.has-recover-card[data-recover-over="speaker"] > .presenter-recover:not(.is-open) :is(.presenter-recover-ask, .presenter-recover-done) { flex: 1 1 0; min-width: 0; }
   .presenter-side.has-recover-card[data-recover-over="speaker"] > .presenter-recover:not(.is-open) button { min-height: 0; padding-block: 1px; }
+  .presenter-side.has-recover-card[data-recover-over="speaker"] > .presenter-recover:not(.is-open) .presenter-recover-more { display: none; }   /* (round 303: closed, one line; Review shows the rest) */
 }
 .presenter-side.has-recover-card > .presenter-recover .presenter-recover-buttons { flex-direction: column; align-items: stretch; gap: 4px; }
 .presenter-side.has-recover-card > .presenter-recover .presenter-recover-buttons button { text-align: center; }
+@media (min-width: 700px) { .presenter-side.has-recover-card > .presenter-recover .presenter-recover-buttons { flex-direction: row; flex-wrap: nowrap; } }   /* (round 303: the buttons side by side, so the card keeps two lines' height) */
 .presenter-next-row .presenter-cue { transition: background-color .4s var(--ease-out); border-radius: var(--r-sm); }
 .presenter-next-row.is-flash .presenter-cue { background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
 .presenter-chapters button.is-run-skipped { opacity: .45; text-decoration: line-through; }

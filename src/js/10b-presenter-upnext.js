@@ -78,14 +78,14 @@
       return { label: probe('presenter-label') || 16, caption: probe('presenter-upnext-caption') || 20 };
     },
     /** The rows and columns of tiles that fill the room best: { columns, rows, tile } (the covered area is biggest; tiles under 100 px, or 110 px in two rows or more, are too small), or null. */
-    layoutFor(width, height, label, caption) {
+    layoutFor(width, height, label, caption, smallest = 100, widest = 6) {
       const gap = this.GAP, room = height - label - 8, perTile = caption + 5, wide = Math.max(260, Math.round(innerHeight * .22));
       const fits = [];
       for (let rows = 1; rows <= 3; rows++) {
         const byHeight = ((room + gap) / rows - gap - perTile) * 16 / 9;
-        for (let columns = this.COUNT; columns <= 6; columns++) {
+        for (let columns = this.COUNT; columns <= widest; columns++) {
           const tile = Math.floor(Math.min(wide, (width - gap * (columns - 1)) / columns, byHeight)), count = columns * rows, score = count * tile * (tile * 9 / 16 + perTile);   // (the room the pictures and captions take)
-          if (tile < (rows === 1 ? 100 : 110) || count > 12) continue;
+          if (tile < (rows === 1 ? smallest : 110) || count > 12) continue;
           fits.push({ columns, rows, tile, count, score });
         }
       }
@@ -95,7 +95,10 @@
     /** Sizes the tiles to the room the column leaves (a ResizeObserver calls it): as many rows and columns of the biggest pictures as fill it, captions inside; hidden without room. */
     fit(panel, width, height) {
       const strip = panel.querySelector('.presenter-upnext'), heights = this.textHeights(strip);
-      const best = this.layoutFor(width, height, heights.label, heights.caption);
+      height -= parseFloat(strip.style.getPropertyValue('--recover-room')) || 0;   // (round 303: the time-recovery card lies over the top)
+      const roomy = this.layoutFor(width, height, heights.label, heights.caption);
+      const best = roomy || this.layoutFor(width, height, heights.label, Math.ceil(heights.caption / 2), 84, 4);   // (round 303: a warning row or the time-recovery card took some room: one line of title under smaller pictures before the titles alone)
+      strip.classList.toggle('is-tight', !roomy && !!best);
       const count = best ? best.count : this.COUNT;
       if (count !== this.count) { this.count = count; this.key = ''; this.render(panel); }
       this.room = !!best;
@@ -107,6 +110,17 @@
       strip.style.setProperty('--upnext-tile', best.tile + 'px');
       strip.style.setProperty('--upnext-scale', best.tile / CONFIG.stage.width);
       this.fillSoon(panel);
+    },
+    /** Fits the tiles again (the time-recovery card took or gave back its top): to the content box Coming up had before the card, so a mode of titles only, which takes less room, never measures itself. */
+    refit(panel, box) {
+      if (box) this.fit(panel, box.width, box.height);
+    },
+    /** The content box of Coming up now ({ width, height }, as its ResizeObserver gives it), or null when it is hidden. */
+    contentBox(panel) {
+      const strip = panel.querySelector('.presenter-upnext');
+      if (!strip || !strip.getClientRects().length) return null;
+      const style = getComputedStyle(strip), pad = side => parseFloat(style['padding' + side]) || 0;
+      return { width: strip.clientWidth - pad('Left') - pad('Right'), height: strip.clientHeight - pad('Top') - pad('Bottom') };
     },
     /** Wires the tiles (a press goes to that slide) and the room watch (once per presenter view). */
     setUp(panel) {

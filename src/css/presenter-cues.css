@@ -7,13 +7,13 @@
   position: absolute; inset: 0; z-index: 40; box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr) minmax(0, .45fr); gap: 2vmin; padding: 2.4vmin 3vmin;
   background-image: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--op-fg) 9%, var(--op-bg)), var(--op-bg) 60%); color: var(--op-fg); font-family: var(--font-body); overflow: hidden; user-select: none; }
 .operator [hidden] { display: none !important; }
-.operator h2 { margin: 0 0 1vmin; font: 700 clamp(.8rem, 1.9vmin, 1.2rem) var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--op-muted); }
+.operator h2 { margin: 0 0 1vmin; font-family: var(--font-body); font-size: clamp(.75rem, 1.8vmin, 1.1rem); font-weight: 600; letter-spacing: var(--label-tracking); text-transform: uppercase; color: var(--op-muted); }   /* (round 303: the presenter's label type, Sans caps, as Notes and Coming up) */
 .op-top { display: flex; align-items: center; flex-wrap: wrap; gap: 1vmin 2.4vmin; padding: 1.4vmin 2.4vmin; border-radius: var(--op-radius); border: 1px solid var(--op-line); background: var(--op-card); }
 .op-where { display: grid; min-width: 0; margin-right: auto; }
 html.is-view-operator { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); }   /* (1366 x 768 as always; a big screen up to 1.5 times: all sizes of this window are in rem; the reading window's rule is in reading.css) */
-.op-where small { font: clamp(.75rem, 1.7vmin, 1rem) var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--op-muted); }
+.op-where small { font-family: var(--font-body); font-size: clamp(.75rem, 1.7vmin, 1rem); font-weight: 600; letter-spacing: var(--label-tracking); text-transform: uppercase; color: var(--op-muted); }
 .op-slide { font: 700 clamp(1.1rem, 3vmin, 2rem) var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.op-flag { padding: .3vmin 1.4vmin; border: 2px solid var(--op-red); border-radius: var(--r-pill); color: var(--op-red); font: 700 clamp(.8rem, 1.8vmin, 1.2rem) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.op-flag { padding: .3vmin 1.4vmin; border-width: 2px; border-style: solid; border-color: var(--op-red); border-radius: var(--r-pill); color: var(--op-red); font-family: var(--font-body); font-size: clamp(.8rem, 1.8vmin, 1.2rem); font-weight: 700; letter-spacing: var(--label-tracking); text-transform: uppercase; }
 .op-flag.audience-flag { border-color: var(--op-amber); color: var(--op-amber); }   /* (what the audience sees: amber, not the red of a lost connection) */
 .op-beep { display: flex; align-items: center; gap: .8vmin; font-size: clamp(.85rem, 1.9vmin, 1.2rem); color: var(--op-muted); cursor: pointer; }
 .op-beep input { appearance: none; flex: none; position: relative; width: 2.6em; height: 1.45em; margin: 0; border-radius: var(--r-pill); border: 1px solid var(--op-line); background: var(--op-card); cursor: pointer; transition: background-color var(--motion-quick), border-color var(--motion-quick); }
@@ -21,17 +21,17 @@ html.is-view-operator { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); }
 .op-beep input:checked { background: color-mix(in srgb, var(--op-green) 30%, var(--op-card)); border-color: var(--op-green); }
 .op-beep input:checked::after { translate: 1.1em 0; background: var(--op-green); }
 .op-beep input:focus-visible { outline: .4vmin solid var(--op-fg); outline-offset: .3vmin; }
-.op-clock { font: 700 clamp(1.4rem, 4.6vmin, 3.4rem) var(--font-mono); font-variant-numeric: tabular-nums; }
+.op-clock { font-family: var(--font-body); font-size: clamp(1.4rem, 4.6vmin, 3.4rem); font-weight: 700; font-variant-numeric: tabular-nums; }   /* (round 303: the presenter's clock type) */
 .operator.is-stale .op-cards, .operator.is-stale .op-upcoming { opacity: .45; }
 .operator.is-cueless { grid-template-rows: auto auto minmax(0, 1fr) minmax(0, .3fr); }   /* a talk without cues: the slide pictures take the room (js operatorDesk.drawPictures) */
 .operator.is-cueless .op-main { display: block; }
 .operator.is-cueless .op-next, .operator.is-cueless .op-now > h2 { display: none; }
 .operator.is-cueless .op-clock { font-size: clamp(2rem, 9vmin, 6.4rem); }
 .op-now-pic { margin: 0 0 1.4vmin; }
-.op-now-pic .op-pic-frame { width: min(100%, 30vmin); }   /* (round 230: a talk with cues: the slide on show as a small picture over the Now cards) */
+.op-now-pic .op-pic-frame { width: min(100%, 42vw, 72vmin); }   /* (round 303: about 40 % of the window, readable across the desk) */   /* (round 230: a talk with cues: the slide on show as a small picture over the Now cards) */
 .op-pics { min-height: 0; overflow: hidden; container-type: size; display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); align-items: start; gap: 3vmin; }
 .op-pic { margin: 0; min-width: 0; display: grid; gap: 1vmin; }
-.op-pic figcaption { display: flex; gap: 1.2vmin; align-items: baseline; min-width: 0; font: 700 clamp(.8rem, 1.9vmin, 1.2rem) var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--op-muted); }
+.op-pic figcaption { display: flex; gap: 1.2vmin; align-items: baseline; min-width: 0; font-family: var(--font-body); font-size: clamp(.75rem, 1.8vmin, 1.1rem); font-weight: 600; letter-spacing: var(--label-tracking); text-transform: uppercase; color: var(--op-muted); }
 .op-pic figcaption b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 clamp(.9rem, 2.2vmin, 1.4rem) var(--font-body); letter-spacing: 0; text-transform: none; color: var(--op-fg); }
 .op-pic-frame { position: relative; width: min(100%, calc((100cqh - 3.2em) * 16 / 9)); aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--op-radius); border: 1px solid var(--op-line); background: var(--color-background); }
 .op-pic-frame[data-empty]::before { content: attr(data-empty); position: absolute; inset: 0; display: grid; place-items: center; padding: 2vmin; text-align: center; color: var(--op-muted); background: var(--op-card); }
@@ -75,7 +75,7 @@ html.is-view-operator { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); }
 .op-quiet, .op-quiet-next, .op-log-empty { margin: 0; font-size: clamp(1rem, 2.4vmin, 1.6rem); color: var(--op-muted); }
 .op-upcoming { display: grid; gap: 1vmin; }
 .op-upcoming li { display: block; padding: 1.2vmin 1.8vmin; border-radius: var(--op-radius); border: 1px solid var(--op-line); background: var(--op-card); font-size: clamp(.95rem, 2.3vmin, 1.5rem); }
-.op-upcoming b { font: 700 .8em var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--op-amber); }
+.op-upcoming b { font-family: var(--font-body); font-size: .8em; font-weight: 700; letter-spacing: var(--label-tracking); text-transform: uppercase; color: var(--op-amber); }
 .op-upcoming small { display: block; margin-top: .3vmin; font-size: clamp(.75rem, 1.7vmin, 1.05rem); color: var(--op-muted); }
 .op-log { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 1vmin; padding: 1.4vmin 2.4vmin; border-radius: var(--op-radius); border: 1px solid var(--op-line); background: var(--op-card); }
 .op-log-head { display: flex; align-items: center; justify-content: space-between; gap: 2vmin; }

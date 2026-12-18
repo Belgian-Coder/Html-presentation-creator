@@ -66,6 +66,16 @@
       panel.addEventListener('pointerdown', event => { if (!event.target.closest('.presenter-drawer, [data-drawer]')) closeOpenDrawer(); });   // (a drawer kept open closes at a press outside it, as Esc does)
       panel.addEventListener('pointerover', syncAll);   // (a finger leaves no pointerleave behind its sticky hover: a touch elsewhere closes it again)
       syncAll();
+      const card = panel.querySelector('.presenter-top'), side = panel.querySelector('.presenter-side');
+      if (card && typeof ResizeObserver === 'function') { const watch = new ResizeObserver(() => this.placeChapters(panel)); watch.observe(card); if (side) watch.observe(side); }
+    },
+    /** Round 303: the Chapters drawer starts under the time card, so the clock and the next cue stay in view while it is open (css presenter-routes); a low window keeps it full height. */
+    placeChapters(panel) {
+      const card = panel.querySelector('.presenter-top'), drawer = panel.querySelector('.chapters-drawer');
+      if (!card || !drawer || !card.getClientRects().length) return;
+      const parent = drawer.offsetParent || panel, box = parent.getBoundingClientRect(), top = Math.round(card.getBoundingClientRect().bottom - box.top + 8);
+      const value = box.height - top >= CONFIG.presenter.chaptersMinHeight ? top + 'px' : '';
+      if (drawer.style.getPropertyValue('--pv-chapters-top') !== value) { if (value) drawer.style.setProperty('--pv-chapters-top', value); else drawer.style.removeProperty('--pv-chapters-top'); }
     },
     /** Enter on a drawer's tab, its button in the top bar, or its key (`byKey`): keep it open (`intoIt`: the keyboard goes to the current slide's card or its first button), or close it. */
     toggle(drawer, intoIt, byKey) {

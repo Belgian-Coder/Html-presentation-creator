@@ -57,6 +57,8 @@
       const joined = last && now - last.at < CONFIG.toastActionMs ? { text: last.text + ' ' + text, action: action || last.action } : { text, action };
       this.startNote = { ...joined, at: now };
       showToast(joined.text, null, joined.action || null);
+      const toast = presenter.panel ? deck.querySelector(':scope > .toast:last-of-type') : null;
+      if (toast) toast.classList.add('is-off-slide');   // (round 303: in the presenter view it stands in the notes' foot, never over the live slide)
     },
     /** The record of one slide in the run being recorded. */
     slideOf(name) {

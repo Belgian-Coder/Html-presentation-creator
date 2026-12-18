@@ -68,6 +68,7 @@
 }
 .slides-drawer { width: min(1180px, calc(var(--pv-pad-x) + var(--pv-slide-w))); }   /* (they end at the slide's right edge: the time card stays in view) */
 .texts-drawer { width: min(600px, calc(var(--pv-pad-x) + var(--pv-slide-w))); }
+@media not all and ((max-width: 699px) or ((orientation: portrait) and (pointer: coarse) and (max-width: 1100px))) { .chapters-drawer { top: var(--pv-chapters-top, var(--pv-pad-y)); width: min(380px, calc(var(--presenter-side-width) + 40px)); } }   /* (round 303: under the time card and narrower: the clock and the next cue stay in view; js drawerAccess.placeChapters) */
 .keys-drawer { bottom: calc(var(--pv-pad-y) + 64px); }   /* (it ends above the control row: the tools stay in reach) */
 @media not all and ((max-width: 699px) or ((orientation: portrait) and (pointer: coarse) and (max-width: 1100px))) { .keys-drawer { top: calc(var(--pv-pad-y) + 46px); } }   /* (it opens under the top bar: the Keys button that opened it stays in view, and a press on it closes it) */
 
@@ -94,12 +95,12 @@
 .texts-search { font: inherit; font-size: var(--fs-base); padding: 5px 10px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
 .texts-list { flex: 1 1 0; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 8px; padding-right: 4px; }
 .texts-slide-heading { margin: 8px 0 0; font-family: var(--font-body); font-size: var(--fs-base); font-weight: 600; color: var(--color-text); }
-.texts-slide-heading b { font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); margin-right: 8px; }
+.texts-slide-heading b { font-family: var(--font-body); font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); margin-right: 8px; }
 .text-row { display: grid; gap: 3px; padding-left: 8px; border-left: 3px solid transparent; }
 .text-row.is-changed { border-left-color: var(--color-accent); }
 .text-row.is-invalid { border-left-color: var(--color-rose); }
 .text-row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.text-row-where { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--color-text-muted); }
+.text-row-where { font-family: var(--font-body); font-size: var(--label-fs); font-weight: 600; letter-spacing: var(--label-tracking); text-transform: uppercase; color: var(--color-text-muted); }   /* (round 303: the presenter's label type, as Notes and Coming up) */
 .text-row-reset { all: unset; cursor: pointer; visibility: hidden; padding: 0 6px; border-radius: var(--r-sm); color: var(--color-text-muted); }
 .text-row.is-changed .text-row-reset { visibility: visible; }
 .text-row-reset:hover, .text-row-reset:focus-visible { color: var(--color-accent-text, var(--color-accent)); outline: 1px solid var(--color-accent-text, var(--color-accent)); }
@@ -140,9 +141,9 @@
 .presenter-preview-end { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; color: var(--color-text-muted); font-size: 1.2rem; }
 .presenter-preview-end b { color: var(--color-text); font-weight: 600; font-variant-numeric: tabular-nums; }   /* (the talk's time, or "End of the presentation") */
 .presenter-preview-end span { font-size: var(--fs-md); }   /* (the pace line under it, muted) */
-.presenter-preview-all { position: absolute; inset: 10% 12%; display: grid; grid-template-columns: repeat(var(--all-columns, 5), minmax(0, 1fr)); align-content: center; gap: 4px; }   /* (round 250 S4: the last slide's Next picture: the closing grid in small, every slide a tile, this last one lit) */
-.presenter-preview-all i { aspect-ratio: 16 / 9; border-radius: 2px; border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: color-mix(in srgb, var(--color-text) 8%, transparent); }
-.presenter-preview-all i.is-last { border-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 45%, transparent); }
+.presenter-preview-all { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 8%; text-align: center; background-image: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--color-accent) 14%, transparent), transparent 70%); }   /* (round 303: the last slide's Next picture: "End of the talk", and that Next opens all slides for questions) */
+.presenter-preview-all b { font-family: var(--font-display, var(--font-body)); font-size: clamp(1.25rem, 2.6vw, 2.6rem); font-weight: 700; line-height: 1.1; color: var(--color-text); }
+.presenter-preview-all span { font-size: clamp(.875rem, 1.1vw, 1.25rem); color: var(--color-text-muted); }
 /* what the audience sees (js 10b audienceView): while the private Q&A search or preview is open, a small card at the end of the status strip above the slide (round 246: never over the Next picture) */
 .presenter-audience-inset { position: absolute; bottom: 12px; right: 12px; z-index: 35; width: clamp(150px, 22%, 260px); display: grid; gap: 4px; padding: 6px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); box-shadow: var(--shadow-pop); pointer-events: none; }
 .presenter-audience-inset[hidden] { display: none; }

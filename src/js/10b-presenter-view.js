@@ -212,6 +212,8 @@
       document.querySelectorAll('.print-pages, .print-page-size').forEach(old => old.remove());
       const pages = document.createElement('div');
       pages.className = 'print-pages cue-pages';
+      const paper = options && options.thumbs && printOnWhite.isOn('slides') ? printOnWhite.tokens() : null;   // (round 303: the slide pictures print on white with Print on white, as printSlides does)
+      if (paper) { pages.classList.add('is-on-white'); Object.entries(paper).forEach(([token, value]) => pages.style.setProperty(token, value)); }
       pages.appendChild(this.build(options));
       const pageStyle = document.createElement('style');
       pageStyle.className = 'print-page-size';

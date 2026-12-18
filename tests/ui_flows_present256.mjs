@@ -1,9 +1,9 @@
 // ui_flows part present256 (round 256, presenting live): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=present256 node tests/ui_flows.mjs).
 //   With the presenter view (P) and its audience window at 1366x768: L1 "1 2 Enter" goes to slide 12 although the keyboard is on Next; L3 the projector,
 //   its closing grid and the operator window show no "Press → to start" lines; the ready light (the feature): Next on what-if and the cockpit glide
-//   lights the LIVE frame and Next amber with "Building…", then teal within CONFIG.presenter.readyMaxMs (the ms are printed), colour only (nothing moves),
+//   lights the LIVE frame (dim, "Slide still animating"; round 303: one line, no ring round Next), then teal within CONFIG.presenter.readyMaxMs (the ms are printed), colour only (nothing moves),
 //   at once with less motion, off without an audience window; Ignore Next while a slide builds drops a second press within 250 ms; Hold, Start, Black,
-//   White and Pause move nothing with the light on; L4 the time-recovery card moves nothing; L8 the counter keeps the file's numbers and says what this run leaves out ("8 / 27 · 5 left out");
+//   White and Pause move nothing with the light on; L4 the time-recovery card moves nothing and leaves Coming up in view (round 303); L8 the counter keeps the file's numbers and says what this run leaves out ("8 / 27 · 5 left out");
 //   L2 a reload of the presenting window keeps them, in the audience window too; L5 the Run of show's band time is 10 px, under the bars and over them;
 //   L7 the end of the talk: no empty band under "Talk ended", the closing grid's hint inside the live picture; L6 the tablet's caption follows the Next label.
 import { pathToFileURL } from 'node:url';
@@ -94,9 +94,9 @@ export async function present256({ call, evaluate, waitFor, sleep, press, check,
       await evaluate(`location.hash = '#what-if'; 1`); await waitFor(`document.querySelector('.presenter-nav-next').dataset.ready === 'ready'`, 8000); await sleep(800);
       const whatIf = await timedNext();
       console.log('present256: Next to ready on what-if ' + whatIf.ms + ' ms');
-      check(whatIf.amber && whatIf.building.frame === 'building' && whatIf.building.next === 'building' && whatIf.building.word === 'Building…' && /still building/.test(whatIf.building.said) && whatIf.building.described === 'presenterReadySaid'
+      check(whatIf.amber && whatIf.building.frame === 'building' && whatIf.building.next === 'building' && whatIf.building.word === 'Slide still animating' && /still building/.test(whatIf.building.said) && whatIf.building.described === 'presenterReadySaid'
         && whatIf.ms > 0 && whatIf.ms < 3500 && whatIf.after.frame === 'ready' && !whatIf.after.word && /ready for Next/.test(whatIf.after.said),
-        'present256 feature: Next on what-if did not light amber with "Building…", then teal within the cap ' + JSON.stringify(whatIf));
+        'present256 feature: Next on what-if did not light the frame with "Slide still animating", then teal within the cap ' + JSON.stringify(whatIf));
       check(!whatIf.moved.length, 'present256 feature: the ready light on what-if moved something ' + whatIf.moved.slice(0, 4).join(' | '));
       // the cockpit glide: cockpit -> cockpit-timer
       await evaluate(`location.hash = '#cockpit'; 1`); await waitFor(`document.querySelector('#stage > section.scene.is-active').dataset.name === 'cockpit'`, 8000);
@@ -172,8 +172,10 @@ export async function present256({ call, evaluate, waitFor, sleep, press, check,
     await evaluate(`window.__late = 6 * 60000; 1`);
     const shown = await waitFor(`(b => !!b && !b.hidden)(document.querySelector('.presenter-recover'))`, 5000); await sleep(600);
     const moved = changes(JSON.parse(before), JSON.parse(await evaluate(BOXES))).filter(line => !/presenter-upnext/.test(line));
-    const card = await evaluate(`(c => { const r = c.getBoundingClientRect(), u = document.querySelector('.presenter-upnext').getBoundingClientRect(), s = document.querySelector('.presenter-speaker').getBoundingClientRect(); return { over: Math.abs(r.bottom - u.bottom) < 2 && r.height >= u.height - 1, clear: r.top >= s.bottom - 1, hidden: getComputedStyle(document.querySelector('.presenter-upnext')).visibility }; })(document.querySelector('.presenter-recover'))`);
-    check(shown && !moved.length && card.over && card.clear && card.hidden === 'hidden', 'present256 L4: the time-recovery card moved something or is not over Coming up ' + JSON.stringify({ shown, card, moved: moved.slice(0, 4) }));
+    const card = await evaluate(`(c => { const r = c.getBoundingClientRect(), up = document.querySelector('.presenter-upnext'), u = up.getBoundingClientRect(), s = document.querySelector('.presenter-speaker').getBoundingClientRect(), inside = b => r.top >= b.top - 1 && r.bottom <= b.bottom + 1;
+      const under = [...up.querySelectorAll('.presenter-upnext-tile')].filter(t => t.getClientRects().length).map(t => t.getBoundingClientRect()).filter(t => t.left < r.right && t.right > r.left && t.top < r.bottom - 1 && t.bottom > r.top + 1).length;
+      return { placed: inside(u) || inside(s), shown: getComputedStyle(up).visibility, under }; })(document.querySelector('.presenter-recover'))`);
+    check(shown && !moved.length && card.placed && card.shown === 'visible' && !card.under, 'present256 L4 (round 303): the time-recovery card moved something, or hides Coming up instead of lying over its top or the speaker box ' + JSON.stringify({ shown, card, moved: moved.slice(0, 4) }));
     await evaluate(`document.querySelector('[data-recover="skip"]')?.click(); 1`); await sleep(1200);
     const counted = { presenter: await evaluate(`document.querySelector('.presenter-nav-count').textContent`), audience: audience ? await audience.run(`document.getElementById('slideCounter').textContent`) : '',
       file: await evaluate(`[...document.querySelectorAll('#stage > section.scene')].findIndex(s => s.dataset.name === 'numbers') + 1 + ' / ' + document.querySelectorAll('#stage > section.scene:not([data-backup])').length`) };

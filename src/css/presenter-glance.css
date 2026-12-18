@@ -31,8 +31,9 @@
 /* ==== Coming up (upNextStrip): the next three slides in the room the side column leaves above the control row; a chapter start has an
    amber edge and number. Without room (a short window, a phone) the box stays an empty spacer ==== */
 .presenter-side > .presenter-upnext { flex: 1 1 0; min-height: 112px; contain: size; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 0 2px 2px; }
+.presenter-side > .presenter-upnext > :first-child { margin-top: var(--recover-room, 0px); }   /* (round 303: the time-recovery card lies over its top: the titles or pictures fit the room under it (js upNextStrip.fit); a margin inside, and titles only there keep the room of before, so Coming up keeps its size) */
 .presenter-side > .presenter-checks:not(:empty) ~ .presenter-upnext { min-height: 92px; }   /* (round 235: a warning row (Animations off, audience window) takes its height from Coming up, not from the controls at the bottom: a low window keeps them in view) */
-.presenter-side > .presenter-upnext.is-compact, .presenter-side > .presenter-checks:not(:empty) ~ .presenter-upnext.is-compact { min-height: calc(var(--fs-sm) * 2.4 + var(--fs-sm) * 1.6 + 10px); }   /* (round 254 S7: titles only: Coming up keeps just their two lines and the Next picture gets the rest; once the picture has its full size, the room goes back to Coming up) */
+.presenter-side > .presenter-upnext:is(.is-compact, .is-tight):not([style*="--recover-room"]), .presenter-side > .presenter-checks:not(:empty) ~ .presenter-upnext:is(.is-compact, .is-tight):not([style*="--recover-room"]) { min-height: calc(var(--fs-sm) * 2.4 + var(--fs-sm) * 1.6 + 10px); }   /* (round 254 S7: titles only: Coming up keeps just their two lines and the Next picture gets the rest; once the picture has its full size, the room goes back to Coming up) */
 .presenter-upnext:not(.has-room, .is-compact) > *, .presenter-upnext.is-empty > * { display: none; }
 .presenter-upnext.is-compact .presenter-upnext-picture { display: none; }   /* (round 214: room for a line but not a picture: the three titles, not an empty band) */
 .presenter-upnext.is-compact .presenter-upnext-row { grid-template-columns: repeat(var(--upnext-n, 3), minmax(0, 1fr)); }
@@ -52,6 +53,11 @@
 .presenter-upnext-caption b { flex: none; font-family: var(--font-mono); font-weight: 500; white-space: nowrap; }
 .presenter-upnext-caption > :not(b) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; min-width: 0; overflow: hidden; overflow-wrap: anywhere; }
 .presenter-upnext.is-one-line .presenter-upnext-caption { height: auto; }
+.presenter-upnext.is-tight .presenter-upnext-caption { height: 1.2em; }
+.presenter-upnext.is-tight .presenter-upnext-caption > :not(b) { -webkit-line-clamp: 1; line-clamp: 1; }
+.presenter-upnext.is-tight .presenter-upnext-row { grid-template-columns: repeat(var(--upnext-n, 3), minmax(0, 1fr)); }
+.presenter-upnext.is-tight .presenter-upnext-tile { width: auto; }
+.presenter-upnext.is-tight .presenter-upnext-picture { width: var(--upnext-tile, 120px); }   /* (round 303: pictures with one line of title, when two lines leave the pictures too small) */
 .presenter-upnext.is-one-line .presenter-upnext-caption > :not(b) { -webkit-line-clamp: 1; line-clamp: 1; }   /* (titles only in a low room: one line each) */
 .presenter-upnext-tile.is-chapter-start .presenter-upnext-caption { color: var(--color-text); }
 .presenter-upnext-tile.is-chapter-start .presenter-upnext-caption b { color: var(--color-accent-text, var(--color-accent)); }
@@ -66,6 +72,8 @@
 .presenter-view[data-talk-ended="true"] .presenter-side > .presenter-next-row { flex-grow: 1; max-height: max-content; grid-template-rows: auto minmax(96px, auto); }   /* (the summary takes the room Coming up leaves, every chapter in view, and no more than its rows need: round 266 S2, one chapter is not a 370 px card) */
 .presenter-view[data-talk-ended="true"] .presenter-summary { height: auto; max-height: 100%; }
 .presenter-view[data-talk-ended="true"] .presenter-side > .presenter-upnext { display: none; }
+.presenter-view[data-talk-ended="true"] .presenter-side :is(.presenter-cue-light, .presenter-checks) { display: none; }   /* (round 303: the talk is over: no cue to Go and no audience warnings at the calm end) */
+.presenter-view[data-talk-ended="true"] .presenter-pause.is-reopen { min-width: 0 !important; padding-left: 6px; padding-right: 6px; border-color: transparent; background-color: transparent; color: var(--color-text-muted); font-size: var(--fs-sm); font-weight: 400; }   /* (a quiet "Reopen the clock": restarting it by mistake would spoil the report) */
 .presenter-view[data-talk-ended="true"] .presenter-next-head > :is(.presenter-cue, .presenter-next-words) { display: none; }   /* (round 256: no empty cue and words rows, 60 px at 1366x768, between "Talk ended" and the summary) */
 .deck.is-presenter #stage .talk-end-hint { bottom: 34px; }
 .deck.is-presenter #stage .talk-end-hint.talk-end-time { bottom: 70px; }   /* (round 256: the live picture cuts the stage's outer edge; the hint sits inside it, in the grid's room under the tiles, talkEnd.HINT_ROOM) */
@@ -134,8 +142,9 @@ html.calm-motion .presenter-time-seg.is-current::after { animation: none; }   /*
 .presenter-ghost { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-sm); line-height: 1.3; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .presenter-ghost[hidden] { display: none; }
 .presenter-ghost-wrap { position: relative; min-width: 0; }
-.presenter-ghost-wrap.is-reserved { min-height: calc(var(--fs-sm) * 1.3); }   /* (round 276 S3: room for the line while the first rehearsal runs) */
-.presenter-ghost-wrap[hidden] { display: none; }   /* (no rehearsal: the row is gone with its grid gap, round 264 G4) */
+.presenter-top > .presenter-time-sub { position: relative; }   /* (the floating ghost line, round 303) */
+.presenter-ghost-wrap.is-floating { position: absolute; right: 0; top: 50%; translate: 0 -50%; z-index: 1; max-width: 62%; padding-left: 10px; background-color: var(--color-surface); }   /* (round 303: a run kept in this view: the line lies over the end of the pace line, no new row, so nothing moves when a first rehearsal starts or ends) */
+.presenter-ghost-wrap[hidden] { display: none; }
 .presenter-ghost-skip { position: absolute; right: 0; top: 50%; translate: 0 -50%; padding-top: 0; padding-bottom: 0; padding-left: 8px; padding-right: 8px; border-width: 1px; border-style: solid; border-color: var(--color-accent); border-radius: var(--r-pill); background-color: var(--color-presenter-background); color: var(--color-accent); font-size: var(--fs-xs); line-height: 1.5; cursor: pointer; }   /* (round 264: laid over the end of the line, so showing it moves nothing) */
 .presenter-ghost-skip[hidden] { display: none; }
 .presenter-time-bar.is-ghost-behind[style*="--ghost"]::before { background-color: var(--color-accent); border-color: var(--color-accent); opacity: 1; }   /* (more than 20 s behind the best run: the marker turns amber) */

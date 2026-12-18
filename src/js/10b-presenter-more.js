@@ -155,6 +155,7 @@
      notes of their first slide). Nothing for a file without speakers. */
   const speakerPanel = {
     lastHtml: '',
+    upBox: null,   // Coming up's content box before the card lay over its top (round 303)
     /** A new presenter view starts with an empty box: draw it again whatever was drawn last. */
     setUp() { this.lastHtml = ''; },
 
@@ -285,6 +286,8 @@
     },
     /** '"Deep dive" (3:00), "History" (2:00)', with the interface's quote marks (ui.quote). */
     describe(chapters) { return chapters.map(chapter => ui('ui.quote', { text: chapter.title }) + ' (' + formatMinutesSeconds(chapter.seconds) + ')').join(', '); },
+    /** '"Deep dive" + "History"': the titles only, for the one-line suggestion (its time is said once after them). */
+    describeShort(chapters) { return chapters.map(chapter => ui('ui.quote', { text: chapter.title })).join(' + '); },
     /** Leaves the suggested chapters out for this run, then shows the next cue first. */
     apply(suggestion) {
       if (!suggestion) return;
@@ -317,19 +320,19 @@
     render(panel) {
       const box = panel.querySelector('.presenter-recover');
       const suggestion = this.suggest(), done = this.skipped();
-      let html = '', late = '', text = '';
+      let html = '', late = '', text = '', more = '';
       if (done.length) {
         html += '<div class="presenter-recover-done"><span>' + escapeHtml(ui('recover.skipped', { what: this.describe(done), time: formatMinutesSeconds(done.reduce((sum, chapter) => sum + chapter.seconds, 0)) })) + '</span>' +
           '<button type="button" data-recover="back">' + escapeHtml(ui('recover.putBack')) + '</button></div>';
       }
       if (suggestion) {
-        const what = this.describe(suggestion.chapters), time = formatMinutesSeconds(suggestion.seconds);
-        text = suggestion.enough ? ui('recover.suggest', { what, time }) : ui('recover.suggestPartial', { what, time, short: formatMinutesSeconds(Math.ceil(suggestion.late / 1000) - suggestion.seconds) });
+        const time = formatMinutesSeconds(suggestion.seconds);
         late = ui('recover.late', { amount: approximateDuration(suggestion.late) });
-        if (suggestion.enough) text += ' ' + ui('recover.land', { time: suggestion.land });
+        text = ui('recover.suggest', { what: this.describeShort(suggestion.chapters), time });   // (round 303: one line, how late and what to skip; the rest muted under it)
+        more = suggestion.enough ? ui('recover.land', { time: suggestion.land }) : ui('recover.stillBehind', { short: formatMinutesSeconds(Math.ceil(suggestion.late / 1000) - suggestion.seconds) });
         const bestDelta = rehearsalGhost.bestDeltaMs(panel);
-        if (bestDelta !== null) late += ' ' + bestRunWords(bestDelta);   // (round 261: and how far behind your best kept run you are at this slide)
-        html += '<div class="presenter-recover-ask"><span><b data-recover-late></b> <span data-recover-text></span></span><button type="button" data-recover="review">' + escapeHtml(ui('recover.review')) + '</button>' +
+        if (bestDelta !== null) more += ' ' + bestRunWords(bestDelta);   // (round 261: and how far behind your best kept run you are at this slide)
+        html += '<div class="presenter-recover-ask"><span><span class="presenter-recover-line"><b data-recover-late></b> <span data-recover-text></span></span><span class="presenter-recover-more" data-recover-more></span></span><button type="button" data-recover="review">' + escapeHtml(ui('recover.review')) + '</button>' +
           '<span class="presenter-recover-buttons"><button type="button" data-recover="skip">' + escapeHtml(ui('recover.skip')) + '</button><button type="button" data-recover="later">' + escapeHtml(ui('recover.notNow')) + '</button></span></div>';
       }
       box.hidden = !html;
@@ -337,31 +340,47 @@
       if (!suggestion) this.open = false;
       box.classList.toggle('is-open', this.open);
       if (html !== this.lastHtml) { this.lastHtml = html; box.innerHTML = html; }   // (the structure; the words that change every second are set below, so the buttons stay put)
-      const lateNode = box.querySelector('[data-recover-late]'), textNode = box.querySelector('[data-recover-text]');
+      const lateNode = box.querySelector('[data-recover-late]'), textNode = box.querySelector('[data-recover-text]'), moreNode = box.querySelector('[data-recover-more]');
       if (lateNode && lateNode.textContent !== late) lateNode.textContent = late;
-      if (textNode && textNode.textContent !== text) { textNode.textContent = text; textNode.parentElement.title = late + ' ' + text; }
+      if (moreNode && moreNode.textContent !== more) moreNode.textContent = more;
+      if (textNode && (textNode.textContent !== text || textNode.parentElement.title !== late + ' ' + text + ' ' + more)) { textNode.textContent = text; textNode.parentElement.title = late + ' ' + text + ' ' + more; }
       this.place(panel, box);
     },
-    /** Round 259 S1: the box lies over a row that is not the notes (Coming up, else the speaker box) with its bottom on that row's, at least as high, so nothing in the reading area changes size when it comes or goes; only a column with neither row keeps it in the flow. */
+    /** Round 303: on a wide view the closed card lies over the top of Coming up, at most two lines high, and Coming up keeps the room under it (its titles or smaller pictures), so both show and nothing outside Coming up moves.
+        When Coming up has no room for a line under the card (a low window), or on a phone, the card lies over the speaker box instead, at its height (round 259 S1); only a column with neither keeps it in the flow. */
     place(panel, box) {
       const side = box.parentElement, shows = element => !!element && element.getClientRects().length > 0;
       const up = side.querySelector(':scope > .presenter-upnext'), speaker = side.querySelector(':scope > .presenter-speaker');
-      const anchor = box.hidden ? null : shows(up) ? up : shows(speaker) ? speaker : null;
+      const open = box.classList.contains('is-open'), cardHeight = this.cardHeight(box);
+      const upFits = shows(up) && !open && up.getBoundingClientRect().height >= cardHeight + CONFIG.recovery.upNextLineMin;
+      const anchor = box.hidden ? null : upFits ? up : shows(speaker) ? speaker : shows(up) ? up : null;
       side.classList.toggle('has-recover-card', !!anchor);
-      if (anchor) side.dataset.recoverOver = anchor === up ? 'upnext' : 'speaker'; else delete side.dataset.recoverOver;
+      if (anchor) side.dataset.recoverOver = anchor === up ? (upFits ? 'upnext-top' : 'upnext') : 'speaker'; else delete side.dataset.recoverOver;
+      const room = anchor === up && upFits ? cardHeight + 6 + 'px' : '';   // (Coming up's own parts start under the card)
+      if (up && up.style.getPropertyValue('--recover-room') !== room) {   // (Coming up's own parts start under the card: they fit again to the room left, then to the whole room once it goes)
+        if (room) { this.upBox = upNextStrip.contentBox(panel); up.style.setProperty('--recover-room', room); } else up.style.removeProperty('--recover-room');
+        upNextStrip.refit(panel, this.upBox);
+      }
       const named = box.querySelector(':scope > [data-recover-speaker]'), now = anchor === speaker ? speaker.querySelector('.presenter-speaker-now') : null;   // (over the speaker box the card shows who speaks, so a handover is never hidden)
       if (named && !now) named.remove();
       else if (now) { const line = named || box.insertBefore(document.createElement('div'), box.firstChild); line.setAttribute('data-recover-speaker', ''); line.className = 'presenter-speaker-now'; if (line.innerHTML !== now.innerHTML) line.innerHTML = now.innerHTML; }
-      if (!anchor) { if (box.dataset.at) { box.dataset.at = ''; box.style.bottom = box.style.left = box.style.right = box.style.minHeight = box.style.maxHeight = ''; } return; }
+      if (!anchor) { if (box.dataset.at) { box.dataset.at = ''; box.style.top = box.style.bottom = box.style.left = box.style.right = box.style.minHeight = box.style.maxHeight = ''; } return; }
       const parent = box.offsetParent || side, pr = parent.getBoundingClientRect(), ar = anchor.getBoundingClientRect();
       const left = Math.round(ar.left - pr.left - parent.clientLeft + parent.scrollLeft), top = ar.top - pr.top - parent.clientTop + parent.scrollTop;
-      const bottom = Math.round(parent.clientHeight - top - ar.height), right = Math.round(parent.clientWidth - left - ar.width), at = [left, right, bottom, Math.round(ar.height)].join(',');
-      const cap = box.classList.contains('is-open') ? '' : Math.round(ar.height) + 'px';
+      const bottom = Math.round(parent.clientHeight - top - ar.height), right = Math.round(parent.clientWidth - left - ar.width), onTop = anchor === up && upFits;
+      const at = [left, right, onTop ? 'top' + Math.round(top) : bottom, Math.round(ar.height), cardHeight].join(',');
+      const cap = open ? '' : (onTop ? cardHeight : Math.round(ar.height)) + 'px';
       if (box.dataset.at === at && box.style.maxHeight === cap) return;
       box.dataset.at = at;
-      box.style.left = left + 'px'; box.style.right = right + 'px'; box.style.bottom = bottom + 'px';
-      box.style.minHeight = Math.round(ar.height) + 'px';
-      box.style.maxHeight = cap;   // (closed: never taller than the row it lies over; opened by Review it may grow upward)
+      box.style.left = left + 'px'; box.style.right = right + 'px';
+      if (onTop) { box.style.top = Math.round(top) + 'px'; box.style.bottom = ''; box.style.minHeight = ''; }   // (its top on Coming up's top: the room under it is Coming up's)
+      else { box.style.top = ''; box.style.bottom = bottom + 'px'; box.style.minHeight = Math.round(ar.height) + 'px'; }
+      box.style.maxHeight = cap;   // (closed: never taller than its room; opened by Review it may grow upward)
+    },
+    /** The closed card's height on a wide view: two lines of its words and its padding (the type size of this window). */
+    cardHeight(box) {
+      const style = getComputedStyle(box), line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.3;
+      return Math.ceil(line * 2 + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth));
     },
     /** Wires the buttons of the box (once per presenter view). */
     setUp(panel) {
