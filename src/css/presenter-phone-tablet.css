@@ -4,6 +4,7 @@
 @media (min-width: 700px) and (max-width: 1100px) and (min-height: 521px) and (orientation: portrait) and (pointer: fine) {
   .deck.is-presenter { --pv-pad-x: 16px; --pv-gap: 10px; --pv-slide-w: calc((100vw - 2 * var(--pv-pad-x) - var(--pv-gap)) * .6); --pv-slide-h: calc(var(--pv-slide-w) * 9 / 16); }
   .deck.is-presenter .presenter-view { container: pv-side / inline-size; grid-template-columns: var(--pv-slide-w) minmax(0, 1fr); grid-template-rows: auto auto var(--pv-strip-row) var(--pv-slide-h) minmax(160px, 1fr); grid-template-areas: none; grid-auto-rows: auto; align-content: start; overflow: hidden auto; }
+  .deck.is-presenter .presenter-view > .presenter-steps { display: none; }   /* (round 297: this layout has no named areas, so the dots would take a grid cell of their own and shift the rows) */
   .deck.is-presenter .presenter-side { display: contents; }
   .deck.is-presenter .presenter-side > *, .deck.is-presenter .presenter-notes-pane { grid-column: 1 / -1; min-width: 0; }
   .deck.is-presenter .presenter-head { grid-row: 1; }

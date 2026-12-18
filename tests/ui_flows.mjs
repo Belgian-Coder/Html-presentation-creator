@@ -1314,7 +1314,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('wow 225: did not start'); return; }
     await sleep(1500);
     const rise = await evaluate(`(() => { const parts = [...document.querySelector('section.scene[data-name="title"] h1.template-title').querySelectorAll('.split-part')]; const look = parts.map(p => getComputedStyle(p)); return { count: parts.length, name: look[0] && look[0].animationName, gap: look[1] ? parseFloat(look[1].animationDelay) - parseFloat(look[0].animationDelay) : 0 }; })()`);
-    check(rise.count > 1 && rise.name === 'split-mask' && Math.abs(rise.gap - 0.06) < 0.005, 'wow 225: the cover title does not rise word by word 60 ms apart (round 243: the punchline): ' + JSON.stringify(rise));
+    check(rise.count > 1 && rise.name === 'hero-word-in' && rise.gap >= 0.06 && rise.gap <= 0.07, 'wow 225: the cover title does not rise word by word 60 to 70 ms apart (round 297: 65 ms, on purpose): ' + JSON.stringify(rise));
     await evaluate(`document.getElementById('btnEditor').click(); 1`); await sleep(1500);
     await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`); await sleep(1000);
     await evaluate(`[...document.querySelectorAll('button')].find(b => /Look around|See the example/.test(b.textContent))?.click(); 1`); await sleep(600);
