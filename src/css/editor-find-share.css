@@ -149,6 +149,7 @@
 .editor-template-grid .share-box .share-actions button { display: inline-flex; padding: 6px 14px; }
 .editor-template-grid .share-box .share-actions button[hidden] { display: none; }
 .share-card[data-card="feedback"] .share-actions { flex-wrap: wrap-reverse; align-items: flex-start; }   /* (round 298: Save review copy and Import comments… may not fit one line: Save stays on the bottom line, level with the other cards' Save) */
+.share-card[data-card="audience"] .share-actions { flex-wrap: wrap-reverse; align-items: flex-start; }   /* (round 301: the closed receipt takes a line of its own above the buttons; wrap-reverse swaps the cross axis, so flex-start keeps Save at the bottom of its line, level with the other cards' Save) */
 .share-why { font-size: var(--fs-sm); color: var(--color-text-muted); }
 .editor.is-touch .editor-template-grid .share-box button { min-height: 44px; }
 @media (max-width: 699px) { .editor.is-touch .share-cards { grid-template-columns: minmax(0, 1fr); } }   /* (one column on a phone; two from about 700 px) */
