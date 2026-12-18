@@ -1,5 +1,5 @@
 //@ Section 17: editorReview, review copies: Save a copy for review (the review ids) and Import review comments.
-//@ uses: editor, showToast, editorCanvas, deck, djb2, currentFileName, ui (from 17-editor-core-editor, 17-editor-core, 03c-interface, 18-editor-canvas, 02-state, 03-helpers, 04-texts)
+//@ uses: outputScope, editor, showToast, editorCanvas, deck, djb2, currentFileName, ui (from 20e-editor-output-scope, 17-editor-core-editor, 17-editor-core, 03c-interface, 18-editor-canvas, 02-state, 03-helpers, 04-texts)
 //@ where: editor-only
   /* ---- Review copies (the reviewer's side is reviewMode, section 22b) ----
      Save a copy for review: a copy without editor, presenter view and speaker notes, marked data-review. Import review
@@ -14,9 +14,10 @@
         disk too (a comment finds its element by them): when this file has unsaved changes, the message asks to save it, with a button. */
     async exportCopy(withInk) {
       editorCanvas.finishTyping();
+      const picked = outputScope.current();   // (round 304: the slides of Share and export's bar, else the version the editor works in; a comment finds its slide by name and id)
       editor.asOneStep(ui('cmd.reviewCopy').replace(/…$/, ''), () => this.ensureIds());   // (the ids it writes are one undo step: Undo takes them off again)
-      const name = exportStem() + '-review.html';
-      if (!(await editor.writeNewFile(name, editor.serialize({ review: true, withInk: !!withInk }), true))) return;
+      const name = exportStem(picked.route) + '-review.html';
+      if (!(await editor.writeNewFile(name, editor.serialize({ review: true, withInk: !!withInk, scope: outputScope.serializeScope(picked) }), true))) return;
       if (editor.dirty) showToast(ui('editor.reviewCopySaveFile'), null, { label: ui('editor.reviewCopySaveNow'), run: () => editor.save() });   // (the button's click lets the browser ask where to save, when it must)
       else showToast(ui('editor.reviewCopyNext'));
     },

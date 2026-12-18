@@ -1,5 +1,5 @@
 //@ Section 20e: editorShare, File › Share and export…: one window of cards, one card per outcome, each running an existing save, print or export command.
-//@ uses: editor, editorCanvas, editorCommands, editorLanguages, editorNarration, readingVersion, escapeHtml, uiIcon, editorReview, editorInk, hasPresenterView, runSafely, copyThemeOnly, COPY_POLICY, copyDestinations, videoCanRecord (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 17-editor-languages, 17-editor-narration, 17-editor-reading-version, 03-helpers, 03b-icons, 17-editor-review, 17-editor-ink, 13-copy-policy, 20e-editor-video-export, 17-editor-file-shrink)
+//@ uses: outputScope, editor, editorCanvas, editorCommands, editorLanguages, editorNarration, readingVersion, escapeHtml, uiIcon, editorReview, editorInk, hasPresenterView, runSafely, copyThemeOnly, COPY_POLICY, copyDestinations, videoCanRecord (from 20e-editor-output-scope, 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 17-editor-languages, 17-editor-narration, 17-editor-reading-version, 03-helpers, 03b-icons, 17-editor-review, 17-editor-ink, 13-copy-policy, 20e-editor-video-export, 17-editor-file-shrink)
 //@ where: editor-only
   /* ---- File › Share and export… ----
      One card per outcome: an icon, one sentence, a small picture of the file, the choices of that outcome, what the copy holds and
@@ -11,7 +11,7 @@
     // safeFirst: the window always opens this card on its first choice (round 244: Send to the audience on Slides only, never on the notes made last time)
     // { id, icon, badge (the file type on the picture; badges: another one for a variant), pic (its shape), variants: [[id, label key, command, serialize options (cueSheet: it also holds the cue sheet), when?]], needs? (why it cannot be made now), fix? ([command, label key]: the tool that makes it possible), language?, more?, go? }
     { id: 'audience', icon: 'send', badge: 'HTML', pic: 'slide', safeFirst: true, go: 'share.audience.save', more: ['export-slides-only', 'share.audience.choose', 'slides'], variants: [
-      ['slides', 'share.audience.slides', () => editor.exportWithout({ editor: true, presenter: true, scope: null }), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],   // (first: a copy for others carries no speaker notes unless you choose so)
+      ['slides', 'share.audience.slides', () => editor.exportWithout({ editor: true, presenter: true }), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],   // (first: a copy for others carries no speaker notes unless you choose so)
       ['notes', 'share.audience.notes', 'export-clean', { withoutEditor: true }]] },
     { id: 'feedback', icon: 'comment', badge: 'HTML', pic: 'slide', go: 'share.feedback.save', more: ['review-import', 'share.feedback.import'], variants: [
       ['one', 'share.feedback.plain', 'review-copy', { review: true }],
@@ -38,7 +38,7 @@
       ['plain', 'share.reading.plain', () => editorShare.openReading(false), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
       ['notes', 'share.reading.notes', () => editorShare.openReading(true), { withoutEditor: true, withoutPresenter: true }]] },
     { id: 'colleague', icon: 'users', badge: 'HTML', pic: 'slide', variants: [
-      ['full', 'share.colleague.full', 'save-as', { newFile: true }],
+      ['full', 'share.colleague.full', () => editor.saveAs(true), { newFile: true }],   // (round 304: the slides of the bar; Save as from the File menu keeps every slide)
       ['noPresenter', 'share.colleague.noPresenter', 'export-no-presenter', { withoutPresenter: true }]] },
   ];
   /** Round 287: the cards on the first screen of Share and export, in order; every other card waits under More formats…. */
@@ -77,11 +77,12 @@
       const ready = SHARE_CARDS.filter(card => !later.includes(card)), first = SHARE_FIRST.map(id => ready.find(card => card.id === id)).filter(Boolean), rest = ready.filter(card => !first.includes(card));
       if (want && !first.some(card => card.id === want)) this.moreOpen = true;   // (a card in More formats that someone asked for: shown open)
       const cards = (list, from) => '<div class="share-cards" style="--share-cols:' + this.columnsFor(list.length) + '">' + list.map((card, n) => this.cardHtml(card, n + from)).join('') + '</div>';
-      grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + ' <label class="share-theme-only"><input type="checkbox" class="share-theme-only-box"' + (copyThemeOnly.on() ? ' checked' : '') + '> ' + escapeHtml(ui('share.themeOnly')) + '</label></p>' + cards(first, 0) +
+      grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + ' <label class="share-theme-only"><input type="checkbox" class="share-theme-only-box"' + (copyThemeOnly.on() ? ' checked' : '') + '> ' + escapeHtml(ui('share.themeOnly')) + '</label></p>' + outputScope.barHtml() + cards(first, 0) +
         (rest.length || later.length ? '<button type="button" class="share-more-toggle" aria-expanded="' + !!this.moreOpen + '" aria-controls="shareMore">' + uiIcon('chevron') + '<span>' + escapeHtml(ui(this.moreOpen ? 'share.fewerFormats' : 'share.moreFormats')) + '</span></button>' +
           '<div class="share-more" id="shareMore"' + (this.moreOpen ? '' : ' hidden') + '>' + (rest.length ? cards(rest, first.length) : '') +
           (later.length ? '<h3 class="share-later-title">' + escapeHtml(ui('share.notReady')) + '</h3><div class="share-later">' + later.map(card => this.laterHtml(card)).join('') + '</div>' : '') + '</div>' : '') + '</div>';
       const box = grid.querySelector('.share-box');
+      outputScope.bindBar(box, () => box.querySelectorAll('.share-card[data-card]').forEach(element => { const card = SHARE_CARDS.find(entry => entry.id === element.dataset.card); if (card && !element.classList.contains('is-off')) this.refresh(element, card); }));   // (round 304: the slides of every card; an open receipt counts them again)
       this.holdFactsHeight(box);
       box.addEventListener('click', event => {
         const toggle = event.target.closest('.share-more-toggle');
@@ -215,8 +216,10 @@
       const run = card.variants.find(entry => entry[0] === this.selection(card).variant)[2], sel = this.selection(card);
       this.pending = { id: card.id, variant: sel.variant, language: sel.language, at: Date.now() };   // (kept as made only when a file is written: Esc in the save window makes nothing)
       editor.closeDialog();
-      if (typeof run === 'function') runSafely('share and export: ' + card.id, () => run(sel));
-      else editorCommands.runCommand(run);
+      outputScope.run(outputScope.choice(), () => {   // (round 304: the slides of the bar, for this command and the window it opens)
+        if (typeof run === 'function') runSafely('share and export: ' + card.id, () => run(sel));
+        else editorCommands.runCommand(run);
+      });
       this.addBack();
     },
     /** A window that a card opened gets "‹ Share and export" at its top left: one step back, not only Cancel. */

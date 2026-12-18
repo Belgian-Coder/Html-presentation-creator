@@ -255,8 +255,9 @@
 
   /** Narrows a copy of the file to the slides named in `names`, in that order (version: the file then presents one talk
       version, so its list of versions goes). The other slides leave with their banner comments, links to them (slideRefs)
-      are cut, and the versions list loses their names. Returns how many links were cut. */
-  function narrowToSlides(copy, names, version) {
+      are cut, and the versions list loses their names. `times` (round 304: a version's own planned seconds by slide name) go into the kept
+      slides' data-estimate first, so the copy plans the version's time (COPY_POLICY still takes them out of copies without the plan). Returns how many links were cut. */
+  function narrowToSlides(copy, names, version, times) {
     const stageElement = copy.getElementById('stage');
     if (!stageElement) return 0;
     const keep = new Set(names);
@@ -281,6 +282,7 @@
     });
     if (end) stageElement.insertBefore(copy.createTextNode('\n  '), end);
     keepSpeakers(names.map(name => byName.get(name)).filter(Boolean), speakerOf);
+    if (times && typeof times === 'object') names.forEach(name => { const scene = byName.get(name), seconds = times[name]; if (scene && Number.isFinite(seconds) && seconds >= 0) scene.setAttribute('data-estimate', String(Math.round(seconds))); });   // (round 304: the version's own times)
     const cut = remapSlideRefs([stageElement], target => keep.has(target) ? target : '').length;
     const deckElement = copy.getElementById('deck');
     const routes = parseJsonOr(deckElement.getAttribute('data-routes'), []);

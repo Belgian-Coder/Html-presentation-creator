@@ -1,6 +1,6 @@
 //@ Section 17: editor methods continued: sample words in the starter's language, New presentation, New here, Play from here, Export as PDF and the cue sheet.
 //@ inside: const editor = { ... } (from 17-editor-new)
-//@ uses: presentGuarded, unshownWork, boundFreshFile, freshFileName, currentFileName, askChoice, draftStrip, runSafely, giveNewDeckId, packedJsonNow, editor, showToast, editorCanvas, editorTools, editorRoutes, presenterView, hasPresenterView, placeSlide, themeLibrary, CONFIG, uiIcon, escapeHtml, scaleThumbnails, colorSettings, editorHelp, editorFirstRun, editorTalkView (from 17-editor-core-editor, 03c-interface, 18-editor-canvas, 19-tools-animations-2, 17-editor-routes, 10b-presenter-more, 03-helpers, 13-copy-policy, 13-themes, 01-config, 03b-icons, 17-editor-layouts, 03-helpers-data, 20e-editor-help, 20e-editor-first-run, 17-editor-routes-view)
+//@ uses: outputScope, presentGuarded, unshownWork, boundFreshFile, freshFileName, currentFileName, askChoice, draftStrip, runSafely, giveNewDeckId, packedJsonNow, editor, showToast, editorCanvas, editorTools, editorRoutes, presenterView, hasPresenterView, placeSlide, themeLibrary, CONFIG, uiIcon, escapeHtml, scaleThumbnails, colorSettings, editorHelp, editorFirstRun, editorTalkView (from 17-editor-core-editor, 03c-interface, 18-editor-canvas, 19-tools-animations-2, 17-editor-routes, 10b-presenter-more, 03-helpers, 13-copy-policy, 13-themes, 01-config, 03b-icons, 17-editor-layouts, 03-helpers-data, 20e-editor-help, 20e-editor-first-run, 17-editor-routes-view)
 //@ where: editor-only
     /** The SAMPLE WORDS block: { languages: ['fr', 'nl'], words: { 'English text': ['texte', 'tekst'] } }, read once per block. */
     sampleWords() {
@@ -208,10 +208,11 @@
     },
     /** File › Share and export… as PDF: the work as it is now (also unsaved) in a new tab that opens the browser's print window
         by itself (#print-pdf, section 23): there, choose "Save as PDF" as the printer. One slide per page. */
-    exportPdf(handout) {   // handout: two slides a page with their speaker notes (File › Share and export… › Handout); 'lines': with writing lines instead of notes
+    exportPdf(handout, picked) {   // handout: two slides a page with their speaker notes (File › Share and export… › Handout); 'lines': with writing lines instead of notes; picked: the slides (outputScope)
       editorCanvas.finishTyping();
+      if (!picked) { outputScope.askPrint(chosen => this.exportPdf(handout, chosen)); return; }   // (round 304: with talk versions, this version or All slides first; Share and export's card has chosen)
       const opened = this.openPreviewTab((handout === 'lines' ? '#print-lines' : handout ? '#print-handout' : '#print-pdf') + '?white=' + (printOnWhite.isOn(handout ? 'handout' : 'slides') ? 1 : 0),   // (the copy prints on white as Settings says here)
-        { withoutEditor: true, withoutNotes: handout !== true });   // (a print tab: no editor, comments or tables; the notes only for the handout with notes)
+        Object.assign({ withoutEditor: true, withoutNotes: handout !== true }, outputScope.previewOptions(picked)));   // (a print tab: no editor, comments or tables; the notes only for the handout with notes; only the slides chosen, in their order, named after the version)
       if (!opened) showToast(ui('toast.popupBlockedTab'));
       else showToast(ui('editor.exportPdfNote'));
     },
@@ -235,7 +236,8 @@
       box.querySelector('.cue-start-label').textContent = ui('cuesheet.startLabel');
       thumbs.nextElementSibling.textContent = ui('cuesheet.withPictures');
       version.replaceChildren(new Option(ui('route.fullTalk'), ''), ...editorRoutes.routes().map(route => new Option(route.name, route.id)));
-      if (editorRoutes.selected && Array.from(version.options).some(option => option.value === editorRoutes.selected)) version.value = editorRoutes.selected;
+      const wanted = outputScope.current().route;   // (round 304: the outputs' version, Share and export's bar or the one the editor works in)
+      version.value = wanted ? wanted.id : '';
       start.value = saved.start;
       thumbs.checked = saved.thumbs;
       const go = box.querySelector('.cue-go');
@@ -244,7 +246,7 @@
         const options = { start: start.value, thumbs: thumbs.checked };
         presenterView.saveCueOptions(options);
         const address = '#print-cues?route=' + encodeURIComponent(version.value) + '&start=' + encodeURIComponent(options.start) + '&thumbs=' + (options.thumbs ? '1' : '0');
-        const opened = this.openPreviewTab(address);
+        const opened = this.openPreviewTab(address, { stem: exportStem(editorRoutes.routes().find(route => route.id === version.value) || null) });   // (round 304: its PDF title names the version)
         this.closeDialog();
         showToast(ui(opened ? 'editor.exportPdfNote' : 'toast.popupBlockedTab'));
       });

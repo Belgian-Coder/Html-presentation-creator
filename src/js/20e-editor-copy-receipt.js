@@ -1,5 +1,5 @@
 //@ Section 20e: editorCopyReceipt (round 249), "What leaves with this copy" in each Save a copy… window and on the page cards of Share and export: the slides, files and languages a copy holds, the language it opens in, and what COPY_POLICY took out, row by row, counted on the copy as editor.finishCopy makes it for the save (round 250: the same steps serialize writes).
-//@ uses: COPY_POLICY, COPY_UNUSED_TEXTS, hasPresenterView, editor, editorLanguages, editorShare, SHARE_CARDS, deckLanguages, dataUrlBytes, fileSizeText, countText, escapeHtml, slideWordsHtml, ui, runSafely (from 13-copy-policy, 17-editor-core-editor, 17-editor-languages, 20e-editor-share, 04b-languages, 03-helpers, 03-helpers-data, 17-editor-core, 04-texts)
+//@ uses: outputScope, COPY_POLICY, COPY_UNUSED_TEXTS, hasPresenterView, editor, editorLanguages, editorShare, SHARE_CARDS, deckLanguages, dataUrlBytes, fileSizeText, countText, escapeHtml, slideWordsHtml, ui, runSafely (from 20e-editor-output-scope, 13-copy-policy, 17-editor-core-editor, 17-editor-languages, 20e-editor-share, 04b-languages, 03-helpers, 03-helpers-data, 17-editor-core, 04-texts)
 //@ where: editor-only
   /* ---- What leaves with this copy ----
      The receipt never keeps its own rules: it asks editor.finishCopy for the copy that Save writes (the same options and steps as serialize), reads the slides, files and
@@ -98,6 +98,8 @@
       const sel = editorShare.selection(card), variant = card.variants.find(entry => entry[0] === sel.variant), options = Object.assign({}, variant[3]);
       if (card.language) options.language = sel.language || editorLanguages.originalCode();   // (Save one language…: that language baked in)
       if (card.id === 'elsewhere') Object.assign(options, { showPack: true, openLanguage: editorLanguages.code() });   // (the show pack's talk copy, as editorShowPack.save writes it)
+      const scope = outputScope.serializeScope(outputScope.current(), card.id === 'selfrunning');   // (round 304: the slides of the bar of Share and export; a narrated copy keeps its quizzes' extra help)
+      if (scope) options.scope = scope;
       return options;
     },
     /** Adds the receipt to a card of Share and export that saves a page (HTML or ZIP; not the reading version, which is a page of its own). */

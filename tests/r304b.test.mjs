@@ -1,0 +1,104 @@
+// Round 304 B: every output holds All slides or one talk version (outputScope, src/js/20e-editor-output-scope.js): the choice it starts on, the scope serialize
+// narrows a copy with, the names of the files, and narrowToSlides writing a version's own times before COPY_POLICY runs (the rest: tests/ui_flows_r304b.mjs).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { load, plain, DATA_BLOCK_PIECES } from './helpers.mjs';
+import { parseDocument } from './minidom.mjs';
+
+const scene = (name, attributes = {}) => ({ getAttribute: key => (key === 'data-name' ? name : key in attributes ? attributes[key] : null), hasAttribute: key => key in attributes });
+const SLIDES = [scene('a'), scene('b'), scene('c'), scene('x', { 'data-backup': '' })];
+const ROUTES = [{ id: 'v-short', name: 'Five minutes', slides: ['c', 'a'], times: { a: 40 } }, { id: 'v-long', name: 'Long talk', slides: ['a', 'b', 'c'] }];
+
+/** outputScope with a deck of SLIDES and ROUTES; `active`: what editorRoutes.active holds (undefined: the property is not there, as before Fixer A). */
+function scopeWith(active, options = {}) {
+  const routes = options.routes || ROUTES;
+  const editorRoutes = { routes: () => routes, talkScenes: () => SLIDES.filter(item => !item.hasAttribute('data-backup')), playedOf: route => route.slides.map(name => SLIDES.find(item => item.getAttribute('data-name') === name)), secondsOf: () => 60 };
+  if (active !== undefined) editorRoutes.active = active;
+  const exportScope = { scenesFor(choice, backups) {
+    const route = choice === '' ? null : routes[Number(choice)];
+    const talk = route ? route.slides.map(name => SLIDES.find(item => item.getAttribute('data-name') === name)) : SLIDES.filter(item => !item.hasAttribute('data-backup'));
+    return talk.concat(backups ? SLIDES.filter(item => item.hasAttribute('data-backup')) : []);
+  } };
+  const context = load(['fileStem', 'outputStem', 'exportStem', 'outputScope'], { editorRoutes, exportScope, editor: { modelScenes: () => SLIDES }, deckStem: () => 'Quarter-report', ui: key => key, escapeHtml: text => text, formatMinutesSeconds: String });
+  return context.outputScope;
+}
+
+test('outputScope: without editorRoutes.active (or with All slides) every output holds All slides with the backup slides: the file as it is', () => {
+  for (const active of [undefined, '', null]) {
+    const scope = scopeWith(active), picked = scope.current();
+    assert.deepEqual(plain(scope.choice()), { choice: '', backups: true });
+    assert.equal(picked.route, null);
+    assert.equal(picked.whole, true);
+    assert.deepEqual(plain(picked.names), ['a', 'b', 'c', 'x']);
+    assert.equal(scope.serializeScope(picked), null, 'the whole file is never narrowed');
+    assert.deepEqual(plain(scope.previewOptions(picked)), { scope: null, stem: 'Quarter-report' });
+  }
+});
+
+test('outputScope: the version the editor works in is the default: its slides in its order, no backup slides, its times and its name in the file names', () => {
+  const scope = scopeWith('v-short'), picked = scope.current();
+  assert.deepEqual(plain(scope.choice()), { choice: '0', backups: false });
+  assert.equal(picked.route.id, 'v-short');
+  assert.deepEqual(plain(picked.names), ['c', 'a']);
+  assert.deepEqual(plain(scope.serializeScope(picked)), { names: ['c', 'a'], version: true, label: 'five-minutes', times: { a: 40 } });
+  assert.equal(scope.previewOptions(picked).stem, 'Quarter-report-five-minutes', 'a print, a video or a take names its files and PDF title after the version');
+  assert.equal(scopeWith({ id: 'v-long' }).current().route.id, 'v-long', 'a route object as editorRoutes.active works too');
+  assert.equal(scopeWith('v-gone').current().route, null, 'a version that is gone: All slides');
+});
+
+test('outputScope: Share and export\'s bar wins while the editor stays in the same version; a card runs with its choice; All slides without backups is narrowed', () => {
+  const scope = scopeWith('v-short');
+  scope.bar = { choice: '', backups: false, active: 'v-short' };
+  const picked = scope.current();
+  assert.equal(picked.route, null);
+  assert.equal(picked.whole, false);
+  assert.deepEqual(plain(scope.serializeScope(picked)), { names: ['a', 'b', 'c'], version: false, label: '', times: null });
+  scope.bar.active = 'v-long';
+  assert.equal(scope.current().route.id, 'v-short', 'the bar of another version of the editor is forgotten');
+  let seen = null;
+  scope.run({ choice: '1', backups: true }, () => { seen = scope.current(); });
+  assert.equal(seen.route.id, 'v-long');
+  assert.deepEqual(plain(seen.names), ['a', 'b', 'c', 'x']);
+  assert.equal(scope.forced, null, 'the card\'s choice lasts only while its command starts');
+  assert.equal(scope.hasVersions(), true);
+  assert.equal(scopeWith(undefined, { routes: [] }).barHtml(), '', 'no versions: no bar');
+});
+
+test('output names: exportStem adds the version\'s name, and nothing for All slides', () => {
+  const context = load(['fileSlug', 'fileStem', 'outputStem', 'exportStem'], { deckStem: () => 'Talk' });
+  assert.equal(context.exportStem(null), 'Talk');
+  assert.equal(context.exportStem({ name: '10 minute version' }), 'Talk-10-minute-version');
+  assert.equal(context.exportStem(null) + '-with-notes.html', 'Talk-with-notes.html');
+  assert.equal(context.exportStem({ name: 'Q&A' }) + '-narrated.html', 'Talk-q-a-narrated.html');
+});
+
+const FIXTURE = `
+<div id="deck" data-routes='[{"id":"v-short","name":"Short","slides":["c","a"],"times":{"a":40}}]'>
+  <div id="stage">
+    <section class="scene" data-name="a" data-estimate="90"><h1>A</h1><aside class="speaker-notes"><p>One</p></aside></section>
+    <section class="scene" data-name="b" data-estimate="60"><h1>B</h1></section>
+    <section class="scene" data-name="c" data-estimate="30"><h1>C</h1></section>
+  </div>
+</div>`;
+const copyPieces = load(['parseJsonOr', 'slideBannerOf', 'placeSlide', 'narrowToSlides'], { Node: { TEXT_NODE: 3, COMMENT_NODE: 8 }, speakers: { namesOf: list => list.map(() => '') }, keepSpeakers: () => {}, remapSlideRefs: () => [] });
+const policy = load([...DATA_BLOCK_PIECES, 'COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy'], { parseJsonOr: copyPieces.parseJsonOr, rehearsalAudio: { keptNamesOf: () => [] } });
+const estimates = doc => Object.fromEntries(doc.querySelectorAll('section.scene').map(item => [item.getAttribute('data-name'), item.getAttribute('data-estimate')]));
+
+test('narrowToSlides: a version\'s own times go into its slides\' data-estimate, in its order, and its list of versions goes', () => {
+  const doc = parseDocument(FIXTURE);
+  copyPieces.narrowToSlides(doc, ['c', 'a'], true, { a: 40, b: 5 });
+  assert.deepEqual(doc.querySelectorAll('section.scene').map(item => item.getAttribute('data-name')), ['c', 'a'], 'the version\'s order');
+  assert.deepEqual(estimates(doc), { c: '30', a: '40' }, 'a slide without its own time in the version keeps the slide\'s');
+  assert.equal(doc.getElementById('deck').getAttribute('data-routes'), null);
+  const plainCopy = parseDocument(FIXTURE);
+  copyPieces.narrowToSlides(plainCopy, ['a', 'b'], false);
+  assert.deepEqual(estimates(plainCopy), { a: '90', b: '60' }, 'no times: the slides keep theirs');
+});
+
+test('narrowToSlides then COPY_POLICY: the times stay private where they were (no audience or review copy has them; a narrated or show pack copy plans with them)', () => {
+  const made = options => { const doc = parseDocument(FIXTURE); copyPieces.narrowToSlides(doc, ['c', 'a'], true, { a: 40 }); policy.applyCopyPolicy(doc, policy.copyDestinations(options)); return estimates(doc); };
+  assert.deepEqual(made({ withoutEditor: true, withoutPresenter: true, withoutNotes: true }), { c: null, a: null }, 'slides only');
+  assert.deepEqual(made({ review: true }), { c: null, a: null }, 'review');
+  assert.deepEqual(made({ narrated: true }), { c: '30', a: '40' }, 'narrated');
+  assert.deepEqual(made({ withoutEditor: true, showPack: true }), { c: '30', a: '40' }, 'show pack talk copy');
+});

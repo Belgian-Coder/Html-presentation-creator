@@ -434,6 +434,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/20e-editor-smart-place.js: freeSpot, smartPlace
 - js/20e-editor-share.js: SHARE_CARDS, SHARE_FIRST, SHARE_PRIVATE, shareHolds, editorShare
 - js/20e-editor-copy-receipt.js: COPY_RECEIPT_KEYS, copyReceiptKey, COPY_RECEIPT_EDITOR_PARTS, copyReceiptOut, editorCopyReceipt, shareCardRefresh
+- js/20e-editor-output-scope.js: outputScope
 - js/20e-editor-video-export.js: VIDEO_TYPES, VIDEO_SIZES, VIDEO_AUDIO_BITS, VIDEO_PACES, videoMimeChoice, videoBitrate, videoMegabytesPerMinute, videoSlidePlan, videoTimeline, videoSlideInfo, videoPace, videoFillChoices, videoShareThisTab, videoIsTab, +7 more
 - js/20e-editor-take.js: TAKE_STORES, takeDeckOf, takeJoinPlan, takeRetakeCut, takeIsWhole, takeExport, takeRecorder. Methods: takeExport.open, takeExport.start, takeRecorder.setUp, takeRecorder.showCard, takeRecorder.closeCard, takeRecorder.showStart, takeRecorder.showList, takeRecorder.begin, takeRecorder.record, takeRecorder.mixed, takeRecorder.tick, takeRecorder.mark, takeRecorder.stop, takeRecorder.finish, takeRecorder.retake, takeRecorder.save, takeRecorder.discard, takeRecorder.join, takeRecorder.release, takeRecorder.cameraOn, takeRecorder.cameraOff, takeRecorder.toggleCamera, takeRecorder.moveCamera, takeRecorder.showBar, takeRecorder.renderBar, takeRecorder.onKey, takeRecorder.open, takeRecorder.owner, takeRecorder.adoptOld, takeRecorder.ask, +6 more
 - js/20e-editor-transcript.js: editorTranscripts

@@ -1,6 +1,6 @@
 //@ Section 17: editorNarration, second half: recording, keeping and removing a narration, captions, the preview player, transcripts; then editorLesson (branching lessons).
 //@ inside: const editorNarration = { ... } (from 17-editor-narration; the object ends here)
-//@ uses: editor, showToast, lessonPaths, state, escapeHtml, editorCanvas, mediaCaptions, microphone, listenToLevel, titleOf, narratedPlay, deckLanguages, editorLanguages, canRecordSound, makeRecorder, stopRecorder, ui, blobToDataUrl, editorTalkView (from 17-editor-core-editor, 03c-interface, 16-lesson-paths, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 16-microphone, 04b-languages, 17-editor-languages, 04-texts, 03-helpers-data, 16-narrated-play, 17-editor-routes-view)
+//@ uses: outputScope, editor, showToast, lessonPaths, state, escapeHtml, editorCanvas, mediaCaptions, microphone, listenToLevel, titleOf, narratedPlay, deckLanguages, editorLanguages, canRecordSound, makeRecorder, stopRecorder, ui, blobToDataUrl, editorTalkView (from 17-editor-core-editor, 03c-interface, 16-lesson-paths, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 16-microphone, 04b-languages, 17-editor-languages, 04-texts, 03-helpers-data, 16-narrated-play, 17-editor-routes-view)
 //@ where: editor-only
     /* ---- Recording ---- */
     /** Starts recording: the browser asks for the microphone now, not before; then the 3-2-1 count-in (it can be switched off). */
@@ -264,15 +264,18 @@
     async exportCopy() {
       editorCanvas.finishTyping();
       if (!this.hasAny()) { menuMode.reveal('narration'); showToast(ui('editor.narrationNoneAnywhere')); return; }
-      const name = exportStem() + '-narrated.html';
+      const picked = outputScope.current(), scope = outputScope.serializeScope(picked, true);   // (round 304: the outputs' slides, with the extra help their quizzes send to)
+      const kept = scope ? new Set(scope.names) : null, extras = scope ? scope.names.length - picked.names.length : 0;
+      const name = exportStem(picked.route) + '-narrated.html';
       // speaker notes are private: a slide without captions gets its notes as the transcript only when the author says yes
-      const noteSlides = editor.modelScenes().filter(scene => this.needsTranscript(scene) && this.transcriptNotes(scene, '').some(item => item.text.trim()));
+      const noteSlides = editor.modelScenes().filter(scene => !kept || kept.has(scene.getAttribute('data-name'))).filter(scene => this.needsTranscript(scene) && this.transcriptNotes(scene, '').some(item => item.text.trim()));
       let notesTranscript = false;
       if (noteSlides.length) {
         notesTranscript = await this.askNotes(noteSlides);
         if (notesTranscript === null) return;   // (the window was closed: no copy)
       }
-      await editor.writeNewFile(name, editor.serialize({ narrated: true, notesTranscript }), true);
+      if (extras) showToast(ui(extras === 1 ? 'output.lessonExtraOne' : 'output.lessonExtra', { count: extras }));   // (said before the save window: the copy holds more than the version)
+      await editor.writeNewFile(name, editor.serialize({ narrated: true, notesTranscript, scope }), true);
     },
     /** The question in a window with two named buttons, over a preview of the notes of the slides `list` that would go in: true (notes in the copy), false (notes out) or null (window closed). */
     askNotes(list) {

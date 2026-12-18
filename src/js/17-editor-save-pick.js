@@ -1,6 +1,6 @@
 //@ editor methods for saving continued: choosing where to save (pick, replace, save into, write, reload, Save as).
 //@ inside: const editor = { ... } (from 17-editor-save)
-//@ uses: dropUnusedEffectCss, dataBlocks, deckLanguages, copyThemeOnly, keepActiveThemeOnly, packedTextsOf, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, saveFileName, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore, markInterface, editorShare, editorTalkView (from 01b-data-blocks, 17-editor-file-shrink, 17-editor-core-editor, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2, 20e-editor-share, 04-texts, 01-config, 17-editor-storage, 17-editor-routes-view)
+//@ uses: outputScope, dropUnusedEffectCss, dataBlocks, deckLanguages, copyThemeOnly, keepActiveThemeOnly, packedTextsOf, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, saveFileName, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore, markInterface, editorShare, editorTalkView (from 01b-data-blocks, 17-editor-file-shrink, 17-editor-core-editor, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2, 20e-editor-share, 04-texts, 01-config, 17-editor-storage, 17-editor-routes-view)
 //@ where: editor-only
     /** The save window, then Save into the chosen file. Another name: a new, empty file gets the work as a separate
         presentation; one with something in it is replaced only when you say so. The same name is not enough (another
@@ -192,23 +192,26 @@
     /** Save a view-only copy with notes: no editor, but the presenter view and the speaker notes (for the presenter, not the audience). */
     async exportWithoutEditor() {
       editorCanvas.finishTyping();
-      const name = exportStem() + '-with-notes.html';
-      await this.writeNewFile(name, this.serialize({ withoutEditor: true }), true);
+      const picked = outputScope.current();   // (round 304: the slides of Share and export's bar, else the version the editor works in)
+      const name = exportStem(picked.route) + '-with-notes.html';
+      await this.writeNewFile(name, this.serialize({ withoutEditor: true, scope: outputScope.serializeScope(picked) }), true);
     },
     /** Export without presenter view (keeps the editor), or slides only (neither): a copy for one screen.
-        parts.scope: { names, version, label } narrows it to those slides (exportScope); label goes into the file name. */
+        parts.scope: { names, version, label, times } narrows it to those slides (exportScope; null: every slide); label goes into the file name. Without parts.scope: the outputs' slides (outputScope, round 304). */
     async exportWithout(parts) {
       editorCanvas.finishTyping();
+      if (parts.scope === undefined) parts = Object.assign({}, parts, { scope: outputScope.serializeScope(outputScope.current()) });
       const slidesOnly = parts.editor && parts.presenter;
       const name = exportStem() + (parts.scope && parts.scope.label ? '-' + parts.scope.label : '') + (slidesOnly ? '-slides.html' : '-without-presenter.html');
       await this.writeNewFile(name, this.serialize({ withoutEditor: !!parts.editor, withoutPresenter: !!parts.presenter, withoutNotes: slidesOnly, scope: parts.scope }), !!parts.editor);
     },
-    /** Save as new file: a separate presentation with its own deck id. */
-    async saveAs() {
+    /** Save as new file: a separate presentation with its own deck id; `scoped` (Share and export's colleague card, round 304): only the outputs' slides (outputScope). */
+    async saveAs(scoped) {
       editorCanvas.finishTyping();
-      const name = (editor.sharedName ? editor.sharedName.replace(/\.html?$/i, '') : exportStem()) + '-copy.html';
+      const picked = scoped === true ? outputScope.current() : null;
+      const name = (editor.sharedName ? editor.sharedName.replace(/\.html?$/i, '') : exportStem()) + (picked && picked.route ? '-' + fileSlug(picked.route.name) : '') + '-copy.html';
       editor.sharedName = null;
-      await this.writeNewFile(name, this.serialize({ newFile: true }));
+      await this.writeNewFile(name, this.serialize({ newFile: true, scope: picked ? outputScope.serializeScope(picked) : null }));
     },
     /** Opens the copy just saved (its own HTML) in a new tab, as the people who get it will see it; its address is freed after a minute. */
     previewSaved(html) {
