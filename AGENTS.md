@@ -14,11 +14,11 @@ The repository holds only:
 | Path | What |
 |---|---|
 | `src/` | the source of `Presentation.html`, in parts (see "Source layout") |
-| `build.py`, `test.py`, `tests/`, `tools/` | build and check, all checks in order, unit tests (`node:test`, and `tests/test_*.py` for `build.py` and `deck.py`), the unused-code finder |
+| `build.py`, `test.py`, `tests/`, `tools/` | build and check, all checks, unit tests (`node:test`, and `tests/test_*.py` for `build.py` and `deck.py`) and browser flows, and the tools: the unused-code finder (`find_unused.py`), the lints (`lint_*.py`), the guide's screenshots (`docs_shots.mjs`) |
 | `scripts/` | maintainer scripts: `push-round.sh` pushes a finished round (fast-forwards main to the round branch, pushes origin/main, removes the round's clean worktrees and merged branches; under 30 s, log `.work/push-round.log`) |
 | `Presentation.html` | the built presentation, its editor and presenter view (never edit it by hand: it is overwritten by the next build) |
 | `README.md` | the introduction for people |
-| `docs/` | the user guide (`GUIDE.md`) and its screenshots |
+| `docs/` | the user guide (`GUIDE.md`), what works in which browser (`BROWSERS.md`), the skill for AI assistants (`AI-ASSISTANTS.md`) and the screenshots: `node tools/docs_shots.mjs` retakes them all (about 25 min; `--list`, `--only a.png,b.png`), a picture no page links to fails `tools/find_unused.py` |
 | `AGENTS.md` | this file |
 | `.claude/skills/animated-presentation/` | the skill (Claude Code and GitHub Copilot load it from here) |
 | `.agents/skills/animated-presentation/` | the same skill for Codex (it points to the one above) |
@@ -58,7 +58,7 @@ and a line in `src/slides/order.txt`. Extract finds a part by its first lines af
   `Presentation.html`, use `tests/page.mjs` (`plainPage`) or `build.py`'s `unpack_page`; never grep the built file for code. Since round 238 the packed code holds no comments: `plainPage` gives that code, `sourcePage` the code with comments from `src/`.
 - **Effect pieces and lazy editor CSS (round 256):** `build.py` packs an effect's own CSS block as a piece with `data-fx="fx-NAME"` when the block starts at a `/* ---- fx-NAME` header, every rule needs `.fx-NAME` (or `.fx-NAME-*`) and its keyframes and `@property` names appear nowhere else. Copies without the editor drop the pieces no slide names (`dropUnusedEffectCss`; `deck.py`'s `drop_unused_effect_css`); a regex over packed pieces must allow the optional `data-fx`. The EDITOR-ONLY style sheet waits in an empty `<style data-deck-editor-css>` until `addEditorStyles()` (on `editor.open`/`prepare`, or when idle): an editor CSS rule must never style anything shown before the editor opens.
 - **Commands:** `python build.py` (build), `python build.py --check` (exit 1 when the built file differs),
-  `python test.py` (unit tests, build check, index check, `tools/find_unused.py`, `deck.py validate`, `render_check --fast`, under 3 minutes; `--quick` skips the browser; `--full` adds `cue_parity --fast` and every part of `tests/ui_flows.mjs` and `tests/touch_flows.mjs`).
+  `python test.py` (unit tests, build check, index check, the lints, `tools/find_unused.py`, `deck.py validate`, `render_check --fast`, `calm_loops`; `--quick` skips the browser, about 16 s; `--full` adds `cue_parity --fast` and every part of `tests/ui_flows.mjs` and `tests/touch_flows.mjs`, about 14 min). Set `PYTHONIOENCODING=utf-8` on Windows.
   The browser work runs in one pool of `TEST_WORKERS` places (default 12), longest job first by the laps of the last run (`.work/laps.json`: seconds, page loads, sleeps, waits); a failed step or part is run once more and reported FLAKY or FAILED again.
   **No new fixed sleeps in tests (round 312):** after an action, wait for what the next check reads (`check(await waitFor(EXPR, ms), msg)`, or `quiet` from `tests/quiet.mjs`), not `await sleep(N)`; a pause that must stay (a debounce or hold window, a clock, a "nothing happens" check) carries `// (fixed: why)` on its line. `tools/lint_test_sleeps.py` (in `python test.py --quick`) fails on a new `sleep` over 300 ms in the lines of `tests/` changed since the merge base with origin/main.
   One part yourself: `UI_FLOWS_ONLY=a,b node tests/ui_flows.mjs` (`TOUCH_FLOWS_ONLY` for touch_flows; `TEST_LAPS=1` prints each lap; `--shard i/n` still runs group g when g % n = i). Parts register through `tests/flow_runner.mjs`: a part that throws is a problem and the next part still runs; each part must open its own page (the first part of each group gets the presentation opened fresh).
@@ -125,7 +125,7 @@ unused files are dropped, and `assetRefsOf` (`15-images.js`) is the only walk ov
   Never both on one element.
 - Pictures: `<img data-asset="img/name.png">`, with the data in the `ASSETS` JSON block.
 - Notes: `<aside class="speaker-notes"><p>…</p></aside>`; `data-note-step="2"` lights up on click 2.
-- Talk versions (`data-routes`, markup in `references/file-format.md`): `talkRoutes` (JS section 10) presents them, `editorRoutes` (section 17) edits them; `?route=id` or `?route=name` picks one.
+- Talk versions (`data-routes`, markup in `references/file-format.md`): `talkRoutes` (JS section 10) presents them, `presenterRoutes` (`10b-presenter-routes.js`) is the presenter view's version button, `editorRoutes` (section 17) edits them and `editorTalkView` (`17-editor-routes-view.js`) is the version the editor works in (top-bar switcher, Slide tab pills, version dots); outputs and Print follow that version. `?route=id` or `?route=name` (also after the slide in the hash: `#slide?route=id`) picks one.
 - `data-sample` (a text) and `data-samples` (its slide): the example words of a layout, until typed over. The slide keeps `data-samples` after the last mark is gone, so words typed on purpose are never taken for examples again. A slide without it is matched by the layout's words.
 - `data-empty-text`: a text emptied by Check my slides; the editor keeps it editable ("Type here").
 - `data-check-quiet`: faded on purpose (the small print of a mock screen); Check my slides leaves its contrast alone.

@@ -208,18 +208,20 @@ const jobs = {
   'presenter-checks.png': async () => {   // (a low battery and fonts still loading, as the guide shows the row with something to look at)
     const added = await b.call('Page.addScriptToEvaluateOnNewDocument', { source: `navigator.getBattery = () => Promise.resolve({ level: .18, charging: false });` });
     afterJob = () => b.call('Page.removeScriptToEvaluateOnNewDocument', { identifier: added.result.identifier });
-    await presenter('#cockpit');
+    await presenter('#numbers');
     await js(`Object.defineProperty(document.fonts, 'status', { get: () => 'loading', configurable: true }); return 1;`);   // (only once the page runs: fonts that stay "loading" from the start keep the cover title measuring)
     await sleep(3500);
-    return rectOf('.presenter-checks', 8);
+    return rectOf('.presenter-setup-slot', 8);   // (the warnings sit in the Set up line, right of its name; a slide without a production cue leaves them the whole line)
   },
   'presenter-images.png': async () => { await presenter('#numbers'); await press('t'); await sleep(1000); await click('.texts-drawer button, .texts-drawer [role="tab"]', '^Images$'); await sleep(1500); },
+  'presenter-version.png': async () => { await presenter('#what-if'); if (!await click('.presenter-route-button')) throw new Error('no version button'); await sleep(1200); },   // (the example holds the talk version "5 min")
   'settings-panel.png': async () => { await open('#numbers'); await press('s'); await sleep(2500); await calm(); },
   'presenter-click-dots.png': async () => {   // (the dots under the slide: "Click 3 of 4")
     await presenter('#coach'); await press('ArrowRight'); await sleep(1200); await press('ArrowRight'); await sleep(1800); await calm();
-    const slide = await rectOf('.presenter-view > .scene, .presenter-slide, .presenter-stage', 0), dots = await rectOf('.presenter-steps', 0);
+    const dots = await rectOf('.presenter-steps', 0);
     if (!dots) throw new Error('no click dots');
-    return { x: 20, y: Math.max(0, dots.y - 440), width: 900, height: 470, scale: 1 };
+    const top = Math.max(0, dots.y - 480);   // (high enough for the slide's eyebrow to be whole)
+    return { x: 20, y: top, width: 900, height: dots.y + dots.height + 12 - top, scale: 1 };
   },
   // ---- extra windows (each opened from the presenter view's file in its own address) ----
   'confidence-monitor.png': async () => { await open('#numbers', Object.assign({ query: '?view=confidence' }, WINDOW)); await settle(3000); },
@@ -284,6 +286,13 @@ const jobs = {
   'editor-share-export.png': async () => { await editor('#numbers', { width: 1920, height: 1080 }); await command('share and export'); await sleep(2000); await click('.share-more-toggle'); await sleep(1500); },
   'editor-theme-colours.png': async () => { await editor(); await command('theme and colours'); await sleep(2500); },
   'editor-talk-versions.png': async () => { await editor('#numbers', { width: 1920, height: 1080 }); await command('talk versions'); await sleep(2500); },
+  'editor-version-pills.png': async () => {   // (work in the version "5 min": the Slide tab's pills, the dots in the slide list, then the switcher's list open)
+    await editor('#what-if', { width: 1920, height: 1080 });
+    if (!await click('.editor-version-button')) throw new Error('no version switcher'); await sleep(600);
+    if (!await click('[data-action="pick-version"][data-value="v-5min"]')) throw new Error('no version row'); await sleep(800);
+    await click('.editor-tabs [data-tab="slide"]'); await sleep(1000); await calm();
+    await click('.editor-version-button'); await sleep(1000);
+  },
   'editor-ai-assistant.png': async () => { await editor(); await command('ai assistant'); await sleep(2500); },
   'translations-window.png': async () => { await editor(); await command('translations every text'); await sleep(2500); },
 };
