@@ -6,8 +6,8 @@
   python test.py --quick    all but the browser steps
   python test.py --full     the default steps plus cue_parity --fast (every slide, live against still copies) and every part of ui_flows and touch_flows
 
-The quick steps run at the same time; then the browser work runs in one pool of TEST_WORKERS places (default 10; round 311
-measured 6, 8, 10 and 12). Its jobs: the steps of render_check, cue_parity (each split into SHARDS parts, --shard i/n;
+The quick steps run at the same time; then the browser work runs in one pool of TEST_WORKERS places (default 12; round 311
+measured 8, 10 and 12). Its jobs: the steps of render_check, cue_parity (each split into SHARDS parts, --shard i/n;
 TEST_SHARDS changes it) and calm_loops, and every part of ui_flows and touch_flows by name. A place keeps one ui_flows or
 touch_flows worker (`--worker`: one browser, part names on stdin) and takes the longest job left, by the times of the last
 run (.work/laps.json; a part not timed yet counts as 120 s), a part of its own worker's kind when one is nearly as long.
@@ -36,7 +36,7 @@ SHARDS = int(os.environ.get('TEST_SHARDS', '4'))
 FLOWS = {'ui_flows': ('ui_flows.mjs', 'UI_FLOWS_ONLY'), 'touch_flows': ('touch_flows.mjs', 'TOUCH_FLOWS_ONLY')}   # the scripts whose parts the pool hands out one by one (round 311: before, ui_flows ran in 21 groups and touch_flows in 8, fixed by hand)
 SNAPSHOT = os.path.join(ROOT, '.work', 'suite', 'Presentation.html')   # the copy the browser steps test (made at the start of the browser steps)
 STAGGER = float(os.environ.get('TEST_STAGGER', '1.5'))   # seconds between the starts of a check's browsers
-WORKERS = int(os.environ.get('TEST_WORKERS', '10'))   # places in the browser pool (round 311 on 16 processors: see AGENTS.md; round 310: all 38 steps at once took ~630 s each, many hit their 10-minute limit)
+WORKERS = int(os.environ.get('TEST_WORKERS', '12'))   # places in the browser pool (round 311 on 16 processors: 8 places 1137 s, 12 places 803 s; the laps are mostly sleeps, so more places win; round 310: all 38 steps at once took ~630 s each, many hit their 10-minute limit)
 LAPS = os.path.join(ROOT, '.work', 'laps.json')   # the seconds of each job in the last run: the pool starts the longest first
 UNKNOWN_LAP = 120   # the seconds a job counts for before it was timed
 RETRY_WORKERS = int(os.environ.get('TEST_RETRY_WORKERS', '4'))   # failed browser steps retried this many at a time (they ran one at a time before round 310)
