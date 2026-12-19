@@ -1,0 +1,711 @@
+// touch_flows parts phone, landscape, editor-bar, editor-tablet, editor-menus, lying-bar, steppers, effect-words, settings-683, lying-presenter, hash, first-load, myth, steps, presenter-phone, reading, lying-rows (the first touch flows: phone, landscape, the editor on a tablet, lying down, steppers, effect words, Settings, hash, first load, steps, the phone presenter, reading): run by tests/touch_flows.mjs (TOUCH_FLOWS_ONLY=NAME node tests/touch_flows.mjs runs one).
+//   Moved out of touch_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of touch_flows.mjs.
+import { pathToFileURL } from 'node:url';
+import { openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
+
+/** The part phone. */
+export async function phone(ctx) {
+  const { here, page, evaluate, problems, warnings, CLOSE, check, device, touch, tap, swipe, tapOn, index, where, counter, measure, tooSmall, DECK } = ctx;
+  // ---- 1. Phone portrait
+  if (!await device(390, 844)) { console.log('touch_flows: the presentation did not start'); process.exitCode = 2; }
+  else {
+    check(await evaluate(`matchMedia('(pointer: coarse)').matches`), 'phone: pointer: coarse does not match under touch emulation (the test cannot run)');
+    check(await evaluate(`${DECK}.classList.contains('is-phone-view')`), 'phone: a cold open on a 390x844 touch screen does not show the phone view');
+    const words = await evaluate(`(document.querySelector('.phone-text')?.innerText || '').trim().length`);
+    check(words > 10, 'phone: the phone view shows no words under the slide (' + words + ' characters)');
+    const box = await evaluate(`(r => [r.width, r.height])(document.querySelector('#stage > section.scene.is-active').getBoundingClientRect())`);
+    check(box[0] > 300 && box[1] > 150, 'phone: the slide is not shown at a usable size: ' + box);
+    const state = async () => JSON.stringify([await index(), await counter(), await evaluate(`(document.querySelector('.phone-text')?.innerText || '').length`), await evaluate(`document.querySelectorAll('#stage > section.scene.is-active [data-reveal-step].is-revealed').length`)]);
+    const first = await state();
+    await swipe(300, 150, 80, 150);
+    const second = await state();
+    check(second !== first, 'phone: a swipe left on the slide did not go to the next click or slide');
+    await swipe(80, 150, 300, 150);
+    check(await state() === first, 'phone: a swipe right did not go back to where it was: ' + first + ' vs ' + await state());
+    for (let i = 0; i < 4; i++) await swipe(300, 150, 80, 150);
+    const slideNow = await index();
+    check(slideNow > 0, 'phone: four swipes left did not move on the slide index (' + slideNow + ')');
+    const c = await counter();
+    check(new RegExp('(^|\\D)' + (slideNow + 1) + '(\\D|$)').test(c), `phone: the counter "${c}" does not follow the slide (slide ${slideNow + 1})`);
+    await measure('phone view', '.controls > button, .controls .chapter-bar');
+    // (round 211: the Tab order of the slim bar is its picture, left to right; the dot strip says the arrow keys move along it)
+    const order = await evaluate(`(() => { const items = [...document.querySelectorAll('.controls > *')].filter(e => e.getClientRects().length).map(e => ({ id: e.id || e.className, x: e.getBoundingClientRect().x })); return { dom: items.map(i => i.id), seen: [...items].sort((a, b) => a.x - b.x).map(i => i.id), label: document.getElementById('chapterBar').getAttribute('aria-label') }; })()`);
+    check(JSON.stringify(order.dom) === JSON.stringify(order.seen), 'phone: the Tab order of the bar (' + order.dom.join(', ') + ') is not its picture from left to right (' + order.seen.join(', ') + ')');
+    check(/arrow/i.test(order.label), 'phone: the dot strip name does not say the arrow keys move along it (' + order.label + ')');
+    // (round 211: the dot strip is one scrub area for a finger: a swipe along it picks the slide under the finger)
+    const strip = await evaluate(`(r => [r.x, r.y + r.height / 2, r.width])(document.getElementById('chapterBar').getBoundingClientRect())`);
+    const beforeScrub = await index();
+    await swipe(strip[0] + strip[2] * 0.1, strip[1], strip[0] + strip[2] * 0.9, strip[1], 10); await sleep(400);
+    check(await index() - beforeScrub >= 5, 'phone: a finger dragged along the dot strip did not pick slides under it (' + beforeScrub + ' to ' + await index() + ')');
+
+    // ---- 6. Settings on a phone
+    await tapOn('#btnPhoneMore');
+    check(await evaluate(`!document.querySelector('.phone-menu')?.hidden`), 'settings: the ⋯ button did not open the menu');
+    await measure('phone menu', '.phone-menu button');
+    await tapOn('.phone-menu [data-opens="btnSettings"]'); await sleep(900);
+    const open = () => evaluate(`!document.getElementById('settingsPanel').hidden`);
+    check(await open(), 'settings: Settings from the ⋯ menu did not open on a phone');
+    const sheet = await evaluate(`(r => [r.width, r.height, innerWidth, innerHeight])(document.querySelector('.settings-card').getBoundingClientRect())`);
+    check(sheet[0] >= sheet[2] - 40, 'settings: the settings window is not a (nearly) full-width sheet on a phone: ' + sheet);
+    const nav = await evaluate(`(n => { const r = n.getBoundingClientRect(); return { scroll: n.scrollLeft, over: n.scrollWidth > n.clientWidth, y: r.y + r.height / 2 }; })(document.getElementById('settingsNav'))`);
+    check(nav.over, 'settings: the tabs do not overflow their row, so there is nothing to scroll by swipe');
+    await swipe(340, nav.y, 40, nav.y);
+    check(await evaluate(`document.getElementById('settingsNav').scrollLeft`) > nav.scroll, 'settings: a swipe on the tab row did not scroll the tabs');
+    await measure('settings', '#settingsNav button, #btnCloseSettings');
+    for (const page of ['talk', 'voice', 'look', 'advanced']) {   // (a finger: every tab, switch row and slider row of a page is 44 px high at least; the selected tab is on screen)
+      await evaluate(`document.querySelector('#settingsNav [data-page="${page}"]')?.click()`); await sleep(400);
+      const small = await tooSmall('#settingsNav button, .settings-page:not([hidden]) :is(.check-field, .range-field)');
+      check(!small.length, 'settings: under 44 px for a finger on the ' + page + ' page: ' + JSON.stringify(small.slice(0, 3)));
+      const inside = await evaluate(`(c => { const r = c.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })(document.querySelector('#settingsNav .is-current'))`);
+      check(inside, 'settings: the selected tab (' + page + ') is not inside the screen');
+    }
+    // (captions need the settings: switch them on here, for flow 3)
+    await evaluate(`(() => { for (const id of ['captionsShow', 'captionsOn']) { const e = document.getElementById(id); if (e && !e.checked) e.click(); } return 1; })()`); await sleep(800);
+    check(await tapOn(CLOSE), 'settings: no close button on screen');
+    await sleep(600);
+    check(!await open(), 'settings: a tap on the close button did not close the sheet');
+
+    // ---- 3. Captions: a tap shows A- / A+, A+ changes the size
+    const said = await evaluate(`window.__say('Hello and welcome to this talk')`);
+    check(said, 'captions: the stand-in recognizer never started (captions did not switch on)');
+    await sleep(1200);
+    const sizeOf = () => evaluate(`getComputedStyle(document.documentElement).getPropertyValue('--caption-scale').trim()`);
+    if (await evaluate(`!!document.querySelector('.live-captions.is-shown')`)) {
+      await sleep(5000);   // (the intro reveal of the buttons ends)
+      await evaluate(`window.__say('Another line of words'); 1`); await sleep(600);
+      await tapOn('.live-captions'); await sleep(300);
+      const tools = await evaluate(`(t => !!t && getComputedStyle(t).opacity > 0.5 && getComputedStyle(t).visibility !== 'hidden')(document.querySelector('.live-captions .cap-tools'))`);
+      check(tools, 'captions: a tap on the caption box did not show the A- / A+ buttons');
+      const small = await tooSmall('.live-captions .cap-tools button');
+      small.forEach(b => warnings.set(`captions: ${b.id || 'button'} is ${b.w}x${b.h}`, 1));
+      const before = await sizeOf();
+      await tapOn('.live-captions .cap-tools button:last-of-type');
+      check(await sizeOf() !== before, 'captions: tapping A+ did not change the caption size (' + before + ')');
+    } else problems.push('captions: no caption box shown after speech');
+
+    // ---- 4. Phone presenter view
+    await tapOn('#btnPhoneMore');
+    check(await tapOn('.phone-menu [data-opens="btnPresenter"]'), 'presenter: the ⋯ menu has no Presenter view item');
+    await sleep(1500);
+    const pres = await evaluate(`(() => { const p = document.querySelector('.presenter-view'); return !!p && !p.hidden && p.getClientRects().length > 0; })()`);
+    check(pres, 'presenter: the presenter view did not open in the phone');
+    if (pres) {
+      const at = () => evaluate(`(s => s ? s.dataset.name + '|' + s.querySelectorAll('.is-revealed').length : '')(document.querySelector('#stage > section.scene.is-active'))`);
+      const a = await at();
+      check(await tapOn('.presenter-phone-next'), 'presenter: no visible Next button');
+      await sleep(600); const b = await at();
+      check(a !== b, 'presenter: a tap on Next did not move the slide or a click: ' + a);
+      check(await tapOn('.presenter-phone-back'), 'presenter: no visible Back button');
+      check(await at() === a, 'presenter: a tap on Back did not return to ' + a + ' (got ' + await at() + ')');
+      check(await evaluate(`!!document.querySelector('.presenter-tools') && document.querySelector('.presenter-tools').getClientRects().length > 0`), 'presenter: the tools row is not visible');
+      check(await evaluate(`(b => !b || b.getClientRects().length === 0)(document.querySelector('.presenter-open-drawer[data-drawer="keys-drawer"]'))`), 'presenter 228: a touch screen shows the Keys button (no keys to list)');
+      await measure('presenter', '.presenter-controls button, .presenter-phone-next, .presenter-phone-back, .presenter-exit');
+    }
+  }
+}
+
+/** The part landscape. */
+export async function landscape(ctx) {
+  const { evaluate, key, problems, check, device, tap, swipe, middle, tapOn, index, counter, measure, tooSmall, DECK } = ctx;
+    // ---- 2. Phone landscape
+    if (!await device(844, 390)) problems.push('landscape: the presentation did not start');
+    else {
+      const phoneOn = await evaluate(`${DECK}.classList.contains('is-phone-view')`);
+      check(!phoneOn, 'landscape: the upright phone view shows on a lying phone');
+      const i0 = await index(), st0 = await evaluate(`document.querySelectorAll('#stage .is-revealed').length`);
+      await swipe(600, 200, 200, 200);
+      check(await index() !== i0 || await evaluate(`document.querySelectorAll('#stage .is-revealed').length`) !== st0, 'landscape: a swipe left did not go on');
+      await swipe(200, 200, 600, 200);
+      check(await index() === i0, 'landscape: a swipe right did not go back');
+      await evaluate(`${DECK}.classList.add('is-idle'); 1`);
+      await tap(422, 195); await sleep(300);   // (the middle shows the controls)
+      const bar = await evaluate(`(c => !document.getElementById('deck').classList.contains('is-idle') && c.getBoundingClientRect().width > 0 && getComputedStyle(c).opacity > 0.5)(document.querySelector('.controls'))`);
+      check(bar, 'landscape: a tap in the middle of the slide did not reveal the controls bar');
+      // (round 212: the slide counter stays on one line in the bar, with room for three digits: "87 / 121" never folds into "87 /" over "121")
+      const counterBox = await evaluate(`(c => { c.textContent = '87 / 121'; const range = document.createRange(); range.selectNodeContents(c); const tops = new Set([...range.getClientRects()].map(r => Math.round(r.top))); return { lines: tops.size, width: c.getBoundingClientRect().width, white: getComputedStyle(c).whiteSpace }; })(document.getElementById('slideCounter'))`);
+      check(counterBox.lines === 1 && counterBox.white === 'nowrap' && counterBox.width >= 80, 'landscape: the slide counter folds "87 / 121" over two lines or is too narrow for three digits ' + JSON.stringify(counterBox));
+      const small = await tooSmall('.controls > button');
+      small.forEach(b => problems.push(`landscape: control ${b.id} is ${b.w}x${b.h} px, under 44x44`));
+      await measure('landscape', '.controls .chapter-bar, .controls .slide-counter');
+      // captions lying down: A- / A+ are 44x44 on screen (the stage shrinks for the bar, so the --stage-scale alone is not the real scale)
+      await evaluate(`(() => { for (const id of ['captionsShow', 'captionsOn']) { const e = document.getElementById(id); if (e && !e.checked) e.click(); } return 1; })()`); await sleep(600);
+      if (await evaluate(`window.__say('Hello and welcome to this talk')`)) {
+        await sleep(600); await evaluate(`window.__say('Another line of words'); document.querySelector('.live-captions')?.classList.add('is-tools'); 1`); await sleep(500);
+        const capSmall = await tooSmall('.live-captions .cap-tools button');
+        capSmall.forEach(b => problems.push(`landscape: caption button ${b.id || 'button'} is ${b.w}x${b.h} px, under 44x44`));
+        check(await evaluate(`document.querySelectorAll('.live-captions .cap-tools button').length`) === 2, 'landscape: the caption box has no A- / A+ buttons');
+      }
+      // the end of the talk lying down: a list of slides with a Back button, not the grid of tiny tiles
+      await evaluate(`(() => { const last = document.querySelectorAll('#stage > section.scene:not([data-backup])'); location.hash = '#' + last[last.length - 1].dataset.name; return 1; })()`); await sleep(1200);
+      await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); 1`); await sleep(1500);
+      if (await evaluate(`document.getElementById('deck').classList.contains('is-talk-end')`)) {
+        const end = await evaluate(`(l => { const b = document.querySelector('.phone-end-back'); const r = b && b.getBoundingClientRect(); return { shown: !!l && l.getClientRects().length > 0, cols: l ? getComputedStyle(l).gridTemplateColumns.split(' ').length : 0, back: r ? [Math.round(r.width), Math.round(r.height)] : null }; })(document.querySelector('.phone-end-list'))`);
+        check(end.shown && end.cols === 3, 'landscape: the end of the talk shows no 3-column list of slides ' + JSON.stringify(end));
+        check(end.back && end.back[1] >= 44, 'landscape: the end of the talk has no Back button of 44 px: ' + JSON.stringify(end.back));
+        await tapOn('.phone-end-back'); await sleep(1500);
+        check(await evaluate(`!document.getElementById('deck').classList.contains('is-talk-end')`), 'landscape: Back to the last slide did not leave the end of the talk');
+      } else problems.push('landscape: Next on the last slide did not open the end of the talk');
+    }
+}
+
+/** The part editor-bar. */
+export async function editorBar(ctx) {
+  const { evaluate, key, problems, check, device, touch } = ctx;
+    // ---- 4b. Editor top bar on a 1366x768 touch screen stays one row (round 209: 44 px buttons with labels wrapped it to two rows)
+    if (!await device(1366, 768)) problems.push('editor bar: the presentation did not start at 1366x768 with touch');
+    else {
+      await key('e', 'KeyE', 69); await sleep(2500);
+      if (await evaluate(`!!document.querySelector('.welcome-tile')`)) { await key('Escape', 'Escape', 27); await sleep(500); }
+      const barHeight = await evaluate(`document.querySelector('.editor-bar')?.getBoundingClientRect().height || 0`);
+      check(barHeight > 0 && barHeight < 80, `editor bar: at 1366x768 with touch the top bar is ${Math.round(barHeight)} px high (two rows)`);
+    }
+}
+
+/** The part editor-tablet. */
+export async function editorTablet(ctx) {
+  const { evaluate, waitFor, key, problems, check, RINGS, device, touch, tap, hold, middle, tapOn, measure, tooSmall } = ctx;
+    // ---- 5. Editor on a tablet 768x1024
+    if (!await device(768, 1024)) problems.push('editor: the presentation did not start on the tablet');
+    else {
+      await tapOn('#btnPhoneMore'); 
+      const menu = await tapOn('.phone-menu [data-opens="btnEditor"]');
+      check(menu, 'editor: the ⋯ menu has no Edit item on the tablet');
+      const opened = await waitFor(`!!document.querySelector('.editor-canvas')`, 10000);
+      check(opened, 'editor: Edit from the ⋯ menu did not open the editor on a tablet');
+      if (opened) {
+        await sleep(900);
+        await evaluate(`[...document.querySelectorAll('button')].find(b => /Look around|See the example/.test(b.textContent))?.click(); 1`); await sleep(500);
+        const tourUp = await evaluate(`(t => !!t && t.getClientRects().length > 0)(document.querySelector('.editor-tour'))`);
+        if (tourUp) { await tapOn('.editor-tour button'); await sleep(500); }
+        // (the first tour step opens the slide list over the left of the slide, a moment after the click and later under load: leave the tour, then wait until the finger would really land on the text)
+        await evaluate(`document.querySelector('.coach-hide')?.click(); 1`);
+        const landsOnText = () => evaluate(`(e => { if (!e) return false; const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, hit = document.elementFromPoint(x, y); return !!hit && !!hit.closest('.editor-canvas section.scene') && !document.querySelector('.editor.has-drawer'); })(document.querySelector('.editor-canvas section.scene :is(h1, h2, p)'))`);
+        await waitFor(`(() => { const e = document.querySelector('.editor-canvas section.scene :is(h1, h2, p)'); if (!e) return false; const r = e.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!hit && !!hit.closest('.editor-canvas section.scene') && !document.querySelector('.editor.has-drawer'); })()`, 8000);
+        await sleep(300);
+        if (!await landsOnText()) { await tapOn('.editor-dock-close'); await sleep(700); }   // (a drawer still open: close it as a user would)
+        const text = await middle(`document.querySelector('.editor-canvas section.scene :is(h1, h2, p)')`);
+        if (!text) problems.push('editor: no text on the canvas slide to tap');
+        else {
+          await tap(text[0], text[1]); await sleep(600);
+          check(await evaluate(`!!document.querySelector('.editor-canvas :is(h1, h2, p).is-editor-selected, .editor-canvas .template-title.is-editor-selected') || !!document.querySelector('section.scene .is-editor-selected')`), 'editor: a tap on a text did not select it');
+          // (round 208: the move grip of a block in the layout stands outside its left edge or above it, over no words of this or another text; a tip toast stays above the strip; Esc asks nothing of a finger)
+          const geo = await evaluate(`(() => { const s = document.querySelector('.editor-selection'), m = document.querySelector('.editor-selection .editor-move'), t = document.querySelector('.toast'), b = document.querySelector('.editor-bottom'); const r = e => e && e.getClientRects().length ? e.getBoundingClientRect() : null; const S = r(s), M = r(m), T = t && getComputedStyle(t).opacity > 0.3 ? r(t) : null, B = r(b);
+            const covers = M ? [...document.querySelectorAll('.editor-canvas section.scene :is(h1, h2, h3, p, li, .eyebrow)')].filter(e => { const x = r(e); return x && x.width && M.left < x.right - 1 && M.right > x.left + 1 && M.top < x.bottom - 1 && M.bottom > x.top + 1; }).map(e => e.tagName + ' ' + e.textContent.trim().slice(0, 20)) : [];
+            return { grip: S && M ? { outside: M.right <= S.left + 1 || M.bottom <= S.top + 1, covers } : null, toastOverStrip: T && B ? T.bottom > B.top + 1 : false }; })()`);
+          if (geo.grip) check(geo.grip.outside && !geo.grip.covers.length, 'editor: the move grip of the selected text is not outside its left or top edge, or covers words: ' + JSON.stringify(geo.grip));
+          check(!geo.toastOverStrip, 'editor: a tip toast lies over the slide strip');
+          await evaluate(`for (let i = 0; i < 3; i++) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1`); await sleep(400);
+          check(await evaluate(`![...document.querySelectorAll('.toast')].some(t => /Esc/.test(t.textContent))`), 'editor: Esc on a touch screen shows "Press Esc again" (a finger has no Esc)');
+        }
+        const bars = await evaluate(`({ top: [...document.querySelectorAll('.editor-bar')].some(e => e.getClientRects().length), slides: !!document.querySelector('.editor-compact-slides')?.getClientRects().length, panel: !!document.querySelector('.editor-compact-panel')?.getClientRects().length })`);
+        check(bars.top, 'editor: the top bar is not visible on the tablet');
+        check(bars.slides && bars.panel, 'editor: the top bar has no Slides and Properties buttons on the tablet');
+        // (upright tablet: the slides sit in a film strip along the bottom; a long press on one opens its menu; the Slides button opens the drawer list)
+        const film = await middle(`document.querySelectorAll('.film-item')[1] || document.querySelector('.film-item')`);
+        if (!film) problems.push('editor: no slide strip on the tablet (no .film-item on screen)');
+        else {
+          await hold(film[0], film[1], 1000);
+          const menuUp = await evaluate(`[...document.querySelectorAll('.editor-context-menu, .editor [role="menu"]')].some(m => m.getClientRects().length && !m.hidden)`);
+          check(menuUp, 'editor: a long press on a slide in the strip did not open its menu');
+          await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1`); await sleep(300);
+        }
+        if (bars.slides) {
+          await tapOn('.editor-compact-slides'); await sleep(600);
+          const item = await middle(`document.querySelectorAll('.editor-slide-list > li')[1]`);
+          check(item && item[0] > 0 && item[0] < 768, 'editor: the Slides button did not bring the slide list on screen');
+          // (round 206: the drawer lists slides small, the icon row is one labelled More, and a held slide lifted and let go without moving opens its menu)
+          const drawer = await evaluate(`(() => { const t = document.querySelector('.editor-slide-list > li .editor-thumb'), more = document.querySelector('.editor-slide-more'); return { thumb: t ? Math.round(t.getBoundingClientRect().width) : 0, more: !!more && more.getClientRects().length > 0 && /More/.test(more.textContent), strip: [...document.querySelectorAll('.editor-slide-actions .editor-icon-strip')].some(e => e.getClientRects().length) }; })()`);
+          check(drawer.thumb > 0 && drawer.thumb <= 150, 'editor: the slide drawer shows pictures ' + drawer.thumb + ' px wide (150 or less wanted: several slides at a glance)');
+          check(drawer.more && !drawer.strip, 'editor: the slide drawer has no labelled More button (or still shows the bare icon row)');
+          const row = await middle(`document.querySelectorAll('.editor-slide-list > li')[2]`);
+          if (row) {
+            await hold(row[0], row[1], 1000);
+            check(await evaluate(`[...document.querySelectorAll('.editor-context-menu, .editor [role="menu"]')].some(m => m.getClientRects().length && !m.hidden)`), 'editor: a held slide in the drawer, lifted and let go without moving, did not open its menu');
+            await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1`); await sleep(400);
+          }
+          await tapOn('.editor-dock-close'); await sleep(400);
+        }
+        if (bars.panel) {
+          await tapOn('.editor-compact-panel'); await sleep(700);
+          const names = await evaluate(`[...document.querySelectorAll('.editor-panel [data-tab]')].filter(e => e.getClientRects().length).map(e => e.dataset.tab)`);
+          check(names.length > 0, 'editor: Properties button did not bring the property tabs on screen');
+          const other = names.find(n => n !== 'element') || names[1];
+          if (other) {
+            await tapOn(`.editor-panel [data-tab="${other}"]`); await sleep(400);
+            check(await evaluate(`(e => !!e && (e.classList.contains('is-current') || e.getAttribute('aria-selected') === 'true'))(document.querySelector('.editor-panel [data-tab="${other}"]'))`), `editor: a tap on the ${other} tab did not select it`);
+          }
+          const open = await evaluate(RINGS);
+          check(!open.length, 'editor: with the Properties sheet open a control shows a ring like the keyboard focus: ' + open.join(', '));
+          await tapOn('.editor-compact-panel'); await sleep(700);
+          const left = await evaluate(RINGS);
+          check(!left.length, 'editor: after the Properties sheet closed by a tap a ring stays on ' + left.join(', '));
+        }
+        (await tooSmall('.editor-bar button')).forEach(b => problems.push(`editor: top bar button ${b.id} is ${b.w}x${b.h} px, under 44x44`));
+        await measure('editor', '.editor-bar button, .editor-panel [data-tab]');
+      }
+    }
+}
+
+/** The part editor-menus. */
+export async function editorMenus(ctx) {
+  const { evaluate, waitFor, key, problems, check, RINGS, device, touch, tap, tapOn, where } = ctx;
+    // ---- 7. Editor on a tablet lying down 1024x768, and a phone 390x844: menus as sheets (round 206)
+    for (const [w, h] of [[1024, 768], [390, 844]]) {
+      if (!await device(w, h)) { problems.push(`menus ${w}: the presentation did not start`); continue; }
+      if (w < 700) { await tapOn('#btnPhoneMore'); await tapOn('.phone-menu [data-opens="btnEditor"]'); }
+      else await evaluate(`document.getElementById('btnEditor').click(); 1`);
+      if (!await waitFor(`!!document.querySelector('.editor-canvas')`, 10000)) { problems.push(`menus ${w}: the editor did not open`); continue; }
+      await sleep(1500);
+      await evaluate(`document.querySelector('[class*=welcome] [aria-label*=lose]')?.click(); 1`); await sleep(600);
+      const hidesBar = await evaluate(`!document.querySelector('.editor-menubar')?.getClientRects().length`);
+      await tapOn('.editor-more-button'); await sleep(700);
+      const rows = await evaluate(`[...document.querySelectorAll('.editor-more-menu [role="menuitem"], .editor-more-menu button')].filter(e => e.getClientRects().length).map(e => e.textContent.trim().replace(/\\s+/g, ' '))`);
+      if (hidesBar) { check(rows.some(r => /^File/.test(r)), `menus ${w}: More does not list File when the menu bar is hidden`); check(!rows.some(r => /^AI/.test(r)) || await evaluate(`!!window.LanguageModel || !!window.Summarizer || !!window.Writer || !!window.Rewriter`), `menus ${w}: More lists AI where the browser has no on-device AI`); }
+      else check(!rows.some(r => /^(File|Edit|Insert|Format|Slide|Animate|Arrange|View|Help)/.test(r)), `menus ${w}: More lists the menus the bar already shows: ` + rows.join(' | '));
+      if (hidesBar) {
+        await evaluate(`[...document.querySelectorAll('.editor-more-menu [role="menuitem"]')].find(e => /^File/.test(e.textContent.trim()))?.click(); 1`); await sleep(700);
+        check(await evaluate(`!!document.querySelector('.menu-sheet-back')?.getClientRects().length`), `menus ${w}: the File sheet has no "‹ File" back row`);
+      } else {
+        await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1`); await sleep(400);
+        await tapOn('.editor-menubar button'); await sleep(700);
+        check(await evaluate(`!!document.querySelector('.menu-sheet-title')?.getClientRects().length`), `menus ${w}: the File sheet has no title row`);
+      }
+      check(await evaluate(`[...document.querySelectorAll('.editor-menu kbd')].every(e => !e.getClientRects().length)`), `menus ${w}: keyboard hints (Ctrl+S ...) show in a touch menu`);
+      const sheet = await evaluate(`(m => { const r = m && m.getBoundingClientRect(); return r ? [Math.round(r.top), Math.round(r.bottom), innerHeight] : null; })(document.querySelector('.editor-menu:not([hidden])'))`);
+      if (sheet) check(sheet[0] >= 40 && sheet[1] <= sheet[2] + 1, `menus ${w}: the menu sheet runs off the screen: ` + sheet);
+      if (w < 700) {   // (round 208: the phone's form card and its Slide switch show their state without a ring like the keyboard's focus)
+        await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1`); await sleep(400);
+        await evaluate(`document.querySelector('.menu-sheet-close, .editor-menu [aria-label="Close"]')?.click(); 1`); await sleep(400);
+        const rings = await evaluate(RINGS);
+        check(!rings.length, `menus ${w}: after the menu sheet closed a ring like the keyboard focus shows on ` + rings.join(', '));
+      }
+      {   // (round 221: a dialog opened by a tap keeps its focus on the window itself: no ring on its x like the keyboard's)
+        await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1`); await sleep(400);
+        await tapOn('.editor-compact-slides'); await sleep(500);
+        if (await tapOn('[data-action="add-slide"]')) {
+          await sleep(900);
+          const inDialog = await evaluate(RINGS);
+          check(!inDialog.length, `menus ${w}: with a dialog opened by a tap a control shows a ring like the keyboard focus: ` + inDialog.join(', '));
+          await tapOn('[data-action="close-dialog"]'); await sleep(400);
+        }
+      }
+    }
+}
+
+/** The part lying-bar. */
+export async function lyingBar(ctx) {
+  const { call, evaluate, key, check, device, touch, tap, swipe, middle, index, measure } = ctx;
+  // ---- 8. Phone lying down, 844x390: a slide played by touch keeps its bar away and every control has a 44 px hit area; Settings in a low window keeps only its tab row
+  if (await device(844, 390, '#what-if')) {
+    await evaluate(`location.hash = 'what-if'; 1`); await sleep(1800);
+    const small = await evaluate(`(() => { const sc = Number(getComputedStyle(document.querySelector('.stage')).getPropertyValue('--stage-scale')) || 1;
+      return [...document.querySelectorAll('section.scene.is-active :is(.wi-step, .wi-reset, .wi-chips button, .fx-adjust button)')].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(), a = getComputedStyle(e, '::after'), pad = a.content !== 'none' && a.position === 'absolute';
+        return { name: (e.className || e.tagName) + ' ' + (e.textContent || '').trim().slice(0, 12), w: Math.round(Math.max(r.width, pad ? parseFloat(a.width) * sc : 0)), h: Math.round(Math.max(r.height, pad ? parseFloat(a.height) * sc : 0)) }; }).filter(s => s.w < 44 || s.h < 44); })()`);
+    for (const s of small) check(false, `landscape phone: ${s.name} has a ${s.w}x${s.h} hit area on a slide played by touch (44x44 wanted)`);
+    check(await evaluate(`document.querySelector('.fx-what-if button') !== null`), 'landscape phone: the what-if slide has no buttons to measure');
+    // (round 211: the pad must really catch a finger: elementFromPoint 20 px from the centre, up, down, left and right; at least three of the five points, a - or + grows to one side only)
+    const reach = await evaluate(`(() => [...document.querySelectorAll('section.scene.is-active :is(.wi-step, .wi-reset, .wi-chips button)')].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(), cx = r.x + r.width / 2, cy = r.y + r.height / 2; let ok = 0; for (const [dx, dy] of [[0, 0], [-20, 0], [20, 0], [0, -20], [0, 20]]) { const t = document.elementFromPoint(cx + dx, cy + dy); if (t && (t === e || e.contains(t))) ok++; } return { name: (e.className || e.tagName) + ' ' + (e.textContent || '').trim().slice(0, 12), ok }; }).filter(s => s.ok < 4))()`);
+    for (const s of reach) check(false, `landscape phone: ${s.name} catches a finger at ${s.ok} of 5 points 20 px around its centre (what-if pads are covered or too small)`);
+    // the poll: after the first click its steppers sit in the middle of their rows, and a tap on a row adds one vote (it never changes the slide)
+    await evaluate(`location.hash = 'poll'; 1`); await sleep(1800);
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await sleep(2800);
+    const pollSmall = await evaluate(`(() => { const sc = Number(getComputedStyle(document.querySelector('.stage')).getPropertyValue('--stage-scale')) || 1;
+      return [...document.querySelectorAll('section.scene.is-active .fx-poll .fx-adjust button')].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(), a = getComputedStyle(e, '::after'), pad = a.content !== 'none' && a.position === 'absolute';
+        return { w: Math.round(Math.max(r.width, pad ? parseFloat(a.width) * sc : 0)), h: Math.round(Math.max(r.height, pad ? parseFloat(a.height) * sc : 0)) }; }).filter(s => s.w < 44 || s.h < 44); })()`);
+    check(pollSmall.length === 0, 'landscape phone: a poll stepper has a hit area under 44x44');
+    const offRow = await evaluate(`[...document.querySelectorAll('section.scene.is-active .fx-poll')].some(row => { const a = row.querySelector('.fx-adjust').getBoundingClientRect(), r = row.getBoundingClientRect(); return Math.abs(a.y + a.height / 2 - (r.y + r.height / 2)) > 4; })`);
+    check(!offRow, 'landscape phone: a poll stepper floats off the middle of its row');
+    const votesBefore = await evaluate(`document.querySelector('section.scene.is-active .fx-poll .fx-adjust input').value`);
+    const slideBefore = await index();
+    const bar = await middle(`document.querySelector('section.scene.is-active .fx-poll .poll-track')`);
+    if (bar) { await tap(bar[0], bar[1]); await sleep(900); }
+    check(Number(await evaluate(`document.querySelector('section.scene.is-active .fx-poll .fx-adjust input').value`)) === Number(votesBefore) + 1 && await index() === slideBefore, 'landscape phone: a tap on a poll row does not add one vote (or it changed the slide)');
+    const votesMid = Number(await evaluate(`document.querySelector('section.scene.is-active .fx-poll .fx-adjust input').value`));
+    const label = await middle(`document.querySelector('section.scene.is-active .fx-poll .poll-label')`);
+    if (label) { await tap(label[0], label[1]); await sleep(900); }
+    check(!!label && Number(await evaluate(`document.querySelector('section.scene.is-active .fx-poll .fx-adjust input').value`)) === votesMid + 1 && await index() === slideBefore, 'landscape phone / tablet: a tap on a grown poll row\'s label does not add a vote (or it changed the slide)');
+    await evaluate(`document.getElementById('deck').classList.add('is-idle'); 1`);
+    await evaluate(`document.dispatchEvent(new Event('visibilitychange')); 1`);
+    await swipe(600, 150, 300, 150); await swipe(300, 150, 600, 150); await sleep(500);
+    check(await evaluate(`document.getElementById('deck').classList.contains('is-idle')`), 'landscape phone: the bar came up by itself on a slide played by touch and covers its bottom rows');
+  }
+}
+
+/** The part steppers. */
+export async function steppers(ctx) {
+  const { call, evaluate, key, check, device, tap, middle, goTo } = ctx;
+  // ---- 8b. Round 212: lying down, the number steppers of the counted effects have 44 px areas (the box in the middle too), and a tap on the wheel or the before-after slider leaves the bar away
+  if (await device(844, 390, '?templates=1')) {
+    for (const name of ['template-gauge', 'template-odometer', 'template-waffle', 'template-timer']) {
+      await goTo(name);
+      await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await sleep(2800);
+      const small = await evaluate(`(() => { const sc = (Number(getComputedStyle(document.querySelector('.stage')).getPropertyValue('--stage-scale')) || 1) * (Number(getComputedStyle(document.querySelector('.stage')).getPropertyValue('--bar-shrink')) || 1);
+        return [...document.querySelectorAll('section.scene.is-active .fx-adjust :is(button, input)')].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(), a = getComputedStyle(e, '::after'), pad = a.content !== 'none' && a.position === 'absolute';
+          return { name: e.tagName + ' ' + (e.getAttribute('aria-label') || ''), w: Math.round(Math.max(r.width, pad ? parseFloat(a.width) * sc : 0)), h: Math.round(Math.max(r.height, pad ? parseFloat(a.height) * sc : 0)) }; }).filter(x => x.w < 43 || x.h < 43); })()`);
+      for (const x of small) check(false, `landscape phone: ${name} ${x.name} has a ${x.w}x${x.h} hit area (44x44 wanted)`);
+    }
+    for (const [name, part] of [['template-wheel', '.fx-wheel'], ['template-before-after', '.fx-before-after']]) {
+      await evaluate(`location.hash = ${JSON.stringify(name)}; 1`); await sleep(1800);
+      await evaluate(`document.getElementById('deck').classList.add('is-idle'); 1`);
+      const at = await middle(`document.querySelector('section.scene.is-active ${part}')`);
+      if (at) { await tap(at[0], at[1]); await sleep(500); }
+      check(!!at && await evaluate(`document.getElementById('deck').classList.contains('is-idle')`), `landscape phone: a tap on ${part} shows the controls bar over the effect`);
+    }
+  }
+}
+
+/** The part effect-words. */
+export async function effectWords(ctx) {
+  const { call, evaluate, key, check, device, settle, goTo } = ctx;
+  // ---- 8c. Round 212: the phone words of the effects (what readingText says): the counted number, the cards under their lanes, the labels of the values, no stray glyphs
+  if (await device(390, 844, '?templates=1')) {
+    const WORDS = {
+      'template-gauge': ['72%', 'of customers are happy'], 'template-waffle': ['37 of 100'], 'template-timer': ['5 minutes to try it'], 'template-odometer': ['1,284+'],
+      'template-kanban': ['Doing\nReview with the team', 'Done\nWrite the outline'], 'template-balance': ['Pros: Easy to learn, Saves hours, Quick to set up'],
+      'template-line-draw': ['Jan: 12', 'Mar: 31 (Launch)'], 'template-matrix': ['Quick wins\nIdea one'], 'template-uncertainty': ['Onboarding: 3.2 (1.8 to 4.6)'],
+      'template-bubble': ['Nordics: Spend per customer (€) 140, Retention (%) 91, size 18'], 'template-heatmap': ['Busiest: week 8, day 3'], 'template-device': ['A phone and a laptop'], 'template-browser': ['example.com/launch'],
+      'template-performance-breakdown': ['Network (ms)\t'], 'template-notifications': ['Mail 9 min ago\n\nYour report is ready to read.'],
+    };
+    for (const [name, wanted] of Object.entries(WORDS)) {
+      await goTo(name);
+      const steps = await evaluate(`(window.__deckCue && window.__deckCue.live() || {}).steps || 0`);
+      for (let k = 0; k < steps; k++) { await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await sleep(300); }
+      await settle(300);
+      const words = await evaluate(`(document.querySelector('.phone-text') || { innerText: '' }).innerText`);
+      for (const text of wanted) check(words.includes(text), `phone words ${name}: "${text.replace(/\n/g, ' / ')}" is missing (${JSON.stringify(words.slice(0, 160))})`);
+      check(!words.split('\n').some(line => /^[+%MCTR]$/.test(line.trim())), `phone words ${name}: a lone glyph stands on a line`);
+    }
+    // round 223: a stat's number never breaks over two lines ("72" over "%"), and a table of words fits the panel
+    for (const name of ['template-gauge', 'template-stats', 'template-big-number', 'template-stacked', 'template-performance-breakdown', 'template-score-breakdown', 'template-benchmark', 'template-trends']) {
+      await goTo(name);
+      const steps = await evaluate(`(window.__deckCue && window.__deckCue.live() || {}).steps || 0`);
+      for (let k = 0; k < steps; k++) { await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await sleep(300); }
+      await settle(900);
+      const fit = await evaluate(`(() => { const box = document.querySelector('.phone-text'); if (!box) return null; return { wrapped: [...box.querySelectorAll('.phone-stat > b:first-child')].filter(b => b.getBoundingClientRect().height > parseFloat(getComputedStyle(b).fontSize) * 1.6).map(b => b.textContent), wide: [...box.querySelectorAll('.rv-table')].filter(t => t.scrollWidth > t.clientWidth + 1).length }; })()`);
+      check(!!fit && fit.wrapped.length === 0, `phone words ${name}: a stat's number breaks over two lines (${JSON.stringify(fit && fit.wrapped)})`);
+      check(!!fit && fit.wide === 0, `phone words ${name}: a table is wider than the panel`);
+    }
+    // an interval chart without group rows: the rows stand side by side, none nested under the first
+    await evaluate(`location.hash = 'template-uncertainty'; 1`); await sleep(1200);
+    await evaluate(`document.querySelectorAll('section[data-name="template-uncertainty"] .fx-interval li.group').forEach(li => li.remove()); 1`);
+    for (let k = 0; k < 3; k++) { await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await sleep(450); }
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37 }); await sleep(800);
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await sleep(1200);
+    const flat = await evaluate(`(() => { const ul = document.querySelector('.phone-text ul'); return ul ? [ul.querySelectorAll('li').length, ul.querySelectorAll('li li').length] : null; })()`);
+    check(flat && flat[0] > 1 && flat[1] === 0, 'phone words uncertainty without groups: rows are nested under the first (' + JSON.stringify(flat) + ')');
+  }
+}
+
+/** The part settings-683. */
+export async function settings683(ctx) {
+  const { page, call, evaluate, waitFor, check } = ctx;
+  await call('Emulation.setDeviceMetricsOverride', { width: 683, height: 384, deviceScaleFactor: 1, mobile: false });
+  await call('Emulation.setTouchEmulationEnabled', { enabled: false });
+  if (await openDeck({ call, waitFor }, page)) {
+    await sleep(1200);
+    await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+    await waitFor(`(p => !!p && !p.getAnimations({ subtree: true }).some(a => a.playState === 'running'))(document.getElementById('settingsPanel'))`, 10000); await sleep(200);   // (a busy shard: the panel's opening glide is over before the tab row is measured)
+    // (round 230: below 450 px high the head is one compact row and the sections scroll under it; the tab row stays in view)
+    await evaluate(`document.querySelector('#settingsNav [data-page="talk"]').click(); 1`); await sleep(300);   // (round 253: Settings opens on Quick, which fits; the cards that scroll are on Talk)
+    const navBefore = await evaluate(`Math.round(document.getElementById('settingsNav').getBoundingClientRect().top)`);
+    await evaluate(`document.getElementById('settingsSections').scrollTop = 300; 1`); await sleep(300);
+    const at = await evaluate(`(c => { const n = document.getElementById('settingsNav').getBoundingClientRect(); return { navTop: Math.round(n.top), navBottom: Math.round(n.bottom), scrolled: c.scrollTop, scrolls: c.scrollHeight > c.clientHeight }; })(document.getElementById('settingsSections'))`);
+    check(at.scrolls && at.scrolled > 0, 'settings 683x384: the settings sections do not scroll: ' + JSON.stringify(at));
+    check(at.navTop === navBefore && at.navBottom <= 90, 'settings 683x384: the tab row does not stay in view at the top while the sections scroll (' + navBefore + ' then ' + JSON.stringify(at) + ')');
+  }
+}
+
+/** The part lying-presenter. */
+export async function lyingPresenter(ctx) {
+  const { evaluate, waitFor, key, problems, CLOSE, check, device, tapOn } = ctx;
+  // ---- 9. Phone lying down 844x390: the presenter's More sheet scrolls to every row, and the caption size buttons stay on screen at the largest size (round 208)
+  if (!await device(844, 390)) problems.push('landscape presenter: the presentation did not start');
+  else {
+    await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+    await evaluate(`(() => { for (const id of ['captionsShow', 'captionsOn']) { const e = document.getElementById(id); if (e && !e.checked) e.click(); } return 1; })()`); await sleep(500);
+    await tapOn(CLOSE); await sleep(500);
+    for (let i = 0; i < 4; i++) { await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: ']', code: 'BracketRight', keyCode: 221, bubbles: true })); 1`); await sleep(200); }
+    const LONG_LINE = `window.__say('Today we want to talk about how the numbers changed over the last quarter and what that means for the team going forward')`;
+    await waitFor(`!!(window.__recognition && window.__recognition.started)`, 15000);   // (round 243: a start waits for the check of this computer; a loaded run listens later)
+    await evaluate(LONG_LINE + `; 1`); await waitFor(`!!document.querySelector('.live-captions.is-shown')`, 8000);
+    await tapOn('.live-captions'); await sleep(400);
+    await evaluate(LONG_LINE + `; 1`); await sleep(150);   // (the line again: a loaded run may pass the 4 s silence that hides the box)
+    const chips = await evaluate(`(c => { if (!c) return null; const t = [...c.querySelectorAll('.cap-tools button')].map(b => b.getBoundingClientRect()), r = c.getBoundingClientRect(), s = document.getElementById('stage').getBoundingClientRect(); return { n: t.length, on: t.every(q => q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth), share: r.height / s.height }; })(document.querySelector('.live-captions.is-shown'))`);
+    if (!chips) problems.push('landscape captions: no caption box shown at the largest size');
+    else {
+      check(chips.n === 2 && chips.on, 'landscape captions: the A- / A+ buttons are off screen at the largest size');
+      check(chips.share < 0.45, 'landscape captions: the box covers ' + Math.round(chips.share * 100) + '% of the slide at the largest size (40% wanted)');
+    }
+    await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
+    await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"], .presenter-more')?.click(); 1`); await sleep(600);
+    const more = await evaluate(`(p => { if (!p || p.hidden) return null; const r = p.getBoundingClientRect(); p.scrollTop = p.scrollHeight; const rows = [...p.querySelectorAll('button')].filter(b => b.getClientRects().length), last = rows[rows.length - 1] && rows[rows.length - 1].getBoundingClientRect(); p.scrollTop = 0; const first = rows[0] && rows[0].getBoundingClientRect(); return { top: r.top, bottom: r.bottom, scrolls: getComputedStyle(p).overflowY !== 'visible', lastIn: !!last && last.bottom <= innerHeight + 1, firstIn: !!first && first.top >= -1 }; })(document.querySelector('.presenter-more-panel'))`);
+    if (!more) problems.push('landscape presenter: the More list did not open');
+    else {
+      check(more.top >= -1 && more.bottom <= 391, 'landscape presenter: the More sheet leaves the screen (' + Math.round(more.top) + ' to ' + Math.round(more.bottom) + ' of 390)');
+      check(more.scrolls && more.firstIn && more.lastIn, 'landscape presenter: the first or the last More row cannot be reached by scrolling the sheet');
+    }
+    const shown = await evaluate(`[...document.querySelectorAll('.presenter-more-group button[hidden]')].filter(b => getComputedStyle(b).display !== 'none').length`);   // (round 209)
+    check(shown === 0, 'landscape presenter: ' + shown + ' hidden More buttons show');
+    const clear = await evaluate(`(p => p ? p.getBoundingClientRect().right <= innerWidth - 40 : null)(document.getElementById('presenterMorePanel'))`);
+    check(clear !== false, 'landscape presenter: the More sheet sits under the right edge tab');
+  }
+}
+
+/** The part hash. */
+export async function hash(ctx) {
+  const { page, call, evaluate, waitFor, key, problems, check, device, tap, index, settle } = ctx;
+  // ---- 10. Phone 390x844 opened at #name: Back goes to the slide before (round 209); a tap at the left edge counts
+  let hashed = await device(390, 844);
+  if (hashed) {   // (a load with the hash: a fresh page at the address #numbers)
+    await call('Page.navigate', { url: 'about:blank' }); await sleep(300);
+    const url = await evaluate(`1`).then(() => 'file:///' + page.replace(/\\/g, '/').replace(/^\//, '') + '#numbers');
+    await call('Page.navigate', { url });
+    hashed = await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 15000); await settle(300);
+  }
+  if (!hashed) problems.push('phone hash: the presentation did not start');
+  else {
+    const before = await evaluate(`history.length`), at = await index();
+    await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, bubbles: true })); 1`); await settle(300);
+    const moved = await index();
+    check(moved !== at && await evaluate(`history.length`) > before, 'phone hash: Next after a load at #name did not add a history entry (' + before + ' to ' + await evaluate(`history.length`) + ')');
+    await tap(10, 100);
+    await waitFor(`${JSON.stringify(moved)} !== [...document.querySelectorAll('#stage > section.scene')].indexOf(document.querySelector('#stage > section.scene.is-active'))`, 6000);   // (a tap under load needs a moment; the full run's four parallel browsers can take more than 3 s)
+    check(await index() !== moved, 'phone edge: a tap within 24 px of the left edge did not go back ' + await evaluate(`JSON.stringify({ deck: document.getElementById('deck').className.slice(0, 160), at: document.elementFromPoint(10, 100) && document.elementFromPoint(10, 100).className, w: innerWidth, view: !!document.querySelector('.psv-layer:not([hidden])'), leaving: document.querySelectorAll('.scene.is-leaving').length })`));
+  }
+}
+
+/** The part first-load. */
+export async function firstLoad(ctx) {
+  const { page, call, evaluate, waitFor, problems, check, device } = ctx;
+  // ---- 10. Round 209: first load without a layout shift (en, nl, fr), poll fields named by their answer, Settings tab row fade at 683x384, an opaque toast on the phone
+  await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+  await call('Emulation.setTouchEmulationEnabled', { enabled: false });
+  const fileUrl = pathToFileURL(page).href;
+  await call('Page.addScriptToEvaluateOnNewDocument', { source: `window.__cls = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput && e.startTime > 300) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });` });
+  for (const lang of ['', '?lang=nl', '?lang=fr']) {
+    await call('Page.navigate', { url: fileUrl + lang });
+    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('first load ' + (lang || 'en') + ': the presentation did not start'); continue; }
+    await sleep(3500);
+    const shift = await evaluate('window.__cls');
+    check(shift < 0.05, `first load ${lang || 'en'} 1366x768: the title slide shifted by ${Number(shift).toFixed(3)} (under 0.05 wanted: the title is fitted before it shows)`);
+  }
+  await call('Page.navigate', { url: fileUrl }); await waitFor(`!!document.querySelector('#stage > section.scene.is-active')`, 60000); await sleep(1200);
+  await evaluate(`location.hash = 'poll'; 1`); await sleep(1800);
+  const voteNames = await evaluate(`[...document.querySelectorAll('section.scene.is-active .fx-poll .fx-adjust input')].map(i => i.getAttribute('aria-label'))`);
+  check(voteNames.length > 1 && new Set(voteNames).size === voteNames.length, 'poll: the vote fields are not named by their answer (' + JSON.stringify(voteNames) + ')');
+  await call('Emulation.setDeviceMetricsOverride', { width: 683, height: 384, deviceScaleFactor: 1, mobile: false });
+  await sleep(500);
+  await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+  const fade = await evaluate(`(n => { const first = n.classList.contains('has-more') && getComputedStyle(n).maskImage.includes('gradient'); n.scrollLeft = n.scrollWidth; n.dispatchEvent(new Event('scroll')); return { first, end: n.classList.contains('has-less') && !n.classList.contains('has-more') && getComputedStyle(n).maskImage.includes('gradient'), scrolls: n.scrollWidth > n.clientWidth }; })(document.getElementById('settingsNav'))`);
+  check(fade.scrolls && fade.first && fade.end, 'settings 683x384: the tab row that scrolls has no edge fade (' + JSON.stringify(fade) + ')');
+  await evaluate(`document.getElementById('btnCloseSettings').click(); 1`);
+  if (await device(390, 844)) {
+    const alpha = await evaluate(`(() => { const t = document.createElement('div'); t.className = 'toast'; document.getElementById('deck').appendChild(t); const c = getComputedStyle(t).backgroundColor; t.remove(); return c; })()`);
+    check(!/rgba\(.*,\s*0?\.\d+\)$/.test(alpha) && !/ \/ /.test(alpha), 'phone: a message over the tiles is see-through (' + alpha + ')');
+  }
+}
+
+/** The part myth. */
+export async function myth(ctx) {
+  const { evaluate, key, check, device, counter } = ctx;
+  // ---- 11. Round 210: a phone's myth-fact words show the struck myths and the fact tags (4th time asked), the quiz's right-answer mark waits for its click, the counter names the click
+  if (await device(390, 844)) {
+    const right = () => evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, bubbles: true })); 1`);
+    await evaluate(`location.hash = 'quiz'; 1`); await sleep(1800);
+    check(!/Correct/i.test(await evaluate(`document.querySelector('.phone-text')?.innerText || ''`)), 'phone quiz: the words show the right answer before its click');
+    await right(); await sleep(1200);
+    check(/Correct/i.test(await evaluate(`document.querySelector('.phone-text')?.innerText || ''`)), 'phone quiz: the words do not show the right answer after its click');
+    await evaluate(`location.hash = 'myth-fact'; 1`); await sleep(1800);
+    for (let i = 0; i < 4; i++) { await right(); await sleep(700); }
+    await sleep(600);
+    const myth = await evaluate(`(() => { const list = [...document.querySelectorAll('.phone-text li')]; const tag = li => li.querySelector('.phone-tag'); const struck = li => { const w = li.querySelector('.phone-struck'); return !!w && getComputedStyle(w).textDecorationLine.includes('line-through'); };
+      const m = list.filter(li => li.classList.contains('phone-myth')), f = list.filter(li => li.classList.contains('phone-fact'));
+      return { m: m.length, f: f.length, tags: [...m, ...f].every(li => tag(li) && tag(li).getClientRects().length > 0), struck: m.every(struck), factsPlain: f.every(li => !struck(li)), counter: document.querySelector('#slideCounter').textContent }; })()`);
+    check(myth.m === 2 && myth.f === 2 && myth.tags && myth.struck && myth.factsPlain, 'phone myth-fact: the words do not show the myths struck through with a Myth tag and the facts with a Fact tag (' + JSON.stringify(myth) + ')');
+    check(/part\s+5\s+of\s+5/.test(myth.counter), 'phone: the counter does not name the click (' + myth.counter + ')');   // (round 243: "part N of M", the start counted as part 1, as the full-screen slide says it; 4 clicks done = part 5 of 5)
+  }
+}
+
+/** The part steps. */
+export async function steps(ctx) {
+  const { evaluate, problems, check, device, swipe } = ctx;
+  // ---- 14. Round 211: a step slide on a phone lists the steps to come under its words (headings only, greyed); a slide with a Turn-your-screen chip gets no turn tip as well
+  if (await device(390, 844, '#process')) {
+    await sleep(1500);
+    const up = await evaluate(`[...document.querySelectorAll('.phone-text .phone-upcoming li')].map(li => li.textContent)`);
+    check(up.length === 4, 'phone steps: the words do not list the four steps to come (' + JSON.stringify(up) + ' on ' + await evaluate(`JSON.stringify([document.querySelector('.scene.is-active')?.dataset.name, document.querySelector('.phone-text')?.innerText.slice(0, 80), document.getElementById('deck').className, innerWidth + 'x' + innerHeight])`) + ')');
+    await evaluate(`document.getElementById('btnNext').click(); 1`); await sleep(700);
+    check((await evaluate(`document.querySelectorAll('.phone-text .phone-upcoming li').length`)) === 3, 'phone steps: a click does not take the shown step off the list');
+    check((await evaluate(`document.querySelector('.phone-text .phone-upcoming li')?.dataset.step`)) === '02', 'phone steps: the first step to come is not numbered 02 as the slide numbers it');
+  }
+  if (await device(390, 844, '?templates=1')) {   // round 219: Coming up names the nodes of a diagram only; a plain list of points or a result line is the content itself
+    const coming = async name => { await evaluate(`location.hash = '#${name}'; 1`); await sleep(1500); return evaluate(`[...document.querySelectorAll('.phone-text .phone-upcoming li')].map(li => li.textContent)`); };
+    const bullets = await coming('template-bullets');
+    check(bullets.length === 0, 'phone Coming up: the bullets layout lists its points before their click (' + JSON.stringify(bullets) + ')');
+    const pins = await coming('template-map-pins');
+    check(pins.length >= 5 && pins.includes('Brussels'), 'phone Coming up: the map pins layout does not name its pins (' + JSON.stringify(pins) + ')');
+    const tree = await coming('template-org-tree');
+    check(tree.includes('Engineering') && !tree.some(name => /people/.test(name)), 'phone Coming up: the org tree names its nodes with the small line (' + JSON.stringify(tree) + ')');
+  }
+  // (the turn tip comes after three swipes, never in the first 10 s: the clock is moved on; it waits on a slide that has the chip)
+  const turnTip = async (start, swipes) => {
+    if (!await device(390, 844, '#' + start)) return null;
+    await evaluate(`localStorage.clear(); Object.defineProperty(performance, 'now', { value: () => 60000, configurable: true }); document.querySelectorAll('.toast').forEach(t => t.remove()); 1`); await sleep(300);
+    for (const dx of swipes) { await swipe(dx > 0 ? 80 : 300, 150, dx > 0 ? 300 : 80, 150); await sleep(500); }
+    return await evaluate(`[...document.querySelectorAll('.toast')].some(t => /sideways/i.test(t.textContent) && t.getClientRects().length > 0 && getComputedStyle(t).opacity > 0.1)`);
+  };
+  const tipOnPlain = await turnTip('title', [-1, -1, -1]);
+  if (tipOnPlain === null) problems.push('phone turn tip: the presentation did not start');
+  else {
+    check(tipOnPlain, 'phone turn tip: the tip to turn the phone did not show after three swipes (the check cannot tell a hidden tip from none)');
+    const tipOnPlay = await turnTip('every-word', [-1, -1, 1]);   // (lands on the what-if: round 242 plays it in the words, so it has no chip: its controls are the hint)
+    const whatIf = await evaluate(`({ controls: !!document.querySelector('.phone-text .phone-whatif'), chip: !!document.querySelector('.phone-text .phone-rotate') })`);
+    check(whatIf.controls ? !whatIf.chip : whatIf.chip, 'phone play slide: the what-if has ' + (whatIf.controls ? 'its controls in the words and still' : 'no controls in the words and no') + ' Turn your screen sideways chip');
+    if (whatIf.chip) check(!tipOnPlay, 'phone play slide: the turn tip shows over a slide that has the Turn your screen chip');
+    if (await device(390, 844, '?templates=1')) {   // (a slide still played sideways, a wheel: the chip stays)
+      await evaluate(`location.hash = '#template-wheel'; 1`); await sleep(1200);
+      check(await evaluate(`document.querySelector('#stage > section.scene.is-active').dataset.name === 'template-wheel' && !!document.querySelector('.phone-text .phone-rotate')`), 'phone play slide: the wheel (played sideways) has no Turn your screen sideways chip');
+    } else problems.push('phone play slide: the templates did not start');
+  }
+}
+
+/** The part presenter-phone. */
+export async function presenterPhone(ctx) {
+  const { evaluate, waitFor, key, problems, CLOSE, check, device, touch, tap, hold, tapOn } = ctx;
+  // ---- 12. Round 210: the presenter view on a phone: the captions row sits above the tools, the preview shows one caption line and no size chips; the More sheet's last row ends above the Back / Next bar
+  //          (390x844 and 683x384); lying down (844x390) Back / Next and the tools share one row, every tool has its frame, and the More list holds Find, White screen and Zoom without key hints
+  const openPresenter = async (w, h) => {
+    if (!await device(w, h)) return false;
+    await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
+    return await evaluate(`!!document.querySelector('.presenter-tools') && document.querySelector('.presenter-tools').getClientRects().length > 0`);
+  };
+  const lastMoreRow = () => evaluate(`(p => { if (!p || p.hidden) return null; p.scrollTop = p.scrollHeight; const rows = [...p.querySelectorAll('button')].filter(b => b.getClientRects().length && !b.classList.contains('presenter-more-close')), last = rows[rows.length - 1].getBoundingClientRect(), nav = document.querySelector('.presenter-phone-nav'), n = nav && nav.getClientRects().length ? nav.getBoundingClientRect() : null; return { bottom: last.bottom, navTop: n ? n.top : null, kbd: [...p.querySelectorAll('kbd')].filter(k => k.getClientRects().length).length, names: rows.map(b => b.textContent.trim()) }; })(document.getElementById('presenterMorePanel'))`);
+  if (!await device(390, 844)) problems.push('phone presenter captions: the presentation did not start');
+  else {
+    await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+    await evaluate(`(() => { for (const id of ['captionsShow', 'captionsOn']) { const e = document.getElementById(id); if (e && !e.checked) e.click(); } return 1; })()`); await sleep(500);
+    await tapOn(CLOSE); await sleep(500);
+    await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
+    await evaluate(`window.__say('Today we want to talk about how the numbers changed over the last quarter and what that means for the team going forward'); 1`); await sleep(1500);
+    const geo = await evaluate(`(r => { const row = document.querySelector('.presenter-captions-row'), bar = document.querySelector('.presenter-controls'), tools = document.querySelector('.presenter-cap-tools, .presenter-main .live-captions .cap-tools'), text = document.querySelector('.presenter-main .live-captions .cap-text'); return row && bar ? { rowBottom: row.getBoundingClientRect().bottom, barTop: bar.getBoundingClientRect().top, chips: tools ? getComputedStyle(tools).display : 'none', textHeight: text ? text.getBoundingClientRect().height : 0, font: text ? parseFloat(getComputedStyle(text).fontSize) : 0 } : null; })()`);
+    if (!geo) problems.push('phone presenter captions: no captions row');
+    else {
+      check(geo.rowBottom <= geo.barTop + 1, 'phone presenter captions: the captions row (ends ' + Math.round(geo.rowBottom) + ') runs under the tools (start ' + Math.round(geo.barTop) + ')');
+      check(geo.chips === 'none', 'phone presenter captions: the A- / A+ chips cover the small preview');
+      check(geo.textHeight <= geo.font * 1.5, 'phone presenter captions: more than one caption line in the preview (' + Math.round(geo.textHeight) + ' px for ' + Math.round(geo.font) + ' px type)');
+    }
+    // (round 211: Hold with live captions running moves nothing; the chips sit side by side inside the screen; no clipped Set up sliver)
+    const slot = () => evaluate(`(() => { const y = s => { const e = document.querySelector(s); return e && e.getClientRects().length ? e.getBoundingClientRect() : null; }, chips = [...document.querySelectorAll('.presenter-states .presenter-state')].filter(e => e.getClientRects().length).map(e => e.getBoundingClientRect()), set = y('.presenter-setup'), bar = y('.presenter-captions-row');
+      return { speaker: y('.presenter-speaker') ? Math.round(y('.presenter-speaker').top) : null, notes: Math.round(y('.presenter-notes').top), chips: chips.map(r => [Math.round(r.left), Math.round(r.right), Math.round(r.top), Math.round(r.bottom)]), setupVisible: !!set, setupHeight: set ? Math.round(set.height) : 0, barTop: bar ? bar.top : 0 }; })()`);
+    const chipOn = name => `(e => !!e && e.getClientRects().length > 0)(document.querySelector('.presenter-states .presenter-state[data-state="${name}"]'))`;   // (round 251: a loaded run showed one chip only: wait for each state itself, not a fixed time)
+    check(await waitFor(chipOn('captions'), 8000), 'phone presenter hold: no Live captions chip while the captions run');
+    const before = await slot();
+    const holdAt = await evaluate(`(e => { const r = e && e.getBoundingClientRect(); return r && r.width ? [r.x + r.width / 2, r.y + r.height / 2] : null; })(document.querySelector('.presenter-hold'))`);   // (no scrollIntoView: it would scroll the column and move the rows itself)
+    check(!!holdAt, 'phone presenter hold: no Hold button'); if (holdAt) await tap(holdAt[0], holdAt[1]);
+    check(await waitFor(chipOn('hold'), 8000), 'phone presenter hold: a tap on Hold did not show the Hold chip'); await sleep(400);
+    await evaluate(`window.__say('Another line of words while the audience is on hold'); 1`); await sleep(700);
+    const during = await slot();
+    const tall = await evaluate(`innerHeight >= 700`);   // (a tall phone reserves the Hold line: nothing below it moves)
+    if (tall) check(before.speaker === null || Math.abs(before.speaker - during.speaker) <= 2, 'phone presenter hold: the speaker row jumps on Hold (' + before.speaker + ' to ' + during.speaker + ')');
+    if (tall) check(Math.abs(before.notes - during.notes) <= 2, 'phone presenter hold: the notes jump on Hold (' + before.notes + ' to ' + during.notes + ')');
+    check(during.chips.length === 2 && during.chips.every(c => c[0] >= 0 && c[1] <= 390) && during.chips[0][3] <= during.chips[1][2] + 60 && Math.abs(during.chips[0][2] - during.chips[1][2]) < 30, 'phone presenter hold: the Hold and Live captions chips are not side by side inside the screen (' + JSON.stringify(during.chips) + ')');
+    check(!during.setupVisible || during.setupHeight >= 40, 'phone presenter hold: the Set up card shows as a clipped sliver (' + during.setupHeight + ' px)');
+    if (holdAt) await tap(holdAt[0], holdAt[1]); await sleep(500);
+    await evaluate(`document.querySelector('.presenter-more').click(); 1`); await sleep(700);
+    const more = await lastMoreRow();
+    check(more && more.navTop && more.bottom <= more.navTop + 1, 'phone presenter 390x844: the last More row (' + (more && Math.round(more.bottom)) + ') is under the Back / Next bar (' + (more && more.navTop) + ')');
+  }
+  if (!await openPresenter(683, 384)) problems.push('phone presenter 683x384: the presenter view did not open');
+  else {
+    await evaluate(`document.querySelector('.presenter-more').click(); 1`); await sleep(700);
+    const more = await lastMoreRow();
+    check(more && more.navTop && more.bottom <= more.navTop + 1, 'phone presenter 683x384: the last More row (' + (more && Math.round(more.bottom)) + ') is under the Back / Next bar (' + (more && more.navTop) + ')');
+  }
+  if (!await openPresenter(844, 390)) problems.push('landscape presenter: the presenter view did not open');
+  else {
+    const row = await evaluate(`(c => { const n = c.querySelector('.presenter-nav').getBoundingClientRect(), t = c.querySelector('.presenter-tools').getBoundingClientRect(), side = document.querySelector('.presenter-side'); return { dy: Math.abs(n.top - t.top), right: t.right, sideRight: side.getBoundingClientRect().right, framed: [...c.querySelectorAll('.presenter-tools > button')].every(b => parseFloat(getComputedStyle(b).borderTopWidth) > 0), scrolls: side.scrollHeight > side.clientHeight + 1, sizes: [side.scrollHeight, side.clientHeight], tall: [...side.children].filter(e => e.getClientRects().length).map(e => (e.className || e.tagName).toString().split(' ')[0] + ':' + Math.round(e.getBoundingClientRect().top) + '+' + Math.round(e.getBoundingClientRect().height)) }; })(document.querySelector('.presenter-controls'))`);
+    check(row.dy < 12 && row.right <= row.sideRight + 1, 'landscape presenter: the tools do not share the Back / Next row (' + JSON.stringify(row) + ')');
+    check(row.framed, 'landscape presenter: the tool buttons have no frame');
+    check(!row.scrolls, 'landscape presenter: the right column scrolls ' + JSON.stringify({ sizes: row.sizes, parts: row.tall }));
+    await evaluate(`document.querySelector('.presenter-more').click(); 1`); await sleep(700);
+    const more = await lastMoreRow();
+    check(more && ['Find', 'White screen', 'Zoom'].every(n => more.names.some(x => x.startsWith(n))), 'landscape presenter: the More list lacks Find, White screen or Zoom (' + (more && more.names.join(', ')) + ')');
+    check(more && more.kbd === 0, 'landscape presenter: key hints show in the More list on a touch screen');
+  }
+}
+
+/** The part reading. */
+export async function reading(ctx) {
+  const { page, call, evaluate, waitFor, problems, check, touch, swipe } = ctx;
+  // ---- 13. Round 211: the reading view on a phone reads no "Swipe left to start" line and keeps its status line small
+  await call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true, screenWidth: 390, screenHeight: 844 });
+  await call('Page.navigate', { url: pathToFileURL(page).href + '?view=reading' });
+  if (!await waitFor(`!!document.querySelector('.rv-page') && document.querySelector('.rv-page').innerText.length > 10`, 15000)) problems.push('phone reading view: the page did not open');
+  else {
+    const rv = await evaluate(`JSON.stringify({ text: document.querySelector('.rv-page').innerText, state: parseFloat(getComputedStyle(document.querySelector('.rv-state')).fontSize), body: parseFloat(getComputedStyle(document.querySelector('.rv-page')).fontSize), bar: document.querySelector('.rv-bar').getBoundingClientRect().height })`).then(JSON.parse);
+    check(!/swipe|press\s*[→e]|druk op|veeg|balayez/i.test(rv.text), 'phone reading view: a hint line for the touch or the keys is read (' + rv.text.slice(0, 120).replace(/\s+/g, ' ') + ')');
+    check(rv.state < rv.body * 0.8, 'phone reading view: the "Not linked to a talk" line is as large as the page text (' + rv.state + ' px)');
+    check(rv.bar < 844 * 0.2, 'phone reading view: the header takes ' + Math.round(rv.bar) + ' px of 844');
+  }
+}
+
+/** The part lying-rows. */
+export async function lyingRows(ctx) {
+  const { page, evaluate, problems, check, device, tap, hold, tapOn, measure } = ctx;
+  // ---- 15. Round 211 final: a lying phone keeps the rows still on Hold with captions (683x384, 844x390), a tap on the empty part of a poll turns the slide, Settings: search order, header and keyboard, toast and Close, tab centring by a real tap
+  for (const [w, h] of [[683, 384], [844, 390]]) {
+    if (!await device(w, h)) { problems.push(`lying presenter ${w}x${h}: the presentation did not start`); continue; }
+    await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+    await evaluate(`(() => { for (const id of ['captionsShow', 'captionsOn']) { const e = document.getElementById(id); if (e && !e.checked) e.click(); } return 1; })()`); await sleep(500);
+    await evaluate(`document.getElementById('btnCloseSettings').click(); 1`); await sleep(500);
+    await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
+    await evaluate(`window.__say('Hello everyone, today the numbers'); 1`); await sleep(800);
+    const rows = () => evaluate(`(() => { const y = s => { const e = document.querySelector(s); return e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().top) : null; }; return { setup: y('.presenter-setup'), speaker: y('.presenter-speaker'), caprow: y('.presenter-captions-row'), notes: y('.presenter-notes'), chips: [...document.querySelectorAll('.presenter-states .presenter-state')].filter(e => e.getClientRects().length).map(e => Math.round(e.getBoundingClientRect().right)) }; })()`);
+    const was = await rows();
+    const at = await evaluate(`(e => { const r = e && e.getBoundingClientRect(); return r && r.width ? [r.x + r.width / 2, r.y + r.height / 2] : null; })(document.querySelector('.presenter-hold'))`);
+    if (!at) { problems.push(`lying presenter ${w}x${h}: no Hold button`); continue; }
+    await tap(at[0], at[1]); await sleep(800);
+    await evaluate(`window.__say('More words while on hold'); 1`); await sleep(600);
+    const now = await rows();
+    check(was.setup === null && now.setup === null, `lying presenter ${w}x${h}: the Set up card shows while captions run (${was.setup}, ${now.setup})`);
+    check(was.speaker === now.speaker && was.caprow === now.caprow && was.notes === now.notes, `lying presenter ${w}x${h}: Hold moves the rows (${JSON.stringify(was)} to ${JSON.stringify(now)})`);
+    check(now.chips.length === 2 && now.chips.every(r => r <= w), `lying presenter ${w}x${h}: the Hold and Live captions chips run off the screen (${JSON.stringify(now.chips)})`);
+    await tap(at[0], at[1]); await sleep(400);
+  }
+  if (await device(844, 390, '#what-if')) {
+    await evaluate(`location.hash = 'what-if'; 1`); await sleep(2200);
+    const empty = await evaluate(`(() => { const fx = document.querySelector('#stage > section.scene.is-active .fx-what-if'); if (!fx) return null; const r = fx.getBoundingClientRect(); for (let y = r.top + 4; y < r.bottom; y += 6) for (let x = r.left + 4; x < r.right; x += 6) { const t = document.elementFromPoint(x, y); if (t && fx.contains(t) && !t.closest('button, input, li, [role=button], label, select')) return [x, y]; } return null; })()`);
+    if (!empty) problems.push('landscape what-if: no empty part of the effect to tap');
+    else {
+      const slide = () => evaluate(`document.querySelector('#stage > section.scene.is-active')?.dataset.name`);
+      const was = await slide(); await tap(empty[0], empty[1]); await sleep(500);
+      check(await slide() !== was || await evaluate(`getComputedStyle(document.querySelector('.controls')).opacity > 0.5`), 'landscape what-if: a tap on an empty part of the effect neither turned the slide nor woke the bar');
+    }
+  }
+  if (await device(390, 844)) {
+    await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+    // search "captions": the page name comes first on every page, the cards follow in the order seen
+    await evaluate(`(f => { f.focus(); f.value = 'captions'; f.dispatchEvent(new Event('input', { bubbles: true })); })(document.getElementById('settingsSearch')); 1`); await sleep(600);
+    const order = await evaluate(`(() => { const out = []; for (const page of document.querySelectorAll('.settings-page')) { if (!page.getClientRects().length) continue; const tops = [...page.children].filter(c => c.matches('section') && c.getClientRects().length).map(c => c.getBoundingClientRect().top); out.push({ page: page.dataset.page, sorted: tops.every((t, i) => !i || t >= tops[i - 1]), first: tops.length ? tops[0] - page.getBoundingClientRect().top : 99 }); } return out; })()`);
+    check(order.length > 0, 'settings search: no page shows for "captions"');
+    for (const o of order) check(o.sorted && o.first > 10, 'settings search: on the ' + o.page + ' page a card stands over its page name or out of order (' + JSON.stringify(o) + ')');
+    await evaluate(`(f => { f.value = ''; f.dispatchEvent(new Event('input', { bubbles: true })); })(document.getElementById('settingsSearch')); 1`); await sleep(400);
+    // the search has the focus while the list scrolls: the header stays, the field stays focused
+    await evaluate(`(f => { f.focus(); document.getElementById('settingsSections').scrollTop = 500; })(document.getElementById('settingsSearch')); 1`); await sleep(600);
+    check(await evaluate(`document.activeElement === document.getElementById('settingsSearch') && !document.querySelector('.settings-card').classList.contains('is-compact')`), 'settings search: scrolling with the search in use folds the header away and drops the focus');
+    await evaluate(`document.activeElement.blur(); document.getElementById('settingsSections').scrollTop = 0; 1`); await sleep(300);
+    // a toast raised in Settings never covers Close, and Close stays tappable
+    await evaluate(`document.querySelector('#settingsNav [data-page="look"]').click(); 1`); await sleep(400);
+    await evaluate(`(x => { x.focus(); x.click(); })(document.getElementById('presenterMatchLook')); 1`); await sleep(600);
+    const toast = await evaluate(`(t => { if (!t) return null; const c = document.getElementById('btnCloseSettings').getBoundingClientRect(), hit = document.elementFromPoint(c.x + c.width / 2, c.y + c.height / 2); return { shown: t.getClientRects().length > 0, closeFree: !!hit && !!hit.closest('#btnCloseSettings') }; })([...document.querySelectorAll('.toast')].pop())`);
+    if (!toast) problems.push('settings toast: no toast came up to measure');
+    else check(!toast.shown || toast.closeFree, 'settings toast: a toast covers the Close button at 390x844');
+    // a real tap on a tab centres it clear of the fade (the scroll snap must not undo it)
+    await evaluate(`document.querySelectorAll('.toast').forEach(t => t.remove()); 1`);
+    for (const page of ['voice', 'files']) {
+      await tapOn(`#settingsNav [data-page="${page}"]`); await sleep(700);
+      const fit = await evaluate(`(n => { const c = n.querySelector('.is-current').getBoundingClientRect(), r = n.getBoundingClientRect(), more = n.classList.contains('has-more'), less = n.classList.contains('has-less'); return { ok: (!more || c.right <= r.right - 60) && (!less || c.left >= r.left + 60), c: [Math.round(c.left), Math.round(c.right)], r: [Math.round(r.left), Math.round(r.right)] }; })(document.getElementById('settingsNav'))`);
+      check(fit.ok, 'settings tabs: after a tap the ' + page + ' tab lies in the fade of the strip ' + JSON.stringify(fit));
+    }
+  }
+}
