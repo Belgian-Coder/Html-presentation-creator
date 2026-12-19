@@ -130,7 +130,7 @@
         '<button class="editor-edge-tab is-right" data-dock="right" data-ui-title="editor.dockPanelTooltip"><span data-ui="editor.dockPanel"></span></button>' +
         '<nav class="editor-slides editor-dock" data-dock="left" data-ui-aria-label="editor.slides">' +
           '<div class="editor-dock-head"><b data-ui="editor.dockSlides"></b><span class="editor-dock-tools"><button class="editor-dock-more" data-action="touch-slide-more" aria-haspopup="menu" data-ui-title="editor.slideMoreTooltip" data-ui-aria-label="editor.slideActionsGroup">' + uiIcon('more') + '</button>' +   // (round 253: the slide's actions are one ⋯ menu, also on the ⋯ of each slide under the pointer)
-            '<button class="editor-pin" data-action="pin-left" data-ui-title="editor.pinTooltip" data-ui-aria-label="editor.pinTooltip" aria-pressed="false">' + uiIcon('pin') + '</button>' +
+            '<button class="editor-pin" data-action="pin-left" data-ui-title="editor.pinSlidesTooltip" data-ui-aria-label="editor.pinSlidesTooltip" aria-pressed="false">' + uiIcon('pin') + '</button>' +
             '<button class="editor-compact-button editor-dock-close" data-action="touch-close-dock" data-ui-title="editor.touchCloseDock" data-ui-aria-label="editor.touchCloseDock">' + uiIcon('close') + '</button></span></div>' +
           '<ol class="editor-slide-list" role="listbox" aria-multiselectable="true" data-ui-aria-label="editor.slides"></ol>' +
           '<div class="editor-slide-actions">' +
@@ -141,7 +141,7 @@
         '<main class="editor-canvas" data-ui-aria-label="editor.regionSlide"><div class="editor-canvas-scroll" role="region" tabindex="-1" data-ui-aria-label="editor.regionSlideScroll"><div class="editor-stage-box"><div class="editor-stage still-slide"></div></div></div></main>' +
         '<aside class="editor-panel editor-dock" data-dock="right" data-ui-aria-label="editor.dockPanel">' +
           '<div class="editor-dock-head"><b data-ui="editor.dockPanel"></b><span class="editor-dock-tools"><button class="editor-tips-toggle" data-action="toggle-tips" aria-pressed="false" data-ui="editor.tips" data-ui-title="editor.tipsTooltip"></button>' +
-            '<button class="editor-pin" data-action="pin-right" data-ui-title="editor.pinTooltip" data-ui-aria-label="editor.pinTooltip" aria-pressed="false">' + uiIcon('pin') + '</button>' +
+            '<button class="editor-pin" data-action="pin-right" data-ui-title="editor.pinPanelTooltip" data-ui-aria-label="editor.pinPanelTooltip" aria-pressed="false">' + uiIcon('pin') + '</button>' +
             '<button class="editor-compact-button editor-dock-close" data-action="touch-close-dock" data-ui-title="editor.touchCloseDock" data-ui-aria-label="editor.touchCloseDock">' + uiIcon('close') + '</button></span></div>' +
           '<div class="editor-tabs" role="tablist" data-ui-aria-label="editor.tabsLabel">' +
             '<button role="tab" data-tab="element" data-ui-title="editor.tabElement">' + uiIcon('element') + '<span class="tab-label" data-ui="editor.tabElement"></span></button>' +

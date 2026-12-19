@@ -23,6 +23,11 @@
       for (const index of path || []) { element = element && element.children[index]; }
       return element && element !== this.scene ? element : null;
     },
+    /** What a screen reader hears for a chosen element: its name; a heading says so ("Heading: Key numbers"). */
+    spokenName(element) {
+      const name = editorTools.labelOf(element);
+      return element.matches('h1, h2, h3, h4, h5, h6') && !element.hasAttribute('data-editor-name') ? ui('editor.announceHeading', { text: name }) : name;
+    },
     /** `quiet`: the panel and the selection are not drawn now (the caller draws everything right after). */
     selectElement(element, quiet) {
       if (this.previewRun && element !== this.selected) this.stopPreview();   // a preview belongs to the element it plays on
@@ -31,7 +36,7 @@
       if (!editorTools.group.includes(element)) { editorTools.group = []; editorTools.drawGroup(); }   // a plain click ends a group
       if (this.selected) this.selected.classList.remove('is-editor-selected');
       if (element !== this.selected) this.dropStaleCaret(element);
-      if (element && element !== this.selected && editor.byKeyboard) announce(editorTools.labelOf(element), true);   // (a screen reader hears what is chosen)
+      if (element && element !== this.selected && editor.byKeyboard) announce(this.spokenName(element), true);   // (a screen reader hears what is chosen: a heading says so, "Heading: Key numbers")
       this.selected = element || null;
       if (element) editor.picksInHand = false;   // (working on the slide now: Delete is for elements, not the picked slides)
       this.selectedPath = element ? this.pathOf(element) : null;
