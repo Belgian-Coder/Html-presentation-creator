@@ -1520,13 +1520,13 @@ Presenting:
 | Alt+R | Read the words under or beside the slide aloud (phone view and high zoom; Space pauses), else the slide itself |
 | W | White screen (again: back) |
 | Ctrl (held) or Ctrl+L | Laser pointer (Esc: off) |
-| H or Shift+H | Hold screen for the audience (presenter view; again: back to the slide) |
+| H or Shift+H | Hold screen for the audience (presenter view; again: back to the slide). In a copy without the presenter view, H is still the highlighter |
 | P | Presenter view (again: reopen the audience window) |
 | L | Spotlight |
 | Z | Zoom |
 | + / − or mouse wheel | Spotlight or zoom bigger / smaller |
 | D | Pen (again: stop) |
-| Shift+D | Highlighter (until round 307 this was H, which is now Hold) |
+| Shift+D | Highlighter (works everywhere; H holds in the presenter view, and in a copy without it H is still the highlighter) |
 | X | Wipe the drawing on this slide |
 | V | Your camera on the slides (again: off) |
 | C | Chapters. On a slide with captions: captions (use Shift+C for chapters) |

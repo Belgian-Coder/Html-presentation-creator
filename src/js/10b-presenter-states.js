@@ -118,6 +118,9 @@
       });
     },
     tipFor: null,   // (the chip whose words show in the tip under the strip)
+    said: {},   // (when a chip's words were last said to a screen reader, by chip name)
+    /** True when the `name` chip was announced within the last 1.5 s; else marks it announced now. */
+    saidNow(name) { const now = Date.now(), fresh = now - (this.said[name] || 0) < 1500; if (!fresh) this.said[name] = now; return fresh; },
     /** Round 307: the `name` chip says `text` in its own words for CONFIG.presenterNoteMs (said to a screen reader too), in the strip above the slide: never over the slide or the notes; false when that chip is not on screen. */
     noteOnChip(panel, name, text) {
       const chip = panel.querySelector('.presenter-room .presenter-state[data-state="' + name + '"]'), word = chip && chip.querySelector('.presenter-state-word');
@@ -125,7 +128,7 @@
       clearTimeout(this.noteTimer);
       word.textContent = text;
       this.fold(panel);
-      announce(text, true);
+      if (!this.saidNow(name)) announce(text, true);   // (the chip coming on said its own words just now: one announcement, not two)
       this.noteTimer = setTimeout(() => { word.textContent = ui(word.dataset.ui); this.fold(panel); }, CONFIG.presenterNoteMs);
       return true;
     },
@@ -163,9 +166,20 @@
       const inSlot = panel.slotKept = getComputedStyle(slot).display !== 'contents';
       if (inSlot && light.parentElement !== slot) slot.appendChild(light);
       else if (!inSlot && light.parentElement !== rows) rows.appendChild(light);
-      const checks = panel.querySelector('.presenter-checks'), upNext = panel.querySelector('.presenter-upnext');   // (round 307: the warnings share the kept row too, so they never take Coming up's room)
-      if (checks && inSlot && checks.parentElement !== slot) slot.insertBefore(checks, light.parentElement === slot ? light : null);
-      else if (checks && !inSlot && upNext && checks.nextElementSibling !== upNext) upNext.before(checks);
+      const checks = panel.querySelector('.presenter-checks'), upNext = panel.querySelector('.presenter-upnext');   // (round 307: the warnings share the kept row too, so they never take Coming up's room; on a phone they keep their own row above Coming up, where a button is never cut)
+      const sharing = inSlot && !matchMedia(PHONE_PRESENTER_QUERY).matches;
+      if (checks && sharing && checks.parentElement !== slot) slot.insertBefore(checks, light.parentElement === slot ? light : null);
+      else if (checks && !sharing && upNext && checks.nextElementSibling !== upNext) upNext.before(checks);
+      this.lightRoom(panel);
+    },
+    /** Round 307: the production cue light keeps to the room right of the warnings that share its row (--checks-room on the row, in px from its left edge), so a rose warning and its Reconnect button are never under it. */
+    lightRoom(panel) {
+      const slot = panel.querySelector('.presenter-setup-slot'), checks = panel.querySelector('.presenter-checks'), last = checks && checks.lastElementChild;
+      if (!slot) return;
+      const light = slot.querySelector('.presenter-cue-light');
+      slot.classList.toggle('is-cued', !!light && !light.hidden && !light.classList.contains('is-idle'));   // (a cue needs an answer: the light and the warnings divide the row)
+      const room = last && checks.parentElement === slot && checks.getClientRects().length ? Math.ceil(last.getBoundingClientRect().right - slot.getBoundingClientRect().left + 8) + 'px' : '';
+      if (slot.style.getPropertyValue('--checks-room') !== room) { if (room) slot.style.setProperty('--checks-room', room); else slot.style.removeProperty('--checks-room'); }
     },
     /** Shows the room tag and the states that are on (only touches the page when one starts or ends, or its words change). */
     render(panel) {
@@ -200,7 +214,7 @@
           stop.textContent = ui(name === 'hold' ? 'hold.buttonOn' : name === 'paused' ? 'presenter.resume' : 'states.stop');
           stop.setAttribute('aria-label', name === 'hold' ? stop.textContent : name === 'paused' ? ui('states.resumeTip') : ui('states.stopTip', { what: ui('states.' + name) }));
         }
-        if (on[name] && !first && !was.includes(name) && name !== 'blank') announce(name === 'hold' ? words.hold : name === 'over' ? ui('states.overSaid') : ui('states.' + name), true);   // (black and white are said by setBlank already)
+        if (on[name] && !first && !was.includes(name) && name !== 'blank' && !this.saidNow(name)) announce(name === 'hold' ? words.hold : name === 'over' ? ui('states.overSaid') : ui('states.' + name), true);   // (black and white are said by setBlank already)
       });
       if (this.tipFor && (this.tipFor.hidden || !this.tipFor.isConnected)) this.showTip(panel, null);
       this.fold(panel);

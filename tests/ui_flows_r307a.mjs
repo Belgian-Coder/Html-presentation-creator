@@ -1,6 +1,6 @@
 // ui_flows part r307a (round 307, fixer A: the presenter view on the day): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r307a node tests/ui_flows.mjs).
 //   K1 H is Hold in the presenter view (no highlighter); Shift+D is the highlighter, Esc ends it.
-//   P1 the audience warnings share the Set up row: opening the audience window keeps Coming up's tiles as they were.
+//   P1 the audience warnings share the Set up row: opening the audience window keeps Coming up's tiles as they were; the production cue light keeps to the room right of them.
 //   P2 Black: the LIVE tag says Black and the frame turns grey; Black, White and Hold move nothing.
 //   P3 the hold message opened from the hold chip lies under the chip, over neither Coming up nor the Hold button.
 //   P4 a quick start (ahead in the first 30 s): no pace words on the Run of show while the pace line says On schedule.
@@ -60,6 +60,10 @@ export async function r307a({ call, evaluate, waitFor, sleep, press, check, prob
     const after = await evaluate(tiles);
     if (warn.shown) check(warn.inSlot && after === before && after >= 3, 'r307a P1: the audience warnings take Coming up\'s room ' + JSON.stringify({ warn, before, after }));
     else problems.push('r307a P1: no audience warnings to test with');
+    if (warn.shown) {   // the production cue light keeps to the room right of the warnings: no warning or button of it lies under the light
+      const room = await evaluate(`(light => { const checks = document.querySelector('.presenter-checks'), was = [light.hidden, light.className]; light.hidden = false; light.classList.remove('is-idle'); light.dataset.state = 'standby'; light.parentElement.classList.add('is-cued');   /* (what the page sets while a cue needs an answer) */ const l = light.getBoundingClientRect(), kids = [...checks.children].map(c => c.getBoundingClientRect()), out = { light: Math.round(l.left), end: Math.round(Math.max(...kids.map(k => Math.min(k.right, checks.getBoundingClientRect().right)))), same: light.parentElement === checks.parentElement, room: light.parentElement.style.getPropertyValue('--checks-room') }; light.hidden = was[0]; light.className = was[1]; light.parentElement.classList.remove('is-cued'); return out; })(document.querySelector('.presenter-cue-light'))`);
+      check(room.same && room.light >= room.end - 1, 'r307a P1: the production cue light lies over the audience warnings ' + JSON.stringify(room));
+    }
 
     // ---- P2: Black says so in the LIVE tag; Black, White, Hold move nothing ----
     const rest = JSON.parse(await evaluate(PLACES));

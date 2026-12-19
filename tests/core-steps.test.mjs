@@ -45,12 +45,12 @@ test('the link answers a ping in the audience window and says other messages are
 });
 
 /** commandKey with stubs that record what ran; returns { run(key, extra), log }. */
-function commands({ isAudience = false, blank = false, white = false } = {}) {
+function commands({ isAudience = false, blank = false, white = false, presenterView = true } = {}) {
   const log = [];
   const stubs = {
     sync: { isAudience }, document: { fullscreenElement: null },
     isBlank: () => blank, isWhite: () => white, setBlank: (on, asWhite) => log.push(['blank', on, asWhite]),
-    updatePresenterView() {}, toggleFullscreen: () => log.push(['fullscreen']), hasPresenterView: () => true, holdAudience: () => log.push(['hold']),
+    updatePresenterView() {}, toggleFullscreen: () => log.push(['fullscreen']), hasPresenterView: () => presenterView, holdAudience: () => log.push(['hold']),
     openPresenterView: () => log.push(['presenter']), hasEditor: () => true, presenter: { panel: null }, editor: { open: () => log.push(['editor']), askBeforePresenting: () => false }, settingsPanel: { open: () => log.push(['settings']) },
   };
   const { commandKey } = load(['KEYS', 'isKey', 'commandKey', 'presentGuarded', 'presenterGuarded'], stubs);
@@ -83,6 +83,22 @@ test('the audience window opens no presenter view, editor or settings; H and Shi
   presenter.run('p');
   presenter.run('F5');
   assert.deepEqual(plain(presenter.log), [['hold'], ['hold'], ['presenter'], ['fullscreen']]);
+});
+
+test('a copy without the presenter view: H and Shift+H are still the highlighter, Shift+D too, and the clicker check names it (round 307)', () => {
+  const log = [];
+  const stubs = { hasPresenterView: () => false, ink: { toggle: mode => log.push(mode) }, pointerTools: { toggleSpotlight() {} }, ui: key => key };
+  const { toolKey, isKey } = load(['KEYS', 'isKey', 'toolKey'], stubs);
+  const press = (key, shiftKey = false) => ({ key, code: '', shiftKey, repeat: false });
+  ['h', 'H', 'D'].forEach(key => toolKey(press(key, key !== 'h')));
+  toolKey(press('d'));
+  assert.deepEqual(plain(log), ['highlighter', 'highlighter', 'highlighter', 'pen']);
+  assert.equal(isKey(press('H', true), 'hold'), false);
+  assert.equal(commands({ presenterView: false }).run('H', { shiftKey: true }), false);   // (commandKey leaves H to the tools)
+  const withView = load(['KEYS', 'isKey'], { hasPresenterView: () => true }).isKey;
+  assert.equal(withView(press('H', true), 'hold'), true);
+  assert.equal(withView(press('H', true), 'highlighter'), false);
+  assert.equal(withView(press('D', true), 'highlighter'), true);
 });
 
 test('wheelContrast: black on white is 21, a colour on itself is 1, and the order does not matter', () => {

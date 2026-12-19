@@ -197,7 +197,7 @@
   /** The keys of the tools while presenting: spotlight, pen, zoom, drawers, captions, video, motion, first, last, full screen. */
   function toolKey(event) {
     if (isKey(event, 'spotlight')) pointerTools.toggleSpotlight();
-    else if (event.shiftKey && event.key.toLowerCase() === 'd') ink.toggle('highlighter');   // Shift+D: the highlighter (round 307: H is Hold)
+    else if (isKey(event, 'highlighter')) ink.toggle('highlighter');   // Shift+D: the highlighter (round 307: H is Hold; in a copy without the presenter view H and Shift+H are still the highlighter)
     else if (isKey(event, 'pen')) ink.toggle('pen');
     else if (isKey(event, 'wipeInk')) ink.wipe();
     else if (isKey(event, 'camera') && !sync.kind.follows) { if (!event.repeat) liveCamera.toggle(); }

@@ -25,3 +25,8 @@ test('keys sheet and GUIDE.md agree: each key combination of the sheet is in the
   const missing = names.flatMap(name => combos(texts['editor.key_' + name] || '').filter(combo => !editorPart.includes(combo)).map(combo => name + ': ' + combo));
   assert.deepEqual(missing, []);
 });
+
+test('GUIDE.md says exactly where H holds and where H stays the highlighter (round 307)', () => {
+  assert.match(guide, /\| H or Shift\+H \| Hold screen for the audience \(presenter view[^|]*In a copy without the presenter view, H is still the highlighter \|/);
+  assert.match(guide, /\| Shift\+D \| Highlighter \(works everywhere; H holds in the presenter view, and in a copy without it H is still the highlighter\) \|/);
+});

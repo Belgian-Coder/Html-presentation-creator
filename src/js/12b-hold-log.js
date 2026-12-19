@@ -60,8 +60,8 @@
     reveal() {
       const input = presenter.panel.querySelector('.presenter-hold-message'), row = input.closest('.presenter-hold-row');
       this.opener = document.activeElement instanceof HTMLElement && document.activeElement !== input ? document.activeElement : null;   // (Esc gives the keyboard back to the button that opened the field)
+      row.hidden = false;   // (shown first: its width is needed to keep it inside the view)
       this.placeRow(presenter.panel, row, this.opener && this.opener.closest('.presenter-room .presenter-state[data-state="hold"]'));
-      row.hidden = false;
       this.renderHint(presenter.panel);
       input.focus();
     },
@@ -71,7 +71,9 @@
       if (host) {
         if (row.parentElement !== host) host.appendChild(row);
         const box = host.getBoundingClientRect(), at = chip.getBoundingClientRect();
-        row.style.left = Math.round(at.left - box.left) + 'px'; row.style.top = Math.round(at.bottom - box.top + 6) + 'px';
+        row.style.left = Math.max(12, Math.min(Math.round(at.left - box.left), Math.round(box.width - row.offsetWidth - 12))) + 'px'; row.style.top = Math.round(at.bottom - box.top + 6) + 'px';   // (never past the view's right edge)
+        this.under = { panel, row, chip };
+        if (!this.resizeBound) { this.resizeBound = true; window.addEventListener('resize', () => { const open = this.under; if (open && open.row.isConnected && !open.row.hidden && open.chip.isConnected && open.row.classList.contains('is-under-chip')) this.placeRow(open.panel, open.row, open.chip); }); }   // (a window resized while the field is open: it moves with the chip)
       } else if (controls && row.parentElement !== controls) { controls.appendChild(row); row.style.left = row.style.top = ''; }
       row.classList.toggle('is-under-chip', !!host);
     },

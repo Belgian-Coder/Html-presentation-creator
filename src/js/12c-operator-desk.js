@@ -155,6 +155,7 @@
       const pick = open.find(item => this.states[item.id] === 'go') || open[0] || live[0] || null;
       light.hidden = !pick && !productionCues.any();   // (a talk with production cues keeps the light's room, so a cue turning up moves nothing)
       light.classList.toggle('is-idle', !pick);
+      presenterStates.lightRoom(presenter.panel);   // (the row is divided between the warnings and the light only while a cue needs an answer)
       if (!pick) return;
       const mode = answered(pick) ? 'acked' : this.states[pick.id];
       const text = ui(mode === 'go' ? 'operator.lightGo' : mode === 'standby' ? 'operator.lightStandby' : 'operator.lightAcked', { cue: productionCues.label(pick.cue) }) + (open.length > 1 ? ' (+' + (open.length - 1) + ')' : '');

@@ -142,6 +142,8 @@
       const list = editorLayers.historyList;
       if (list) list.addEventListener('click', event => { const row = event.target.closest('[data-command]'); if (row && row.getAttribute('aria-disabled') !== 'true') { editorLayers.closeHistory(); this.runCommand(row.dataset.command); } });
     },
+    /** What a screen reader hears for a tip: the words; by the keyboard, the chosen element's name first when its own message was only just said (a message that comes at once takes the place of the one before). */
+    tipSaid(element, words) { return editor.byKeyboard && Date.now() - (editorCanvas.spokenAt || 0) < 400 ? [[editorCanvas.spokenName(element), true], [words, true]] : words; },
     /** The tip for this kind of element, the first time one is selected in this browser (TIPS). */
     tipFor(element) {
       const where = (editor.selected ? editor.selected.getAttribute('data-name') : '') + ':' + (element && editorCanvas.selectedPath ? editorCanvas.selectedPath.join('.') : '');
@@ -160,11 +162,11 @@
       try { localStorage.setItem(TIPS_KEY, JSON.stringify(seen)); } catch (e) { return; }
       const words = keyWords(ui(tip[1])), short = this.shortTip(words, window.innerWidth, window.innerHeight);
       this.tipWhere = where;
-      if (editor.panelTab === 'element' && !editorTouch.isFolded('right')) { this.panelTip = { element, words, steps: editor.history.length }; editor.renderPanel(); announce(editor.byKeyboard ? [[editorCanvas.spokenName(element), true], [words, true]] : words, true); return; }   // (round 287: the Element tab is in view: the tip is its first line, never a toast too)
+      if (editor.panelTab === 'element' && !editorTouch.isFolded('right')) { this.panelTip = { element, words, steps: editor.history.length }; editor.renderPanel(); announce(this.tipSaid(element, words), true); return; }   // (round 287: the Element tab is in view: the tip is its first line, never a toast too)
       showToast(short, 'info');
       this.tipToast = deck.querySelector('.toast');
       if (short !== words && this.tipToast) this.tipToast.classList.add('is-tip');
-      if (short !== words || editor.byKeyboard) announce(editor.byKeyboard ? [[editorCanvas.spokenName(element), true], [words, true]] : words, true);   // (a short window: one line over the slide; a screen reader hears it all; by the keyboard: the chosen element's name first, as the toast would hide it)   // (a short window: one line over the slide; a screen reader hears it all)
+      if (short !== words || editor.byKeyboard) announce(this.tipSaid(element, words), true);   // (a short window: one line over the slide; a screen reader hears it all)
     },
     /** The tip shown as the Element tab's first line (HTML), while its element stays selected and nothing was changed; '' otherwise. */
     panelTipHtml() {

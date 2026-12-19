@@ -64,7 +64,7 @@
     return '<div data-action="' + action + '"><span>' + escapeHtml(ui('keys.' + action)) + '</span><span class="keys-list">' + keys.map(key => '<kbd>' + escapeHtml(key) + '</kbd>').join('') + '</span></div>';
   }
   /** True when a key press is one of the keys of `action` in KEYS. */
-  const isKey = (event, action) => KEYS[action].includes(event.key) || (!!event.code && KEYS[action].includes('code:' + event.code));   // ('code:KeyX': a button that sends no readable key, kept by its code)
+  const isKey = (event, action) => (action === 'hold' ? hasPresenterView() : true) && (KEYS[action].includes(event.key) || (!!event.code && KEYS[action].includes('code:' + event.code)) || (!!event.shiftKey && /^.$/.test(event.key || '') && KEYS[action].includes('Shift+' + event.key.toUpperCase())) || (action === 'highlighter' && !hasPresenterView() && /^h$/i.test(event.key || '')));   // ('code:KeyX': a button that sends no readable key, kept by its code; round 307: Hold is the presenter view's, so a copy without it keeps H and Shift+H as the highlighter, as before)
 
   /* ---- Letter keys (Settings, WCAG 2.1.4): off, a key of one character without Ctrl, Alt or Meta does nothing
      (speech input types letters). Arrows, Page Up/Down, Space, Enter, Esc, Home, End and a clicker's learned keys still work. */
@@ -138,7 +138,8 @@
     labelOf(key) { return key === '-' ? '-' : keyLabel(key); },
     /** What a press does: the interface texts of the commands that use it ("Next", "Black screen", "Spotlight"), or []. */
     commandsOf(event) {
-      return Object.keys(KEYS).filter(action => isKey(event, action)).map(action => (this.ACTIONS.includes(action) ? ui('clicker.name.' + action) : ui('keys.' + action)));
+      const actions = Object.keys(KEYS).filter(action => isKey(event, action));
+      return actions.filter(action => action !== 'pen' || !actions.includes('highlighter')).map(action => (this.ACTIONS.includes(action) ? ui('clicker.name.' + action) : ui('keys.' + action)));
     },
     /** The name of a button asked for. */
     nameOfAction(action) { return ui('clicker.name.' + action); },

@@ -181,6 +181,7 @@
       if (html === this.lastHtml) return;
       this.lastHtml = html;
       markInterface(panel.querySelector('.presenter-checks')).innerHTML = html;
+      presenterStates.lightRoom(panel);   // (the production cue light keeps to the room the warnings leave)
     },
   };
   let toneContext = null;   // the one sound context of playTone

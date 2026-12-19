@@ -6294,6 +6294,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         inside: (r => (b => r.left >= b.left - 1 && r.right <= b.right + 1)(s.getBoundingClientRect()))(t.getBoundingClientRect()), from: +s.style.getPropertyValue('--gap-from'), to: +s.style.getPropertyValue('--gap-to'), now: +s.style.getPropertyValue('--now'), plan: +s.style.getPropertyValue('--plan') }; })(document.querySelector('.runshow-track'))`;
       const bandRest = JSON.parse(await evaluate(steady));
       await waitFor(`(t => +t[0] * 60 + +t[1] >= 31)(document.querySelector('.presenter-timer').textContent.split(':'))`, 40000);   // (round 307: "ahead" is said, on the pace line and the band alike, only after the first 30 s)
+      // (the behind label after "End of talk": see r307a P5)
       for (const [key, kind, sign] of [['ArrowRight', 'ahead', 'ahead'], ['ArrowLeft', 'behind', 'behind']]) {
         const trail = [];
         for (let k = 0; k < 16; k++) { await press(key); await sleep(1100); const now = await evaluate(band); trail.push(await evaluate(`document.querySelector('.presenter-nav-count').textContent`) + ' ' + now.now + '/' + now.plan); if (now.kind === kind && (now.label || kind === 'behind')) break; }   // (a slide with clicks takes more than one press; behind: back past the slide the timer started on)

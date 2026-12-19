@@ -26,7 +26,8 @@
     /** What a screen reader hears for a chosen element: its name; a heading says so ("Heading: Key numbers"). */
     spokenName(element) {
       const name = editorTools.labelOf(element);
-      return element.matches('h1, h2, h3, h4, h5, h6') && !element.hasAttribute('data-editor-name') ? ui('editor.announceHeading', { text: name }) : name;
+      if (!element.matches('h1, h2, h3, h4, h5, h6') || element.hasAttribute('data-editor-name')) return name;
+      return element.textContent.trim() ? ui('editor.announceHeading', { text: name }) : ui('editor.announceHeadingEmpty');   // (an empty heading: "Heading (empty)", never "Heading: Heading")
     },
     /** `quiet`: the panel and the selection are not drawn now (the caller draws everything right after). */
     selectElement(element, quiet) {
@@ -36,7 +37,7 @@
       if (!editorTools.group.includes(element)) { editorTools.group = []; editorTools.drawGroup(); }   // a plain click ends a group
       if (this.selected) this.selected.classList.remove('is-editor-selected');
       if (element !== this.selected) this.dropStaleCaret(element);
-      if (element && element !== this.selected && editor.byKeyboard) announce(this.spokenName(element), true);   // (a screen reader hears what is chosen: a heading says so, "Heading: Key numbers")
+      if (element && element !== this.selected && editor.byKeyboard) { announce(this.spokenName(element), true); this.spokenAt = Date.now(); }   // (a screen reader hears what is chosen: a heading says so, "Heading: Key numbers")
       this.selected = element || null;
       if (element) editor.picksInHand = false;   // (working on the slide now: Delete is for elements, not the picked slides)
       this.selectedPath = element ? this.pathOf(element) : null;

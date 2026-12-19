@@ -41,7 +41,8 @@ The **[guide](docs/GUIDE.md)** is organised by task: present a talk, connect the
 | → ← or a clicker | next / back |
 | F, P, E, S | full screen, presenter view, editor, settings |
 | L, Z | spotlight, zoom |
-| D, H | pen, highlighter |
+| D, Shift+D | pen, highlighter |
+| H | hold the audience on this slide (presenter view) |
 | B, W | black screen, white screen |
 | Ctrl (held), Ctrl+L | laser pointer |
 | ?, Ctrl+K | every key; in the editor, find any action |
