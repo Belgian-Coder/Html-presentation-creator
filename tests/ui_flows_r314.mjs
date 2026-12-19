@@ -2,6 +2,7 @@
 //   D1 Deleting a slide named in data-optional-chapters takes its name out of the list; one undo puts it back.
 //   D2 Deleting a slide of the talk version takes it out; Ctrl+X then Ctrl+V of a slide in the version puts the pasted slide back into it; one undo takes the paste back.
 // The unit tests are tests/r314.test.mjs.
+import { quiet } from './quiet.mjs';
 
 /** The part, with the helpers of ui_flows.mjs. */
 export async function r314({ call, evaluate, waitFor, sleep, check, problems, startEditor }) {
@@ -10,7 +11,7 @@ export async function r314({ call, evaluate, waitFor, sleep, check, problems, st
   const FILE = `(() => { const doc = new DOMParser().parseFromString(window.__deckCopyReceipt({}).own, 'text/html'); const deck = doc.getElementById('deck'); return { optional: deck.getAttribute('data-optional-chapters') || '', routes: JSON.parse(deck.getAttribute('data-routes') || '[]'), names: [...doc.querySelectorAll('#stage > section.scene')].map(s => s.getAttribute('data-name')) }; })()`;
   const optional = async () => (await evaluate(FILE)).optional;
   const routeSlides = async () => (await evaluate(FILE)).routes[0].slides.join(',');
-  const undo = async () => { await evaluate(`document.querySelector('.editor-bar [data-action="undo"]').click(); 1`); await sleep(700); };
+  const undo = async () => { await evaluate(`document.querySelector('.editor-bar [data-action="undo"]').click(); 1`); await quiet(evaluate, 700); };
   const openLine = async name => { const at = (await evaluate(FILE)).names.indexOf(name); await evaluate(`document.querySelectorAll('.editor-slide-list > li[data-index]')[${at}].click(); 1`); await waitFor(`document.querySelector('.editor-slide-list li.is-selected')?.dataset.index === '${at}'`, 4000); };
   const listCount = () => evaluate(`document.querySelectorAll('.editor-slide-list > li[data-index]').length`);
 
