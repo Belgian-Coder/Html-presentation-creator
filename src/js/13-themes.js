@@ -369,6 +369,18 @@
     },
   };
 
+  /** The custom properties of theme `name` as one element would need them (its colours, the ink on its fills, its fonts and shapes): a picture of a slide in that theme beside the one in use (round 305); null for no such theme. */
+  function themeTokensOf(name) {
+    const theme = themeLibrary.colorsOf(name);
+    if (!theme) return null;
+    const colors = Object.assign({}, colorSettings.cssDefaults), tokens = {};
+    COLOR_SETTINGS.forEach(({ token }) => { if (isHexColor(theme[token])) colors[token] = theme[token]; tokens[token] = colors[token]; });
+    tokens['--color-accent-text'] = isHexColor(theme['--color-accent-text']) ? theme['--color-accent-text'] : colors['--color-accent'];
+    Object.assign(tokens, inkOnFills(colors));
+    THEME_STYLE_TOKENS.forEach(token => { if (token !== '--color-accent-text' && isStyleValue(token, theme[token])) tokens[token] = theme[token]; });
+    return tokens;
+  }
+
   /** A slide on a colour background: its words in whichever of the text and background colours reads better on that colour; when neither
       reaches 4.5:1, black or white. Returns { '--ink-on-accent': ..., '--paper-on-accent': ..., ... } for the four fills. */
   function inkOnFills(colors) {

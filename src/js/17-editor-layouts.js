@@ -13,11 +13,11 @@
   const SAMPLE_DATA_LAYOUTS = new Set('team org-tree thanks chart table benchmark trends race-years stacked performance-breakdown score-breakdown map-pins waterfall radar slope dumbbell bubble small-multiples sankey heatmap line-draw funnel donut poll plans ranking chat notifications code-diff terminal what-if uncertainty'.split(' '));
   /** + New slide: the layouts that are only words get a sign of what they are on their picture, so they are told apart at a glance (an icon name, or one character). */
   const LAYOUT_GLYPHS = { '': 'plus', 'template-section': 'bookmark', 'template-quote': '“', 'template-question': '?', 'template-break': 'clock', 'template-big-number': '%' };
-  /** The sign of a layout as HTML ('' when it has a picture of its own). */
+  /** The sign of a layout as HTML ('' when it has a picture of its own; the empty slide's + stands in the middle of its empty room, round 305). */
   function layoutGlyphHtml(name) {
     const glyph = LAYOUT_GLYPHS[name];
     if (!glyph) return '';
-    return '<i class="layout-glyph" aria-hidden="true">' + (glyph.length === 1 ? '<svg viewBox="0 0 24 24"><text x="12" y="21" text-anchor="middle">' + escapeHtml(glyph) + '</text></svg>' : uiIcon(glyph)) + '</i>';
+    return '<i class="layout-glyph' + (name ? '' : ' is-blank') + '" aria-hidden="true">' + (glyph.length === 1 ? '<svg viewBox="0 0 24 24"><text x="12" y="21" text-anchor="middle">' + escapeHtml(glyph) + '</text></svg>' : uiIcon(glyph)) + '</i>';
   }
 
   /* (the scale is set on the picture's stage itself: a fixed --thumb-scale in the CSS for that stage would win over one

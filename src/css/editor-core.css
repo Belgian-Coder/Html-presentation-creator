@@ -32,6 +32,10 @@
 /* from inside the editor, Settings is for the theme and settings: the Presentation file card (Save a copy, templates), booth mode work from the presentation; printing runs the editor's PDF */
 .deck.is-editing #settingsSections > section:has(#btnSaveCopy), .deck.is-editing #btnStartBooth { display: none !important; }
 .deck.is-editing .settings-panel { z-index: 80; }
+/* Theme and colours… (round 305): the sheet's own title names the card, so the card's heading row is not said twice; each theme tile shows the slide being edited (js editor.drawThemeTiles) */
+.deck.is-editing .settings-panel.is-side-sheet #themeSection > .settings-head { display: none; }
+.gallery-demo.gallery-theme.has-slide { display: block; padding: 0; }
+.gallery-demo.gallery-theme.has-slide > .editor-thumb { display: block; width: 100%; height: 100%; border-width: 0; border-radius: inherit; }
 /* Format › Theme and colours…: Settings as a sheet at the right side (js editor.openLook), the slide stays in sight while the theme changes; the pages are one row of tabs */
 @media (min-width: 900px) {
   .deck.is-editing .settings-panel.is-side-sheet { place-items: stretch end; background: linear-gradient(to right, transparent 40%, rgb(0 0 0 / .35)); }
