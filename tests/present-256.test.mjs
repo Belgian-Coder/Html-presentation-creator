@@ -159,7 +159,7 @@ test('the feature is wired: the settled message is the presenter\'s own (never f
 test('L3-L7: the style sheet: no key lines in the audience and extra windows, the card over Coming up, the band time clear of the bars, the caption keeps its room, the end has no empty rows', () => {
   assert.match(read('src/css/presenter-phone-qa.css'), /#deck:is\(\.is-audience, \.is-extra\) :is\(\.on-touch, \.on-keys\) \{ display: none; \}\n#deck:is\(\.is-audience, \.is-extra\) b > \.on-keys \{ display: inline; \}/);
   assert.match(read('src/css/presenter-speakers.css'), /\.presenter-side\.has-recover-card\[data-recover-over="upnext"\] > \.presenter-upnext \{ visibility: hidden; \}/);   // (round 303: only when no line of Coming up fits under the card)
-  assert.match(read('src/css/presenter-runshow.css'), /\.runshow-track::before \{[^}]*z-index: 2; top: 50%; transform: translateY\(-50%\);[^}]*font-size: clamp\(13px, 1vh, 18px\);[^}]*background-color:/);   // (round 307: the pace words on a dark chip inside the strip, at least 13 px)
+  assert.match(read('src/css/presenter-runshow.css'), /\.runshow-track::before \{[^}]*z-index: 2; --lbl: clamp\(13px, 1vh, 18px\); top: calc\(27px - var\(--lbl\) \* \.92\);[^}]*font-size: var\(--lbl\);[^}]*background-color:/);   // (round 307: the pace words on a dark chip of at least 13 px, below the bars, a 12 px line box ending 2 px above the LIVE chip)
   assert.match(read('src/css/presenter-qa.css'), /\.presenter-preview-caption\[hidden\] \{ visibility: hidden; \}/);
   assert.match(read('src/css/presenter-glance.css'), /\[data-talk-ended="true"\] \.presenter-next-head > :is\(\.presenter-cue, \.presenter-next-words\) \{ display: none; \}/);
   const light = read('src/css/presenter-panel.css');

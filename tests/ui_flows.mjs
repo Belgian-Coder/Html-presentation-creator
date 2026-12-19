@@ -6417,10 +6417,11 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       // S7: 1280 x 720: the "Rehearsal started" message lies under the status strip, never over its Rehearsing / Stop chip
       if (await presenterAt(1280, 720)) {
         await evaluate(`document.querySelector('.presenter-rehearse').click(); 1`); await sleep(900);
-        const over = await evaluate(`(() => { const t = [...document.querySelectorAll('.toast')].find(e => e.getClientRects().length), chips = [...document.querySelectorAll('.presenter-room .presenter-state:not([hidden])')].filter(e => e.getClientRects().length);
-          if (!t) return null; const a = t.getBoundingClientRect(), hit = b => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-          return { text: t.textContent.slice(0, 30), chips: chips.length, over: chips.filter(c => hit(c.getBoundingClientRect())).length, below: a.top >= document.querySelector('.presenter-room').getBoundingClientRect().bottom - 1 }; })()`);
-        check(over && /Rehearsal started/.test(over.text) && over.chips > 0 && !over.over && over.below, 'present 250 S7 1280x720: the rehearsal message covers the status strip ' + JSON.stringify(over));
+        // (round 307: the note is the Rehearsing chip's own words, not a toast: it stays inside the status strip and covers no other chip, the notes or the slide)
+        const over = await evaluate(`(() => { const room = document.querySelector('.presenter-room').getBoundingClientRect(), chips = [...document.querySelectorAll('.presenter-room .presenter-state:not([hidden])')].filter(e => e.getClientRects().length), mine = chips.find(c => c.dataset.state === 'rehearse');
+          if (!mine) return null; const a = mine.getBoundingClientRect(), hit = b => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top, other = s => (e => e ? hit(e.getBoundingClientRect()) : false)(document.querySelector(s));
+          return { text: mine.textContent.slice(0, 30), toasts: [...document.querySelectorAll('.toast')].filter(e => e.getClientRects().length && /Rehearsal started/.test(e.textContent)).length, chips: chips.length, over: chips.filter(c => c !== mine && hit(c.getBoundingClientRect())).length, inside: a.top >= room.top - 1 && a.bottom <= room.bottom + 1 && a.left >= room.left - 1 && a.right <= room.right + 1, notes: other('.presenter-notes-pane'), slide: other('.presenter-main') }; })()`);
+        check(over && /Rehearsal started/.test(over.text) && !over.toasts && over.chips > 0 && !over.over && over.inside && !over.notes && !over.slide, 'present 250 S7 1280x720: the rehearsal note covers the status strip, the notes or the slide, or is a toast again ' + JSON.stringify(over));
         await evaluate(`document.querySelector('.presenter-rehearse').click(); 1`); await sleep(800);
         await evaluate(`(b => b && b.click())([...document.querySelectorAll('.rehearsal-sheet button')].pop()); 1`); await sleep(300);
       } else problems.push('present 250 S7: the presenter view did not open at 1280x720');
