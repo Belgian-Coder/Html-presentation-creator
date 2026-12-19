@@ -6,13 +6,15 @@ import assert from 'node:assert/strict';
 import { load, plain, sourceOf, UI_TEXTS } from './helpers.mjs';
 
 const ctx = load(['commandScore', 'paletteSort', 'rankScore', 'matchRows', 'matchedRows', 'bestFirst', 'COMMANDS', 'COMMAND_WORDS']);
+// like the app without a model: Picture from the web and every AI command (its model must first be downloaded) carry the internet mark (needsInternet)
+const online = id => id === 'insert-web-picture' || /^ai-/.test(id) && id !== 'ai-skill';
 const UI = JSON.parse(UI_TEXTS.match(/<script[^>]*>([\s\S]*?)<\/script>/)[1]);
 const text = key => UI[key] ?? key;
 const extras = sourceOf('extraCommands');
 const extraIds = [...extras.matchAll(/^\s+'?([a-z-]+)'?: \['/gm)].map(match => match[1]);
 const extraLabels = Object.fromEntries([...extras.matchAll(/'([a-z-]+)', '(cmd\.[A-Za-z]+)'/g)].map(match => [match[1], match[2]]));
 const rows = [...plain(ctx.COMMANDS).map(command => [command[0], command[1]]), ...extraIds.filter(id => id !== 'find').map(id => [id, extraLabels[id]])]
-  .map(([id, key]) => ({ id, label: text(key), words: ctx.COMMAND_WORDS[id] || '', group: 'edit', reason: '', internet: id === 'insert-web-picture' }));
+  .map(([id, key]) => ({ id, label: text(key), words: ctx.COMMAND_WORDS[id] || '', group: 'edit', reason: '', internet: online(id) }));
 // the slides of the example deck that a search could find instead ("Go to 26. Make it your own talk")
 rows.push({ id: 'go-own', group: 'go', label: 'Go to 26. Make it your own talk', words: 'Make it your own own talk', reason: '' });
 rows.push({ id: 'go-pictures', group: 'go', label: 'Go to 12. Pictures that tell the story', words: 'Pictures pictures', reason: '' });
@@ -72,7 +74,7 @@ test('AI assistant without a model: a talk length is a talk version, a shorter t
   assert.ok(t.aiDraftsTalk('create my talk about coffee'));
   assert.ok(t.aiDraftsTalk('Make a talk about coffee'));
   assert.equal(t.aiDraftsTalk('make my talk about 5 minutes'), null, 'a length, not a topic');
-  assert.match(sourceOf('routeTo'), /if \(route\.fitTalk\) \{ run\.say\(ui\('ai\.fitTalkOpened'\)\); fitTalk\.open\(\)/);
+  assert.match(sourceOf('routeTo'), /if \(route\.fitTalk\) \{ run\.say\(ui\('ai\.fitTalkOpened'\)\); if \(!fitTalk\.isOpen\(\)\) fitTalk\.open\(\)/, 'a second ask never closes it (open() toggles)');
   assert.match(sourceOf('routeFor'), /aiTalkShorterAsked\(request\)\) Object\.assign\(route, \{ fitTalk: true/);
 });
 
@@ -106,4 +108,28 @@ test('Check my slides: plain words, one button name', () => {
   }
   assert.equal(UI['editor.checkShow'], undefined);
   assert.doesNotMatch(sourceOf('checkHtml', '19-tools-check-result.js'), /editor\.checkShow/);
+});
+
+test('AI assistant: "my talk" is a new talk only with a create verb and a topic, never an edit of the talk there is', () => {
+  const t = load(['AI_TALK_NUMBERS', 'aiDraftsTalk']);
+  for (const edit of ['make my presentation for Monday more formal', 'maak mijn presentatie voor morgen korter', 'make my talk on time', 'prepare my presentation for the board',
+    'plan my talk for tomorrow', 'make my talk about the customer, not the product', 'fais ma présentation sur le café', 'make my talk about coffee', 'maak mijn presentatie over klimaat',
+    'create my talk about coffee, but shorter', 'write my talk for the board', 'create my talk about 5 minutes', 'build my deck for 10 minutes']) assert.equal(t.aiDraftsTalk(edit), null, edit);
+  for (const draft of ['create my talk about coffee', 'schrijf een presentatie over koffie', 'Schrijf mijn presentatie over koffie', 'écris ma présentation sur le café', 'maak mijn nieuwe presentatie over koffie',
+    'Make a talk about coffee', 'please write my presentation about the moon']) assert.deepEqual(plain(t.aiDraftsTalk(draft)), { slides: 0 }, draft);
+});
+
+test('AI assistant: "5 minutes longer" is no 5-minute talk; "20 minutes long" is; more ways to ask for a shorter talk', () => {
+  const s = load(['aiShorterAsk', 'aiTotalSeconds', 'aiTalkShorterAsked']);
+  for (const longer of ['make my talk 5 minutes longer', 'maak mijn presentatie 10 minuten langer', 'make my talk 5 minutes more', 'maak mijn presentatie 5 minuten meer', 'make my talk 5 minutes extra',
+    'rends ma présentation 5 minutes plus longue', 'rends ma présentation 5 minutes de plus']) assert.equal(s.aiShorterAsk(longer), null, longer);
+  assert.deepEqual(plain(s.aiShorterAsk('make my talk 20 minutes long')), { fit: 1200 });
+  for (const asked of ['raccourcir ma présentation', 'kun je mijn presentatie korter maken', 'Can you shorten my talk?', 'mijn presentatie wat korter maken']) assert.equal(s.aiTalkShorterAsked(asked), true, asked);
+  assert.equal(s.aiTalkShorterAsked('make my talk longer'), false);
+});
+
+test('Translations: only a closed pair of marks marks the words between them; an empty pair shows no brackets', () => {
+  const field = sourceOf('chipField');
+  assert.match(field, /if \(matched\) depth = /, 'an unclosed mark never marks the rest of the line');
+  assert.match(field, /is-empty/);
 });

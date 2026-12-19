@@ -337,6 +337,12 @@
       box.parts = splitFormatting(translation);
       const labels = formattingChipLabels(box.parts), nodes = [];
       let depth = 0;   // (round 308: a pair of marks is a faint bracket each, the words between them lightly marked, as on the slide; the tag's name is in the tooltip, never as text)
+      const pairs = new Map(), open = [], isPair = at => !/^[↵…]$/.test(labels[at]) && !/\/>$/.test(box.parts[at].raw) && !TRANSLATE_VOID.test(labels[at].replace(/^\//, ''));
+      box.parts.forEach((part, at) => {   // (final fixes: only a mark with its closing mark is a pair: an unclosed one marks nothing after it; an empty pair shows no brackets)
+        if (!part.tag || !isPair(at)) return;
+        if (!/^<\//.test(part.raw)) { open.push(at); return; }
+        if (open.length) { const start = open.pop(); pairs.set(start, at); pairs.set(at, start); }
+      });
       box.parts.forEach((part, at) => {
         if (!part.tag) {
           const words = document.createTextNode(this.htmlText(part.raw));
@@ -347,14 +353,14 @@
           nodes.push(inside);
           return;
         }
-        const chip = document.createElement('span'), closing = /^<\//.test(part.raw), pair = !/^[↵…]$/.test(labels[at]) && !/\/>$/.test(part.raw) && !TRANSLATE_VOID.test(labels[at].replace(/^\//, ''));
-        chip.className = 'trans-tag' + (closing ? ' is-close' : pair ? ' is-open' : '');
+        const chip = document.createElement('span'), closing = /^<\//.test(part.raw), pair = isPair(at), matched = pairs.has(at);
+        chip.className = 'trans-tag' + (closing ? ' is-close' : pair ? ' is-open' : '') + (matched && Math.abs(pairs.get(at) - at) === 1 ? ' is-empty' : '');
         chip.contentEditable = 'false';
         chip.dataset.part = String(at);
         chip.textContent = pair ? '' : labels[at];
         chip.title = ui(closing ? 'editor.transMarkEnd' : pair ? 'editor.transMarkStart' : 'editor.transMarkBreak', { name: ui(formattingChipName(labels[at])) });
         chip.setAttribute('aria-label', chip.title);
-        if (pair) depth = Math.max(0, depth + (closing ? -1 : 1));
+        if (matched) depth = Math.max(0, depth + (closing ? -1 : 1));
         nodes.push(chip);
       });
       box.replaceChildren(...nodes);

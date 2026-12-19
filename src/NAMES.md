@@ -331,7 +331,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/17-editor-ai-commands-2.js: aiLiteralText, aiSecondsOf, aiTextSizeAsked, aiEditCommand, aiEditRun
 - js/17-editor-ai-understood.js: AI_ROUTE_FIXES_KEY, AI_ROUTE_PART_LABELS, aiUnderstood
 - js/17-editor-ai-live.js: aiLiveKind, aiLiveRefuses, aiLive
-- js/17-editor-ai-talk.js: AI_TALK_NUMBERS, aiDraftsTalk
+- js/17-editor-ai-talk.js: AI_TALK_NUMBERS, AI_TALK_CHANGE, aiDraftsTalk
 - js/17-editor-ai-notes-deck.js: aiNotesDeck
 - js/17-editor-ai-proof-deck.js: AI_PROOF_LINE, aiProofDeck
 - js/17-editor-ai-review-sheet.js: AI_SHEET_ROWS, aiReviewSheet

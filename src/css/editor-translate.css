@@ -42,6 +42,7 @@
 .trans-tag.is-open, .trans-tag.is-close { margin: 0 1px; padding: 0; background-color: transparent; box-shadow: none; color: var(--color-text-muted); font-family: inherit; font-weight: 400; opacity: .75; }
 .trans-tag.is-open::before { content: "\27E8"; margin: 0; opacity: 1; }
 .trans-tag.is-close::after { content: "\27E9"; }
+.trans-tag.is-empty { display: none; }   /* (a pair of marks with no words between them: nothing to show) */
 .trans-inside { background-color: color-mix(in srgb, var(--color-accent) 14%, transparent); border-radius: 3px; }
 .trans-io { position: relative; display: inline-flex; margin-left: auto; }
 .trans-io[hidden] { display: none; }
