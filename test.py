@@ -7,10 +7,10 @@
   python test.py --full     the default steps plus cue_parity --fast (every slide, live against still copies), ui_flows and touch_flows (split over UI_FLOW_SHARDS and TOUCH_FLOW_SHARDS browsers)
                             (subtitles zip download, grid window Esc, animation row reorder)
 
-The quick steps run at the same time; then the browser steps run at the same time, each split into SHARDS parts
-(--shard i/n; set TEST_SHARDS to change it). The browser steps run on a copy of Presentation.html made at the start
+The quick steps run at the same time; then the browser steps run side by side, at most TEST_WORKERS at once (default: the
+number of processors less 4), the longest first, each split into SHARDS parts (--shard i/n; set TEST_SHARDS to change it). The browser steps run on a copy of Presentation.html made at the start
 (.work/suite/Presentation.html), so a build during the run cannot change what they test. A browser step that fails is run
-once more on its own after the others: when it passes then, it is reported as FLAKY (failed under load) with its first output,
+once more after the others (TEST_RETRY_WORKERS at a time, default 4): when it passes then, it is reported as FLAKY (failed under load) with its first output,
 and does not fail the run; when it fails again, it fails. Standard library only.
 """
 import os
@@ -28,6 +28,8 @@ UI_FLOW_SHARDS = 21   # ui_flows has twenty-one groups of parts (see `part`; rou
 TOUCH_FLOW_SHARDS = 8   # touch_flows has eight groups of parts (round 294: group 2 held 25 parts and stopped at the 10-minute limit even alone, so its last 14 went to groups 6 and 7; round 244: group 1 alone took 10 minutes, so its longest parts went to groups 4 and 5)
 SNAPSHOT = os.path.join(ROOT, '.work', 'suite', 'Presentation.html')   # the copy the browser steps test (made at the start of the browser steps)
 STAGGER = float(os.environ.get('TEST_STAGGER', '1.5'))   # seconds between the starts of a check's browsers
+WORKERS = int(os.environ.get('TEST_WORKERS', str(max(4, (os.cpu_count() or 8) - 4))))   # browser steps running at once (round 310: all 38 at once on 16 cores took ~630 s each, many hit their 10-minute limit and were retried one by one for ~1.5 h)
+RETRY_WORKERS = int(os.environ.get('TEST_RETRY_WORKERS', '4'))   # failed browser steps retried this many at a time (they ran one at a time before round 310)
 
 
 def run(step):
@@ -39,9 +41,11 @@ def run(step):
     return name, result.returncode, time.time() - began, (result.stdout + result.stderr).strip()
 
 
-def run_all(steps, retry=False):
-    """Runs `steps` side by side; prints each result in order. True when all passed (with `retry`, a failed step may pass when run alone)."""
-    with ThreadPoolExecutor(max_workers=len(steps)) as pool:
+def run_all(steps, retry=False, workers=None):
+    """Runs `steps` side by side, at most `workers` at a time (the first ones started a moment apart); prints each result in order. True when all passed (with `retry`, a failed step may pass when run again with less load)."""
+    count = min(len(steps), workers or len(steps))
+    steps = [step[:2] + ((index * STAGGER if index < count else 0),) for index, step in enumerate(steps)]
+    with ThreadPoolExecutor(max_workers=count) as pool:
         results = list(pool.map(run, steps))
     for name, code, seconds, output in results:
         print('--- %s: %s in %.1f s' % (name, 'ok' if code == 0 else 'FAILED (exit %d)' % code, seconds), flush=True)
@@ -57,13 +61,14 @@ def run_all(steps, retry=False):
 
 
 def retry_alone(steps, results):
-    """Runs each failed browser step once more, one at a time; prints FLAKY (passed alone) or FAILED again. True when none failed twice."""
-    failed = [step for step, (_, code, _, _) in zip(steps, results) if code]
+    """Runs each failed browser step once more, RETRY_WORKERS at a time; prints FLAKY (passed with less load) or FAILED again. True when none failed twice."""
+    failed = [step[:2] for step, (_, code, _, _) in zip(steps, results) if code]
     ok = True
-    for step in failed:
-        name, code, seconds, output = run(step[:2])
+    with ThreadPoolExecutor(max_workers=max(1, min(RETRY_WORKERS, len(failed)))) as pool:
+        again = list(pool.map(run, failed))
+    for name, code, seconds, output in again:
         if code == 0:
-            print('--- %s: FLAKY: failed in the full run, passed alone in %.1f s (the first output is above)' % (name, seconds), flush=True)
+            print('--- %s: FLAKY: failed in the full run, passed again in %.1f s (the first output is above)' % (name, seconds), flush=True)
         else:
             ok = False
             print('--- %s: FAILED again alone (exit %d) in %.1f s' % (name, code, seconds), flush=True)
@@ -107,7 +112,8 @@ def main():
         steps += len(slow)
         os.makedirs(os.path.dirname(SNAPSHOT), exist_ok=True)
         shutil.copyfile(PAGE, SNAPSHOT)
-        if not run_all(slow, retry=True):
+        slow.sort(key=lambda step: 0 if step[0].startswith('ui_flows') else 1 if step[0].startswith('touch_flows') else 2)   # (longest first: the pool's tail stays short)
+        if not run_all(slow, retry=True, workers=WORKERS):
             return 1
     print('\nAll %d steps passed in %.1f s' % (steps, time.time() - start))
     return 0
