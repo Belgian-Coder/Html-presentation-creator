@@ -85,8 +85,8 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 .print-credits ul { margin: 0; padding-left: 5mm; font-size: 10pt; line-height: 1.45; color: #111; } .print-credits li { margin-bottom: 1.5mm; overflow-wrap: anywhere; } .print-credits a { color: inherit; }   /* the handout's last page: picture credits */
 .print-lines { margin-top: 3mm; }   /* (the handout with writing lines: six lines under each slide, two slides a page; js 10 sets a smaller slide for it) */
 .print-lines i { display: block; height: 7.5mm; border-bottom: .3mm solid #9a9ca6; }
-.print-pages.is-lines .print-slide { margin: 0 auto; }
-@page { @bottom-right { content: counter(page); font: 8pt var(--font-mono, monospace); color: #666; } }   /* (the page number in the margin: handout and cue sheet; a slide page has no margin, so no number) */
+.print-pages.is-handout .print-slide { margin: 0 auto; }   /* (round 310: the handout's slide, smaller and centred, the notes under it across the page) */
+@page { @bottom-right { content: counter(page); font-family: ui-monospace, Consolas, monospace; font-size: 10pt; color: #333; } }   /* (the page number in the margin: handout and cue sheet; a slide page has no margin, so no number) */
 .print-pages.is-on-white { color-scheme: light; }   /* (Print on white: the light colours are set on .print-pages by printSlides, js/10) */
 .print-pages.is-on-white .glow { display: none; }   /* (the background glows of a dark theme would print as coloured clouds) */
 .print-pages .glow-amber::after { display: none; }   /* (the grain is an SVG noise: printed, it becomes a picture on every page and makes the PDF ten times bigger) */

@@ -1134,12 +1134,13 @@ Keep the file with the editor for yourself. Copies without the editor also leave
 **Print and PDF.** *File › Share and export… › Print or save as PDF…* (**Ctrl+P**), or *Settings › Sharing and print › Print, handout and PDF*. In the print window choose **Save as PDF** as the printer and leave *Background graphics* on.
 - **Pages.** Every slide prints finished, one slide to a 16:9 page without margins. The handout and notes keep A4.
 - **Browser print.** The browser's own Print prints the same slide pages, never the screen with its controls.
+- **File name.** *Save as PDF* offers the talk's name with what it holds: *Talk-slides.pdf*, *Talk-handout.pdf*, *Talk-lines.pdf* (with a version: *Talk-5-min-handout.pdf*).
 - **Print on white** (in the same place) prints a dark theme in light colours on white paper and saves ink. It is on by default for the handout and for slides; turn it off to print the theme as it is.
 
 | Button | Result |
 |---|---|
 | Slides | One slide per page, landscape |
-| Handout with notes | One slide per page with its notes below, portrait (*File › Share and export… › Print a handout with notes…*) |
+| Handout with notes | A smaller slide, centred, with its notes below in a readable size and a page number at the bottom, portrait (*File › Share and export… › Print a handout with notes…*). Stage directions such as *Press →*, *Swipe left* or *Click three times* stay out of the printed notes, as do the **→** lines |
 | Handout with writing lines | For students or the audience: two slides a page with empty lines to write on, never the notes (*File › Share and export… › Print a handout with writing lines…*). A copy without the editor or presenter view has this button too |
 
 | Handout page | Slides page |
@@ -1150,11 +1151,11 @@ Keep the file with the editor for yourself. Copies without the editor also leave
 - **Per slide:** its number and heading (the chapter under the first slide of a chapter, the speaker where a new one takes over), what each click does, the notes, the planned time and when it should be done. That is the clock time when you fill in a *Start time*, else time since the start.
 - **Options.** *With small pictures* adds a picture column. It follows the chosen talk version. Production cues are listed too.
 
-**Reading version.** *File › Share and export… › Save a reading version…* makes `<name>-reading.html`: the slides as one plain page for screen readers, reading and print. Choose first which slides go in.
+**Reading version.** *File › Share and export… › Save a reading version…* makes `<name>-reading.html`: the slides as one plain page for screen readers, reading and print. Choose first which slides go in. A chapter slide reads as its heading, without its big decorative number ("01").
 - **What it holds.** Headings, the texts in order, every picture with its description and the numbers of each chart as a table. A video or sound gets its *Transcript*. Tick *Include the speaker notes* to add them.
 - **Limits noted.** Each slide ends with a short note about what a reading page cannot show (a video, a drawing without a description, a picture not in the file).
 
-**Slides as pictures.** *File › Share and export… › Save slides as pictures (PNG)…* saves PNG pictures of the whole talk (the first choice), one version or the selected slide, without controls. Sizes are 1920 × 1080 or 3840 × 2160 (4K). **Format:** PNG keeps every edge sharp (about 1 MB a slide at 1920 × 1080); JPEG makes files about a tenth of that size (27 slides: 31 MB as PNG, 2.5 MB as JPEG), for e-mail and chat.
+**Slides as pictures.** *File › Share and export… › Save slides as pictures (PNG)…* saves PNG pictures of the whole talk (the first choice), one version or the selected slide, without controls. Sizes are 1920 × 1080 or 3840 × 2160 (4K). **Format:** PNG keeps every edge sharp (about 1 MB a slide at 1920 × 1080); JPEG makes files about a tenth of that size (27 slides: 31 MB as PNG, 2.5 MB as JPEG), for e-mail and chat. The note under *Format* says what the chosen slides come to in both formats. PNG stays the default: it is already compressed, so a zip cannot make it smaller.
 - **Choices.** The finished state (after the last click) or the start (before the first click). One zip or separate files. The zip's name says what it holds, *Talk-pictures-png.zip* or *Talk-pictures-jpeg.zip*, so one never overwrites the other.
 - **Offline.** Pictures are drawn offline with the slide's own fonts. A video shows as its poster or a black box. Closing the window stops the run.
 
@@ -1162,7 +1163,7 @@ Keep the file with the editor for yourself. Copies without the editor also leave
 - **Each slide** is one 1920 × 1080 picture of its finished state. Its title (its heading, with a big number before it) shows in PowerPoint's outline and slide list. Its other words go in as text behind the picture, and the picture's description is the slide's words, so PowerPoint can search them and a screen reader reads them. A slide that is mostly a photo is saved as a JPEG, so the file stays small. **Include the speaker notes** (off each time the window opens, since the file often goes to a client) adds them as PowerPoint notes, in the language the editor shows; a slide without notes gets no notes page. A starter's example tips never go in, and neither do your **→** bridge lines: they are your private cue, and the file is often handed out.
 - **Limits.** The slides are pictures, so their text cannot be edited, and clicks, animations and videos do not play. Closing the window stops the run.
 
-**Carousel.** *File › Share and export… › Carousel (square or portrait)…* puts the chosen slides on square 1:1 (1080 × 1080) or portrait 4:5 (1080 × 1350) pages, for a LinkedIn or Instagram post. **The slide on the page:** *Zoom in on its words and pictures* (the default) leaves out the slide's empty edges, so the text is as large as the page allows; *The whole 16:9 slide* fits the full slide. The theme's background fills the rest, with an optional page number such as "3/10". Save it as one PDF file, as PNG pictures in a zip, or both. Instagram and LinkedIn take at most 20 pages in one post: with more slides the window says so, and it starts on the first talk version that fits.
+**Carousel.** *File › Share and export… › Carousel (square or portrait)…* puts the chosen slides on square 1:1 (1080 × 1080) or portrait 4:5 (1080 × 1350) pages, for a LinkedIn or Instagram post. **The slide on the page:** *Zoom in on its words and pictures* (the default) leaves out the slide's empty edges, so the text is as large as the page allows; *The whole 16:9 slide* fits the full slide. The slide's own backdrop runs on to the page's edges (no lighter rectangle, no empty bands), with an optional page number such as "3/10". Save it as one PDF file, as PNG pictures in a zip, or both. Instagram and LinkedIn take at most 20 pages in one post: with more slides the window says so. Opened from the File menu it starts on the first talk version that fits; opened from *Share and export* it keeps the slides of *Slides to output*, as every other window there.
 
 ### Export as video
 

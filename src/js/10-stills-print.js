@@ -80,14 +80,14 @@
   };
   window.__deckCue = cueParity;
 
-  /** The notes of a slide as HTML ('' when it has none); a starter's example tip (data-sample, never edited) is left out unless `withTips`; `forReaders` (a handout, a cue sheet) also leaves out the bridge lines (→), the presenter's private cue. */
+  /** The notes of a slide as HTML ('' when it has none); a starter's example tip (data-sample, never edited) is left out unless `withTips`; `forReaders` (a printed handout) also leaves out the bridge lines (→) and the stage directions, the presenter's private cues. */
   function notesOf(scene, withTips, forReaders) {
     const notes = scene.querySelector('.speaker-notes');
     if (!notes) return '';
     if (withTips || (!forReaders && !notes.querySelector('[data-sample]'))) return notes.innerHTML.trim();
     const own = notes.cloneNode(true);
     own.querySelectorAll('[data-sample]').forEach(tip => tip.remove());
-    if (forReaders) dropBridgeLines(own);
+    if (forReaders) dropBridgeLines(own, isPresenterOnlyLine);   // (round 310: a printed handout also leaves out the stage directions: "Press →", "Swipe left", "Click three times")
     return own.textContent.trim() ? own.innerHTML.trim() : '';
   }
   /* ---- Print: every slide as a still copy in its end state, optionally with its notes ----

@@ -1,4 +1,4 @@
-//@ Section 3: everything that names a slide (SLIDE_REFS, slideRefs, remapSlideRefs), the counted quiz letters and agenda numbers, the bridge lines of the notes.
+//@ Section 3: everything that names a slide (SLIDE_REFS, slideRefs, remapSlideRefs), the counted quiz letters and agenda numbers, the bridge lines and stage directions of the notes.
 //@ uses: agenda (from 07-components-agenda-morph)
 //@ where: shared
   /* ---- Everything that names a slide ----
@@ -64,11 +64,11 @@
   function isBridgeLine(text) { return /^\s*(?:→|->)/.test(String(text || '')); }
   /** Round 246: takes the bridge lines out of a copy of a slide's notes (`own`, changed in place) for a page meant for readers, the audience or the crew; returns it.
       Round 247: a line after a <br> inside a paragraph ("Last own line<br>→ next") goes too. */
-  function dropBridgeLines(own) {
+  function dropBridgeLines(own, isPrivate = isBridgeLine) {   // (round 310: `isPrivate` names other lines to drop too: the handout also drops the stage directions, isPresenterOnlyLine)
     if (!own) return own;
     const trim = (part, remove) => {
-      if (!part.querySelector('br')) { if (isBridgeLine(part.textContent)) remove(); return; }
-      const box = document.createElement('template'), kept = part.innerHTML.split(/<br\s*\/?>/i).filter(piece => { box.innerHTML = piece; return !isBridgeLine(box.content.textContent); });
+      if (!part.querySelector('br')) { if (isPrivate(part.textContent)) remove(); return; }
+      const box = document.createElement('template'), kept = part.innerHTML.split(/<br\s*\/?>/i).filter(piece => { box.innerHTML = piece; return !isPrivate(box.content.textContent); });
       if (!kept.length || !kept.join('').trim()) remove(); else part.innerHTML = kept.join('<br>').replace(/(?:<br>\s*)+$/, '');
     };
     const lines = own.querySelectorAll('p, li');
@@ -76,6 +76,15 @@
     else trim(own, () => { own.textContent = ''; });
     return own;
   }
+  /** True for a note line that only the presenter can use: it starts with a key to press ("Press → to start, or P for the presenter view"), or, round 303, it is a stage direction that starts with a click, tap or swipe ("Click three times: …", "Swipe left to start."), in English, Dutch or French; round 310: also "No click needed." (shared: the handout leaves these lines out too). */
+  function isPresenterHint(text) {
+    const line = String(text || '').trim();
+    if (/^(no click (is )?needed|geen klik nodig|aucun clic n[ée]cessaire)\b/i.test(line)) return true;
+    if (/^(click|tap|swipe|klik|tik|veeg|cliquez|touchez|balayez|glissez)\s+(once|twice|two|three|four|five|six|\d+|again|a|on|to|through|here|now|left|right|up|down|the|anywhere|een|één|twee|drie|vier|vijf|zes|keer|nog|op|naar|om|hier|links|rechts|une|deux|trois|quatre|cinq|fois|encore|sur|pour|ici|vers|à)\b/i.test(line)) return true;
+    return /^(press|hit|druk( nu)? op|appuyez sur)\s/i.test(line) && /(→|←|↑|↓|\b(Space|Spatie|Espace|Enter|Entrée|Esc|Échap|[A-Z])\b)/.test(line);
+  }
+  /** Round 310: a notes line a printed handout leaves out: a bridge line or a stage direction ("Press →", "Swipe left", "Click three times"). */
+  function isPresenterOnlyLine(text) { return isBridgeLine(text) || isPresenterHint(text); }
   /** Round 247: the words of one notes line (a paragraph or list line) without its bridge pieces, a <br> read as a space: what a caption or the narration says. */
   function ownNoteText(item) {
     const copy = dropBridgeLines(item.cloneNode(true));

@@ -1,10 +1,10 @@
 //@ Section 17: carouselExport (chosen slides on square 1:1 or portrait 4:5 pages for a social post: a PDF and/or a zip of PNG pictures), carouselLayout and carouselPdf.
-//@ uses: editor, editorCanvas, exportScope, slidePictures, zipWriter, numberedPictureName, canvasToBlob, root, shownTitle, currentFileName, downloadFile, showToast, fontsOrCap, CONFIG (from 03d-zip, 17-editor-picture-name, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 17-editor-export, 17-editor-outline-pictures-2, 02-state, 04-texts, 13-files-import, 03c-interface, 07-cover-title, 01-config)
+//@ uses: outputScope, editor, editorCanvas, exportScope, slidePictures, zipWriter, numberedPictureName, canvasToBlob, root, shownTitle, currentFileName, downloadFile, showToast, fontsOrCap, CONFIG (from 20e-editor-output-scope, 03d-zip, 17-editor-picture-name, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 17-editor-export, 17-editor-outline-pictures-2, 02-state, 04-texts, 13-files-import, 03c-interface, 07-cover-title, 01-config)
 //@ where: editor-only
   /* ---- Carousel (square or portrait pages) ----
      Each slide is drawn as a picture of its finished state (slidePictures). Zoom in (the default): the part of the slide with its words
      and pictures fills the page as far as it can (larger text; the empty edges of the slide are left out). Whole slide: the 16:9 slide
-     fitted on a 1080 x 1080 or 1080 x 1350 page. The theme's background around it and, when asked, a small page number "3/10".
+     fitted on a 1080 x 1080 or 1080 x 1350 page. The slide's own backdrop stretched out to the page's edges around it (round 310) and, when asked, a small page number "3/10".
      The PDF is written here (one JPEG page each, drawn at twice the size so text stays sharp): one file, the exact page
      shape, no print window. The PNG pictures go in one zip (the store-only zip writer, zipWriter). */
   const CAROUSEL_SHAPES = { square: [1080, 1080], portrait: [1080, 1350] };
@@ -59,9 +59,9 @@
       });
     },
 
-    /** At the start: when the whole talk has more pages than a post takes, the first talk version that fits is chosen instead (if there is one). */
+    /** At the start: when the whole talk has more pages than a post takes, the first talk version that fits is chosen instead (if there is one); never when Share and export's bar chose the slides (round 310: its choice holds, the note says the post is too long). */
     pickFitting(box, scope) {
-      if (scope.picked().scenes.length <= CAROUSEL_MAX_PAGES) return;
+      if (outputScope.forced || scope.picked().scenes.length <= CAROUSEL_MAX_PAGES) return;
       const fitting = Array.from(box.querySelectorAll('input[name="scope"]')).find(input => input.value !== '' && input.value !== 'current' && exportScope.scenesFor(input.value, false).length <= CAROUSEL_MAX_PAGES);
       if (!fitting) return;
       fitting.checked = true;
@@ -106,6 +106,7 @@
       context.imageSmoothingQuality = 'high';
       context.drawImage(picture, crop.x * width, crop.y * height, crop.width * width, crop.height * height, slide.x * scale, slide.y * scale, slide.width * scale, slide.height * scale);
       picture.close();
+      carouselExtendEdges(context, slide, scale);   // (round 310: the slide's own backdrop out to the page edges: no lighter rectangle, no empty bands)
       if (number && layout.number) {
         const font = '600 ' + layout.number.size * scale + 'px ' + (style.getPropertyValue('--font-body').trim() || 'sans-serif');
         await fontsOrCap(document.fonts.load(font, number), CONFIG.fontWaitMs);   // (round 300: a font that never comes does not stop the export)
@@ -139,6 +140,27 @@
     const slide = { x: Math.round((width - slideWidth) / 2), y: Math.round((height - slideHeight) / 2), width: slideWidth, height: slideHeight };
     const area = { x: margin, y: margin + band, width: width - 2 * margin, height: height - 2 * margin - 2 * band };   // (the room a zoomed slide may fill)
     return { width, height, slide, area, number: numbered ? { x: Math.round(width / 2), y: height - margin, size } : null };
+  }
+  /** Runs the slide drawn at `slide` (page pixels, times `scale`) on to the canvas edges: each band is the slide's outer line of pixels, smoothed (through `strip`, 24 pixels long)
+      and stretched, so its glow and gradient go on to the page's edges without a seam, and a thin line that touches the edge (a ring of hero art) never streaks across the band. */
+  function carouselExtendEdges(context, slide, scale, strip = document.createElement('canvas')) {
+    const canvas = context.canvas, x = Math.round(slide.x * scale), y = Math.round(slide.y * scale), w = Math.round(slide.width * scale), h = Math.round(slide.height * scale);
+    if (w < 4 || h < 4) return;
+    const right = x + w, bottom = y + h, N = 24;   // (a pixel inside the edge is read: the very edge may be blended with the page)
+    strip.width = strip.height = N;
+    const small = strip.getContext('2d');
+    small.imageSmoothingQuality = 'high';
+    const band = (from, to, along) => {   // from, to: [x, y, width, height]; along: the line runs across (true) or down
+      if (to[2] <= 0 || to[3] <= 0) return;
+      const size = along ? [N, 1] : [1, N];
+      small.clearRect(0, 0, N, N);
+      small.drawImage(canvas, ...from, 0, 0, ...size);
+      context.drawImage(strip, 0, 0, ...size, ...to);
+    };
+    band([x + 1, y, 1, h], [0, y, x, h], false);
+    band([right - 2, y, 1, h], [right, y, canvas.width - right, h], false);
+    band([0, y + 1, canvas.width, 1], [0, 0, canvas.width, y], true);
+    band([0, bottom - 2, canvas.width, 1], [0, bottom, canvas.width, canvas.height - bottom], true);
   }
   /** The part of a 16:9 slide to show on a carousel page (all as parts of the slide, 0 to 1): the words and pictures (`bounds`) with a little room,
       grown to the shape of `area` where the slide allows it, centred on them. */

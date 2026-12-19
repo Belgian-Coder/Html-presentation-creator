@@ -86,7 +86,12 @@
       }
     },
     /** True when a part is left out of the reading: the skip list, or a part the context says is not shown. */
-    skipped(element) { return !!element.closest(this.SKIP) || (!!this.cx.noHints && this.isHint(element)) || (element.matches('.fx-notifications .fx-icon') && !element.querySelector('img')) || (!!this.cx.thisDevice && this.otherDeviceLine(element)) || !!(this.cx.hidden && this.cx.hidden(element)); },
+    skipped(element) { return !!element.closest(this.SKIP) || (!!this.cx.noHints && this.isHint(element)) || (element.matches('.fx-notifications .fx-icon') && !element.querySelector('img')) || (!!this.cx.thisDevice && this.otherDeviceLine(element)) || !!(this.cx.hidden && this.cx.hidden(element)) || this.isChapterNumber(element); },
+    /** Round 310: the big "01" of a chapter slide (a .section-number of digits only right before its heading) is decoration, never read; a big number with a counter (.count-up) is content. */
+    isChapterNumber(element) {
+      const number = element.closest('.section-number');
+      return !!number && !number.querySelector('.count-up') && /^\s*\d{1,3}\s*$/.test(number.textContent) && !!number.nextElementSibling && number.nextElementSibling.matches('h1, h2');
+    },
     /** True for a key or touch hint left out of a reading without hints; a bold title made only of the two lines ("Press E" / "Tap ... and choose Edit") is the step's own words: the keys one is read (this device's, with `thisDevice`). */
     isHint(element) {
       const hint = element.closest('.on-touch, .on-keys');

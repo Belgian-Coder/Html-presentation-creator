@@ -37,10 +37,12 @@
       pack.replaceChildren(new Option(ui('pictures.packZip'), 'zip'), new Option(ui('pictures.packFiles'), 'files'));
       box.querySelector('.pic-type-label').textContent = ui('pictures.type');   // (round 295: PNG is sharp but large, about 1.2 MB a slide; JPEG is for e-mail)
       type.replaceChildren(new Option(ui('pictures.typePng'), 'png'), new Option(ui('pictures.typeJpeg'), 'jpeg'));
-      const typeNote = () => { box.querySelector('.pic-type-note').textContent = ui(type.value === 'jpeg' ? 'pictures.typeJpegNote' : 'pictures.typePngNote'); };
-      type.addEventListener('change', typeNote); typeNote();
+      let count = 0;   // (the slides chosen now: the note says what they come to)
+      const typeNote = () => { box.querySelector('.pic-type-note').textContent = ui(type.value === 'jpeg' ? 'pictures.typeJpegNote' : 'pictures.typePngNote') + (count > 1 ? ' ' + this.sizeEstimate(count, size.value) : ''); };
+      type.addEventListener('change', typeNote); size.addEventListener('change', typeNote);
       go.textContent = ui('pictures.save');
-      const scope = exportScope.bind(box, { onChange: picked => { go.disabled = !picked.scenes.length; } });
+      const scope = exportScope.bind(box, { onChange: picked => { go.disabled = !picked.scenes.length; count = picked.scenes.length; typeNote(); } });
+      typeNote();
       if (this.job) this.job.stopped = true;   // (an older window's run ends here, whatever it is doing)
       const jobs = [];   // the runs started from this window
       const dialogElement = dialog;
@@ -106,6 +108,11 @@
     },
     /** The file name without its ending: the presentation's, with the talk version's name. */
     baseName(options) { return exportStem(options.route); },
+    /** Round 310: what `count` pictures of `size` ('1920x1080') come to, roughly, in both formats ("27 slides: about 30 MB as PNG, about 3 MB as JPEG."): measured on the sample deck, about 1.1 MB a PNG and 110 KB a JPEG at 1920 × 1080. */
+    sizeEstimate(count, size) {
+      const pixels = size.split('x').reduce((product, side) => product * Number(side), 1) / (1920 * 1080), round = bytes => (bytes >= 10485760 ? Math.round(bytes / 1048576).toLocaleString() + ' MB' : fileSizeText(bytes));   // (whole MB above 10 MB: an estimate)
+      return ui('pictures.typeTotal', { count, png: round(count * pixels * 1.1 * 1048576), jpeg: round(count * pixels * 110 * 1024) });
+    },
     /** Round 303: the zip's name says it holds pictures and of which kind ("Talk-pictures-png.zip", "Talk-pictures-jpeg.zip"): a PNG zip never overwrites a JPEG one. */
     zipName(options) { return this.baseName(options) + '-pictures-' + (options.jpeg ? 'jpeg' : 'png') + '.zip'; },
     /** The slides of another export (PowerPoint, carousel) one by one: `work(scene, at)` for each (it draws with draw), the count shown
