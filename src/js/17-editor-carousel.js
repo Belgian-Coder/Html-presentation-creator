@@ -106,7 +106,7 @@
       context.imageSmoothingQuality = 'high';
       context.drawImage(picture, crop.x * width, crop.y * height, crop.width * width, crop.height * height, slide.x * scale, slide.y * scale, slide.width * scale, slide.height * scale);
       picture.close();
-      carouselExtendEdges(context, slide, scale);   // (round 310: the slide's own backdrop out to the page edges: no lighter rectangle, no empty bands)
+      carouselExtendEdges(context, slide, scale, undefined, context.fillStyle);   // (round 310: the slide's own backdrop out to the page edges: no lighter rectangle, no empty bands)
       if (number && layout.number) {
         const font = '600 ' + layout.number.size * scale + 'px ' + (style.getPropertyValue('--font-body').trim() || 'sans-serif');
         await fontsOrCap(document.fonts.load(font, number), CONFIG.fontWaitMs);   // (round 300: a font that never comes does not stop the export)
@@ -142,8 +142,9 @@
     return { width, height, slide, area, number: numbered ? { x: Math.round(width / 2), y: height - margin, size } : null };
   }
   /** Runs the slide drawn at `slide` (page pixels, times `scale`) on to the canvas edges: each band is the slide's outer line of pixels, smoothed (through `strip`, 24 pixels long)
-      and stretched, so its glow and gradient go on to the page's edges without a seam, and a thin line that touches the edge (a ring of hero art) never streaks across the band. */
-  function carouselExtendEdges(context, slide, scale, strip = document.createElement('canvas')) {
+      and stretched, so its glow and gradient go on to the page's edges without a seam, and a thin line that touches the edge (a ring of hero art) never streaks across the band.
+      An edge line that varies a lot (a picture at the slide's edge) would streak: its band is blended into `background` (the theme's), fully from a spread of 144 of 255 in one colour channel. */
+  function carouselExtendEdges(context, slide, scale, strip = document.createElement('canvas'), background = '') {
     const canvas = context.canvas, x = Math.round(slide.x * scale), y = Math.round(slide.y * scale), w = Math.round(slide.width * scale), h = Math.round(slide.height * scale);
     if (w < 4 || h < 4) return;
     const right = x + w, bottom = y + h, N = 24;   // (a pixel inside the edge is read: the very edge may be blended with the page)
@@ -156,11 +157,28 @@
       small.clearRect(0, 0, N, N);
       small.drawImage(canvas, ...from, 0, 0, ...size);
       context.drawImage(strip, 0, 0, ...size, ...to);
+      const share = background && small.getImageData ? carouselEdgeSpread(small.getImageData(0, 0, ...size).data) : 0;
+      if (share <= 0) return;
+      context.save();
+      context.globalAlpha = share;
+      context.fillStyle = background;
+      context.fillRect(...to);
+      context.restore();
     };
     band([x + 1, y, 1, h], [0, y, x, h], false);
     band([right - 2, y, 1, h], [right, y, canvas.width - right, h], false);
     band([0, y + 1, canvas.width, 1], [0, 0, canvas.width, y], true);
     band([0, bottom - 2, canvas.width, 1], [0, bottom, canvas.width, canvas.height - bottom], true);
+  }
+  /** How much of the theme's background covers a carousel band (0 to 1), from its smoothed edge line (RGBA bytes): 0 up to a spread of 56 of 255 in a colour channel (a glow, a gradient), 1 from 144 (a picture). */
+  function carouselEdgeSpread(data) {
+    let spread = 0;
+    for (let channel = 0; channel < 3; channel++) {
+      let low = 255, high = 0;
+      for (let at = channel; at < data.length; at += 4) { low = Math.min(low, data[at]); high = Math.max(high, data[at]); }
+      spread = Math.max(spread, high - low);
+    }
+    return Math.min(1, Math.max(0, (spread - 56) / (144 - 56)));
   }
   /** The part of a 16:9 slide to show on a carousel page (all as parts of the slide, 0 to 1): the words and pictures (`bounds`) with a little room,
       grown to the shape of `area` where the slide allows it, centred on them. */

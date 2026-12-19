@@ -67,8 +67,8 @@
   function dropBridgeLines(own, isPrivate = isBridgeLine) {   // (round 310: `isPrivate` names other lines to drop too: the handout also drops the stage directions, isPresenterOnlyLine)
     if (!own) return own;
     const trim = (part, remove) => {
-      if (!part.querySelector('br')) { if (isPrivate(part.textContent)) remove(); return; }
-      const box = document.createElement('template'), kept = part.innerHTML.split(/<br\s*\/?>/i).filter(piece => { box.innerHTML = piece; return !isPrivate(box.content.textContent); });
+      if (!part.querySelector('br')) { if (isPrivate(part.textContent, part)) remove(); return; }
+      const box = document.createElement('template'), kept = part.innerHTML.split(/<br\s*\/?>/i).filter(piece => { box.innerHTML = piece; return !isPrivate(box.content.textContent, box.content); });
       if (!kept.length || !kept.join('').trim()) remove(); else part.innerHTML = kept.join('<br>').replace(/(?:<br>\s*)+$/, '');
     };
     const lines = own.querySelectorAll('p, li');
@@ -76,15 +76,37 @@
     else trim(own, () => { own.textContent = ''; });
     return own;
   }
-  /** True for a note line that only the presenter can use: it starts with a key to press ("Press → to start, or P for the presenter view"), or, round 303, it is a stage direction that starts with a click, tap or swipe ("Click three times: …", "Swipe left to start."), in English, Dutch or French; round 310: also "No click needed." (shared: the handout leaves these lines out too). */
+  /** True for a note line that only the presenter can use: it starts with a key to press ("Press → to start, or P for the presenter view"), or, round 303, it is a stage direction that starts with a click, tap or swipe ("Click three times: …", "Swipe left to start."), in English, Dutch or French; round 310: also "No click needed." (the narrated transcript's test; the handout uses the stricter isStageDirection). */
   function isPresenterHint(text) {
     const line = String(text || '').trim();
     if (/^(no click (is )?needed|geen klik nodig|aucun clic n[ée]cessaire)\b/i.test(line)) return true;
     if (/^(click|tap|swipe|klik|tik|veeg|cliquez|touchez|balayez|glissez)\s+(once|twice|two|three|four|five|six|\d+|again|a|on|to|through|here|now|left|right|up|down|the|anywhere|een|één|twee|drie|vier|vijf|zes|keer|nog|op|naar|om|hier|links|rechts|une|deux|trois|quatre|cinq|fois|encore|sur|pour|ici|vers|à)\b/i.test(line)) return true;
     return /^(press|hit|druk( nu)? op|appuyez sur)\s/i.test(line) && /(→|←|↑|↓|\b(Space|Spatie|Espace|Enter|Entrée|Esc|Échap|[A-Z])\b)/.test(line);
   }
-  /** Round 310: a notes line a printed handout leaves out: a bridge line or a stage direction ("Press →", "Swipe left", "Click three times"). */
-  function isPresenterOnlyLine(text) { return isBridgeLine(text) || isPresenterHint(text); }
+  /** Round 310: true for a notes line that is nothing but a stage direction, the stricter test of a printed handout (a reader keeps every line with content):
+      "No click needed", a click, tap or swipe followed by a count or a direction ("Click three times:", "Swipe left.", "Veeg naar links", "Balayez vers la gauche"),
+      a short line of the verb and at most two words that ends at its first "." or ":" ("Click again.", "Tap the screen."), or Press with a real key ("Press →", "Druk op Spatie", "Press 'P'", <kbd>P</kbd>); `holder` (optional) holds the line's HTML. */
+  function isStageDirection(text, holder) {
+    const line = String(text || '').trim().replace(/\s+/g, ' ');
+    if (/^(no click (is )?needed|geen klik nodig|aucun clic n[ée]cessaire)\b/i.test(line)) return true;
+    const verb = /^(click|tap|swipe|klik|tik|veeg|cliquez|touchez|balayez|glissez)(?=\s|[.:!]|$)/i.exec(line);
+    if (verb) {
+      const rest = line.slice(verb[0].length).trim();
+      if (/^[^\s.:]*(\s[^\s.:]+)?\s*[.:!]?$/.test(rest)) return true;   // (short: the verb and at most two words, ending at its first "." or ":")
+      const what = '(once|twice|again|anywhere|(one|two|three|four|five|six|seven|eight|nine|ten|\\d+) times?|left|right|up|down|' +
+        '(een|één|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|\\d+) keer|nog (een|één) keer|nogmaals|opnieuw|ergens|naar (links|rechts|boven|onder)|' +
+        'une fois|(deux|trois|quatre|cinq|six|sept|huit|neuf|dix|\\d+) fois|encore( une fois)?|à nouveau|n\'importe où|vers (la gauche|la droite|le haut|le bas)|à (gauche|droite))';
+      return new RegExp('^' + what + '(?=$|\\s*[.:;,!]|\\s(to|and|or|then|om|en|of|dan|pour|et|ou|puis)\\b)', 'i').test(rest);
+    }
+    const press = /^(press|hit|druk( nu)? op|appuyez sur)\s+/i.exec(line);
+    if (!press) return false;
+    const key = line.slice(press[0].length);
+    if (/^(→|←|↑|↓|(Space|Spatie|Spatiebalk|Espace|Enter|Entrée|Esc|Escape|Échap|Tab)\b|['"‘“«\[]\s?[A-Za-z0-9]\s?['"’”»\]])/i.test(key)) return true;
+    const kbd = holder && holder.querySelector && holder.querySelector('kbd');
+    return !!(kbd && /^\S{1,6}$/.test(kbd.textContent.trim()) && key.startsWith(kbd.textContent.trim()));   // (<kbd>P</kbd>, <kbd>Esc</kbd>)
+  }
+  /** Round 310: a notes line a printed handout leaves out: a bridge line or a stage direction ("Press →", "Swipe left", "Click three times"); never a content line ("Tap a new market"). */
+  function isPresenterOnlyLine(text, holder) { return isBridgeLine(text) || isStageDirection(text, holder); }
   /** Round 247: the words of one notes line (a paragraph or list line) without its bridge pieces, a <br> read as a space: what a caption or the narration says. */
   function ownNoteText(item) {
     const copy = dropBridgeLines(item.cloneNode(true));

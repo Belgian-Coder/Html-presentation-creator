@@ -307,7 +307,7 @@
       else this.lookStale = true;   // (the tiles are drawn when the Look page shows: showPage)
       byId('btnPrintInk').hidden = !ink.anyOnSlides(); byId('btnClearInk').hidden = !ink.any();   // (only after something was drawn in the talk; the PDF prints the slides' lines, not a board's)
       if (byId('printKindNotes')) {   // (a handout with notes needs a note of the speaker's own somewhere)
-        byId('printKindNotes').hidden = byId('printKindNotes').disabled = !scenes.some(scene => notesOf(scene, false, true));
+        byId('printKindNotes').hidden = byId('printKindNotes').disabled = !scenes.some(scene => notesOf(scene, false, 'handout'));
         if (byId('printKind').value === 'notes' && byId('printKindNotes').disabled) byId('printKind').value = 'slides';
       }
       this.renderTimes();

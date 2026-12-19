@@ -1,5 +1,5 @@
 //@ Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys.
-//@ uses: byId, sheetHead, trapTab, deck, sync, state, mainSlideCount, keyLabel, presenter, CONFIG, storage, keyRowHtml, audienceNotebook, hasEditor, hasPresenterView, goToBox, isTouchScreen, focusReturn, fadeOut, escapeHtml, ui, markInterface, speech, readAloudKeyWorks (from 21c-goto, 02-state, 05-sync, 10-timer, 01-config, 03-helpers, 09-controls-input, 16c-notebook, 09-controls-modal, 03c-interface, 04-texts, 16c-read-aloud, 09-controls-keys)
+//@ uses: byId, sheetHead, trapTab, deck, sync, state, mainSlideCount, keyLabel, presenter, CONFIG, storage, keyRowHtml, audienceNotebook, hasEditor, hasPresenterView, goToBox, isTouchScreen, focusReturn, fadeOut, escapeHtml, ui, markInterface, speech, readAloudKeyWorks, slideIndexFromHash (from 21c-goto, 02-state, 05-sync, 10-timer, 01-config, 03-helpers, 09-controls-input, 16c-notebook, 09-controls-modal, 03c-interface, 04-texts, 16c-read-aloud, 09-controls-keys, 08-navigation-2)
 //@ where: shared
   /* ===========================================================================
      21b. KEYS FOR A VIEWER
@@ -127,6 +127,7 @@
 
     /** At start-up: the first-visit hint (a viewer's keys, or with the editor: E to edit, → to present). */
     start() {
+      this.startLit = !storage.read(CONFIG.storageKeys.keyHint) && !storage.read(CONFIG.storageKeys.startNext) && !sync.isAudience && !new URLSearchParams(location.search).has('booth') && slideIndexFromHash() === 0;   // (round 310: a returning visitor (the key hint was shown before) or a page opened on a link to another slide: Next stays plain)
       this.markStart();
       if (sync.isAudience || storage.read(CONFIG.storageKeys.keyHint) || new URLSearchParams(location.search).has('booth')) return;   // (a kiosk: no key hint)
       this.startTimer = setTimeout(() => { this.startTimer = null; this.showHint(); }, CONFIG.viewerHint.delayMs);
@@ -205,8 +206,8 @@
       const next = byId('btnNext');
       if (!next) return;
       const first = state.currentIndex === 0;
-      if (!first && next.classList.contains('is-start-here')) storage.write(CONFIG.storageKeys.startNext, true);
-      next.classList.toggle('is-start-here', first && !sync.isAudience && !storage.read(CONFIG.storageKeys.startNext) && !new URLSearchParams(location.search).has('booth'));
+      if (!first && next.classList.contains('is-start-here')) { storage.write(CONFIG.storageKeys.startNext, true); this.startLit = false; }
+      next.classList.toggle('is-start-here', first && !!this.startLit);
     },
     /** The hint goes (it fades); a hint not on screen: nothing. */
     dismissHint() {

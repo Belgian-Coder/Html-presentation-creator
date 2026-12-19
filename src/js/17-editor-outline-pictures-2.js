@@ -1,5 +1,5 @@
 //@ Section 17: slidePictures (File › Share and export… › Pictures: PNG files, zip).
-//@ uses: canvasToBlob, offscreenBox, editor, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon, countText, zipWriter, numberedPictureName, blobToDataUrl, editorShare (from 03d-zip, 17-editor-picture-name, 17-editor-core-editor, 17-editor-core, 19-tools-animations-2, 02-state, 17-editor-export, 03-helpers, 03b-icons, 20e-editor-share, 10-stills-print)
+//@ uses: canvasToBlob, offscreenBox, editor, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon, countText, zipWriter, numberedPictureName, blobToDataUrl, editorShare, fileSizeText (from 03d-zip, 17-editor-picture-name, 17-editor-core-editor, 17-editor-core, 19-tools-animations-2, 02-state, 17-editor-export, 03-helpers, 03b-icons, 20e-editor-share, 10-stills-print, 03-helpers-data)
 //@ where: editor-only
   /* ---- File › Share and export… › Pictures ----
      The selected slide, the whole talk or one talk version as PNG pictures at 1920 x 1080 or 3840 x 2160, finished (after the

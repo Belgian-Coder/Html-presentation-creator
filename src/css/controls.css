@@ -18,6 +18,7 @@
 .controls button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .controls .ic { width: 20px; height: 20px; }
 .deck:not(.is-phone-view, .is-editing) .controls #btnNext.is-start-here { background-color: color-mix(in srgb, var(--color-accent) 24%, transparent); color: var(--color-accent-text, var(--color-accent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 60%, transparent); }   /* (round 310: a first visit, on the first slide: Next is the one lit button, the clear next step; colour only, so nothing in the bar moves; js 21b markStart) */
+@media (forced-colors: active) { .deck:not(.is-phone-view, .is-editing) .controls #btnNext.is-start-here { outline: 2px solid Highlight; outline-offset: 1px; } }   /* (forced colours drop the tint: a Highlight ring keeps Next marked) */
 @media (hover: hover) { .deck:not(.is-phone-view, .is-editing) .controls #btnNext.is-start-here:hover { background-color: color-mix(in srgb, var(--color-accent) 34%, transparent); } }
 /* a mouse on a wide screen: a compact pill in the middle (as Keynote and Pitch), round ghost buttons, the counter between ‹ and › (no empty gap), the other buttons after them;
    the chapter bar is a thin glass line just under it (its segments still open their cards). A finger and a phone keep the full bar (44 px targets) */

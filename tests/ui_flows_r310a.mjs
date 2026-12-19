@@ -3,6 +3,7 @@
 //   F2 Reading version: a chapter slide reads as its heading, without its big "01".
 //   F3 A print copy (#print-handout, #print-lines, #print-pdf) is named <stem>-handout / -lines / -slides when it prints (start-up gave the tab the deck's title first);
 //      the handout's slide is centred and about 63% of the page width, and its notes leave out "Press →", "Swipe left" and "Click three times".
+//   F4 Carousel, whole slide on a square page, of the slide with a picture to its edge (local-ai, has-bleed, its picture painted as stripes): a band whose edge line varies a lot is the theme's background, not streaks of the picture.
 // The unit tests are tests/r310a.test.mjs.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -47,6 +48,37 @@ export async function r310a({ call, evaluate, waitFor, sleep, check, problems, s
     check(pictures && pictures.value === '' && new RegExp('These ' + total + ' slides: about \\d+ MB as PNG, about [\\d.,]+ MB as JPEG').test(pictures.note) && /large for e-mail/.test(pictures.note), 'r310a F1: the Pictures window does not start on All slides or its Format note gives no size: ' + JSON.stringify({ pictures, total }));
   } else problems.push('r310a F1: the Pictures window did not open');
   await closeDialog();
+
+  // ---- F4: the carousel's bands beside a picture at the slide's edge take the theme's background ----
+  const bleed = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].findIndex(s => s.dataset.name === 'local-ai')`);
+  await evaluate(`(li => li && li.click())(document.querySelector('.editor-slide-list > li[data-index="${bleed}"]')); 1`); await sleep(800);
+  await evaluate(`(style => { style.id = 'r310Stripes'; style.textContent = '.scene[data-name="local-ai"] .image-frame.is-bleed { background-image: repeating-linear-gradient(0deg, #fff 0 60px, #000 60px 120px) !important; } .scene[data-name="local-ai"] .image-frame.is-bleed img { visibility: hidden !important; }'; document.head.appendChild(style); })(document.createElement('style')); 1`);   // (the picture made a busy one: white and black stripes along the slide's right edge; the slide pictures take the page's CSS)
+  await goCard('images', 'carousel');
+  if (bleed >= 0 && await waitFor(`!!document.querySelector('.editor-dialog:not([hidden]) .carousel-go')`, 5000)) {
+    await evaluate(`(d => { const set = (el, value) => { el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); };
+      const current = d.querySelector('input[name="scope"][value="current"]'); current.checked = true; current.dispatchEvent(new Event('change', { bubbles: true }));
+      set(d.querySelector('.carousel-shape'), 'square'); set(d.querySelector('.carousel-format'), 'png'); set(d.querySelector('.carousel-fit'), 'whole');
+      const numbers = d.querySelector('.carousel-numbers'); if (numbers.checked) numbers.click();
+      d.querySelector('.carousel-go').click(); })(document.querySelector('.editor-dialog:not([hidden])')); 1`);
+    const named = `Object.keys(window.__r310Files).find(name => /-carousel-1x1-.*local-ai.*\\.png$/.test(name) && window.__r310Files[name])`;
+    if (await waitFor(`!!(${named})`, 60000)) {
+      const bands = await evaluate(`(async () => { const bitmap = await createImageBitmap(window.__r310Files[${named}]), canvas = document.createElement('canvas'); canvas.width = bitmap.width; canvas.height = bitmap.height;
+        const c = canvas.getContext('2d', { willReadFrequently: true }); c.drawImage(bitmap, 0, 0);
+        const probe = document.createElement('canvas').getContext('2d'); probe.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-background').trim() || '#000'; probe.fillRect(0, 0, 1, 1);
+        const bg = [...probe.getImageData(0, 0, 1, 1).data].slice(0, 3), W = canvas.width, margin = Math.round(W * 0.05), scale = Math.min((W - 2 * margin) / 1600, (W - 2 * margin) / 900);
+        const w = Math.round(1600 * scale), h = Math.round(900 * scale), x = Math.round((W - w) / 2), y = Math.round((W - h) / 2);
+        const line = (x0, y0, dx, dy, n) => { const d = c.getImageData(x0, y0, dx ? n : 1, dy ? n : 1).data, out = []; for (let i = 0; i < d.length; i += 4) out.push([d[i], d[i + 1], d[i + 2]]); return out; };
+        const spread = px => { const buckets = []; for (let b = 0; b < 24; b++) { const part = px.slice(Math.floor(b * px.length / 24), Math.floor((b + 1) * px.length / 24)); buckets.push([0, 1, 2].map(k => part.reduce((a, p) => a + p[k], 0) / part.length)); } return Math.max(...[0, 1, 2].map(k => Math.max(...buckets.map(p => p[k])) - Math.min(...buckets.map(p => p[k])))); };
+        const off = px => Math.max(...px.map(p => Math.max(...p.map((v, k) => Math.abs(v - bg[k])))));
+        return [['left', line(x + 1, y, 0, 1, h), line(Math.round(x / 2), y, 0, 1, h)], ['right', line(x + w - 2, y, 0, 1, h), line(x + w + Math.round(x / 2), y, 0, 1, h)],
+          ['top', line(0, y + 1, 1, 0, W), line(0, Math.round(y / 2), 1, 0, W)], ['bottom', line(0, y + h - 2, 1, 0, W), line(0, y + h + Math.round(y / 2), 1, 0, W)]].map(([side, edge, band]) => ({ side, spread: Math.round(spread(edge)), off: off(band) })); })()`);
+      const busy = (bands || []).filter(b => b.spread >= 150);
+      check(busy.length > 0, 'r310a F4: no carousel band of local-ai lies beside a picture any more, F4 tests nothing: ' + JSON.stringify(bands));
+      check(busy.every(b => b.off <= 6), 'r310a F4: a carousel band beside a picture at the slide\'s edge is not the theme\'s background (streaks of the picture): ' + JSON.stringify(bands));
+    } else problems.push('r310a F4: no carousel picture was made for local-ai');
+  } else problems.push('r310a F4: the Carousel window did not open on local-ai');
+  await closeDialog();
+  await evaluate(`document.getElementById('r310Stripes')?.remove(); 1`);
 
   // ---- F2: the reading version reads a chapter slide without its "01" ----
   await goCard('reading', 'plain');

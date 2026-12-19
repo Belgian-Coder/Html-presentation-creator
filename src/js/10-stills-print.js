@@ -80,38 +80,42 @@
   };
   window.__deckCue = cueParity;
 
-  /** The notes of a slide as HTML ('' when it has none); a starter's example tip (data-sample, never edited) is left out unless `withTips`; `forReaders` (a printed handout) also leaves out the bridge lines (→) and the stage directions, the presenter's private cues. */
+  /** The notes of a slide as HTML ('' when it has none); a starter's example tip (data-sample, never edited) is left out unless `withTips`; `forReaders` (true: the cue sheet for the crew) also leaves out the bridge lines (→), the presenter's private cues;
+      `forReaders` 'handout' (a printed handout) leaves out the lines that are nothing but a stage direction too (isStageDirection: "Press →", "Swipe left"); the crew keeps those, they need them. */
   function notesOf(scene, withTips, forReaders) {
     const notes = scene.querySelector('.speaker-notes');
     if (!notes) return '';
     if (withTips || (!forReaders && !notes.querySelector('[data-sample]'))) return notes.innerHTML.trim();
     const own = notes.cloneNode(true);
     own.querySelectorAll('[data-sample]').forEach(tip => tip.remove());
-    if (forReaders) dropBridgeLines(own, isPresenterOnlyLine);   // (round 310: a printed handout also leaves out the stage directions: "Press →", "Swipe left", "Click three times")
+    if (forReaders) dropBridgeLines(own, forReaders === 'handout' ? isPresenterOnlyLine : isBridgeLine);   // (round 310: a printed handout also leaves out the stage directions: "Press →", "Swipe left", "Click three times")
     return own.textContent.trim() ? own.innerHTML.trim() : '';
   }
   /* ---- Print: every slide as a still copy in its end state, optionally with its notes ----
      The browser's print window can also save as PDF ("Save as PDF" as the printer). onWhite: light colours on a white page
      (Settings › Print on white; left out: the choice kept in this browser, by default on for the handout and off for slides).
      withInk: each slide with the lines drawn on it in this talk (More › Save drawings as a PDF).
-     withNotes 'lines': the handout for the audience (students): the slides on A4 with empty writing lines, never the notes. */
+     withNotes 'lines': the handout for the audience (students): the slides on A4 with empty writing lines, never the notes.
+     Returns false, or a promise of whether the print window was asked for (round 310: the print copy puts its title back when it was not). */
   function printSlides(withNotes, onWhite, withInk) {
     if (window.top !== window) {   // inside a web page (e.g. the published artifact) printing is usually blocked
       showToast(ui('toast.printNeedsFile'));
-      return;
+      return false;
     }
     const cleanUp = buildPrintPages(withNotes, onWhite, withInk);
     settingsPanel.close();
     const pictures = Array.from(document.querySelectorAll('.print-pages img[src]')).map(picture => picture.decode ? picture.decode().catch(() => {}) : null);   // (a slide's pictures were put in place just now: printed once they are ready)
     const ready = Promise.race([Promise.all(pictures), new Promise(done => setTimeout(done, CONFIG.print.pictureWaitMs))]);
-    ready.then(() => setTimeout(() => {   // a moment for the copies to lay out
+    return ready.then(() => new Promise(done => setTimeout(() => {   // a moment for the copies to lay out
       try {
         window.print();
+        done(true);
       } catch (e) {
         cleanUp();
         showToast(ui('toast.printNotAllowed'));
+        done(false);
       }
-    }, 150));
+    }, 150)));
   }
   /** The handout's last page: the picture credits of the printed slides (`order`: their indexes), with the slide numbers; empty when there are none. */
   function printCreditsPage(order) {
@@ -171,10 +175,10 @@
         lines.setAttribute('aria-hidden', 'true');
         lines.innerHTML = '<i></i>'.repeat(6);   // (six real lines: a border prints sharp, a background pattern turned into one grey bar)
         page.appendChild(lines);
-      } else if (withNotes && notesOf(scene, false, true)) {   // (a slide without notes: no "No notes." line; round 246: a handout is for readers, so no bridge lines)
+      } else if (withNotes && notesOf(scene, false, 'handout')) {   // (a slide without notes: no "No notes." line; round 246: a handout is for readers, so no bridge lines)
         const notes = document.createElement('div');
         notes.className = 'print-notes';
-        notes.innerHTML = notesOf(scene, false, true);
+        notes.innerHTML = notesOf(scene, false, 'handout');
         page.appendChild(notes);
       }
       pages.appendChild(page);

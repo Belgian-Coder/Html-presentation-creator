@@ -94,7 +94,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/02-state.js: byId, root, deckAssets, assetUrl, VIEW_BOX_WORKS, viewBoxCuts, viewBoxCutCache, viewBoxSides, wholePictureOf, showViewBox, resolveAssets, slideFiles, deck, stage, +14 more
 - js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, labelValue, clamp, longestText, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, +48 more
 - js/03-helpers-data.js: packedJsonCache, isPackedJsonText, gunzipText, unpackGzipBase64, fromBase85, readPackedJson, packedJsonNow, openIdb, idbRun, canRecordSound, releaseMicrophone, makeRecorder, stopRecorder, audioContextClass, +5 more
-- js/03-helpers-slide-refs.js: SLIDE_REFS, slideNameOf, slideRefs, countedMarkText, countedMark, remapSlideRefs, isBridgeLine, dropBridgeLines, isPresenterHint, isPresenterOnlyLine, ownNoteText
+- js/03-helpers-slide-refs.js: SLIDE_REFS, slideNameOf, slideRefs, countedMarkText, countedMark, remapSlideRefs, isBridgeLine, dropBridgeLines, isPresenterHint, isStageDirection, isPresenterOnlyLine, ownNoteText
 - js/03b-icons.js: UI_ICONS, uiIcon
 - js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, watchGalleryArrows, markInterface, toastButtonText, presenterHint, dropToasts, +24 more
 - js/03d-zip.js: zipWriter, zipTextFiles
@@ -281,7 +281,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/17-editor-pptx.js: PPTX_SMALLER, pptxLinesOf, pptxAltText, pptxExport, pptxThemeXml, pptxParts
 - js/17-editor-office-read.js: zipReader, xmlTree, officeOutline. Methods: zipReader.kindOf, zipReader.isEncrypted, zipReader.entries, zipReader.bytesOf, zipReader.open, xmlTree.decode, xmlTree.parse, xmlTree.local, xmlTree.attr, xmlTree.kids, xmlTree.first, xmlTree.all, officeOutline.resolve, officeOutline.relsPath, officeOutline.rels, officeOutline.words, officeOutline.tableRows, officeOutline.tableCells, officeOutline.tableOf, officeOutline.picture, officeOutline.pptx, officeOutline.pptxSlide, officeOutline.pptxShape, officeOutline.pptxNotes, officeOutline.docxStyles, officeOutline.docxBlocks, officeOutline.docx, officeOutline.docxSlides, officeOutline.addTable, officeOutline.firstSentence, +4 more
 - js/17-editor-office-import.js: officeImport
-- js/17-editor-carousel.js: CAROUSEL_SHAPES, CAROUSEL_MAX_PAGES, carouselExport, carouselLayout, carouselExtendEdges, carouselCrop, carouselFit, carouselPdf
+- js/17-editor-carousel.js: CAROUSEL_SHAPES, CAROUSEL_MAX_PAGES, carouselExport, carouselLayout, carouselExtendEdges, carouselEdgeSpread, carouselCrop, carouselFit, carouselPdf
 - js/17-editor-export.js: exportScope, editorShowPack
 - js/17-editor-reading-version.js: readingDate, readingVersion
 - js/17-editor-reading-version-2.js: chartChange

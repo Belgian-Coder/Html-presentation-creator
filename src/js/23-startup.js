@@ -152,9 +152,15 @@
   function printFromAddress(address) {
     const stem = deck.getAttribute('data-preview-copy'), kind = (address.match(/^#print-(pdf|handout|lines|cues)/) || [])[1];
     const fileName = stem && kind ? stem + '-' + (kind === 'pdf' ? 'slides' : kind === 'cues' ? 'cue-sheet' : kind) : '';   // (the name "Save as PDF" offers: "Talk-Q4-handout.pdf")
-    const printNamed = print => () => runSafely('print', () => {   // (round 310: the title is set right before printing, as start-up gives the tab the deck's title after this; put back when the print window closes)
-      if (fileName) { const before = document.title; document.title = fileName; window.addEventListener('afterprint', () => { document.title = before; }, { once: true }); }
-      print();
+    const printNamed = print => () => runSafely('print', () => {   // (round 310: the title is set right before printing, as start-up gives the tab the deck's title after this; put back when the print window closes, or when printing never starts)
+      if (!fileName) { print(); return; }
+      const before = document.title; document.title = fileName;
+      const media = matchMedia('print'), restore = () => { document.title = before; window.removeEventListener('afterprint', restore); media.removeEventListener('change', left); }, left = event => { if (!event.matches) restore(); };
+      window.addEventListener('afterprint', restore);
+      media.addEventListener('change', left);
+      let printed;
+      try { printed = print(); } catch (e) { restore(); throw e; }
+      Promise.resolve(printed).then(done => { if (done === false) restore(); });   // (printSlides answers false when it did not print: a framed page, or print() refused)
     });
     if (((deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout|lines)(\?white=[01])?([?&]route=[\w-]*)?$/.test(address)) || (deck.hasAttribute('data-show-pack') && address === '#print-pdf'))) fontsOrCap(document.fonts.ready, CONFIG.printFontWaitMs).then(() => setTimeout(printNamed(() => printSlides(address.startsWith('#print-lines') ? 'lines' : address.startsWith('#print-handout'), /white=/.test(address) ? /white=1/.test(address) : undefined)), CONFIG.printWaitMs));   // (its fonts first; a show pack's print copy opens its audience copy at #print-pdf)
     if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(address) && hasPresenterView()) {   // (the editor's cue sheet)
