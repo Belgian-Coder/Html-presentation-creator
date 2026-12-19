@@ -17,6 +17,7 @@
   .phone-slide-view.is-live .psv-stage > .scene :is(.reveal, .reveal[data-split] .split-part) { animation: none !important; }   /* (moved into the view, the slide's parts do not rise in again) */
   .phone-slide-view.is-live .fx-adjust { display: none; }   /* (a tap on a poll's row is this device's one vote: no small + and − under a finger) */
   .phone-slide-view.is-live .fx-poll-list { --psv-poll-gap: max(26px, calc(44px / var(--stage-scale, 1) - 84px)); row-gap: var(--psv-poll-gap); }   /* (round 245: the rows of a poll sit 44 screen px apart or more, so each row's pad, half the gap above and below it, is 44 px at 320 px too) */
+  .phone-slide-view.is-live .psv-stage .content > .fx-poll-list { margin-top: -16px; }   /* (round 305: the larger eyebrow pushed the last row's 44 px pad past the screen's edge on a 320 px phone; 16 px closer to the heading keeps it on screen) */
   /* round 244, big-touch play: the live slide's controls keep their look, but a finger meets 44 screen px or more (the slide's own pads read --stage-scale, which js phoneSlideView.paint sets on .psv-stage); the slider is a tall strip with a big thumb, above the − and + pads, so they never take its ends */
   .phone-slide-view { -webkit-tap-highlight-color: transparent; }
   .phone-slide-view:focus { outline-style: none; }   /* (the layer itself takes the focus after a tap on a part that takes none: no ring round the whole screen) */

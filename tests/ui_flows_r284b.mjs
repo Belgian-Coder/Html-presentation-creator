@@ -16,7 +16,7 @@ export async function r284b({ call, evaluate, waitFor, sleep, check, problems, s
   await evaluate(`(() => { const l = document.querySelectorAll('${lines}'); [1, 2].forEach(i => l[i].dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }))); return 1; })()`); await sleep(500);
   await evaluate(`document.querySelector('.editor [data-tab="slide"]').click(); 1`); await sleep(400);
   const note = await evaluate(`(document.querySelector('[data-picked-note]') || {}).textContent || ''`);
-  check(/3 picked slides/.test(note), 'r284b E1: the Slide tab does not say it applies to the 3 picked slides: ' + note);
+  check(/^Applies to the 3 selected slides \(not the title or name\)\. Clear$/.test(note.trim()), 'r284b E1: the Slide tab does not say it applies to the 3 selected slides: ' + note);
   const s0 = await steps();
   await evaluate(`document.querySelector('.editor-panel-body [data-slide-field="noFooter"]').click(); 1`); await sleep(500);
   check(await steps() === s0 + 1, 'r284b E1: Hide footer on picked slides is not one undo step: ' + [s0, await steps()]);
@@ -101,7 +101,7 @@ export async function r284b({ call, evaluate, waitFor, sleep, check, problems, s
   await evaluate(`document.querySelector('.editor-panel-body [data-action="change-layout"]').click(); 1`); await sleep(700);
   const dlg = await evaluate(`[...document.querySelectorAll('.editor-dialog [data-picked-note]')].map(n => n.textContent).join(' / ') + ' | picked ' + document.querySelectorAll('${lines}.is-picked').length`);
   const pill = await evaluate(`(document.querySelector('.editor-dialog .layout-add-pill') || {}).textContent || ''`);
-  check(/the 3 picked slides/.test(dlg) && /3/.test(pill), 'r284b G5: the Change layout dialog does not name the 3 picked slides: ' + [dlg, pill]);
+  check(/^This layout is applied to the 3 selected slides\. \| picked 3$/.test(dlg) && /3/.test(pill), 'r284b G5: the Change layout dialog does not name the 3 selected slides once: ' + [dlg, pill]);
   await key('Escape', 'Escape', 27);
 
   // ---- Format menu: strikethrough, superscript, subscript ----

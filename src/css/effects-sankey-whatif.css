@@ -101,7 +101,7 @@
 .fx-what-if.fx-live .wi-delta { display: block; }
 .fx-what-if.fx-live .wi-controls { display: flex; }
 .fx-what-if.fx-live .wi-chips { display: flex; }
-.fx-what-if.fx-live { row-gap: 8px; }   /* (round 237: the live slide is 30 px lower in the room, so the preset chips stay clear of the controls bar and its progress line when the bar is awake at 1366x768) */
+.fx-what-if.fx-live { row-gap: 4px; }   /* (round 237, 4 px since round 305's larger eyebrow: the live slide is 30 px lower in the room, so the preset chips stay clear of the controls bar and its progress line when the bar is awake at 1366x768) */
 .fx-what-if.fx-live > ul { gap: 8px; }
 .fx-what-if.fx-live .wi-chips button { min-height: 44px; padding-block: 6px; }
 .fx-what-if.fx-live .has-live > span:not(.wi-live), .fx-what-if .is-fixed > span:not(.wi-live) { display: none; }   /* (live: the written number gives way to the one that follows the slider; a written number that is not what the model gives: the model's) */

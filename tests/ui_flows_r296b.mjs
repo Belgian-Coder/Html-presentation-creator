@@ -94,7 +94,7 @@ export async function r296b({ call, evaluate, waitFor, sleep, press, check, prob
   await evaluate(`(() => { const l = document.querySelectorAll('.editor-slide-list > li[data-index]'); l[0].click(); [1, 2].forEach(i => l[i].dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }))); return 1; })()`); await sleep(500);
   await evaluate(`document.querySelector('.editor-tabs button[data-tab="slide"]').click(); 1`); await sleep(500);
   const picked = await evaluate(`({ note: document.querySelector('.editor-panel-body [data-picked-note]')?.textContent || '', shown: !!document.querySelector('.editor-panel-body [data-picked-note]')?.getClientRects().length, about: [...document.querySelectorAll('.editor-panel-body .help-about')].filter(b => b.getClientRects().length && b.getBoundingClientRect().top < 300).length })`);
-  check(/3 picked slides/.test(picked.note) && /Clear/.test(picked.note) && picked.shown && picked.about <= 1, 'r296b P7: the picked slides are not said once with Clear at the top of the Slide tab ' + JSON.stringify(picked));
+  check(/^Applies to the 3 selected slides \(not the title or name\)\. Clear$/.test(picked.note.trim()) && picked.shown && picked.about <= 1, 'r296b P7: the picked slides are not said once with Clear at the top of the Slide tab ' + JSON.stringify(picked));
   await evaluate(`document.querySelector('.editor-panel-body [data-action="clear-picks"]').click(); 1`); await sleep(500);
   check(!await evaluate(`!!document.querySelector('.editor-panel-body [data-picked-note]')`), 'r296b P7: Clear did not let go of the picked slides');
 

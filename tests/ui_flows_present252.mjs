@@ -81,7 +81,7 @@ export async function present252({ call, evaluate, waitFor, sleep, press, check,
         kept: (list => list && list.length ? list[list.length - 1].route : null)(JSON.parse(localStorage.getItem('presentation-deck.rehearsals') || 'null')), pace: document.querySelector('.presenter-pace').title })`);
       const names = Object.keys(used.version || {}), expected = Object.entries(TIMES).reduce((sum, [name, seconds]) => sum + (used.version && name in used.version ? used.version[name] : seconds), 0);
       check(names.length >= 1 && names.every(name => name in TIMES && used.version[name] >= 3 && used.version[name] <= 20) && used.base === null, 'present252 S1: "Use as the times" did not write the version\'s browser key only (estimates:v-5min, the full talk\'s untouched) ' + JSON.stringify(used));
-      check(/5 min now follows this rehearsal for \d+ slides?\. The full talk keeps its plan\./.test(used.toast) && used.kept === 'v-5min', 'present252 S1: the toast does not name the version, or the kept run does not name it ' + JSON.stringify(used));
+      check(/5 min now follows this rehearsal for \d+ slides?\. All slides keeps its plan\./.test(used.toast) && used.kept === 'v-5min', 'present252 S1: the toast does not name the version, or the kept run does not name it ' + JSON.stringify(used));
       check(secondsOf((/planned total (\d+:\d\d)/i.exec(used.pace) || [])[1]) === expected, 'present252 S1: the pace line does not follow the version\'s new times ' + JSON.stringify({ pace: used.pace, expected }));
       await press('Escape'); await sleep(300); await press('Escape'); await sleep(800); await closeOthers();
       // 4. Settings: the version's cue sheet follows; Talk versions has its bar with the run as a ghost; Rehearsals lists only its 7 slides; the full talk keeps its plan
@@ -118,7 +118,7 @@ export async function present252({ call, evaluate, waitFor, sleep, press, check,
     const version = (JSON.parse(written.routes || '[]').find(route => route.id === 'v-5min') || {}).times || {};
     check(version['what-if'] === 60 && version.cockpit === 35 && version.title === 20 && written.estimates === before.estimates && stepsAfter === stepsBefore + 1,
       'present252 S1 editor: Use my average times with "5 min" presented does not write its times in data-routes as ONE undo step, or changed a slide\'s data-estimate ' + JSON.stringify({ version, steps: [stepsBefore, stepsAfter], same: written.estimates === before.estimates }));
-    check(/in 5 min now follows your rehearsals\. The full talk keeps its plan\./.test(toast), 'present252 S1 editor: the message does not name the version ' + JSON.stringify(toast));
+    check(/in 5 min now follows your rehearsals\. All slides keeps its plan\./.test(toast), 'present252 S1 editor: the message does not name the version ' + JSON.stringify(toast));
     await press('Escape'); await sleep(500);
     await evaluate(`document.activeElement && document.activeElement.blur(); 1`);
     await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 2 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 2 }); await sleep(800);

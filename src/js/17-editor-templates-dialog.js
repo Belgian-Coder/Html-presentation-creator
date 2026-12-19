@@ -26,6 +26,7 @@
       // buttons of their own beside it, over the picture's corners, each with its own name (layoutFinder, layoutPreview).
       // All tiles are one HTML text, read once (a parse per tile cost ~1 ms each on a big deck)
       const picked = changing && this.selected ? this.slideTargets(this.selected).length : 1;   // (G5: several picked slides all get the layout: the window says so)
+      dialog.querySelectorAll('[data-picked-note]').forEach(note => note.remove());   // (the window is reused: the note of an earlier opening goes)
       if (picked > 1) grid.insertAdjacentHTML('beforebegin', '<p class="editor-note is-tip" data-picked-note>' + escapeHtml(ui('editor.layoutAppliesToPicked', { count: picked })) + '</p>');
       const pill = '<i class="layout-add-pill" aria-hidden="true">' + escapeHtml(picked > 1 ? ui('editor.layoutUseMany', { count: picked }) : ui(changing ? 'editor.layoutUse' : 'editor.layoutAdd')) + '</i>';   // (every screen: the tile says what a click does)
       const play = uiIcon('play', 'is-play') + uiIcon('stop', 'is-stop') + '<em>' + escapeHtml(ui('editor.layoutPreview')) + '</em><em>' + escapeHtml(ui('editor.layoutPreviewStop')) + '</em>';
