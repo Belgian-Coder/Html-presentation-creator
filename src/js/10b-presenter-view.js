@@ -20,10 +20,20 @@
 
   /** Round 301: the pace said for `status` after `elapsedMs` of the talk: "ahead" only once the talk has run `settleMs` (clicking through the first slides to try them is no pace); pure, unit-tested. */
   function paceShown(status, elapsedMs, settleMs) { return status === 'ahead' && elapsedMs < settleMs ? 'on-time' : status; }
+  /** Round 307: the ONE pace of the presenter view, { deviation (ms, behind > 0), status }: the pace line, the Run of show's band and the recovery card say this, in the same words. */
+  function shownPace() {
+    const deviation = runSkips.size ? timeRecovery.lateMs() : paceTracker.deviationMs();   // (chapters left out for this run count as time won back, as the recovery box says)
+    const status = presenterTimer.waitingForFirstAdvance ? 'on-time' : paceShown(paceTracker.status(deviation), presenterTimer.elapsedMs(), CONFIG.pace.aheadAfterMs);   // (round 301: a few quick clicks at the start are not "1 min ahead")
+    return { deviation, status };
+  }
+  /** Round 307: the Run of show's band with the pace line's words (pure): the band between the needles stays, its words ("≈ 4 min ahead") only when the pace line says the same, never a number beside "On schedule". */
+  function runShowPaceGap(gap, status, words) {
+    if (!gap.kind) return { kind: '', label: '' };
+    return { kind: gap.kind, label: status !== 'on-time' && (status === 'ahead') === (gap.kind === 'ahead') ? words : '' };
+  }
   /** The pace line (ahead/behind), the chapter times and the coloured chapter bar. */
   function updatePace(panel) {
-    const deviation = runSkips.size ? timeRecovery.lateMs() : paceTracker.deviationMs();   // (chapters left out for this run count as time won back, as the recovery box says)
-    const status = paceShown(paceTracker.status(deviation), presenterTimer.elapsedMs(), CONFIG.pace.aheadAfterMs);   // (round 301: a few quick clicks at the start are not "1 min ahead")
+    const { deviation, status } = shownPace();
     // the whole talk's plan, as Check my slides and Settings › Talk › Talk length count it (the countdown is what is left of it)
     const total = formatMinutesSeconds(timePlan.totalMs() / 1000), planTotal = escapeHtml(ui('pace.planTotal', { time: total }));
     let text;

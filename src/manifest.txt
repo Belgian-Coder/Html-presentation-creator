@@ -42,6 +42,7 @@ css/presenter-glance.css
 css/presenter-runshow.css
 css/presenter-2.css
 css/presenter-speakers.css
+css/presenter-day.css
 css/presenter-cues.css
 css/hid-devices.css
 css/reading.css

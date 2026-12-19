@@ -20,7 +20,7 @@
     laser: ['Ctrl', 'Ctrl+L'],           // the laser dot: while Ctrl is held and the mouse moves, or kept on with Ctrl+L (checked by hand: pointerTools.onMouseMove, handleKeyDown)
     stop: ['Escape'],                    // the viewer's list: Esc ends drawing, spotlight, zoom and laser (the presenter's list says it as exitPresenter)
     pen: ['d', 'D'],                     // draw on the slide (pen); again: off
-    highlighter: ['h', 'H'],             // draw with a highlighter
+    highlighter: ['Shift+D'],            // draw with a highlighter (round 307: H is Hold; checked by hand in toolKey, before the pen's D)
     wipeInk: ['x', 'X'],                 // the lines on this slide go
     camera: ['v', 'V'],                  // your camera in a bubble on the slides; again: off (V for video: C is the chapter list and captions)
     chapters: ['c', 'C'],                // presenter view: keep the chapter list open
@@ -29,7 +29,7 @@
     describe: ['Alt+D'],                 // a screen reader says the words of the slide on screen (checked by hand in keyTakenFirst: Alt keys are otherwise left to the browser)
     readAloud: ['Alt+R'],                // reads the words under or beside the slide aloud, the word being said underlined; Space pauses while it reads (round 251; checked by hand in keyTakenFirst)
     listen: ['Alt+L'],                   // presenter view: reads this slide aloud in your ears (title, words, notes); again or Esc: stop (round 271; checked by hand in keyTakenFirst)
-    hold: ['Shift+H'],                   // the audience window shows a hold screen; again: the current slide (checked by hand: H alone is the highlighter)
+    hold: ['h', 'H'],                    // the audience window shows a hold screen; again: the current slide (round 307: H, also Shift+H; only with the presenter view, checked by hand in commandKey)
     mediaPlay: ['k', 'K'],               // pauses or plays the video of the slide on screen (on a slide that has one; there K does not open the key list: use ?)
     goTo: ['Ctrl+K'],                    // a viewer's Go to… box: slides and settings in one search (section 21c; checked by hand in goToBox.onGlobalKey, not by isKey)
     keyList: ['k', 'K', '?'],            // presenter view: keep the key list open

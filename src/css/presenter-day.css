@@ -1,0 +1,34 @@
+/*@ Section 9: presenter view on the day (round 307): Black and Hold keep their words in a narrow column, the tools grow on a 4K screen, LIVE says Black or White, the time of day under the countdown, the warnings in the Set up row, the hold message under its chip, the standalone operator window. Inside the PRESENTER-ONLY block */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css; the pv-side container of css/presenter.css */
+/*@ where: presenter-only */
+/* ==== Presenter view on the day (round 307) ==== */
+/* a narrow column (1024 x 768): Black and Hold, the panic buttons, keep their words; Zoom goes to the More list (Z still zooms) */
+@media (pointer: fine) { @container pv-side (max-width: 459px) {
+  .presenter-tools > :is(.presenter-black, .presenter-hold) .presenter-tool-label { position: static; width: auto; height: auto; overflow: hidden; clip-path: none; }
+  .presenter-tools > :is(.presenter-black, .presenter-hold) { min-width: 44px; padding-inline: 3px; }
+  .presenter-tools > .presenter-zoom { display: none; }
+  .deck.is-presenter .presenter-more-panel .presenter-more-group .presenter-zoom-more:not([hidden]) { display: flex; }
+} }
+/* a 4K screen: the tool words and icons grow on with the height, as the clock and the notes do (a word about 0.7 of its icon) */
+@media (min-height: 1100px) {
+  .presenter-tools > button { font-size: clamp(.875rem, 1.4vh, 1.6rem); }
+  .presenter-tools > button .ic { width: clamp(24px, 1.9vh, 38px); height: clamp(24px, 1.9vh, 38px); }
+}
+/* LIVE says what the room sees: grey "Black" or "White" over a grey ring while the audience screen is blank */
+.presenter-room-tag { min-width: 6.8em; }   /* (LIVE, HELD, BLACK and WHITE share one width: the strip never moves when one becomes the other) */
+.presenter-room-tag[data-blank] { background-color: #5d6a72; color: #fff; }
+.presenter-room-tag[data-blank="white"] { background-color: #e9eef1; color: #0b1a20; }
+.presenter-room-tag[data-blank]::before { animation: none; }
+.presenter-live-frame[data-blank] { box-shadow: inset 0 0 0 3px #9aa7ae; }
+/* the time of day: quieter than the countdown, so the timer is the one big number */
+@container pv-side (min-width: 481px) { .presenter-top .presenter-clock-box { font-size: clamp(1.35rem, 1.6vh, 2.6rem); font-weight: 500; color: var(--color-text-muted); } }
+/* the warnings (Audience not full screen, Only one screen) share the kept Set up row: no row of their own, so Coming up keeps its size */
+.presenter-setup-slot > .presenter-checks { position: absolute; top: 0; bottom: 0; left: 6.5em; right: 30px; z-index: 3; flex-wrap: nowrap; align-items: center; overflow: hidden; font-size: var(--fs-sm); pointer-events: none; }
+.presenter-setup-slot > .presenter-checks .check { flex: 0 1 auto; pointer-events: auto; }
+.presenter-setup-slot > .presenter-checks button { flex: none; }
+.presenter-setup-slot.is-open > .presenter-checks { display: none; }   /* (the open Set up box lies over the row) */
+/* the hold message opened from the hold chip: under the chip, over the top of the slide (never over Coming up or Release) */
+.presenter-view > .presenter-hold-row.is-under-chip { position: absolute; z-index: 31; width: min(420px, calc(100% - 24px)); box-sizing: border-box; padding: 8px 10px; border-radius: var(--r-lg); border-width: 1px; border-style: solid; border-color: var(--color-line); background: var(--color-presenter-background); box-shadow: var(--shadow-pop); }
+/* the operator window before a presenter links it: the presenter's clock type, the line in a card */
+.operator .op-clock { font-family: var(--font-display); font-weight: 700; letter-spacing: .01em; }
+.operator.is-waiting .op-quiet { padding: 3vmin 4vmin; border-radius: var(--r-lg); border-width: 1px; border-style: solid; border-color: var(--op-line); background-color: color-mix(in srgb, var(--op-fg) 4%, var(--op-bg)); color: var(--op-fg); }

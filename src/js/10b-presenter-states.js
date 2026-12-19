@@ -118,6 +118,17 @@
       });
     },
     tipFor: null,   // (the chip whose words show in the tip under the strip)
+    /** Round 307: the `name` chip says `text` in its own words for CONFIG.presenterNoteMs (said to a screen reader too), in the strip above the slide: never over the slide or the notes; false when that chip is not on screen. */
+    noteOnChip(panel, name, text) {
+      const chip = panel.querySelector('.presenter-room .presenter-state[data-state="' + name + '"]'), word = chip && chip.querySelector('.presenter-state-word');
+      if (!word || chip.hidden || !chip.getClientRects().length) return false;
+      clearTimeout(this.noteTimer);
+      word.textContent = text;
+      this.fold(panel);
+      announce(text, true);
+      this.noteTimer = setTimeout(() => { word.textContent = ui(word.dataset.ui); this.fold(panel); }, CONFIG.presenterNoteMs);
+      return true;
+    },
     /** Round 247 S5: shows the whole words of a folded or shortened chip in a small tip under it (on focus or a tap; Esc, a tap elsewhere or leaving it hides it), or hides the tip (`chip` null). Laid over the view: nothing moves. */
     showTip(panel, chip) {
       let tip = panel.querySelector('.presenter-state-tip');
@@ -142,7 +153,7 @@
         this.tipOff = () => document.removeEventListener('pointerdown', away, true);
       }
     },
-    /** Every layout with a kept Set up row keeps one room: the Set up box, then the production cue light (it sits in that row; its own idle line would be an empty band, round 241 also on a wide window); without one the light stays in the rows. */
+    /** Every layout with a kept Set up row keeps one room: the Set up box, the warnings (round 307), then the production cue light (it sits in that row; its own idle line would be an empty band, round 241 also on a wide window); without one the light stays in the rows. */
     placeLight(panel) {
       const light = panel.querySelector('.presenter-cue-light'), slot = panel.querySelector('.presenter-setup-slot'), rows = panel.querySelector('.presenter-rows');
       if (!light || !slot || !rows) return;
@@ -152,6 +163,9 @@
       const inSlot = panel.slotKept = getComputedStyle(slot).display !== 'contents';
       if (inSlot && light.parentElement !== slot) slot.appendChild(light);
       else if (!inSlot && light.parentElement !== rows) rows.appendChild(light);
+      const checks = panel.querySelector('.presenter-checks'), upNext = panel.querySelector('.presenter-upnext');   // (round 307: the warnings share the kept row too, so they never take Coming up's room)
+      if (checks && inSlot && checks.parentElement !== slot) slot.insertBefore(checks, light.parentElement === slot ? light : null);
+      else if (checks && !inSlot && upNext && checks.nextElementSibling !== upNext) upNext.before(checks);
     },
     /** Shows the room tag and the states that are on (only touches the page when one starts or ends, or its words change). */
     render(panel) {
@@ -167,8 +181,13 @@
       const tag = panel.querySelector('.presenter-room-tag');
       tag.hidden = !room;
       tag.dataset.room = room;
-      tag.textContent = room ? ui(room === 'held' ? 'presenter.roomHeld' : 'presenter.roomLive') : '';
-      tag.title = room ? ui(room === 'held' ? 'presenter.roomHeldTip' : 'presenter.roomLiveTip') : '';
+      const blank = room === 'live' && on.blank ? (isWhite() ? 'white' : 'black') : '';   // (round 307: LIVE says what the room sees: a black or white screen is no live slide)
+      const said = blank === 'white' ? ['presenter.roomWhite', 'presenter.roomWhiteTip'] : blank ? ['presenter.roomBlack', 'presenter.roomBlackTip'] : room === 'held' ? ['presenter.roomHeld', 'presenter.roomHeldTip'] : ['presenter.roomLive', 'presenter.roomLiveTip'];
+      tag.textContent = room ? ui(said[0]) : '';
+      tag.title = room ? ui(said[1]) : '';
+      if (blank) tag.dataset.blank = blank; else delete tag.dataset.blank;
+      const frame = panel.querySelector('.presenter-live-frame');
+      if (frame) { if (blank) frame.dataset.blank = blank; else delete frame.dataset.blank; }
       const strip = panel.querySelector('.presenter-states');
       strip.hidden = !names.length;
       strip.querySelectorAll('.presenter-state').forEach(item => {

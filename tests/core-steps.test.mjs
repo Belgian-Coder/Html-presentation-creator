@@ -68,18 +68,21 @@ test('B blacks the screen, W on a black screen makes it white, and Next is no co
   assert.equal(commands().run('ArrowRight'), false);
 });
 
-test('the audience window opens no presenter view, editor or settings; Shift+H holds only from the presenter', () => {
+test('the audience window opens no presenter view, editor or settings; H and Shift+H hold only from the presenter (round 307: H is Hold)', () => {
   const audience = commands({ isAudience: true });
   assert.equal(audience.run('p'), false);
   assert.equal(audience.run('e'), false);
   assert.equal(audience.run('s'), false);
   assert.equal(audience.run('H', { shiftKey: true }), true);
   assert.deepEqual(plain(audience.log), []);
+  assert.equal(audience.run('h'), true);
+  assert.deepEqual(plain(audience.log), []);
   const presenter = commands();
   presenter.run('H', { shiftKey: true });
+  presenter.run('h');
   presenter.run('p');
   presenter.run('F5');
-  assert.deepEqual(plain(presenter.log), [['hold'], ['presenter'], ['fullscreen']]);
+  assert.deepEqual(plain(presenter.log), [['hold'], ['hold'], ['presenter'], ['fullscreen']]);
 });
 
 test('wheelContrast: black on white is 21, a colour on itself is 1, and the order does not matter', () => {

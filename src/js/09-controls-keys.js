@@ -197,8 +197,8 @@
   /** The keys of the tools while presenting: spotlight, pen, zoom, drawers, captions, video, motion, first, last, full screen. */
   function toolKey(event) {
     if (isKey(event, 'spotlight')) pointerTools.toggleSpotlight();
+    else if (event.shiftKey && event.key.toLowerCase() === 'd') ink.toggle('highlighter');   // Shift+D: the highlighter (round 307: H is Hold)
     else if (isKey(event, 'pen')) ink.toggle('pen');
-    else if (isKey(event, 'highlighter')) ink.toggle('highlighter');
     else if (isKey(event, 'wipeInk')) ink.wipe();
     else if (isKey(event, 'camera') && !sync.kind.follows) { if (!event.repeat) liveCamera.toggle(); }
     else if (event.shiftKey && event.key === 'C' && presenter.panel) togglePresenterDrawer('chapters');   // (Shift+C: the chapters on every slide, also where C is captions)
@@ -259,7 +259,7 @@
     return false;
   }
 
-  /** The command keys: start the show, black or white screen, hold (Shift+H), presenter view, editor, settings. True when one ran. */
+  /** The command keys: start the show, black or white screen, hold (H), presenter view, editor, settings. True when one ran. */
   function commandKey(event) {
     if (isKey(event, 'startShow')) {
       event.preventDefault();
@@ -273,7 +273,7 @@
       updatePresenterView();
       return true;
     }
-    if (event.shiftKey && event.key === 'H' && hasPresenterView()) {   // Shift+H: the hold screen of the audience window (H alone is the highlighter; a copy without the presenter view keeps Shift+H for it)
+    if (isKey(event, 'hold') && hasPresenterView()) {   // H (or Shift+H): the hold screen of the audience window (round 307: a speaker guesses H = Hold; the highlighter is Shift+D)
       event.preventDefault();
       if (!event.repeat && !sync.isAudience) holdAudience();   // (in the audience window the key does nothing: not the highlighter either)
       return true;

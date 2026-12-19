@@ -1,5 +1,5 @@
 //@ Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works.
-//@ uses: hasEditor, editor, toggleFullscreen, readingView, phoneView, hasPresenterView, presenter, presenterView, audienceHold, sync, extraWindows, splitHost, presenterLog, presenterTimer, hidDevices, audienceConnection (from 16c-reading-view, 03-helpers, 10b-presenter-more, 12b-hold-log, 05-sync, 12c-extra-windows, 10-timer, 12e-hid-devices, 12-checks, 16c-phone-view)
+//@ uses: presenterStates, hasEditor, editor, toggleFullscreen, readingView, phoneView, hasPresenterView, presenter, presenterView, audienceHold, sync, extraWindows, splitHost, presenterLog, presenterTimer, hidDevices, audienceConnection (from 16c-reading-view, 03-helpers, 10b-presenter-more, 12b-hold-log, 05-sync, 12c-extra-windows, 10-timer, 12e-hid-devices, 12-checks, 16c-phone-view)
 //@ where: shared
   /* ---- The presenter view (sections 10b-12, between the PRESENTER-ONLY marks): the rest of the file calls it through
      these, so a copy without it ("Export without presenter view") works, just without it ---- */
@@ -102,3 +102,5 @@
   function openExtraReading() { return hasPresenterView() ? extraWindows.openSingle('reading') : null; }
   /** One line for the presenter view's event log (kind: slide, hold, blank, timer, captions, view, skip, techcheck). */
   function logPresenterEvent(kind, detail) { if (hasPresenterView()) presenterLog.add(kind, detail); }
+  /** Round 307: the presenter view's `state` chip says `text` for a few seconds (never a message over the notes); false without a presenter view on screen. */
+  function presenterChipNote(state, text) { return hasPresenterView() && !!presenter.panel && presenterStates.noteOnChip(presenter.panel, state, text); }

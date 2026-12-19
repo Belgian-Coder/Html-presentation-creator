@@ -3,7 +3,7 @@
 //@ where: presenter-only
   /* ===========================================================================
      12b. HOLD SCREEN AND EVENT LOG
-     Shift+H, or the Hold audience button, puts the audience window on a hold screen: the title of the talk and a short
+     H (or Shift+H), or the Hold audience button, puts the audience window on a hold screen: the title of the talk and a short
      message the presenter types, in the theme colours, no slide content. The presenter keeps going privately; the audience
      window takes no slide, click or video meanwhile (it also pauses what plays). The same key again ends the hold and the
      audience window jumps to the slide the talk is at now (the presenter sends its snapshot). B, the black screen, is another
@@ -58,11 +58,22 @@
     },
     /** Presenter window: shows the message field and puts the keyboard in it (More › Hold message…). */
     reveal() {
-      const input = presenter.panel.querySelector('.presenter-hold-message');
-      input.closest('.presenter-hold-row').hidden = false;
-      this.renderHint(presenter.panel);
+      const input = presenter.panel.querySelector('.presenter-hold-message'), row = input.closest('.presenter-hold-row');
       this.opener = document.activeElement instanceof HTMLElement && document.activeElement !== input ? document.activeElement : null;   // (Esc gives the keyboard back to the button that opened the field)
+      this.placeRow(presenter.panel, row, this.opener && this.opener.closest('.presenter-room .presenter-state[data-state="hold"]'));
+      row.hidden = false;
+      this.renderHint(presenter.panel);
       input.focus();
+    },
+    /** Round 307: the field opens where it was asked for: under the hold chip (over the top of the live slide, never over Coming up or Release), else above the Hold button. */
+    placeRow(panel, row, chip) {
+      const host = chip && chip.closest('.presenter-view'), controls = panel.querySelector('.presenter-controls');
+      if (host) {
+        if (row.parentElement !== host) host.appendChild(row);
+        const box = host.getBoundingClientRect(), at = chip.getBoundingClientRect();
+        row.style.left = Math.round(at.left - box.left) + 'px'; row.style.top = Math.round(at.bottom - box.top + 6) + 'px';
+      } else if (controls && row.parentElement !== controls) { controls.appendChild(row); row.style.left = row.style.top = ''; }
+      row.classList.toggle('is-under-chip', !!host);
     },
     /** Presenter window: the line under the message field says what comes next (press Hold, or Enter on a screen that is up). */
     renderHint(panel) {

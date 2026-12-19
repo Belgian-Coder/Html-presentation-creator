@@ -43,8 +43,9 @@
 .runshow-track::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--gap-from, 0) * 100%); width: calc((var(--gap-to, 0) - var(--gap-from, 0)) * 100%); display: none; box-sizing: border-box; border-radius: 2px; pointer-events: none; }
 /* its time (round 254 S6): beside the band, right of its right needle (left of its left one near the end), never inside it: a band narrower than "+0:47" no longer spills under a needle */
 /* (round 256: 10 px under the chapter bars; round 282: its line box is 8 px high, so it ends 2 px above the LIVE chip and no longer touches it, painted over the chapters, never under them) */
-.runshow-track::before { content: attr(data-gap); content: attr(data-gap) / ""; position: absolute; z-index: 2; top: 18px; left: calc(var(--gap-to, 0) * 100% + 4px); display: none; pointer-events: none; white-space: nowrap;
-  font-family: var(--font-mono); font-size: 10px; font-weight: 600; line-height: 8px; font-variant-numeric: tabular-nums; color: var(--color-text); }
+.runshow-track::before { content: attr(data-gap); content: attr(data-gap) / ""; position: absolute; z-index: 2; top: 50%; transform: translateY(-50%); left: calc(var(--gap-to, 0) * 100% + 4px); display: none; pointer-events: none; white-space: nowrap;
+  font-size: clamp(13px, 1vh, 18px); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--color-text);
+  padding: 2px 7px; border-radius: 999px; background-color: color-mix(in srgb, var(--color-background) 88%, transparent); box-shadow: 0 0 0 1px var(--color-line); }   /* (round 307: the pace line's words, at least 13 px on a dark chip inside the 24 px strip, larger on a tall screen) */
 .runshow-track.is-label-left::before { left: auto; right: calc((1 - var(--gap-from, 0)) * 100% + 4px); }
 .presenter-runshow.has-plan .runshow-track:is(.is-ahead, .is-behind)[data-gap]::before { display: block; }
 .presenter-runshow.has-plan .runshow-track.is-ahead::after, .presenter-runshow.has-plan .runshow-track.is-behind::after { display: flex; }

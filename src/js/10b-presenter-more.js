@@ -351,9 +351,10 @@
     place(panel, box) {
       const side = box.parentElement, shows = element => !!element && element.getClientRects().length > 0;
       const up = side.querySelector(':scope > .presenter-upnext'), speaker = side.querySelector(':scope > .presenter-speaker');
-      const open = box.classList.contains('is-open'), cardHeight = this.cardHeight(box);
-      const upFits = shows(up) && !open && up.getBoundingClientRect().height >= cardHeight + CONFIG.recovery.upNextLineMin;
-      const anchor = box.hidden ? null : upFits ? up : shows(speaker) ? speaker : shows(up) ? up : null;
+      const open = box.classList.contains('is-open');
+      const speakerFits = shows(speaker) && !open && speaker.getBoundingClientRect().height >= this.cardHeight(box, 3) - 2;   // (round 307: over the speaker box first, its speaker line on top: Coming up keeps its pictures for a jump)
+      const cardHeight = this.cardHeight(box, 1), upFits = !speakerFits && shows(up) && !open && up.getBoundingClientRect().height >= cardHeight + CONFIG.recovery.upNextLineMin;   // (over Coming up: one line, the rest in its tooltip)
+      const anchor = box.hidden ? null : speakerFits ? speaker : upFits ? up : shows(speaker) ? speaker : shows(up) ? up : null;
       side.classList.toggle('has-recover-card', !!anchor);
       if (anchor) side.dataset.recoverOver = anchor === up ? (upFits ? 'upnext-top' : 'upnext') : 'speaker'; else delete side.dataset.recoverOver;
       const room = anchor === up && upFits ? cardHeight + 6 + 'px' : '';   // (Coming up's own parts start under the card)
@@ -377,10 +378,10 @@
       else { box.style.top = ''; box.style.bottom = bottom + 'px'; box.style.minHeight = Math.round(ar.height) + 'px'; }
       box.style.maxHeight = cap;   // (closed: never taller than its room; opened by Review it may grow upward)
     },
-    /** The closed card's height on a wide view: two lines of its words and its padding (the type size of this window). */
-    cardHeight(box) {
+    /** The closed card's height on a wide view: `lines` lines of its words and its padding (the type size of this window). */
+    cardHeight(box, lines = 2) {
       const style = getComputedStyle(box), line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.3;
-      return Math.ceil(line * 2 + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth));
+      return Math.ceil(line * lines + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth));
     },
     /** Wires the buttons of the box (once per presenter view). */
     setUp(panel) {

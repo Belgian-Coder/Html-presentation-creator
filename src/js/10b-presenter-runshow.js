@@ -168,7 +168,8 @@
       const bestAt = planAt === null ? null : rehearsalGhost.bestPlannedMs(panel, presenterTimer.elapsedMs()), ghost = bestAt === null ? '' : String(Math.round(runShowPlace(this.places, planned, out, planAt - presenterTimer.elapsedMs() + bestAt) * 1000) / 1000);   // (round 261: where the best kept rehearsal was by now; a drawn mark, nothing moves)
       if (strip.style.getPropertyValue('--ghost') !== ghost) { if (ghost) strip.style.setProperty('--ghost', ghost); else strip.style.removeProperty('--ghost'); }
       strip.classList.toggle('has-ghost', !!ghost);
-      this.drawGap(strip, runShowGap(nowAt, planAt), now, plan);
+      const pace = shownPace();   // (round 307: the band's colour and words follow the pace line: never "+4:02" beside "On schedule")
+      this.drawGap(strip, runShowPaceGap(runShowGap(nowAt, planAt), pace.status, ui(pace.deviation > 0 ? 'pace.behind' : 'pace.ahead', { amount: approximateDuration(pace.deviation) })), now, plan);
     },
     /** The ahead/behind band between the needles (the track's ::after, css presenter-runshow): teal when ahead, amber when behind, its time from 15 s on.
         Screen readers hear the pace line instead, so the band says nothing to them. Written only when it changes; no box moves. */

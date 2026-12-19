@@ -211,13 +211,11 @@
         if (presenterTimer.paused) presenterTimer.togglePause();   // (a rehearsal times the first slide too, and a clock stopped with the last rehearsal runs again)
         this.start('rehearsal');
         this.rehearsing = !!this.run;
-        if (this.rehearsing) {
-          this.note(ui('rehearse.started'));
-        }
       }
       this.renderButton();
       talkResume.save();   // (a crash right after Rehearse off must not bring the stopped rehearsal back)
       updatePresenterView();   // (the ghost line's room follows Rehearse at once)
+      if (this.rehearsing && !presenterChipNote('rehearse', ui('rehearse.started'))) this.note(ui('rehearse.started'));   // (round 307: in the presenter view the Rehearsing chip says them, never a message over the notes)
     },
     /** The plan times (seconds per slide name) one kept run proposes: only visits of passMs or more count; a slide passed through has none. */
     planTimes(kept) {

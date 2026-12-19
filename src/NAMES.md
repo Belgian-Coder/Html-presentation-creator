@@ -39,6 +39,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/presenter-runshow.css: 9r. RUN OF SHOW
 - css/presenter-2.css: Cue sheet, Hold screen of the audience window a, Extra windows, The teleprompter
 - css/presenter-speakers.css: Speakers, live time recovery and the, Production cues and the broadcast ov, Round 301
+- css/presenter-day.css: Presenter view on the day
 - css/reading.css: Reading view and audience notebook
 - css/phone-view.css: Phone view
 - css/zoom-reading.css: Words beside the slide
@@ -160,8 +161,8 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/10-talk-routes.js: routeFromAddress, hashWithoutRoute, routeSwitchLanding, talkRoutes, talkPosition, laterInTalk, talkLength, runSkips, isSkipped, putBackRunSkips, sendRunSkips, applyRunSkips, nextSlideIndex, firstSlideOfTalk, +2 more
 - js/10-speakers-cues.js: speakers, productionCues, cueRowsOf, stepCues, cueTableHtml
 - js/10-stills-print.js: slideNumberText, slideLabel, stillDeckBox, markHideLogo, makeStillCopy, offscreenBox, cueParity, notesOf, printSlides, printCreditsPage, fitPrintTitles, buildPrintPages
-- js/10-presenter-bridges.js: updatePresenterView, openPresenterView, presentGuarded, fullscreenGuarded, presenterGuarded, resumePresenterView, presenterSlideBuilding, presenterSlideSettled, nextWaitsForSlide, startPresenterDevices, togglePresenterDrawer, refreshPresenterKeys, printCueSheetFromAddress, closePresenterView, +34 more
-- js/10b-presenter-view.js: approximateDuration, paceShown, updatePace, clearPace, PRESENTER_PHONE_LAYOUT, nextClickCue, stepClickCue, effectStartCue, nextClickWaits, stepCueKey, cueSheet
+- js/10-presenter-bridges.js: updatePresenterView, openPresenterView, presentGuarded, fullscreenGuarded, presenterGuarded, resumePresenterView, presenterSlideBuilding, presenterSlideSettled, nextWaitsForSlide, startPresenterDevices, togglePresenterDrawer, refreshPresenterKeys, printCueSheetFromAddress, closePresenterView, +35 more
+- js/10b-presenter-view.js: approximateDuration, paceShown, shownPace, runShowPaceGap, updatePace, clearPace, PRESENTER_PHONE_LAYOUT, nextClickCue, stepClickCue, effectStartCue, nextClickWaits, stepCueKey, cueSheet
 - js/10b-presenter-preview.js: talkPlanKey, talkTimeText, nextPreviewCache, renderNextSlidePreview, drawAllSlidesPreview, markNextClicks, crossFadePreview, notesView, plannedTimeLeftMs, countdownText, bigTimeHtml, updateCountdown, previewBoxWidth, soloHintWanted, +18 more
 - js/10b-presenter-open.js: audienceUrl, presentFromPreviewTab, presentFromPreviewMessage, showPresenterView, closeSoloHint, endSoloHint, showSoloHint, soloMirror, soloScreen
 - js/10b-presenter-view-2.js: buildPresenterPanel, presenterPanelHtml, presenterHeadHtml, presenterNextHtml, presenterTopHtml, presenterRoomHtml, presenterStatesHtml, presenterSetupHtml, presenterRowsHtml, presenterWindowPopHtml, presenterInfoHtml, presenterToolHtml, presenterControlsHtml, presenterMoreHtml, +4 more

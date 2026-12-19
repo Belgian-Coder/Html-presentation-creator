@@ -187,9 +187,9 @@ export async function present256({ call, evaluate, waitFor, sleep, press, check,
       audience: audience ? await audience.run(`document.getElementById('slideCounter').textContent`) : '' };
     check(kept.presenter === counted.presenter && kept.done && kept.audience === counted.presenter, 'present256 L2: a reload of the presenting window forgot the chapters left out for this run ' + JSON.stringify(kept));
     await evaluate(`document.querySelector('[data-recover="back"]')?.click(); 1`); await sleep(600);
-    // L5: the band's time is 10 px, under the chapter bars, painted over them
-    const band = await evaluate(`(t => { if (!t) return null; const c = getComputedStyle(t, '::before'); return { top: c.top, size: parseFloat(c.fontSize), z: c.zIndex }; })(document.querySelector('.runshow-track'))`);
-    check(band && band.top === '18px' && band.size >= 10 && band.z === '2', 'present256 L5: the Run of show\'s band time is not 10 px under the bars ' + JSON.stringify(band));
+    // L5: the band's words (round 307: the pace line's) on a dark chip centred in the 24 px strip, 13 px or more, painted over the bars
+    const band = await evaluate(`(t => { if (!t) return null; const c = getComputedStyle(t, '::before'); return { top: c.top, size: parseFloat(c.fontSize), z: c.zIndex, moved: c.transform, chip: c.backgroundColor }; })(document.querySelector('.runshow-track'))`);
+    check(band && band.top === '12px' && /^matrix\(1, 0, 0, 1, 0, -/.test(band.moved) && band.size >= 13 && band.z === '2' && band.chip !== 'rgba(0, 0, 0, 0)', 'present256 L5: the Run of show\'s band words are not a 13 px chip centred in the strip ' + JSON.stringify(band));
   } else problems.push('present256: the presenter view did not open for the late talk');
 
   // 6. L7: the end of the talk at 1366x768: "Talk ended" right over the summary; the closing grid's hint inside the live picture

@@ -30,6 +30,7 @@
 .presenter-side.has-recover-card[data-recover-over="upnext"] > .presenter-upnext { visibility: hidden; }   /* (no room for a line of Coming up under the card and no speaker box: the card takes Coming up's place) */
 /* round 303: over the top of Coming up: two lines (how late and what to skip; then muted, when you would finish or what stays behind), the buttons side by side; Coming up's titles or pictures stay under it */
 .presenter-side.has-recover-card[data-recover-over="upnext-top"] > .presenter-recover { padding-top: 4px; padding-bottom: 4px; }
+.presenter-side.has-recover-card[data-recover-over="upnext-top"] > .presenter-recover .presenter-recover-more { display: none; }   /* (round 307: over Coming up one line, so its pictures keep their room; the rest in the tooltip) */
 .presenter-side.has-recover-card > .presenter-recover .presenter-recover-ask > span:first-child { display: grid; -webkit-line-clamp: none; line-clamp: none; }
 .presenter-side.has-recover-card > .presenter-recover :is(.presenter-recover-line, .presenter-recover-more) { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }   /* (one line each: the whole words in the tooltip) */
 .presenter-side.has-recover-card[data-recover-over="upnext-top"] > .presenter-recover .presenter-recover-done > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

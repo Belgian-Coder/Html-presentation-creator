@@ -14,7 +14,7 @@
     overChapters: false,   // the pointer is on the chapter bar (its own card shows)
 
     /** The words of the tip of `button`: its name and its first key as a keycap (none for a button without a key); a name that ends in its key ("Settings (S)",
-        "Draw (D; H: highlighter)") drops it there, as the keycap says it. */
+        "Draw (D; Shift+D: highlighter)") drops it there, as the keycap says it. */
     html(button) {
       const action = this.KEY_OF[button.id], key = action ? keyLabel(KEYS[action][0]) : '';
       let name = button.getAttribute('aria-label') || button.dataset.tipTitle || button.getAttribute('title') || button.textContent.trim();

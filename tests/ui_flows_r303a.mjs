@@ -106,7 +106,7 @@ export async function r303a({ call, evaluate, waitFor, sleep, press, check, prob
     // ---- P3 Rehearse moves nothing; its message stays off the slide ----
     const calm = JSON.parse(await evaluate(PLACES));
     await evaluate(`document.querySelector('.presenter-rehearse').click(); 1`); await sleep(900);
-    const toast = await evaluate(`(t => t ? (r => ({ l: r.left, t: r.top, r: r.right, b: r.bottom, text: t.textContent.slice(0, 30) }))(t.getBoundingClientRect()) : null)([...document.querySelectorAll('.toast')].find(e => e.getClientRects().length))`);
+    const toast = await evaluate(`(t => t ? (r => ({ l: r.left, t: r.top, r: r.right, b: r.bottom, text: t.textContent.slice(0, 30) }))(t.getBoundingClientRect()) : null)([...document.querySelectorAll('.toast'), document.querySelector('.presenter-room .presenter-state[data-state="rehearse"]')].find(e => e && e.getClientRects().length && /Rehearsal started/.test(e.textContent)))`);   // (round 307: in the presenter view the words are the Rehearsing chip's, in the strip above the slide)
     const slide = await evaluate(box('.presenter-main'));
     const rehearsing = JSON.parse(await evaluate(PLACES));
     check(!calm.filter(line => !rehearsing.includes(line)).length, 'r303a P3: Rehearse moved ' + calm.filter(line => !rehearsing.includes(line)).slice(0, 3).join(' | '));
