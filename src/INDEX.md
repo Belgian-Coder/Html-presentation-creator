@@ -58,7 +58,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/slides-design-layouts.css, 40 lines: Section 7z: design pass, last part: the chapter slides' accent glow, figures under a heading, the demo's AI picture, the plain sample slides (agenda, myth or fact, before and after), boxes and first states of round 302
 - css/slides-closing.css, 40 lines: Section 7z: round 305 design pass: the closing slides as cards (next, myth-fact), first states that wait as a skeleton instead of an empty box (process steps, the Now column of a before and after, poll tracks, the chat's typing bubble), the cockpit-timer's subtitle
 - css/slides-balance.css, 17 lines: Section 7z: round 308 balance pass: a faint count beside a short list (.list-count), a faint question mark beside a question (.ask-mark)
-- css/controls.css, 94 lines: Section 8: controls bar
+- css/controls.css, 96 lines: Section 8: controls bar
 - css/controls-touch.css, 85 lines: Section 8: keyboard on the controls bar and a phone or tablet in the hand (black screen, spotlight, messages and keycaps are in controls-screens.css)
 - css/controls-screens.css, 141 lines: Section 8: over the slide while presenting: black and white screen, the board, the closing grid, an empty file, spotlight, drawn lines, the laser dot, pop-up messages, the first-visit key hint, touch gestures, keycaps
 - css/controls-tips.css, 10 lines: Section 8: the quick tip over a button of the controls bar (js 09-controls-tips controlTips): its name and its key as a keycap
@@ -85,7 +85,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/phone-view-2.css, 141 lines: Phone view, second half (still inside the @media screen block that phone-view.css opens): tables, quotes and code in the words below the slide, forced colours, reduced motion
 - css/phone-view-3.css, 74 lines: Phone view, third part: top-level @media screen blocks after the phone block closes (poll labels, a phone lying down)
 - css/zoom-reading.css, 56 lines: Words beside the slide (js 16c-zoom-reading, round 250): a laptop zoomed in to 200% or more shows the phone view's words beside a small slide; the Read aloud row of the words and the word being said (js 16c-read-aloud, round 251)
-- css/settings.css, 172 lines: Sections 9b-10: still copies, settings panel (cards, search), first part; continues in settings-sheet.css
+- css/settings.css, 173 lines: Sections 9b-10: still copies, settings panel (cards, search), first part; continues in settings-sheet.css
 - css/settings-sheet.css, 194 lines: Section 10: settings panel, second part: the phone sheet, landscape layout, gallery tiles and clicker set-up
 - css/settings-quick.css, 55 lines: Section 10: Settings › Quick (js 13-settings-quick, round 253): the tiles of the first page (a picture, a name and a state; a switch lights up, a tile of choices holds its buttons), All settings, and the How it works folds of the cards
 - css/settings-rehearsals.css, 235 lines: Section 10: rehearsals, rehearsal voice, projector check
@@ -153,7 +153,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - data/fonts.html, 1.3 MB, 43 lines: DATA, do not read. BINARY DATA: the fonts (base64) in the deckFonts block
 - data/assets.html, 8 KB, 11 lines: DATA, do not read. ASSETS JSON block (pictures, video and sound as data)
 - shell/script-open.html, 21 lines: Opens the MAIN SCRIPT: <script> and the opening of the one closure (function () { ... })
-- js/01-config.js, 252 lines: Section 1, CONFIG: every timing, number, storage key and limit of the script in one object
+- js/01-config.js, 253 lines: Section 1, CONFIG: every timing, number, storage key and limit of the script in one object
 - js/01b-data-blocks.js, 89 lines: Section 1b: dataBlocks, the one rule of the JSON data blocks: a block that cannot be read is named once, the page runs on safe defaults, every save writes its own text back
 - js/02-state.js, 161 lines: Section 2: page elements (byId, deck, stage, scenes) and the shared state of the page
 - js/03-helpers.js, 408 lines: Section 3: small helpers, first part: safe calls, slide timeouts, the click steps of a slide, shown text, times and dates, file names, storage, picture credits, escapeHtml, hasEditor and hasPresenterView
@@ -531,7 +531,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20g-editor-form-2.js [editor], 374 lines: Section 20g: editorForm methods for showing and updating the cards. Closes the EDITOR-ONLY block, last part of editorForm (after 20g-editor-form-fields)
 - js/21-audience-window.js, 195 lines: Section 21: the audience window (?audience=1)
 - js/21-audience-settle.js, 39 lines: Section 21: slideSettle, the audience window's side of the ready light (round 256): when its slide or click has finished building it tells the presenting window, whose presenter view lights it (through presenterSlideBuilding)
-- js/21b-viewer-keys.js, 207 lines: Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys
+- js/21b-viewer-keys.js, 217 lines: Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys
 - js/21c-goto.js, 211 lines: Section 21c: goToBox, Ctrl+K "Go to…" for a viewer: one box that finds slides (by heading or words) and settings together, each with its key
 - js/22b-review.js, 225 lines: Section 22b: reviewMode, the comment bar of a review copy: its state, how a comment names its place, start-up, the bar, the panel, the tip and the pins' layer, show and hide; continues in 22b-review-place
 - js/22b-review-place.js, 224 lines: Section 22b: reviewMode continued: placing a comment by keyboard (the element picker) or by a click on the slide, the panel's keys and clicks, adding, removing and restoring comments, the pins and the panel's list, Download my comments

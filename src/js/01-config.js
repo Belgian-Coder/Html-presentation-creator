@@ -222,6 +222,7 @@
       ignoreNextBuilding: 'ignoreNextBuilding',       // true: a second Next within readyDoubleMs is ignored while the slide still builds on the audience screen (round 256)
       rehearseCoach: 'rehearseCoach',                 // the Presenter Coach: { on, hint }
       keyHint: 'keyHint',                             // the viewer's key hint was shown (js 21b)
+      startNext: 'startNext',                         // true once the first slide was left: Next no longer carries the accent of a first visit (js 21b markStart, round 310)
       cueSheet: 'cueSheet',                           // the cue sheet's start time and picture column
       printWhite: 'printWhite',                       // Settings › Print on white: { slides, handout } (default both true)
       screens: 'screens',                             // the screen chosen for each kind of window, by screen name: { audience: 'DELL U2720Q', confidence: ... }
