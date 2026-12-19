@@ -34,8 +34,8 @@ test('odometerAffixClass: a sign alone stands at cap height, a unit word on the 
   for (const word of ['km', 'users', '+5', 'k€', 'mln']) assert.equal(ctx.odometerAffixClass(word), 'fx-od-affix', word);
 });
 
-test('chartTakeawaySpot: the pill starts at the end of its bar, its bottom 24 px above the bar\'s middle', () => {
-  assert.deepEqual(plain(ctx.chartTakeawaySpot({ x: 800, y: 250 }, { w: 264, h: 42 })), { x: 804, y: 184, w: 264, h: 42 });
+test('chartTakeawaySpot: the pill starts at the end of its bar, its bottom 30 px above the bar\'s middle (round 308: clear of the number under it)', () => {
+  assert.deepEqual(plain(ctx.chartTakeawaySpot({ x: 800, y: 250 }, { w: 264, h: 42 })), { x: 800, y: 178, w: 264, h: 42 });
 });
 
 test('chartBoxFree: inside the bounds and clear of every taken box', () => {
