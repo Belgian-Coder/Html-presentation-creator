@@ -106,6 +106,7 @@
     /** Draws the window: a tab per version (the full talk first), then the chosen version's name, length and slides. */
     render() {
       const grid = editor.element.querySelector('.editor-dialog .editor-template-grid');
+      if (this.madeFrom) { const made = this.madeFrom; setTimeout(() => { if (this.madeFrom === made) this.madeFrom = null; }, 0); }   // (the tip names the copied version once: the draws of the same press show it, the next draw says the drag hint again)
       const routes = this.routes();
       const number = routes.findIndex(route => route.id === this.selected);
       if (number < 0) this.selected = '';

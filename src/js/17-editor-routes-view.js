@@ -83,7 +83,7 @@
     numberHtml(index, mark) {
       const dots = mark && mark.dots.length ? '<span class="route-marks editor-slide-routes" aria-hidden="true">' + this.dotsHtml(mark) + '</span>' : '';
       if (!mark || (!mark.number && !mark.off)) return (index + 1) + dots;
-      const tip = escapeHtml(ui(mark.off ? 'route.numberTipOut' : 'route.numberTip', { file: index + 1, number: mark.number, name: mark.version }));
+      const tip = escapeHtml(ui(mark.off ? 'route.numberTipOut' : 'route.numberTip', { file: index + 1, number: mark.number, name: mark.version }) + '\n' + ui('editor.slideMoveTip'));   // (the numbers' own tooltip keeps the column's: Alt+arrows move the slide)
       return '<b class="route-number' + (mark.off ? ' is-off' : '') + '" title="' + tip + '">' + (mark.off ? ui('route.leftOutNumber') : mark.number) + '</b><small class="route-file-number" title="' + tip + '">' + (index + 1) + '</small>' + dots;
     },
     /** Up to three coloured dots of a slide's versions, then "+N". */
@@ -151,12 +151,12 @@
       const shown = element => !!element && element.getClientRects().length > 0;
       return [editor.element.querySelector('.editor-version-button'), editor.element.querySelector('.editor-more-button'), editor.element.querySelector('.editor-title')].find(shown) || null;
     },
-    /** Work in version `id` ('' all slides): the slide list, overview and strip mark its slides, the status bar shows its time. Nothing in the file changes. */
-    use(id) {
+    /** Work in version `id` ('' all slides): the slide list, overview and strip mark its slides, the status bar shows its time. Nothing in the file changes. `quiet`: no message (the caller shows its own). */
+    use(id, quiet) {
       const route = editorRoutes.routes().find(one => one.id === id) || null;
       this.active = route ? route.id : '';
       this.redraw();
-      showToast(route ? ui('route.workingIn', { name: route.name, size: this.sizeText(route) }) : ui('route.workingAll', { size: this.sizeText(null) }));   // (round 305: a short message, also said: what you work in now, its slides and time)
+      if (!quiet) showToast(route ? ui('route.workingIn', { name: route.name, size: this.sizeText(route) }) : ui('route.workingAll', { size: this.sizeText(null) }));   // (round 305: a short message, also said: what you work in now, its slides and time)
     },
     /** Hide left-out slides, or dim them again. */
     toggleHide() {

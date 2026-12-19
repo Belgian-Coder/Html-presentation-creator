@@ -541,17 +541,16 @@
 
   const FIREWORKS_TEXT_MARGIN = 14;   // (round 305: no spark or trail is ever drawn on a text of the slide: a solid margin round each text, then a soft edge)
   const FIREWORKS_TEXT_FEATHER = 34;
-  /** The mask of the slide's texts (eyebrow, title, lines, the QR code and its caption), made once when the canvas is sized: each box with a margin, and a soft edge round it. */
-  function fireworksTextMask(fx, ratio) {
+  /** The mask of the slide's texts (eyebrow, title, lines, the QR code and its caption), made at the first volley of a visit at the canvas's CSS size (drawImage scales it): each box with a margin, and a soft edge round it. */
+  function fireworksTextMask(fx) {
     if (!fx.clear.length) return null;
     const mask = document.createElement('canvas');
-    mask.width = fx.canvas.width;
-    mask.height = fx.canvas.height;
+    mask.width = Math.round(fx.cssWidth);
+    mask.height = Math.round(fx.cssHeight);
     const context = mask.getContext('2d');
-    context.setTransform(ratio, 0, 0, ratio, 0, 0);
     context.fillStyle = '#000';
     context.shadowColor = '#000';
-    context.shadowBlur = FIREWORKS_TEXT_FEATHER * ratio;
+    context.shadowBlur = FIREWORKS_TEXT_FEATHER;
     fx.clear.forEach(box => context.fillRect(box.left - FIREWORKS_TEXT_MARGIN, box.top - FIREWORKS_TEXT_MARGIN, box.right - box.left + 2 * FIREWORKS_TEXT_MARGIN, box.bottom - box.top + 2 * FIREWORKS_TEXT_MARGIN));
     return mask;
   }
@@ -609,6 +608,7 @@
     fx.finale = false;
     if (fx.flash) fx.flash.cancel();
     fx.flash = null;
+    fx.clearMask = null;
     if (fx.context) fx.context.clearRect(0, 0, fx.cssWidth || 0, fx.cssHeight || 0);
   }
 
@@ -634,7 +634,6 @@
     };
     fx.avoid = texts.map(boxOf);
     fx.clear = texts.filter(item => !item.closest('.fx-fireworks')).map(boxOf);   // (the effect's own title and line keep their fireworks behind them)
-    fx.clearMask = fireworksTextMask(fx, ratio);
     const style = getComputedStyle(el);
     const read = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
     fx.colors = [read('--color-accent', '#e8a33d'), read('--color-teal', '#2fb8a6'), read('--color-rose', '#e0527a'), read('--color-violet', '#8a6be0'), read('--color-text', '#ffffff')];
@@ -643,6 +642,7 @@
   }
   /** Three rockets, one after the other (the last one the finale), and the loop that draws them; it stops by itself when the last spark is gone. */
   function fireworksVolley(el, fx) {
+    if (!fx.clearMask) fx.clearMask = fireworksTextMask(fx);
     const now = performance.now();
     fx.queue.push(now + 60, now + 360, now + 720);
     fx.finale = true;

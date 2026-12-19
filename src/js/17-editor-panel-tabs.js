@@ -130,7 +130,7 @@
       editorRoutes.open();
     },
     /** Settings › Talk version picked while the editor is open: the editor works in that version too (so closing keeps it). */
-    useTalkVersion(id) { if (this.isOpen()) editorTalkView.use(id || ''); },
+    useTalkVersion(id, quiet) { if (this.isOpen()) editorTalkView.use(id || '', quiet); },
     SECTION_ICONS: { 'editor.sectionText': 'type', 'editor.sectionStyle': 'palette', 'editor.sectionLayout': 'move', 'editor.sectionAppear': 'eye', 'editor.sectionAdvanced': 'sliders', 'editor.sectionImage': 'image', 'editor.sectionVideo': 'play', 'editor.sectionSound': 'play',
       'editor.sectionLesson': 'check', 'editor.sectionNarrated': 'volume', 'editor.sectionChart': 'chart', 'editor.sectionTable': 'table', 'editor.sectionList': 'list',   // (the Element tab's sections; kinds not listed show 'deck')
       'editor.sectionSlideBasics': 'slide', 'editor.sectionDeckBasics': 'presentation', 'editor.sectionSlideLayout': 'layoutTemplate', 'editor.sectionSlideTiming': 'timer', 'editor.sectionSlideTalk': 'mic', 'editor.sectionTheme': 'palette', 'editor.sectionFonts': 'type', 'editor.sectionDeckTiming': 'timer', 'editor.sectionDeckFooter': 'footer',

@@ -23,15 +23,18 @@
    the editor and still copies show it whole as before. 1lh: one bar a line of the words it stands for */
 .scene { --skeleton-bar: color-mix(in srgb, var(--color-text) 11%, transparent); }
 .scene .process-steps:not(.editor *) > li[data-reveal-step] > * { transition-property: opacity, color; }
-.scene .process-steps:not(.editor *) > li[data-reveal-step]:not(.is-revealed) > * { opacity: 1; color: transparent; background-image: linear-gradient(to bottom, transparent 30%, var(--skeleton-bar) 30%, var(--skeleton-bar) 64%, transparent 64%); background-size: 92% 1lh; background-repeat: repeat-y; }
-.scene .process-steps:not(.editor *) > li[data-reveal-step]:not(.is-revealed) > b { background-size: 64% 1lh; }
+.scene .process-steps:not(.editor *) > li[data-reveal-step]:not(.is-revealed) > * { opacity: 1; color: transparent; background-image: linear-gradient(to bottom, transparent 30%, var(--skeleton-bar) 30%, var(--skeleton-bar) 64%, transparent 64%); background-size: 92% 1.2em; background-size: 92% 1lh; background-repeat: repeat-y; }
+.scene .process-steps:not(.editor *) > li[data-reveal-step]:not(.is-revealed) > b { background-size: 64% 1.2em; background-size: 64% 1lh; }
 .scene .process-steps:not(.editor *) > li[data-reveal-step]:not(.is-revealed) { border-top-color: color-mix(in srgb, var(--color-text) 22%, transparent); border-right-color: color-mix(in srgb, var(--color-text) 22%, transparent); border-bottom-color: color-mix(in srgb, var(--color-text) 22%, transparent); border-left-color: color-mix(in srgb, var(--color-text) 22%, transparent); }
 .scene .compare-columns:not(.editor *) > .compare-column.after[data-reveal-step]:not(.is-revealed) > * { opacity: 1; }
 .scene .compare-columns:not(.editor *) > .compare-column.after[data-reveal-step] > ul > li { transition-property: color; transition-duration: var(--duration-medium); transition-timing-function: var(--ease-out); }
-.scene .compare-columns:not(.editor *) > .compare-column.after[data-reveal-step]:not(.is-revealed) > ul > li { color: transparent; background-image: linear-gradient(to bottom, transparent 30%, var(--skeleton-bar) 30%, var(--skeleton-bar) 64%, transparent 64%); background-size: 90% 1lh; background-repeat: repeat-y; background-origin: content-box; background-clip: content-box; }
+.scene .compare-columns:not(.editor *) > .compare-column.after[data-reveal-step]:not(.is-revealed) > ul > li { color: transparent; background-image: linear-gradient(to bottom, transparent 30%, var(--skeleton-bar) 30%, var(--skeleton-bar) 64%, transparent 64%); background-size: 90% 1.2em; background-size: 90% 1lh; background-repeat: repeat-y; background-origin: content-box; background-clip: content-box; }
 .scene .compare-columns:not(.editor *) > .compare-column.after[data-reveal-step]:not(.is-revealed) > ul > li::before { opacity: .35; }
+/* forced colours paint every word in the system colour (color: transparent is ignored): there the waiting words are hidden instead */
+@media (forced-colors: active) {
+  .scene .process-steps:not(.editor *) > li[data-reveal-step]:not(.is-revealed) > *,
+  .scene .compare-columns:not(.editor *) > .compare-column.after[data-reveal-step]:not(.is-revealed) > * { opacity: 0; }
+}
 /* a poll before its votes: faint tracks without a frame, the bars grow into them */
 .fx-poll.fx-live .poll-track { transition-property: border-color, background-color; transition-duration: var(--duration-medium); transition-timing-function: var(--ease-out); }
 .fx-poll.fx-live:not(.is-grown) .poll-track { border-color: transparent; background-color: color-mix(in srgb, var(--color-text) 7%, transparent); }
-/* the chat's typing bubble waits before the first message (js 07 chat.waiting); Calm motion stills its dots */
-html.calm-motion .fx-chat .fx-typing i { animation: none !important; }

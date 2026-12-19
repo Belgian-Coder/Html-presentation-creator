@@ -145,6 +145,8 @@
       if (!this.themeTileWatch && typeof MutationObserver === 'function') {   // (Settings draws its tiles again after every pick: they get the slide again)
         this.themeTileWatch = new MutationObserver(() => this.drawThemeTiles());
         this.themeTileWatch.observe(byId('themePane'), { childList: true });
+        document.addEventListener('editor-changed', () => { this.themeTileStill = null; });   // (the slide changed: the next tiles copy it again)
+        document.addEventListener('editor-selection', () => { if (this.themeTileStill && this.themeTileStill.scene !== this.selected) this.drawThemeTiles(); });   // (another slide chosen while the sheet is open: its tiles show that slide)
       }
       const keepInSight = () => {   // (the focused tile 12 px clear of the sections' top and inside their bottom; said again when the layout moved after the first scroll)
         const tile = document.activeElement, box = byId('settingsSections');
@@ -167,7 +169,12 @@
     drawThemeTiles() {
       const panel = settingsPanel.element, scene = this.selected, pane = byId('themePane');
       if (!scene || !pane || panel.hidden || !panel.classList.contains('is-side-sheet')) return;
-      const assets = this.modelAssets(), pictures = [];
+      if (!this.themeTileStill || this.themeTileStill.scene !== scene) {   // (one still copy of the slide, cloned for every tile: not one copy per theme per pick)
+        const still = editorCanvas.stillCopyOf(scene, this.modelAssets());
+        still.querySelectorAll('video').forEach(video => { video.removeAttribute('autoplay'); video.removeAttribute('src'); video.preload = 'none'; });   // (a tile shows the poster: no clip loads for a picture this small)
+        this.themeTileStill = { scene, still };
+      }
+      const pictures = [], still = this.themeTileStill.still;
       pane.querySelectorAll('.gallery-tile[data-name] > .gallery-demo.gallery-theme').forEach(demo => runSafely('theme tile picture', () => {
         const name = demo.parentElement.dataset.name, tokens = themeTokensOf(name);
         if (!tokens) return;
@@ -179,7 +186,7 @@
           if (kept !== token) thumb.style.setProperty(kept, value);   // (the editor gives a slide picture the deck's own colours and fonts, --deck-* and --font-theme-*, read at the root: the theme's own here)
         });
         thumb.innerHTML = '<span class="editor-thumb-stage"></span>';
-        thumb.firstChild.appendChild(editorCanvas.stillCopyOf(scene, assets));
+        thumb.firstChild.appendChild(still.cloneNode(true));
         demo.replaceChildren(thumb);
         demo.classList.add('has-slide');
         pictures.push(thumb);

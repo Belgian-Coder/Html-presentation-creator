@@ -103,6 +103,7 @@
     ['share-export', 'cmd.shareExport', '', () => editorShare.open()],   // one window of cards for the commands below
     ['show-pack', 'cmd.showPack', '', () => editorShowPack.open(), '', 'cmd.showPackHint'],
     ['slide-speaker', 'cmd.slideSpeaker', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'speaker', nth: 0 })],   // the chapter's speaker
+    ['slide-name', 'cmd.slideName', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'name', nth: 0 })],   // (round 305: the slide's name in the address, in the Slide tab's More options: the fold opens, the keyboard goes to it)
     ['tech-check', 'cmd.techCheck', '', () => openTechCheck()],   // the Tech check
     ['connect', 'cmd.connect', '', () => openConnect()],   // › Connect…: screens, windows, phone, devices, microphone, Tech check (section 12e)
     ['translations', 'cmd.translations', '', () => editorLanguages.openWindow()],
