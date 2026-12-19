@@ -18,9 +18,12 @@
 .review-add kbd { margin-left: 6px; font: 600 var(--fs-xs)/1 var(--font-body); opacity: .75; }
 .review-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: -14px; z-index: 1; margin: -14px -16px 0; padding: 10px 16px 6px; background: var(--color-surface); border-radius: var(--r-lg) var(--r-lg) 0 0; }   /* (the title and × stay in view while the window scrolls) */
 .deck.has-review-sheet > .stage { top: var(--review-stage-top, 50%); }   /* (the sheet covers the lower part: the slide sits in the free band above it) */
+.deck.has-review-sheet > .stage { left: var(--review-stage-left, 50%); }   /* (round 306: a phone lying down: the slide at the left edge, the comment window beside it; js placePanel) */
 .deck.has-review-sheet > .controls { visibility: hidden; }   /* (a narrow screen: the comment sheet takes the room under the slide; js placePanel) */
 .review-panel label { display: grid; gap: 3px; font-weight: 600; }
 .review-panel input, .review-panel textarea { font: inherit; font-weight: 400; padding: 7px 10px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); min-width: 0; resize: vertical; }
+@media (pointer: coarse), (max-width: 600px) { .review-panel :is(input, textarea) { font-size: max(16px, 1em); } }   /* (round 306: a field of 16 px or more: a phone does not zoom the page when it is tapped) */
+@media (max-height: 500px) { .review-panel { gap: 6px; padding-block: 10px; } .review-panel-head { top: -10px; margin-top: -10px; padding-block: 6px 4px; } .review-panel textarea { height: 3.8em; } }   /* (round 306: a phone lying down: two lines for the comment and tighter rows, so the hint and the name fit under the bar) */
 .review-panel p { margin: 0; }
 .review-hint { color: var(--color-text-muted); font-size: var(--fs-sm); }
 .review-panel h4 { margin: 4px 0 0; font-size: var(--fs-md); color: var(--color-text-muted); }

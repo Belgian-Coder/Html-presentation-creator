@@ -44,6 +44,7 @@ import { r281a } from './touch_flows_r281a.mjs';
 import { r289a } from './touch_flows_r289a.mjs';
 import { r298a } from './touch_flows_r298a.mjs';
 import { r301a } from './touch_flows_r301a.mjs';
+import { r306b } from './touch_flows_r306b.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 let page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
@@ -2983,6 +2984,7 @@ try {
   await part('r289a', 7, () => r289a({ call, evaluate, waitFor, sleep, check, problems, device }));   // (round 289: Settings > Quick at 360 px keeps the switch off the words, the phone's ... sheet starts on the chosen colour, the kicker balances; tests/touch_flows_r289a.mjs)
   await part('r298a', 7, () => r298a({ evaluate, sleep, check, problems, device }));   // (round 298: the phone's chapter bar is one slider on a div in both turns, no 6 px buttons; tests/touch_flows_r298a.mjs)
   await part('r301a', 0, () => r301a({ evaluate, waitFor, sleep, check, problems, device }));   // (round 301: the tablet editor's Properties name, the upright tablet's notes band, the presenter's 44 px Set up row and 14 px tool names, the Welcome close; tests/touch_flows_r301a.mjs)
+  await part('r306b', 1, () => r306b({ call, evaluate, waitFor, sleep, check, problems, device, tap, pageOf: () => page, usePage: file => { page = file; } }));   // (round 306 B: the review copy on a phone lying down, 16 px fields, the narrated quiz's short Yours and 44 px Continue, the swipe pill off the bar, the progress bubble at touch, the ⋯ menu at 360 x 640, Welcome back at the top, one bookmark per slide; tests/touch_flows_r306b.mjs)
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {

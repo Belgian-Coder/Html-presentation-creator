@@ -134,6 +134,7 @@
       });
       toast.appendChild(button);
       toast.classList.add('has-action');
+      if (action.className) toast.classList.add(action.className);   // (round 306: a message's own place, e.g. is-top)
     } else toast.setAttribute('aria-hidden', 'true');   // (a screen reader hears it once, from the live region below)
     markInterface(toast);
     deck.appendChild(toast);

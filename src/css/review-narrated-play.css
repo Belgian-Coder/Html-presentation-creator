@@ -60,6 +60,7 @@
 .scene .quiz-answers > .is-lesson-chosen { outline: 3px solid var(--color-accent); outline-offset: 4px; }
 .scene .quiz-answers > .is-lesson-chosen.is-lesson-wrong { outline-color: var(--color-rose); border-color: var(--color-rose); position: relative; }
 .scene .quiz-answers > [data-lesson-yours]::after { content: attr(data-lesson-yours); position: absolute; top: -.8em; right: .8em; padding: .1em .7em; border-radius: var(--r-pill); background: var(--color-rose); color: var(--color-background); font: 700 max(var(--fs-sm), calc(13px / var(--stage-scale, 1)))/1.4 var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: calc(100% - 1.6em); box-sizing: border-box; pointer-events: none; }   /* (the wrong choice says it is yours, not only by colour) */
+@media (max-width: 479px) { .scene .quiz-answers > [data-lesson-yours-short]::after { content: attr(data-lesson-yours-short); } }   /* (round 306: a phone's narrow card: the short word, never cut to "Your ...") */
 .scene .quiz-answers > .is-lesson-pop { animation: lesson-pop .45s var(--ease-out); }
 .scene .quiz-answers > .is-lesson-shake { animation: lesson-shake .36s var(--ease-in-out); }
 @keyframes lesson-pop { 0% { scale: 1; } 40% { scale: 1.05; } 70% { scale: .99; } 100% { scale: 1; } }
@@ -89,7 +90,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .lesson-feedback.is-prompt > b, .lesson-feedback.is-prompt > button, .lesson-feedback.is-prompt .lesson-more { display: none; }   /* (a phone's big answers, .lesson-choices, stay) */
 .lesson-feedback.is-prompt p { font-size: var(--fs-md); }
 @media (min-width: 700px) { .lesson-feedback:not(.is-prompt) { grid-template-columns: 1fr auto; column-gap: 24px; } .lesson-feedback:not(.is-prompt) > :not(button) { grid-column: 1; } .lesson-feedback .lesson-continue { grid-column: 2; grid-row: 1 / span 3; align-self: center; } }   /* (Continue beside the words: low enough to fit under the answers; js placeBox) */
-.lesson-continue { font: inherit; font-weight: 700; min-height: 40px; padding: 6px 28px; border-radius: var(--r-pill); border: 0; background: var(--color-accent); color: var(--on-accent); cursor: pointer; transition: var(--state-transition); }
+.lesson-continue { font: inherit; font-weight: 700; min-height: 44px; padding: 6px 28px; border-radius: var(--r-pill); border: 0; background: var(--color-accent); color: var(--on-accent); cursor: pointer; transition: var(--state-transition); }
 .lesson-continue:hover { scale: 1.04; }
 .lesson-continue:active { scale: var(--press-scale); }
 .narrated-transcript { position: fixed; z-index: 80; top: 0; right: 0; bottom: 0; box-sizing: border-box; width: min(400px, 100vw); display: flex; flex-direction: column; background: var(--color-surface); color: var(--color-text); border-left: 1px solid var(--color-line); box-shadow: -8px 0 30px rgb(0 0 0 / .3); }
