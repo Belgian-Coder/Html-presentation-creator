@@ -80,7 +80,7 @@ test('F3: "undo" twice takes back two plain commands, newest first, and says whe
   const first = { id: 1 }, second = { id: 2 }, history = [{ id: 0 }, first, second];
   const editor = { history, undo() { this.history.pop(); } };
   const said = [];
-  const ctx = load([['undoLast', '17-editor-ai-commands.js']], { editor, ui: englishUi });
+  const ctx = load([['undoLast', '17-editor-ai-commands-run.js']], { editor, ui: englishUi });
   const self = { last: { step: second, text: 'Hid slide 3' }, steps: [{ step: first, text: 'Duplicated slide 2' }, { step: second, text: 'Hid slide 3' }], panelUndoButtons: () => [] };
   const run = { say: text => said.push(text) };
   ctx.undoLast.call(self, run);
@@ -201,7 +201,7 @@ test('G8: only a real how-to question starts with hoe or comment', () => {
 test('G9: "undo" after "redo" says what came back, never "Undone: Done again: …"', () => {
   const step = { id: 1 }, said = [];
   const editor = { future: [step], history: [], redo() { this.history.push(this.future.pop()); } };
-  const ctx = load([['redoLast', '17-editor-ai-commands.js'], ['undoLast', '17-editor-ai-commands.js'], ['keepStep', '17-editor-ai-commands.js']], { editor: Object.assign(editor, { undo() { this.future.push(this.history.pop()); } }), ui: englishUi, toastGate: { last: englishUi('editor.redid', { what: 'Hide slide 3' }) } });
+  const ctx = load([['redoLast', '17-editor-ai-commands-run.js'], ['undoLast', '17-editor-ai-commands-run.js'], ['keepStep', '17-editor-ai-commands-run.js']], { editor: Object.assign(editor, { undo() { this.future.push(this.history.pop()); } }), ui: englishUi, toastGate: { last: englishUi('editor.redid', { what: 'Hide slide 3' }) } });
   const self = { last: null, steps: [], panelUndoButtons: () => [], keepStep: ctx.keepStep, clearAsk() {} }, run = { say: text => said.push(text) };   // (round 293: redo keeps its step through keepStep and empties the ask field)
   ctx.redoLast.call(self, run);
   ctx.undoLast.call(self, run);

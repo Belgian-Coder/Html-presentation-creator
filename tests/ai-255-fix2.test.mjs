@@ -104,7 +104,7 @@ test('aiNotesDeck.askOne: a slide that fails alone gives null; a model that cann
 });
 
 test('the download question: the card has the keyboard, never Download (Fable F1); the panel is one scroller before the first question (F12)', () => {
-  const panel = readRepo('src/js/17-editor-ai-assistant-panel.js');
+  const panel = readRepo('src/js/17-editor-ai-assistant-panel.js') + readRepo('src/js/17-editor-ai-assistant-open.js');
   assert.match(panel, /ask\.focus\(\{ preventScroll: true \}\);/);
   assert.ok(!/yes\.focus\(/.test(panel), 'Download never gets the keyboard by itself');
   assert.match(panel, /panel\.className = 'editor-assistant is-fresh';/);

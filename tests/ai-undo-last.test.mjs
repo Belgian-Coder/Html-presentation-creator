@@ -1,4 +1,4 @@
-// Unit tests of the AI plain command "undo" (src/js/17-editor-ai-commands.js, aiCommands.undoLast): it never takes back an older change silently, and says success only when the step went.
+// Unit tests of the AI plain command "undo" (src/js/17-editor-ai-commands-run.js, aiCommands.undoLast): it never takes back an older change silently, and says success only when the step went.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, englishUi } from './helpers.mjs';
@@ -7,7 +7,7 @@ import { load, englishUi } from './helpers.mjs';
 function setup({ history, last, stuck = false, buttons = [] }) {
   const editor = { history, undo() { if (!stuck) this.history.pop(); } };
   const said = [];
-  const ctx = load([['undoLast', '17-editor-ai-commands.js']], { editor, ui: englishUi });
+  const ctx = load([['undoLast', '17-editor-ai-commands-run.js']], { editor, ui: englishUi });
   const self = { last, panelUndoButtons: () => buttons };
   return { run: () => ctx.undoLast.call(self, { say: text => said.push(text) }), said, self, editor };
 }

@@ -42,7 +42,7 @@ test('aiNamedTargets: Dutch and French names of texts (koptekst, kopje, bolletje
 });
 
 test('firstPrompt: the slide-language line stays out of an ideas request and a question; a rewrite keeps it', () => {
-  const p = load([['firstPrompt', '17-editor-ai-assistant-ask-2.js']], {
+  const p = load([['firstPrompt', '17-editor-ai-assistant-answer.js']], {
     AI_LANGUAGE_ENGLISH: { nl: 'Dutch', fr: 'French', en: 'English' },
     aiActionsFor: () => ['rewrite'], aiIsQuestion: request => /\?$/.test(request), aiWantsIdeas: request => /ideas|ideeën/i.test(request),
   });

@@ -1,4 +1,4 @@
-// Unit tests of the AI assistant's round 238 request helpers (17-editor-ai-requests.js): a click on the title nobody asked for, the rewrite tuple of the local model's schema, the language of an answer's texts by their little words.
+// Unit tests of the AI assistant's round 238 request helpers (17-editor-ai-requests.js, 17-editor-ai-answers.js): a click on the title nobody asked for, the rewrite tuple of the local model's schema, the language of an answer's texts by their little words.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';

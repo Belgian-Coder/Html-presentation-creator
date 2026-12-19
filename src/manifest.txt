@@ -197,6 +197,7 @@ js/10b-presenter-open.js
 js/10b-presenter-view-2.js
 js/10b-presenter-view-3.js
 js/10b-presenter-more.js
+js/10b-presenter-recovery.js
 js/10b-presenter-states.js
 js/10b-presenter-routes.js
 js/10b-presenter-live.js
@@ -342,14 +343,17 @@ js/17-editor-ai-assistant.js
 js/17-editor-ai-assistant-helpers.js
 js/17-editor-ai-rows.js
 js/17-editor-ai-assistant-panel.js
+js/17-editor-ai-assistant-open.js
 js/17-editor-ai-assistant-ask.js
 js/17-editor-ai-assistant-check.js
 js/17-editor-ai-assistant-ask-2.js
+js/17-editor-ai-assistant-answer.js
 js/17-editor-ai-assistant-rows.js
 js/17-editor-ai-assistant-point.js
 js/17-editor-ai-assistant-apply.js
 js/17-editor-ai-assistant-changes.js
 js/17-editor-ai-requests.js
+js/17-editor-ai-answers.js
 js/17-editor-ai-writes.js
 js/17-editor-ai-impossible.js
 js/17-editor-ai-chips.js
@@ -357,6 +361,7 @@ js/17-editor-ai-route.js
 js/17-editor-ai-route-plan.js
 js/17-editor-ai-guard.js
 js/17-editor-ai-commands.js
+js/17-editor-ai-commands-run.js
 js/17-editor-ai-commands-2.js
 js/17-editor-ai-understood.js
 js/17-editor-ai-live.js
@@ -425,6 +430,7 @@ js/19-tools-buttons.js
 js/19-tools-clipboard.js
 js/19-tools-paste.js
 js/19-tools-clipboard-2.js
+js/19-tools-arrange.js
 js/19-tools-groups.js
 js/19-tools-menu.js
 js/20-editor-extras.js
@@ -448,6 +454,7 @@ js/20c-commands-menus.js
 js/20c-commands-menubar.js
 js/20c-commands-spelling.js
 js/20c-commands-palette.js
+js/20c-commands-palette-rows.js
 js/20c-commands-bar.js
 js/20c-commands-numbers.js
 js/20c-commands-ai.js
@@ -491,5 +498,6 @@ js/21-audience-settle.js
 js/21b-viewer-keys.js
 js/21c-goto.js
 js/22b-review.js
+js/22b-review-place.js
 js/23-startup.js
 shell/end.html

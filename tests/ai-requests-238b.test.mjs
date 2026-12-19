@@ -1,4 +1,4 @@
-// Unit tests of the final review fixes of round 238 (17-editor-ai-requests.js): "the texts" only with new words asked for, the title's click and the points' click numbers, the language of a text by French-only letters and two little words, a cut escape.
+// Unit tests of the final review fixes of round 238 (17-editor-ai-requests.js, 17-editor-ai-answers.js): "the texts" only with new words asked for, the title's click and the points' click numbers, the language of a text by French-only letters and two little words, a cut escape.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';

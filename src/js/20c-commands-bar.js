@@ -1,5 +1,5 @@
 //@ Section 20c: editorCommands methods for the selection bar, its actions; continues in 20c-commands-numbers.
-//@ inside: const editorCommands = { ... } (from 20c-commands-palette)
+//@ inside: const editorCommands = { ... } (from 20c-commands-palette-rows)
 //@ uses: editor, editorCanvas, editorTools, editorLayers, editorEffects, editorMotion, editorTimeline, editorGallery, editorFilmstrip, editorTouch, editorLanguages, linkMap, mediaInventory, CONFIG, clamp, runSafely, ui, overlayRoom, escapeHtml, uiIcon, showToast, colorSettings, editorTray (from 17-editor-core-editor, 18-editor-canvas-fx, 19-tools-animations-2, 20-editor-extras, 18-canvas-effects, 20b-editor-motion, 20d-editor-timeline, 20-editor-gallery, 20f-editor-touch, 20f-editor-touch-start, 17-editor-languages, 17-editor-link-map, 17-editor-links-media, 01-config, 03-helpers, 04-texts, 20e-editor-layout-chip, 03b-icons, 03c-interface, 13-themes, 20e-editor-tray)
 //@ where: editor-only
     /* ======== SELECTION BAR ======== */

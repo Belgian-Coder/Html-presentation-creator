@@ -148,7 +148,7 @@ test('an instant command\'s result gets its own row right after its "Understood 
 test('the status line stops saying "Reading the guide" once the model writes', () => {
   const said = [], progress = { textContent: englishUi('ai.readingGuide') };
   const localAI = { warmingNow: true, activity: null };
-  const ctx = load([['sayPhase', '17-editor-ai-assistant-panel.js']], { ui: englishUi, localAI });
+  const ctx = load([['sayPhase', '17-editor-ai-assistant-open.js']], { ui: englishUi, localAI });
   const self = { panel: { querySelector: () => progress } }, run = { say: text => { said.push(text); progress.textContent = text; } };
   ctx.sayPhase.call(self, run);
   assert.deepEqual(said, []);
@@ -165,7 +165,7 @@ test('the status line stops saying "Reading the guide" once the model writes', (
 test('the waiting card names the smaller model\'s real size, hides Stop while it waits, and has no stray bullet; the "Try:" chips fold with a proposal', () => {
   const size = load(['aiLocalSize'], { fileSizeText: bytes => bytes + ' B' }).aiLocalSize(1023645440);
   assert.equal(englishUi('ai.downloadSmaller', { name: 'Granite 4.0 1b Q4_K_M', size }), 'Smaller model: Granite 4.0 1b Q4_K_M, 1.02 GB…');
-  const panelSource = readRepo('src/js/17-editor-ai-assistant-panel.js');
+  const panelSource = readRepo('src/js/17-editor-ai-assistant-panel.js') + readRepo('src/js/17-editor-ai-assistant-open.js');
   assert.match(panelSource, /if \(stop\) stop\.hidden = true;/);
   assert.match(panelSource, /aiDlModel\('granite'\)/);
   const css = readRepo('src/css/editor-ai.css');
@@ -177,7 +177,7 @@ test('the waiting card names the smaller model\'s real size, hides Stop while it
 test('closing the AI assistant with × gives the keyboard to the AI menu button when the opener row is gone', () => {
   let focused = '';
   const menu = { getClientRects: () => [{}], focus: () => { focused = 'menu'; } };
-  const ctx = load([['close', '17-editor-ai-assistant-panel.js']], {
+  const ctx = load([['close', '17-editor-ai-assistant-open.js']], {
     editor: { isOpen: () => true, element: { classList: { remove() {} }, querySelector: selector => (/data-menu-id="ai"/.test(selector) ? menu : null) }, focusRegion: () => { focused = 'canvas'; } },
     editorCanvas: { refitIfResized() {} }, isTabStop: () => true, document: { addEventListener() {} } });
   const self = { panel: { hidden: false }, controller: null, opener: { isConnected: false }, stop() {}, listen() {}, outlineRow() {}, coverBehind() {} };
@@ -187,14 +187,14 @@ test('closing the AI assistant with × gives the keyboard to the AI menu button 
 
 test('redo keeps its step with the same pruning and 50-entry limit as every command', () => {
   const history = Array.from({ length: 60 }, (unused, at) => ({ id: at }));
-  const ctx = load([['keepStep', '17-editor-ai-commands.js']], { editor: { history } });
+  const ctx = load([['keepStep', '17-editor-ai-commands-run.js']], { editor: { history } });
   const self = { steps: [{ step: { id: 'gone' }, text: 'old' }] };
   history.forEach((step, at) => ctx.keepStep.call(self, { step, text: 'change ' + at }));
   assert.equal(self.steps.length, 50);
   assert.equal(self.steps[0].text, 'change 10');
   assert.equal(self.last.text, 'change 59');
   assert.ok(!self.steps.some(entry => entry.text === 'old'), 'a step the editor no longer has goes');
-  assert.match(readRepo('src/js/17-editor-ai-commands.js'), /if \(step\) this\.keepStep\(/);
+  assert.match(readRepo('src/js/17-editor-ai-commands-run.js'), /if \(step\) this\.keepStep\(/);
 });
 
 test('help words: common Dutch and French terms find the menu item', () => {

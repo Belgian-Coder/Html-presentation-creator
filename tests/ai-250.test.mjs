@@ -125,7 +125,7 @@ test('A1, A4, A5, A13: the receipt names a language baked in, the other themes, 
 });
 
 test('the ask code: translate and namedRows each have their own one-line comment above them', () => {
-  const lines = readRepo('src/js/17-editor-ai-assistant-ask-2.js').split('\n');
+  const lines = readRepo('src/js/17-editor-ai-assistant-answer.js').split('\n');
   const above = name => lines[lines.findIndex(line => new RegExp('^    (?:async )?' + name + '\\(').test(line)) - 1] || '';
   assert.match(above('translate'), /^    \/\*\* Translates the texts of the scope/);
   assert.match(above('namedRows'), /^    \/\*\* Round 250: the rows of a slide's translation/);

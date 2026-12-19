@@ -1,4 +1,4 @@
-// Unit tests of two small presenter helpers: slideLabel (10-stills-print.js) and the chapter map of timeRecovery (10b-presenter-more.js).
+// Unit tests of two small presenter helpers: slideLabel (10-stills-print.js) and the chapter map of timeRecovery (10b-presenter-recovery.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, slideStub, plain } from './helpers.mjs';
