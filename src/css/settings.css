@@ -140,6 +140,7 @@
 /* the foot of a page: what its one Reset puts back, and the button */
 .settings-page-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 4px; padding: 12px 4px 0; border-top: 1px solid color-mix(in srgb, var(--color-line) 70%, transparent); }
 .settings-page-foot[hidden] { display: none; }   /* (a copy without the presenter view: no Reset of the talk's times) */
+.settings-sections:not(.is-searching) section.settings-last { margin-top: 14px; }   /* (round 310: Reset everything kept in this browser is the last card of Advanced, set apart; a page never opens with a destructive action) */
 .settings-page-foot > .settings-note { flex: 1 1 260px; margin: 0; font-size: var(--fs-md); }
 /* a search: the rows that hold the words light up; a jump (Enter, a chip, Connect) lights up its row a moment */
 .settings-card .is-hit { border-radius: var(--r-sm); background-color: color-mix(in srgb, var(--color-accent) 6%, transparent); }   /* (a row that holds the words: a faint fill; the words themselves are marked in the text, markWords) */

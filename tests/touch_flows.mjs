@@ -22,6 +22,7 @@
 //  place254. Round 254: Go on where you left off in a copy for viewing (swipe to 5, open again, the row, the chapters seen, a tap goes back, Forget my place, a computer's message, nothing in the presenter's file).
 //  phone255. Round 255: Enter and Space on the full-screen slide's Turn, chevron and Close; In this talk on a tablet; Go on as the main action with a picture tick; Reset forgets the viewer's place.
 //  17. Round 222: Settings tabs fully in view after a tap (en, nl, fr), the fade at a cut tab strip, every switch a 44 px row, a dense progress bar scrubbed by a finger with a bubble.
+//  r310b. Round 310 B: a newcomer's first minutes with a finger: the first slide's touch line (en, nl), the editor's welcome on a phone and a tablet, Settings' current tab in view.
 // Every tappable control met is also measured: under 44x44 px it goes in a WARN list (printed, never fails the test).
 //
 //   node tests/touch_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs eight side by side)   exit 1 when a flow fails, 2 when the check could not run
@@ -49,6 +50,7 @@ import { r289a } from './touch_flows_r289a.mjs';
 import { r298a } from './touch_flows_r298a.mjs';
 import { r301a } from './touch_flows_r301a.mjs';
 import { r306b } from './touch_flows_r306b.mjs';
+import { r310b } from './touch_flows_r310b.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 let page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
@@ -714,6 +716,7 @@ try {
   await part('r298a', 7, () => r298a({ evaluate, sleep, check, problems, device }));   // (round 298: the phone's chapter bar is one slider on a div in both turns, no 6 px buttons; tests/touch_flows_r298a.mjs)
   await part('r301a', 0, () => r301a({ evaluate, waitFor, sleep, check, problems, device }));   // (round 301: the tablet editor's Properties name, the upright tablet's notes band, the presenter's 44 px Set up row and 14 px tool names, the Welcome close; tests/touch_flows_r301a.mjs)
   await part('r306b', 1, () => r306b({ call, evaluate, waitFor, sleep, check, problems, device, tap, pageOf: () => page, usePage: file => { page = file; } }));   // (round 306 B: the review copy on a phone lying down, 16 px fields, the narrated quiz's short Yours and 44 px Continue, the swipe pill off the bar, the progress bubble at touch, the ⋯ menu at 360 x 640, Welcome back at the top, one bookmark per slide; tests/touch_flows_r306b.mjs)
+  await part('r310b', 2, () => r310b({ evaluate, waitFor, sleep, check, problems, device, tap }));   // (round 310 B: a newcomer's first minutes with a finger: the first slide's touch line in en and nl, no Press or E, the editor's welcome on a phone and a tablet, Settings' tabs in view and no keyboard by itself; tests/touch_flows_r310b.mjs)
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {

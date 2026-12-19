@@ -1,5 +1,5 @@
 //@ Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys.
-//@ uses: sheetHead, trapTab, deck, sync, state, mainSlideCount, keyLabel, presenter, CONFIG, storage, keyRowHtml, audienceNotebook, hasEditor, hasPresenterView, goToBox, isTouchScreen, focusReturn, fadeOut, escapeHtml, ui, markInterface, speech, readAloudKeyWorks (from 21c-goto, 02-state, 05-sync, 10-timer, 01-config, 03-helpers, 09-controls-input, 16c-notebook, 09-controls-modal, 03c-interface, 04-texts, 16c-read-aloud, 09-controls-keys)
+//@ uses: byId, sheetHead, trapTab, deck, sync, state, mainSlideCount, keyLabel, presenter, CONFIG, storage, keyRowHtml, audienceNotebook, hasEditor, hasPresenterView, goToBox, isTouchScreen, focusReturn, fadeOut, escapeHtml, ui, markInterface, speech, readAloudKeyWorks (from 21c-goto, 02-state, 05-sync, 10-timer, 01-config, 03-helpers, 09-controls-input, 16c-notebook, 09-controls-modal, 03c-interface, 04-texts, 16c-read-aloud, 09-controls-keys)
 //@ where: shared
   /* ===========================================================================
      21b. KEYS FOR A VIEWER
@@ -127,6 +127,7 @@
 
     /** At start-up: the first-visit hint (a viewer's keys, or with the editor: E to edit, → to present). */
     start() {
+      this.markStart();
       if (sync.isAudience || storage.read(CONFIG.storageKeys.keyHint) || new URLSearchParams(location.search).has('booth')) return;   // (a kiosk: no key hint)
       this.startTimer = setTimeout(() => { this.startTimer = null; this.showHint(); }, CONFIG.viewerHint.delayMs);
     },
@@ -190,6 +191,7 @@
     coveredByTouch() { return deck.classList.contains('has-answer-strip') || !!(currentScene() && currentScene().querySelector(PHONE_PLAY)); },
     /** Another slide is shown: a hint that waited tries again once the slide has come in. */
     onSlide() {
+      this.markStart();
       if (this.startTimer && isTouchScreen() && !this.firstSlideShown) this.firstSlideShown = true;   // (the slide start-up shows is no swipe)
       else if (this.startTimer && isTouchScreen()) { clearTimeout(this.startTimer); this.startTimer = null; storage.write(CONFIG.storageKeys.keyHint, true); return; }   // (the first swipe came before the swipe hint: the viewer knows how to move)
       if (this.hintElement && isTouchScreen() && this.coveredByTouch()) { this.hintElement.remove(); this.hintElement = null; this.hintWaits = true; deck.classList.remove('has-key-hint'); }   // (a slide played by touch: the pill would sit on its controls)
@@ -197,6 +199,14 @@
       this.hintWaits = false;
       this.hintTries = 0;
       setTimeout(() => { if (!storage.read(CONFIG.storageKeys.keyHint)) this.showHint(); }, CONFIG.viewerHint.delayMs);
+    },
+    /** Round 310: the first visit in this browser, on the first slide: Next carries the accent, the one clear next step of the controls bar (a colour only: nothing moves); it goes for good once the first slide is left. */
+    markStart() {
+      const next = byId('btnNext');
+      if (!next) return;
+      const first = state.currentIndex === 0;
+      if (!first && next.classList.contains('is-start-here')) storage.write(CONFIG.storageKeys.startNext, true);
+      next.classList.toggle('is-start-here', first && !sync.isAudience && !storage.read(CONFIG.storageKeys.startNext) && !new URLSearchParams(location.search).has('booth'));
     },
     /** The hint goes (it fades); a hint not on screen: nothing. */
     dismissHint() {

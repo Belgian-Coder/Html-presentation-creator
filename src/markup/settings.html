@@ -365,11 +365,6 @@
       <div class="settings-page-foot"><p class="settings-note" data-ui="settings.resetPrintHint"></p><button id="btnResetPrint" data-ui="settings.resetPrint"></button></div>
       </div>
       <div class="settings-page" data-page="advanced" hidden>
-      <section id="keptSection" data-keywords="settings.kw.kept">
-        <h3 data-ui="settings.keptHeading"></h3>
-        <p class="settings-note settings-source" id="settingsSource"></p>
-        <div class="settings-actions"><button id="btnResetBrowser" data-ui="settings.resetBrowser"></button></div>
-      </section>
       <section data-keywords="settings.kw.letter">
         <h3 data-ui="settings.letterHeading"></h3>
         <label class="check-field head-switch"><input type="checkbox" id="letterKeys" aria-describedby="letterHint"><span class="sr-only" data-ui="settings.letterOn"></span></label>
@@ -400,6 +395,11 @@
         <details class="settings-fold settings-how"><summary data-ui="settings.howItWorks"></summary><p class="settings-note" data-ui="settings.textsNoteMore"></p></details>
       </section>
       <!-- PRESENTER-ONLY-END -->
+      <section id="keptSection" class="settings-last" data-keywords="settings.kw.kept">
+        <h3 data-ui="settings.keptHeading"></h3>
+        <p class="settings-note settings-source" id="settingsSource"></p>
+        <div class="settings-actions"><button id="btnResetBrowser" data-ui="settings.resetBrowser"></button></div>
+      </section>
       </div>
         </div>
       </div>

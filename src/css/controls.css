@@ -17,13 +17,15 @@
 .controls button:active:not(:disabled) { scale: var(--press-scale); }
 .controls button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .controls .ic { width: 20px; height: 20px; }
+.deck:not(.is-phone-view, .is-editing) .controls #btnNext.is-start-here { background-color: color-mix(in srgb, var(--color-accent) 24%, transparent); color: var(--color-accent-text, var(--color-accent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 60%, transparent); }   /* (round 310: a first visit, on the first slide: Next is the one lit button, the clear next step; colour only, so nothing in the bar moves; js 21b markStart) */
+@media (hover: hover) { .deck:not(.is-phone-view, .is-editing) .controls #btnNext.is-start-here:hover { background-color: color-mix(in srgb, var(--color-accent) 34%, transparent); } }
 /* a mouse on a wide screen: a compact pill in the middle (as Keynote and Pitch), round ghost buttons, the counter between ‹ and › (no empty gap), the other buttons after them;
    the chapter bar is a thin glass line just under it (its segments still open their cards). A finger and a phone keep the full bar (44 px targets) */
 @media (min-width: 601px) and (pointer: fine) {
   .controls { bottom: max(22px, env(safe-area-inset-bottom, 0px)); left: 0; right: 0; width: max-content; min-width: min(320px, calc(100% - 32px)); max-width: calc(100% - 32px); margin-inline: auto; gap: 2px; padding: 5px; border-radius: var(--r-pill); }
   .controls > button { border-radius: var(--r-pill); background: transparent; }
   .controls #btnPrevious { order: -3; }
-  .controls .slide-counter { order: -2; min-width: 7ch; justify-content: center; text-align: center; }   /* (wide enough for "99 / 99": the pill keeps its width from slide to slide) */
+  .controls .slide-counter { order: -2; min-width: calc(7ch + 16px); justify-content: center; text-align: center; font-variant-numeric: tabular-nums; }   /* (wide enough for "99 / 99" inside its 8 px padding, and every digit as wide as the next (round 310: "1 / 27" to "2 / 27" moved the buttons after it by 2 px; `all: unset` of the buttons drops the counter's own tabular figures): the pill keeps its width from slide to slide) */
   .controls #btnNext { order: -1; margin-right: auto; }
   .controls .chapter-bar { position: absolute; left: 18px; right: 18px; top: calc(100% + 6px); bottom: auto; height: 10px; gap: 3px; padding: 0 8px; box-sizing: border-box; border-radius: var(--r-pill);
     background: color-mix(in srgb, var(--color-surface) 50%, transparent); backdrop-filter: blur(12px); }
