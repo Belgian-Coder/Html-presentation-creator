@@ -1,6 +1,7 @@
 // ui_flows part r259b (round 259, fixer B, the editor): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r259b node tests/ui_flows.mjs).
 //   Present ▾ lists Ready to present… and Rehearse; Ctrl+K "fit my talk" finds Talk length first; Alt+↓ right after a click on a thumbnail moves the slide;
 //   Ready to present opens one window with a summary line and a preview button, its safe fixes are at most one undo step, a letter on a selected table cell replaces its words, Tab in a list passes an example line, Tab off the last table cell and leaving it drops the empty row. (A picture described by its file name: tests/picture-view-box.test.mjs.)
+import { quiet } from './quiet.mjs';
 
 /** The part, with the helpers of ui_flows.mjs. */
 export async function r259b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor }) {
@@ -51,8 +52,7 @@ export async function r259b({ call, evaluate, waitFor, sleep, press, check, prob
   await key('Escape', 'Escape', 27); await sleep(400);
 
   // ---- E3, E9: a table (Insert table): a letter on a selected cell replaces its words; a row added by Tab and left empty goes again ----
-  await command('Insert table'); await sleep(900);
-  if (!await evaluate(`!!document.querySelector('.editor-canvas table.data-table')`)) { problems.push('r259b: Insert table made no table'); return; }
+  await command('Insert table'); if (!(await waitFor(`!!document.querySelector('.editor-canvas table.data-table')`, Math.max(3 * 900, 2000)) && (await quiet(evaluate, 900), true))) { problems.push('r259b: Insert table made no table'); return; }
   const cells = () => evaluate(`[...document.querySelectorAll('.editor-canvas table.data-table tr')].map(r => r.cells.length ? r.cells[0].textContent.trim() : '')`);
   const rowsBefore = (await cells()).length;
   check(rowsBefore >= 3, 'r259b: the race slide has no table: ' + rowsBefore);
@@ -80,8 +80,7 @@ export async function r259b({ call, evaluate, waitFor, sleep, press, check, prob
   check(await evaluate(`!${points}[1].hasAttribute('data-level')`), 'r259b: E1 Tab on an example line indented it (it should pass on to the next text)');
   await click(`${points}[1]`);
   await call('Input.insertText', { text: 'Second' }); await sleep(300);
-  await press('Tab'); await sleep(600);
-  check(await evaluate(`${points}[1].getAttribute('data-level') === '2'`), 'r259b: E1 Tab on a point you wrote did not indent it');
+  await press('Tab'); check(await waitFor(`${points}[1].getAttribute('data-level') === '2'`, Math.max(3 * 600, 2000)),  'r259b: E1 Tab on a point you wrote did not indent it'); await quiet(evaluate, 600);
   await press('Escape'); await sleep(300);
   const stepsList = await undoSteps();
   await command('Ready to present');

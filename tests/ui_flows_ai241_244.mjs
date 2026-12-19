@@ -1,5 +1,6 @@
 // ui_flows parts ai241, phone242, ai242, ai243, ai244 (the AI assistant, rounds 241 to 244, and phone242): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=ai241 node tests/ui_flows.mjs).
 //   Moved out of ui_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of ui_flows.mjs.
+import { quiet } from './quiet.mjs';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
@@ -104,7 +105,7 @@ export async function ai241(ctx) {
 
 /** The part phone242. */
 export async function phone242(ctx) {
-  const { page, call, evaluate, problems, press, check, freshPage } = ctx;
+  const { waitFor, page, call, evaluate, problems, press, check, freshPage } = ctx;
     // ---- Round 242 Settings on a phone: the tab list says its direction and drops the panel roles while searching, the compact header keeps a small title, a tab's focus ring is not cut off, Esc from the phone menu's Settings goes back to the ⋯ button
     const openAt = async (width, height, touch) => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: touch });
@@ -129,8 +130,7 @@ export async function phone242(ctx) {
       await evaluate(`(s => { s.scrollTop = 400; s.dispatchEvent(new Event('scroll')); })(document.getElementById('settingsSections')); 1`); await sleep(500);
       const compact = await evaluate(`(c => ({ on: c.classList.contains('is-compact'), title: (h => h && h.getClientRects().length > 0 && h.getBoundingClientRect().width > 20)(c.querySelector('.settings-header > h2')) }))(document.querySelector('.settings-card'))`);
       check(!compact.on || compact.title, 'phone 242 P8: the compact Settings header lost its title ' + JSON.stringify(compact));
-      await press('Escape'); await sleep(700);
-      check(await evaluate(`document.activeElement === document.getElementById('btnPhoneMore')`), 'phone 242 P14: Esc from Settings (opened from the ⋯ menu) does not return to the ⋯ button: ' + await evaluate(`document.activeElement.id || document.activeElement.tagName`));
+      await press('Escape'); check(await waitFor(`document.activeElement === document.getElementById('btnPhoneMore')`, Math.max(3 * 700, 2000)),  'phone 242 P14: Esc from Settings (opened from the ⋯ menu) does not return to the ⋯ button: ' + await evaluate(`document.activeElement.id || document.activeElement.tagName`)); await quiet(evaluate, 700);
     } else problems.push('phone 242: the phone page did not open');
     // a wide window: the list is vertical; a landscape phone: the tab's focus ring lies inside the strip
     if (await openAt(1366, 768, false)) {
@@ -361,8 +361,7 @@ export async function ai243(ctx) {
       await evaluate(`document.activeElement && document.activeElement.blur(); 1`);
       await findAction('On-device AI');
       if (!await waitFor(`!document.querySelector('.editor-dialog').hidden && !!document.querySelector('.ai-provider')`, 5000)) { problems.push('ai243: Find an action did not open the On-device AI window at ' + width + 'x' + height); continue; }
-      await evaluate(`(r => r && r.click())(document.querySelector('input[name="ai-provider"][value="local"]')); 1`); await sleep(300);
-      check(await evaluate(`(b => !!b && b.textContent === 'Forget both files')(document.querySelector('[data-ai-local-forget]'))`), 'ai243: the button should say "Forget both files"');
+      await evaluate(`(r => r && r.click())(document.querySelector('input[name="ai-provider"][value="local"]')); 1`); check(await waitFor(`(b => !!b && b.textContent === 'Forget both files')(document.querySelector('[data-ai-local-forget]'))`, Math.max(3 * 300, 2000)),  'ai243: the button should say "Forget both files"'); await quiet(evaluate, 300);
       await evaluate(`(r => r && r.click())(document.querySelector('input[name="ai-provider"][value="builtin"]')); 1`); await sleep(200);
       await press('Escape'); await sleep(500);
       const where = await evaluate(`(a => a && a !== document.body ? (a.id || a.className || a.tagName) : 'body')(document.activeElement)`);

@@ -5,6 +5,7 @@
 //   O17 one Insert, F13 "Applies to", F5 the Style card at 300 px, Sol's picture pasted on the slide it was pasted on (F17 Describe this picture), O15 a blocked operator window,
 //   Carbon's Help › Keyboard shortcuts in a copy without the presenter view, the notes' click kept by a paste of several lines, and Astra's Dutch words in the slide list, the reading
 //   version's list and the tablet's filmstrip.
+import { quiet } from './quiet.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -22,7 +23,7 @@ function fixtureOf(page, folder) {
 }
 
 /** The part (round 255, the editor), with the helpers of ui_flows.mjs. */
-export async function editor255({ call, evaluate, sleep, check, problems, startEditor, folder, page }) {
+export async function editor255({ waitFor, call, evaluate, sleep, check, problems, startEditor, folder, page }) {
   const key = async (key, code, vk, modifiers = 0) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, key, code, windowsVirtualKeyCode: vk }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, key, code, windowsVirtualKeyCode: vk }); await sleep(250); };
   const mouse = (type, x, y, extra = {}) => call('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1, ...extra });
   const clickAt = async (x, y) => { await mouse('mouseMoved', x, y, { button: 'none' }); await mouse('mousePressed', x, y); await mouse('mouseReleased', x, y); await sleep(500); };
@@ -103,8 +104,7 @@ export async function editor255({ call, evaluate, sleep, check, problems, startE
   await key('Enter', 'Enter', 13); await sleep(700);
   const cleared = await evaluate(`({ steps: Number(document.querySelector('.editor').dataset.undoSteps || 0), heads: [...document.querySelectorAll('.editor-chapter-head')].map(h => h.closest('li').querySelector('.editor-thumb section.scene')?.dataset.name).filter(n => /^e255-a/.test(n || '')).length })`);
   check(cleared.steps === steps + 1 && cleared.heads === 0, 'editor255: Enter on an emptied rename field did not clear the chapter\'s name in one undo step ' + JSON.stringify({ steps, cleared }));
-  await evaluate(`document.querySelector('.editor-bar [data-action="undo"]').click(); 1`); await sleep(800);
-  check(await evaluate(`${line('e255-a1')}.classList.contains('is-chapter-start')`), 'editor255: Undo did not bring the chapter\'s name back');
+  await evaluate(`document.querySelector('.editor-bar [data-action="undo"]').click(); 1`); check(await waitFor(`${line('e255-a1')}.classList.contains('is-chapter-start')`, Math.max(3 * 800, 2000)),  'editor255: Undo did not bring the chapter\'s name back'); await quiet(evaluate, 800);
 
   // 5. O7/O8: Slide › Move to… names each slide by its heading with its chapter muted, rings only the focused row; Esc gives the keyboard back
   await evaluate(`${line('e255-a2')}.click(); 1`); await sleep(500);
@@ -143,8 +143,7 @@ export async function editor255({ call, evaluate, sleep, check, problems, startE
   check(pasted.open === 'e255-a3' && pasted.here === 1 && pasted.b === 0, 'editor255: a picture pasted on one slide landed on the slide opened meanwhile ' + JSON.stringify(pasted));
   check(/Picture added\. Describe it/.test(said) && describe, 'editor255: F17 the paste message does not offer Describe it: ' + said);   // (round 306: one message for every new picture)
   if (describe) {
-    await evaluate(`[...document.querySelectorAll('.toast button')].find(b => b.textContent === 'Describe it').click(); 1`); await sleep(900);
-    check(await evaluate(`(f => !!f && document.activeElement === f)(document.querySelector('[data-element-field="alt"]'))`), 'editor255: F17 Describe this picture does not put the keyboard in the picture\'s description field');
+    await evaluate(`[...document.querySelectorAll('.toast button')].find(b => b.textContent === 'Describe it').click(); 1`); check(await waitFor(`(f => !!f && document.activeElement === f)(document.querySelector('[data-element-field="alt"]'))`, Math.max(3 * 900, 2000)),  'editor255: F17 Describe this picture does not put the keyboard in the picture\'s description field'); await quiet(evaluate, 900);
   }
 
   // 9. the notes under the slide: a paste of several lines in a line of click 1 keeps its click

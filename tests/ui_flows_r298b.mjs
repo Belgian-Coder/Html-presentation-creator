@@ -7,6 +7,7 @@
 //   V8 Talk versions: opens on the first version, ?route= only under Link for this version (folded), not in the intro.   T9 Translations at 1366 x 768: five rows or more in view; a copy of the original is marked.
 //   R3 review copy: Download my comments greyed with a reason at 0 comments; the pin sits where the slide was clicked, with a frame round its element; the send-back line after a comment.
 //   X6 the transcript of a narrated copy names each slide by its own heading (no two alike), its chapter small after it.  E10 the reading view does not show the title twice on the cover.
+import { quiet } from './quiet.mjs';
 import { pathToFileURL } from 'node:url';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -26,7 +27,7 @@ export async function r298b({ call, evaluate, waitFor, sleep, press, check, prob
 
   // ---- M1: the Simple menus offer Narration… in Slide › Talk and timing ----
   if (!await startEditor(1366, 768, false, page, 'title', '', false, 'simple')) { problems.push('r298b: the editor did not open (Simple menus)'); return; }
-  await evaluate(`document.querySelector('.editor-menubar [data-menu-id="slide"]').click(); 1`); await sleep(300);
+  await evaluate(`document.querySelector('.editor-menubar [data-menu-id="slide"]').click(); 1`); await waitFor(`!!document.querySelector('.editor-menubar-menu [data-command="narration"]')`, Math.max(3 * 300, 2000)); await quiet(evaluate, 300);
   const narrationRow = await evaluate(`!!document.querySelector('.editor-menubar-menu [data-command="narration"]')`);
   check(narrationRow, 'r298b M1: the Simple Slide menu has no Narration… row in Talk and timing');
   await key('Escape', 'Escape', 27);

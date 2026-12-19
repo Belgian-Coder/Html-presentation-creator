@@ -1,5 +1,6 @@
 // ui_flows parts presenter230, editor230, final230, english231, a11y232, final231, assistant232, assistant233, local232, layout233 (rounds 230 to 233): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=presenter230 node tests/ui_flows.mjs).
 //   Moved out of ui_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of ui_flows.mjs.
+import { quiet } from './quiet.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -392,8 +393,7 @@ export async function final231(ctx) {
     if (await startAt('?view=reading&lang=nl')) await underEnglish('final 231 reading view nl');
     else problems.push('final 231 reading view nl: did not start');
     if (await startAt('?lang=nl', 390, 844, true)) {
-      await call('Page.reload', {}); await sleep(3000);
-      check(await evaluate(`document.getElementById('deck').classList.contains('is-phone-view')`), 'final 231 phone view nl: the phone view did not start');
+      await call('Page.reload', {}); check(await waitFor(`document.getElementById('deck').classList.contains('is-phone-view')`, Math.max(3 * 3000, 2000)),  'final 231 phone view nl: the phone view did not start'); await quiet(evaluate, 3000);
       await underEnglish('final 231 phone view nl');
     } else problems.push('final 231 phone view nl: did not start');
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
@@ -447,8 +447,7 @@ export async function assistant232(ctx) {
         if (process.env.ASSISTANT_SHOTS) writeFileSync(join(process.env.ASSISTANT_SHOTS, 'assistant-changes-1366.png'), Buffer.from(shot.result.data, 'base64'));
         // Show goes to the slide: select another slide first, then Show brings the first one back
         await evaluate(`document.querySelectorAll('.editor-slide-list li')[1]?.click(); 1`); await sleep(500);
-        await evaluate(`document.querySelector('.ai-changes [data-ai-show]')?.click(); 1`); await sleep(700);
-        check(await evaluate(`/Slide 1 \\/ /.test(document.querySelector('.editor-statusbar').textContent) && !!document.querySelector('.editor-stage .is-editor-selected')`), 'assistant232: Show did not open the slide and select the text');
+        await evaluate(`document.querySelector('.ai-changes [data-ai-show]')?.click(); 1`); check(await waitFor(`/Slide 1 \\/ /.test(document.querySelector('.editor-statusbar').textContent) && !!document.querySelector('.editor-stage .is-editor-selected')`, Math.max(3 * 700, 2000)),  'assistant232: Show did not open the slide and select the text'); await quiet(evaluate, 700);
         // Undo of this one change
         await evaluate(`document.querySelector('.ai-changes [data-ai-undo]')?.click(); 1`); await sleep(700);
         check(await evaluate(`![...document.querySelectorAll('.editor-stage [data-tr-de]')].some(e => /^de_/i.test(e.getAttribute('data-tr-de') || '')) && !!document.querySelector('.ai-changes .ai-undone')`), 'assistant232: Undo of the change left data-tr-de behind');
@@ -499,8 +498,7 @@ export async function assistant232(ctx) {
       const count = await evaluate(`document.querySelectorAll('.editor-slide-list li').length`);
       let found = false;
       for (let at = 0; at < count && !found; at++) {   // (a slide with a list of three points where the model's two changes both come)
-        await evaluate(`document.querySelectorAll('.editor-slide-list li')[${at}].click(); 1`); await sleep(200);
-        if (!await evaluate(`document.querySelectorAll('.editor-stage ul > li').length >= 3`)) continue;
+        await evaluate(`document.querySelectorAll('.editor-slide-list li')[${at}].click(); 1`); if (!(await waitFor(`document.querySelectorAll('.editor-stage ul > li').length >= 3`, Math.max(3 * 200, 2000)) && (await quiet(evaluate, 200), true))) continue;
         found = await askNow('Midpoint: add a point after the first point and rewrite the second') && await evaluate(`document.querySelectorAll('.ai-action-list input').length === 2`);
         if (!found) await evaluate(`document.querySelector('.editor-assistant [data-ai="stop"]')?.click(); 1`);
       }
@@ -560,8 +558,7 @@ export async function assistant233(ctx) {
       check(await evaluate(`document.querySelector('.editor-assistant .ai-body').tabIndex === 0`), 'assistant233: the conversation cannot take the keyboard (tabindex)');
       await evaluate(`(t => { t.value = 'slow answer please'; t.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('.editor-assistant [data-ai="ask"]').click(); })(document.querySelector('.editor-assistant textarea')); 1`);
       await sleep(700);
-      await evaluate(`document.querySelector('.editor-assistant [data-ai="stop"]').click(); 1`); await sleep(500);
-      check(await evaluate(`document.querySelector('.editor-assistant .ai-progress').textContent === 'Stopped.'`), 'assistant233: Stop left the status at "' + await evaluate(`document.querySelector('.editor-assistant .ai-progress').textContent`) + '" (Stopped. expected)');
+      await evaluate(`document.querySelector('.editor-assistant [data-ai="stop"]').click(); 1`); check(await waitFor(`document.querySelector('.editor-assistant .ai-progress').textContent === 'Stopped.'`, Math.max(3 * 500, 2000)),  'assistant233: Stop left the status at "' + await evaluate(`document.querySelector('.editor-assistant .ai-progress').textContent`) + '" (Stopped. expected)'); await quiet(evaluate, 500);
       const kept = await evaluate(`(() => { const box = document.createElement('p'); box.innerHTML = 'Costs <b>rise</b> fast'; ${[sourceOf('aiNodePoint'), sourceOf('aiRangeAt'), sourceOf('aiChangedRange'), sourceOf('aiDropEmptyFormatting'), sourceOf('aiPlaceFormatting'), sourceOf('aiRewriteIn')].join('\n')}
         aiRewriteIn(box, 'Costs rise slowly today'); const one = box.innerHTML; aiRewriteIn(box, 'Prices rise slowly today'); return one + ' | ' + box.innerHTML; })()`);
       check(kept === 'Costs <b>rise</b> slowly today | Prices <b>rise</b> slowly today', 'assistant233: a rewrite did not keep the bold of the words that stay (' + kept + ')');
@@ -579,8 +576,7 @@ export async function assistant233(ctx) {
         if (title) {
           await mouse('mousePressed', title[0], title[1], { clickCount: 2 }); await mouse('mouseReleased', title[0], title[1], { clickCount: 2 }); await sleep(400);
           await press('End'); await call('Input.insertText', { text: ' by hand' }); await sleep(300);
-          await evaluate(`document.activeElement?.blur(); 1`); await sleep(700);
-          check(await evaluate(`/by hand/.test(document.querySelector('.editor-stage').textContent)`), 'assistant233: typing on the new slide did not work');
+          await evaluate(`document.activeElement?.blur(); 1`); check(await waitFor(`/by hand/.test(document.querySelector('.editor-stage').textContent)`, Math.max(3 * 700, 2000)),  'assistant233: typing on the new slide did not work'); await quiet(evaluate, 700);
           await evaluate(`[...document.querySelectorAll('.ai-changes li')].find(li => /Made by the assistant/.test(li.textContent))?.querySelector('[data-ai-undo]')?.click(); 1`); await sleep(700);
           check(await evaluate(`document.querySelectorAll('.editor-slide-list li').length`) === grown, 'assistant233: Undo removed a new slide the person had edited since');
           check(await evaluate(`/changed in the meantime/.test(document.querySelector('.toast:last-of-type')?.textContent || document.body.textContent)`), 'assistant233: Undo of the edited new slide did not say why it refused');
@@ -602,8 +598,7 @@ export async function assistant233(ctx) {
         await evaluate(`document.querySelector('.ai-changes [data-ai-undo]')?.click(); 1`); await sleep(700);
         check(await evaluate(`![...document.querySelectorAll('.editor-stage *')].some(e => e.textContent.trim() === 'Short words')`), 'assistant233: Undo of a rewrite in the translation left the new words');
         await evaluate(`(t => { t.value = 'Add a new slide about costs'; t.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('.editor-assistant [data-ai="ask"]').click(); })(document.querySelector('.editor-assistant textarea')); 1`);
-        await sleep(1500);
-        check(await evaluate(`/switch the canvas/.test(document.querySelector('.editor-assistant .ai-progress').textContent)`), 'assistant233: a new slide while a translation is shown was not refused with the reason (' + await evaluate(`document.querySelector('.editor-assistant .ai-progress').textContent`) + ')');
+        check(await waitFor(`/switch the canvas/.test(document.querySelector('.editor-assistant .ai-progress').textContent)`, Math.max(3 * 1500, 2000)),  'assistant233: a new slide while a translation is shown was not refused with the reason (' + await evaluate(`document.querySelector('.editor-assistant .ai-progress').textContent`) + ')'); await quiet(evaluate, 1500);
         await press('Escape'); await sleep(300);
       } else problems.push('assistant233: the canvas did not show a translation, or the panel did not open');
     } else problems.push('assistant233: the editor did not open for the translation checks');

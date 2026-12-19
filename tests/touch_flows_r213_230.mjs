@@ -1,5 +1,6 @@
 // touch_flows parts round-213, round-222, phone-aria, poll-vote-mark, phone-words-224, editor225, swipe-hint, editor226, keys226, title-one-hint, editor228, editor229, presenter229, final229, presenter230 (rounds 213 to 230): run by tests/touch_flows.mjs (TOUCH_FLOWS_ONLY=NAME node tests/touch_flows.mjs runs one).
 //   Moved out of touch_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of touch_flows.mjs.
+import { quiet } from './quiet.mjs';
 import { sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 
 /** The part round-213. */
@@ -267,8 +268,7 @@ export async function editor225(ctx) {
       const lines = await evaluate(`(h => { if (!h) return null; const r = h.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height * 0.85 }; })(document.querySelector('.editor-canvas section.scene h1'))`);
       if (!lines) problems.push('editor 225: no heading on the first slide');
       else {
-        await tap(lines.x, lines.y); await sleep(600);
-        check(await evaluate(`!!document.querySelector('.editor-canvas h1.is-editor-selected')`), 'editor 225: a tap on the lower line of the heading did not select it');
+        await tap(lines.x, lines.y); check(await waitFor(`!!document.querySelector('.editor-canvas h1.is-editor-selected')`, Math.max(3 * 600, 2000)),  'editor 225: a tap on the lower line of the heading did not select it'); await quiet(evaluate, 600);
       }
     }
 }

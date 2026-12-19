@@ -1,5 +1,6 @@
 // touch_flows parts phone, landscape, editor-bar, editor-tablet, editor-menus, lying-bar, steppers, effect-words, settings-683, lying-presenter, hash, first-load, myth, steps, presenter-phone, reading, lying-rows (the first touch flows: phone, landscape, the editor on a tablet, lying down, steppers, effect words, Settings, hash, first load, steps, the phone presenter, reading): run by tests/touch_flows.mjs (TOUCH_FLOWS_ONLY=NAME node tests/touch_flows.mjs runs one).
 //   Moved out of touch_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of touch_flows.mjs.
+import { quiet } from './quiet.mjs';
 import { pathToFileURL } from 'node:url';
 import { openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 
@@ -231,8 +232,7 @@ export async function editorTablet(ctx) {
           check(names.length > 0, 'editor: Properties button did not bring the property tabs on screen');
           const other = names.find(n => n !== 'element') || names[1];
           if (other) {
-            await tapOn(`.editor-panel [data-tab="${other}"]`); await sleep(400);
-            check(await evaluate(`(e => !!e && (e.classList.contains('is-current') || e.getAttribute('aria-selected') === 'true'))(document.querySelector('.editor-panel [data-tab="${other}"]'))`), `editor: a tap on the ${other} tab did not select it`);
+            await tapOn(`.editor-panel [data-tab="${other}"]`); check(await waitFor(`(e => !!e && (e.classList.contains('is-current') || e.getAttribute('aria-selected') === 'true'))(document.querySelector('.editor-panel [data-tab="${other}"]'))`, Math.max(3 * 400, 2000)),  `editor: a tap on the ${other} tab did not select it`); await quiet(evaluate, 400);
           }
           const open = await evaluate(RINGS);
           check(!open.length, 'editor: with the Properties sheet open a control shows a ring like the keyboard focus: ' + open.join(', '));
@@ -263,12 +263,10 @@ export async function editorMenus(ctx) {
       if (hidesBar) { check(rows.some(r => /^File/.test(r)), `menus ${w}: More does not list File when the menu bar is hidden`); check(!rows.some(r => /^AI/.test(r)) || await evaluate(`!!window.LanguageModel || !!window.Summarizer || !!window.Writer || !!window.Rewriter`), `menus ${w}: More lists AI where the browser has no on-device AI`); }
       else check(!rows.some(r => /^(File|Edit|Insert|Format|Slide|Animate|Arrange|View|Help)/.test(r)), `menus ${w}: More lists the menus the bar already shows: ` + rows.join(' | '));
       if (hidesBar) {
-        await evaluate(`[...document.querySelectorAll('.editor-more-menu [role="menuitem"]')].find(e => /^File/.test(e.textContent.trim()))?.click(); 1`); await sleep(700);
-        check(await evaluate(`!!document.querySelector('.menu-sheet-back')?.getClientRects().length`), `menus ${w}: the File sheet has no "‹ File" back row`);
+        await evaluate(`[...document.querySelectorAll('.editor-more-menu [role="menuitem"]')].find(e => /^File/.test(e.textContent.trim()))?.click(); 1`); check(await waitFor(`!!document.querySelector('.menu-sheet-back')?.getClientRects().length`, Math.max(3 * 700, 2000)),  `menus ${w}: the File sheet has no "‹ File" back row`); await quiet(evaluate, 700);
       } else {
         await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1`); await sleep(400);
-        await tapOn('.editor-menubar button'); await sleep(700);
-        check(await evaluate(`!!document.querySelector('.menu-sheet-title')?.getClientRects().length`), `menus ${w}: the File sheet has no title row`);
+        await tapOn('.editor-menubar button'); check(await waitFor(`!!document.querySelector('.menu-sheet-title')?.getClientRects().length`, Math.max(3 * 700, 2000)),  `menus ${w}: the File sheet has no title row`); await quiet(evaluate, 700);
       }
       check(await evaluate(`[...document.querySelectorAll('.editor-menu kbd')].every(e => !e.getClientRects().length)`), `menus ${w}: keyboard hints (Ctrl+S ...) show in a touch menu`);
       const sheet = await evaluate(`(m => { const r = m && m.getBoundingClientRect(); return r ? [Math.round(r.top), Math.round(r.bottom), innerHeight] : null; })(document.querySelector('.editor-menu:not([hidden])'))`);
@@ -528,7 +526,7 @@ export async function myth(ctx) {
 
 /** The part steps. */
 export async function steps(ctx) {
-  const { evaluate, problems, check, device, swipe } = ctx;
+  const { waitFor, evaluate, problems, check, device, swipe } = ctx;
   // ---- 14. Round 211: a step slide on a phone lists the steps to come under its words (headings only, greyed); a slide with a Turn-your-screen chip gets no turn tip as well
   if (await device(390, 844, '#process')) {
     await sleep(1500);
@@ -563,8 +561,7 @@ export async function steps(ctx) {
     check(whatIf.controls ? !whatIf.chip : whatIf.chip, 'phone play slide: the what-if has ' + (whatIf.controls ? 'its controls in the words and still' : 'no controls in the words and no') + ' Turn your screen sideways chip');
     if (whatIf.chip) check(!tipOnPlay, 'phone play slide: the turn tip shows over a slide that has the Turn your screen chip');
     if (await device(390, 844, '?templates=1')) {   // (a slide still played sideways, a wheel: the chip stays)
-      await evaluate(`location.hash = '#template-wheel'; 1`); await sleep(1200);
-      check(await evaluate(`document.querySelector('#stage > section.scene.is-active').dataset.name === 'template-wheel' && !!document.querySelector('.phone-text .phone-rotate')`), 'phone play slide: the wheel (played sideways) has no Turn your screen sideways chip');
+      await evaluate(`location.hash = '#template-wheel'; 1`); check(await waitFor(`document.querySelector('#stage > section.scene.is-active').dataset.name === 'template-wheel' && !!document.querySelector('.phone-text .phone-rotate')`, Math.max(3 * 1200, 2000)),  'phone play slide: the wheel (played sideways) has no Turn your screen sideways chip'); await quiet(evaluate, 1200);
     } else problems.push('phone play slide: the templates did not start');
   }
 }

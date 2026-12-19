@@ -1,5 +1,6 @@
 // touch_flows parts phone244, phone245, phone246, phone247-menu, phone247-slider, editor234, editor241-touch, goto234-touch, phone249, phone250, phone251 (rounds 244 to 251): run by tests/touch_flows.mjs (TOUCH_FLOWS_ONLY=NAME node tests/touch_flows.mjs runs one).
 //   Moved out of touch_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of touch_flows.mjs.
+import { quiet } from './quiet.mjs';
 import { sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 
 /** The part phone244. */
@@ -45,8 +46,7 @@ export async function phone244(ctx) {
     await press('Escape', 'Escape', 27); await sleep(300);
     // P2: a finger opens it without a ring; P5: every live control has a 44 px hit area that really catches a finger, the slider a 44 px strip
     const st = await evaluate(`(r => [r.left + r.width / 2, r.top + 30])(document.getElementById('stage').getBoundingClientRect())`);
-    await tap(st[0], st[1]); await sleep(500);
-    check(await evaluate(`!!document.querySelector('.phone-slide-view.is-touch-opened')`), label + ': a finger opened the view but it is not marked as opened by touch');
+    await tap(st[0], st[1]); check(await waitFor(`!!document.querySelector('.phone-slide-view.is-touch-opened')`, Math.max(3 * 500, 2000)),  label + ': a finger opened the view but it is not marked as opened by touch'); await quiet(evaluate, 500);
     const small = await evaluate(`(() => { const sc = Number(document.querySelector('.psv-stage').style.getPropertyValue('--stage-scale')) || 1;
       return [...document.querySelectorAll('.psv-stage :is(.wi-step, .wi-reset, .wi-chips button)')].map(e => { const a = getComputedStyle(e, '::after'), pad = a.content !== 'none' && a.position === 'absolute'; const r = e.getBoundingClientRect();
         const along = Math.max(e.offsetWidth * sc, pad ? parseFloat(a.width) * sc : 0), across = Math.max(e.offsetHeight * sc, pad ? parseFloat(a.height) * sc : 0); return { name: e.className + ' ' + e.textContent.trim().slice(0, 10), w: Math.round(along), h: Math.round(across) }; }).filter(s => s.w < 44 || s.h < 44); })()`);
@@ -91,8 +91,7 @@ export async function phone244(ctx) {
     await tapOn('.psv-close'); await sleep(400);
     // a tap on the title opens the live slide full screen; P7: a tap on a live row there keeps the focus inside the view
     const title = await middle(`document.querySelector('#stage > section.scene.is-active h2')`);
-    await tap(title[0], title[1]); await sleep(500);
-    check(await evaluate(`!!document.querySelector('.phone-slide-view.is-live')`), label + ': a tap on the poll\'s title did not open the live slide full screen');
+    await tap(title[0], title[1]); check(await waitFor(`!!document.querySelector('.phone-slide-view.is-live')`, Math.max(3 * 500, 2000)),  label + ': a tap on the poll\'s title did not open the live slide full screen'); await quiet(evaluate, 500);
     await tapOn('.psv-stage .fx-poll:nth-child(4) .poll-label'); await sleep(400);
     const inView = await evaluate(ring);
     check(inView.inView && !inView.seen && await evaluate(`document.querySelector('.psv-stage .fx-poll.is-mine .poll-label')?.textContent === 'A PDF'`), label + ': after a tap on a live poll row the focus left the view, shows a ring, or no vote moved ' + JSON.stringify(inView));

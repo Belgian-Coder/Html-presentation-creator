@@ -1,6 +1,7 @@
 // ui_flows part r274b (round 274, fixer B): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r274b node tests/ui_flows.mjs).
 //   E2 Hide slide acts on every picked slide in one undo step, the menu says how many.   E3 Find has Whole word (letters of any language).
 //   E4 Replace all says that translations may be out of date.   E6 inserting a reusable block says where.   E7 Move up/down show Alt+Up/Down, Ctrl+D in the slide list copies the slide.
+import { quiet } from './quiet.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -65,8 +66,7 @@ export async function r274b({ call, evaluate, waitFor, sleep, check, problems, s
 
   // ---- E3: Whole word, with letters of other languages ----
   await press('.editor-slide-list li[data-index="0"]'); await sleep(500);
-  await press('.editor-canvas h1'); await key('Enter', 'Enter', 13); await sleep(300);
-  if (!await evaluate(`!!document.activeElement && document.activeElement.isContentEditable`)) { const at = await evaluate(`(r => [r.x + 20, r.y + r.height / 2])(document.querySelector('.editor-canvas h1').getBoundingClientRect())`); for (const n of [1, 2]) { await call('Input.dispatchMouseEvent', { type: 'mousePressed', x: at[0], y: at[1], button: 'left', clickCount: n }); await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: at[0], y: at[1], button: 'left', clickCount: n }); } await sleep(400); }
+  await press('.editor-canvas h1'); await key('Enter', 'Enter', 13); if (!(await waitFor(`!!document.activeElement && document.activeElement.isContentEditable`, Math.max(3 * 300, 2000)) && (await quiet(evaluate, 300), true))) { const at = await evaluate(`(r => [r.x + 20, r.y + r.height / 2])(document.querySelector('.editor-canvas h1').getBoundingClientRect())`); for (const n of [1, 2]) { await call('Input.dispatchMouseEvent', { type: 'mousePressed', x: at[0], y: at[1], button: 'left', clickCount: n }); await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: at[0], y: at[1], button: 'left', clickCount: n }); } await sleep(400); }
   await key('a', 'KeyA', 65, 2);
   await call('Input.insertText', { text: 'café cafés café' }); await sleep(500);
   await evaluate(`document.activeElement.blur(); document.body.focus(); 1`);

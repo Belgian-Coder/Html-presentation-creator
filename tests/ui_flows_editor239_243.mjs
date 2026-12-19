@@ -399,7 +399,7 @@ export async function editor242(ctx) {
       check(onTile && typed === 'axb', 'editor242: a letter typed on + Add did not go in at the caret of its search ' + JSON.stringify({ onTile, typed }));
       await press('Escape'); await sleep(400);
       // 6. E2, E3: Edit as form puts the keyboard in the current slide's first field; Esc there goes to the slide's card (not the page), and the editor stays open; back to the slide: the slide area
-      await evaluate(`document.querySelector('.editor-form-switch').click(); 1`); await sleep(900);
+      await evaluate(`document.querySelector('.editor-form-switch').click(); 1`); await waitFor(`!!document.activeElement && !!document.activeElement.closest('.editor-form-card.is-current') && document.activeElement.matches('.editor-form-input')`, Math.max(3 * 900, 2000)); await quiet(evaluate, 900);
       const inField = await evaluate(`!!document.activeElement && !!document.activeElement.closest('.editor-form-card.is-current') && document.activeElement.matches('.editor-form-input')`);
       check(inField, 'editor242: Edit as form did not put the keyboard in the current slide\'s first field (' + await evaluate(`document.activeElement && (document.activeElement.className || document.activeElement.tagName)`) + ')');
       await press('Escape'); await sleep(400);
@@ -412,8 +412,7 @@ export async function editor242(ctx) {
       const icons = await evaluate(`[...['media-inventory', 'shrink-file']].map(c => (r => r && r.querySelector('svg') ? r.querySelector('svg').innerHTML : null)(document.querySelector('[data-command="' + c + '"]')))`);
       check(icons[0] && icons[1] && icons[0] !== icons[1], 'editor242: Pictures and media… and Make this file smaller… share one icon');
       await evaluate(`document.querySelector('[data-command="shrink-file"]').click(); 1`);
-      await waitFor(`!!document.querySelector('.shrink-file-box')`, 5000); await sleep(400);
-      check(await evaluate(`!!document.activeElement && document.activeElement.matches('[data-action="close-dialog"]')`), 'editor242: Make this file smaller… did not start on Done (' + await evaluate(`document.activeElement && (document.activeElement.className || document.activeElement.tagName)`) + ')');
+      await waitFor(`!!document.querySelector('.shrink-file-box')`, 5000); check(await waitFor(`!!document.activeElement && document.activeElement.matches('[data-action="close-dialog"]')`, Math.max(3 * 400, 2000)),  'editor242: Make this file smaller… did not start on Done (' + await evaluate(`document.activeElement && (document.activeElement.className || document.activeElement.tagName)`) + ')'); await quiet(evaluate, 400);
       await press('Escape'); await sleep(400);
     } else problems.push('editor242: the editor did not open on the list slide');
     // 8. E8: an upright window with a mouse (768 x 1024): the slide strip under the slide, the slide uses the room

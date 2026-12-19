@@ -1,5 +1,6 @@
 // ui_flows parts goto234, viewer234, skill235, pictures236, pack236, editor237, presenter237, startup237 (rounds 234 to 237): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=goto234 node tests/ui_flows.mjs).
 //   Moved out of ui_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of ui_flows.mjs.
+import { quiet } from './quiet.mjs';
 import { mkdtempSync, readdirSync, rmSync, readFileSync, writeFileSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -81,7 +82,7 @@ export async function goto234(ctx) {
 
 /** The part viewer234. */
 export async function viewer234(ctx) {
-  const { page, call, evaluate, problems, touchScreen, press, check, freshPage } = ctx;
+  const { waitFor, page, call, evaluate, problems, touchScreen, press, check, freshPage } = ctx;
     // ---- Round 234 viewer: the keys sheet is modal and gives the keyboard back; no key hint over it; the slide list as a grid (filter, arrow keys, type-ahead); a touch screen shows gesture chips; a phone's progress bar is one slider
     const load = async (width, height, extra = {}, touch = false) => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: touch, ...extra });
@@ -103,8 +104,7 @@ export async function viewer234(ctx) {
     check(await evaluate(`!!document.querySelector('.slide-jump .slide-jump-mode') && !document.querySelector('.slide-jump:not(.viewer-keys)').classList.contains('is-grid')`), 'viewer 234: the slide list has no grid switch');
     const names = await evaluate(`[...document.querySelectorAll('.slide-jump:not(.viewer-keys) ol button span:first-of-type')].map(s => s.textContent)`);
     const letter = names.map(n => n[0].toLowerCase()).find((c, i, all) => /[a-z]/.test(c) && all.indexOf(c) === i && names.findIndex(n => n[0].toLowerCase() === c) !== 0 && names.filter(n => n[0].toLowerCase() === c).length >= 1);
-    await press(letter); await sleep(200);
-    check(await evaluate(`document.activeElement.querySelector('span').textContent.toLowerCase().startsWith(${JSON.stringify(letter)})`), 'viewer 234: typing ' + letter + ' in the list did not go to a title starting with it');
+    await press(letter); check(await waitFor(`document.activeElement.querySelector('span').textContent.toLowerCase().startsWith(${JSON.stringify(letter)})`, Math.max(3 * 200, 2000)),  'viewer 234: typing ' + letter + ' in the list did not go to a title starting with it'); await quiet(evaluate, 200);
     await evaluate(`document.querySelector('.slide-jump-mode').click(); 1`); await sleep(900);
     const grid = await evaluate(`(l => ({ on: l.classList.contains('is-grid'), pictures: l.querySelectorAll('.slide-jump-picture').length, headers: l.querySelectorAll('.slide-jump-chapter').length, cols: new Set([...l.querySelectorAll('ol > li > button')].map(b => Math.round(b.getBoundingClientRect().left))).size, filter: !!l.querySelector('.slide-jump-filter'), current: (c => { if (!c) return false; const r = c.getBoundingClientRect(), o = l.getBoundingClientRect(); return r.top >= o.top - 1 && r.bottom <= o.bottom + 1; })(l.querySelector('[aria-current]')) }))(document.querySelector('.slide-jump:not(.viewer-keys)'))`);
     check(grid.on && grid.pictures > 0 && grid.headers > 0 && grid.cols >= 3 && grid.filter && grid.current, 'viewer 234: the grid is not drawn as expected ' + JSON.stringify(grid));
@@ -140,8 +140,7 @@ export async function viewer234(ctx) {
     await evaluate(`document.querySelector('.phone-menu [data-do="gestures"]').click(); 1`); await sleep(600);
     const gestureKeys = await evaluate(`(k => k ? ({ chips: k.querySelectorAll('.gesture-chip').length, caps: k.querySelectorAll('kbd').length, wide: Math.round(k.getBoundingClientRect().width), vw: innerWidth }) : null)(document.querySelector('.viewer-keys:not([hidden])'))`);
     check(gestureKeys && gestureKeys.chips >= 4 && gestureKeys.caps === 0 && gestureKeys.wide >= gestureKeys.vw - 2, 'viewer 234: the Gestures item of the phone menu shows no gesture chips or is not full width ' + JSON.stringify(gestureKeys));
-    await press('Escape'); await sleep(300);
-    check(await evaluate(`document.activeElement === document.getElementById('btnPhoneMore')`), 'viewer 234: closing the Gestures sheet does not give the focus back to the ⋯ button');
+    await press('Escape'); check(await waitFor(`document.activeElement === document.getElementById('btnPhoneMore')`, Math.max(3 * 300, 2000)),  'viewer 234: closing the Gestures sheet does not give the focus back to the ⋯ button'); await quiet(evaluate, 300);
     await call('Emulation.setTouchEmulationEnabled', { enabled: false }); await call('Emulation.clearDeviceMetricsOverride');
 }
 
@@ -152,8 +151,7 @@ export async function skill235(ctx) {
     //      Save the skill (.zip) downloads one folder that Python's zipfile reads, Esc gives the keyboard back; nothing runs out of the window at 1366x768 and 390x844
     const overflow = () => evaluate(`(b => b ? ({ box: b.scrollWidth - b.clientWidth, card: (c => Math.round(c.right - innerWidth))(b.closest('.editor-dialog-card').getBoundingClientRect()), wide: [...b.querySelectorAll('code, p, button, li')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).length }) : null)(document.querySelector('.skill-box'))`);
     if (!await startEditor(1366, 768)) { problems.push('skill 235: the editor did not open'); return; }
-    await evaluate(`document.querySelector('.editor-menubar [data-menu-id="help"]').click(); 1`); await sleep(400);
-    check(await evaluate(`!!document.querySelector('[data-command="ai-skill"]')`), 'skill 235: the Help menu has no Use with an AI assistant…');
+    await evaluate(`document.querySelector('.editor-menubar [data-menu-id="help"]').click(); 1`); check(await waitFor(`!!document.querySelector('[data-command="ai-skill"]')`, Math.max(3 * 400, 2000)),  'skill 235: the Help menu has no Use with an AI assistant…'); await quiet(evaluate, 400);
     await evaluate(`document.querySelector('[data-command="ai-skill"]').click(); 1`);
     if (!await waitFor(`!!document.querySelector('.skill-box')`, 5000)) { problems.push('skill 235: the window did not open'); return; }
     await sleep(500);
@@ -264,8 +262,7 @@ export async function pictures236(ctx) {
     const imgState = () => evaluate(`(i => i ? ({ asset: i.getAttribute('data-asset'), type: (i.getAttribute('src') || '').slice(5, 15), alt: i.getAttribute('alt'), credit: i.getAttribute('data-credit') }) : null)(document.querySelector('.editor-canvas img[alt="Test photo"]'))`);
     const before = await imgState();
     check(before && before.asset === 'img/big.jpg', 'pictures 236: the test deck does not show its big photo ' + JSON.stringify(before));
-    await evaluate(`document.querySelector('.editor-menubar [data-menu-id="file"]').click(); 1`); await sleep(400);
-    check(await evaluate(`!!document.querySelector('[data-command="shrink-file"]')`), 'pictures 236: the File menu has no Make this file smaller…');
+    await evaluate(`document.querySelector('.editor-menubar [data-menu-id="file"]').click(); 1`); check(await waitFor(`!!document.querySelector('[data-command="shrink-file"]')`, Math.max(3 * 400, 2000)),  'pictures 236: the File menu has no Make this file smaller…'); await quiet(evaluate, 400);
     await evaluate(`document.querySelector('[data-command="shrink-file"]').click(); 1`);
     if (!await waitFor(`!!document.querySelector('.shrink-file-box')`, 5000)) { problems.push('pictures 236: the window did not open'); return; }
     check(await waitFor(`/^The file gets/.test(document.querySelector('.media-shrink-total').textContent)`, 40000), 'pictures 236: the window did not work out a total: ' + await evaluate(`document.querySelector('.media-shrink-total').textContent`));

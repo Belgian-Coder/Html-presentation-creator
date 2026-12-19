@@ -1,5 +1,6 @@
 // ui_flows parts final227, editor227, settings228, editor228, editor229, presenter228, slides229, presenter229, final229 (rounds 227 to 229): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=final227 node tests/ui_flows.mjs).
 //   Moved out of ui_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of ui_flows.mjs.
+import { quiet } from './quiet.mjs';
 import { pathToFileURL } from 'node:url';
 import { openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 
@@ -98,8 +99,7 @@ export async function editor227(ctx) {
     await call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     if (!await openEditor()) { problems.push('editor 227: the editor did not open on a phone'); return; }
     if (!await evaluate(`document.querySelector('.editor').classList.contains('is-form-view')`)) await evaluate(`document.querySelector('.editor-form-switch')?.click(); 1`);
-    await sleep(500);
-    check(await evaluate(`document.querySelector('.editor').classList.contains('is-form-view')`), 'editor 227: the form view did not open on a phone');
+    check(await waitFor(`document.querySelector('.editor').classList.contains('is-form-view')`, Math.max(3 * 500, 2000)),  'editor 227: the form view did not open on a phone'); await quiet(evaluate, 500);
     await viewport(1366, 768);
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
     await sleep(900);
@@ -116,8 +116,7 @@ export async function editor227(ctx) {
       check(room >= 0.68, `editor 227: at ${width}x${height} the slide area takes ${Math.round(room * 100)} percent of the width (68 or more expected)`);
     }
     // the tab of a folded list (below 1100 px since round 253) says whether it is open and the keyboard goes into the list
-    await viewport(1050, 768); await sleep(700);
-    check(await evaluate(`document.querySelector('.editor-edge-tab.is-left').getAttribute('aria-expanded') === 'false'`), 'editor 227: the folded slide list tab has no aria-expanded false');
+    await viewport(1050, 768); check(await waitFor(`document.querySelector('.editor-edge-tab.is-left').getAttribute('aria-expanded') === 'false'`, Math.max(3 * 700, 2000)),  'editor 227: the folded slide list tab has no aria-expanded false'); await quiet(evaluate, 700);
     await evaluate(`document.querySelector('.editor-edge-tab.is-left').click(); 1`); await sleep(700);
     check(await evaluate(`document.querySelector('.editor-edge-tab.is-left').getAttribute('aria-expanded') === 'true' && document.activeElement.matches('.editor-slide-list > li')`), 'editor 227: opening the slide list from its tab does not say expanded or move the keyboard into the list');
     // pinning the panel narrow stores only that side: a wide window still shows the list

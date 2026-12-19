@@ -8,6 +8,7 @@
 //   also with unsaved edits, presents at once; a fresh talk or one in its own file asks first everywhere; Save in the question goes on through the guard; the preview tab
 //   closes only when this tab presents, and its question has no "Preview in a new tab". The icon library says nothing while "cal" is on its way to "calendar".
 // The unit tests are tests/r301b.test.mjs.
+import { quiet } from './quiet.mjs';
 
 /** The part, with the helpers of ui_flows.mjs. */
 export async function r301b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, freshPage, send }) {
@@ -116,8 +117,7 @@ export async function r301b({ call, evaluate, waitFor, sleep, press, check, prob
   const tabs = await evaluate(`[...document.querySelectorAll('.editor-dialog:not([hidden]) .editor-template-tabs [data-tab]')].map(t => t.dataset.tab)`);
   check(tabs.length > 4 && tabs[0] === 'all' && tabs.slice(-2).join() === 'favourites,recent', 'r301b J10: Favourites and Recent are not the last tabs of + New slide: ' + JSON.stringify(tabs));
   await evaluate(`(i => { i.focus(); i.value = 'one big number'; i.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('.editor-dialog:not([hidden]) .layout-finder input')); 1`); await sleep(400);
-  await key('Enter', 'Enter', 13); await sleep(1500);
-  if (!await evaluate(`!!document.querySelector('.editor-canvas section.scene .count-up')`)) { problems.push('r301b: + New slide made no big number slide'); return; }
+  await key('Enter', 'Enter', 13); if (!(await waitFor(`!!document.querySelector('.editor-canvas section.scene .count-up')`, Math.max(3 * 1500, 2000)) && (await quiet(evaluate, 1500), true))) { problems.push('r301b: + New slide made no big number slide'); return; }
   await click(`document.querySelector('.editor-canvas section.scene h2')`); await sleep(300);
   await call('Input.insertText', { text: 'of bees visit our flowers' }); await sleep(300);
   await key('Escape', 'Escape', 27); await key('Escape', 'Escape', 27); await sleep(500);

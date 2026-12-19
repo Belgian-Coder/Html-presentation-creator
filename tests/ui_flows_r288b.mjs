@@ -4,6 +4,7 @@
 //   B3 + New slide "code" + Enter adds the Code layout, never the QR code.   B4 a fresh Code diff slide: no "Text does not fit", no Bold for code.
 //   B8 the Animations tab names code parts by what they are, never "@@ …".   B6 File › Theme and settings opens on Look; the Quick tile says Light or dark.
 //   B7 Share and export: only the first card's main button is primary (round 293: no Done); B8 the Settings title has the icon tile of the editor's windows.
+import { quiet } from './quiet.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -61,11 +62,9 @@ export async function r288b({ call, evaluate, waitFor, sleep, check, problems, s
   let first = await steps();
   check(first && first.listShown && first.buttons.includes('title:Write the title') && first.buttons.includes('picture:Add a picture') && first.buttons.includes('slides:Add slides (1 of 3)') && first.buttons.includes('saved:Save the file'),
     'r288b B1: the First steps do not read as actions that can be pressed ' + JSON.stringify(first));
-  await evaluate(`(b => b && b.click())(document.querySelector('.editor-firstrun [data-firstrun="slides"]')); 1`); await sleep(1000);
-  check(await evaluate(`!!document.querySelector('.editor-dialog:not([hidden]) .layout-finder input')`), 'r288b B1: Add slides did not open + New slide');
+  await evaluate(`(b => b && b.click())(document.querySelector('.editor-firstrun [data-firstrun="slides"]')); 1`); check(await waitFor(`!!document.querySelector('.editor-dialog:not([hidden]) .layout-finder input')`, Math.max(3 * 1000, 2000)),  'r288b B1: Add slides did not open + New slide'); await quiet(evaluate, 1000);
   await key('Escape', 'Escape', 27); await sleep(500);
-  await evaluate(`(b => b && b.click())(document.querySelector('.editor-firstrun [data-firstrun="title"]')); 1`); await sleep(700);
-  check(await evaluate(`!!document.querySelector('.editor-canvas :is(h1, h2).is-editor-selected, .editor-canvas .is-editor-selected :is(h1, h2)')`), 'r288b B1: Write the title did not select the title');
+  await evaluate(`(b => b && b.click())(document.querySelector('.editor-firstrun [data-firstrun="title"]')); 1`); check(await waitFor(`!!document.querySelector('.editor-canvas :is(h1, h2).is-editor-selected, .editor-canvas .is-editor-selected :is(h1, h2)')`, Math.max(3 * 700, 2000)),  'r288b B1: Write the title did not select the title'); await quiet(evaluate, 700);
   await call('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false }); await sleep(700);
   first = await steps();
   check(first && !first.listShown && first.count === 'false', 'r288b B1: under 1500 px the First steps do not fold into their count ' + JSON.stringify(first));

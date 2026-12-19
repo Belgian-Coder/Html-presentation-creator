@@ -4,6 +4,7 @@
 //   missing key; S5 Go to…: the page behind is inert, the slides come first while presenting, a result shows its matched word, Esc frees the page; S6 Settings ›
 //   Quick: no chips over the tiles (Look has them), Easy reading a switch on and off, the switch's track in forced colours; S7 the progress line's target is
 //   24 px or more high while the line stays thin; S8 the presenter view quotes the next speaker's opening line once.
+import { quiet } from './quiet.mjs';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
@@ -54,8 +55,7 @@ export async function slides255({ call, evaluate, waitFor, sleep, press, check, 
   // S3: 200 % zoom on a 1920 and a 2560 screen: the words beside the slide
   for (const [width, height] of [[960, 540], [1280, 720]]) {
     await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: false }); await sleep(300);
-    await evaluate(`Object.defineProperty(window, 'outerWidth', { configurable: true, get: () => innerWidth * 2 }); Object.defineProperty(window, 'outerHeight', { configurable: true, get: () => innerHeight * 2 }); dispatchEvent(new Event('resize')); 1`); await sleep(700);
-    check(await evaluate(`document.getElementById('deck').classList.contains('is-zoom-reading')`), `slides255 S3: ${width * 2} px at 200 % gets no words beside the slide`);
+    await evaluate(`Object.defineProperty(window, 'outerWidth', { configurable: true, get: () => innerWidth * 2 }); Object.defineProperty(window, 'outerHeight', { configurable: true, get: () => innerHeight * 2 }); dispatchEvent(new Event('resize')); 1`); check(await waitFor(`document.getElementById('deck').classList.contains('is-zoom-reading')`, Math.max(3 * 700, 2000)),  `slides255 S3: ${width * 2} px at 200 % gets no words beside the slide`); await quiet(evaluate, 700);
   }
   if (!await openAt(url)) { problems.push('slides255: the deck did not start again'); return; }
 

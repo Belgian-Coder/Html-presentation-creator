@@ -4,6 +4,7 @@
 //   A3 Settings > Quick at 1024x768 has no empty band over the tiles (the inert chip row takes no room).
 //   A4 Help > Welcome screen and Help > What's new give the keyboard back to the Help button.
 //   G4 the Settings page list stays put when you leave Quick.   G5 an action from Find an action opened from a menu goes back to the text.   G6 a Welcome tile goes on from the slide area.
+import { quiet } from './quiet.mjs';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
@@ -27,8 +28,7 @@ export async function r291a({ call, evaluate, waitFor, sleep, press, check, prob
       const usable = await evaluate(`(b => { if (!b || !b.getClientRects().length || b.disabled) return false; b.focus(); return document.activeElement === b; })(document.querySelector(${JSON.stringify(selector)}))`);
       if (!usable) continue;
       tried++;
-      await press('Enter'); await sleep(350);
-      check(await evaluate(`!!document.activeElement && document.activeElement.matches(${JSON.stringify(selector)})`), 'r291a A1: Enter on ' + selector + ' dropped the keyboard focus: ' + await evaluate(`document.activeElement ? document.activeElement.tagName + '.' + document.activeElement.className : 'none'`));
+      await press('Enter'); check(await waitFor(`!!document.activeElement && document.activeElement.matches(${JSON.stringify(selector)})`, Math.max(3 * 350, 2000)),  'r291a A1: Enter on ' + selector + ' dropped the keyboard focus: ' + await evaluate(`document.activeElement ? document.activeElement.tagName + '.' + document.activeElement.className : 'none'`)); await quiet(evaluate, 350);
     }
     check(tried >= 4, 'r291a A1: only ' + tried + ' presenter buttons could be tried');
   }

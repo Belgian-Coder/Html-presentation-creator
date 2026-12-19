@@ -2,6 +2,7 @@
 //   E1: the slide never gets smaller when the editor window grows (widths 1100 to 2000 px, step 20, at three heights and with the notes row), and the docks stay in sight.
 //   The feature: chapters as sections of the slide list (a head with fold, name and count; a tick in a thin list; fold kept, the open slide never folded away; F2 renames,
 //   Alt+Shift+↓ and a drag of the head move a chapter, one undo step each; Shift+click on a + starts a chapter). E2, E4, E5, E6, E7, E8, E9, E10, E11, E13, E14 at 1366x768; E3 on a touch tablet.
+import { quiet } from './quiet.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -16,13 +17,12 @@ function fixtureOf(page, folder) {
 }
 
 /** The part (round 254, the editor), with the helpers of ui_flows.mjs. */
-export async function editor254({ call, evaluate, sleep, check, problems, startEditor, folder, page }) {
+export async function editor254({ waitFor, call, evaluate, sleep, check, problems, startEditor, folder, page }) {
   const keyDown = async (key, code, vk, modifiers = 0) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, key, code, windowsVirtualKeyCode: vk }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, key, code, windowsVirtualKeyCode: vk }); };
   // 1. E1: widths 1100 to 2000 px at three heights: the slide's width never goes down, the slide list and the panel stay pinned
   for (const [height, notes] of [[768, false], [900, false], [1080, false], [900, true]]) {
     if (!await startEditor(1100, height, false)) { problems.push('editor254: the editor did not open at 1100x' + height); continue; }
-    if (notes) { await evaluate(`document.activeElement && document.activeElement.blur(); 1`); await keyDown('n', 'KeyN', 78, 3); await sleep(700);
-      check(await evaluate(`document.querySelector('.editor').classList.contains('has-notes-pane')`), 'editor254: Ctrl+Alt+N did not open the notes under the slide'); }
+    if (notes) { await evaluate(`document.activeElement && document.activeElement.blur(); 1`); await keyDown('n', 'KeyN', 78, 3); check(await waitFor(`document.querySelector('.editor').classList.contains('has-notes-pane')`, Math.max(3 * 700, 2000)),  'editor254: Ctrl+Alt+N did not open the notes under the slide'); await quiet(evaluate, 700); }
     let before = null;
     const rows = [];
     for (let width = 1100; width <= 2000; width += 20) {

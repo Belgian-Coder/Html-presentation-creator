@@ -8,6 +8,7 @@
 //      "Press Esc again" goes when its 3 s do, and an Esc after them says it again.
 //   A7 the file chooser is asked for during the click or key (Insert menu, Ctrl+K, a fast gallery drop); a slow drop puts the place for a picture at once.
 //   A6 Save's tooltip: "Save into this HTML file" for the example, "Save as a file of its own" for a fresh talk; the suggested name stays when slide 1 moves down.
+import { quiet } from './quiet.mjs';
 
 const rect = selector => `(e => e && e.getClientRects().length ? (r => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom }))(e.getBoundingClientRect()) : null)(${selector})`;
 const meets = (a, b) => !!a && !!b && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
@@ -79,8 +80,7 @@ export async function r306a({ call, evaluate, waitFor, sleep, check, problems, s
   check(picture && picture.alt === '' && picture.popout === 'off' && /Describe it/.test(asked), 'r306a A4: a new picture took its file name as alt text, opens full screen, or no message asks for a description ' + JSON.stringify({ picture, asked, frames: await frames() }));
   const undoSteps = await evaluate(`Number(document.querySelector('.editor').dataset.undoSteps)`);
   check(await frames() === n0 + 1, 'r306a A4: the chosen picture did not land as one picture ' + JSON.stringify({ n0, now: await frames(), undoSteps }));
-  await evaluate(`[...document.querySelectorAll('#deck > .toast button')].find(b => /Describe it/.test(b.textContent))?.click(); 1`); await sleep(700);
-  check(await evaluate(`document.activeElement?.matches('.editor-panel [data-element-field="alt"]')`), 'r306a A4: Describe it does not put the keyboard in the Alt text field');
+  await evaluate(`[...document.querySelectorAll('#deck > .toast button')].find(b => /Describe it/.test(b.textContent))?.click(); 1`); check(await waitFor(`document.activeElement?.matches('.editor-panel [data-element-field="alt"]')`, Math.max(3 * 700, 2000)),  'r306a A4: Describe it does not put the keyboard in the Alt text field'); await quiet(evaluate, 700);
   await key('Escape', 'Escape', 27); await key('Escape', 'Escape', 27); await key('Escape', 'Escape', 27);
   await click(`document.querySelector('[data-menu-id="insert"]')`); await sleep(400);
   await click(`document.querySelector('[data-command="insert-image"]')`); await sleep(400);

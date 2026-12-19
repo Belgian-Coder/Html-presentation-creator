@@ -1,5 +1,6 @@
 // touch_flows parts layout233, phone234, phone237, phone241, whatif241, phone242, phone243 (rounds 233 to 243): run by tests/touch_flows.mjs (TOUCH_FLOWS_ONLY=NAME node tests/touch_flows.mjs runs one).
 //   Moved out of touch_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of touch_flows.mjs.
+import { quiet } from './quiet.mjs';
 import { sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 
 /** The part layout233. */
@@ -325,8 +326,7 @@ export async function phone242(ctx) {
     await key('ArrowLeft', 'ArrowLeft', 37); await sleep(600);
     check(await viewOpen() && await stepNow() === before, label + ': ArrowLeft in the full-screen slide closed it or did not go back');
     // a touch brings the chevrons back
-    await tap(w / 2, h / 2); await sleep(300);
-    check(await evaluate(`Number(getComputedStyle(document.querySelector('.psv-chevron')).opacity) > 0.9`), label + ': a touch did not bring the chevrons back');
+    await tap(w / 2, h / 2); check(await waitFor(`Number(getComputedStyle(document.querySelector('.psv-chevron')).opacity) > 0.9`, Math.max(3 * 300, 2000)),  label + ': a touch did not bring the chevrons back'); await quiet(evaluate, 300);
     // P3: a swipe is read along the slide's own line when it is turned: along it goes on and back; round 242 final: a swipe across the turned slide never closes it (Close, Esc or turning the phone do)
     if (e.turned) {
       const start = await stepNow();

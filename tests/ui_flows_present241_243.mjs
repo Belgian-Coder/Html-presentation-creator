@@ -1,5 +1,6 @@
 // ui_flows parts present241, present243, present242, final237 (presenting, rounds 241 to 243, and final237): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=present241 node tests/ui_flows.mjs).
 //   Moved out of ui_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of ui_flows.mjs.
+import { quiet } from './quiet.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -380,8 +381,7 @@ export async function final237(ctx) {
     writeFileSync(logoFile, html.slice(0, assetsAt).replace('<img data-asset="img/logo-placeholder.svg" alt="Logo">', '<img data-asset="img/logo-real.svg" alt="Logo">').replace('data-name="numbers" ', 'data-name="numbers" data-hide-logo ') + '\n{"img/logo-real.svg": "data:image/svg+xml;base64,' + redLogo + '", ' + html.slice(assetsAt).replace(/^\s*\{/, ''));
     if (!await startEditor(1366, 768, false, logoFile, 'numbers')) { problems.push('final 237: the editor did not open'); return; }
     // 1. + Insert: real key presses in the search box type, filter, and leave the list open (arrows and letters alike)
-    await evaluate(`document.querySelector('[data-action="insert-menu"], .editor-insert-button')?.click(); 1`); await sleep(700);
-    if (!await evaluate(`!!document.querySelector('.insert-search')`)) problems.push('final 237: the + Insert list has no search box');
+    await evaluate(`document.querySelector('[data-action="insert-menu"], .editor-insert-button')?.click(); 1`); if (!(await waitFor(`!!document.querySelector('.insert-search')`, Math.max(3 * 700, 2000)) && (await quiet(evaluate, 700), true))) problems.push('final 237: the + Insert list has no search box');
     else {
       await evaluate(`document.querySelector('.insert-search').focus(); 1`);
       for (const [letter, vk] of [['q', 81], ['u', 85], ['o', 79]]) await key(letter, 'Key' + letter.toUpperCase(), vk);

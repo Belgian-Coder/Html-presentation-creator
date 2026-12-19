@@ -6,6 +6,7 @@
 //   B7 the Theme and colours sheet: the same width at 1366 and 1920, its top at the bar's bottom.   B8 Share and export at most 1400 px wide at 1920.
 //   G2 the editor canvas shows the compare slide's "Now" column whole.   G3 typing, Ctrl+A and typing, and a cut over several code lines replace all of them, one undo step each.
 //   G4 the lit lines stay numbered one after another after a paste or a delete.   G5 a few words pasted into one code line stay an in-line paste with the caret after them; a paste cut at 20,000 characters says so.
+import { quiet } from './quiet.mjs';
 
 /** The part, with the helpers of ui_flows.mjs. */
 export async function r290b({ call, evaluate, waitFor, sleep, check, problems, startEditor, click }) {
@@ -116,8 +117,7 @@ export async function r290b({ call, evaluate, waitFor, sleep, check, problems, s
   const undo = async () => { await evaluate(`document.querySelector('.editor-bar [data-action="undo"]').click(); 1`); await sleep(900); };
   // (a line has the keyboard; `select` is a script that sets the selection from the rows `r`)
   const takeLine = async (select) => {
-    await click(`document.querySelector('.editor-canvas .fx-code .code-line:nth-child(3)')`); await sleep(500);
-    if (!await evaluate(`!!document.querySelector('.editor-canvas .fx-code .code-line.is-editor-selected')`)) { await click(`document.querySelector('.editor-canvas .fx-code .code-line:nth-child(3)')`); await sleep(500); }
+    await click(`document.querySelector('.editor-canvas .fx-code .code-line:nth-child(3)')`); if (!(await waitFor(`!!document.querySelector('.editor-canvas .fx-code .code-line.is-editor-selected')`, Math.max(3 * 500, 2000)) && (await quiet(evaluate, 500), true))) { await click(`document.querySelector('.editor-canvas .fx-code .code-line:nth-child(3)')`); await sleep(500); }
     await evaluate(`(r => { r[2].focus(); const s = getSelection(); ${select} })([...document.querySelectorAll('.editor-canvas .fx-code .code-line')]); 1`); await sleep(200);
   };
   const lines2to4 = `s.setBaseAndExtent(r[1].firstChild, 0, r[3], r[3].childNodes.length);`;

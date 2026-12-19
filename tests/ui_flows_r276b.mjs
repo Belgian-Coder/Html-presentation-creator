@@ -2,6 +2,7 @@
 //   E1 Smart transitions is one undo step that Ctrl+Z takes back.   E2 Check my slides is not green when a top-heavy slide is listed.
 //   E3 arrow keys on a slider are one undo step while they follow each other, a drag is one step.   E4 Enter in Text size clamps at once.
 //   E8 Theme from a brand and Make it mine have no scroll bar at 1280 x 720.
+import { quiet } from './quiet.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -39,8 +40,7 @@ export async function r276b({ call, evaluate, waitFor, sleep, check, problems, s
   // ---- E3, E4: select the words, the Opacity slider and the Text size field ----
   const spot = await evaluate(`(r => ({ x: r.x + 20, y: r.y + r.height / 2 }))(document.querySelector('.editor-canvas section.scene .text-box').getBoundingClientRect())`);
   await mouse('mousePressed', spot.x, spot.y); await mouse('mouseReleased', spot.x, spot.y); await sleep(700);
-  await evaluate(`[...document.querySelectorAll('.editor-tabs button')].find(b => b.dataset.tab === 'style' || b.dataset.tab === 'element')?.click(); 1`); await sleep(500);
-  if (!await evaluate(`!!document.querySelector('.ctl-slider[data-slider-for="opacity"]')`)) await evaluate(`[...document.querySelectorAll('.editor-tabs button')].map(b => b.dataset.tab).forEach(() => 0); 1`);
+  await evaluate(`[...document.querySelectorAll('.editor-tabs button')].find(b => b.dataset.tab === 'style' || b.dataset.tab === 'element')?.click(); 1`); if (!(await waitFor(`!!document.querySelector('.ctl-slider[data-slider-for="opacity"]')`, Math.max(3 * 500, 2000)) && (await quiet(evaluate, 500), true))) await evaluate(`[...document.querySelectorAll('.editor-tabs button')].map(b => b.dataset.tab).forEach(() => 0); 1`);
   const hasSlider = await waitFor(`!!document.querySelector('.ctl-slider[data-slider-for="opacity"]')`, 5000);
   check(hasSlider, 'r276b E3: no Opacity slider for the selected words');
   if (hasSlider) {

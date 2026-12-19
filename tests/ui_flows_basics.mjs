@@ -1,5 +1,6 @@
 // ui_flows parts captions, editor, share (captions, Export subtitles, the grid window, the editor, Share): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=captions node tests/ui_flows.mjs).
 //   Moved out of ui_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of ui_flows.mjs.
+import { quiet } from './quiet.mjs';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -316,8 +317,7 @@ export async function share(ctx) {
       if (!await waitFor(`!!document.querySelector('.editor-menubar [data-menu-id]')`, 30000)) return 'the editor did not open (' + await evaluate(`[document.activeElement?.className, document.querySelector('.deck')?.className, [...document.querySelectorAll('[role=dialog]:not([hidden]),[role=alertdialog]')].filter(e => e.getClientRects().length).map(e => e.className).join('|')].join(' / ')`) + ')';
       await sleep(4500); await press('Escape'); await sleep(400);
       await evaluate(`document.getElementById('editorMenu-file').click(); 1`); await sleep(400);
-      await evaluate(`[...document.querySelectorAll('[role^=menuitem]')].find(e => /Share and export/.test(e.textContent)).click(); 1`); await sleep(900);
-      if (!await evaluate(`!!document.querySelector('.share-cards')`)) return 'Share and export did not open';
+      await evaluate(`[...document.querySelectorAll('[role^=menuitem]')].find(e => /Share and export/.test(e.textContent)).click(); 1`); if (!(await waitFor(`!!document.querySelector('.share-cards')`, Math.max(3 * 900, 2000)) && (await quiet(evaluate, 900), true))) return 'Share and export did not open';
       await evaluate(`(b => { if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); })(document.querySelector('.share-more-toggle')); 1`); await sleep(300);   // (round 287: More formats… opens first, so every card is measured as before)
       return await evaluate(`document.querySelectorAll('.share-card').length === 10 && !document.querySelector('.share-more').hidden`) ? '' : 'More formats did not show all ten cards (nine ready, one not ready yet)';
     };

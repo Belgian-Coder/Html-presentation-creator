@@ -2,6 +2,7 @@
 //   P1 F10 on a compact editor opens the More menu.   P3 a slide move that cannot happen says so.   P4 a move says the slide and its place of the total.
 //   P5 slide-list options have a place and a total.   P6 panel tabs name the panel they control.   P7 the colour picker is a modal dialog.
 //   P8 high contrast: a disabled button is GrayText (the system's own colour: lime in the black theme).   P9 focus stays after Ctrl+S (download path).   P10 Ctrl+Z in the notes box.
+import { quiet } from './quiet.mjs';
 
 /** The part, with the helpers of ui_flows.mjs. */
 export async function r277a({ call, evaluate, waitFor, sleep, check, problems, startEditor }) {
@@ -69,16 +70,16 @@ export async function r277a({ call, evaluate, waitFor, sleep, check, problems, s
   await call('Page.reload', {}); await sleep(2500);
   await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(800);
   await evaluate(`(b => { const tab = b && b.closest('[role=tabpanel]'); const t = tab && document.querySelector('[aria-controls="' + tab.id + '"]'); if (t) t.click(); })(document.getElementById('paletteAccent')); 1`); await sleep(400);
-  await evaluate(`document.getElementById('paletteAccent').click(); 1`); await sleep(500);
+  await evaluate(`document.getElementById('paletteAccent').click(); 1`); await waitFor(`document.getElementById('colorPopover').matches(':popover-open')`, Math.max(3 * 500, 2000)); await quiet(evaluate, 500);
   const open = await evaluate(`document.getElementById('colorPopover').matches(':popover-open')`);
   check(open, 'r277a P7b: the colour picker did not open from Settings');
   if (open) {
     const order = `[...document.getElementById('colorPopover').querySelectorAll('button, input, [tabindex]:not([tabindex="-1"])')].filter(e => !e.disabled && e.getClientRects().length)`;
     await evaluate(`(l => l[l.length - 1].focus())(${order}); 1`);
-    await key('Tab', 'Tab', 9); await sleep(200);
+    await key('Tab', 'Tab', 9); await waitFor(`document.activeElement === (${order})[0]`, Math.max(3 * 200, 2000)); await quiet(evaluate, 200);
     const first = await evaluate(`document.activeElement === (${order})[0]`);
     check(first, 'r277a P7b: Tab on the last control of the colour picker did not land on its first control: ' + await evaluate(`document.activeElement.id || document.activeElement.className`));
-    await key('Tab', 'Tab', 9, 8); await sleep(200);
+    await key('Tab', 'Tab', 9, 8); await waitFor(`(l => document.activeElement === l[l.length - 1])(${order})`, Math.max(3 * 200, 2000)); await quiet(evaluate, 200);
     const last = await evaluate(`(l => document.activeElement === l[l.length - 1])(${order})`);
     check(last, 'r277a P7b: Shift+Tab on the first control of the colour picker did not land on its last control: ' + await evaluate(`document.activeElement.id || document.activeElement.className`));
   }

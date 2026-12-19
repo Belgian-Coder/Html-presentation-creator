@@ -186,7 +186,7 @@ try {
     check(await evaluate(`!!document.querySelector('.phone-quiz .phone-quiz-question')?.textContent.trim()`), 'quiz 225: the question is not the first line of the words');
     check(await evaluate(`document.querySelector('.phone-quiz .phone-quiz-question')?.getAttribute('aria-hidden') === 'true'`), 'quiz 225 final: the screen reader hears the question twice (the visible line is not aria-hidden next to the slide heading)');
     check(await evaluate(`getComputedStyle(document.querySelector('.phone-quiz .phone-vote-hint')).display !== 'none' || !!document.querySelector('.phone-choice.is-picked')`), 'quiz 225: the hint stays');
-    if (await device(390, 844, '?templates=1')) { await evaluate(`location.hash = 'template-plans'; 1`); await sleep(1500); await evaluate(`document.getElementById('btnNext').click(); 1`); await sleep(1200); check(await evaluate(`/Team, best choice/.test(document.querySelector('.phone-text')?.textContent || '')`), 'plans 225: the ribbon is not joined to the plan name ' + JSON.stringify(await evaluate(`(document.querySelector('.phone-text')||{textContent:''}).textContent.slice(0,400)`))); }
+    if (await device(390, 844, '?templates=1')) { await evaluate(`location.hash = 'template-plans'; 1`); await sleep(1500); await evaluate(`document.getElementById('btnNext').click(); 1`); check(await waitFor(`/Team, best choice/.test(document.querySelector('.phone-text')?.textContent || '')`, Math.max(3 * 1200, 2000)),  'plans 225: the ribbon is not joined to the plan name ' + JSON.stringify(await evaluate(`(document.querySelector('.phone-text')||{textContent:''}).textContent.slice(0,400)`))); await quiet(evaluate, 1200); }
     if (!await device(390, 844, '#quiz')) { problems.push('quiz 225: the phone did not restart'); return; }
     // a quiz whose right answer carries no .quiz-correct mark: the words give nothing away until the click that shows it
     {
@@ -202,8 +202,7 @@ try {
         else {
           await sleep(1500);
           check(await evaluate(`!document.querySelector('.phone-choice.is-right') && !!document.querySelector('.phone-choice')`), 'quiz 224 (no mark): the right answer is given away before its click');
-          await evaluate(`document.getElementById('btnNext').click(); 1`); await sleep(900);
-          check(await evaluate(`document.querySelector('.phone-choice[data-index="1"]')?.classList.contains('is-right')`), 'quiz 224 (no mark): Next did not mark the right answer');
+          await evaluate(`document.getElementById('btnNext').click(); 1`); check(await waitFor(`document.querySelector('.phone-choice[data-index="1"]')?.classList.contains('is-right')`, Math.max(3 * 900, 2000)),  'quiz 224 (no mark): Next did not mark the right answer'); await quiet(evaluate, 900);
         }
       } finally { rmSync(folder, { recursive: true, force: true }); }
     }
@@ -224,8 +223,7 @@ try {
     page = before;
     const dropViewer = () => { try { rmSync(viewerFolder, { recursive: true, force: true }); } catch (error) { /* a locked temp folder is left to the system */ } };
     if (!opened) { dropViewer(); problems.push('viewer 224: the copy did not start'); return; }
-    await evaluate(`document.getElementById('btnPhoneMore').click(); 1`); await sleep(400);
-    check(await evaluate(`!!document.querySelector('.phone-menu [data-do="notes"]') && !!document.querySelector('.phone-menu [data-do="bookmark"]')`), 'viewer 224: the menu has no My notes or Bookmark this slide');
+    await evaluate(`document.getElementById('btnPhoneMore').click(); 1`); check(await waitFor(`!!document.querySelector('.phone-menu [data-do="notes"]') && !!document.querySelector('.phone-menu [data-do="bookmark"]')`, Math.max(3 * 400, 2000)),  'viewer 224: the menu has no My notes or Bookmark this slide'); await quiet(evaluate, 400);
     await tapOn('.phone-menu [data-do="notes"]'); await sleep(600);
     const book = await evaluate(`({ title: document.querySelector('.notebook-here-title').textContent, resize: getComputedStyle(document.querySelector('.notebook-text')).resize, small: [...document.querySelectorAll('.notebook button')].filter(b => b.getClientRects().length && b.getBoundingClientRect().height < 43.5).length })`);
     check(/^This slide: 5\.[ \u00a0]The numbers$/.test(book.title), 'viewer 224: the notebook names the chapter, not the slide: ' + book.title);

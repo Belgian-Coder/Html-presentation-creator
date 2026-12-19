@@ -6,6 +6,7 @@
 //   M6 the slide menu in groups (lines between them), Duplicate with motion, Delete last.   P7 picked slides: one line with Clear, no second About this; no ⋯ left after a delete.
 //   C8 the chart's quick bar and grid button say Edit data…, the * rule is in sight.   E9 one Esc leaves the title of a new slide while the layout tip shows.
 //   I10 Insert shows Picture from this computer…, Picture from the web… and Icon from the library… together.   Q4 the selection bar and a message stay off the notes and the slide's foot.
+import { quiet } from './quiet.mjs';
 export async function r296b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, page, drag, mouse }) {
   const menu = async (id, command) => {
     await evaluate(`document.querySelector('.editor-menubar [data-menu-id="${id}"]').click(); 1`); await sleep(300);
@@ -118,8 +119,7 @@ export async function r296b({ call, evaluate, waitFor, sleep, press, check, prob
   // ---- C8: chart words; Q4: the bar off the notes ----
   await evaluate(`localStorage.setItem('presentation-editor.notes-pane', JSON.stringify({ open: true, height: 160, v: 2 })); 1`);
   await addLayout('template-chart');
-  await menu('view', 'notes-pane'); await sleep(500);
-  if (!await evaluate(`document.querySelector('.editor').classList.contains('has-notes-pane')`)) { await menu('view', 'notes-pane'); await sleep(500); }
+  await menu('view', 'notes-pane'); if (!(await waitFor(`document.querySelector('.editor').classList.contains('has-notes-pane')`, Math.max(3 * 500, 2000)) && (await quiet(evaluate, 500), true))) { await menu('view', 'notes-pane'); await sleep(500); }
   await evaluate(`(c => c && c.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true })))(document.querySelector('.editor-canvas section.scene .chart')); 1`);
   const chart = await box(`document.querySelector('.editor-canvas section.scene .chart')`);
   await mouse('mouseMoved', chart.x + chart.w / 2, chart.y + chart.h / 2, { button: 'none' }); await mouse('mousePressed', chart.x + chart.w / 2, chart.y + chart.h / 2); await mouse('mouseReleased', chart.x + chart.w / 2, chart.y + chart.h / 2); await sleep(800);

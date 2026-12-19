@@ -4,6 +4,7 @@
 //   en, nl and fr shows a worked-out plan (strip and line), Apply makes a talk version with the exact total as one undo step, Ctrl+Z takes it back, no slide deleted;
 //   a version of that length is named. M3: a translation and more says what is left and keeps it in the ask field. M4: "after slide 3" puts the new slide there.
 //   L2, L3: the receipt says Editing / Presenter view, and a narrated copy's notes are chosen at Save.
+import { quiet } from './quiet.mjs';
 
 /** A stand-in model for the round's requests, and a stand-in translator. */
 const FAKE_251 = `(() => {
@@ -78,7 +79,7 @@ export async function ai251({ call, evaluate, waitFor, sleep, press, check, prob
     check(after.version && after.version.minutes === 12 && after.timed && after.sum === 720 && after.count === before.count && !after.version.slides.includes('race') && /“12 min” is ready: \d+ slides, 12:00\. Ctrl\+Z takes it back\./.test(after.said) && after.focus === 'show',
       'ai251 feature: Apply should make the "12 min" version with exactly 12:00 of planned time of its own, no slide deleted, the keyboard on Show me: ' + JSON.stringify({ after, before: before && before.count }));
     check(before && JSON.stringify(after.estimates) === JSON.stringify(before.estimates), 'round 251 review: Apply of a shorter version changed the slides\' own planned times (the full talk and the other versions would get shorter too): ' + JSON.stringify(after.estimates.filter((e, i) => before && e !== before.estimates[i])));
-    await evaluate(`document.querySelector('.editor-assistant [data-ai-shorter="show"]').click(); 1`); await sleep(700);
+    await evaluate(`document.querySelector('.editor-assistant [data-ai-shorter="show"]').click(); 1`); await waitFor(`!!document.querySelector('.editor-dialog .editor-routes') && /12 min/.test(document.querySelector('.editor-dialog .editor-routes [aria-selected="true"], .editor-dialog .editor-routes .is-selected, .editor-dialog .editor-routes [aria-current="true"]')?.textContent || '')`, Math.max(3 * 700, 2000)); await quiet(evaluate, 700);
     const shown = await evaluate(`!!document.querySelector('.editor-dialog .editor-routes') && /12 min/.test(document.querySelector('.editor-dialog .editor-routes [aria-selected="true"], .editor-dialog .editor-routes .is-selected, .editor-dialog .editor-routes [aria-current="true"]')?.textContent || '')`);
     check(shown, 'ai251 feature: Show me should open Talk versions at "12 min"');
     await press('Escape'); await sleep(500);

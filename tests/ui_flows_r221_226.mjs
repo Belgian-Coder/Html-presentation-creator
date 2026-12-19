@@ -1,5 +1,6 @@
 // ui_flows parts final221, rows223, repeat223, settings222, presenter, presenter226, present227, presenterReduced235, settings224, editor225, focus225, wow225, editor226, check226, final226 (rounds 221 to 226): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=final221 node tests/ui_flows.mjs).
 //   Moved out of ui_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of ui_flows.mjs.
+import { quiet } from './quiet.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -17,8 +18,7 @@ export async function final221(ctx) {
       if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await sleep(1500); await evaluate(`document.getElementById('btnEditor').click(); 1`); await sleep(1500);
       await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`); await sleep(1200);   // (a draft the part before left behind: discarded)
-      await clickWord('button,article', 'Start a new talk'); await sleep(700); await clickWord('article,button', 'Blank'); await sleep(900); await clickWord('button', 'Create my talk') || await clickWord('button', 'Start fresh'); await sleep(1500);
-      return !!await evaluate(`!!document.querySelector('.editor-statusbar')`);
+      await clickWord('button,article', 'Start a new talk'); await sleep(700); await clickWord('article,button', 'Blank'); await sleep(900); await clickWord('button', 'Create my talk') || await clickWord('button', 'Start fresh'); return await waitFor(`!!document.querySelector('.editor-statusbar')`, Math.max(3 * 1500, 2000)) && (await quiet(evaluate, 1500), true);
     };
     for (const width of [1100, 1200, 1280, 1366]) {
       if (!await freshEditor(width)) { problems.push('editor ' + width + ': a new talk did not open'); continue; }
@@ -662,6 +662,5 @@ export async function final226(ctx) {
     await evaluate(`document.dispatchEvent(new MouseEvent('mousemove', { clientX: 600, clientY: 700, bubbles: true })); 1`); await sleep(500);
     const seg = await evaluate(`(() => { const bar = document.querySelector('.controls .chapter-bar'), buttons = [...bar.querySelectorAll('button')]; buttons.forEach((b, i) => { if (i >= 12) b.classList.add('is-off-route'); }); bar.classList.remove('is-dense', 'is-long'); const b = buttons[3], r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { x: r.x + r.width / 2, y: r.y + r.height / 2, button: !!e && (e === b || b.contains(e)) }; })()`);
     check(seg.button, 'final 226: at the middle of a chapter bar segment the pointer hits something else than the segment');
-    await mouse('mouseMoved', seg.x, seg.y, { button: 'none' }); await sleep(600);
-    check(await evaluate(`(b => b.matches(':hover') && getComputedStyle(b.querySelector('.chapter-tip')).opacity === '1')(document.querySelectorAll('.controls .chapter-bar button')[3])`), 'final 226: hovering a chapter bar segment shows no card');
+    await mouse('mouseMoved', seg.x, seg.y, { button: 'none' }); check(await waitFor(`(b => b.matches(':hover') && getComputedStyle(b.querySelector('.chapter-tip')).opacity === '1')(document.querySelectorAll('.controls .chapter-bar button')[3])`, Math.max(3 * 600, 2000)),  'final 226: hovering a chapter bar segment shows no card'); await quiet(evaluate, 600);
 }

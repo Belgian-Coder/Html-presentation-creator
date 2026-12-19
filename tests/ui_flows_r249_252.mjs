@@ -1,5 +1,6 @@
 // ui_flows parts fixes249, a11y252, zoom250 (the fixes of round 249, accessibility of round 252, zoom reading of rounds 250 and 251): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=fixes249 node tests/ui_flows.mjs).
 //   Moved out of ui_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of ui_flows.mjs.
+import { quiet } from './quiet.mjs';
 import { pathToFileURL } from 'node:url';
 import { sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 
@@ -93,8 +94,7 @@ export async function fixes249(ctx) {
         const count = await evaluate(`document.querySelectorAll('.editor-slide-list li').length`);
         let found = false;
         for (let at = 0; at < count && !found; at++) {
-          await evaluate(`document.querySelectorAll('.editor-slide-list li')[${at}].click(); 1`); await sleep(200);
-          if (!await evaluate(`document.querySelectorAll('.editor-stage ul > li').length >= 3`)) continue;
+          await evaluate(`document.querySelectorAll('.editor-slide-list li')[${at}].click(); 1`); if (!(await waitFor(`document.querySelectorAll('.editor-stage ul > li').length >= 3`, Math.max(3 * 200, 2000)) && (await quiet(evaluate, 200), true))) continue;
           found = await askNow('Midpoint: add a point after the first point and rewrite the second') && await evaluate(`document.querySelectorAll('.ai-action-list input').length === 2`);
           if (!found) await evaluate(`document.querySelector('.editor-assistant [data-ai="stop"]')?.click(); 1`);
         }

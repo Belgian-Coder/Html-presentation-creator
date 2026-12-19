@@ -6,6 +6,7 @@
 //   A5 Closing the editor presents the version it works in; Settings › Talk version picked while editing moves the editor's switcher (closing keeps it).
 //   A4 Duplicate joins the original's versions (right after it) and Add slide the version you work in, each one undo step.
 // The unit tests are tests/talk-routes-304.test.mjs.
+import { quiet } from './quiet.mjs';
 
 /** The part, with the helpers of ui_flows.mjs. */
 export async function r304a({ call, evaluate, waitFor, sleep, press, check, problems, startEditor }) {
@@ -73,8 +74,7 @@ export async function r304a({ call, evaluate, waitFor, sleep, press, check, prob
   await evaluate(`document.querySelector('.editor-bar [data-action="play"]').click(); 1`); await sleep(600);
   const opened = await evaluate(`window.__r304Opened.slice()`);
   check(opened.length === 1 && /#title\?route=v-5min$/.test(opened[0]), 'r304a A3: Play from here did not pass the version in the hash ' + JSON.stringify(opened));
-  await key('k', 'KeyK', 75, 2); await sleep(500); await call('Input.insertText', { text: 'Work in a talk version' }); await sleep(600); await press('Enter'); await sleep(600);
-  check(await evaluate(`!!document.querySelector('.editor-version-menu')`), 'r304a A3: Ctrl+K "Work in a talk version" did not open the switcher');
+  await key('k', 'KeyK', 75, 2); await sleep(500); await call('Input.insertText', { text: 'Work in a talk version' }); await sleep(600); await press('Enter'); check(await waitFor(`!!document.querySelector('.editor-version-menu')`, Math.max(3 * 600, 2000)),  'r304a A3: Ctrl+K "Work in a talk version" did not open the switcher'); await quiet(evaluate, 600);
   await press('Escape'); await sleep(300);
 
   // ---- A4: duplicate and add join versions (in 5 min, left-out slides hidden) ----
