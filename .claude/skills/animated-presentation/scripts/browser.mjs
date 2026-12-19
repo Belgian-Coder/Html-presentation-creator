@@ -13,7 +13,15 @@ import { tmpdir, homedir, platform } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export const sleep = ms => new Promise(r => setTimeout(r, ms));
+const pause = ms => new Promise(r => setTimeout(r, ms));
+/** Where a test's time went, in ms (round 311: the laps of the browser tests say it): `sleeps` (sleep), `waits` (waitFor and the quiet waits), `loads` (a page opened until its first slide, see `timed`). */
+export const timing = { sleeps: 0, waits: 0, loads: 0 };
+/** Runs `work` and counts all its time as `kind` (the sleeps and waits inside it are not counted twice). */
+export async function timed(kind, work) {
+  const before = { ...timing }, began = Date.now();
+  try { return await work(); } finally { Object.assign(timing, before); timing[kind] += Date.now() - began; }
+}
+export const sleep = async ms => { const began = Date.now(); await pause(ms); timing.sleeps += Date.now() - began; };
 /** Every browser call answers within this time (a page that hangs must never freeze the script). */
 const CALL_TIMEOUT_MS = 30000;
 /** How long a presentation may take to show its first slide. */
@@ -41,9 +49,11 @@ export function parseOptions(args, { slides = true, fastFactor = 1 } = {}) {
 }
 
 /** Opens the presentation `file` (with ?templates=1 when `templates`) and waits up to `ms` for its first slide; false when it did not start. */
-export async function openDeck({ call, waitFor }, file, { templates = false, ms = START_MS } = {}) {
-  await call('Page.navigate', { url: pathToFileURL(resolve(file)).href + (templates ? '?templates=1' : '') });
-  return waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, ms);
+export function openDeck({ call, waitFor }, file, { templates = false, ms = START_MS } = {}) {
+  return timed('loads', async () => {
+    await call('Page.navigate', { url: pathToFileURL(resolve(file)).href + (templates ? '?templates=1' : '') });
+    return waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, ms);
+  });
 }
 
 function findBrowser() {
@@ -107,6 +117,10 @@ function sweepStaleBrowsers() {
   if (stale.size) console.error(`Closed ${stale.size} test browser(s) left by earlier runs.`);
 }
 
+/** Flags for a test browser (round 311): no timer or renderer throttling of a window in the background (the audience, operator and reading windows), no extensions, updates, sync or sound. */
+const QUIET_FLAGS = ['--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-extensions',
+  '--disable-component-update', '--disable-default-apps', '--disable-sync', '--mute-audio'];
+
 // Starts the browser and opens one page session. Returns { call, evaluate, waitFor, key, errors, close }.
 // errors collects the page's script errors and console errors; `close()` closes the browser and removes its profile.
 export async function launch({ width = 1600, height = 900, minutes = 15, args = [], profile: kept = '' } = {}) {   // (args: extra browser flags, e.g. a fake microphone; profile: a folder kept between runs, e.g. for downloaded models)
@@ -117,7 +131,7 @@ export async function launch({ width = 1600, height = 900, minutes = 15, args = 
   writeFileSync(join(profile, 'owner.pid'), String(process.pid));   // (sweepStaleBrowsers: whose browser this is)
   if (!kept || !existsSync(join(profile, 'Local State'))) seedPasswordCheck(profile, browserPath);
   const child = spawn(browserPath, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
-    '--allow-file-access-from-files', `--window-size=${width},${height}`, ...args, 'about:blank'], { stdio: 'ignore', detached: platform() !== 'win32' });
+    '--allow-file-access-from-files', `--window-size=${width},${height}`, ...QUIET_FLAGS, ...args, 'about:blank'], { stdio: 'ignore', detached: platform() !== 'win32' });
   let finished = false;
   // (on Windows the started chrome.exe can hand over to another browser process and exit; the real one is asked below)
   let browserPid = child.pid;
@@ -146,7 +160,7 @@ const timer = setInterval(() => {
   // (up to a minute: with twenty test browsers starting side by side on a busy machine, one took longer than the 15 s this waited before round 250)
   let port = null, wsPath = null;
   const waitFrom = Date.now();
-  while (!port && Date.now() - waitFrom < START_MS) { await sleep(100); try { [port, wsPath] = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').trim().split(/\r?\n/); } catch { /* not yet */ } }
+  while (!port && Date.now() - waitFrom < START_MS) { await pause(100); try { [port, wsPath] = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').trim().split(/\r?\n/); } catch { /* not yet */ } }
   if (!port) { console.error(`The browser did not start (no debugging port after ${Math.round((Date.now() - waitFrom) / 1000)} s; ${Math.round(process.uptime())} s since this script started).`); process.exit(2); }
   const socket = new WebSocket(`ws://127.0.0.1:${port}${wsPath}`);
   await new Promise((ok, fail) => { socket.onopen = ok; socket.onerror = fail; });
@@ -155,7 +169,7 @@ const timer = setInterval(() => {
   // every browser call answers within 30 s (a page that hangs must never freeze the script): after that it resolves with an error
   const send = (method, params = {}, sessionId) => new Promise(done => { const n = ++id; const timer = setTimeout(() => { if (pending.delete(n)) done({ error: { message: 'no answer in ' + CALL_TIMEOUT_MS / 1000 + ' s: ' + method } }); }, CALL_TIMEOUT_MS); pending.set(n, data => { clearTimeout(timer); done(data); }); try { socket.send(JSON.stringify(sessionId ? { id: n, method, params, sessionId } : { id: n, method, params })); } catch (e) { clearTimeout(timer); pending.delete(n); done({ error: { message: String(e) } }); } });
   // the real browser process (to close it and everything it started), then the watchdog for it
-  try { const main = (await Promise.race([send('SystemInfo.getProcessInfo'), sleep(5000)]))?.result?.processInfo?.find(p => p.type === 'browser'); if (main?.id) browserPid = main.id; } catch { /* keep child.pid */ }
+  try { const main = (await Promise.race([send('SystemInfo.getProcessInfo'), pause(5000)]))?.result?.processInfo?.find(p => p.type === 'browser'); if (main?.id) browserPid = main.id; } catch { /* keep child.pid */ }
   try { spawn(process.execPath, ['-e', WATCHDOG, String(process.pid), String(browserPid), kept ? '' : profile], { stdio: 'ignore', detached: true, windowsHide: true }).unref(); } catch { /* the exit handler still closes the browser */ }
 
   const { targetId } = (await send('Target.createTarget', { url: 'about:blank' })).result;
@@ -172,10 +186,10 @@ const timer = setInterval(() => {
   await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });   // (as most screens: animations on)
   const evaluate = async expression => { const r = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.error) throw new Error(r.error.message); if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || 'evaluate failed'); return r.result?.result?.value; };
-  const waitFor = async (expression, ms = 15000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await evaluate(expression)) return true; } catch { /* not yet */ } await sleep(50); } return false; };
+  const waitFor = (expression, ms = 15000) => timed('waits', async () => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await evaluate(expression)) return true; } catch { /* not yet */ } await pause(50); } return false; });
   const key = async (k, code, keyCode) => { await call('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: keyCode }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: keyCode }); };
   const close = async () => {
-    try { await Promise.race([send('Browser.close'), sleep(2000)]); } catch { /* closing anyway below */ }
+    try { await Promise.race([send('Browser.close'), pause(2000)]); } catch { /* closing anyway below */ }
     try { socket.close(); } catch { /* closed */ }
     kill(); finished = true;
   };
