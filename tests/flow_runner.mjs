@@ -16,10 +16,11 @@ import { timing } from '../.claude/skills/animated-presentation/scripts/browser.
     { part, run, call } where `call` is `browser` that remembers the new-page scripts a part adds. */
 export function flowRunner({ label, onlyEnv, problems, errors, warnings = null, browser, width = 1366, height = 768, beforePart = null, freshStart = null, evaluate = null }) {
   const parts = [], added = new Set();
+  let running = false;   // (only a part's own scripts are removed after it, not the script's own for every page)
   /** `browser` that notes the scripts a part adds for new pages (removed when the part ends). */
   const call = async (method, params) => {
     const answer = await browser(method, params);
-    if (method === 'Page.addScriptToEvaluateOnNewDocument' && answer?.result?.identifier) added.add(answer.result.identifier);
+    if (running && method === 'Page.addScriptToEvaluateOnNewDocument' && answer?.result?.identifier) added.add(answer.result.identifier);
     if (method === 'Page.removeScriptToEvaluateOnNewDocument') added.delete(params?.identifier);
     return answer;
   };
@@ -40,6 +41,7 @@ export function flowRunner({ label, onlyEnv, problems, errors, warnings = null, 
   async function runOne({ name, body }) {
     const problemsBefore = problems.length, errorsBefore = errors.length, warningsBefore = warnings ? new Set(warnings.keys()) : null;
     const before = { ...timing }, began = Date.now();
+    running = true;
     try {
       if (beforePart) await beforePart();
       if (freshStart && (firstOfGroup().has(name) || await evaluate(`location.href === 'about:blank'`).catch(() => true))) await freshStart();
@@ -47,6 +49,7 @@ export function flowRunner({ label, onlyEnv, problems, errors, warnings = null, 
     } catch (error) {
       problems.push(`${name}: stopped by an error: ${String(error && error.stack || error).split('\n').slice(0, 3).join(' | ')}`);
     }
+    running = false;
     if (errors.length > errorsBefore) problems.push('script errors: ' + errors.slice(errorsBefore, errorsBefore + 3).join(' | '));
     const secs = (Date.now() - began) / 1000, spent = kind => (timing[kind] - before[kind]) / 1000;
     const lap = { name, ok: problems.length === problemsBefore, secs, loads: spent('loads'), sleeps: spent('sleeps'), waits: spent('waits'),
