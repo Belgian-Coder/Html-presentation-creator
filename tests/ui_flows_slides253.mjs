@@ -127,7 +127,7 @@ export async function slides253({ call, evaluate, waitFor, sleep, press, check, 
     await goTo('template-benchmark'); await press('ArrowRight'); await sleep(2500);
     const pin = await evaluate(`(() => { const g = document.querySelector('#stage > section.scene.is-active .chart-note.is-takeaway'); if (!g) return null; const n = (sel, a) => parseFloat(g.querySelector(sel).getAttribute(a));
       return { dotX: n('.chart-note-dot', 'cx'), dotY: n('.chart-note-dot', 'cy'), pillX: n('.chart-note-pill', 'x'), pillBottom: n('.chart-note-pill', 'y') + n('.chart-note-pill', 'height') }; })()`);
-    check(pin && Math.abs(pin.dotY - pin.pillBottom - 24) <= 1 && pin.pillX >= pin.dotX, 'S8: the benchmark takeaway is not pinned just above the end of its bar ' + JSON.stringify(pin));
+    check(pin && Math.abs(pin.dotY - pin.pillBottom - 30) <= 1 && pin.pillX >= pin.dotX, 'S8: the benchmark takeaway is not pinned just above the end of its bar ' + JSON.stringify(pin));
   }
 
   // 5. S1: the phone words of a Dutch slide: no English device line after the slide's own description, the chart's header in Dutch, no English story line

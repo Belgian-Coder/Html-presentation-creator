@@ -78,8 +78,8 @@
     return { x: clamp(boxes[0].x, bounds.x, Math.max(bounds.x, bounds.x + bounds.w - size.w)), y: clamp(boxes[0].y, bounds.y, Math.max(bounds.y, bounds.y + bounds.h - size.h)), w: size.w, h: size.h };
   }
 
-  /** The pill of a takeaway on bars in rows (pure): starting at the end of its bar (`anchor`: the bar's end, level with its middle), its bottom edge 24 px above that point. */
-  function chartTakeawaySpot(anchor, size) { return { x: anchor.x + 4, y: anchor.y - 24 - size.h, w: size.w, h: size.h }; }
+  /** The pill of a takeaway on bars in rows (pure): starting at the end of its bar (`anchor`: the bar's end, level with its middle), its bottom edge 30 px above that point (round 308: at 24, 4 px right, the leader grazed the top of its number). */
+  function chartTakeawaySpot(anchor, size) { return { x: anchor.x, y: anchor.y - 30 - size.h, w: size.w, h: size.h }; }
   /** True when `box` lies inside `bounds` and overlaps none of the `taken` boxes (pure). */
   function chartBoxFree(box, bounds, taken) {
     return box.x >= bounds.x && box.y >= bounds.y && box.x + box.w <= bounds.x + bounds.w && box.y + box.h <= bounds.y + bounds.h

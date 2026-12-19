@@ -1,0 +1,17 @@
+/*@ Section 7z: round 308 balance pass: a faint count beside a short list (.list-count), a faint question mark beside a question (.ask-mark), the main card of the morph layout in the accent's tint. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: shared */
+/* ===========================================================================
+   7z-c. QUIET ANCHORS FOR THE SPARSE LAYOUTS (round 308)
+   =========================================================================== */
+/* a list with .list-count (the bullet layouts): its number of points as one large faint figure in the empty right half, so three short
+   lines do not float in a bare slide; the counter after the last point is the count; the words stand over it and a screen reader skips it */
+.big-list.list-count { position: relative; counter-reset: list-count; }
+.big-list.list-count > li { counter-increment: list-count; }
+.big-list.list-count::after { content: counter(list-count); content: counter(list-count) / ""; position: absolute; z-index: -1; top: 50%; right: 7%; transform: translateY(-50%); font-family: var(--font-display); font-weight: 800; font-size: 26rem; line-height: .8; letter-spacing: -.04em; color: color-mix(in srgb, var(--color-accent) 11%, transparent); pointer-events: none; }
+.big-list.list-count:is(.list-cols-2, .list-cols-3)::after { content: none; }   /* (a list in columns fills the width itself) */
+/* a question (.statement.ask-mark): a large faint question mark on the right, level with the question */
+.content.statement.ask-mark { position: relative; }
+.content.statement.ask-mark::after { content: "?"; content: "?" / ""; position: absolute; z-index: -1; top: 50%; right: 0; transform: translateY(-50%); font-family: var(--font-display); font-weight: 800; font-size: 28rem; line-height: .8; color: color-mix(in srgb, var(--color-accent) 11%, transparent); pointer-events: none; }
+/* morph: on the second slide the main point, grown, also takes the accent's tint and edge, so the still slide says which card took the stage */
+.morph-demo.is-after .card:last-child { background-color: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface)); border-top-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); border-right-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); border-bottom-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); border-left-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); }
