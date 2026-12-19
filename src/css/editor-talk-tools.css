@@ -61,7 +61,8 @@
 .editor-version-button .version-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor .editor-version-button.is-version { color: var(--color-text); background-color: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 @media (max-width: 1760px) { .editor-version-button .version-name { max-width: 7em; } }
-.editor.is-compact .editor-version-group, .editor .editor-version-group[hidden] { display: none; }
+.editor.is-touch .editor-version-button .version-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (a touch screen: the version as its icon only, the name stays in the tooltip and the label, so the top bar keeps one row) */
+.editor.is-compact .editor-version-group,.editor .editor-version-group[hidden] { display: none; }
 .editor-version-menu { width: 290px; }
 .editor .editor-version-menu button { display: flex; align-items: center; gap: 10px; }
 .editor-version-menu .version-row-text { display: grid; min-width: 0; }
