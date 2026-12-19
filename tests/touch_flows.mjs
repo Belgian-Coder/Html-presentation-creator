@@ -28,6 +28,7 @@
 import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { launch, openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
+import { quiet } from './quiet.mjs';
 import { phone, landscape, editorBar, editorTablet, editorMenus, lyingBar, steppers, effectWords, settings683, lyingPresenter, hash, firstLoad, myth, steps, presenterPhone, reading, lyingRows } from './touch_flows_phone_basics.mjs';
 import { round213, round222, phoneAria, pollVoteMark, phoneWords224, editor225, swipeHint, editor226, keys226, titleOneHint, editor228, editor229, presenter229, final229, presenter230 } from './touch_flows_r213_230.mjs';
 import { layout233, phone234, phone237, phone241, whatif241, phone242, phone243 } from './touch_flows_r233_243.mjs';
@@ -89,7 +90,7 @@ async function device(width, height, query = '') {
     await call('Page.navigate', { url: pathToFileURL(page).href + query });
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
   } else if (!await openDeck({ call, waitFor }, hash ? page : page + query)) return false;
-  await settle(500);
+  await settle(0); await quiet(evaluate, 500);   // (round 310: then until the page is quiet, at most the old 0.5 s, instead of always 0.5 s)
   if (hash) await goTo(hash.slice(1), 300);
   return true;
 }
