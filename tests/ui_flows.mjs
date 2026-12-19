@@ -98,8 +98,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { launch, openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
+import { launch, sleep, timed } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 import { quiet } from './quiet.mjs';
+import { flowRunner } from './flow_runner.mjs';
 import { captions, editor, share } from './ui_flows_basics.mjs';
 import { final221, rows223, repeat223, settings222, presenter, presenter226, present227, presenterReduced235, settings224, editor225, focus225, wow225, editor226, check226, final226 } from './ui_flows_r221_226.mjs';
 import { final227, editor227, settings228, editor228, editor229, presenter228, slides229, presenter229, final229 } from './ui_flows_r227_229.mjs';
@@ -258,20 +259,25 @@ const FAKE_ASSISTANT = `(() => {
 const PAGE_STARTED = `document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`;
 const KEYS = { Escape: 27, ArrowDown: 40, End: 35, Home: 36, PageDown: 34, Enter: 13, ArrowRight: 39, ArrowLeft: 37 };
 
-const { call, evaluate, waitFor, errors, close, send } = await launch({ width: 1366, height: 768, minutes: 10 });
+const worker = process.argv.includes('--worker');   // (test.py's work pool: parts by name on stdin, see tests/flow_runner.mjs)
+const { call: browserCall, evaluate, waitFor, errors, close, send } = await launch({ width: 1366, height: 768, minutes: worker ? 180 : 10 });   // (a worker lives the whole browser phase: test.py stops a part that takes too long)
 const problems = [];
+const runner = flowRunner({ label: 'ui_flows', onlyEnv: 'UI_FLOWS_ONLY', problems, errors, browser: browserCall, evaluate, freshStart: () => freshPage() });   // (freshPage is defined below; it runs only once the parts run)
+const call = runner.call;
 /** A touch screen with five touch points (true) or none (false). Never { enabled: false, maxTouchPoints: 0 }: Chrome refuses a count of 0, and the touch screen stayed on for the parts after (round 250). */
 const touchScreen = on => call('Emulation.setTouchEmulationEnabled', on ? { enabled: true, maxTouchPoints: 5 } : { enabled: false }).then(r => { if (r && r.error) throw new Error('touch emulation: ' + r.error.message); return r; });
 /** Emulates a desktop screen of width x height (one device pixel a CSS pixel, no touch). */
 const viewport = (width, height) => call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+/** After an input: until the page is quiet (round 311), at least a tenth of `ms` and at most `ms` (the fixed pause this was before). */
+const settled = async ms => { const began = Date.now(); await sleep(Math.round(ms / 10)); await Promise.race([quiet(evaluate, Math.max(1, ms - (Date.now() - began)), 1), new Promise(done => setTimeout(done, ms + 200))]); };
 /** Presses one key (a letter, or a name in KEYS). */
-const press = async k => { const code = KEYS[k] ? k : 'Key' + k.toUpperCase(); await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: k, code, windowsVirtualKeyCode: KEYS[k] || k.toUpperCase().charCodeAt(0) }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: KEYS[k] || k.toUpperCase().charCodeAt(0) }); await sleep(120); };
+const press = async k => { const code = KEYS[k] ? k : 'Key' + k.toUpperCase(); await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: k, code, windowsVirtualKeyCode: KEYS[k] || k.toUpperCase().charCodeAt(0) }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: KEYS[k] || k.toUpperCase().charCodeAt(0) }); await settled(120); };
 /** The middle of the element `selector` finds (a JS expression), or null. */
 const middle = selector => evaluate(`(e => { if (!e) return null; e.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.height]; })(${selector})`);
 /** A mouse event at x, y. */
 const mouse = (type, x, y, extra = {}) => call('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1, ...extra });
 /** A real mouse click on what `selector` finds; false when nothing is there. */
-const click = async selector => { const at = await middle(selector); if (!at) return false; await mouse('mouseMoved', at[0], at[1], { button: 'none' }); await mouse('mousePressed', at[0], at[1]); await mouse('mouseReleased', at[0], at[1]); await sleep(400); return true; };
+const click = async selector => { const at = await middle(selector); if (!at) return false; await mouse('mouseMoved', at[0], at[1], { button: 'none' }); await mouse('mousePressed', at[0], at[1]); await mouse('mouseReleased', at[0], at[1]); await settled(400); return true; };
 /** A mouse drag in `steps` moves. */
 async function drag(x1, y1, x2, y2, steps = 20) {
   await mouse('mouseMoved', x1, y1, { button: 'none' }); await mouse('mousePressed', x1, y1);
@@ -282,17 +288,7 @@ async function drag(x1, y1, x2, y2, steps = 20) {
 const emulateMedia = (scheme, motion) => call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }, { name: 'prefers-reduced-motion', value: motion }] });
 const emulateScheme = value => emulateMedia(value, 'no-preference');
 const check = (ok, text) => { if (!ok) problems.push(text); };
-const shardAt = process.argv.indexOf('--shard'), shard = shardAt > 0 ? (([index, count]) => ({ index, count }))(process.argv[shardAt + 1].split('/').map(Number)) : null;
-/** Runs one part of the test when this shard has it (`--shard i/n`: the parts of group g go to shard g % n; without it all run); prints the part's seconds when TEST_LAPS is set. Each part ends with its own page state: parts do not lean on each other. */
-let partsRun = 0;   // (the parts this run (or shard) ran: the summary line counts them)
-async function part(name, group, body) {
-  if (shard && group % shard.count !== shard.index) return;
-  if (process.env.UI_FLOWS_ONLY && !process.env.UI_FLOWS_ONLY.split(',').includes(name)) return;   // (UI_FLOWS_ONLY=editor230: only the named parts, while working on one)
-  partsRun++;
-  const began = Date.now();
-  await body();
-  if (process.env.TEST_LAPS) console.log(`LAP ${name}: ${((Date.now() - began) / 1000).toFixed(0)} s`);
-}
+const part = runner.part;   // (part(name, group, body): tests/flow_runner.mjs runs them: in order, one shard (--shard i/n: group g goes to shard g % n), UI_FLOWS_ONLY=a,b, or as a worker of test.py; each part ends with its own page state: parts do not lean on each other)
 const slideIndex = name => evaluate(`[...document.querySelectorAll('#stage > section.scene')].findIndex(s => s.dataset.name === '${name}')`);
 /** Deletes the editor's drafts in the browser database (`<deck id>-deck-editor`); true when none is left (a draft makes the editor ask "Go on with your draft?"). */
 const dropDrafts = () => evaluate(`(async () => {
@@ -309,8 +305,7 @@ async function leavePage(url = 'about:blank') {
 }
 /** One fresh start for a part (round 250, LEAK1 and LEAK2): clears this page's storage, also what it writes as it goes (talkResume keeps the place, the presenter view open, on pagehide), opens `url` and deletes the editor's drafts, so no part meets what a part before it left. False when the page did not start or a draft stayed. */
 async function freshPage(url = pathToFileURL(page).href) {
-  await leavePage(url);
-  if (!await waitFor(PAGE_STARTED, 60000)) return false;
+  if (!await timed('loads', async () => { await leavePage(url); return waitFor(PAGE_STARTED, 60000); })) return false;
   const drafts = await dropDrafts(), kept = await evaluate(`Object.keys(sessionStorage).filter(key => !/\\.talkPlace$/.test(key))`), clean = drafts && !kept.length;
   if (!clean) problems.push('fresh page: a draft or a kept place of the part before is still there ' + JSON.stringify({ draftLeft: !drafts, session: kept }));
   return clean;
@@ -320,7 +315,8 @@ const startEditor = async (width, height, touch, file = page, slide = '', query 
   await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: !!touch });
   await call('Emulation.setTouchEmulationEnabled', { enabled: !!touch, maxTouchPoints: 5 });
   if (!await freshPage(pathToFileURL(resolve(file)).href + query)) return false;
-  if (!firstRun) await evaluate(`try { localStorage.setItem('presentation-editor.notes-pane', JSON.stringify({ open: false, height: 0, v: 2 })); } catch (e) {} 1`);   // (round 256: the notes row opens by itself the first time on a roomy window; the parts expect it closed unless they ask for the first run)
+  if (!firstRun) await evaluate(`try { localStorage.setItem('presentation-editor.notes-pane', JSON.stringify({ open: false, height: 0, v: 2 })); } catch (e) {} 1`);
+  if (!firstRun && menus) await evaluate(`try { localStorage.setItem('presentation-editor.toured', '1'); } catch (e) {} 1`);   // (round 311: the start screen (Welcome) only for the parts that test a first run; Escape closed it in every other part. Not with menus null: an earlier editor key makes a new browser's menus Full)   // (round 256: the notes row opens by itself the first time on a roomy window; the parts expect it closed unless they ask for the first run)
   await evaluate(menus ? `try { localStorage.setItem('presentation-editor.mode', ${JSON.stringify(menus)}); } catch (e) {} 1` : `try { localStorage.removeItem('presentation-editor.mode'); } catch (e) {} 1`);   // (round 287: the parts test the editor with all menus; menus null: as a new browser, which gets the Simple menus)
   if (slide) { await evaluate(`location.hash = ${JSON.stringify('#' + slide)}; 1`); await waitFor(`document.querySelector('#stage > section.scene.is-active')?.dataset.name === ${JSON.stringify(slide)}`, 800); }
   await quiet(evaluate, slide ? 1800 : 1000); await evaluate(`document.body.focus(); 1`); await press('e');   // (round 310: until the page is quiet, at most the old pauses, instead of always 0.8 s + 1 s)
@@ -347,8 +343,6 @@ try {
   await call('Page.addScriptToEvaluateOnNewDocument', { source: `try { if (!localStorage.getItem('presentation-editor.mode')) localStorage.setItem('presentation-editor.mode', 'full'); } catch (e) {}` });   // (round 287: every part tests the editor with all menus, as before; startEditor(..., menus null) starts as a new browser, with the Simple menus)
   await call('Page.setInterceptFileChooserDialog', { enabled: true });   // (Insert › Picture opens the file chooser: none shows)
   await call('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: folder });
-  if (!await openDeck({ call, waitFor }, page)) { console.log('ui_flows: the presentation did not start'); process.exitCode = 2; }
-  else {
     await part('captions', 14, () => captions(ctx));
     await part('editor', 15, () => editor(ctx));
     await part('share', 12, () => share(ctx));
@@ -517,7 +511,6 @@ try {
     await part('r304c', 19, () => r304c({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, send, page }));   // (round 304, fixer C: talk versions while presenting: ?route= in the hash, the presenter's version button and popover, switching before and during the talk, Settings Quick's Talk version tile and Print's Version select; tests/ui_flows_r304c.mjs)
     await part('r305a', 19, () => r305a({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, leavePage, page }));   // (round 305, fixer A: the talk versions UX review: pills in sight at 1366, check boxes in the slide menu, one clear number per slide, Play from here on a left-out slide, slide headings in Talk versions, a new version copies and switches, Share and export's pills, the presenter's two-line menu beside its button; tests/ui_flows_r305a.mjs)
     await part('r301b', 17, () => r301b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, freshPage, send }));   // (round 301 B, the first-time journey: Rehearse and P ask before showing the example, Create my talk, the animation mark, Ready to present's list, a big number typed over, icon words to try, Save audience copy; tests/ui_flows_r301b.mjs)
-    await part('r301b', 17, () => r301b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, freshPage, send }));
     await part('r302b', 18, () => r302b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, freshPage }));   // (round 302 B, the power-user review: Ctrl+K ranking and slides by title, focus kept after commands, Find's Tab and Ctrl+Alt+Enter, slide list keys, Ctrl+Space, Ctrl+Alt+L, an early Esc, Check my slides' summary; tests/ui_flows_r302b.mjs)   // (round 301 B, the first-time journey: Rehearse and P ask before showing the example, Create my talk, the animation mark, Ready to present's list, a big number typed over, icon words to try, Save audience copy; tests/ui_flows_r301b.mjs)
     await part('r303b', 18, () => r303b({ evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 303 B, the outputs review: the .pptx carries the slide's words and no empty notes, picture zips named by kind, the cue sheet's whole clicks, deflated zips, the reading version's date, counts and Editor face, the notes copy says it holds the plan; tests/ui_flows_r303b.mjs)
     await part('r304b', 19, () => r304b({ call, evaluate, waitFor, sleep, check, problems, startEditor, folder, page }));   // (round 304 B, the outputs of a talk version: the Slides to output bar, file names and times of a version, print and cue sheet of it, the show pack, Ctrl+P's This version / All slides; tests/ui_flows_r304b.mjs)
@@ -540,13 +533,9 @@ try {
     await part('r295b', 16, () => r295b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 295 B, the AI and Share review: no Hide chip first, one Try list, a guess said as one, add a slide in three languages, the panel's last model state, a one-slide talk, Save or Choose and save…, the Images badge, JPEG pictures, planned seconds and spotlight out of audience copies, one chosen card in New presentation, a missing slide said at start-up; tests/ui_flows_r295b.mjs)
     await part('r296b', 16, () => r296b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, page, click, drag, mouse }));   // (round 296 B, the editor's first ten minutes: drag out of the layout, typing after Insert, one theme name, toasts off the slide, Undo with the theme sheet, the slide menu, picked slides, chart data words, Esc, adding a picture)
     await part('zoom250', 1, () => zoom250(ctx));
-    if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
-  }
+  await runner.run();   // (round 311: script errors are counted per part)
 } finally {
   await close();
   rmSync(folder, { recursive: true, force: true });
 }
-console.log(`ui_flows: ${partsRun} flows, ${problems.length} problems`);
-problems.forEach(problem => console.log('  ' + problem));
-if (problems.length) process.exitCode = 1;
 setTimeout(() => process.exit(process.exitCode || 0), 2000).unref();   // (a part may leave a timer or socket open: the run is over, so the process ends by itself, never at the 10-minute limit)

@@ -28,8 +28,9 @@
 //   node tests/touch_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs eight side by side)   exit 1 when a flow fails, 2 when the check could not run
 import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { launch, openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
+import { launch, openDeck, sleep, timed } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 import { quiet } from './quiet.mjs';
+import { flowRunner } from './flow_runner.mjs';
 import { phone, landscape, editorBar, editorTablet, editorMenus, lyingBar, steppers, effectWords, settings683, lyingPresenter, hash, firstLoad, myth, steps, presenterPhone, reading, lyingRows } from './touch_flows_phone_basics.mjs';
 import { round213, round222, phoneAria, pollVoteMark, phoneWords224, editor225, swipeHint, editor226, keys226, titleOneHint, editor228, editor229, presenter229, final229, presenter230 } from './touch_flows_r213_230.mjs';
 import { layout233, phone234, phone237, phone241, whatif241, phone242, phone243 } from './touch_flows_r233_243.mjs';
@@ -55,25 +56,21 @@ import { r310b } from './touch_flows_r310b.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 let page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
-const { call, evaluate, waitFor, errors, close, key, send } = await launch({ width: 1366, height: 768, minutes: 10 });   // (the flows: about 2 to 4 minutes in eight shards, about 12 alone, more under load)
+const worker = process.argv.includes('--worker');   // (test.py's work pool: parts by name on stdin, see tests/flow_runner.mjs)
+const { call: browserCall, evaluate, waitFor, errors, close, key, send } = await launch({ width: 1366, height: 768, minutes: worker ? 180 : 10 });   // (the flows: about 2 to 4 minutes in eight shards, about 12 alone, more under load)
 const problems = [], warnings = new Map();
+const PAGE = page;   // (a part may point `page` at a copy for a while: the next part starts on the file again)
+const runner = flowRunner({ label: 'touch_flows', onlyEnv: 'TOUCH_FLOWS_ONLY', problems, errors, warnings, browser: browserCall, beforePart: async () => {
+  page = PAGE;
+  if (process.env.TOUCH_CPU_THROTTLE) await call('Emulation.setCPUThrottlingRate', { rate: Number(process.env.TOUCH_CPU_THROTTLE) });   // (TOUCH_CPU_THROTTLE=20: the page runs 20 times slower, as in a loaded full run: taps and waits must still hold)
+} });
+const call = runner.call;
 const CLOSE = '#btnCloseSettings';
 const FAKE_SPEECH = `(() => { class R { constructor() { this.started = false; this.results = []; } start() { if (this.started) throw new DOMException('started', 'InvalidStateError'); this.started = true; window.__recognition = this; } stop() { this.started = false; setTimeout(() => this.onend && this.onend(), 5); } abort() { this.stop(); } }
   window.SpeechRecognition = window.webkitSpeechRecognition = R;
   window.__say = text => { const r = window.__recognition; if (!r || !r.started || !r.onresult) return false; const result = [{ transcript: text }]; result.isFinal = true; r.results.push(result); r.onresult({ resultIndex: r.results.length - 1, results: r.results }); return true; }; })();`;
 const check = (ok, text) => { if (!ok) problems.push(text); };
-const shardAt = process.argv.indexOf('--shard'), shard = shardAt > 0 ? (([index, count]) => ({ index, count }))(process.argv[shardAt + 1].split('/').map(Number)) : null;
-/** Runs one part of the test when this shard has it (`--shard i/n`: the parts of group g go to shard g % n; without it all run); prints the part's seconds when TEST_LAPS is set. Parts are independent: each opens its own page. */
-let partsRun = 0;   // (the parts this run (or shard) ran: the summary line counts them)
-async function part(name, group, body) {
-  if (shard && group % shard.count !== shard.index) return;
-  if (process.env.TOUCH_FLOWS_ONLY && !process.env.TOUCH_FLOWS_ONLY.split(',').includes(name)) return;   // (TOUCH_FLOWS_ONLY=a,b runs only those parts, to chase one failure)
-  partsRun++;
-  const began = Date.now();
-  if (process.env.TOUCH_CPU_THROTTLE) await call('Emulation.setCPUThrottlingRate', { rate: Number(process.env.TOUCH_CPU_THROTTLE) });   // (TOUCH_CPU_THROTTLE=20: the page runs 20 times slower, as in a loaded full run: taps and waits must still hold)
-  await body();
-  if (process.env.TEST_LAPS) console.log(`LAP ${name}: ${((Date.now() - began) / 1000).toFixed(0)} s`);
-}
+const part = runner.part;   // (part(name, group, body): tests/flow_runner.mjs runs them: in order, one shard (--shard i/n: group g goes to shard g % n), TOUCH_FLOWS_ONLY=a,b, or as a worker of test.py; parts are independent: each opens its own page)
 /** The editor's buttons and cards that look like the keyboard's focus ring (an outline, or an accent border all round on an unfilled control) and are not a selected item: none may stay after a finger used them (round 208). */
 const RINGS = `(() => { const probe = document.createElement('i'); probe.style.color = 'var(--color-accent)'; document.querySelector('.editor').appendChild(probe); const accent = getComputedStyle(probe).color; probe.remove();
   return [...document.querySelectorAll('.editor :is(button, article, [role="button"], [tabindex]):not(.is-selected, [aria-selected="true"])')].filter(e => { if (!e.getClientRects().length) return false; const s = getComputedStyle(e);
@@ -88,10 +85,13 @@ async function device(width, height, query = '') {
   await call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await call('Emulation.setEmitTouchEventsForMouse', { enabled: false });
   const hash = query.startsWith('#') ? query : '';   // (a path with a # is no file: the hash is set once the deck is open)
+  if (!await timed('loads', async () => {
   if (query.startsWith('?')) {   // (a language or ?templates=1 in the address: the file's own address, as the browser writes it; openDeck would take the query for part of the file name and wait out its 60 s)
     await call('Page.navigate', { url: pathToFileURL(page).href + query });
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
   } else if (!await openDeck({ call, waitFor }, hash ? page : page + query)) return false;
+  return true;
+  })) return false;
   await settle(0); await quiet(evaluate, 500);   // (round 310: then until the page is quiet, at most the old 0.5 s, instead of always 0.5 s)
   if (hash) await goTo(hash.slice(1), 300);
   return true;
@@ -105,12 +105,14 @@ const touch = (type, points, after) => {
   return call('Input.dispatchTouchEvent', params);
 };
 /** A tap with a finger. */
-async function tap(x, y) { await touch('touchStart', [[x, y]], 0); await sleep(40); await touch('touchEnd', [], 0.05); await sleep(450); }
+async function tap(x, y) { await touch('touchStart', [[x, y]], 0); await sleep(40); await touch('touchEnd', [], 0.05); await settled(450); }
+/** After a gesture: until the page is quiet (round 311), at least a tenth of `ms` and at most `ms` (the fixed pause this was before). */
+async function settled(ms) { const began = Date.now(); await sleep(Math.round(ms / 10)); await Promise.race([quiet(evaluate, Math.max(1, ms - (Date.now() - began)), 1), new Promise(done => setTimeout(done, ms + 200))]); }
 /** A swipe from (x1, y1) to (x2, y2) in steps. */
 async function swipe(x1, y1, x2, y2, steps = 8) {
   await touch('touchStart', [[x1, y1]], 0);
   for (let i = 1; i <= steps; i++) { await touch('touchMove', [[x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps]], 0.016 * i); await sleep(16); }
-  await touch('touchEnd', [], 0.016 * steps + 0.016); await sleep(600);
+  await touch('touchEnd', [], 0.016 * steps + 0.016); await settled(600);
 }
 /** A finger held `ms` without moving. */
 async function hold(x, y, ms = 800) { await touch('touchStart', [[x, y]], 0); await sleep(ms); await touch('touchEnd', [], ms / 1000); await sleep(500); }
@@ -719,11 +721,7 @@ try {
   await part('r306b', 1, () => r306b({ call, evaluate, waitFor, sleep, check, problems, device, tap, pageOf: () => page, usePage: file => { page = file; } }));   // (round 306 B: the review copy on a phone lying down, 16 px fields, the narrated quiz's short Yours and 44 px Continue, the swipe pill off the bar, the progress bubble at touch, the ⋯ menu at 360 x 640, Welcome back at the top, one bookmark per slide; tests/touch_flows_r306b.mjs)
   await part('r310b', 2, () => r310b({ evaluate, waitFor, sleep, check, problems, device, tap }));   // (round 310 B: a newcomer's first minutes with a finger: the first slide's touch line in en and nl, no Press or E, the editor's welcome on a phone and a tablet, Settings' tabs in view and no keyboard by itself; tests/touch_flows_r310b.mjs)
 
-  if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
+  await runner.run();   // (round 311: script errors are counted per part)
 } finally {
   await close();
 }
-console.log(`touch_flows: ${partsRun} flows, ${problems.length} problems, ${warnings.size} warnings`);
-problems.forEach(p => console.log('  ' + p));
-[...warnings.keys()].forEach(w => console.log('  WARN ' + w));
-if (problems.length) process.exitCode = 1;
