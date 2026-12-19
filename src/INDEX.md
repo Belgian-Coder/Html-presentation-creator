@@ -52,6 +52,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/effects-sankey-whatif.css, 206 lines: Section 5b: sankey, decision tree, what-if slider, interval. Ends the EFFECTS CSS block (the END mark is at the end of this file)
 - css/slides.css, 265 lines: Sections 6-7: shared animations, per-slide styles
 - css/slides-design-pass.css, 217 lines: Section 7z: design pass: the shared fine-tuning of type, depth and rhythm
+- css/slides-closing.css, 37 lines: Section 7z: round 305 design pass: the closing slides as cards (next, myth-fact), first states that wait as a skeleton instead of an empty box (process steps, the Now column of a before and after, poll tracks, the chat's typing bubble), the cockpit-timer's subtitle
 - css/controls.css, 94 lines: Section 8: controls bar
 - css/controls-touch.css, 223 lines: Section 8: keyboard on the controls bar and a phone or tablet in the hand, keycaps
 - css/controls-tips.css, 10 lines: Section 8: the quick tip over a button of the controls bar (js 09-controls-tips controlTips): its name and its key as a keycap
@@ -84,13 +85,13 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/settings-goto.css, 31 lines: Section 10b: Go to… (js 21c-goto, Ctrl+K): the box that finds slides and settings together
 - css/phone-remote.css, 108 lines: Section 10: Phone as remote (js 12d): the laptop's pairing window and the phone's remote page (?view=remote)
 - css/print.css, 104 lines: Sections 11-12: reduced motion, accessibility baseline, print
-- css/editor-core.css [editor], 205 lines: Section 13, editor start: opens the EDITOR-ONLY block; chrome scale and colours, top bar, menus, docks, status bar, slide list
+- css/editor-core.css [editor], 209 lines: Section 13, editor start: opens the EDITOR-ONLY block; chrome scale and colours, top bar, menus, docks, status bar, slide list
 - css/editor-core-slides.css [editor], 54 lines: Section 13, editor, second part of editor-core: slide list, the Speed rules and the large-screen scale (inside the EDITOR-ONLY block that editor-core opens)
 - css/editor-canvas.css [editor], 139 lines: Section 13, editor start: the canvas, example text, effect hints, selection handles, drag readouts and smart guides
 - css/editor-core-2.css [editor], 175 lines: Section 13, editor: editor panel, Element tab, picture tools, Crop, the draft and stalled-save questions, the template picker (second half of editor-core)
 - css/editor-help-versions.css [editor], 123 lines: Section 13, editor: Help and learning (shortcuts sheet, What's new, the pop-ups of the ⓘ), File › Earlier versions, the Layout tip chip, First steps
 - css/editor-dialogs.css [editor], 148 lines: Section 13: editor dialogs (versions, tables, grid tools, fit to a time slot), first part; continues in editor-dialogs-export.css
-- css/editor-dialogs-export.css [editor], 223 lines: Section 13: editor dialogs, second part: save slides as pictures, reading version, pictures and media, captions
+- css/editor-dialogs-export.css [editor], 225 lines: Section 13: editor dialogs, second part: save slides as pictures, reading version, pictures and media, captions
 - css/editor-dialogs-2.css [editor], 195 lines: Section 13: editor dialogs: languages, narration, shrink pictures, compare talk versions, + New slide and New presentation starters, second half of editor-dialogs
 - css/editor-find-share.css [editor], 200 lines: Section 13: editor windows: Find and replace bar, outline, translations and talk versions polish, and the Share and export cards
 - css/editor-new-presentation.css [editor], 78 lines: Section 13: editor windows: After Save and the New presentation theme strip and how to start
@@ -173,10 +174,10 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-fx-charts-2.js, 458 lines: Effects: gauge and line draw (number and chart effects; the line draw has story steps: a focus per click)
 - js/07-fx-diagrams.js, 576 lines: Effects: funnel, heatmap, map pins, equation, mind map, cycle, iceberg, matrix, kanban, orbit, constellation
 - js/07-fx-text.js, 559 lines: Effects: kinetic, decode, split flap, word cloud, terminal (text effects)
-- js/07-fx-compare-media.js, 436 lines: Effects: before/after, balance, versus, plans, ranking, device, browser, chat, notifications, code diff, code, photo pile
+- js/07-fx-compare-media.js, 441 lines: Effects: before/after, balance, versus, plans, ranking, device, browser, chat, notifications, code diff, code, photo pile
 - js/07-fx-audience.js, 359 lines: Effects: exercise timer and prize wheel (audience interaction; scratch, poll, emoji rain and checklist are in 07-fx-audience-poll.js)
 - js/07-fx-audience-poll.js, 432 lines: Effects: scratch card, poll, emoji rain, checklist (audience interaction; timer and wheel are in 07-fx-audience.js)
-- js/07-fx-special.js, 658 lines: Effects: particles, parallax, cube, zoom detail, fireworks
+- js/07-fx-special.js, 687 lines: Effects: particles, parallax, cube, zoom detail, fireworks
 - js/07-fx-analysis.js, 275 lines: Effects: waterfall and small multiples
 - js/07-fx-sankey-decision.js, 444 lines: Effects: sankey and decision tree
 - js/07-fx-charts-3.js, 318 lines: Effects: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a written list)
@@ -244,7 +245,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/12e-spotlight.js [presenter], 342 lines: Section 12e: the Logitech Spotlight and Spotlight 2 over WebHID (HID++ 2.0): messages, feature discovery, gestures, motion, the laser dot (devicePointer) and timed vibrations (spotlightRemote)
 - js/12e-connect-hub.js [presenter], 147 lines: Section 12e: connectHub, the Connect window: screens, the window for screen sharing, the audience and extra windows, phone as remote, devices, the microphone, and the Tech check as the last step
 - js/12e-hid-devices.js [presenter], 298 lines: Section 12e: hidDevices (connect, remember and forget WebHID devices, Settings › Screens and devices › Stream Deck and Logitech Spotlight, the device actions, the Tech check step) and deviceLog (Device diagnostics). Closes the PRESENTER-ONLY block
-- js/13-themes.js, 432 lines: Section 13: themes, colour maths, themeLibrary, duotone, colorSettings, printOnWhite, isDarkColor
+- js/13-themes.js, 444 lines: Section 13: themes, colour maths, themeLibrary, duotone, colorSettings, printOnWhite, isDarkColor
 - js/13-files-import.js, 208 lines: Section 13: downloadFile, the export formats (time plan, run report, theme) and the importers
 - js/13-copy-texts.js, 113 lines: Section 13: COPY_UNUSED_TEXTS, the interface texts no code of a copy without the editor or without the presenter view can read (round 283)
 - js/13-copy-policy.js, 307 lines: Section 13: buildPresentationCopy, COPY_POLICY (what stays private), narrowToSlides, serializeDocument
@@ -313,7 +314,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-panel.js [editor], 173 lines: Section 17: editor methods to add a slide and to import slides from another presentation
 - js/17-editor-templates-dialog.js [editor], 231 lines: Section 17: editor methods for the + New slide window (layout tiles, category tabs) and the editor's shared window
 - js/17-editor-panel-tabs.js [editor], 147 lines: Section 17: editor methods that draw the right panel's tabs, the tab line and the folding sections
-- js/17-editor-panel-2.js [editor], 216 lines: Section 17: editor methods for the panel's section folds, the transition tiles, the Slide tab and the themes gallery, second half of 17-editor-panel (the object continues in 17-editor-panel-3)
+- js/17-editor-panel-2.js [editor], 246 lines: Section 17: editor methods for the panel's section folds, the transition tiles, the Slide tab and the themes gallery, second half of 17-editor-panel (the object continues in 17-editor-panel-3)
 - js/17-editor-panel-3.js [editor], 181 lines: Section 17: editor methods for the All slides tab, notes lines and panel changes (the Slide and All slides fields), third part of 17-editor-panel
 - js/17-editor-panel-picks.js [editor], 19 lines: Section 17: editor methods for the slides picked in the slide list (pickedSlides, slideTargets, everySlideLabel), split off 17-editor-panel-2
 - js/17-editor-keys.js [editor], 310 lines: Section 17: editor.onKeyDown, the keys while the editor is open (section 9 sends every key here), and which Ctrl+Z belongs to a field

@@ -278,17 +278,12 @@
       state.shown = step;
       if (jump) {
         messages.forEach(msg => { msg.classList.toggle('fx-in', numberOf(msg) <= step); msg.classList.remove('fx-pop'); });
-        this.typingBubble(el).classList.remove('fx-on');
+        this.waiting(el, step === 0 && !info.showEndState ? messages.find(msg => numberOf(msg) === 1) : null);
         return;
       }
       const next = messages.filter(msg => numberOf(msg) === step);
       if (!next.length) return;
-      const typing = this.typingBubble(el);
-      typing.classList.toggle('me', next[0].classList.contains('me'));
-      typing.classList.toggle('them', !next[0].classList.contains('me'));
-      const from = next[0].querySelector('.fx-avatar'), to = typing.querySelector('.fx-avatar');
-      if (to) to.textContent = from ? from.textContent : '';
-      this.glide(el, () => typing.classList.add('fx-on'));
+      this.glide(el, () => this.waiting(el, next[0]));
       state.pending = next;
       state.timer = setTimeout(() => this.finishPending(el), CONFIG.stepMotionMs * .45);
     },
@@ -300,6 +295,16 @@
     },
     /** The run-time "typing..." bubble of this chat. */
     typingBubble(el) { return el.querySelector('.fx-typing'); },
+    /** The "typing..." bubble on the side of message `first`, with its avatar (round 305: also before the first click, so the panel is never an empty box); null hides it. */
+    waiting(el, first) {
+      const typing = this.typingBubble(el);
+      typing.classList.toggle('fx-on', !!first);
+      if (!first) return;
+      typing.classList.toggle('me', first.classList.contains('me'));
+      typing.classList.toggle('them', !first.classList.contains('me'));
+      const from = first.querySelector('.fx-avatar'), to = typing.querySelector('.fx-avatar');
+      if (to) to.textContent = from ? from.textContent : '';
+    },
     /** Shows the waiting message now (the typing bubble goes). */
     finishPending(el) {
       const state = el._fx;

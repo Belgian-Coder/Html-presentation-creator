@@ -1,0 +1,37 @@
+/*@ Section 7z: round 305 design pass: the closing slides as cards (next, myth-fact), first states that wait as a skeleton instead of an empty box (process steps, the Now column of a before and after, poll tracks, the chat's typing bubble), the cockpit-timer's subtitle. */
+/*@ uses: design tokens (var(--color-*), var(--font-*), --card-shadow, --card-sheen) of css/base.css and css/slides-design-pass.css */
+/*@ where: shared */
+/* ===========================================================================
+   7z-b. CLOSING CARDS AND CALM FIRST STATES (round 305)
+   =========================================================================== */
+/* next ("Make it your own talk"): its points stand as numbered cards in one row, 01 02 03, as the agenda's (the points for keys and for a finger stay twins: only the shown one counts; a column of the flex line, so a hidden twin stays display: none) */
+.scene[data-name="next"] .big-list { --pic-list-size: 2.5rem; --pic-list-line: 1.22; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 24px; counter-reset: next-card; }
+.scene[data-name="next"] .big-list > li { flex-direction: column; align-items: flex-start; gap: 18px; counter-increment: next-card; min-height: 250px; box-sizing: border-box; padding: 38px 36px; background-color: var(--color-surface); background-image: var(--card-sheen); border-width: 4px 1px 1px; border-style: solid; border-color: var(--color-line); border-top-color: color-mix(in srgb, var(--color-accent) 62%, var(--color-line)); border-radius: var(--radius-l); box-shadow: var(--card-shadow); }
+.scene[data-name="next"] .big-list > li::before { content: counter(next-card, decimal-leading-zero); width: auto; height: auto; border-radius: 0; background: none; transform: none; font-family: var(--font-mono); font-size: 1.25em; font-weight: 700; line-height: 1; color: var(--color-accent); }
+
+/* myth-fact: two cards side by side, the myth on top (struck on its click), the fact under it in the teal of a right answer; the cross and tick marks stay as they are */
+.scene[data-name="myth-fact"] .big-list { --pic-list-size: 2.5rem; --pic-list-line: 1.22; grid-template-rows: auto auto; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 24px; row-gap: 0; margin-top: 0; }
+.scene[data-name="myth-fact"] .big-list > li { box-sizing: border-box; border-width: 1px; border-style: solid; border-color: var(--color-line); box-shadow: var(--card-shadow); }
+.scene[data-name="myth-fact"] .big-list > li[data-reveal-effect="strike"] { padding: 36px 36px 32px 68px; text-indent: -32px; background-color: var(--color-surface); background-image: var(--card-sheen); border-top-width: 4px; border-top-color: color-mix(in srgb, var(--color-rose) 55%, var(--color-line)); border-top-left-radius: var(--radius-l); border-top-right-radius: var(--radius-l); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.scene[data-name="myth-fact"] .big-list > li[data-reveal-effect="pop"] { padding: 30px 36px 34px; align-items: baseline; border-top-width: 0; border-top-left-radius: 0; border-top-right-radius: 0; border-bottom-left-radius: var(--radius-l); border-bottom-right-radius: var(--radius-l); background-color: color-mix(in srgb, var(--color-teal) 12%, var(--color-surface)); border-color: color-mix(in srgb, var(--color-teal) 40%, var(--color-line)); }
+.scene[data-name="myth-fact"] .big-list > li[data-reveal-effect="pop"] small { display: block; margin-top: 10px; font-size: 1.7rem; }
+
+/* the room under the heading: the cockpit-timer's subtitle sits close under it, as a heading's own line */
+.scene[data-name="cockpit-timer"] .content > .subtitle { margin-top: -20px; margin-bottom: -12px; font-size: 1.9rem; line-height: 1.2; }
+
+/* first states (round 305): a part that waits for its click shows the shape of what comes (a skeleton: faint bars where its lines will be), never an empty box;
+   the editor and still copies show it whole as before. 1lh: one bar a line of the words it stands for */
+.scene { --skeleton-bar: color-mix(in srgb, var(--color-text) 11%, transparent); }
+.scene .process-steps:not(.editor *) > li[data-reveal-step] > * { transition-property: opacity, color; }
+.scene .process-steps:not(.editor *) > li[data-reveal-step]:not(.is-revealed) > * { opacity: 1; color: transparent; background-image: linear-gradient(to bottom, transparent 30%, var(--skeleton-bar) 30%, var(--skeleton-bar) 64%, transparent 64%); background-size: 92% 1lh; background-repeat: repeat-y; }
+.scene .process-steps:not(.editor *) > li[data-reveal-step]:not(.is-revealed) > b { background-size: 64% 1lh; }
+.scene .process-steps:not(.editor *) > li[data-reveal-step]:not(.is-revealed) { border-color: color-mix(in srgb, var(--color-text) 22%, transparent); }
+.scene .compare-columns:not(.editor *) > .compare-column.after[data-reveal-step]:not(.is-revealed) > * { opacity: 1; }
+.scene .compare-columns:not(.editor *) > .compare-column.after[data-reveal-step] > ul > li { transition-property: color; transition-duration: var(--duration-medium); transition-timing-function: var(--ease-out); }
+.scene .compare-columns:not(.editor *) > .compare-column.after[data-reveal-step]:not(.is-revealed) > ul > li { color: transparent; background-image: linear-gradient(to bottom, transparent 30%, var(--skeleton-bar) 30%, var(--skeleton-bar) 64%, transparent 64%); background-size: 90% 1lh; background-repeat: repeat-y; background-origin: content-box; background-clip: content-box; }
+.scene .compare-columns:not(.editor *) > .compare-column.after[data-reveal-step]:not(.is-revealed) > ul > li::before { opacity: .35; }
+/* a poll before its votes: faint tracks without a frame, the bars grow into them */
+.fx-poll.fx-live .poll-track { transition-property: border-color, background-color; transition-duration: var(--duration-medium); transition-timing-function: var(--ease-out); }
+.fx-poll.fx-live:not(.is-grown) .poll-track { border-color: transparent; background-color: color-mix(in srgb, var(--color-text) 7%, transparent); }
+/* the chat's typing bubble waits before the first message (js 07 chat.waiting); Calm motion stills its dots */
+html.calm-motion .fx-chat .fx-typing i { animation: none !important; }

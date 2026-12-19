@@ -539,6 +539,30 @@
     }
   }
 
+  const FIREWORKS_TEXT_MARGIN = 14;   // (round 305: no spark or trail is ever drawn on a text of the slide: a solid margin round each text, then a soft edge)
+  const FIREWORKS_TEXT_FEATHER = 34;
+  /** The mask of the slide's texts (eyebrow, title, lines, the QR code and its caption), made once when the canvas is sized: each box with a margin, and a soft edge round it. */
+  function fireworksTextMask(fx, ratio) {
+    if (!fx.clear.length) return null;
+    const mask = document.createElement('canvas');
+    mask.width = fx.canvas.width;
+    mask.height = fx.canvas.height;
+    const context = mask.getContext('2d');
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    context.fillStyle = '#000';
+    context.shadowColor = '#000';
+    context.shadowBlur = FIREWORKS_TEXT_FEATHER * ratio;
+    fx.clear.forEach(box => context.fillRect(box.left - FIREWORKS_TEXT_MARGIN, box.top - FIREWORKS_TEXT_MARGIN, box.right - box.left + 2 * FIREWORKS_TEXT_MARGIN, box.bottom - box.top + 2 * FIREWORKS_TEXT_MARGIN));
+    return mask;
+  }
+  /** Wipes the canvas over the slide's texts through their mask: sparks that fly that far fade out before the words, never over them. */
+  function fireworksKeepTextClear(fx, context) {
+    if (!fx.clearMask) return;
+    context.globalCompositeOperation = 'destination-out';
+    context.globalAlpha = 1;
+    context.drawImage(fx.clearMask, 0, 0, fx.cssWidth, fx.cssHeight);
+  }
+
   /** One frame: launch the rockets that are due, fade the old trails, move and draw rockets and sparks. */
   function fireworksFrame(el, now) {
     const fx = el._fx;
@@ -560,6 +584,7 @@
     fireworksFlashes(fx, context, now);
     fireworksRockets(el, fx, context, speed);
     fireworksSparks(fx, context, speed);
+    fireworksKeepTextClear(fx, context);
     context.globalAlpha = 1;
     context.globalCompositeOperation = 'source-over';
     if (!fx.rockets.length && !fx.sparks.length && !fx.queue.length && !fx.flashes.length) {   // all done: clear the last faint trails and rest
@@ -602,10 +627,14 @@
     const scene = el.closest('section.scene');   // the boxes of the texts, in canvas pixels
     const canvasBox = fx.canvas.getBoundingClientRect();
     const scale = canvasBox.width ? fx.cssWidth / canvasBox.width : 1;
-    fx.avoid = scene ? Array.from(scene.querySelectorAll('.eyebrow, h1, h2, h3, p, li, figure, .fx-fireworks-title, .thanks-qr')).filter(item => item.getClientRects().length).map(item => {
+    const texts = scene ? Array.from(scene.querySelectorAll('.eyebrow, h1, h2, h3, p, li, figure, .fx-fireworks-title, .thanks-qr')).filter(item => item.getClientRects().length) : [];
+    const boxOf = item => {
       const box = item.getBoundingClientRect();
       return { left: (box.left - canvasBox.left) * scale, right: (box.right - canvasBox.left) * scale, top: (box.top - canvasBox.top) * scale, bottom: (box.bottom - canvasBox.top) * scale };
-    }) : [];
+    };
+    fx.avoid = texts.map(boxOf);
+    fx.clear = texts.filter(item => !item.closest('.fx-fireworks')).map(boxOf);   // (the effect's own title and line keep their fireworks behind them)
+    fx.clearMask = fireworksTextMask(fx, ratio);
     const style = getComputedStyle(el);
     const read = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
     fx.colors = [read('--color-accent', '#e8a33d'), read('--color-teal', '#2fb8a6'), read('--color-rose', '#e0527a'), read('--color-violet', '#8a6be0'), read('--color-text', '#ffffff')];
@@ -633,7 +662,7 @@
       fireworksStop(el);
       const canvas = chartPart('canvas', 'fx-fireworks-canvas');
       el.appendChild(canvas);
-      el._fx = { canvas, context: canvas.getContext('2d'), rockets: [], sparks: [], flashes: [], avoid: [], queue: [], colors: [], running: false, frame: 0, last: 0, flash: null, cssWidth: 1600, cssHeight: 900, ready: false, volley: false, prepare: 0, bursts: 0, finale: false };
+      el._fx = { canvas, context: canvas.getContext('2d'), rockets: [], sparks: [], flashes: [], avoid: [], clear: [], clearMask: null, queue: [], colors: [], running: false, frame: 0, last: 0, flash: null, cssWidth: 1600, cssHeight: 900, ready: false, volley: false, prepare: 0, bursts: 0, finale: false };
     },
     /** The slide comes on: the canvas is sized and the theme's colours read a moment later (fireworksPrepare), once its entrance is over, so the entrance never waits on the canvas. */
     enter(el) {

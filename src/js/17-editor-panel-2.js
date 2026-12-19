@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for the panel's section folds, the transition tiles, the Slide tab and the themes gallery, second half of 17-editor-panel (the object continues in 17-editor-panel-3).
 //@ inside: const editor = { ... } (from 17-editor-panel-tabs)
-//@ uses: slideChapters, editor, escapeHtml, editorTools, editorCanvas, deck, editorLayers, showToast, internetBadge, settingsPanel, whenIdle, fitHeroTitles, scaleThumbnailsNow, editorNotesPane, editorTalkView (from 17-editor-core-editor, 03-helpers, 19-tools-animations-2, 18-editor-canvas, 02-state, 20-editor-extras, 03c-interface, 13-settings-panel, 07-cover-title, 17-editor-layouts, 20f-editor-notes-pane, 17-editor-routes-view)
+//@ uses: themeTokensOf, runSafely, slideChapters, editor, escapeHtml, editorTools, editorCanvas, deck, editorLayers, showToast, internetBadge, settingsPanel, whenIdle, fitHeroTitles, scaleThumbnailsNow, editorNotesPane, editorTalkView (from 17-editor-core-editor, 03-helpers, 19-tools-animations-2, 18-editor-canvas, 02-state, 20-editor-extras, 03c-interface, 13-settings-panel, 07-cover-title, 17-editor-layouts, 20f-editor-notes-pane, 17-editor-routes-view)
 //@ where: editor-only
     /** A click on a section's heading: folds or opens it, and remembers that. */
     toggleSection(head) {
@@ -92,13 +92,13 @@
       const versions = editorRoutes.routes().length > 0;
       const chapterInput = '<input data-slide-field="title" value="' + escapeHtml(placeholder ? '' : titled) + '" placeholder="' + escapeHtml(titled.trim() || ui('editor.chapterNone')) + '">';   // (round 292: the stored chapter name, never the slide's heading; still the layout's name, or none: greyed as a hint, typing names it)
       return pickedNote + '<h4 data-ui="editor.sectionSlideBasics"></h4>' + this.field('editor.slideTitle', chapterInput, ui('editor.slideTitleNote')) + slideChapters.titleScopeHtml(scene, placeholder) +   // (round 254: the chapter's name, for all its slides or only this one)
-        this.field('editor.slideName', '<input data-slide-field="name" value="' + escapeHtml(scene.getAttribute('data-name') || '') + '">', ui('editor.slideNameNote')) +
         this.slideLookHtml(scene) +
         // In the talk
         '<h4 data-ui="editor.sectionSlideTalk"></h4>' +
         this.notesFieldHtml(scene) +
         (versions ? editorTalkView.pillsHtml(scene) : '') +   // (round 304: with versions, In versions shows without opening the fold)
         '<details class="editor-more-text" data-more="slideTalk"' + (['data-skip', 'data-backup', 'data-speaker', 'data-cues'].some(name => scene.hasAttribute(name)) ? ' open' : '') + '><summary>' + escapeHtml(ui('editor.moreSlideOptions')) + '</summary>' +
+        this.field('editor.slideName', '<input data-slide-field="name" value="' + escapeHtml(scene.getAttribute('data-name') || '') + '">', ui('editor.slideNameNote')) +   // (round 305: the name in the address waits in the fold, so the first look at the tab is the chapter, the layout and the transition)
         '<label class="editor-check" title="' + escapeHtml(ui('editor.slideSkipTip')) + '"><input type="checkbox" data-slide-field="skip"' + (scene.hasAttribute('data-skip') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideSkip')) + '</span></label>' +
         '<label class="editor-check" title="' + escapeHtml(ui('editor.slideBackupTip')) + '"><input type="checkbox" data-slide-field="backup"' + (scene.hasAttribute('data-backup') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideBackup')) + '</span></label>' +
         (versions ? '' : editorTalkView.pillsHtml(scene)) +   // In versions (no version yet: the button that makes one)
@@ -141,6 +141,11 @@
       title.textContent = ui('editor.themeSheetTitle');
       byId('themeFold').open = true;
       this.fitSlideBesideSheet(true);
+      this.drawThemeTiles();
+      if (!this.themeTileWatch && typeof MutationObserver === 'function') {   // (Settings draws its tiles again after every pick: they get the slide again)
+        this.themeTileWatch = new MutationObserver(() => this.drawThemeTiles());
+        this.themeTileWatch.observe(byId('themePane'), { childList: true });
+      }
       const keepInSight = () => {   // (the focused tile 12 px clear of the sections' top and inside their bottom; said again when the layout moved after the first scroll)
         const tile = document.activeElement, box = byId('settingsSections');
         if (panel.hidden || !tile || !panel.contains(tile) || !tile.classList.contains('gallery-tile')) return;
@@ -157,6 +162,31 @@
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(again); else setTimeout(again, 300);
         setTimeout(again, 400);
       });
+    },
+    /** Theme and colours… (round 305): each theme tile shows the slide being edited in that theme's colours, fonts and shapes (its tokens set on the picture), not a sample; Settings opened on its own keeps its samples. */
+    drawThemeTiles() {
+      const panel = settingsPanel.element, scene = this.selected, pane = byId('themePane');
+      if (!scene || !pane || panel.hidden || !panel.classList.contains('is-side-sheet')) return;
+      const assets = this.modelAssets(), pictures = [];
+      pane.querySelectorAll('.gallery-tile[data-name] > .gallery-demo.gallery-theme').forEach(demo => runSafely('theme tile picture', () => {
+        const name = demo.parentElement.dataset.name, tokens = themeTokensOf(name);
+        if (!tokens) return;
+        const thumb = document.createElement('span');
+        thumb.className = 'editor-thumb still-slide';
+        Object.entries(tokens).forEach(([token, value]) => {
+          thumb.style.setProperty(token, value);
+          const kept = token.replace(/^--color-/, '--deck-').replace(/^--ink-on-accent$/, '--deck-ink-on-accent').replace(/^--font-(display|body|mono)$/, '--font-theme-$1');
+          if (kept !== token) thumb.style.setProperty(kept, value);   // (the editor gives a slide picture the deck's own colours and fonts, --deck-* and --font-theme-*, read at the root: the theme's own here)
+        });
+        thumb.innerHTML = '<span class="editor-thumb-stage"></span>';
+        thumb.firstChild.appendChild(editorCanvas.stillCopyOf(scene, assets));
+        demo.replaceChildren(thumb);
+        demo.classList.add('has-slide');
+        pictures.push(thumb);
+      }));
+      if (!pictures.length) return;
+      scaleThumbnailsNow(pane, true);
+      whenIdle(() => pictures.forEach(thumb => { if (thumb.isConnected && thumb.clientWidth > 0) fitHeroTitles(thumb.firstChild); }), 250);
     },
     /** While the Theme and colours sheet is open the slide area ends where the sheet begins (the right column is as wide as the sheet), so the whole slide stays in sight; closing gives the column back. */
     fitSlideBesideSheet(on) {

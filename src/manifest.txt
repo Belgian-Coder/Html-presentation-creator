@@ -25,6 +25,7 @@ css/effects-audience-analysis-2.css
 css/effects-sankey-whatif.css
 css/slides.css
 css/slides-design-pass.css
+css/slides-closing.css
 css/controls.css
 css/controls-touch.css
 css/controls-tips.css
