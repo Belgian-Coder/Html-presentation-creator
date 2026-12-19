@@ -41,10 +41,10 @@ def run(step):
     return name, result.returncode, time.time() - began, (result.stdout + result.stderr).strip()
 
 
-def run_all(steps, retry=False, workers=None):
+def run_all(steps, retry=False, workers=None, stagger=STAGGER):
     """Runs `steps` side by side, at most `workers` at a time (the first ones started a moment apart); prints each result in order. True when all passed (with `retry`, a failed step may pass when run again with less load)."""
     count = min(len(steps), workers or len(steps))
-    steps = [step[:2] + ((index * STAGGER if index < count else 0),) for index, step in enumerate(steps)]
+    steps = [step[:2] + ((index * stagger if index < count else 0),) for index, step in enumerate(steps)]
     with ThreadPoolExecutor(max_workers=count) as pool:
         results = list(pool.map(run, steps))
     for name, code, seconds, output in results:
@@ -88,7 +88,8 @@ def main():
     start = time.time()
     quick = [
         ('unit tests', ['node', '--test', 'tests/*.test.mjs']),
-        ('python unit tests', [sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_*.py']),
+    ] + [('python unit tests: ' + name, [sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-p', name])   # (one step for each tests/test_*.py, side by side: the slowest file sets the time, not their sum)
+         for name in sorted(os.listdir(os.path.join(ROOT, 'tests'))) if name.startswith('test_') and name.endswith('.py')] + [
         ('build --check', [sys.executable, os.path.join(ROOT, 'build.py'), '--check']),
         ('index and headers current', [sys.executable, os.path.join(ROOT, 'build.py'), '--index', '--check']),
         ('unused texts, pictures, code (tools/find_unused.py)', [sys.executable, os.path.join(ROOT, 'tools', 'find_unused.py')]),
@@ -98,7 +99,7 @@ def main():
         ('deck.py validate', [sys.executable, os.path.join(SKILL, 'deck.py'), 'validate', PAGE]),
     ]
     steps = len(quick)
-    if not run_all(quick):
+    if not run_all(quick, stagger=0):   # (the quick steps need no stagger: it is for the browsers' start)
         return 1
     slow = []
     if '--quick' not in sys.argv:

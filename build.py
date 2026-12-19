@@ -35,6 +35,7 @@ it again when the skill changed; --check fails when it is out of date. It is com
 """
 import base64
 import gzip
+import hashlib
 import json
 import os
 import re
@@ -55,6 +56,33 @@ def read(path):
     """The bytes of a file."""
     with open(path, 'rb') as handle:
         return handle.read()
+
+
+CACHE = os.environ.get('BUILD_CACHE') or os.path.join(ROOT, '.work', 'build-cache')   # (BUILD_CACHE: another folder, e.g. the tests' copies of src/ share one) results of the slow steps (strip, pack, effect cuts) by the hash of their input and of this file; delete the folder any time
+_CACHE_STAMP = []
+
+
+def cached(kind, text, make):
+    """make(text), kept in CACHE under the hash of `kind`, `text` and build.py itself (so a changed build.py never reads an old result); a folder that cannot be written is left out."""
+    if not _CACHE_STAMP:
+        _CACHE_STAMP.append(hashlib.sha1(read(os.path.abspath(__file__))).hexdigest())
+    key = hashlib.sha1(('%s\0%s\0' % (kind, _CACHE_STAMP[0])).encode() + text.encode('utf-8')).hexdigest()
+    path = os.path.join(CACHE, key)
+    try:
+        with open(path, encoding='utf-8', newline='') as handle:
+            return handle.read()
+    except OSError:
+        pass
+    result = make(text)
+    try:
+        os.makedirs(CACHE, exist_ok=True)
+        temporary = '%s.%d.tmp' % (path, os.getpid())
+        with open(temporary, 'w', encoding='utf-8', newline='') as handle:
+            handle.write(result)
+        os.replace(temporary, path)
+    except OSError:
+        pass
+    return result
 
 
 def write(path, data):
@@ -315,7 +343,7 @@ def strip_css(text):
 
 def pack_code_text(text):
     """A piece of CSS or script as gzip in base85 (PACK_ALPHABET)."""
-    return base64.b85encode(gzip.compress(text.encode('utf-8'), compresslevel=9, mtime=0)).decode('ascii').translate(TO_PACKED)
+    return cached('pack', text, lambda plain: base64.b85encode(gzip.compress(plain.encode('utf-8'), compresslevel=9, mtime=0)).decode('ascii').translate(TO_PACKED))
 
 
 def unpack_code_text(packed):
@@ -353,7 +381,7 @@ def stripped_pieces(text, name, page=''):
     """code_pieces of `text` (data-pack `name`; `page`: the plain page, for the effects' blocks of the style sheet), each without comments
     (strip_js or strip_css), and 'space' as the kind of a piece of white space only between two marked parts (it stays as it is, between the pieces)."""
     strip = strip_js if name == 'js' else strip_css
-    return [(kind, strip(piece)) if kind or piece.strip() else ('space', piece) for kind, piece in code_pieces(text, page if name == 'css' else '')]
+    return [(kind, cached('strip-' + name, piece, strip)) if kind or piece.strip() else ('space', piece) for kind, piece in code_pieces(text, page if name == 'css' else '')]
 
 
 def packed_pieces(text, name, page=''):
@@ -450,7 +478,9 @@ def named_in(name, text):
 
 
 def fx_block_problem(block, fx, elsewhere):
-    """Why the style sheet block `block` is not effect `fx`'s own alone (None when it is): `elsewhere` is the rest of the plain page."""
+    """Why the style sheet block `block` is not effect `fx`'s own alone (None when it is): `elsewhere` is the rest of the plain page (or an Elsewhere, that asks the page without cutting it)."""
+    def named_elsewhere(name):
+        return elsewhere.named(name) if isinstance(elsewhere, Elsewhere) else named_in(name, elsewhere)
     rules = css_rules(strip_css(block))
     if rules is None:
         return 'its braces do not close'
@@ -464,10 +494,10 @@ def fx_block_problem(block, fx, elsewhere):
             frames = re.match(r'@(?:-webkit-)?keyframes\s+([\w-]+)', prelude)
             if frames:
                 in_keyframes = depth
-                if named_in(frames.group(1), elsewhere):
+                if named_elsewhere(frames.group(1)):
                     return '@keyframes %s is named elsewhere' % frames.group(1)
             elif prelude.startswith('@property '):
-                if named_in(prelude.split()[1], elsewhere):
+                if named_elsewhere(prelude.split()[1]):
                     return '%s is used elsewhere' % prelude
                 in_keyframes = depth
             elif not re.match(r'@(media|supports|container)\b', prelude):
@@ -479,8 +509,34 @@ def fx_block_problem(block, fx, elsewhere):
     return None
 
 
+class Elsewhere:
+    """The plain page without its first `block` (the whole page when it holds none), asked without cutting 12 MB for every block: named() is named_in on the cut page."""
+
+    def __init__(self, page, block):
+        self.page, self.at = page, page.find(block)
+        self.end = self.at + len(block)
+
+    def named(self, name):
+        """named_in(name, the page without the block)."""
+        page, at, end = self.page, self.at, self.end
+        word = re.compile(r'[\w-]')
+        if at <= 0 or not re.fullmatch(r'[\w-]+', name) or end >= len(page) or any(word.match(page[k]) for k in (at - 1, at, end - 1, end)):
+            return named_in(name, page if at < 0 else page[:at] + page[end:])   # (a word could cross the cut: ask the cut page itself)
+        found = page.find(name)
+        while found >= 0:
+            if not at <= found < end and not word.match(page[found - 1:found]) and not word.match(page[found + len(name):found + len(name) + 1]):
+                return True
+            found = page.find(name, found + 1)
+        return False
+
+
 def fx_css_cuts(css, page):
     """[(start, end, fx)] in the plain style sheet `css` of the effects' own blocks (see above; `page`: the whole plain page, for the names used elsewhere)."""
+    return [tuple(cut) for cut in json.loads(cached('fx-cuts', '%d\0%s%s' % (len(css), css, page), lambda joined: json.dumps(fx_css_cuts_of(css, page))))]
+
+
+def fx_css_cuts_of(css, page):
+    """fx_css_cuts without the cache."""
     begin, finish = css.find(FX_REGION[0]), css.find(FX_REGION[1])
     if begin < 0 or finish < begin:
         return []
@@ -489,9 +545,7 @@ def fx_css_cuts(css, page):
         following = SECTION_HEADER.search(css, header.end(), finish)
         end = following.start() if following else finish
         block, fx = css[header.start():end], header.group(1)
-        at = page.find(block)
-        elsewhere = page[:at] + page[at + len(block):] if at >= 0 else page
-        if CODE_MARK.search(block) or fx_block_problem(block, fx, elsewhere):
+        if CODE_MARK.search(block) or fx_block_problem(block, fx, Elsewhere(page, block)):
             continue
         cuts.append((header.start(), end, fx))
     return cuts

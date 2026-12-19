@@ -6,7 +6,12 @@ import vm from 'node:vm';
 
 const JS = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'js');
 /** The parts of the main script: [{ name, text }] of every src/js/*.js (by file name). */
-export const jsParts = readdirSync(JS).filter(name => name.endsWith('.js')).sort().map(name => ({ name, text: readFileSync(join(JS, name), 'utf8') }));
+export const jsParts = readdirSync(JS).filter(name => name.endsWith('.js')).sort().map(name => {   // (the text is read on first use and kept: most tests need a few parts only)
+  let text;
+  return { name, get text() { return text ??= readFileSync(join(JS, name), 'utf8'); } };
+});
+const linesOf = new Map();   // part file name -> its lines (split once)
+const sources = new Map();   // "name|file" -> the source sourceOf found
 
 /** The chart number helpers that every chart test loads (a test adds the helpers it needs on top). */
 export const CHART_NUMBER_NAMES = ['writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'numberGroupFrom', 'percentText', 'chartTypedGroup', 'numberGroupMark', 'chartNumberText', 'formatChartNumber',
@@ -45,11 +50,19 @@ function withContinuation(name, part, first) {
 /** The source of `name` in the script: a function, a const, or a method of an object (also an async one) (found by its indentation: it ends at the first line that closes at the same indentation; a one-line method is that line).
     `file` (a part's file name, "17-editor-core.js"): only that part is searched (for a method name several objects have). */
 export function sourceOf(name, file) {
+  const key = name + '|' + (typeof file === 'string' ? file : '');
+  if (!sources.has(key)) sources.set(key, findSource(name, file));
+  return sources.get(key);
+}
+
+/** sourceOf without the memo. */
+function findSource(name, file) {
   const start = new RegExp('^( *)(?:(?:async )?function ' + name + '\\(|const ' + name + ' =|(?:async )?' + name + '\\([^)]*\\) \\{$)');
   const oneLine = new RegExp('^ *' + name + '\\([^)]*\\) \\{ .* \\},?$');
   for (const { name: part, text } of jsParts) {
     if (typeof file === 'string' && part !== file) continue;   // (not a number: .map(sourceOf) passes the index)
-    const lines = text.split('\n');
+    if (!linesOf.has(part)) linesOf.set(part, text.split('\n'));
+    const lines = linesOf.get(part);
     const at = lines.findIndex(line => start.test(line) || oneLine.test(line));
     if (at < 0) continue;
     if (/^ *const .*;\s*(\/\/.*)?$/.test(lines[at]) || oneLine.test(lines[at]) || isWholeFunction(lines[at])) return lines[at];   // a one-line const (also with a comment after it), method or function

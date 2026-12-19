@@ -173,9 +173,9 @@ def check_images(_unused=False):
     """Lists the pictures in docs/ that no text file of the repository names (Presentation.html left out)."""
     names = [name for name in os.listdir(os.path.join(ROOT, 'docs')) if name.lower().endswith(('.png', '.jpg', '.gif', '.webp'))]
     texts = []
-    for folder, _, files in os.walk(ROOT):
-        if re.match(r'(\.git|\.work|node_modules)\b', os.path.relpath(folder, ROOT)):
-            continue
+    for folder, dirs, files in os.walk(ROOT):
+        if folder == ROOT:
+            dirs[:] = [name for name in dirs if not re.match(r'(\.git|\.work|\.wt|node_modules)\b', name)]   # (not walked at all: .wt holds whole worktrees)
         texts += [read(os.path.join(folder, f)) for f in files if f.endswith(('.md', '.html', '.py', '.mjs', '.js', '.yaml', '.txt'))
                   and not f == 'Presentation.html']
     joined = '\n'.join(texts)
@@ -428,9 +428,13 @@ def config_used(corpus):
                 aliases.append((local.strip() or name.strip(), (path + '.' if path else '') + name.strip()))
     for found in re.finditer(r'\bCONFIG((?:\.\w+)+)', corpus):
         used.add(found.group(1).lstrip('.'))
-    for alias, path in aliases:
-        for found in re.finditer(r'\b' + re.escape(alias) + r'((?:\.\w+)+)', corpus):
-            used.add((path + '.' if path else '') + found.group(1).lstrip('.'))
+    for alias, path in dict.fromkeys(aliases):
+        pattern, at = re.compile(r'\b' + re.escape(alias) + r'((?:\.\w+)+)'), corpus.find(alias)   # (find first: a regular expression over the whole text takes 0.25 s for each alias)
+        while at >= 0:
+            found = pattern.match(corpus, at)
+            if found:
+                used.add((path + '.' if path else '') + found.group(1).lstrip('.'))
+            at = corpus.find(alias, found.end() if found else at + 1)
     return used
 
 
