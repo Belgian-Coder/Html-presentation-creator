@@ -108,7 +108,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-element.css [editor], 146 lines: Section 13: the Element tab's look: section heads with pictures, icon button rows, swatches, sliders, folded groups
 - css/editor-touch.css [editor], 115 lines: Section 13: tablets and phones, first part: the 44 px touch size rule, big handles, compact top bar, status bar and the drawers; continues in editor-touch-sheets
 - css/editor-touch-sheets.css [editor], 128 lines: Section 13: tablets and phones: sheets, typing, pan mode, touch sizes (second part of editor-touch)
-- css/editor-touch-2.css [editor], 161 lines: Section 13: the upright tablet filmstrip, swipe drawers, fields above the keyboard, small selections and the last touch sizes
+- css/editor-touch-2.css [editor], 162 lines: Section 13: the upright tablet filmstrip, swipe drawers, fields above the keyboard, small selections and the last touch sizes
 - css/editor-video-export.css [editor], 15 lines: Section 13: Export as video (js 20e videoExport, videoRecorder): the recording tab's card, its calm progress line, and what hides while it records
 - css/editor-take.css [editor], 26 lines: Section 13: Record a take (js 20e takeExport, takeRecorder): the take's list of slides, the status bar (the camera bubble is .cam-bubble of css/effects-live-camera.css), and what hides while it records
 - css/editor-talk-tools.css [editor], 93 lines: Section 13: editor: the Slide tab's production cue form (js 17-editor-cues editorCues), the Talk versions window's empty card and version link (js 17-editor-routes-2), round 298; the talk version you work in (round 304, js 17-editor-routes-view editorTalkView): version dots and numbers, left-out slides, the Slide tab's pills, the top bar's switcher
@@ -447,7 +447,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/19-tools-panel.js [editor], 318 lines: Section 19: editorTools methods for Crop (on the slide), adding a comment, used colours
 - js/19-tools-panel-2.js [editor], 344 lines: Section 19: editorTools methods for changes from the panel (deck settings, text, shape, picture, box) and slide backgrounds
 - js/19-tools-buttons.js [editor], 235 lines: Section 19: editorTools methods for the panel's buttons, layer order, Save as layout and inserted free blocks
-- js/19-tools-clipboard.js [editor], 368 lines: Section 19: editorTools methods for copy, cut, paste of elements and pictures; continues in 19-tools-paste
+- js/19-tools-clipboard.js [editor], 370 lines: Section 19: editorTools methods for copy, cut, paste of elements and pictures; continues in 19-tools-paste
 - js/19-tools-paste.js [editor], 276 lines: Section 19: editorTools methods for the clipboard events, pasting text, tab rows and keys, second half of 19-tools-clipboard
 - js/19-tools-clipboard-2.js [editor], 397 lines: Section 19: editorTools methods for select all, the group box and several elements (align, spread, move), second half of 19-tools-clipboard
 - js/19-tools-groups.js [editor], 434 lines: Section 19: editorTools methods for groups, stagger, zoom, the colour picker, timeline drag and dragging list rows
@@ -469,7 +469,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20c-editor-commands.js [editor], 200 lines: Section 20c: COMMANDS table (every action of Find an action, the menus and the bars)
 - js/20c-commands-menu-table.js [editor], 159 lines: Section 20c: wordCount, MENUS (the menu bar), MENU_HINT_LINES, MENU_SHORT_LABELS, MENU_ONLY, SEARCH_WORDS, COMMAND_WORDS, MENU_OF, menuPathOf
 - js/20c-editor-commands-2.js [editor], 348 lines: Section 20c: COMMAND_ICONS, COMMAND_INTERNET, SUBMENU_ICONS, PALETTE_GROUPS, commandScore, paletteSort, TIPS, editorTour (guided tour), editorA11y, editorTip, second half of 20c-editor-commands
-- js/20c-commands-menus.js [editor], 275 lines: Section 20c: the start of `editorCommands`: set-up, the text bar (bold, size, colours, link) and tips
+- js/20c-commands-menus.js [editor], 277 lines: Section 20c: the start of `editorCommands`: set-up, the text bar (bold, size, colours, link) and tips
 - js/20c-commands-menubar.js [editor], 314 lines: Section 20c: editorCommands methods for the menu bar (menus, submenus, their keys); continues in 20c-commands-spelling
 - js/20c-commands-spelling.js [editor], 274 lines: Section 20c: editorCommands methods for spelling, docks, status bar, second half of 20c-commands-menubar
 - js/20c-commands-palette.js [editor], 373 lines: Section 20c: editorCommands methods for find an action (the command palette: search, run, recent actions)
@@ -488,7 +488,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20e-editor-welcome.js [editor], 201 lines: Section 20e: editorWelcome, the first minute: a start screen (an animated hero and four tiles), then up to three coach marks
 - js/20e-editor-first-run.js [editor], 76 lines: Section 20e: editorFirstRun, the checklist pill beside the save state for a new talk: Write the title, Add a picture, Add slides, Save the file (each a button that does it), then Share it
 - js/20e-editor-ready.js [editor], 156 lines: Section 20e: editorReady, Present ▾ › Ready to present…: Check my slides, its safe fixes in one undo step, what is left for the author, the talk length and a play from the first slide
-- js/20e-editor-layout-chip.js [editor], 398 lines: Section 20e: editorLayoutChip, the one-line tip under a slide just made from a layout with repeated items (what Enter, Ctrl+D, a drag and a click on a number do there); galleryChoice, where dropped photos go; overlayRoom, the floating parts never on each other; dupFill, Fill the row / Make a grid from the Ctrl+D ghost
+- js/20e-editor-layout-chip.js [editor], 402 lines: Section 20e: editorLayoutChip, the one-line tip under a slide just made from a layout with repeated items (what Enter, Ctrl+D, a drag and a click on a number do there); galleryChoice, where dropped photos go; overlayRoom, the floating parts never on each other; dupFill, Fill the row / Make a grid from the Ctrl+D ghost
 - js/20e-editor-tray.js [editor], 161 lines: Section 20e: editorTray, the one row under the top bar that holds the floating parts on a small window with a mouse (round 246): the photo chooser, the layout tip, the Ctrl+D fill chip, the selection bar and the messages, never over the slide
 - js/20e-editor-smart-place.js [editor], 169 lines: Section 20e: smart placement on Insert (round 249): freeSpot, the biggest free part of the slide for a new shape or icon (pure), and smartPlace: the block placed there, a Make room chip when the slide has no room, a short ghost from the menu to the spot
 - js/20e-editor-share.js [editor], 243 lines: Section 20e: editorShare, File › Share and export…: one window of cards, one card per outcome, each running an existing save, print or export command

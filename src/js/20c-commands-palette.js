@@ -13,7 +13,7 @@
         this.runCommand('find-replace');
         return true;
       }
-      if (typing && (event.ctrlKey || event.metaKey) && !event.altKey && this.wordsSelected()) {   // words selected: Ctrl+K puts a link on them, Ctrl+Shift+> / < make them bigger / smaller (as in Word)
+      if (typing && (event.ctrlKey || event.metaKey) && !event.altKey && this.wordsSelected() && !this.textBarQuietFor) {   // words selected: Ctrl+K puts a link on them, Ctrl+Shift+> / < make them bigger / smaller (as in Word); a new slide's title only waiting to be typed over is not a selection of the person's own: Ctrl+K finds an action
         const step = event.shiftKey && (event.code === 'Period' ? 1 : event.code === 'Comma' ? -1 : 0);
         if (!event.shiftKey && key === 'k') { event.preventDefault(); this.openLinkField(); return true; }
         if (step) { event.preventDefault(); this.runAction(step > 0 ? 'text-bigger' : 'text-smaller'); return true; }

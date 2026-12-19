@@ -265,7 +265,9 @@
         }, { rerender: true, appear: true });
       } finally { editor.nextLabel = null; if (joined) editor.oneStep = null; }
       if (quiet) return;
-      editorCanvas.askForAlt(editorCanvas.selected && editorCanvas.selected.querySelector('img'));   // (one message, for the first: Check my slides lists the others)
+      const first = editorCanvas.selected && editorCanvas.selected.querySelector('img');
+      if (galleryChoice.state && first) galleryChoice.state.describe = { slide: editor.selected.getAttribute('data-name'), asset: first.getAttribute('data-asset') };   // (the photo chooser is up: its Alt+T and tip stay; Describe it comes when it goes)
+      else editorCanvas.askForAlt(first);   // (one message, for the first: Check my slides lists the others)
       if (plan.crowded) showToast(ui('editor.galleryCrowded'));   // (round 242: no free room for the gallery; it never lands on the words without a word)
       mediaShrink.offerFor(pictures.reduce((big, item) => (item.dataUrl.length > big.dataUrl.length ? item : big)).dataUrl);   // (one message, for the biggest)
     },

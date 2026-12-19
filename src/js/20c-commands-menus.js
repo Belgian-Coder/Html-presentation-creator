@@ -211,6 +211,8 @@
       const selection = window.getSelection();
       if (!selection.rangeCount || selection.isCollapsed) { showToast(ui('editor.selectWordsFirst')); return; }
       this.linkRange = selection.getRangeAt(0).cloneRange();
+      this.textBarQuietFor = null;   // (a link asked for: the selection is the person's own now)
+      if (!editor.element.querySelector('.editor-textbar')) this.showTextBar(this.linkRange);   // (the bar and its link field are made the first time it shows: a new slide's title selected before any bar showed has none yet)
       const field = editor.element.querySelector('.editor-textbar-link');
       const existing = selection.anchorNode && (selection.anchorNode.nodeType === Node.ELEMENT_NODE ? selection.anchorNode : selection.anchorNode.parentElement).closest('a');
       field.value = existing ? existing.getAttribute('href') || '' : '';

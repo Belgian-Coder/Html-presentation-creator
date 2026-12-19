@@ -165,7 +165,7 @@
     },
     /** Takes the chooser away (`byHand`: × or Esc, the keyboard goes back to the slide). */
     hide(byHand) {
-      const had = this.chip && this.chip.contains(document.activeElement);
+      const had = this.chip && this.chip.contains(document.activeElement), describe = this.state && this.state.describe;
       if (this.chip) this.chip.remove();
       this.chip = null;
       this.state = null;
@@ -173,6 +173,10 @@
       if (this.watch) ['editor-changed', 'editor-selection'].forEach(kind => document.removeEventListener(kind, this.watch));
       this.reach = this.watch = null;
       if (byHand && had && editor.isOpen()) editor.focusRegion(0, true);
+      if (describe && editor.isOpen() && editorCanvas.scene && editor.selected && editor.selected.getAttribute('data-name') === describe.slide) {   // (round 306: the photos' Describe it, held while the chooser was up; not when they were undone or another slide is open)
+        const image = Array.from(editorCanvas.scene.querySelectorAll('img[data-asset]')).find(other => other.getAttribute('data-asset') === describe.asset);
+        if (image) editorCanvas.askForAlt(image);
+      }
     },
   };
 
