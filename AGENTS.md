@@ -15,6 +15,7 @@ The repository holds only:
 |---|---|
 | `src/` | the source of `Presentation.html`, in parts (see "Source layout") |
 | `build.py`, `test.py`, `tests/`, `tools/` | build and check, all checks in order, unit tests (`node:test`, and `tests/test_*.py` for `build.py` and `deck.py`), the unused-code finder |
+| `scripts/` | maintainer scripts: `push-round.sh` pushes a finished round (fast-forward, push to improve-loop and main, keeps a local uncommitted AGENTS.md section, removes the round's clean worktrees and merged branches; under 30 s, log `.work/push-round.log`) |
 | `Presentation.html` | the built presentation, its editor and presenter view (never edit it by hand: it is overwritten by the next build) |
 | `README.md` | the introduction for people |
 | `docs/` | the user guide (`GUIDE.md`) and its screenshots |
@@ -165,3 +166,7 @@ unused files are dropped, and `assetRefsOf` (`15-images.js`) is the only walk ov
   write lays the page out again), and never measure every slide-list picture (the lines out of view are skipped: content-visibility).
 - **New features:** add them to `docs/GUIDE.md` in a sentence or two, with a screenshot when it helps.
 - Short, clear text everywhere. No YAML unless a tool needs it.
+
+## Known issues
+
+- About 6,150 s of fixed `sleep()` calls remain in the flow tests (round 312: only 53 could be turned into waits safely; the presenter-view openers need a signal that the view has finished filling in). List: `.work/r312/sleeps-left.md` (local). The full suite still takes about 14 min (`python test.py --full`).
