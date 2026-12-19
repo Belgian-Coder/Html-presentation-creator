@@ -71,6 +71,8 @@
       if (/^(?:img|dsc|dscn|pxl|image|images|photo|picture|scan|mvimg|pano)[\s_-]*\d{3,}\b/i.test(name)) return '';   // (round 261: a camera name with its number right after the prefix is no description; "Photo of our 2024 team" is)
       return /^(?:(?:image|images|img|dsc|dscn|pxl|photo|picture|scan|untitled|unnamed|download|test|tmp|temp|sample|file|new|pic|pasted|clipboard|blob)[\s\d()]*|(?:img \d+ wa\d+|whatsapp image|image from \w+|untitled design|screen ?shot|schermafbeelding|bildschirmfoto|capture d.?écran|captura de pantalla)\b.*|[\s\d()]*)$/i.test(name) ? '' : name;   // (a camera or screenshot name says nothing: empty, so the check asks for a description)
     },
+    /** The words a pasted or dropped file gives its asset's name: the file's own name when it says something (altOfFile), else "pasted". */
+    assetWordsOfFile(file) { return file.name && this.altOfFile(file) ? file.name.replace(/\.[^.]+$/, '') : 'pasted'; },
     /** True when the picture's alt is empty or was made from the name of its file (the asset is named slide-file); scene: the slide it is on (Check my slides), else the slide being edited. */
     altIsFileName(image, scene) {
       const alt = (image.getAttribute('alt') || '').trim(), base = (image.getAttribute('data-asset') || '').replace(/^img\//, '').replace(/\.[^.]+$/, '');

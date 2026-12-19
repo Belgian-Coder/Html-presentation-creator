@@ -6,11 +6,9 @@
      written as data-speaker on the chapter's first slide (and taken off its other slides). Empty: the chapter stays with the speaker
      before it. One undo step. */
   const editorSpeakers = {
-    /** The slides the chapters are made of: the talk's slides (not the backup slides) in the editor's file. */
-    list() { return editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup')); },
     /** The slides of `scene`'s chapter, in order. */
     chapterOf(scene) {
-      const list = this.list(), key = slide => slide.getAttribute('data-title') || slide.getAttribute('data-name');
+      const list = editorRoutes.talkScenes(), key = slide => slide.getAttribute('data-title') || slide.getAttribute('data-name');
       const at = list.indexOf(scene);
       if (at < 0) return [scene];
       let from = at, to = at;
@@ -19,9 +17,9 @@
       return list.slice(from, to + 1);
     },
     /** The names in use in the file, in the order they first speak. */
-    names() { return [...new Set(speakers.namesOf(this.list()).filter(Boolean))]; },
+    names() { return [...new Set(speakers.namesOf(editorRoutes.talkScenes()).filter(Boolean))]; },
     /** The speaker in force on a slide: its chapter's own name, else the one before. */
-    inForce(scene) { return speakers.namesOf(this.list())[this.list().indexOf(scene)] || ''; },
+    inForce(scene) { return speakers.namesOf(editorRoutes.talkScenes())[editorRoutes.talkScenes().indexOf(scene)] || ''; },
     /** The Slide tab's field (nothing for a backup slide), with the names in use to pick from. */
     fieldHtml(scene) {
       if (scene.hasAttribute('data-backup')) return '';

@@ -187,7 +187,7 @@
       const home = slide || (editor.selected && editor.selected.getAttribute('data-name'));
       editorCanvas.decodePicture(dataUrl).then(shown => { if (!shown || !this.backToSlide(home)) return; this.pasteChange(() => {   // (decoded first: its size is known when it is fitted on the slide; one it cannot show is not pasted)
         const assets = editor.modelAssets();
-        const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-' + (file.name && editorCanvas.altOfFile(file) ? file.name.replace(/\.[^.]+$/, '') : 'pasted'));   // (a dropped file keeps its name; a clipboard "image.png" stays "pasted")
+        const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-' + editorCanvas.assetWordsOfFile(file));   // (a dropped file keeps its name; a clipboard "image.png" stays "pasted")
         writeAssetsOf(editor.model, assets);
         const frame = document.createElement('div');
         frame.className = 'image-frame';
@@ -241,7 +241,7 @@
         editorCanvas.change(() => {
           const assets = editor.modelAssets();
           const frames = pictures.map(({ file, dataUrl }, index) => {
-            const name = addAsset(assets, dataUrl, slide + '-' + (file.name && editorCanvas.altOfFile(file) ? file.name.replace(/\.[^.]+$/, '') : 'pasted'));
+            const name = addAsset(assets, dataUrl, slide + '-' + editorCanvas.assetWordsOfFile(file));
             const frame = document.createElement('div');
             frame.className = 'image-frame is-free';
             frame.innerHTML = '<img alt="">';
