@@ -108,7 +108,12 @@
       this.write(routes);
     },
     /** A slide left the file (inside that change's undo step): its name leaves the versions. */
-    dropMissing() {
+    dropMissing(goneNames) {
+      const marks = this.optionalStored(), gone = new Set(goneNames || []);   // (round 314: a deleted slide's name leaves "can be left out", so a slide given that name later does not inherit it)
+      if (gone.size && marks.some(mark => gone.has(mark))) {
+        const kept = marks.filter(mark => !gone.has(mark));
+        if (kept.length) this.deckElement().setAttribute('data-optional-chapters', JSON.stringify(kept)); else this.deckElement().removeAttribute('data-optional-chapters');
+      }
       const routes = this.routes();
       if (routes.length) this.write(routes);
     },

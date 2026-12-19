@@ -82,7 +82,7 @@
         }
         let after = sources[sources.length - 1];
         const pairs = [];
-        sources.forEach(source => { after = this.insertSlide(source, after); added = added || after; pairs.push([source, after]); });   // (each copy after the one before it)
+        sources.forEach(source => { after = this.insertSlide(source, after); this.dropOwnMarks(after); added = added || after; pairs.push([source, after]); });   // (each copy after the one before it)
         editorTalkView.joinCopies(pairs);   // (round 304: each copy joins every talk version of its original, right after it, and the version you work in: the same undo step)
       }, { render: false }); } finally { this.nextLabel = label; }
       this.stepAt(added);
@@ -90,11 +90,18 @@
       this.select(added);
       this.undoToast(glide ? ui('editor.duplicateGlideDone', { count: named }) : ui(sources.length > 1 ? 'editor.slidesDuplicated' : 'editor.slideDuplicated', { count: sources.length }), 'copy');   // (the copy is the slide you see now)
     },
+    /** A copy of a slide (Duplicate, Paste) leaves behind what belongs to the original: review notes and ids, and its narration recording with its transcript (round 314; the copy policy's slideCopy rows name the same attributes). */
+    dropOwnMarks(scene) {
+      ['data-editor-note', 'data-editor-note-done', 'data-review-ids'].forEach(name => { scene.removeAttribute(name); scene.querySelectorAll('[' + name + ']').forEach(element => element.removeAttribute(name)); });
+      ['data-narration', 'data-transcript'].forEach(name => scene.removeAttribute(name));
+    },
     /** Ctrl+C / Ctrl+X in the slide list (round 302): the picked slides (or the open one) are kept for Ctrl+V in this editor; Ctrl+X then deletes them (one undo step). */
     copySlides(cut) {
       if (!this.selected) return;
       const sources = this.pickedSlides() || [this.selected];
       if (cut && sources.length >= this.modelScenes().length) { showToast(ui('editor.lastSlideStays')); return; }
+      const routes = editorRoutes.routes(), marks = editorRoutes.optionalStored();
+      this.slideClipboardMemberships = cut ? sources.map(scene => { const name = scene.getAttribute('data-name'); return { routes: routes.filter(route => route.slides.includes(name)).map(route => ({ id: route.id, time: route.times ? route.times[name] : undefined })), optional: marks.includes(name) }; }) : null;   // (round 314: a cut slide goes back into its talk versions when pasted)
       this.slideClipboard = sources.map(scene => scene.cloneNode(true));
       if (cut) { const label = this.nextLabel; this.nextLabel = ui('editor.historyCutSlides', { count: sources.length }); try { this.deleteSlide({ quiet: true }); } finally { this.nextLabel = label; } this.undoToast(ui('editor.slidesCut', { count: sources.length }), 'cut'); } else showToast(ui('editor.slidesCopiedKeys', { count: sources.length }));
     },
@@ -104,7 +111,12 @@
       let added = null, after = (this.pickedSlides() || [this.selected]).slice(-1)[0];
       const label = this.nextLabel;
       this.nextLabel = ui('editor.historyPasteSlides', { count: this.slideClipboard.length });
-      try { this.edit(() => { this.slideClipboard.forEach(source => { after = this.insertSlide(source, after); added = added || after; }); }, { render: false }); } finally { this.nextLabel = label; }
+      try { this.edit(() => {
+        const entries = [], moved = this.slideClipboardMemberships || null;   // (a cut slide that is pasted is the same slide moved: it keeps its notes and narration; a copy leaves them with the original)
+        this.slideClipboard.forEach((source, at) => { after = this.insertSlide(source, after); if (!moved) this.dropOwnMarks(after); added = added || after; entries.push({ memberships: moved && moved[at], scene: after }); });
+        editorTalkView.joinCut(entries);
+      }, { render: false }); } finally { this.nextLabel = label; }
+      this.slideClipboardMemberships = null;   // (a second paste is a copy)
       this.stepAt(added);
       this.slidePicks = null;
       this.select(added);
@@ -133,7 +145,8 @@
       const label = this.nextLabel, where = this.nextWhere;
       this.nextLabel = label || (going.length > 1 ? ui('editor.historyDeleteSlides', { count: going.length }) : ui('editor.historyDeleteSlide'));   // (a cut names itself: copySlides)   // (History and Undo say a slide went, never "Change")
       if (going.length > 1) this.nextWhere = '';
-      try { this.edit(() => { going.forEach(scene => this.detachSlide(scene)); editorRoutes.dropMissing(); }, { render: false }); }   // (their names leave the talk versions in the same step)
+      const goneNames = going.map(scene => scene.getAttribute('data-name'));
+      try { this.edit(() => { going.forEach(scene => this.detachSlide(scene)); editorRoutes.dropMissing(goneNames); }, { render: false }); }   // (their names leave the talk versions in the same step)
       finally { this.nextLabel = label; this.nextWhere = where; }
       this.select(this.modelScenes()[Math.min(index, this.modelScenes().length - 1)]);
       if (!(options && options.quiet)) this.undoToast(going.length > 1 ? ui('editor.slidesDeleted', { count: going.length }) : ui('editor.slideDeleted', { title }));   // (no question first, as an element's Delete: the message says what went, with Undo)

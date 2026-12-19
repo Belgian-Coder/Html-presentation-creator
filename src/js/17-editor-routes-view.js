@@ -264,6 +264,25 @@
       routesWithSlides(routes, routes.findIndex(one => one.id === route.id), names, true, editor.modelScenes().map(scene => scene.getAttribute('data-name')));
       editorRoutes.write(routes);
     },
+    /** Pasted slides that were cut (`entries`: [{ memberships: what copySlides kept, scene }]) go back into the versions they were in (at the place the file's order gives them, with their own time there) and the "can be left out" list (round 314). */
+    joinCut(entries) {
+      const routes = editorRoutes.routes(), order = editor.modelScenes().map(scene => scene.getAttribute('data-name'));
+      let changed = false;
+      entries.forEach(({ memberships, scene }) => {
+        if (!memberships || scene.hasAttribute('data-backup')) return;
+        const name = scene.getAttribute('data-name');
+        memberships.routes.forEach(kept => {
+          const route = routes.find(one => one.id === kept.id);
+          if (!route || route.slides.includes(name)) return;
+          route.slides.splice(routePlace(route, name, order), 0, name);
+          if (kept.time !== undefined) route.times = Object.assign({}, route.times, { [name]: kept.time });
+          changed = true;
+        });
+        const marks = editorRoutes.optionalStored();
+        if (memberships.optional && !marks.includes(name)) editorRoutes.deckElement().setAttribute('data-optional-chapters', JSON.stringify(marks.concat(name)));
+      });
+      if (changed) editorRoutes.write(routes);
+    },
     /** Copies (`pairs`: [original scene, copy scene]) join every version of their original, right after it, and the version you work in. */
     joinCopies(pairs) {
       const routes = editorRoutes.routes();
