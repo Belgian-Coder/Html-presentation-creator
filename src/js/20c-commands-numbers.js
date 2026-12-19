@@ -160,10 +160,11 @@
       try { localStorage.setItem(TIPS_KEY, JSON.stringify(seen)); } catch (e) { return; }
       const words = keyWords(ui(tip[1])), short = this.shortTip(words, window.innerWidth, window.innerHeight);
       this.tipWhere = where;
-      if (editor.panelTab === 'element' && !editorTouch.isFolded('right')) { this.panelTip = { element, words, steps: editor.history.length }; editor.renderPanel(); announce(words, true); return; }   // (round 287: the Element tab is in view: the tip is its first line, never a toast too)
+      if (editor.panelTab === 'element' && !editorTouch.isFolded('right')) { this.panelTip = { element, words, steps: editor.history.length }; editor.renderPanel(); announce(editor.byKeyboard ? [[editorCanvas.spokenName(element), true], [words, true]] : words, true); return; }   // (round 287: the Element tab is in view: the tip is its first line, never a toast too)
       showToast(short, 'info');
       this.tipToast = deck.querySelector('.toast');
-      if (short !== words) { if (this.tipToast) this.tipToast.classList.add('is-tip'); announce(words, true); }   // (a short window: one line over the slide; a screen reader hears it all)
+      if (short !== words && this.tipToast) this.tipToast.classList.add('is-tip');
+      if (short !== words || editor.byKeyboard) announce(editor.byKeyboard ? [[editorCanvas.spokenName(element), true], [words, true]] : words, true);   // (a short window: one line over the slide; a screen reader hears it all; by the keyboard: the chosen element's name first, as the toast would hide it)   // (a short window: one line over the slide; a screen reader hears it all)
     },
     /** The tip shown as the Element tab's first line (HTML), while its element stays selected and nothing was changed; '' otherwise. */
     panelTipHtml() {

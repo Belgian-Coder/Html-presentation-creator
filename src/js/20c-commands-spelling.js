@@ -1,6 +1,6 @@
 //@ Section 20c: editorCommands methods for spelling, docks, status bar, second half of 20c-commands-menubar.
 //@ inside: const editorCommands = { ... } (from 20c-commands-menubar)
-//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, toastCentre, internetBadge, COMMAND_INTERNET, setPlainText, menuRowsHtml, MENUS, MENU_SHORT_LABELS, editorLayers, editorNotesPane, listRoomOf, editorTalkView (from 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 20c-commands-menu-table, 20f-editor-touch-start, 20c-editor-commands-2, 20-editor-extras, 17-editor-routes-view)
+//@ uses: announce, editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, toastCentre, internetBadge, COMMAND_INTERNET, setPlainText, menuRowsHtml, MENUS, MENU_SHORT_LABELS, editorLayers, editorNotesPane, listRoomOf, editorTalkView (from 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 20c-commands-menu-table, 20f-editor-touch-start, 20c-editor-commands-2, 20-editor-extras, 17-editor-routes-view)
 //@ where: editor-only
     /* ======== SPELLING (F7, Edit › Check spelling) ========
        Offline there is no dictionary this page can read; the browser's own checker underlines the words of the text that
@@ -10,8 +10,9 @@
       const scenes = editor.modelScenes();
       if (!scenes.length) return;
       editor.closeDialog();
+      const opener = document.activeElement;   // (round 307: where the keyboard was; Esc and Done give it back)
       const from = Math.max(0, editor.selectedIndex());   // (round 302: from the slide you are on; past the last slide it goes on at the first, up to this one)
-      this.spell = { slide: from, text: -1, start: from, wrapped: from === 0 };
+      this.spell = { slide: from, text: -1, start: from, wrapped: from === 0, opener };
       editor.select(scenes[from]);
       this.spellBar(true);
       this.spellStep(1);
@@ -52,15 +53,20 @@
       window.getSelection().addRange(range);
       live.scrollIntoView({ block: 'nearest' });
       const where = editor.element.querySelector('.editor-spellbar .spell-where');
-      if (where) where.textContent = ui('editor.spellWhere', { slide: state.slide + 1, slides: scenes.length, text: next + 1, texts: texts.length });
+      const said = ui('editor.spellWhere', { slide: state.slide + 1, slides: scenes.length, text: next + 1, texts: texts.length });
+      if (where) where.textContent = said;
+      announce(said + '. ' + (live.textContent.trim().slice(0, 80)));   // (round 307: a screen reader hears where the check is and the words of the text)
     },
     /** Stops the spelling check and says `message` (or that it is done). */
     stopSpelling(message) {
       if (!this.spell) return;
+      const opener = this.spell.opener;
       this.spell = null;
       this.spellBar(false);
       editorCanvas.finishTyping();
       if (document.activeElement && document.activeElement.isContentEditable) document.activeElement.blur();
+      const back = opener && opener.isConnected && opener !== document.body && !opener.isContentEditable && !opener.matches('.editor-canvas') && opener.getClientRects().length && !opener.closest('[inert]') ? opener : null;
+      if (back) back.focus({ preventScroll: true }); else editor.focusRegion(0, true);   // (round 307: the keyboard goes back to where the check began, else to the slide area)
       showToast(message || ui('editor.spellDone'));
     },
     /** The bar while checking: where you are, ◂ ▸, Done, and how the red lines work. */

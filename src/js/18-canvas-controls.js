@@ -187,14 +187,15 @@
         A press: the field takes the new value as if it was typed (its own change: one undo step, its limits kept). */
     stepper(input) {
       const asTime = input.type === 'text', wrap = document.createElement('span');
-      const button = (direction, icon, key) => '<button type="button" data-step="' + direction + '" title="' + escapeHtml(ui(key)) + '" aria-label="' + escapeHtml(ui(key)) + '">' + uiIcon(icon) + '</button>';
-      wrap.className = 'editor-stepper';
       const nameOf = input.parentElement.querySelector(':scope > span');
+      const fieldName = nameOf ? nameOf.textContent.trim() : '';   // (round 307: "Less: Rotation", so the buttons of two fields do not sound alike)
+      const button = (direction, icon, key, keyOf) => '<button type="button" data-step="' + direction + '" title="' + escapeHtml(ui(key)) + '" aria-label="' + escapeHtml(fieldName ? ui(keyOf, { name: fieldName }) : ui(key)) + '">' + uiIcon(icon) + '</button>';
+      wrap.className = 'editor-stepper';
       if (nameOf && nameOf.textContent.length > 20) input.parentElement.classList.add('has-long-name');   // (a long name takes a line of its own over the stepper)
       input.parentElement.classList.add('has-stepper');   // (the style sheet has no :has(): that would check the whole page on every change)
       input.replaceWith(wrap);
       wrap.append(input);
-      wrap.insertAdjacentHTML('beforeend', button(-1, 'minus', 'editor.stepLess') + button(1, 'plus', 'editor.stepMore'));
+      wrap.insertAdjacentHTML('beforeend', button(-1, 'minus', 'editor.stepLess', 'editor.stepLessOf') + button(1, 'plus', 'editor.stepMore', 'editor.stepMoreOf'));
       wrap.addEventListener('click', event => {
         const pressed = event.target.closest('[data-step]');
         if (!pressed) return;
