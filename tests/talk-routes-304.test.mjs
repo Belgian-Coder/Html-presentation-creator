@@ -61,7 +61,7 @@ test('routeMarksOf: dots per version, the place in the active version, left-out 
 test('the Slide tab shows In versions outside its fold when versions exist (no dead check of data-routes on a slide)', () => {
   const panel = readRepo('src/js/17-editor-panel-2.js');
   assert.ok(!/scene\.hasAttribute\('data-routes'\)/.test(panel));
-  assert.match(panel, /ui\('editor\.slideNameNote'\)\) \+\s*\(versions \? editorTalkView\.pillsHtml\(scene\) : ''\) \+\s*\/\/[^\n]*\n\s*this\.slideLookHtml\(scene\)/);   // (round 305: under Chapter and Name, at the top of the tab)
+  assert.match(panel, /slideChapters\.titleScopeHtml\(scene, placeholder\) \+\s*\/\/[^\n]*\n\s*\(versions \? editorTalkView\.pillsHtml\(scene\) : ''\) \+\s*\/\/[^\n]*\n\s*this\.slideLookHtml\(scene\)/);   // (round 305: under Chapter at the top of the tab; Name moved into More options)
   assert.ok(panel.indexOf("(versions ? editorTalkView.pillsHtml(scene) : '')") < panel.indexOf('<details class="editor-more-text" data-more="slideTalk"'), 'the pills come before the fold');
   assert.ok(!/slides\('\[data-routes\]'\)/.test(readRepo('src/js/20c-commands-menu-mode.js')));
 });

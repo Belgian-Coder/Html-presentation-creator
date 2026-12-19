@@ -92,7 +92,7 @@
       const versions = editorRoutes.routes().length > 0;
       const chapterInput = '<input data-slide-field="title" value="' + escapeHtml(placeholder ? '' : titled) + '" placeholder="' + escapeHtml(titled.trim() || ui('editor.chapterNone')) + '">';   // (round 292: the stored chapter name, never the slide's heading; still the layout's name, or none: greyed as a hint, typing names it)
       return pickedNote + '<h4 data-ui="editor.sectionSlideBasics"></h4>' + this.field('editor.slideTitle', chapterInput, ui('editor.slideTitleNote')) + slideChapters.titleScopeHtml(scene, placeholder) +   // (round 254: the chapter's name, for all its slides or only this one)
-        (versions ? editorTalkView.pillsHtml(scene) : '') +   // (round 304: with versions, In versions shows without opening the fold; round 305: under Chapter and Name, in sight at 1366 x 768)
+        (versions ? editorTalkView.pillsHtml(scene) : '') +   // (round 304: with versions, In versions shows without opening the fold; round 305: under Chapter, in sight at 1366 x 768)
         this.slideLookHtml(scene) +
         // In the talk
         '<h4 data-ui="editor.sectionSlideTalk"></h4>' +
