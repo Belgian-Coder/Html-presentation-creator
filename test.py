@@ -4,19 +4,28 @@
   python test.py            unit tests (node and python), build --check, src/INDEX.md and part headers current, unused check, deck.py validate,
                             render_check --fast (every slide, split over SHARDS browsers), calm_loops (Calm motion stops the endless loops)
   python test.py --quick    all but the browser steps
-  python test.py --full     the default steps plus cue_parity --fast (every slide, live against still copies), ui_flows and touch_flows (split over UI_FLOW_SHARDS and TOUCH_FLOW_SHARDS browsers)
-                            (subtitles zip download, grid window Esc, animation row reorder)
+  python test.py --full     the default steps plus cue_parity --fast (every slide, live against still copies) and every part of ui_flows and touch_flows
 
-The quick steps run at the same time; then the browser steps run side by side, at most TEST_WORKERS at once (default: the
-number of processors less 4), the longest first, each split into SHARDS parts (--shard i/n; set TEST_SHARDS to change it). The browser steps run on a copy of Presentation.html made at the start
-(.work/suite/Presentation.html), so a build during the run cannot change what they test. A browser step that fails is run
-once more after the others (TEST_RETRY_WORKERS at a time, default 4): when it passes then, it is reported as FLAKY (failed under load) with its first output,
-and does not fail the run; when it fails again, it fails. Standard library only.
+The quick steps run at the same time; then the browser work runs in one pool of TEST_WORKERS places (default 10; round 311
+measured 6, 8, 10 and 12). Its jobs: the steps of render_check, cue_parity (each split into SHARDS parts, --shard i/n;
+TEST_SHARDS changes it) and calm_loops, and every part of ui_flows and touch_flows by name. A place keeps one ui_flows or
+touch_flows worker (`--worker`: one browser, part names on stdin) and takes the longest job left, by the times of the last
+run (.work/laps.json; a part not timed yet counts as 120 s), a part of its own worker's kind when one is nearly as long.
+A part that takes more than max(300 s, 4 times its last lap) is stopped (its worker starts again). The browser work runs on
+a copy of Presentation.html made at the start (.work/suite/Presentation.html), so a build during the run cannot change what
+it tests. A step or part that fails is run once more after the others (TEST_RETRY_WORKERS places, default 4): when it passes
+then, it is reported as FLAKY (failed under load) with its first output, and does not fail the run; when it fails again,
+it fails. Every lap (seconds; for a part also its page loads, sleeps and waits) goes to .work/laps.json. Standard library only.
+To run some parts yourself: UI_FLOWS_ONLY=a,b node tests/ui_flows.mjs (TOUCH_FLOWS_ONLY for touch_flows; TEST_LAPS=1 prints the laps).
 """
+import json
 import os
+import queue
+import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -24,11 +33,12 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 SKILL = os.path.join(ROOT, '.claude', 'skills', 'animated-presentation', 'scripts')
 PAGE = os.path.join(ROOT, 'Presentation.html')
 SHARDS = int(os.environ.get('TEST_SHARDS', '4'))
-UI_FLOW_SHARDS = 21   # ui_flows has twenty-one groups of parts (see `part`; round 308: r308a and r308b start group 20; round 304: r304a, r304b and r304c start group 19; round 302: r302a and r302b start group 18; round 295: groups 0-15 were full, so the new parts start group 16; round 300: group 16 took 468 s, so r298a, r298b and r300 start group 17), balanced by measured part times (TEST_LAPS=1) to at most 395 s of parts each (round 292: twelve groups had grown to 461-599 s of laps and five stopped at the 10-minute limit; a group runs about 10 s more than its laps; round 261: ten groups of 464-467 s of laps still ran 540-600 s on this machine, so twelve groups of about 391 s; round 251: seven groups took 450-630 s, four stopped at the 10-minute limit)
-TOUCH_FLOW_SHARDS = 8   # touch_flows has eight groups of parts (round 294: group 2 held 25 parts and stopped at the 10-minute limit even alone, so its last 14 went to groups 6 and 7; round 244: group 1 alone took 10 minutes, so its longest parts went to groups 4 and 5)
+FLOWS = {'ui_flows': ('ui_flows.mjs', 'UI_FLOWS_ONLY'), 'touch_flows': ('touch_flows.mjs', 'TOUCH_FLOWS_ONLY')}   # the scripts whose parts the pool hands out one by one (round 311: before, ui_flows ran in 21 groups and touch_flows in 8, fixed by hand)
 SNAPSHOT = os.path.join(ROOT, '.work', 'suite', 'Presentation.html')   # the copy the browser steps test (made at the start of the browser steps)
 STAGGER = float(os.environ.get('TEST_STAGGER', '1.5'))   # seconds between the starts of a check's browsers
-WORKERS = int(os.environ.get('TEST_WORKERS', str(max(4, (os.cpu_count() or 8) - 4))))   # browser steps running at once (round 310: all 38 at once on 16 cores took ~630 s each, many hit their 10-minute limit and were retried one by one for ~1.5 h)
+WORKERS = int(os.environ.get('TEST_WORKERS', '10'))   # places in the browser pool (round 311 on 16 processors: see AGENTS.md; round 310: all 38 steps at once took ~630 s each, many hit their 10-minute limit)
+LAPS = os.path.join(ROOT, '.work', 'laps.json')   # the seconds of each job in the last run: the pool starts the longest first
+UNKNOWN_LAP = 120   # the seconds a job counts for before it was timed
 RETRY_WORKERS = int(os.environ.get('TEST_RETRY_WORKERS', '4'))   # failed browser steps retried this many at a time (they ran one at a time before round 310)
 
 
@@ -41,8 +51,8 @@ def run(step):
     return name, result.returncode, time.time() - began, (result.stdout + result.stderr).strip()
 
 
-def run_all(steps, retry=False, workers=None, stagger=STAGGER):
-    """Runs `steps` side by side, at most `workers` at a time (the first ones started a moment apart); prints each result in order. True when all passed (with `retry`, a failed step may pass when run again with less load)."""
+def run_all(steps, workers=None, stagger=STAGGER):
+    """Runs `steps` side by side, at most `workers` at a time (the first ones started a moment apart); prints each result in order. True when all passed."""
     count = min(len(steps), workers or len(steps))
     steps = [step[:2] + ((index * stagger if index < count else 0),) for index, step in enumerate(steps)]
     with ThreadPoolExecutor(max_workers=count) as pool:
@@ -55,24 +65,176 @@ def run_all(steps, retry=False, workers=None, stagger=STAGGER):
             for line in output.splitlines():   # (a passing step still shows its WARN lines: a warning is never hidden)
                 if 'WARN' in line:
                     print(line, flush=True)
-    if retry and any(code for _, code, _, _ in results):
-        return retry_alone(steps, results)
     return all(code == 0 for _, code, _, _ in results)
 
 
-def retry_alone(steps, results):
-    """Runs each failed browser step once more, RETRY_WORKERS at a time; prints FLAKY (passed with less load) or FAILED again. True when none failed twice."""
-    failed = [step[:2] for step, (_, code, _, _) in zip(steps, results) if code]
+def flow_parts(kind):
+    """The part names of ui_flows or touch_flows, in their order (from the `part('name', group, ...)` lines)."""
+    with open(os.path.join(ROOT, 'tests', FLOWS[kind][0]), encoding='utf-8') as source:
+        return list(dict.fromkeys(re.findall(r"^\s*await part\('([^']+)', \d+,", source.read(), re.M)))
+
+
+def read_laps():
+    """The laps of the last run ({} when there are none)."""
+    try:
+        with open(LAPS, encoding='utf-8') as file:
+            return json.load(file)
+    except (OSError, ValueError):
+        return {}
+
+
+class Worker:
+    """One ui_flows or touch_flows process in worker mode (one browser): it runs the parts it is sent by name."""
+
+    def __init__(self, kind):
+        self.kind = kind
+        self.process = subprocess.Popen(['node', os.path.join(ROOT, 'tests', FLOWS[kind][0]), SNAPSHOT, '--worker'], cwd=ROOT, stdin=subprocess.PIPE,
+                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', bufsize=1)
+        self.lines = queue.Queue()
+        threading.Thread(target=self.read, daemon=True).start()
+
+    def read(self):
+        """Passes the worker's output on, line by line (None at its end)."""
+        for line in self.process.stdout:
+            self.lines.put(line.rstrip('\n'))
+        self.lines.put(None)
+
+    def run(self, name, limit):
+        """Runs the part `name`, at most `limit` seconds: (ok, seconds, output lines, lap or None, worker still usable)."""
+        began = time.time()
+        output = []
+        try:
+            self.process.stdin.write(name + '\n')
+            self.process.stdin.flush()
+        except OSError:
+            return False, 0.0, ['the worker had stopped (exit %s)' % self.process.poll()], None, False
+        while True:
+            left = began + limit - time.time()
+            if left <= 0:
+                return False, time.time() - began, output + ['stopped: the part took longer than %d s' % limit], None, False
+            try:
+                line = self.lines.get(timeout=min(left, 5))
+            except queue.Empty:
+                continue
+            if line is None:
+                return False, time.time() - began, output + ['the worker stopped (exit %s)' % self.process.poll()], None, False
+            if line.startswith('@@DONE '):
+                lap = json.loads(line[7:])
+                output += ['  ' + problem for problem in lap['problems']] + ['  WARN ' + warning for warning in lap['warnings']]
+                return lap['ok'], lap['secs'], output, lap, True
+            if line != '@@READY':
+                output.append(line)
+
+    def stop(self):
+        """Ends the worker and its browser at once."""
+        if self.process.poll() is None:
+            subprocess.run(['taskkill', '/PID', str(self.process.pid), '/T', '/F'], capture_output=True) if os.name == 'nt' else self.process.kill()
+
+    def close(self):
+        """Ends the worker: no more parts (it closes its browser itself)."""
+        try:
+            self.process.stdin.close()
+            self.process.wait(30)
+        except (OSError, subprocess.TimeoutExpired):
+            self.stop()
+
+
+def pool(jobs, places, laps, stagger=STAGGER):
+    """Runs `jobs` ((key, kind, name, command) with kind 'step' or a FLOWS key) in `places` places, the longest first; {key: (ok, seconds, output, lap)}."""
+    estimate = lambda job: (laps.get(job[0]) or {}).get('secs', UNKNOWN_LAP)
+    pending = sorted(jobs, key=estimate, reverse=True)
+    results, lock = {}, threading.Lock()
+
+    def take(kind):
+        """The next job for a place whose worker is of `kind`: the longest, or one of that kind nearly as long."""
+        with lock:
+            if not pending:
+                return None
+            job = pending[0]
+            for other in pending:
+                if estimate(other) < 0.6 * estimate(pending[0]):
+                    break
+                if other[1] == kind:
+                    job = other
+                    break
+            pending.remove(job)
+            return job
+
+    def place(index):
+        time.sleep(index * stagger)   # (browsers started a moment apart load faster)
+        worker = None
+        while True:
+            job = take(worker.kind if worker else None)
+            if job is None:
+                break
+            key, kind, name, command = job
+            if kind == 'step':
+                _, code, seconds, output = run((name, command))
+                results[key] = (code == 0, seconds, output.splitlines(), None)
+                continue
+            if worker and worker.kind != kind:
+                worker.close()
+                worker = None
+            worker = worker or Worker(kind)
+            limit = max(300, 4 * estimate(job)) + 60   # (+ a worker's start)
+            ok, seconds, output, lap, usable = worker.run(name, limit)
+            if not usable:
+                worker.stop()
+                worker = None
+            results[key] = (ok, seconds, output, lap)
+        if worker:
+            worker.close()
+
+    threads = [threading.Thread(target=place, args=(index,)) for index in range(min(places, len(jobs)))]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    return results
+
+
+def run_browser(jobs):
+    """Runs the browser jobs in the pool, then the failed ones once more (see the top); prints the results; keeps the laps. True when none failed twice."""
+    laps = read_laps()
+    began = time.time()
+    results = pool(jobs, WORKERS, laps)
+    wall = time.time() - began
+    warned = set()
+    for key, kind, name, _ in jobs:
+        ok, seconds, output, lap = results[key]
+        if kind == 'step' or not ok:
+            print('--- %s: %s in %.1f s' % (key, 'ok' if ok else 'FAILED', seconds), flush=True)
+        if not ok:
+            print('\n'.join(output), flush=True)
+        for line in output:
+            if ok and 'WARN' in line and line not in warned:   # (a passing step or part still shows its WARN lines: a warning is never hidden)
+                warned.add(line)
+                print(line, flush=True)
+        if ok:
+            laps[key] = {'secs': round(seconds, 1)} if lap is None else {kind: round(lap[kind], 1) for kind in ('secs', 'loads', 'sleeps', 'waits')}
+    for kind in FLOWS:
+        mine = [results[key] for key, k, _, _ in jobs if k == kind]
+        if mine:
+            total = lambda field: sum(lap[field] for _, _, _, lap in mine if lap)
+            print('--- %s: %d parts, %d failed; laps %.0f s (page loads %.0f s, sleeps %.0f s, waits %.0f s)' % (kind, len(mine), sum(1 for ok, _, _, _ in mine if not ok),
+                  total('secs'), total('loads'), total('sleeps'), total('waits')), flush=True)
+    print('--- browser pool: %d places, %d jobs in %.1f s' % (WORKERS, len(jobs), wall), flush=True)
+    os.makedirs(os.path.dirname(LAPS), exist_ok=True)
+    with open(LAPS, 'w', encoding='utf-8') as file:
+        json.dump(laps, file, indent=0, sort_keys=True)
+    failed = [job for job in jobs if not results[job[0]][0]]
+    if not failed:
+        return True
+    again = pool(failed, RETRY_WORKERS, laps)
     ok = True
-    with ThreadPoolExecutor(max_workers=max(1, min(RETRY_WORKERS, len(failed)))) as pool:
-        again = list(pool.map(run, failed))
-    for name, code, seconds, output in again:
-        if code == 0:
-            print('--- %s: FLAKY: failed in the full run, passed again in %.1f s (the first output is above)' % (name, seconds), flush=True)
+    for key, _, _, _ in failed:
+        passed, seconds, output, _ = again[key]
+        if passed:
+            print('--- %s: FLAKY: failed in the full run, passed again in %.1f s (the first output is above)' % (key, seconds), flush=True)
         else:
             ok = False
-            print('--- %s: FAILED again alone (exit %d) in %.1f s' % (name, code, seconds), flush=True)
-            print(output, flush=True)
+            print('--- %s: FAILED again alone in %.1f s' % (key, seconds), flush=True)
+            print('\n'.join(output), flush=True)
     return ok
 
 
@@ -107,14 +269,14 @@ def main():
         slow.append(('calm_loops (tests/calm_loops.mjs)', ['node', os.path.join(ROOT, 'tests', 'calm_loops.mjs'), SNAPSHOT]))
     if '--full' in sys.argv:
         slow += browser('cue_parity.mjs', 'cue_parity')
-        slow += browser('ui_flows.mjs', 'ui_flows', fast=False, shards=UI_FLOW_SHARDS)
-        slow += browser('touch_flows.mjs', 'touch_flows', fast=False, shards=TOUCH_FLOW_SHARDS)
-    if slow:
-        steps += len(slow)
+    jobs = [(step[0], 'step', step[0], step[1]) for step in slow]
+    if '--full' in sys.argv:
+        jobs += [('%s:%s' % (kind, name), kind, name, None) for kind in FLOWS for name in flow_parts(kind)]
+    if jobs:
+        steps += len(jobs)
         os.makedirs(os.path.dirname(SNAPSHOT), exist_ok=True)
         shutil.copyfile(PAGE, SNAPSHOT)
-        slow.sort(key=lambda step: 0 if step[0].startswith('ui_flows') else 1 if step[0].startswith('touch_flows') else 2)   # (longest first: the pool's tail stays short)
-        if not run_all(slow, retry=True, workers=WORKERS):
+        if not run_browser(jobs):
             return 1
     print('\nAll %d steps passed in %.1f s' % (steps, time.time() - start))
     return 0
