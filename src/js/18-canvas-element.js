@@ -218,10 +218,9 @@
       html += this.listSectionHtml(element);
       // its name and a note for the editor (only for the editor, section 20): in More at the end, folded at first (rarely needed)
       const moreHtml = '<h5 class="editor-subhead" data-ui="editor.sectionMore"></h5>' + editorLayers.nameFieldHtml(element);
-      html += this.layoutSectionHtml(element, placeDisabled);
+      html += this.layoutSectionHtml(element, placeDisabled) + editorTools.arrangeHtml(element) + perRowHtml;   // (rotation, mirror and layers stay under Layout)
       html += editorTools.styleSectionHtml(element);
       html += foldUnlessText(editorBlocks.sectionHtml(element) + editorTables.sectionHtml(element) + aiWriting.sectionHtml(element));   // (Data table and Reusable block; On-device AI: nothing when the browser has none)
-      html += editorTools.arrangeHtml(element) + perRowHtml;
       html += this.appearSectionHtml(element, appear);
       html += this.appearDetailsHtml(element, appear, isText);
       // advanced, folded at first: its own movement, gliding to another slide, a new block after this one, a link, a name and a note

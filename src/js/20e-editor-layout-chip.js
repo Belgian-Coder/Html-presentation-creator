@@ -217,7 +217,8 @@
       if (notesRoom !== null) { toast.style.top = notesRoom + 'px'; toast.style.bottom = 'auto'; }
       else if ((editor.element.classList.contains('timeline-open') || editor.element.classList.contains('has-notes-pane')) && toast.getBoundingClientRect().bottom > lowest) toast.style.bottom = Math.ceil(innerHeight - lowest) + 'px';
       const bar = editor.element.querySelector('.editor-quickbar:not([hidden])');
-      const taken = this.selection().concat(this.floating(toast), bar ? [bar.getBoundingClientRect()] : []);
+      const said = Array.from(editor.element.querySelectorAll('.editor-statusbar :is(.editor-status, .editor-file)')).filter(part => part.getClientRects().length).map(part => part.getBoundingClientRect());   // (round 306: "Not saved yet" and the file name stay readable: a message over them stands above the status bar)
+      const taken = this.selection().concat(this.floating(toast), bar ? [bar.getBoundingClientRect()] : [], said);
       const box = toast.getBoundingClientRect(), area = canvas.getBoundingClientRect(), height = box.height;
       if (!this.hits(box.left, box.right, box.top, height, taken).length) return;
       const free = top => top >= area.top + 4 && top + height <= area.bottom - 4 && !this.hits(box.left, box.right, top, height, taken).length;

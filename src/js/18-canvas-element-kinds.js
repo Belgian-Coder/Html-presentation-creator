@@ -130,8 +130,17 @@
       const { field, option } = this.panelBuilders();
       const list = element.closest('.big-list');
       if (!list || !this.scene.contains(list)) return '';
-      return '<h4 data-ui="editor.sectionList"></h4>' + field('editor.bullets', '<select data-element-field="bullets">' +
+      return '<h4 data-ui="editor.sectionList"></h4>' + this.listRevealHtml(list) + field('editor.bullets', '<select data-element-field="bullets">' +
         LIST_BULLETS.map(value => option(value, ui('editor.bullets_' + (value || 'square')), list.getAttribute('data-bullets') || '')).join('') + '</select>', ui('editor.bulletsNote'));
+    },
+    /** Round 306: the List card's first row, Points appear: All at once / One per click (the whole list, one undo step). */
+    listRevealHtml(list) {
+      const points = this.itemsOf(list);
+      if (points.length < 2) return '';
+      const steps = points.map(point => point.getAttribute('data-reveal-step'));
+      const perClick = steps.every(Boolean) && new Set(steps).size === steps.length, atOnce = steps.every(step => !step);
+      const pill = (action, key, on) => '<button type="button" class="editor-list-reveal" data-action="' + action + '" aria-pressed="' + on + '" data-ui="' + key + '"></button>';
+      return '<p class="editor-note" data-ui="editor.listReveal"></p><div class="editor-buttons editor-list-reveals">' + pill('list-all-at-once', 'editor.listAllAtOnce', atOnce) + pill('anim-list-clicks', 'editor.listPerClick', perClick) + '</div>';
     },
     /** A tick box of the Element tab: the element's field `name`, ticked or not, with the words of `labelKey`. */
     elementCheckHtml(name, checked, labelKey) {

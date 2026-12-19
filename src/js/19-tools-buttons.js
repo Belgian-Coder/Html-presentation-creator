@@ -84,6 +84,7 @@
           editorMotion.setQuickWhen('click');
         },
         'anim-list-clicks': () => editorCanvas.listOnePerClick(),
+        'list-all-at-once': () => editorCanvas.listAllAtOnce(),
         'select-path': () => {
           const target = editorCanvas.elementAtPath(button.dataset.path.split('/').filter(Boolean).map(Number));
           if (target) editorCanvas.selectElement(target);

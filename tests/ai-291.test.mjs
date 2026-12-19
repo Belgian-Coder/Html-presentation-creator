@@ -146,7 +146,7 @@ test('F8: a fresh talk\'s first save suggests a name made of its first slide\'s 
   const make = ({ id = 'deck-new', fresh = 'deck-new', heading = 'Project Aurora', sample = false, title = 'New presentation', path = '/Presentation.html', example = true, bound = null } = {}) => {
     const deckElement = { getAttribute: name => (name === 'data-deck-id' ? id : null) };
     const head = heading === null ? null : { textContent: heading, closest: () => (sample ? {} : null) };
-    const editor = { freshDeckId: fresh, freshFile: bound, model: { title, getElementById: () => deckElement }, modelScenes: () => [{ querySelector: () => head }] };
+    const editor = { freshDeckId: fresh, freshFile: bound, model: { title, getElementById: () => deckElement }, modelScenes: () => [{ querySelector: () => head, getAttribute: () => 'title' }] };
     return load(['currentFileName', 'freshFileName', 'boundFreshFile', 'saveFileName', 'fileSlug'], { editor, location: { pathname: path }, CONFIG: { copyFileName: 'Presentation.html' }, deck: { hasAttribute: name => example && name === 'data-sample-deck' } });
   };
   assert.equal(make().freshFileName(), 'project-aurora.html');
@@ -160,6 +160,20 @@ test('F8: a fresh talk\'s first save suggests a name made of its first slide\'s 
   assert.equal(make({ example: false, path: '/talks/' }).saveFileName(), 'Presentation.html', 'G3: an address without .html is no example either');
   assert.equal(make({ bound: { name: 'aurora-final.html', deckId: 'deck-new' } }).saveFileName(), 'aurora-final.html', 'G1: after the first save, the file it was saved into');
   assert.equal(make({ id: 'deck-old', bound: { name: 'aurora-final.html', deckId: 'deck-new' } }).saveFileName(), 'Presentation.html', 'G1: Undo of Start fresh: the example\'s file again');
+});
+
+test('Round 306: the suggested name stays with the slide that gave it when another slide becomes the first', () => {
+  const deckElement = { getAttribute: name => (name === 'data-deck-id' ? 'deck-new' : null) };
+  const scene = (name, heading) => ({ getAttribute: key => (key === 'data-name' ? name : null), querySelector: () => ({ textContent: heading, closest: () => null }) });
+  const title = scene('title', 'Quarterly review'), thanks = scene('thanks', 'Thank you');
+  let order = [title, thanks];
+  const editor = { freshDeckId: 'deck-new', freshFile: null, model: { title: 'New presentation', getElementById: () => deckElement }, modelScenes: () => order };
+  const { freshFileName } = load(['currentFileName', 'freshFileName', 'boundFreshFile', 'fileSlug'], { editor, location: { pathname: '/Presentation.html' }, CONFIG: { copyFileName: 'Presentation.html' }, deck: { hasAttribute: name => name === 'data-sample-deck' } });
+  assert.equal(freshFileName(), 'quarterly-review.html');
+  order = [thanks, title];
+  assert.equal(freshFileName(), 'quarterly-review.html', 'moved down: still named after its own slide');
+  order = [thanks];
+  assert.equal(freshFileName(), 'thank-you.html', 'its slide deleted: the first slide names it');
 });
 
 test('G7: "much bigger text" and "veel grotere tekst" are 25% bigger; "Make the title bigger" points to the title\'s own Text size', () => {

@@ -35,7 +35,9 @@ export async function r296b({ call, evaluate, waitFor, sleep, press, check, prob
   // ---- D1: a picture on an empty slide, dragged where the layout has no other place: placed freely, one undo step ----
   await addLayout('');
   await key('Escape', 'Escape', 27);
+  await evaluate(`(() => { const c = HTMLInputElement.prototype.click; window.__r296bClick = c; HTMLInputElement.prototype.click = function () { if (this.type === 'file') { setTimeout(() => this.dispatchEvent(new Event('cancel')), 50); return; } return c.call(this); }; return 1; })()`);   // (round 306: Insert › Picture asks for the file first; cancelled, the place for a picture stays)
   await menu('insert', 'insert-image'); await sleep(800);
+  await evaluate(`HTMLInputElement.prototype.click = window.__r296bClick; 1`);
   const picture = `document.querySelector('.editor-canvas section.scene .image-frame')`;
   const before = await box(picture), s0 = await steps();
   if (!before) problems.push('r296b D1: Insert › Picture put no picture on the empty slide');

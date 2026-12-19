@@ -173,6 +173,11 @@
       const list = this.listOfPoint(this.selected);
       if (list) this.itemsAppear('clicks', list);
     },
+    /** Round 306: the whole list with the slide again, all points at once (one undo step). */
+    listAllAtOnce() {
+      const list = this.listOfPoint(this.selected);
+      if (list) this.itemsAppear('plain', list);
+    },
     /** The Items appear buttons of the Element tab (one after another, on clicks, together, plain), for two items or more. */
     itemsAppearHtml(element) {
       if (this.itemsOf(element).length < 2) return '';
@@ -253,6 +258,7 @@
       if (kind === 'icon-art' && !editorIcons.pending) { editorIcons.open('insert'); return; }   // the library window first (section 19b); it comes back here with its pick
       if (kind === 'formula' && !editorFormula.pending) { editorFormula.open(null); return; }   // the Formula window first (section 19e); it comes back here with the formula
       if (kind === 'image' && this.selected && this.selected.matches('.image-placeholder')) { this.fillPlaceholder(this.selected); return; }   // (a placeholder selected: the picture goes there)
+      if (kind === 'image' && !this.pictureChosen) { this.choosePictureFirst(at); return; }   // (round 306: the file chooser first; the place for a picture only when it is cancelled)
       const free = FREE_TEXTS.includes(kind) || hasOwn(SHAPES, kind) || kind === 'icon-art' || kind === 'formula';   // placed freely: on the slide itself
       if (!free && editorLayers.refusesInto(this.insertAnchor(), false)) return;
       const place = () => this.newBlock(kind, at);
@@ -282,7 +288,7 @@
       // a new shape (in the middle of the slide) over the slide's texts: say how to get it out of the way
       if (!smart && kind !== 'image' && (hasOwn(SHAPES, kind) || (this.selected && this.isFree(this.selected))) && this.selected && this.scene && runSafely('covers', () => this.coversText(this.selected), false)) showToast(ui(editorForm.on ? 'editor.coversTextForm' : hasOwn(SHAPES, kind) ? 'editor.shapeCoversText' : 'editor.freeCoversText'));
       // a picture: the file chooser opens at once (cancelled: the placeholder stays, ✂ Replace… later)
-      if (kind === 'image' && this.selected && this.selected.querySelector('img')) this.runAction('replace-image');
+      if (kind === 'image' && this.selected && this.selected.querySelector('img') && this.pictureChosen.file) this.replaceMedia(this.selected.querySelector('img'), this.pictureChosen.file);
       const made = this.selected;
       if (!at) runSafely('smart place', () => smartPlace.after(made, room));   // (from a menu: a ghost flies to it; a full slide: the Make room chip)
       const typed = TYPED_BLOCKS.includes(kind);
@@ -290,6 +296,16 @@
       this.lastInsert = this.selected;   // (made the slide too full: the message offers Put it on a new slide, js 20c checkOverflow)
       if (editorForm.on) { runSafely('form view', () => editorForm.focusInserted(this.selected)); return; }   // (the form shows, not the slide: its new field gets the keyboard)
       if (FREE_TEXTS.includes(kind) && this.selected) this.typeInNew(this.selected);   // type at once: the first key replaces "New text"
+    },
+    /** Round 306: Insert › Picture: the file chooser opens at once; a chosen file is inserted as a picture (one undo step), a cancelled one leaves the place for a picture and says how to fill it. */
+    choosePictureFirst(at) {
+      const label = editor.nextLabel;
+      const place = file => {
+        this.pictureChosen = { file };
+        editor.nextLabel = label;
+        try { this.insertBlock('image', at); } finally { this.pictureChosen = null; editor.nextLabel = null; }
+      };
+      this.pickFile('image/*', file => place(file), () => { place(null); showToast(ui('editor.pictureNotChosen')); });
     },
     /** A text just inserted gets the keyboard with all its words selected, so the first key replaces them. */
     typeInNew(text) {

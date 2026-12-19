@@ -192,7 +192,7 @@
         const frame = document.createElement('div');
         frame.className = 'image-frame';
         frame.innerHTML = '<img alt="">';
-        frame.firstChild.setAttribute('alt', editorCanvas.altOfFile(file));
+        frame.firstChild.setAttribute('data-popout', 'off');   // (round 306: alt empty, never the file name; a new picture does not open full screen until ticked)
         frame.firstChild.setAttribute('data-asset', name);
         frame.firstChild.setAttribute('src', dataUrl);
         let anchor = at ? editorCanvas.blockAbove(at) : null;   // (pasted: placed freely, never in the text flow where it would push the title up; a selected "Your image here" took it before: pastePicture)
@@ -252,7 +252,7 @@
             frame.className = 'image-frame is-free';
             frame.innerHTML = '<img alt="">';
             const image = frame.firstChild;
-            image.setAttribute('alt', editorCanvas.altOfFile(file));
+            image.setAttribute('data-popout', 'off');   // (round 306: alt empty, never the file name; not full screen until ticked)
             image.setAttribute('data-asset', name);
             image.setAttribute('src', dataUrl);
             image.style.objectFit = 'cover';   // (same cells: each picture fills its own, cut to it; Fit in the Element tab shows it whole)

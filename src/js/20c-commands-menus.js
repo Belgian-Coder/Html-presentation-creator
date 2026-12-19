@@ -125,6 +125,8 @@
       const node = range && (range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement);
       const host = node && node.closest('[contenteditable="true"]');
       if (!range || selection.isCollapsed || !host || !editorCanvas.scene || !editorCanvas.scene.contains(host) || editorTools.playStep >= 0 || !host.contains(document.activeElement)) { this.hideTextBar(); return; }   // (words selected in a text that lost the keyboard, a chart tapped meanwhile: no bar)
+      if (this.textBarQuietFor === host && selection.toString().trim() === host.textContent.trim()) { this.hideTextBar(); return; }   // (round 306: a new slide's title selected to be typed over: no bar yet)
+      this.textBarQuietFor = null;
       this.showTextBar(range);
     },
     /** Hides or shows the text bar; the editor's has-textbar class (it hides the selection bar) changes with it, at once: a :has() would cost a style pass over the editor on every key. */

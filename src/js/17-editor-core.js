@@ -309,7 +309,9 @@
     if (!editor.freshDeckId || !editor.model || currentFileName() !== CONFIG.copyFileName || !deck.hasAttribute('data-sample-deck')) return '';   // (only the example as shipped: a user's own Presentation.html keeps its name, G3)
     const deckElement = editor.model.getElementById('deck');
     if (!deckElement || deckElement.getAttribute('data-deck-id') !== editor.freshDeckId) return '';
-    const first = editor.modelScenes()[0], heading = first && first.querySelector('h1, h2'), own = heading && !heading.closest('[data-sample]') ? heading.textContent.replace(/\s+/g, ' ').trim() : '';
+    const scenesNow = editor.modelScenes(), pinned = editor.freshNameSlide && editor.freshNameSlide.deckId === editor.freshDeckId ? scenesNow.find(scene => scene.getAttribute('data-name') === editor.freshNameSlide.name) : null;   // (round 306: the slide whose heading gave the name keeps giving it, also when another slide becomes the first)
+    const first = pinned || scenesNow[0], heading = first && first.querySelector('h1, h2'), own = heading && !heading.closest('[data-sample]') ? heading.textContent.replace(/\s+/g, ' ').trim() : '';
+    if (own && !pinned && first) editor.freshNameSlide = { deckId: editor.freshDeckId, name: first.getAttribute('data-name') };
     const stem = fileSlug(own || editor.model.title || '').slice(0, 60).replace(/-+$/, '');   // (accents folded: "Présentation" is "presentation")
     return stem && stem !== 'presentation' ? stem + '.html' : '';
   }

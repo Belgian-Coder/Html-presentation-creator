@@ -78,6 +78,7 @@ export async function r275b({ call, evaluate, waitFor, sleep, check, problems, s
   check(said.length <= 1, 'r275b A5: the Downloads message is said ' + said.length + ' times: ' + JSON.stringify(said));
   // the first Esc says "Press Esc again"; the second one takes that note away before the question
   await sleep(4500);
+  await evaluate(`document.querySelectorAll('#deck > .toast').forEach(t => { if (t.stopToast) t.stopToast(); t.remove(); }); 1`);   // (round 306: an Esc with a message on screen takes the message first; the save's message is not what this checks)
   await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`);
   await key('Escape', 'Escape', 27); await sleep(500);
   const hint = await evaluate(`(document.querySelector('.toast') || {}).textContent || ''`);

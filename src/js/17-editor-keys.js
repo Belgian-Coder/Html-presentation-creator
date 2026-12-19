@@ -1,6 +1,6 @@
 //@ Section 17: editor.onKeyDown, the keys while the editor is open (section 9 sends every key here), and which Ctrl+Z belongs to a field.
 //@ inside: const editor = { ... } (from 17-editor-panel-picks; the object ends here)
-//@ uses: isTouchScreen, editor, CONFIG, stage, ui, showToast, trapTab, settingsPanel, editorCanvas, editorCommands, editorHelp, editorLayers, editorMotion, editorTimeline, editorTools, editorTouch, editorForm (from 17-editor-core-editor, 01-config, 02-state, 04-texts, 03c-interface, 13-settings-panel, 18-editor-canvas, 20c-commands-menus, 20e-editor-help, 20-editor-extras, 20b-editor-motion, 20d-editor-timeline, 19-tools-animations-2, 03-helpers, 20f-editor-touch-start, 20g-editor-form)
+//@ uses: isTouchScreen, editor, CONFIG, stage, deck, fadeOut, ui, showToast, trapTab, settingsPanel, editorCanvas, editorCommands, editorHelp, editorLayers, editorMotion, editorTimeline, editorTools, editorTouch, editorForm (from 17-editor-core-editor, 01-config, 02-state, 04-texts, 03c-interface, 13-settings-panel, 18-editor-canvas, 20c-commands-menus, 20e-editor-help, 20-editor-extras, 20b-editor-motion, 20d-editor-timeline, 19-tools-animations-2, 03-helpers, 20f-editor-touch-start, 20g-editor-form)
 //@ where: editor-only
     fieldsTyped: new WeakSet(),   // panel fields typed in whose value has not gone in yet (a change event)
     /** True when Ctrl+Z / Ctrl+Y belong to the field that has the keyboard (its own typing), not to the editor's history:
@@ -85,6 +85,14 @@
         this.focusRegion(0, true);
       }));
     },
+    /** Round 306: Esc takes a message on screen away (true), so the same Esc never also asks to close the editor. */
+    dropShownToast() {
+      const toast = Array.from(deck.querySelectorAll('.toast')).find(item => !item.classList.contains('is-leaving') && !item.classList.contains('is-waiting') && item.getClientRects().length);
+      if (!toast) return false;
+      if (toast.stopToast) toast.stopToast();
+      fadeOut(toast);
+      return true;
+    },
     /** Esc: closes the innermost thing open (a menu, a window, a drawer, the playing, the typing, the selection); with nothing left, Esc closes an editor with no changes, else a second Esc does. */
     onEscapeKey(active, typing, escapeArmed) {
       if (editorTools.pickingColour) return;   // it cancelled the colour picker
@@ -109,6 +117,7 @@
       else if (editorHelp.closeNew()) { /* the What's new card (last: a dialog, typing or a menu go first) */ }
       else if (this.picksInHand) { this.picksInHand = false; this.focusRegion(0, true); }   // (a slide just clicked in the list: the first Esc lets go of it, never closes the editor at once; round 253)
       else if (this.keysAwayFromSlide(active, true)) this.focusRegion(0, true);   // (the slide list: the keyboard goes to the slide; only Esc on the slide closes the editor)
+      else if (!escapeArmed && this.dropShownToast()) { /* round 306: a message on screen goes first, quietly (it never counts toward closing the editor) */ }
       else if (escapeArmed || (!this.dirty && !isTouchScreen() && performance.now() - (this.openedAt || 0) > CONFIG.editor.escapeAgainMs)) this.askToClose();   // (round 302: in the first moments after E, before the start screen could show, Esc asks again; nothing changed yet: there is nothing to lose, so the first Esc closes it)
       else if (!isTouchScreen()) { this.escapeAt = Date.now(); showToast(ui('editor.escapeAgain')); }   // (one Esc too many never closes the editor by surprise; a touch screen has no Esc to ask for: nothing is shown, nothing is armed)
     },

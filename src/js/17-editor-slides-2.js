@@ -101,6 +101,8 @@
       setPlainText(fileChip.querySelector(':scope > span'), shownName);   // (in place: a replaced text makes the browser style the whole editor again, its :has() rules)
       fileChip.title = fresh ? ui('editor.fileFresh', { file: fresh, current: currentFileName() }) : shownName;   // (below 1100 px wide the chip is hidden: the Save button's tooltip and the page title keep the name)
       fileChip.classList.toggle('is-fresh', !!fresh);
+      const saveButton = this.element.querySelector('.editor-bar [data-action="save"]'), saveTip = fresh ? 'editor.saveTooltipFresh' : 'editor.saveTooltip';   // (round 306: a talk never saved gets a file of its own on its first Save)
+      if (saveButton && saveButton.dataset.uiTitle !== saveTip) { saveButton.dataset.uiTitle = saveTip; saveButton.title = ui(saveTip); }
       const status = this.element.querySelector('.editor-status'), statusText = this.saving ? ui('editor.statusSaving') : this.downloadedRevision === (this.revision || 0) ? ui('editor.statusDownloaded', { file: this.downloadedName || currentFileName() }) : this.dirty ? ui(this.draftFailed ? 'editor.statusDraftFailed' : 'editor.statusUnsaved') : ui(this.draftsOff ? 'editor.statusDraftsOff' : 'editor.statusSaved');
       runSafely('first steps', () => editorFirstRun.update());
       const justSaved = status.classList.contains('is-saving') && !this.saving && !this.dirty;   // (a save just ended well: the dot turns into a check for a moment)

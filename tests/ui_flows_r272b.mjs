@@ -1,6 +1,6 @@
 // ui_flows part r272b (round 272, fixer B): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r272b node tests/ui_flows.mjs).
 //   E1 arrows and Alt+arrows move and turn a clicked picture, E2 Ctrl+D copies its frame, E3 Delete removes its frame,
-//   E4 Align with nothing to change adds no undo step, E5 Ctrl+Up/Down reorders a free element, E6 a 1 px picture is not a sliver, E7 one alt rule.
+//   E4 Align with nothing to change adds no undo step, E5 Ctrl+Up/Down reorders a free element, E6 a 1 px picture is not a sliver, E7 one alt rule (round 306: never the file name, a message asks for a description).
 
 /** The part, with the helpers of ui_flows.mjs. */
 export async function r272b({ call, evaluate, waitFor, sleep, check, problems, startEditor }) {
@@ -54,7 +54,7 @@ export async function r272b({ call, evaluate, waitFor, sleep, check, problems, s
   await key('Delete', 'Delete', 46); await sleep(500);
   check(await frames() === n0 && await evaluate(`![...document.querySelectorAll('.editor-canvas .image-frame')].some(f => !f.querySelector('img'))`), 'r272b E3: Delete on a clicked picture left an empty frame');
   await insert(600, 400, 'team-photo.png');
-  check(await evaluate(`[...document.querySelectorAll('.editor-canvas .image-frame img')].some(i => i.getAttribute('alt') === 'team photo')`), 'r272b E7: Insert did not keep a meaningful file name as alt text');
+  check(await evaluate(`[...document.querySelectorAll('.editor-canvas .image-frame img[data-asset]:not([data-asset$="placeholder.svg"])')].every(i => i.getAttribute('alt') === '') && /Describe it/.test([...document.querySelectorAll('.toast')].map(t => t.textContent).join('|'))`), 'r272b E7 (round 306 rule): Insert took a file name as alt text, or did not ask for a description');
   // E4: Align with nothing to change adds no undo step
   await key('a', 'KeyA', 65, 2); await sleep(400);
   const align = () => evaluate(`(b => b ? (b.click(), 1) : 0)(document.querySelector('[data-action="align-top"]'))`);

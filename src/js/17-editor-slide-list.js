@@ -153,6 +153,11 @@
         }
       });
     },
+    /** Round 306: a list scrolled a few pixels down (the first picture cut at its top) goes back to its start, when the open line stays in view. */
+    unclipFirstLine(list, selectedItem) {
+      if (!selectedItem.isConnected || !list.scrollTop || list.scrollTop > 24) return;
+      if (selectedItem.getBoundingClientRect().bottom + list.scrollTop <= list.getBoundingClientRect().bottom) list.scrollTop = 0;
+    },
     /** The open slide's line glides into view and keeps the keyboard (Find or the form view went to another slide). */
     showOpenLine(list, hadKeyboard) {
       const selectedItem = list.querySelector('.is-selected');
@@ -161,6 +166,7 @@
         if (!selectedItem.isConnected) return;
         const box = selectedItem.getBoundingClientRect(), view = list.getBoundingClientRect();
         if (box.top < view.top || box.bottom > view.bottom || box.left < view.left || box.right > view.right) selectedItem.scrollIntoView({ block: 'nearest', behavior });
+        setTimeout(() => this.unclipFirstLine(list, selectedItem), behavior === 'smooth' ? 450 : 0);
       };
       clearTimeout(this.openLineLater || 0);
       if (selectedItem) {

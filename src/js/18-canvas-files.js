@@ -3,12 +3,23 @@
 //@ uses: CONFIG, askToConfirm, ui, editor, editorHeldImports, showToast, hasOwn, mediaInventory, editorTools, addAsset, writeAssetsOf, mediaCaptions, mediaShrink, pictureOptimiser, editorCaptions, motion, agenda, escapeHtml (from 01-config, 03c-interface, 04-texts, 17-editor-core-editor, 17-editor-shrink, 03-helpers, 17-editor-links-media, 19-tools-animations-2, 15-images, 07-components-media, 17-editor-captions, 05-sync, 07-components-agenda-morph, 17-editor-picture-optimise)
 //@ where: editor-only
     /* ---- Files: images, videos, the logo ---- */
-    pickFile(accept, onFile) {
+    pickFile(accept, onFile, onCancel) {
       const picker = document.createElement('input');
       picker.type = 'file';
       picker.accept = accept;
       picker.addEventListener('change', () => { if (picker.files[0]) onFile(picker.files[0]); });
+      if (onCancel) picker.addEventListener('cancel', onCancel);   // (the chooser closed without a file)
       picker.click();
+    },
+    /** Round 306: a picture without a description: a message with Describe it, which selects it and puts the keyboard in its Alt text field. */
+    askForAlt(image) {
+      const slide = editor.selected, asset = image.getAttribute('data-asset');
+      showToast(ui('editor.describePicture'), null, { label: ui('editor.describePictureAction'), run: () => {
+        const now = editor.selected === slide && this.scene ? Array.from(this.scene.querySelectorAll('img[data-asset]')).find(other => other.getAttribute('data-asset') === asset) : null;
+        if (!now) return;
+        this.selectElement(now);
+        requestAnimationFrame(() => { const field = editor.element.querySelector('.editor-panel [data-element-field="alt"]'); if (field) { field.scrollIntoView({ block: 'nearest' }); field.focus(); } });
+      } });
     },
     /** A chosen file becomes a data URL in the ASSETS block of the model; the element names it. `replay` ({ kind, slide, ... },
         see replayImport) says where it goes: a file that finishes while a Save reloads the page is kept and put there after it.
@@ -183,7 +194,8 @@
         writeAssetsOf(editor.model, assets);
         media.setAttribute('data-asset', name);
         media.setAttribute('src', dataUrl);
-        if (isPicture && !ownAlt) media.setAttribute('alt', this.altOfFile(file));   // (one rule for Insert, paste and drop: a camera name gives no alt, so Check my slides asks for a description)
+        if (isPicture && !ownAlt) media.setAttribute('alt', '');   // (round 306: never the file's name; the message after it asks for a description, and so does Check my slides)
+        if (isPicture && fresh && !media.hasAttribute('data-popout')) media.setAttribute('data-popout', 'off');   // (round 306: a new picture does not open full screen until the person ticks it)
         if (isPicture && !sameShape) {   // the old picture's crop, zoom and shape do not fit a new one of another shape
           if (media.hasAttribute('data-crop') || media.style.getPropertyValue('object-view-box') || media.style.getPropertyValue('--view-box')) zoomReset = true;
           ['object-view-box', '--view-box', 'aspect-ratio'].forEach(property => media.style.removeProperty(property));
@@ -199,6 +211,7 @@
       }, { rerender: true, join: joins });
       crossfade();
       if (zoomReset) showToast(ui('editor.replaceZoomReset'));
+      else if (isPicture && !ownAlt) this.askForAlt(media);
     },
     /** A replaced picture crossfades: call this before the change; the function it gives back, after the redraw, lays a copy of the
         old picture over the new one and fades it out while the new one fades in (a copy only on the canvas: cleanCopy drops data-fx-runtime). */
