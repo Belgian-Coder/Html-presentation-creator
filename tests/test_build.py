@@ -38,7 +38,7 @@ class Canon(unittest.TestCase):
             saved = os.path.join(folder, 'saved.html')
             with open(saved, 'w', encoding='utf-8', newline='\n') as handle:
                 handle.write(page.replace('<div class="deck" id="deck" data-sample-deck', '<div class="deck" id="deck"', 1))
-            result = subprocess.run([sys.executable, os.path.join(folder, 'build.py'), '--extract', saved], cwd=folder, capture_output=True, text=True, encoding='utf-8', stdin=subprocess.DEVNULL, timeout=120)   # (round 253: never wait for ever; nothing to read from this terminal)
+            result = subprocess.run([sys.executable, os.path.join(folder, 'build.py'), '--extract', saved], cwd=folder, capture_output=True, text=True, encoding='utf-8', stdin=subprocess.DEVNULL, timeout=120, env=dict(os.environ, BUILD_CACHE=build.CACHE))   # (round 253: never wait for ever; nothing to read from this terminal)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('extract: 0 part(s) changed', result.stdout)
         finally:
@@ -204,7 +204,7 @@ class PackedCode(unittest.TestCase):
             slide = build.re.search(r'<h1[^>]*>([^<]+)</h1>', data[data.index('<section class="scene'):])
             with open(saved, 'w', encoding='utf-8', newline='\n') as handle:   # (a file saved by the editor: one title changed, the code still packed)
                 handle.write(data.replace(slide.group(0), slide.group(0).replace(slide.group(1), 'Changed title'), 1))
-            run = lambda *args: subprocess.run([sys.executable, os.path.join(folder, 'build.py')] + list(args), cwd=folder, capture_output=True, text=True, encoding='utf-8', stdin=subprocess.DEVNULL, timeout=120)   # (round 253: never wait for ever; nothing to read from this terminal)
+            run = lambda *args: subprocess.run([sys.executable, os.path.join(folder, 'build.py')] + list(args), cwd=folder, capture_output=True, text=True, encoding='utf-8', stdin=subprocess.DEVNULL, timeout=120, env=dict(os.environ, BUILD_CACHE=build.CACHE))   # (round 253: never wait for ever; nothing to read from this terminal)
             result = run('--extract', saved)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('extract: 1 part(s) changed', result.stdout)
