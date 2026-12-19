@@ -134,6 +134,7 @@
       if (presenter.panel || settingsPanel.isOpen() || document.fullscreenElement) return;   // (not in the way of a talk that has begun)
       if (this.isOpen()) { this.hintWaits = true; return; }   // (the key list is open: the pill would show through it)
       const touch = isTouchScreen();
+      if (touch && deck.querySelector(':scope > .toast:not(.is-waiting)')) { clearTimeout(this.startTimer); this.startTimer = setTimeout(() => { this.startTimer = null; this.showHint(); }, 1500); return; }   // (round 306: one hint at a time: a message on screen ("Playing with narration") goes first)
       if (touch && deck.querySelector('.phone-text .phone-start')) { storage.write(CONFIG.storageKeys.keyHint, true); return; }   // (the words under the slide already say "Swipe left to start": one hint, not two)
       if (touch && [...(currentScene() || deck).querySelectorAll('.hero .on-touch')].some(line => line.getClientRects().length && line.textContent.trim())) { this.hintWaits = true; return; }   // (round 249: a phone lying down, the title's own line says "Swipe left to start": no pill under it saying it again; the next slide shows it)
       const part = (caps, text) => '<span>' + caps.map(key => '<kbd>' + key + '</kbd>').join('') + ' ' + escapeHtml(ui(text)) + '</span>';   // (one piece: a narrow screen wraps between the parts, never inside one)
@@ -146,6 +147,7 @@
       hint.innerHTML = touch ? escapeHtml(ui(Math.min(innerWidth, innerHeight) >= 700 && !deck.classList.contains('is-phone-view') ? 'hint.swipeZones' : 'hint.swipe')) : parts.join('<i></i>');
       hint.addEventListener('click', () => { if (touch || hasEditor()) this.dismissHint(); else this.open(); });
       deck.appendChild(hint);
+      if (touch) this.liftAboveBar(hint);
       if (touch && (this.coveredByTouch() || this.isOpen() || this.liftAboveWords(hint))) { hint.remove(); this.hintElement = null; this.hintWaits = true; return; }   // (a slide played by touch, an answer strip or an open list: the pill would sit on them; the next slide tries again)
       if (!touch && hintNotNeeded(hint, currentScene())) { hint.remove(); this.hintElement = null; this.hintWaits = true; return; }   // (the slide says the keys itself, or the hint would cover its words: the next slide tries again)
       storage.write(CONFIG.storageKeys.keyHint, true);
@@ -171,6 +173,11 @@
       hint.style.bottom = room + 'px';   // (above the words, over the picture)
       const moved = hint.getBoundingClientRect();
       return lines().some(r => over(moved, r)) || moved.top < deck.getBoundingClientRect().top;
+    },
+    /** Lifts the swipe pill above the controls bar when it would lie on it (round 306: a narrated copy's two-row bar and its progress strip). */
+    liftAboveBar(hint) {
+      const bar = deck.querySelector(':scope > .controls'), box = bar && bar.getClientRects().length && getComputedStyle(bar).visibility !== 'hidden' ? bar.getBoundingClientRect() : null, at = hint.getBoundingClientRect();
+      if (box && box.height && at.bottom > box.top - 4 && at.top < box.bottom) hint.style.bottom = Math.ceil(deck.getBoundingClientRect().bottom - box.top + 8) + 'px';
     },
     /** True when the swipe pill would sit on the slide's touch controls: a part played by touch, or the lying screen's answer strip. */
     coveredByTouch() { return deck.classList.contains('has-answer-strip') || !!(currentScene() && currentScene().querySelector(PHONE_PLAY)); },

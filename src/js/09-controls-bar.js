@@ -55,14 +55,14 @@
     updateChapterBarTitles();
   }
 
-  /** The phone's progress bar under a finger: a drag shows a bubble "14 · title" and the slide changes when the finger lifts; a tap goes to the tapped slide at once.
+  /** The phone's progress bar under a finger: the bubble "14 · title" shows as the finger lands and follows a drag; the slide changes when the finger lifts.
       A jump of more than one slide offers "Back to 1" in a message. The keyboard and a mouse keep the segments' own behaviour. */
   const phoneScrub = {
     active: false, moved: false, vertical: false, startX: 0, startY: 0, endedAt: 0, target: null, bubble: null,
     /** True for a moment after a scrub ended, so the tap that follows it is ignored. */
     justEnded() { return performance.now() - this.endedAt < 700; },
     /** A finger lands on the progress bar: remembers where it started. */
-    begin(event) { this.active = true; this.moved = false; this.vertical = false; this.startX = event.clientX; this.startY = event.clientY; this.target = segmentAt(event.clientX); },
+    begin(event) { this.active = true; this.moved = false; this.vertical = false; this.startX = event.clientX; this.startY = event.clientY; this.target = segmentAt(event.clientX); this.showBubble(event.clientX); },   // (round 306: the bubble names the slide under the finger at once: a slide is narrower than a finger, so the viewer sees it before the lift and can slide to the one wanted)
     /** The finger moves: a mostly sideways drag becomes a scrub and shows the bubble. */
     move(event) {
       if (Math.abs(event.clientY - this.startY) - Math.abs(event.clientX - this.startX) > 16) { this.vertical = true; this.dropBubble(); }   // (a swipe up or down: the page's gesture, not a tap and not a scrub)

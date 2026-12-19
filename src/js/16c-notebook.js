@@ -39,8 +39,8 @@
     write(list) { storage.write(this.KEY, list.length ? { version: 1, items: list } : null); },
     /** The notebook item of a slide spot, if there is one. */
     find(list, spot) { return spot ? list.find(item => item.name === spot.name && item.step === spot.step) || null : null; },
-    /** True when the spot has a bookmark. */
-    isMarked(spot) { const item = this.find(this.items(), spot); return !!item && item.marked; },
+    /** True when the spot's slide has a bookmark (round 306: one bookmark per slide, at whichever click it was set). */
+    isMarked(spot) { return !!spot && this.items().some(item => item.name === spot.name && item.marked); },
     /** The slide and click the viewer is on. */
     spot() {
       if (sync.view === 'reading') return readingView.spot();
@@ -81,7 +81,8 @@
       spot = spot || this.spot();
       if (!spot) return;
       const marked = this.isMarked(spot);
-      this.change(spot, { marked: !marked });
+      if (marked) this.items().filter(item => item.name === spot.name && item.marked).forEach(item => this.change({ name: item.name, step: item.step }, { marked: false }));   // (the slide's bookmark goes, at whatever click it was set)
+      else this.change(spot, { marked: true });
       const title = this.headingOf(spot.name);   // (the slide's own heading, as My notes names it)
       const message = ui(marked ? 'notebook.bookmarkRemoved' : 'notebook.bookmarkAdded', { title });
       showToast(message);   // (a screen reader hears it, too)
@@ -159,7 +160,7 @@
       const field = element.querySelector('.notebook-text');
       if (document.activeElement !== field || field.getAttribute('data-spot') !== (spot ? spot.name + '|' + spot.step : '')) { field.value = here ? here.note : ''; field.setAttribute('data-spot', spot ? spot.name + '|' + spot.step : ''); }
       const mark = element.querySelector('.notebook-mark');
-      const marked = !!here && here.marked;   // (a quiet toggle: "☆ Bookmark this slide", pressed "★ Bookmarked")
+      const marked = this.isMarked(spot);   // (a quiet toggle: "☆ Bookmark this slide", pressed "★ Bookmarked"; round 306: the slide's bookmark, at any click)
       mark.setAttribute('aria-pressed', String(marked));
       mark.innerHTML = '<span aria-hidden="true">' + (marked ? '★' : '☆') + '</span> ' + escapeHtml(ui('notebook.bookmark'));   // (round 298: the name stays the same; aria-pressed and the star say the state)
       const none = element.querySelector('.notebook-none');

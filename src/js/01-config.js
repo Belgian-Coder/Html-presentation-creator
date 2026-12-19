@@ -174,6 +174,8 @@
     toastMs: 7000,
     toastPhoneMs: 3000,                             // a plain message over the phone view's words stays this long
     toastActionMs: 10000,                           // a message with a button (Make smaller…) stays this long
+    welcomeBackMs: 6000,                            // round 306: "Welcome back. Go on at 5" (a copy for viewing) stays this long
+    reviewTipMs: 6000,                              // round 306: on a low screen (a phone lying down) the review copy's how-to line goes after this long
     glideMs: 220,                                   // a moved slide glides in the slide list this long (= --motion-slow)
     leaveMs: 130,                                   // an interface part that fades out (fadeOut) is removed this long after; about --motion-quick in the CSS
     storageKeys: {                                    // settings saved in this browser (localStorage);

@@ -86,7 +86,7 @@
       if (!this.offer) return;
       setTimeout(() => {   // (the phone's words are drawn a moment after the slide)
         if (!this.offer || document.querySelector('.phone-text .phone-resume')) return;
-        showToast(ui('place.welcomeBack'), null, { label: this.words().label, run: () => this.goOn() });
+        showToast(ui('place.welcomeBack'), null, { label: this.words().label, run: () => this.goOn(), ms: CONFIG.welcomeBackMs, className: 'is-top' });   // (round 306: a phone lying down: at the top, never over the slide's middle and the bar)
       }, 400);
     },
     /** Goes to the kept slide, at its kept click. */

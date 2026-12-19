@@ -145,7 +145,7 @@
     notebookItems(items) {
       if (!audienceNotebook.available()) return;
       const marked = audienceNotebook.isMarked(audienceNotebook.spot());
-      items.push(['do:notes', 'readview.notebook', 'edit', audienceNotebook.items().length], ['do:bookmark', marked ? 'readview.bookmarked' : 'notebook.bookmark', 'star']);
+      items.push(['do:notes', 'readview.notebook', 'edit', audienceNotebook.items().length], ['do:bookmark', marked ? 'notebook.unbookmark' : 'notebook.bookmark', 'star']);
     },
     /** The ⋯ list's own actions: open My notes, or bookmark (or unmark) this slide and click. */
     menuAction(name) {

@@ -18,7 +18,7 @@
         card.classList.add('is-lesson-locked');
         card.classList.toggle('is-lesson-chosen', at === answer.choice);
         card.classList.toggle('is-lesson-wrong', at === answer.choice && !answer.right);
-        if (at === answer.choice && !answer.right) card.setAttribute('data-lesson-yours', '\u2717 ' + ui('lesson.yourAnswer')); else card.removeAttribute('data-lesson-yours');   // (the chip on the wrong choice: run time only)
+        if (at === answer.choice && !answer.right) { card.setAttribute('data-lesson-yours', '\u2717 ' + ui('lesson.yourAnswer')); card.setAttribute('data-lesson-yours-short', '\u2717 ' + ui('lesson.yourAnswerShort')); } else { card.removeAttribute('data-lesson-yours'); card.removeAttribute('data-lesson-yours-short'); }   // (the chip on the wrong choice: run time only)
         card.setAttribute('aria-pressed', at === answer.choice ? 'true' : 'false');
         card.setAttribute('aria-disabled', 'true');
       });
@@ -28,6 +28,7 @@
       quiz.cards.forEach(card => {
         card.classList.remove('is-lesson-locked', 'is-lesson-chosen', 'is-lesson-wrong', 'is-lesson-pop', 'is-lesson-shake');
         card.removeAttribute('data-lesson-yours');
+        card.removeAttribute('data-lesson-yours-short');
         card.removeAttribute('aria-pressed');
         card.removeAttribute('aria-disabled');
       });
