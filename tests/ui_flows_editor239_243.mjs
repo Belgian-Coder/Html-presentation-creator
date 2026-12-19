@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
+import { quiet } from './quiet.mjs';
 
 /** The part editor239. */
 export async function editor239(ctx) {
@@ -167,7 +168,7 @@ export async function cards239(ctx) {
         await viewport(width, height);
         await openDeck({ call, waitFor }, file); await sleep(600);
         for (const name of ['c239-0', 'c239-1', 'c239-2', 'c239-3', 'c239-4', 'c239-ag', 'c239-agl']) {
-          await evaluate(`location.hash = '#${name}'; 1`); await sleep(1300);
+          await evaluate(`location.hash = '#${name}'; 1`); await waitFor(`document.querySelector('#stage > section.scene.is-active')?.dataset.name === '${name}'`, 1300); await quiet(evaluate, 1300);   // (round 310: shown and still, at most the old 1.3 s)
           const found = await measure(name);
           check(!found.length, `cards239: ${lang} ${width}x${height} ${name}: ${found.join(' | ')}`);
         }
@@ -178,7 +179,7 @@ export async function cards239(ctx) {
     for (const lang of ['nl', 'fr']) {
       await call('Page.navigate', { url: pathToFileURL(page).href + '?lang=' + lang }); await waitFor(`!!document.querySelector('#stage > section.scene.is-active')`, 60000); await sleep(800);
       for (const name of ['agenda', 'cockpit', 'in-the-room', 'share']) {
-        await evaluate(`location.hash = '#${name}'; 1`); await sleep(1500);
+        await evaluate(`location.hash = '#${name}'; 1`); await waitFor(`document.querySelector('#stage > section.scene.is-active')?.dataset.name === '${name}'`, 1500); await quiet(evaluate, 1500);   // (round 310: shown and still, at most the old 1.5 s)
         const found = await measure(name);
         check(!found.length, `cards239: shipped ${lang} ${name}: ${found.join(' | ')}`);
       }

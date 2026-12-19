@@ -99,6 +99,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { launch, openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
+import { quiet } from './quiet.mjs';
 import { captions, editor, share } from './ui_flows_basics.mjs';
 import { final221, rows223, repeat223, settings222, presenter, presenter226, present227, presenterReduced235, settings224, editor225, focus225, wow225, editor226, check226, final226 } from './ui_flows_r221_226.mjs';
 import { final227, editor227, settings228, editor228, editor229, presenter228, slides229, presenter229, final229 } from './ui_flows_r227_229.mjs';
@@ -321,18 +322,18 @@ const startEditor = async (width, height, touch, file = page, slide = '', query 
   if (!await freshPage(pathToFileURL(resolve(file)).href + query)) return false;
   if (!firstRun) await evaluate(`try { localStorage.setItem('presentation-editor.notes-pane', JSON.stringify({ open: false, height: 0, v: 2 })); } catch (e) {} 1`);   // (round 256: the notes row opens by itself the first time on a roomy window; the parts expect it closed unless they ask for the first run)
   await evaluate(menus ? `try { localStorage.setItem('presentation-editor.mode', ${JSON.stringify(menus)}); } catch (e) {} 1` : `try { localStorage.removeItem('presentation-editor.mode'); } catch (e) {} 1`);   // (round 287: the parts test the editor with all menus; menus null: as a new browser, which gets the Simple menus)
-  if (slide) { await evaluate(`location.hash = ${JSON.stringify('#' + slide)}; 1`); await sleep(800); }
-  await sleep(1000); await evaluate(`document.body.focus(); 1`); await press('e');
+  if (slide) { await evaluate(`location.hash = ${JSON.stringify('#' + slide)}; 1`); await waitFor(`document.querySelector('#stage > section.scene.is-active')?.dataset.name === ${JSON.stringify(slide)}`, 800); }
+  await quiet(evaluate, slide ? 1800 : 1000); await evaluate(`document.body.focus(); 1`); await press('e');   // (round 310: until the page is quiet, at most the old pauses, instead of always 0.8 s + 1 s)
   if (await waitFor(`!!document.querySelector('.draft-ask') || !!document.querySelector('.editor-menubar [data-menu-id]') || !!document.querySelector('.editor-bar')`, 30000)) await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`);
   if (!await waitFor(`!!document.querySelector('.editor-canvas')`, 30000)) return false;
-  await sleep(1500); if (await evaluate(`!!document.querySelector('.welcome-tile')`)) { await press('Escape'); await sleep(600); }
+  await quiet(evaluate, 1500, 8); if (await evaluate(`!!document.querySelector('.welcome-tile')`)) { await press('Escape'); await quiet(evaluate, 600); }   // (round 310: the opening's steps (one a frame: start screen, list, panel, versions, What's new) and their entrances done, at most the old 1.5 s; the start screen's leaving, at most the old 0.6 s)
   return true;
 };
 const openPanel = async () => {
   if (await evaluate(`!!document.querySelector('.editor-menubar [data-menu-id="ai"]')`)) { await evaluate(`document.querySelector('[data-menu-id="ai"]').click(); 1`); await sleep(400); await evaluate(`document.querySelector('[data-command="ai-assistant"]')?.click(); 1`); }
   else { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await sleep(500); await call('Input.insertText', { text: 'AI assistant' }); await sleep(500); await press('Enter'); }
   const shown = await waitFor(`!!document.querySelector('.editor-assistant:not([hidden])')`, 5000);
-  await sleep(600);   // (the panel's short entrance)
+  await quiet(evaluate, 600);   // (the panel's short entrance: until it has run, at most the old 0.6 s)
   return shown;
 };
 const rect = selector => evaluate(`(e => e ? JSON.parse(JSON.stringify(e.getBoundingClientRect())) : null)(document.querySelector(${JSON.stringify(selector)}))`);
