@@ -27,7 +27,7 @@
 .morph-demo { display: grid; grid-template-columns: repeat(2, minmax(0, 560px)); gap: 48px; margin-top: 24px; }
 .morph-demo .card { min-height: 300px; align-content: center; }
 .morph-demo.is-after { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
-.morph-demo.is-after .card:last-child { min-height: 460px; }
+.morph-demo.is-after .card:last-child { min-height: 460px; background-color: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface)); border-top-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); border-right-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); border-bottom-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); border-left-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); }   /* (round 308: the grown main point also takes the accent's tint and edge, so the still slide says which card took the stage) */
 .morph-demo.is-after .card:last-child b { font-size: 4rem; }
 
 /* placed freely in the editor ("Place freely"): the element sits at --x / --y on the slide, --w wide */
