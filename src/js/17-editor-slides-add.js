@@ -51,6 +51,7 @@
       range.selectNodeContents(title);
       const selection = window.getSelection();
       editorCommands.textBarQuietFor = title;   // (round 306: no text bar over the eyebrow while the title only waits to be typed over; a selection of the person's own shows it)
+      title.addEventListener('input', () => { if (editorCommands.textBarQuietFor === title) editorCommands.textBarQuietFor = null; }, { once: true });   // (typed over: the quiet ends)
       selection.removeAllRanges();
       selection.addRange(range);
     },

@@ -106,7 +106,7 @@ test('Carbon: the + of a touch screen after a folded chapter, folded rows out of
 test('Carbon and Sol: Keyboard shortcuts asks for the presenter view; a pasted picture goes back to its slide; Make room is refused when the words would run off', () => {
   assert.ok(/if \(hasPresenterView\(\)\) groups\.push\(\['editor\.shortcutsPresenting', keyListHtml\(\)\]\)/.test(sourceOf('shortcuts', '20e-editor-help.js')));
   const paste = sourceOf('pasteImageData', '19-tools-clipboard.js');
-  assert.ok(/if \(!shown \|\| !this\.backToSlide\(home\)\) return;/.test(paste) && /this\.askToDescribe\(\);/.test(paste));
+  assert.ok(/if \(!shown \|\| !this\.backToSlide\(home\)\) return;/.test(paste) && /editorCanvas\.askForAlt\(editorCanvas\.selected && editorCanvas\.selected\.querySelector\('img'\)\);/.test(paste));
   assert.ok(/editorCanvas\.readFile\(file, dataUrl => this\.pasteImageData\(file, dataUrl, at, dropped, slide\)/.test(sourceOf('pasteImage', '19-tools-clipboard.js')));
   assert.ok(/if \(!this\.roomFits\(\)\) \{/.test(sourceOf('makeRoom', '20e-editor-smart-place.js')));
 });

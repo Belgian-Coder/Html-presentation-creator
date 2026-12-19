@@ -1,6 +1,6 @@
 //@ Section 17: editor continued: changes, undo and redo (snapshots of the slides, #deck and the data blocks) and drafts (written when the editor is idle).
 //@ inside: const editor = { ... } (from 17-editor-core-editor)
-//@ uses: stepMessageText, settingsPanel, runSafely, CONFIG, editorCanvas, editorForm, editorDrafts, deck, showToast, draftKey, editorCode, editorInk, UNDO_DECK_ATTRIBUTES, UNDO_BLOCKS, changedRange, fileFingerprint, machineTranslation, translationReview, typingStartIn, placeTextCaret, textCaretOffset (from 01-config, 18-editor-canvas, 20g-editor-form, 17-editor-storage, 02-state, 03c-interface, 20e-editor-code, 17-editor-ink, 17-editor-core, 17-editor-translate-run, 17-editor-translate-review, 17-editor-keys)
+//@ uses: stepMessageText, settingsPanel, runSafely, CONFIG, editorCanvas, editorForm, editorDrafts, deck, showToast, draftKey, editorCode, editorInk, UNDO_DECK_ATTRIBUTES, UNDO_BLOCKS, changedRange, fileFingerprint, machineTranslation, translationReview, typingStartIn, placeTextCaret, textCaretOffset, pinFreshName (from 01-config, 18-editor-canvas, 20g-editor-form, 17-editor-storage, 02-state, 03c-interface, 20e-editor-code, 17-editor-ink, 17-editor-core, 17-editor-translate-run, 17-editor-translate-review, 17-editor-keys)
 //@ where: editor-only
     /* ---- Changes, undo and redo ---- */
     htmlOf(node) {
@@ -215,6 +215,7 @@
       if (!oldName || oldName === name) return;
       remapSlideRefs([this.model.documentElement], target => target === oldName ? name : target).forEach(ref => this.changedNodes.add(ref.node.closest('section.scene') || ref.node));
       editorRoutes.renameSlide(oldName, name);   // and the talk versions
+      if (this.freshNameSlide && this.freshNameSlide.name === oldName) this.freshNameSlide.name = name;   // (round 306: the slide that names a fresh talk keeps naming it)
     },
     /** Marks a node (and its slide) as changed, keeps a draft, shows "not saved". */
     changed(node) {
@@ -224,6 +225,7 @@
         if (scene) this.changedNodes.add(scene);
       }
       this.dirty = true;
+      pinFreshName();
       editorNotify('editor-changed');
       this.revision = (this.revision || 0) + 1;   // (which work a draft holds: a save clears only the drafts it covers)
       if (!this.draftPending) this.draftSince = Date.now();

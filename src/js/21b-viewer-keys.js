@@ -33,6 +33,7 @@
     element: null,
     back: null,   // the control the keyboard goes back to when the list closes
     hintElement: null,
+    hintTries: 0,   // looks for a message on screen to go before the hint shows (at most 4 a slide)
     hintWaits: false,   // the first-visit hint was not shown on its slide (the slide names the keys, or the hint would cover its words): the next slide tries again
 
     /** True when the key list is on screen. */
@@ -134,7 +135,13 @@
       if (presenter.panel || settingsPanel.isOpen() || document.fullscreenElement) return;   // (not in the way of a talk that has begun)
       if (this.isOpen()) { this.hintWaits = true; return; }   // (the key list is open: the pill would show through it)
       const touch = isTouchScreen();
-      if (touch && deck.querySelector(':scope > .toast:not(.is-waiting)')) { clearTimeout(this.startTimer); this.startTimer = setTimeout(() => { this.startTimer = null; this.showHint(); }, 1500); return; }   // (round 306: one hint at a time: a message on screen ("Playing with narration") goes first)
+      if (touch && deck.querySelector(':scope > .toast:not(.is-waiting)')) {   // (round 306: one hint at a time: a message on screen ("Playing with narration") goes first; after 4 looks the next slide shows it)
+        clearTimeout(this.startTimer);
+        this.hintTries = (this.hintTries || 0) + 1;
+        if (this.hintTries > 4) { this.startTimer = null; this.hintWaits = true; return; }
+        this.startTimer = setTimeout(() => { this.startTimer = null; this.showHint(); }, 1500);
+        return;
+      }
       if (touch && deck.querySelector('.phone-text .phone-start')) { storage.write(CONFIG.storageKeys.keyHint, true); return; }   // (the words under the slide already say "Swipe left to start": one hint, not two)
       if (touch && [...(currentScene() || deck).querySelectorAll('.hero .on-touch')].some(line => line.getClientRects().length && line.textContent.trim())) { this.hintWaits = true; return; }   // (round 249: a phone lying down, the title's own line says "Swipe left to start": no pill under it saying it again; the next slide shows it)
       const part = (caps, text) => '<span>' + caps.map(key => '<kbd>' + key + '</kbd>').join('') + ' ' + escapeHtml(ui(text)) + '</span>';   // (one piece: a narrow screen wraps between the parts, never inside one)
@@ -188,6 +195,7 @@
       if (this.hintElement && isTouchScreen() && this.coveredByTouch()) { this.hintElement.remove(); this.hintElement = null; this.hintWaits = true; deck.classList.remove('has-key-hint'); }   // (a slide played by touch: the pill would sit on its controls)
       if (!this.hintWaits) return;
       this.hintWaits = false;
+      this.hintTries = 0;
       setTimeout(() => { if (!storage.read(CONFIG.storageKeys.keyHint)) this.showHint(); }, CONFIG.viewerHint.delayMs);
     },
     /** The hint goes (it fades); a hint not on screen: nothing. */

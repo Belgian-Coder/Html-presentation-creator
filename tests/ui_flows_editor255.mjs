@@ -139,11 +139,11 @@ export async function editor255({ call, evaluate, sleep, check, problems, startE
   await sleep(2500);
   const pasted = await evaluate(`({ open: document.querySelector('.editor-canvas section.scene')?.dataset.name, here: document.querySelectorAll('.editor-canvas section.scene img[data-asset*="pasted"]').length,
     b: (l => l.querySelectorAll('img[data-asset*="pasted"]').length)(${line('e255-b')}), a3: (l => l.querySelectorAll('img[data-asset*="pasted"]').length)(${line('e255-a3')}) })`);
-  const said = await toasts(), describe = await evaluate(`!![...document.querySelectorAll('.toast button')].find(b => b.textContent === 'Describe this picture')`);
+  const said = await toasts(), describe = await evaluate(`!![...document.querySelectorAll('.toast button')].find(b => b.textContent === 'Describe it')`);
   check(pasted.open === 'e255-a3' && pasted.here === 1 && pasted.b === 0, 'editor255: a picture pasted on one slide landed on the slide opened meanwhile ' + JSON.stringify(pasted));
-  check(/Picture pasted/.test(said) && describe, 'editor255: F17 the paste message does not offer Describe this picture: ' + said);
+  check(/Picture added\. Describe it/.test(said) && describe, 'editor255: F17 the paste message does not offer Describe it: ' + said);   // (round 306: one message for every new picture)
   if (describe) {
-    await evaluate(`[...document.querySelectorAll('.toast button')].find(b => b.textContent === 'Describe this picture').click(); 1`); await sleep(900);
+    await evaluate(`[...document.querySelectorAll('.toast button')].find(b => b.textContent === 'Describe it').click(); 1`); await sleep(900);
     check(await evaluate(`(f => !!f && document.activeElement === f)(document.querySelector('[data-element-field="alt"]'))`), 'editor255: F17 Describe this picture does not put the keyboard in the picture\'s description field');
   }
 

@@ -306,14 +306,27 @@
 
   /** Round 291: the name the first save of a fresh talk suggests (Start fresh or From my notes in the shipped Presentation.html): its first slide's title as a file name ("project-aurora.html"), or '' when this page has a name of its own or the talk is not that fresh one (Undo brought the old one back). */
   function freshFileName() {
-    if (!editor.freshDeckId || !editor.model || currentFileName() !== CONFIG.copyFileName || !deck.hasAttribute('data-sample-deck')) return '';   // (only the example as shipped: a user's own Presentation.html keeps its name, G3)
-    const deckElement = editor.model.getElementById('deck');
-    if (!deckElement || deckElement.getAttribute('data-deck-id') !== editor.freshDeckId) return '';
-    const scenesNow = editor.modelScenes(), pinned = editor.freshNameSlide && editor.freshNameSlide.deckId === editor.freshDeckId ? scenesNow.find(scene => scene.getAttribute('data-name') === editor.freshNameSlide.name) : null;   // (round 306: the slide whose heading gave the name keeps giving it, also when another slide becomes the first)
-    const first = pinned || scenesNow[0], heading = first && first.querySelector('h1, h2'), own = heading && !heading.closest('[data-sample]') ? heading.textContent.replace(/\s+/g, ' ').trim() : '';
-    if (own && !pinned && first) editor.freshNameSlide = { deckId: editor.freshDeckId, name: first.getAttribute('data-name') };
-    const stem = fileSlug(own || editor.model.title || '').slice(0, 60).replace(/-+$/, '');   // (accents folded: "Présentation" is "presentation")
+    const source = freshNameSource();
+    if (!source) return '';
+    const stem = fileSlug(source.own || editor.model.title || '').slice(0, 60).replace(/-+$/, '');   // (accents folded: "Présentation" is "presentation")
     return stem && stem !== 'presentation' ? stem + '.html' : '';
+  }
+
+  /** The slide whose heading names a fresh talk ({ slide, pinned, own }: the pinned slide, else the first; own = its heading's words when typed, not a layout's example), or null when the talk is not that fresh one (freshFileName). */
+  function freshNameSource() {
+    if (!editor.freshDeckId || !editor.model || currentFileName() !== CONFIG.copyFileName || !deck.hasAttribute('data-sample-deck')) return null;   // (only the example as shipped: a user's own Presentation.html keeps its name, G3)
+    const deckElement = editor.model.getElementById('deck');
+    if (!deckElement || deckElement.getAttribute('data-deck-id') !== editor.freshDeckId) return null;
+    const scenesNow = editor.modelScenes(), pin = editor.freshNameSlide && editor.freshNameSlide.deckId === editor.freshDeckId ? editor.freshNameSlide : null;
+    const pinned = pin ? scenesNow.find(scene => scene.getAttribute('data-name') === pin.name) || null : null;   // (round 306: the slide whose heading gave the name keeps giving it, also when another slide becomes the first)
+    const slide = pinned || scenesNow[0], heading = slide && slide.querySelector('h1, h2');
+    return { slide, pinned, own: heading && !heading.closest('[data-sample]') ? heading.textContent.replace(/\s+/g, ' ').trim() : '' };
+  }
+
+  /** After a change: the first slide whose own heading names a fresh talk is pinned by its name (editor.renameLinks moves the pin when the slide is renamed), so the name stays when slide 1 moves down. */
+  function pinFreshName() {
+    const source = freshNameSource();
+    if (source && !source.pinned && source.own && source.slide) editor.freshNameSlide = { deckId: editor.freshDeckId, name: source.slide.getAttribute('data-name') };
   }
 
   /** Round 291 G1: the file a fresh talk was saved into ({ handle, name, record, deckId }, editor.bindFreshFile), while the work is still that talk (Undo of Start fresh brings the example back: null). */

@@ -124,6 +124,7 @@
       const range = selection && selection.rangeCount ? selection.getRangeAt(0) : null;
       const node = range && (range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement);
       const host = node && node.closest('[contenteditable="true"]');
+      if (this.textBarQuietFor && (!this.textBarQuietFor.isConnected || (selection && selection.isCollapsed && host === this.textBarQuietFor))) this.textBarQuietFor = null;   // (the caret in the new title, or typed over: a later selection of it is the person's own)
       if (!range || selection.isCollapsed || !host || !editorCanvas.scene || !editorCanvas.scene.contains(host) || editorTools.playStep >= 0 || !host.contains(document.activeElement)) { this.hideTextBar(); return; }   // (words selected in a text that lost the keyboard, a chart tapped meanwhile: no bar)
       if (this.textBarQuietFor === host && selection.toString().trim() === host.textContent.trim()) { this.hideTextBar(); return; }   // (round 306: a new slide's title selected to be typed over: no bar yet)
       this.textBarQuietFor = null;

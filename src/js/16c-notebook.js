@@ -30,10 +30,13 @@
       const data = storage.read(this.KEY);
       const list = data && Array.isArray(data.items) ? data.items : [];
       const place = item => { const at = scenes.findIndex(scene => scene.dataset.name === item.name); return at < 0 ? scenes.length : at; };
+      const marked = new Set();   // (round 306: one bookmark per slide; an older list with several keeps the first, a note stays)
       return list.filter(item => item && typeof item.name === 'string' && item.name).map(item => ({
         name: item.name, step: Math.max(0, Math.round(Number(item.step) || 0)), title: String(item.title || item.name), marked: item.marked === true,
         note: typeof item.note === 'string' ? item.note : '', at: String(item.at || ''),
-      })).sort((first, second) => place(first) - place(second) || first.step - second.step);
+      })).sort((first, second) => place(first) - place(second) || first.step - second.step)
+        .map(item => { if (item.marked && marked.has(item.name)) item.marked = false; else if (item.marked) marked.add(item.name); return item; })
+        .filter(item => item.marked || item.note.trim());
     },
     /** Keeps the notebook list in this browser. */
     write(list) { storage.write(this.KEY, list.length ? { version: 1, items: list } : null); },

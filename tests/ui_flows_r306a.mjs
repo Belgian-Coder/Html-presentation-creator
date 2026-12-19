@@ -1,10 +1,12 @@
 // ui_flows part r306a (round 306, fixer A: the editor daily-use review): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r306a node tests/ui_flows.mjs).
-//   A1 a new slide's title waits selected to be typed over, with no text bar over the eyebrow above it.
+//   A1 a new slide's title waits selected to be typed over, with no text bar over the eyebrow above it; the typed title selected again shows the bar.
 //   A2 a selected list: Text size says the size its points are shown at (not the list's own 16 px); the List card starts with Points appear: All at once / One per click.
 //   A3 Rotation sits under Layout (never under Reusable block).
 //   A4 Insert › Picture opens the file chooser first: nothing is added until a file is chosen; the picture has no file-name alt, does not open full screen, and a message asks for a description.
 //      Cancelled: the place for a picture, and a message that says where to choose one later.
-//   A5 Esc with only a message on screen takes the message away, never "Press Esc again"; a message never covers "Not saved yet" or the file name.
+//   A5 Esc with only a message on screen takes the message away, never "Press Esc again"; a message never covers "Not saved yet" or the file name;
+//      "Press Esc again" goes when its 3 s do, and an Esc after them says it again.
+//   A7 the file chooser is asked for during the click or key (Insert menu, Ctrl+K, a fast gallery drop); a slow drop puts the place for a picture at once.
 //   A6 Save's tooltip: "Save into this HTML file" for the example, "Save as a file of its own" for a fresh talk; the suggested name stays when slide 1 moves down.
 
 const rect = selector => `(e => e && e.getClientRects().length ? (r => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom }))(e.getBoundingClientRect()) : null)(${selector})`;
@@ -29,6 +31,9 @@ export async function r306a({ call, evaluate, waitFor, sleep, check, problems, s
   const fresh = await evaluate(`({ selected: String(getSelection()).trim(), editing: !!document.activeElement?.isContentEditable, bar: ${rect(`document.querySelector('.editor-textbar:not([hidden])')`)} })`);
   check(fresh.editing && fresh.selected && !fresh.bar, 'r306a A1: a new slide\'s title is not waiting selected, or the text bar shows over the slide\'s top ' + JSON.stringify(fresh));
   await call('Input.insertText', { text: 'Daily review' }); await sleep(400);
+  await evaluate(`(t => { const r = document.createRange(); r.selectNodeContents(t); getSelection().removeAllRanges(); getSelection().addRange(r); })(document.activeElement); 1`); await sleep(500);
+  const typedBar = await evaluate(`({ selected: String(getSelection()).trim(), bar: ${rect(`document.querySelector('.editor-textbar:not([hidden])')`)} })`);
+  check(typedBar.selected === 'Daily review' && !!typedBar.bar, 'r306a A1: the typed title, selected again, shows no text bar ' + JSON.stringify(typedBar));
   await key('Escape', 'Escape', 27); await sleep(300);
 
   // ---- A2: the list ----
@@ -58,11 +63,11 @@ export async function r306a({ call, evaluate, waitFor, sleep, check, problems, s
 
   // ---- A4: Insert › Picture ----
   await key('Escape', 'Escape', 27); await key('Escape', 'Escape', 27);
-  await evaluate(`(() => { window.__pickers = []; const c = HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { if (this.type === 'file') { window.__pickers.push(this); return; } return c.call(this); }; return 1; })()`);
+  await evaluate(`(() => { window.__pickers = []; window.__active = []; const c = HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { if (this.type === 'file') { window.__pickers.push(this); window.__active.push(!!navigator.userActivation?.isActive); return; } return c.call(this); }; return 1; })()`);
   const frames = () => evaluate(`document.querySelectorAll('.editor-canvas section.scene .image-frame').length`);
   const n0 = await frames();
-  await evaluate(`document.querySelector('[data-menu-id="insert"]').click(); 1`); await sleep(300);
-  await evaluate(`document.querySelector('[data-command="insert-image"]').click(); 1`); await sleep(500);
+  await click(`document.querySelector('[data-menu-id="insert"]')`); await sleep(400);
+  await click(`document.querySelector('[data-command="insert-image"]')`); await sleep(500);
   const waiting = await evaluate(`window.__pickers.length`), before = await frames();
   check(waiting === 1 && before === n0, 'r306a A4: Insert › Picture did not open the file chooser first (or put a place for a picture on the slide before a file was chosen) ' + JSON.stringify({ waiting, before, n0 }));
   await clearToasts();
@@ -77,12 +82,48 @@ export async function r306a({ call, evaluate, waitFor, sleep, check, problems, s
   await evaluate(`[...document.querySelectorAll('#deck > .toast button')].find(b => /Describe it/.test(b.textContent))?.click(); 1`); await sleep(700);
   check(await evaluate(`document.activeElement?.matches('.editor-panel [data-element-field="alt"]')`), 'r306a A4: Describe it does not put the keyboard in the Alt text field');
   await key('Escape', 'Escape', 27); await key('Escape', 'Escape', 27); await key('Escape', 'Escape', 27);
-  await evaluate(`document.querySelector('[data-menu-id="insert"]').click(); 1`); await sleep(300);
-  await evaluate(`document.querySelector('[data-command="insert-image"]').click(); 1`); await sleep(400);
+  await click(`document.querySelector('[data-menu-id="insert"]')`); await sleep(400);
+  await click(`document.querySelector('[data-command="insert-image"]')`); await sleep(400);
   await clearToasts();
   await evaluate(`window.__pickers.pop()?.dispatchEvent(new Event('cancel')); 1`); await sleep(800);
   const cancelled = { frames: await frames(), said: await toasts(), placeholder: await evaluate(`!!document.querySelector('.editor-canvas section.scene .image-frame img[data-asset$="placeholder.svg"]')`) };
   check(cancelled.frames === n0 + 2 && cancelled.placeholder && /No picture chosen/.test(cancelled.said), 'r306a A4: a cancelled chooser did not leave a place for a picture with a message ' + JSON.stringify(cancelled));
+
+  // ---- A7: the file chooser is asked for while the click or key still counts (the browser blocks it silently otherwise): Insert menu, Ctrl+K, a fast gallery drop; a slow drop places at once ----
+  const chooser = async (how, run) => {
+    for (let tries = 0; tries < 4 && await evaluate(`!!document.querySelector('.editor-canvas .is-editor-selected')`); tries++) await key('Escape', 'Escape', 27);
+    await clearToasts();
+    const before = await evaluate(`window.__active.length`);
+    await run();
+    const got = await evaluate(`({ asked: window.__active.length - ${before}, active: window.__active.slice(${before}) })`);
+    check(got.asked === 1 && got.active[0] === true, 'r306a A7: ' + how + ' did not open the file chooser during the click or key ' + JSON.stringify(got));
+    await evaluate(`window.__pickers.pop()?.dispatchEvent(new Event('cancel')); 1`); await sleep(600);
+  };
+  await chooser('Insert › Picture', async () => { await click(`document.querySelector('[data-menu-id="insert"]')`); await sleep(400); await click(`document.querySelector('[data-command="insert-image"]')`); await sleep(500); });
+  await chooser('Ctrl+K Insert a picture', () => command('Insert a picture'));
+  const tile = `document.querySelector('.editor-insert-menu [data-action="insert-kind"][data-kind="image"]')`;
+  const openGallery = async () => {
+    await click(`document.querySelector('.editor-insert-button')`); await sleep(700);
+    const pane = await evaluate(`(t => t && t.closest('.insert-pane')?.hidden ? t.closest('.insert-pane').dataset.insertPane : '')(${tile})`);
+    if (pane) { await click(`document.querySelector('.editor-insert-menu [data-action="insert-tab"][data-tab="${pane}"]')`); await sleep(500); }
+    return evaluate(`(e => { if (!e || !e.getClientRects().length) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })(${tile})`);
+  };
+  const dragTo = async (from, pause) => {
+    const to = await evaluate(`(r => [r.x + r.width / 2, r.y + r.height * 0.7])(document.querySelector('.editor-canvas section.scene').getBoundingClientRect())`);
+    await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: from[0], y: from[1], button: 'none' }); await mouse('mousePressed', from[0], from[1]);
+    for (let i = 1; i <= 8; i++) { await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: from[0] + (to[0] - from[0]) * i / 8, y: from[1] + (to[1] - from[1]) * i / 8, button: 'left', buttons: 1 }); await sleep(40); }
+    if (pause) await sleep(pause);
+    await mouse('mouseReleased', to[0], to[1]); await sleep(700);
+  };
+  await chooser('a fast drop from the Insert gallery', async () => { const from = await openGallery(); if (from) await dragTo(from); else problems.push('r306a A7: the Insert gallery has no Picture tile'); });
+  await clearToasts();
+  const slowFrom = await openGallery();
+  if (slowFrom) {
+    const asked = await evaluate(`window.__active.length`), framesBefore = await frames();
+    await dragTo(slowFrom, 5600);   // (no click or key for over 5 s: a chooser would be blocked)
+    const slow = { asked: await evaluate(`window.__active.length`) - asked, frames: await frames() - framesBefore, said: await toasts() };
+    check(slow.asked === 0 && slow.frames === 1 && /No picture chosen/.test(slow.said), 'r306a A7: a slow drop of Picture did not put the place for a picture at once ' + JSON.stringify(slow));
+  }
 
   // ---- A5: Esc and a message ----
   for (let tries = 0; tries < 4 && await evaluate(`!!document.querySelector('.editor-canvas .is-editor-selected')`); tries++) await key('Escape', 'Escape', 27);
@@ -98,6 +139,21 @@ export async function r306a({ call, evaluate, waitFor, sleep, check, problems, s
   await key('Escape', 'Escape', 27); await sleep(500);
   const afterEsc = await toasts();
   check(!afterEsc && await evaluate(`!document.querySelector('.editor').hidden`), 'r306a A5: Esc with a message on screen did not take it away quietly ' + JSON.stringify({ shown, afterEsc }));
+  // an Esc 3 to 7 s after "Press Esc again": the note went when its 3 s did, and this Esc says it again (never only takes the note away)
+  let again = '';
+  for (let tries = 0; tries < 3 && !/Press Esc again/.test(again); tries++) {
+    await sleep(3200);
+    await evaluate(`document.querySelector('.editor-canvas').focus(); 1`); await sleep(100);
+    await key('Escape', 'Escape', 27); await sleep(300);
+    again = await toasts();
+  }
+  await sleep(3400);
+  const gone = await toasts();
+  await evaluate(`document.querySelector('.editor-canvas').focus(); 1`); await sleep(100);
+  await key('Escape', 'Escape', 27); await sleep(300);
+  const late = await toasts();
+  check(/Press Esc again/.test(again) && !gone && /Press Esc again/.test(late) && await evaluate(`!document.querySelector('.editor').hidden && !document.querySelector('.editor-dialog:not([hidden])')`), 'r306a A5: "Press Esc again" outlives its 3 s, or an Esc after them did not say it again ' + JSON.stringify({ again, gone, late }));
+  await clearToasts(); await sleep(3200);
 
   // ---- A6: a fresh talk: Save's tooltip, and the name stays with its slide ----
   if (!await startEditor(1366, 800, false, page, 'title')) { problems.push('r306a A6: the editor did not open'); return; }

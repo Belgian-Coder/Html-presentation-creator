@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for copy, cut, paste of elements and pictures; continues in 19-tools-paste.
 //@ inside: const editorTools = { ... } (from 19-tools-buttons)
-//@ uses: editor, editorCanvas, editorCommands, showToast, CONFIG, editorLayers, stage, escapeHtml, clamp, assetRefsOf, hasOwn (from 17-editor-core-editor, 18-editor-canvas, 20c-commands-menus, 03c-interface, 01-config, 20-editor-extras, 02-state, 03-helpers, 15-images)
+//@ uses: editor, editorCanvas, showToast, CONFIG, editorLayers, stage, escapeHtml, clamp, assetRefsOf, hasOwn (from 17-editor-core-editor, 18-editor-canvas, 03c-interface, 01-config, 20-editor-extras, 02-state, 03-helpers, 15-images)
 //@ where: editor-only
     /* ---- Clipboard and keys (called by editor.onKeyDown when no text has the keyboard) ---- */
     copy(cut) {
@@ -203,13 +203,7 @@
         editorCanvas.selected = frame;
         editorCanvas.placeNear = at;   // (placed freely: at the drop point when that leaves the words free)
         try { runSafely('picture size', () => (at ? editorCanvas.fitNewPicture(frame) : editorCanvas.freePicture(frame, editorCanvas.mostWidthOf(frame)))); } finally { editorCanvas.placeNear = null; }   // (a big screenshot would run off the slide)
-      }, dropped ? ui('editor.historyAddPicture') : null); if (!dropped) this.askToDescribe(); }).then(() => mediaShrink.offerFor(dataUrl));   // (a phone photo dropped on the slide: Make smaller is offered)
-    },
-    /** Round 255: a picture just pasted with no words (a screenshot: alt ""): a message with Describe this picture, which opens its description field in the Element tab. */
-    askToDescribe() {
-      const image = editorCanvas.selected && editorCanvas.selected.querySelector('img');
-      if (!image || (image.getAttribute('alt') || '').trim()) return;
-      showToast(ui('editor.picturePastedDescribe'), null, { label: ui('editor.pictureDescribe'), run: () => editorCommands.revealSetting('element', { attribute: 'data-element-field', value: 'alt', nth: 0 }) });
+      }, dropped ? ui('editor.historyAddPicture') : null); editorCanvas.askForAlt(editorCanvas.selected && editorCanvas.selected.querySelector('img')); }).then(() => mediaShrink.offerFor(dataUrl));   // (a phone photo dropped on the slide: Make smaller is offered)
     },
     /** Several pictures dropped together (any number from 2): read first, then put where they fit best (galleryChoice.placeFor): a tidy gallery in the
         empty part of the slide (near `at`, the drop point), or, when it has no room off the words, a new slide right after it; one undo step.
@@ -271,6 +265,7 @@
         }, { rerender: true, appear: true });
       } finally { editor.nextLabel = null; if (joined) editor.oneStep = null; }
       if (quiet) return;
+      editorCanvas.askForAlt(editorCanvas.selected && editorCanvas.selected.querySelector('img'));   // (one message, for the first: Check my slides lists the others)
       if (plan.crowded) showToast(ui('editor.galleryCrowded'));   // (round 242: no free room for the gallery; it never lands on the words without a word)
       mediaShrink.offerFor(pictures.reduce((big, item) => (item.dataUrl.length > big.dataUrl.length ? item : big)).dataUrl);   // (one message, for the biggest)
     },

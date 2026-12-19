@@ -118,7 +118,7 @@
         if (placeholder.getAttribute('style')) frame.setAttribute('style', placeholder.getAttribute('style'));
         Array.from(placeholder.attributes).forEach(attribute => { if (/^data-/.test(attribute.name) && attribute.name !== 'data-sample') frame.setAttribute(attribute.name, attribute.value); });   // (your own picture: no longer the layout's example)
         frame.innerHTML = '<img alt="">';
-        frame.firstChild.setAttribute('alt', this.altOfFile(file));
+        frame.firstChild.setAttribute('data-popout', 'off');   // (round 306: alt empty, never the file name; not full screen until ticked)
         frame.firstChild.setAttribute('data-asset', name);
         frame.firstChild.setAttribute('src', dataUrl);
         placeholder.replaceWith(frame);
@@ -126,6 +126,7 @@
         runSafely('picture size', () => this.fitNewPicture(frame, true));   // (a tall photo would run off the slide; it stays in the layout's place)
       }, { rerender: true });
       editor.nextLabel = null;
+      this.askForAlt(this.selected && this.selected.querySelector('img'));
     },
     /** One click on a picture placeholder opens the picture chooser (a press that moved, or with a key held, only selects). */
     onPlaceholderClick(event) {

@@ -305,6 +305,7 @@
         editor.nextLabel = label;
         try { this.insertBlock('image', at); } finally { this.pictureChosen = null; editor.nextLabel = null; }
       };
+      if (navigator.userActivation && !navigator.userActivation.isActive) { place(null); showToast(ui('editor.pictureNotChosen')); return; }   // (no click or key just now, e.g. a slow drag from the gallery: the browser would block the chooser without a word, so the place for a picture comes at once)
       this.pickFile('image/*', file => place(file), () => { place(null); showToast(ui('editor.pictureNotChosen')); });
     },
     /** A text just inserted gets the keyboard with all its words selected, so the first key replaces them. */

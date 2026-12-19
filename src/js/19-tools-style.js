@@ -70,11 +70,13 @@
       const sizeUnit = '%' + (computed ? ' · ' + pixels(getComputedStyle(this.shownTextOf(holder)).fontSize) + ' px' : '');
       return editor.field('editor.textSize', '<input type="number" min="25" max="400" step="5" data-slider="25,400,100" data-unit="' + escapeHtml(sizeUnit) + '" data-tool-field="fontSize" value="' + sizeNumber + '"' + mixedHint(sizeNumber) + '>');
     },
-    /** The element whose words are shown: the element itself when it holds text of its own, else its first child with words (a list's first point). */
+    /** The element whose words are shown: the element itself when it holds text of its own, else its first point or direct child with words (a list's first point, not a word made bold inside it). */
     shownTextOf(element) {
       const own = node => Array.from(node.childNodes).some(child => child.nodeType === 3 && child.textContent.trim());
       if (own(element)) return element;
-      return Array.from(element.querySelectorAll('*')).find(own) || element;
+      const point = element.querySelector(':scope > li');
+      if (point) return point;
+      return Array.from(element.children).find(child => child.textContent.trim()) || Array.from(element.querySelectorAll('*')).find(own) || element;
     },
     /** The Colour field: the theme's colours, a colour of its own (the picker starts from the colour it has now), the colours used in the deck and Pick from screen. */
     styleColourHtml({ MIXED, common, mixedOption, option }, element) {

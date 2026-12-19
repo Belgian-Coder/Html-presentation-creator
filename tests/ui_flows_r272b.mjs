@@ -14,8 +14,8 @@ export async function r272b({ call, evaluate, waitFor, sleep, check, problems, s
   // a picture through Insert > Picture, the file picker stubbed
   await evaluate(`(() => { window.__pickers = []; const c = HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { if (this.type === 'file') { window.__pickers.push(this); return; } return c.call(this); }; return 1; })()`);
   const insert = async (w, h, name) => {
-    await evaluate(`document.querySelector('[data-menu-id="insert"]').click(); 1`); await sleep(300);
-    await evaluate(`document.querySelector('[data-command="insert-image"]').click(); 1`); await sleep(300);
+    await click(`document.querySelector('[data-menu-id="insert"]')`); await sleep(400);   // (real clicks: the file chooser opens only during one, round 306)
+    await click(`document.querySelector('[data-command="insert-image"]')`); await sleep(300);
     await evaluate(`(async () => { const cv = document.createElement('canvas'); cv.width = ${w}; cv.height = ${h}; const x = cv.getContext('2d'); x.fillStyle = '#c33'; x.fillRect(0, 0, ${w}, ${h}); const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const p = window.__pickers.pop(); const dt = new DataTransfer(); dt.items.add(new File([blob], ${JSON.stringify(name)}, { type: 'image/png' })); Object.defineProperty(p, 'files', { value: dt.files }); p.dispatchEvent(new Event('change')); return 1; })()`);
     await sleep(2500);
   };

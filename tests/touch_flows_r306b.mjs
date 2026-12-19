@@ -1,5 +1,5 @@
 // touch_flows part r306b (round 306, fixer B: the audience review of the copies for viewing, narrated and review copies): run by tests/touch_flows.mjs (TOUCH_FLOWS_ONLY=r306b node tests/touch_flows.mjs Presentation.html).
-//   R1 a review copy on a phone lying down (844 x 390): the comment window is a side sheet, its Add row never over the field, the hint and Add your name in view; R2 its fields are 16 px or more.
+//   R1 a review copy on a phone lying down (844 x 390): the comment window is a side sheet (the slide wholly left of it), its Add row never over the field, the hint and Add your name in view; R2 its fields are 16 px or more.
 //   R13 the review tip goes by itself on a low screen.  N3 a narrated quiz's wrong answer says "Yours" at 360 px (not cut); N4 Continue is 44 px high; N8 the swipe pill never lies on the bar.
 //   P5 the phone's progress bar shows the bubble as the finger lands; P6 the ⋯ menu at 360 x 640 shows every row; P7 Welcome back sits at the top of a phone lying down;
 //   P9 one bookmark per slide: the menu says Remove bookmark on a bookmarked slide at another click, and a second press takes the bookmark away.
@@ -32,6 +32,8 @@ export async function r306b({ call, evaluate, waitFor, sleep, check, problems, d
       check(panel && field && add && field.bottom <= add.top, 'r306b R1: the Add comment row lies over the comment field ' + JSON.stringify({ field, add }));
       check(panel && hint && name && hint.bottom <= panel.bottom && name.bottom <= panel.bottom && panel.bottom <= 390, 'r306b R1: the hint or Add your name is out of view ' + JSON.stringify({ panel, hint, name }));
       check(panel && bar && panel.top >= bar.bottom && panel.w <= 400, 'r306b R1: the comment window is no side sheet under the bar ' + JSON.stringify({ panel, bar }));
+      const slide = await box('#stage');
+      check(panel && slide && slide.left >= 0 && panel.left >= slide.right, 'r306b R1: the slide runs under the side sheet (its right edge past the sheet\'s left edge) ' + JSON.stringify({ slide, panel }));
       const sizes = await evaluate(`[...document.querySelectorAll('.review-panel textarea, .review-panel input')].map(e => parseFloat(getComputedStyle(e).fontSize))`);
       check(sizes.length && sizes.every(size => size >= 16), 'r306b R2: a review field is under 16 px on a phone ' + JSON.stringify(sizes));
     }

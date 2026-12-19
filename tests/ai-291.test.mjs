@@ -147,7 +147,7 @@ test('F8: a fresh talk\'s first save suggests a name made of its first slide\'s 
     const deckElement = { getAttribute: name => (name === 'data-deck-id' ? id : null) };
     const head = heading === null ? null : { textContent: heading, closest: () => (sample ? {} : null) };
     const editor = { freshDeckId: fresh, freshFile: bound, model: { title, getElementById: () => deckElement }, modelScenes: () => [{ querySelector: () => head, getAttribute: () => 'title' }] };
-    return load(['currentFileName', 'freshFileName', 'boundFreshFile', 'saveFileName', 'fileSlug'], { editor, location: { pathname: path }, CONFIG: { copyFileName: 'Presentation.html' }, deck: { hasAttribute: name => example && name === 'data-sample-deck' } });
+    return load(['currentFileName', 'freshFileName', 'freshNameSource', 'boundFreshFile', 'saveFileName', 'fileSlug'], { editor, location: { pathname: path }, CONFIG: { copyFileName: 'Presentation.html' }, deck: { hasAttribute: name => example && name === 'data-sample-deck' } });
   };
   assert.equal(make().freshFileName(), 'project-aurora.html');
   assert.equal(make().saveFileName(), 'project-aurora.html');
@@ -168,8 +168,11 @@ test('Round 306: the suggested name stays with the slide that gave it when anoth
   const title = scene('title', 'Quarterly review'), thanks = scene('thanks', 'Thank you');
   let order = [title, thanks];
   const editor = { freshDeckId: 'deck-new', freshFile: null, model: { title: 'New presentation', getElementById: () => deckElement }, modelScenes: () => order };
-  const { freshFileName } = load(['currentFileName', 'freshFileName', 'boundFreshFile', 'fileSlug'], { editor, location: { pathname: '/Presentation.html' }, CONFIG: { copyFileName: 'Presentation.html' }, deck: { hasAttribute: name => name === 'data-sample-deck' } });
+  const { freshFileName, pinFreshName } = load(['currentFileName', 'freshFileName', 'freshNameSource', 'pinFreshName', 'boundFreshFile', 'fileSlug'], { editor, location: { pathname: '/Presentation.html' }, CONFIG: { copyFileName: 'Presentation.html' }, deck: { hasAttribute: name => name === 'data-sample-deck' } });
   assert.equal(freshFileName(), 'quarterly-review.html');
+  assert.equal(editor.freshNameSlide, undefined, 'reading the name pins nothing');
+  pinFreshName();   // (the editor does this after every change)
+  assert.equal(JSON.stringify(editor.freshNameSlide), '{"deckId":"deck-new","name":"title"}');
   order = [thanks, title];
   assert.equal(freshFileName(), 'quarterly-review.html', 'moved down: still named after its own slide');
   order = [thanks];

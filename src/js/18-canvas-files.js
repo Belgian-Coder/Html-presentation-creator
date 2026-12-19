@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for files (pictures, videos, the logo, replacing media) and the start of Insert a block.
 //@ inside: const editorCanvas = { ... } (from 18-canvas-buttons)
-//@ uses: CONFIG, askToConfirm, ui, editor, editorHeldImports, showToast, hasOwn, mediaInventory, editorTools, addAsset, writeAssetsOf, mediaCaptions, mediaShrink, pictureOptimiser, editorCaptions, motion, agenda, escapeHtml (from 01-config, 03c-interface, 04-texts, 17-editor-core-editor, 17-editor-shrink, 03-helpers, 17-editor-links-media, 19-tools-animations-2, 15-images, 07-components-media, 17-editor-captions, 05-sync, 07-components-agenda-morph, 17-editor-picture-optimise)
+//@ uses: CONFIG, askToConfirm, ui, editor, editorHeldImports, showToast, hasOwn, mediaInventory, editorTools, addAsset, writeAssetsOf, mediaCaptions, mediaShrink, pictureOptimiser, editorCaptions, motion, agenda, escapeHtml, editorCommands (from 01-config, 03c-interface, 04-texts, 17-editor-core-editor, 17-editor-shrink, 03-helpers, 17-editor-links-media, 19-tools-animations-2, 15-images, 07-components-media, 17-editor-captions, 05-sync, 07-components-agenda-morph, 17-editor-picture-optimise, 20c-commands-menus)
 //@ where: editor-only
     /* ---- Files: images, videos, the logo ---- */
     pickFile(accept, onFile, onCancel) {
@@ -11,14 +11,15 @@
       if (onCancel) picker.addEventListener('cancel', onCancel);   // (the chooser closed without a file)
       picker.click();
     },
-    /** Round 306: a picture without a description: a message with Describe it, which selects it and puts the keyboard in its Alt text field. */
+    /** Round 306: a picture just added (inserted, pasted, dropped, a gallery's first, a placeholder filled) without a description: a message with Describe it, which selects it and puts the keyboard in its Alt text field. */
     askForAlt(image) {
+      if (!image || (image.getAttribute('alt') || '').trim()) return;
       const slide = editor.selected, asset = image.getAttribute('data-asset');
       showToast(ui('editor.describePicture'), null, { label: ui('editor.describePictureAction'), run: () => {
         const now = editor.selected === slide && this.scene ? Array.from(this.scene.querySelectorAll('img[data-asset]')).find(other => other.getAttribute('data-asset') === asset) : null;
         if (!now) return;
         this.selectElement(now);
-        requestAnimationFrame(() => { const field = editor.element.querySelector('.editor-panel [data-element-field="alt"]'); if (field) { field.scrollIntoView({ block: 'nearest' }); field.focus(); } });
+        editorCommands.revealSetting('element', { attribute: 'data-element-field', value: 'alt', nth: 0 });   // (the Element tab, its section unfolded, the panel shown on a phone; the field gets the keyboard)
       } });
     },
     /** A chosen file becomes a data URL in the ASSETS block of the model; the element names it. `replay` ({ kind, slide, ... },
