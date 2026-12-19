@@ -62,6 +62,9 @@ const problems = [], warnings = new Map();
 const PAGE = page;   // (a part may point `page` at a copy for a while: the next part starts on the file again)
 const runner = flowRunner({ label: 'touch_flows', onlyEnv: 'TOUCH_FLOWS_ONLY', problems, errors, warnings, browser: browserCall, beforePart: async () => {
   page = PAGE;
+  // (round 311: nothing the part before kept in this browser's storage: in the pool any part may come before; what the page writes on pagehide is cleared too)
+  await evaluate(`addEventListener('pagehide', () => { try { sessionStorage.clear(); localStorage.clear(); } catch (e) {} }); try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`).catch(() => {});
+  await browserCall('Page.navigate', { url: 'about:blank' }); await waitFor(`location.href === 'about:blank'`, 15000);
   if (process.env.TOUCH_CPU_THROTTLE) await call('Emulation.setCPUThrottlingRate', { rate: Number(process.env.TOUCH_CPU_THROTTLE) });   // (TOUCH_CPU_THROTTLE=20: the page runs 20 times slower, as in a loaded full run: taps and waits must still hold)
 } });
 const call = runner.call;
