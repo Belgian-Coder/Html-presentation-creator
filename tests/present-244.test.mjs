@@ -44,9 +44,9 @@ test('P in an editable copy without the presenter view does not say "viewing onl
 });
 
 test('slides: the cover tagline wraps inside the hero padding; High contrast has no kinetic glow; the narrow hold chip hides its own Release', () => {
-  assert.match(read('src/css/slides-design-pass.css'), /\.scene\.hero-art > \.hero h1 \+ \.tagline \{ max-width: 100%; \}/);
-  assert.match(read('src/css/slides-design-pass.css'), /\.scene\.hero-art > \.hero \{ grid-template-columns: minmax\(0, 1fr\); \}/);
-  assert.match(read('src/css/effects-text-compare.css'), /:root\[data-theme="High contrast"\] \.fx-kinetic \.key \{ text-shadow: none; animation: none; \}/);
+  assert.match((read('src/css/slides-design-pass.css') + read('src/css/slides-design-hero.css') + read('src/css/slides-design-layouts.css')), /\.scene\.hero-art > \.hero h1 \+ \.tagline \{ max-width: 100%; \}/);
+  assert.match((read('src/css/slides-design-pass.css') + read('src/css/slides-design-hero.css') + read('src/css/slides-design-layouts.css')), /\.scene\.hero-art > \.hero \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+  assert.match((read('src/css/effects-text-compare.css') + read('src/css/effects-before-after-versus.css')), /:root\[data-theme="High contrast"\] \.fx-kinetic \.key \{ text-shadow: none; animation: none; \}/);
   const tablet = (read('src/css/presenter-phone-qa.css') + read('src/css/presenter-phone-tablet.css')).split('@media (min-width: 700px) and (max-width: 1100px) and (min-height: 521px) and (orientation: portrait) and (pointer: fine) {')[1].split('\n}\n')[0];
   assert.match(tablet, /\.presenter-state\[data-state="hold"\] \.presenter-state-stop\[data-stop="hold"\] \{ display: none; \}/);
 });

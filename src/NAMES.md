@@ -13,7 +13,8 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/effects-diagrams.css: fx-equation, fx-mind-map, fx-org-tree, fx-venn
 - css/effects-cycle-pyramid-iceberg.css: fx-cycle, fx-pyramid, fx-iceberg
 - css/effects-boards.css: fx-matrix, fx-kanban, fx-orbit, fx-constellation
-- css/effects-text-compare.css: fx-kinetic, fx-decode, fx-split-flap, fx-marker, fx-swap, fx-fill-text, fx-word-cloud, fx-terminal, fx-before-after, fx-balance, fx-versus
+- css/effects-text-compare.css: fx-kinetic, fx-decode, fx-split-flap, fx-marker, fx-swap, fx-fill-text, fx-word-cloud, fx-terminal
+- css/effects-before-after-versus.css: fx-before-after, fx-balance, fx-versus
 - css/effects-text-compare-2.css: fx-plans, fx-ranking, fx-device
 - css/effects-browser-chat.css: fx-browser, fx-chat, fx-notifications, fx-code-diff, fx-code, fx-photo-pile
 - css/effects-audience-analysis.css: fx-timer, fx-wheel, fx-scratch, fx-poll

@@ -72,7 +72,7 @@ test('the full-screen slide: PageUp and PageDown on its live slider stay the sli
   assert.match(view, /if \(performance\.now\(\) - \(hapticTick\.touchedAt \|\| -1e4\) < 800\) layer\.classList\.add\('is-touch-opened'\)/);
   assert.match(view, /layer\.tabIndex = -1;/);
   assert.match(sourceOf('paint', '16c-phone-slide-view.js'), /this\.stageBox\.style\.setProperty\('--stage-scale', String\(scale\)\)/);
-  const css = readFileSync(new URL('../src/css/phone-view.css', import.meta.url), 'utf8');
+  const css = (readFileSync(new URL('../src/css/phone-view.css', import.meta.url), 'utf8') + readFileSync(new URL('../src/css/phone-view-actions.css', import.meta.url), 'utf8'));
   assert.match(css, /\.phone-slide-view\.is-live \.fx-what-if \.wi-controls input\[type="range"\] \{ --psv-hit: max\(44px, calc\(44px \/ var\(--stage-scale, 1\)\)\)/);
   assert.match(css, /\.phone-slide-view\.is-live \.psv-stage \.fx-poll::before \{/);
   const touch = sourceOf('tapped', '09-controls-touch.js');

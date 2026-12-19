@@ -16,7 +16,7 @@ test('P1, P4: the ⋯ menu has a scrim over the slide and the bar, under the men
   const bar = /\n\.controls \{ position: absolute;[^}]*z-index: (\d+);/.exec(read('src/css/controls.css'));
   assert.ok(scrim && sheet && bar, 'the rules are there');
   assert.ok(Number(scrim[1]) < Number(sheet[1]) && Number(scrim[1]) > Number(bar[1]), 'over the bar, under the menu');
-  assert.match(read('src/css/phone-view.css'), /\.phone-menu, \.phone-scrim,/, 'hidden outside the phone view');
+  assert.match((read('src/css/phone-view.css') + read('src/css/phone-view-actions.css')), /\.phone-menu, \.phone-scrim,/, 'hidden outside the phone view');
   assert.match(read('src/js/09-controls-touch.js'), /\.phone-slide-view, \.phone-menu, \.phone-scrim',/, 'touchView leaves a finger on the menu or its scrim alone');
   assert.match(sourceOf('phoneView', '16c-phone-view.js'), /if \(this\.drawnKey && this\.menu && !this\.menu\.hidden\) this\.leaveMenu\(\);/, 'the talk moved: the menu closes');
 });

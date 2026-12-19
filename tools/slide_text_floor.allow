@@ -6,4 +6,4 @@ effects-cycle-pyramid-iceberg.css :: .fx-cycle.cy-many .cy-node b :: 1.1rem # sm
 effects-live-screen.css :: .fx-livescreen.fx-live.is-on .fx-ls-badge :: 15px # small print, a mock-up screen, a drawn mark or a dense tier of a list that shrinks to fit
 effects-live-screen.css :: .fx-livescreen.fx-live.is-on .fx-ls-tools button:not([hidden]) :: 15px # small print, a mock-up screen, a drawn mark or a dense tier of a list that shrinks to fit
 effects-text-compare.css :: .fx-word-cloud :: 1rem # small print, a mock-up screen, a drawn mark or a dense tier of a list that shrinks to fit
-slides.css :: .chip::before :: 1rem # small print, a mock-up screen, a drawn mark or a dense tier of a list that shrinks to fit
+slides-2.css :: .chip::before :: 1rem # small print, a mock-up screen, a drawn mark or a dense tier of a list that shrinks to fit

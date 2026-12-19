@@ -1,4 +1,4 @@
-/*@ Section 5b: second half of effects-text-compare: plans, ranking, device (the rest is in effects-browser-chat.css). */
+/*@ Section 5b: after effects-before-after-versus.css: plans, ranking, device (the rest is in effects-browser-chat.css). */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: shared */
 /* ---- fx-plans: three plan cards, the recommended one lifts and glows on click 1 ---- */

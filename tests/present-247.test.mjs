@@ -53,7 +53,7 @@ test('S2: the cover\'s separators end a line in en, nl and fr, never start one',
 });
 
 test('S3, S7, S8: the Next label keeps one width, the strip\'s buttons take the chip\'s size, "After this slide:" stays whole', () => {
-  const panel = read('src/css/presenter-panel.css'), css = read('src/css/presenter.css');
+  const panel = read('src/css/presenter-panel.css'), css = (read('src/css/presenter.css') + read('src/css/presenter-side.css'));
   assert.match(panel, /\.presenter-next-head \.presenter-label \{ min-width: calc\(var\(--next-chip-em\) \* var\(--fs-md\)\); min-height: calc\(var\(--fs-md\) \* 1\.3 \+ 8px\); \}/);
   assert.match(panel, /\.presenter-clicks \{ min-width: calc\(var\(--next-chip-em\) \* 1em\); box-sizing: border-box; font-variant-numeric: tabular-nums; \}/);
   assert.match(panel, /\.presenter-next-row \{ --next-chip-em: 8\.7; \}/);   // ("12 clicks left" fits: 8.70 em measured)
@@ -79,7 +79,7 @@ test('S5: a folded or shortened chip takes the keyboard and shows its words in a
   assert.match(fold, /if \(chip\.title\) \{ chip\.tabIndex = 0;/);
   assert.match(tip, /tip\.setAttribute\('role', 'tooltip'\)/);
   assert.match(tip, /document\.addEventListener\('pointerdown', away, true\)/);
-  assert.match(read('src/css/presenter.css'), /\.presenter-state-tip \{ position: fixed;/);
+  assert.match((read('src/css/presenter.css') + read('src/css/presenter-side.css')), /\.presenter-state-tip \{ position: fixed;/);
 });
 
 test('S6: "Timer paused" with Resume and "Over by 0:14" chips in the strip, the time in its own fixed box', () => {
@@ -89,7 +89,7 @@ test('S6: "Timer paused" with Resume and "Over by 0:14" chips in the strip, the 
   assert.match(sourceOf('presenterStatesHtml'), /item\('paused', '', true\) \+ item\('over', '<span class="presenter-over-time"><\/span>'\)/);
   assert.match(read('src/js/10b-presenter-states.js'), /paused: \(\) => \{ if \(presenterTimer\.paused\) presenterTimer\.togglePause\(\); \}/);
   assert.match(read('src/js/10b-presenter-states.js'), /FOLD_ORDER: \[[^\]]*'paused', 'over'/);
-  assert.match(read('src/css/presenter.css'), /\.presenter-over-time \{ flex: none; min-width: 4\.2ch; font-variant-numeric: tabular-nums; \}/);
+  assert.match((read('src/css/presenter.css') + read('src/css/presenter-side.css')), /\.presenter-over-time \{ flex: none; min-width: 4\.2ch; font-variant-numeric: tabular-nums; \}/);
   ['states.paused', 'states.short.paused', 'states.over', 'states.short.over', 'states.overSaid', 'states.resumeTip'].forEach(key => assert.match(texts, new RegExp('"' + key.replace(/\./g, '\\.') + '": "')));
   const { overMs } = load([['overMs', '10b-presenter-states.js']], {
     talkEnd: { element: null }, presenterTimer: { initialized: true, waitingForFirstAdvance: false }, paceTracker: { plannedTotalMs: () => 60000 },

@@ -1,0 +1,40 @@
+/*@ Section 7z: design pass, last part: the chapter slides' accent glow, figures under a heading, the demo's AI picture, the plain sample slides (agenda, myth or fact, before and after), boxes and first states of round 302. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: shared */
+/* chapter slides: a soft accent glow sweeps behind the number once as the slide comes in (gone at the end, so the end state is the number alone) */
+.scene.hero-art .section-number { position: relative; isolation: isolate; }
+.scene.hero-art .section-number::before { content: ""; position: absolute; z-index: -1; left: -10%; right: -10%; top: -15%; bottom: -15%; pointer-events: none; opacity: 0; background-image: radial-gradient(closest-side, color-mix(in srgb, var(--color-accent) 38%, transparent), transparent); }
+.scene.is-visible.hero-art .section-number::before { animation: chapter-glow 1.6s var(--ease-out) calc(var(--scene-enter-delay, 0ms) + 200ms) both; }
+@keyframes chapter-glow { 0% { opacity: 0; transform: translateX(-35%); } 45% { opacity: 1; } 100% { opacity: 0; transform: translateX(35%); } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .scene.is-visible.hero-art .section-number::before { animation: none; } }
+/* round 274: a row of figures under a heading keeps air from the heading (the cards have their own gap) */
+.scene > .content > :is(h1, h2, .title) + .stats { margin-top: 1.6rem; }
+/* round 274: the demo's AI picture takes a veil of the theme's background, so its baked pale blue or navy sits closer to the theme */
+.image-frame.is-bleed:has(> img[data-asset="img/demo-local-ai.svg"])::after { background-color: color-mix(in srgb, var(--color-background) 28%, transparent); }
+/* round 290 A: the plain sample slides, lifted with the classes they have. Agenda: the row sits lower and its numbers rise in after the cards. */
+.scene[data-name="agenda"] .agenda { margin-top: 28px; }
+.scene[data-name="agenda"] .agenda-item { min-height: 290px; }
+.scene.is-visible[data-name="agenda"] .agenda-number { animation-name: rise-in; animation-duration: .6s; animation-timing-function: var(--ease-out); animation-fill-mode: both; animation-delay: calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay) + 80ms); }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .scene.is-visible[data-name="agenda"] .agenda-number { animation: none; } }
+/* myth or fact: a crossed myth carries a rose cross, a fact a teal tick (drawn as masks, so no font is needed) */
+.scene[data-name="myth-fact"] .big-list { margin-top: 12px; }
+.scene[data-name="myth-fact"] .big-list li[data-reveal-effect]::before { width: 24px; height: 24px; border-radius: 0; transform: none; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain; }
+.scene[data-name="myth-fact"] .big-list li[data-reveal-effect="strike"]::before { margin-right: 8px; background-color: var(--color-rose); -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M5 5l14 14M19 5L5 19'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M5 5l14 14M19 5L5 19'/%3E%3C/svg%3E"); }
+.scene[data-name="myth-fact"] .big-list li[data-reveal-effect="pop"] { gap: 8px; }
+.scene[data-name="myth-fact"] .big-list:not(.editor *) li[data-reveal-effect="strike"]:not(.is-revealed)::before { background-color: var(--color-text-muted); -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='5' fill='black'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='5' fill='black'/%3E%3C/svg%3E"); }   /* (round 292: a claim waits with a neutral dot, so no cross gives the answer away; the click strikes it and the cross comes) */
+.scene[data-name="myth-fact"] .big-list li[data-reveal-effect="pop"]::before { background-color: var(--color-teal); -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5.5 5.5L20 6.5'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5.5 5.5L20 6.5'/%3E%3C/svg%3E"); }
+/* compare (the Before and after layout, any slide of it): the "Now" column waits as a dashed outline of itself (as a step of a process does), and fills in on the click; the editor shows it whole */
+.scene .compare-columns:not(.editor *) > .compare-column.after[data-reveal-step]:not(.is-revealed) { opacity: 1; transform: none; background-color: transparent; background-image: none; box-shadow: none; --ghost-line: color-mix(in srgb, var(--color-text) 24%, transparent); border-width: 1px; border-style: dashed; border-color: var(--ghost-line); }
+.scene .compare-columns:not(.editor *) > .compare-column.after[data-reveal-step] > * { transition-property: opacity; transition-duration: var(--duration-medium); transition-timing-function: var(--ease-out); }
+.scene .compare-columns:not(.editor *) > .compare-column.after[data-reveal-step]:not(.is-revealed) > * { opacity: 0; }
+/* round 302: the answers of a quiz and the two columns of a before and after stand in the middle of their boxes, so a tall box has no empty lower half */
+.scene > .content > .cards.quiz-answers > .card, .scene > .content > .compare-columns > .compare-column { align-content: center; }
+/* round 302: a calm first state. A roadmap, a funnel and a pyramid show their places before the clicks (a faint track, outline or layer, as a step of a process does), and each click fills one in; the editor shows them whole */
+.scene .roadmap:not(.editor *) > li[data-reveal-step]:not(.is-revealed) { opacity: 1; transform: none; }
+.scene .roadmap:not(.editor *) > li[data-reveal-step] > * { transition-property: opacity; transition-duration: var(--duration-medium); transition-timing-function: var(--ease-out); }
+.scene .roadmap:not(.editor *) > li[data-reveal-step]:not(.is-revealed) > * { opacity: 0; }
+.scene .roadmap:not(.editor *) > li[data-reveal-step]:not(.is-revealed)::before { background-color: transparent; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-text) 26%, transparent); }
+.scene .fx-funnel.fx-live li[data-reveal-step]:not(.is-revealed) { opacity: 1; transform: none; background-color: transparent; box-shadow: none; border-width: 2px; border-style: dashed; --ghost-line: color-mix(in srgb, var(--color-text) 18%, transparent); border-color: var(--ghost-line); }
+.scene .fx-funnel.fx-live li[data-reveal-step] > * { transition-property: opacity; transition-duration: var(--duration-medium); transition-timing-function: var(--ease-out); }
+.scene .fx-funnel.fx-live li[data-reveal-step]:not(.is-revealed) > * { opacity: 0; }
+.fx-pyramid:not(.still-slide *) > li:not(.is-revealed) > .layer { opacity: 1; animation: none; background-color: color-mix(in srgb, var(--color-text) 7%, transparent); color: transparent; }

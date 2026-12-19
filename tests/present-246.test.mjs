@@ -32,7 +32,7 @@ test('S1 S2: a short strip gives the chips their short words before their dot, t
   assert.match(read('src/js/10b-presenter-view-2.js'), /<span class="presenter-state-short" aria-hidden="true"/);
   for (const [key, words] of [['black', 'Black'], ['white', 'White'], ['offline', 'Offline'], ['captions', 'Captions'], ['camera', 'Camera'], ['recording', 'Recording'], ['coach', 'Coach'], ['windows', 'Windows'], ['rehearse', 'Rehearsing']])
     assert.match(texts, new RegExp('"states\\.short\\.' + key + '": "' + words + '"'));
-  const css = read('src/css/presenter.css');
+  const css = (read('src/css/presenter.css') + read('src/css/presenter-side.css'));
   assert.match(css, /\.presenter-room \.presenter-state\.is-short \.presenter-state-word \{ position: absolute; width: 1px;/);   // (the whole words stay for a screen reader)
 });
 
@@ -98,7 +98,7 @@ test('S7: the strip\'s size watcher is made again for every presenter view', () 
 });
 
 test('S8 (round 303): the live ring is one calm 2 px teal line: 3:1 or more on the dark presenter background and on a white slide inside it, never the red of an alarm', () => {
-  const css = read('src/css/presenter.css');
+  const css = (read('src/css/presenter.css') + read('src/css/presenter-side.css'));
   assert.match(css, /\.presenter-live-frame \{[^}]*box-shadow: inset 0 0 0 2px #1f9e8c; \}/);
   assert.doesNotMatch(css.match(/\.presenter-live-frame \{[^}]*\}/)[0], /#c62a2f|#ff9ea1/);
   const lum = hex => { const [r, g, b] = [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16) / 255).map(c => (c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4)); return .2126 * r + .7152 * g + .0722 * b; };

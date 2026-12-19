@@ -66,7 +66,7 @@ test('P5: the agenda becomes buttons in the words and the slide\'s own is hidden
   assert.match(readRepo('src/js/16c-phone-marks.js'), /button\.addEventListener\('click', \(\) => item\.click\(\)\);/);
   assert.match(readRepo('src/markup/controls.html'), /<button id="btnComfort" data-ui-aria-label="phone\.comfortLook" data-ui-title="phone\.comfortLook" aria-haspopup="menu" aria-expanded="false"><\/button>/);
   assert.match(readRepo('src/js/16c-phone-menu.js'), /if \(lookOnly\) return '<div class="phone-comfort" role="none">/);
-  assert.match(readRepo('src/css/phone-view.css'), /#btnPhoneMore, #btnComfort, \.phone-menu,/, 'hidden unless a lying phone shows it');
+  assert.match((readRepo('src/css/phone-view.css') + readRepo('src/css/phone-view-actions.css')), /#btnPhoneMore, #btnComfort, \.phone-menu,/, 'hidden unless a lying phone shows it');
   assert.match(readRepo('src/css/settings-rehearsals.css'), /\[type="number"\]\)\):focus-visible \{ outline-width: 2px; outline-style: solid; outline-color: var\(--color-accent-text, var\(--color-accent\)\); outline-offset: 1px; border-color: var\(--color-accent\);/);
   const css = readRepo('src/css/zoom-reading.css');
   for (const [, name, value] of css.matchAll(/(?<![\w-])(border|border-color|border-radius|outline|transition|animation|background|font|margin|padding|inset)\s*:\s*([^;{}]*)/g)) assert.ok(!value.includes('var(') || /^var\([^()]*(\([^()]*\))?[^()]*\)$/.test(value.trim()), 'no var() inside a shorthand: ' + name + ': ' + value);
@@ -75,7 +75,7 @@ test('P5: the agenda becomes buttons in the words and the slide\'s own is hidden
 });
 
 test('round 250 parts stay under 38 KB', () => {
-  for (const part of ['js/16c-phone-view.js', 'js/16c-phone-menu.js', 'js/16c-phone-marks.js', 'js/16c-zoom-reading.js', 'js/13-settings-panel.js', 'js/13-settings-panel-open.js', 'js/13-settings-panel-2.js', 'css/phone-view.css', 'css/phone-view-2.css', 'css/zoom-reading.css', 'css/settings-rehearsals.css', 'markup/settings.html']) {
+  for (const part of ['js/16c-phone-view.js', 'js/16c-phone-menu.js', 'js/16c-phone-marks.js', 'js/16c-zoom-reading.js', 'js/13-settings-panel.js', 'js/13-settings-panel-open.js', 'js/13-settings-panel-2.js', 'css/phone-view.css', 'css/phone-view-actions.css', 'css/phone-view-2.css', 'css/zoom-reading.css', 'css/settings-rehearsals.css', 'markup/settings.html']) {
     assert.ok(statSync(new URL('../src/' + part, import.meta.url)).size < 38 * 1024, part + ' is 38 KB or more');
   }
 });

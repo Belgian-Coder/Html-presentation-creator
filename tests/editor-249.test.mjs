@@ -83,7 +83,7 @@ test('E4: no untranslated mark on a year, a number or a short code in capitals',
 });
 
 test('E1, E3, E5, E12: short status words below 800 px, Check again under the summary, one tip at a time, Ctrl+B', () => {
-  assert.match(read('src/css/editor-core.css'), /@media \(max-width: 799px\) \{ \.editor-statusbar \.editor-status \{ flex-shrink: 1; min-width: 0; \} \.editor-statusbar \.editor-status \.status-long \{ display: none; \}/);
+  assert.match((read('src/css/editor-core.css') + read('src/css/editor-core-docks.css')), /@media \(max-width: 799px\) \{ \.editor-statusbar \.editor-status \{ flex-shrink: 1; min-width: 0; \} \.editor-statusbar \.editor-status \.status-long \{ display: none; \}/);
   const status = sourceOf('renderStatus', '17-editor-slides-2.js');
   assert.match(status, /status\.title = statusText;/, 'the whole sentence stays in the tooltip');
   assert.match(status, /editor\.statusShortUnsaved/);

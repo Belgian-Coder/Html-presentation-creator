@@ -125,7 +125,7 @@ test('phoneSlideView.close: opened by a finger (and no key since), the focus goe
 });
 
 test('the full-screen slide\'s chevrons are 44 px; a live poll\'s rows sit 44 screen px apart; a tablet\'s miniature what-if pads read the scale', () => {
-  const css = readFileSync(new URL('../src/css/phone-view.css', import.meta.url), 'utf8');
+  const css = (readFileSync(new URL('../src/css/phone-view.css', import.meta.url), 'utf8') + readFileSync(new URL('../src/css/phone-view-actions.css', import.meta.url), 'utf8'));
   assert.match(css, /\.psv-chevron \{ position: absolute; z-index: 1; width: 44px; height: 44px;/);
   assert.match(css, /@media \(pointer: coarse\) \{ \.phone-slide-view\.is-live \.psv-chevron \{ pointer-events: none; \} \}/, 'the bigger chevrons never cover a live control under a finger');
   assert.match(css, /\.phone-slide-view\.is-live \.fx-poll-list \{ --psv-poll-gap: max\(26px, calc\(44px \/ var\(--stage-scale, 1\) - 84px\)\); row-gap: var\(--psv-poll-gap\); \}/);
