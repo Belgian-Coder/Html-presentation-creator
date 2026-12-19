@@ -56,13 +56,13 @@ export async function r304a({ call, evaluate, waitFor, sleep, press, check, prob
   await undo();
 
   // ---- A3: the switcher ----
-  const bar = await evaluate(`(b => b ? { text: b.textContent.trim(), shown: b.getClientRects().length > 0, popup: b.getAttribute('aria-haspopup') } : null)(document.querySelector('.editor-version-button'))`);
+  const bar = await evaluate(`(b => b ? { text: b.querySelector('.version-name').textContent.trim(), shown: b.getClientRects().length > 0, popup: b.getAttribute('aria-haspopup') } : null)(document.querySelector('.editor-version-button'))`);
   check(bar && bar.shown && bar.text === 'All slides' && bar.popup === 'menu', 'r304a A3: the top bar has no version switcher saying All slides ' + JSON.stringify(bar));
   await evaluate(`document.querySelector('.editor-version-button').click(); 1`); await sleep(500);
   const rows = await evaluate(`[...document.querySelectorAll('.editor-version-menu button')].map(b => ({ action: b.dataset.action, value: b.dataset.value, role: b.getAttribute('role'), checked: b.getAttribute('aria-checked'), text: b.textContent.trim() }))`);
   check(rows.length === 4 && rows[0].checked === 'true' && /All slides/.test(rows[0].text) && /5 min.*slides/.test(rows[1].text) && rows[2].action === 'version-hide' && rows[3].action === 'version-manage', 'r304a A3: the switcher menu is not All slides, 5 min, Hide, Manage ' + JSON.stringify(rows));
   await evaluate(`document.querySelector('.editor-version-menu [data-value="v-5min"]').click(); 1`); await sleep(900);
-  const inVersion = { bar: await evaluate(`document.querySelector('.editor-version-button').textContent.trim()`), title: await lineOf('title'), second: await lineOf(second), status: await evaluate(`(c => c && !c.hidden ? c.textContent : '')(document.querySelector('.status-time'))`) };
+  const inVersion = { bar: await evaluate(`document.querySelector('.editor-version-button .version-name').textContent.trim()`), title: await lineOf('title'), second: await lineOf(second), status: await evaluate(`(c => c && !c.hidden ? c.textContent : '')(document.querySelector('.status-time'))`) };
   check(inVersion.bar === '5 min' && inVersion.title.number === '1' && !inVersion.title.off && inVersion.second.off && inVersion.second.shown && /^5 min: \d+:\d\d of 5:00/.test(inVersion.status), 'r304a A3: picking 5 min does not dim, number and time the version ' + JSON.stringify(inVersion));
   await openLine('title');
   await evaluate(`document.querySelector('.editor-version-button').click(); 1`); await sleep(400);
@@ -101,7 +101,7 @@ export async function r304a({ call, evaluate, waitFor, sleep, press, check, prob
   // back to All slides: nothing dimmed, the status bar's time is the talk's again
   await evaluate(`document.querySelector('.editor-version-button').click(); 1`); await sleep(400);
   await evaluate(`document.querySelector('.editor-version-menu [data-value=""]').click(); 1`); await sleep(800);
-  const all = { second: await lineOf(second), bar: await evaluate(`document.querySelector('.editor-version-button').textContent.trim()`), dirty: await evaluate(`document.querySelector('.editor-status')?.title || ''`) };
+  const all = { second: await lineOf(second), bar: await evaluate(`document.querySelector('.editor-version-button .version-name').textContent.trim()`), dirty: await evaluate(`document.querySelector('.editor-status')?.title || ''`) };
   check(all.bar === 'All slides' && !all.second.off && all.second.shown && !all.second.number, 'r304a A3: All slides did not bring the full list back ' + JSON.stringify(all));
 
   // ---- A5: closing the editor presents the version it works in; Settings › Talk version while editing moves the editor's version too ----
@@ -119,7 +119,7 @@ export async function r304a({ call, evaluate, waitFor, sleep, press, check, prob
     await evaluate(`document.getElementById('editorMenu-file').click(); 1`); await sleep(400);
     await evaluate(`[...document.querySelectorAll('[role^=menuitem]')].find(e => /^Settings/.test(e.textContent.trim()))?.click(); 1`); await sleep(1000);
     const changed = await evaluate(`(s => { if (!s) return false; s.value = ''; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })(document.getElementById('routeSelect'))`); await sleep(600);
-    const switcher = await evaluate(`document.querySelector('.editor-version-button').textContent.trim()`);
+    const switcher = await evaluate(`document.querySelector('.editor-version-button .version-name').textContent.trim()`);
     check(changed && switcher === 'All slides', 'r304a A5: Settings › Talk version All slides while editing did not move the editor\'s switcher ' + JSON.stringify({ changed, switcher }));
     await press('Escape'); await sleep(600);
     await closeEditor();

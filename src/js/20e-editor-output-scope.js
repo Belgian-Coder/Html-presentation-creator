@@ -61,23 +61,30 @@
     },
 
     /* ---- The "Slides to output" bar at the top of Share and export (none without versions) ---- */
-    /** The bar's markup ('' when the deck has no versions). */
+    /** The bar's markup ('' when the deck has no versions): round 305, one pill per choice (its name over its slides and time, as the top bar's switcher), not a list box. */
     barHtml() {
       if (!this.hasVersions()) return '';
       const now = this.choice(), backups = editor.modelScenes().filter(scene => scene.hasAttribute('data-backup')).length;
-      return '<div class="share-scope" role="group" aria-labelledby="shareScopeLabel"><label class="share-scope-field"><span id="shareScopeLabel" class="share-scope-label">' + escapeHtml(ui('output.label')) + '</span>' +
-        '<select class="share-scope-version">' + this.optionsHtml(now.choice) + '</select></label>' +
+      const pill = (value, name, size) => '<label class="share-scope-pill"><input type="radio" name="share-scope" class="share-scope-radio" value="' + value + '"' + (value === now.choice ? ' checked' : '') + '><span><b>' + escapeHtml(name) + '</b><small>' + escapeHtml(size) + '</small></span></label>';
+      return '<div class="share-scope" role="group" aria-labelledby="shareScopeLabel"><span id="shareScopeLabel" class="share-scope-label">' + escapeHtml(ui('output.label')) + '</span>' +
+        '<div class="share-scope-version" role="radiogroup" aria-labelledby="shareScopeLabel">' + pill('', ui('route.allSlides'), editorTalkView.sizeText(null)) +
+        editorRoutes.routes().map((route, number) => pill(String(number), route.name || ui('route.newName', { number: number + 1 }), editorTalkView.sizeText(route))).join('') + '</div>' +
         (backups ? '<label class="share-scope-backups"><input type="checkbox" class="share-scope-backups-box"' + (now.backups ? ' checked' : '') + '><span>' + escapeHtml(ui('scope.backups', { count: backups })) + '</span></label>' : '') +
         '<span class="share-scope-count" aria-live="polite"></span></div>';
+    },
+    /** The bar's line under the pills: what each file holds, named ("5 min: each file holds 7 slides, 4:00."). */
+    countText(picked) {
+      const slides = picked.scenes.length, seconds = picked.scenes.reduce((sum, scene) => sum + editorRoutes.secondsOf(scene, picked.route || undefined), 0);
+      return ui(slides === 1 ? 'output.countOne' : 'output.count', { name: picked.route ? picked.route.name : ui('route.allSlides'), count: slides, time: formatMinutesSeconds(seconds) });
     },
     /** Wires the bar in `box`: a change keeps the choice (bar) and calls `changed()` (the cards say what their copy holds again). */
     bindBar(box, changed) {
       const bar = box.querySelector('.share-scope');
       if (!bar) return;
-      const version = bar.querySelector('.share-scope-version'), backups = bar.querySelector('.share-scope-backups-box');
-      const count = () => { const slides = this.current().scenes.length; bar.querySelector('.share-scope-count').textContent = ui(slides === 1 ? 'output.countOne' : 'output.count', { count: slides }); };
-      const keep = () => { this.bar = { choice: version.value, backups: backups ? backups.checked : false, active: this.activeId() }; count(); changed(); };
-      version.addEventListener('change', () => { if (backups) backups.checked = version.value === ''; keep(); });   // (a version: its own slides; the backups are one tick away)
+      const backups = bar.querySelector('.share-scope-backups-box'), value = () => (bar.querySelector('.share-scope-radio:checked') || { value: '' }).value;
+      const count = () => { bar.querySelector('.share-scope-count').textContent = this.countText(this.current()); };
+      const keep = () => { this.bar = { choice: value(), backups: backups ? backups.checked : false, active: this.activeId() }; count(); changed(); };
+      bar.querySelectorAll('.share-scope-radio').forEach(radio => radio.addEventListener('change', () => { if (backups) backups.checked = value() === ''; keep(); }));   // (a version: its own slides; the backups are one tick away)
       if (backups) backups.addEventListener('change', keep);
       count();
     },

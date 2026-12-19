@@ -77,8 +77,18 @@
     /** The marks as a small row over a slide's picture: up to three coloured dots, "+N", and the place in the version you work in (hidden from screen readers: the line's name says it). */
     markHtml(mark, className) {
       if (!mark || (!mark.dots.length && !mark.number)) return '';
-      const dots = mark.dots.slice(0, this.dotsShown).map(index => '<i class="route-dot is-route-' + (index % 4) + '"></i>').join('') + (mark.dots.length > this.dotsShown ? '<b class="route-more">+' + (mark.dots.length - this.dotsShown) + '</b>' : '');
-      return '<span class="route-marks ' + className + '" aria-hidden="true" title="' + escapeHtml(this.words(mark)) + '">' + dots + (mark.number ? '<b class="route-number">' + mark.number + '</b>' : '') + '</span>';
+      return '<span class="route-marks ' + className + '" aria-hidden="true" title="' + escapeHtml(this.words(mark)) + '">' + this.dotsHtml(mark) + (mark.number ? '<b class="route-number">' + mark.number + '</b>' : '') + '</span>';
+    },
+    /** The number column of a slide-list line (round 305): the file's number; with a version on, the place in it big ("–" when left out) and the file's number small under it; then the version dots, never over the picture or the title. */
+    numberHtml(index, mark) {
+      const dots = mark && mark.dots.length ? '<span class="route-marks editor-slide-routes" aria-hidden="true">' + this.dotsHtml(mark) + '</span>' : '';
+      if (!mark || (!mark.number && !mark.off)) return (index + 1) + dots;
+      const tip = escapeHtml(ui(mark.off ? 'route.numberTipOut' : 'route.numberTip', { file: index + 1, number: mark.number, name: mark.version }));
+      return '<b class="route-number' + (mark.off ? ' is-off' : '') + '" title="' + tip + '">' + (mark.off ? ui('route.leftOutNumber') : mark.number) + '</b><small class="route-file-number" title="' + tip + '">' + (index + 1) + '</small>' + dots;
+    },
+    /** Up to three coloured dots of a slide's versions, then "+N". */
+    dotsHtml(mark) {
+      return mark.dots.slice(0, this.dotsShown).map(index => '<i class="route-dot is-route-' + (index % 4) + '"></i>').join('') + (mark.dots.length > this.dotsShown ? '<b class="route-more">+' + (mark.dots.length - this.dotsShown) + '</b>' : '');
     },
     /** Puts the marks on the slide strip's item `item` (a tablet's row), and its left-out dimming. */
     putMark(item, mark) {
@@ -89,6 +99,13 @@
     },
     /** The query that passes the version you work in to a play ("route=id"), or ''. */
     routeQuery() { const route = this.route(); return route ? 'route=' + encodeURIComponent(route.id) : ''; },
+    /** Play from here's message when a version is on (round 305): it names the version, and says when slide `scene` is left out of it (the play starts at the version's first slide); '' with all slides. */
+    playNote(scene) {
+      const route = this.route();
+      if (!route) return '';
+      const out = !!scene && !scene.hasAttribute('data-backup') && !route.slides.includes(scene.getAttribute('data-name'));
+      return ui(out ? 'route.playLeftOut' : 'route.playIn', { name: route.name });
+    },
     /** The first slide of the version you work in, or null. */
     firstScene() { const route = this.route(); return route ? editorRoutes.playedOf(route)[0] || null : null; },
 
@@ -105,8 +122,10 @@
       const button = group.querySelector('.editor-version-button'), name = route ? route.name : ui('route.allSlides');
       if (button.querySelector('.version-name').textContent !== name) button.querySelector('.version-name').textContent = name;
       button.classList.toggle('is-version', !!route);
-      button.setAttribute('aria-label', name + ', ' + ui('route.switchLabel'));
-      button.title = name + ' · ' + ui('route.switchTooltip');
+      const hiding = !!route && this.hide, eye = button.querySelector('.version-hidden');
+      if (eye && eye.hidden === hiding) eye.hidden = !hiding;
+      button.setAttribute('aria-label', name + (hiding ? ', ' + ui('route.hiddenNow') : '') + ', ' + ui('route.switchLabel'));
+      button.title = name + (hiding ? ' · ' + ui('route.hiddenNow') : '') + ' · ' + ui('route.switchTooltip');
     },
     /** A version's slides and time: "6 slides · 9:30" (of its length, when it has one). */
     sizeText(route) {
@@ -137,7 +156,7 @@
       const route = editorRoutes.routes().find(one => one.id === id) || null;
       this.active = route ? route.id : '';
       this.redraw();
-      announce(route ? ui('route.workingIn', { name: route.name }) : ui('route.workingAll'), true);
+      showToast(route ? ui('route.workingIn', { name: route.name, size: this.sizeText(route) }) : ui('route.workingAll', { size: this.sizeText(null) }));   // (round 305: a short message, also said: what you work in now, its slides and time)
     },
     /** Hide left-out slides, or dim them again. */
     toggleHide() {
@@ -174,6 +193,15 @@
       pick.addEventListener('change', () => { editorTouch.closeMore(); if (pick.value === '@manage') this.runAction('version-manage'); else this.use(pick.value); });
       row.append(pick);
       (box.querySelector('.editor-more-lang') || box.querySelector('.editor-more-file')).after(row);
+      const hide = document.createElement('label'), tick = document.createElement('input');   // (round 305: Hide left-out slides under it, as in the top bar's menu)
+      hide.className = 'editor-more-lang editor-more-version-hide';
+      tick.type = 'checkbox';
+      tick.checked = this.hide;
+      tick.disabled = !this.route();
+      hide.innerHTML = '<span>' + escapeHtml(ui('route.hideLeftOut')) + '</span>';
+      hide.append(tick);
+      tick.addEventListener('change', () => { editorTouch.closeMore(); if (tick.checked !== this.hide) this.toggleHide(); });
+      row.after(hide);
     },
 
     /* ---- The status bar: the version's planned time against its length ---- */
@@ -213,7 +241,7 @@
       const routes = editorRoutes.routes(), names = this.targetNames();
       if (!routes.length || scene.hasAttribute('data-backup') || !names.length) return '';
       return '<hr><p class="editor-menu-heading">' + escapeHtml(ui('route.menuGroup')) + '</p>' + routes.map((route, number) => '<button role="menuitemcheckbox" data-menu="route-' + number + '" aria-checked="' + this.stateOf(route, names) + '" title="' + escapeHtml(this.pillTitle(route, names)) + '">' +
-        '<i class="route-dot is-route-' + (number % 4) + '" aria-hidden="true"></i><span class="menu-label">' + escapeHtml(route.name) + '</span><kbd></kbd></button>').join('');
+        '<span class="route-check" aria-hidden="true"></span><span class="menu-label"><i class="route-dot is-route-' + (number % 4) + '" aria-hidden="true"></i> ' + escapeHtml(route.name) + '</span><kbd></kbd></button>').join('');   // (round 305: a check box in front, ticked, half or empty, as the Slide tab's pills)
     },
     /** A pill or a menu row pressed: the slides go into version `number` (all of them, when some or none are in) or out of it (when all are): ONE undo step. */
     toggleSlides(number) {
@@ -222,7 +250,8 @@
       const on = routeMembership(route, names) !== 'all';
       routesWithSlides(routes, number, names, on, editor.modelScenes().map(scene => scene.getAttribute('data-name')));
       editorRoutes.save(routes, on ? (names.length > 1 ? 'route.historyAddPicked' : 'route.historyAdd') : (names.length > 1 ? 'route.historyRemovePicked' : 'route.historyRemove'));
-      announce(ui(on ? 'route.addedTo' : 'route.removedFrom', { name: route.name }), true);
+      const now = editorRoutes.routes().find(one => one.id === route.id) || route;
+      showToast(ui(on ? (names.length > 1 ? 'route.addedSome' : 'route.addedOne') : (names.length > 1 ? 'route.removedSome' : 'route.removedOne'), { count: names.length, name: route.name, size: this.sizeText(now) }));   // (round 305: what changed and the version's new size and time, also said)
     },
 
     /* ---- New and duplicated slides (inside their own undo step) ---- */

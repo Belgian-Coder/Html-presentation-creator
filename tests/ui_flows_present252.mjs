@@ -51,7 +51,7 @@ export async function present252({ call, evaluate, waitFor, sleep, press, check,
   // 1. the full talk's cue sheet: its planned total is the one the full talk must keep
   let fullBefore = null;
   if (await openAt(1280, 720)) fullBefore = await cueSheet();
-  check(fullBefore && /^Full talk/.test(fullBefore.head), 'present252: the full talk\'s cue sheet did not print ' + JSON.stringify(fullBefore));
+  check(fullBefore && /^All slides/.test(fullBefore.head), 'present252: the full talk\'s cue sheet did not print ' + JSON.stringify(fullBefore));
 
   // 2. the "5 min" version in the presenter view: S4 words before the start, the countdown 3:40, the chapter headings plan only its slides (S3), its cue sheet 4:00
   if (await openAt(1280, 720, '?route=v-5min')) {

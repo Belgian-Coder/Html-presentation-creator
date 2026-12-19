@@ -22,10 +22,10 @@
       if (!has && !pop.hidden) this.toggle(panel, false);
       else if (!pop.hidden) this.fill(pop);
     },
-    /** Draws the rows: All slides and every version, the one that plays marked. */
+    /** Draws the rows: All slides and every version, each its name over its slides and time (as the editor's switcher), the one that plays with a check mark (round 305: a dot means a version's colour in the editor). */
     fill(pop) {
-      const rows = [['', ui('route.allSlides') + ' \u00b7 ' + this.words(null)]].concat(talkRoutes.list.map(route => [route.id, route.name + ' \u00b7 ' + this.words(route)]));
-      const current = talkRoutes.activeId(), html = rows.map(([id, text]) => '<button type="button" role="menuitemradio" class="presenter-route-row" data-route="' + escapeHtml(id) + '" aria-checked="' + (id === current) + '" tabindex="' + (id === current ? '0' : '-1') + '"><span class="presenter-route-tick" aria-hidden="true"></span><span class="presenter-route-text">' + escapeHtml(text) + '</span></button>').join('');
+      const rows = [['', ui('route.allSlides'), this.words(null)]].concat(talkRoutes.list.map(route => [route.id, route.name, this.words(route)]));
+      const current = talkRoutes.activeId(), html = rows.map(([id, name, size]) => '<button type="button" role="menuitemradio" class="presenter-route-row" data-route="' + escapeHtml(id) + '" aria-checked="' + (id === current) + '" tabindex="' + (id === current ? '0' : '-1') + '"><span class="presenter-route-tick" aria-hidden="true"></span><span class="presenter-route-text"><b>' + escapeHtml(name) + '</b><small>' + escapeHtml(size) + '</small></span></button>').join('');
       if (pop.innerHTML === html) return;   // (unchanged: the row with the keyboard stays)
       const at = pop.contains(document.activeElement) ? Array.from(pop.children).indexOf(document.activeElement) : -1;
       pop.innerHTML = html;
@@ -36,7 +36,7 @@
       const { slides, seconds } = talkRoutes.summary(route);
       return ui(slides === 1 ? 'route.oneSlide' : 'route.slides', { count: slides }) + ' · ' + formatMinutesSeconds(seconds);
     },
-    /** Opens or closes the popover (`open` true, false, or undefined to toggle): it opens under the button over the column, so nothing moves. */
+    /** Opens or closes the popover (`open` true, false, or undefined to toggle): it opens beside the button in the top bar (round 305: clear of the clock and the Next line), under it when there is no room, so nothing moves. */
     toggle(panel, open) {
       const pop = panel.querySelector('.presenter-route-pop'), button = panel.querySelector('.presenter-route-button');
       if (!pop || !button) return;
@@ -48,10 +48,14 @@
       button.setAttribute('aria-expanded', String(show));
       if (!show) { if (pop.contains(document.activeElement)) button.focus(); return; }
       this.fill(pop);
-      const box = button.getBoundingClientRect();
-      pop.style.top = Math.round(box.bottom + 6) + 'px';
-      pop.style.maxHeight = Math.max(120, Math.floor(innerHeight - box.bottom - 14)) + 'px';
-      pop.style.left = Math.round(Math.max(8, Math.min(box.left, innerWidth - pop.offsetWidth - 8))) + 'px';
+      const box = button.getBoundingClientRect(), head = button.closest('.presenter-head'), end = Array.from(head ? head.children : []).filter(other => other !== button && other.getClientRects().length && other.getBoundingClientRect().left > box.right).reduce((left, other) => Math.min(left, other.getBoundingClientRect().left), innerWidth);
+      pop.classList.add('is-beside');   // (round 305: the rows side by side in the top bar's free room after the button, clear of the clock and the Next line; else a list under the button)
+      const beside = end - box.right - 14 >= pop.offsetWidth;
+      if (!beside) pop.classList.remove('is-beside');
+      const top = beside ? Math.max(2, box.top + box.height / 2 - pop.offsetHeight / 2) : box.bottom + 6;
+      pop.style.top = Math.round(top) + 'px';
+      pop.style.maxHeight = beside ? '' : Math.max(120, Math.floor(innerHeight - top - 14)) + 'px';
+      pop.style.left = Math.round(beside ? box.right + 6 : Math.max(8, Math.min(box.left, innerWidth - pop.offsetWidth - 8))) + 'px';
       const away = target => { if (!pop.contains(target) && !button.contains(target)) this.toggle(panel, false); };
       const press = event => away(event.target), leave = event => { if (event.relatedTarget) away(event.relatedTarget); };
       document.addEventListener('pointerdown', press, true);
@@ -78,7 +82,7 @@
         if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.toggle(panel, false); button.focus(); return; }
         if (event.key === 'Tab') { this.toggle(panel, false); return; }
         if ((event.key === 'Enter' || event.key === ' ') && at >= 0) { event.preventDefault(); event.stopPropagation(); rows[at].click(); return; }   // (a press of its own: the keys never reach the slides)
-        const move = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: rows.length - 1 }[event.key];
+        const move = { ArrowDown: at + 1, ArrowUp: at - 1, ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: rows.length - 1 }[event.key];   // (round 305: side by side in the top bar, the arrows across work too)
         if (move === undefined) { if (event.key.length === 1 || event.key === 'Enter' || event.key === ' ') event.stopPropagation(); return; }
         event.preventDefault();
         event.stopPropagation();

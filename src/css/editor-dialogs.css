@@ -24,6 +24,8 @@
 .editor-route-slide button { flex: none; min-width: 2.2em; }
 .editor-route-slide label b { min-width: 2.5ch; font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); text-align: right; }
 .editor-route-slide small { font-family: var(--font-mono); color: var(--color-text-muted); }
+.editor-route-slide label .editor-route-words { display: grid; gap: 1px; }   /* (round 305: the slide's own heading, its chapter and file number under it) */
+.editor-route-words > em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; font-size: var(--fs-xs); color: var(--color-text-muted); }
 .editor-route-slide.is-out { opacity: .65; }
 .editor-route-slide[draggable="true"] { cursor: grab; }
 .editor-route-slide.is-dragging { opacity: .4; }

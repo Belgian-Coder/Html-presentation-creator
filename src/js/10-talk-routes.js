@@ -153,11 +153,12 @@
       this.refresh();
       if (!fromPeer && before >= 0 && !sync.isAudience) this.land(before, wasStarted);
     },
-    /** After a switch: on a slide the new version leaves out, the talk before its start goes to the version's first slide; mid-talk it stays and a message offers Go to slide 1 of the version. */
+    /** After a switch: on a slide the new version leaves out, the talk before its start goes to the version's first slide; mid-talk it stays and a message offers Go to slide 1 of the version; else a message names what plays now. */
     land(index, started) {
       const way = routeSwitchLanding(this.isLeftOut(index) && index < mainSlideCount, started === undefined ? this.started() : started);
       if (way === 'first') goToSlide(firstSlideOfTalk());
-      else if (way === 'ask') showToast(ui('route.leftOut', { name: this.activeName() }), undefined, { label: ui('route.goFirst'), run: () => goToSlide(firstSlideOfTalk()) });
+      if (way === 'ask') showToast(ui('route.leftOut', { name: this.activeName() }), undefined, { label: ui('route.goFirst'), run: () => goToSlide(firstSlideOfTalk()) });
+      else showToast(ui('route.nowPresenting', { what: this.label(this.active) }));   // (round 305: a switch says what plays now, its slides and time)
     },
     /** Everything that shows the order again: footers, counter, chapter bar, progress line, presenter view, settings. */
     refresh() {

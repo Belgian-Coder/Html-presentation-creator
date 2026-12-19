@@ -245,7 +245,7 @@
         ghost.classList.add('editor-drag-ghost');
         ghost.style.width = thumb.offsetWidth + 'px';
         const group = chapter ? chapter.length : this.pickedSlides() && this.pickedSlides().includes(dragged) ? this.pickedSlides().length : 0;   // (picked slides, or a chapter, go together: the picture says how many)
-        ghost.dataset.number = item.querySelector('.editor-slide-number').textContent + (group ? ' +' + (group - 1) : '');
+        ghost.dataset.number = (Number(item.dataset.index) + 1) + (group ? ' +' + (group - 1) : '');
         this.element.appendChild(ghost);
         event.dataTransfer.setDragImage(ghost, 24, 24);
         setTimeout(() => { ghost.remove(); (chapter ? chapter.map(scene => list.children[this.modelScenes().indexOf(scene)]).filter(Boolean) : group ? list.querySelectorAll('.is-picked') : [item]).forEach(each => each.classList.add('is-dragging')); });

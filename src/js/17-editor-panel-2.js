@@ -93,11 +93,11 @@
       const chapterInput = '<input data-slide-field="title" value="' + escapeHtml(placeholder ? '' : titled) + '" placeholder="' + escapeHtml(titled.trim() || ui('editor.chapterNone')) + '">';   // (round 292: the stored chapter name, never the slide's heading; still the layout's name, or none: greyed as a hint, typing names it)
       return pickedNote + '<h4 data-ui="editor.sectionSlideBasics"></h4>' + this.field('editor.slideTitle', chapterInput, ui('editor.slideTitleNote')) + slideChapters.titleScopeHtml(scene, placeholder) +   // (round 254: the chapter's name, for all its slides or only this one)
         this.field('editor.slideName', '<input data-slide-field="name" value="' + escapeHtml(scene.getAttribute('data-name') || '') + '">', ui('editor.slideNameNote')) +
+        (versions ? editorTalkView.pillsHtml(scene) : '') +   // (round 304: with versions, In versions shows without opening the fold; round 305: under Chapter and Name, in sight at 1366 x 768)
         this.slideLookHtml(scene) +
         // In the talk
         '<h4 data-ui="editor.sectionSlideTalk"></h4>' +
         this.notesFieldHtml(scene) +
-        (versions ? editorTalkView.pillsHtml(scene) : '') +   // (round 304: with versions, In versions shows without opening the fold)
         '<details class="editor-more-text" data-more="slideTalk"' + (['data-skip', 'data-backup', 'data-speaker', 'data-cues'].some(name => scene.hasAttribute(name)) ? ' open' : '') + '><summary>' + escapeHtml(ui('editor.moreSlideOptions')) + '</summary>' +
         '<label class="editor-check" title="' + escapeHtml(ui('editor.slideSkipTip')) + '"><input type="checkbox" data-slide-field="skip"' + (scene.hasAttribute('data-skip') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideSkip')) + '</span></label>' +
         '<label class="editor-check" title="' + escapeHtml(ui('editor.slideBackupTip')) + '"><input type="checkbox" data-slide-field="backup"' + (scene.hasAttribute('data-backup') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideBackup')) + '</span></label>' +

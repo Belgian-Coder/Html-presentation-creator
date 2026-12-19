@@ -181,7 +181,7 @@
       const empty = start ? editorTools.emptyTextsOf(start).length : 0;
       if (!opened) showToast(ui('toast.popupBlockedTab'));
       else if (empty) showToast(ui(empty === 1 ? 'editor.playEmptyText' : 'editor.playEmptyTexts', { count: empty }));
-      else showToast(ui('editor.playOpened'));   // (nothing changes here: say where it went and how to come back)
+      else showToast(editorTalkView.playNote(start) || ui('editor.playOpened'));   // (nothing changes here: say where it went and how to come back; round 305: and which version, or that this slide is left out of it)
     },
 
     /** Round 301: why this tab would not present the work (unshownWork, 17-editor-draft-strip), from the editor's state now. */

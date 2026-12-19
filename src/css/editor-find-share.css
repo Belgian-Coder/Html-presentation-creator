@@ -88,13 +88,20 @@
 .share-box .editor-note { margin: 0; }
 .share-box { container-type: inline-size; }
 .share-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 12px; border-radius: var(--r-md); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: color-mix(in srgb, var(--color-accent) 6%, transparent); }   /* (round 304: Slides to output, js 20e outputScope) */
-.share-scope-field { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .share-scope-label { font-weight: 600; white-space: nowrap; }
-.editor .share-scope select.share-scope-version { min-width: 0; max-width: 100%; min-height: 36px; }
+.share-scope-version { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }   /* (round 305: one pill per choice, as the Slide tab's version pills) */
+.share-scope-pill { position: relative; display: inline-flex; max-width: 100%; cursor: pointer; }
+.share-scope-pill > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.share-scope-pill > span { display: grid; align-content: center; min-width: 0; min-height: 36px; box-sizing: border-box; padding: 3px 12px; line-height: 1.2; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: var(--color-line); }
+.share-scope-pill b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.share-scope-pill small { color: var(--color-text-muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.share-scope-pill:hover > span { background-color: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.share-scope-pill > input:checked + span { border-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+.share-scope-pill > input:focus-visible + span { outline-width: 2px; outline-style: solid; outline-color: var(--color-accent); outline-offset: 2px; }
 .share-scope-backups { display: flex; align-items: center; gap: 6px; }
 .editor .share-scope input.share-scope-backups-box { width: 16px; height: 16px; margin: 0; flex: none; }
 .share-scope-count { margin-left: auto; color: var(--color-text-muted, var(--color-text)); font-size: var(--fs-sm); }
-.editor.is-touch .share-scope select.share-scope-version { min-height: 44px; }
+.editor.is-touch .share-scope-pill > span { min-height: 44px; }
 .share-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; padding: 2px 2px 8px; }
 @container (min-width: 1000px) { .share-cards { grid-template-columns: repeat(var(--share-cols, 4), minmax(0, 1fr)); } }   /* (a wide window: equal columns, the last row never a lone card) */
 .share-card { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; container-type: inline-size; padding: 16px; border-radius: var(--r-md); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: color-mix(in srgb, var(--color-surface) 70%, transparent);

@@ -71,11 +71,11 @@ export async function r304b({ call, evaluate, waitFor, sleep, check, problems, s
 
   // ---- V1: the bar ----
   await openShare();
-  const bar = await evaluate(`(s => s && { options: [...s.options].map(o => o.value + '=' + o.textContent), value: s.value, label: document.querySelector('.share-scope-label').textContent, count: document.querySelector('.share-scope-count').textContent })(document.querySelector('.share-scope .share-scope-version'))`);
-  check(bar && bar.value === '' && bar.options.length === 2 && /^=All slides \(\d+\)$/.test(bar.options[0]) && /^0=5 min \(7 slides, 4:00\)$/.test(bar.options[1]) && bar.label === 'Slides to output', 'r304b V1: Share and export has no "Slides to output" bar on All slides with the 5 min version (its own time 4:00): ' + JSON.stringify(bar));
-  await evaluate(`(s => { s.value = '0'; s.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('.share-scope-version')); 1`); await sleep(300);
+  const bar = await evaluate(`(s => s && { options: [...s.querySelectorAll('.share-scope-radio')].map(r => r.value + '=' + r.closest('label').querySelector('b').textContent + '|' + r.closest('label').querySelector('small').textContent), value: (s.querySelector('.share-scope-radio:checked') || {}).value, select: !!document.querySelector('.share-scope select'), label: document.querySelector('.share-scope-label').textContent, count: document.querySelector('.share-scope-count').textContent })(document.querySelector('.share-scope .share-scope-version'))`);
+  check(bar && bar.value === '' && !bar.select && bar.options.length === 2 && /^=All slides\|\d+ slides · \d+:\d\d$/.test(bar.options[0]) && /^0=5 min\|7 slides · 4:00/.test(bar.options[1]) && bar.label === 'Slides to output', 'r304b V1: Share and export has no "Slides to output" bar on All slides with the 5 min version (its own time 4:00): ' + JSON.stringify(bar));
+  await evaluate(`document.querySelector('.share-scope-radio[value="0"]').click(); 1`); await sleep(300);
   const receipt = await evaluate(`(() => { const fold = document.querySelector('.share-card[data-card="audience"] details.copy-receipt'); if (!fold) return null; fold.open = true; return new Promise(done => setTimeout(() => done({ count: document.querySelector('.share-scope-count').textContent, text: fold.textContent }), 400)); })()`);
-  check(receipt && receipt.count === 'Each file holds 7 slides.' && /\b7 slides\b/.test(receipt.text), 'r304b V1: with 5 min the bar or the audience card\'s receipt does not count the version\'s 7 slides: ' + JSON.stringify(receipt && { count: receipt.count, text: receipt.text.slice(0, 160) }));
+  check(receipt && receipt.count === '5 min: each file holds 7 slides, 4:00.' && /\b7 slides\b/.test(receipt.text), 'r304b V1: with 5 min the bar or the audience card\'s receipt does not count the version\'s 7 slides: ' + JSON.stringify(receipt && { count: receipt.count, text: receipt.text.slice(0, 160) }));
   await evaluate(`document.querySelector('.share-card[data-card="audience"] details.copy-receipt').open = false; 1`);
 
   // ---- V2: Send to the audience, slides only and with notes ----
@@ -86,7 +86,7 @@ export async function r304b({ call, evaluate, waitFor, sleep, check, problems, s
     check(slides.name === 'talk304-5-min-slides.html' && slides.slides === 7 && !slides.routes && Object.values(slides.estimates).every(value => value === null), 'r304b V2: the audience copy of 5 min is not talk304-5-min-slides.html with its 7 slides, no versions and no planned times: ' + JSON.stringify(slides));
   } else problems.push('r304b V2: the audience copy (slides only) was not saved');
   await openShare();
-  check(await evaluate(`document.querySelector('.share-scope-version').value`) === '0', 'r304b V2: the bar forgot 5 min when Share and export opened again');
+  check(await evaluate(`(document.querySelector('.share-scope-radio:checked') || {}).value`) === '0', 'r304b V2: the bar forgot 5 min when Share and export opened again');
   await goCard('audience', 'notes');
   if (await waitFor(`!!(${fileNamed('/-with-notes\\.html$/')})`, 20000)) {
     const notes = await fileFacts('/-with-notes\\.html$/');
@@ -145,7 +145,7 @@ export async function r304b({ call, evaluate, waitFor, sleep, check, problems, s
 
   // ---- V7: the version picked in the top bar's switcher presets Ctrl+P (This version) and Share and export's bar ----
   await openShare();
-  await evaluate(`(s => { s.value = ''; s.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('.share-scope-version')); 1`); await sleep(300);
+  await evaluate(`document.querySelector('.share-scope-radio[value=""]').click(); 1`); await sleep(300);
   await closeDialog();
   await evaluate(`document.querySelector('.editor-version-button').click(); 1`); await sleep(400);
   const picked = await evaluate(`(b => { if (!b) return false; b.click(); return true; })(document.querySelector('.editor-version-menu [data-action="pick-version"][data-value="v-5min"]'))`); await sleep(400);
@@ -156,7 +156,7 @@ export async function r304b({ call, evaluate, waitFor, sleep, check, problems, s
   check(preset && preset.length === 2 && preset.filter(value => value.endsWith('*')).join() === '0*' && await tabCount() === before, 'r304b V7: Ctrl+P in an editor that works in 5 min does not preset This version: ' + JSON.stringify(preset));
   if (preset) await closeDialog();
   await openShare();
-  const preBar = await evaluate(`(s => s && s.value)(document.querySelector('.share-scope-version'))`);
+  const preBar = await evaluate(`(s => s && s.value)(document.querySelector('.share-scope-radio:checked'))`);
   check(preBar === '0', 'r304b V7: Share and export\'s bar does not start on 5 min, the version the editor works in: ' + JSON.stringify(preBar));
   await closeDialog();
 

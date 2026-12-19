@@ -1,8 +1,9 @@
 //@ Section 17: editorRoutes continued: Compare… (two talk versions side by side), the window render, clicks and drag.
 //@ inside: const editorRoutes = { ... } (from 17-editor-routes; the object ends here)
-//@ uses: editor, escapeHtml, formatMinutesSeconds, scenes, rehearsals, speakers, talkRoutes, parseJsonOr (from 17-editor-core-editor, 03-helpers, 02-state, 10-rehearsals, 10-speakers-cues, 10-talk-routes)
+//@ uses: editor, editorLanguages, editorTalkView, escapeHtml, formatMinutesSeconds, scenes, rehearsals, speakers, talkRoutes, parseJsonOr (from 17-editor-core-editor, 17-editor-languages, 17-editor-routes-view, 03-helpers, 02-state, 10-rehearsals, 10-speakers-cues, 10-talk-routes)
 //@ where: editor-only
     /* ---- Compare…: two versions side by side, read only ---- */
+    madeFrom: null,   // the version just made in the window: { id, name of what it copied } (its tip says so)
     compare: { on: false, a: '', b: '' },   // the comparison in the window: shown or not, and the two versions (id; '' is the full talk)
     /** The slides a version presents ('' : the full talk) in its order; a slide marked Skip is not presented. */
     compareScenes(id) {
@@ -146,12 +147,12 @@
     /** The open version: name, minutes and total, its buttons, and its slides in order, then the ones left out. */
     routeHtml(route, talk) {
       let html = '';
-      const inRoute = this.scenesOf(route), out = talk.filter(scene => !inRoute.includes(scene));
+      const inRoute = this.scenesOf(route), out = talk.filter(scene => !inRoute.includes(scene)), files = editor.modelScenes();
       const row = (scene, at) => {
         const name = scene.getAttribute('data-name'), on = at >= 0;
         return '<li class="editor-route-slide' + (on ? '' : ' is-out') + '" data-name="' + escapeHtml(name) + '"' + (on ? ' draggable="true"' : '') + '>' +
           (on ? '<span class="editor-route-grip" aria-hidden="true">⠿</span>' : '<span class="editor-route-grip"></span>') +
-          '<label><input type="checkbox" data-route-tick' + (on ? ' checked' : '') + '><b>' + (on ? at + 1 : '–') + '</b><span>' + escapeHtml(scene.getAttribute('data-title') || name) + '</span></label>' +
+          '<label><input type="checkbox" data-route-tick' + (on ? ' checked' : '') + '><b>' + (on ? at + 1 : '–') + '</b>' + this.slideWordsHtml(scene, files) + '</label>' +
           '<small>' + formatMinutesSeconds(this.secondsOf(scene, route)) + '</small>' +
           (on ? '<button type="button" data-route-move="-1" title="' + escapeHtml(ui('route.earlier')) + '" aria-label="' + escapeHtml(ui('route.earlier')) + '"' + (at === 0 ? ' disabled' : '') + '>↑</button>' +
             '<button type="button" data-route-move="1" title="' + escapeHtml(ui('route.later')) + '" aria-label="' + escapeHtml(ui('route.later')) + '"' + (at === inRoute.length - 1 ? ' disabled' : '') + '>↓</button>' : '') + '</li>';
@@ -163,11 +164,17 @@
         '<span class="editor-route-total' + (time.over ? ' is-over' : '') + '">' + escapeHtml(time.text) + '</span>' +
         '<span class="editor-buttons">' + (route.order ? '<button type="button" data-route-act="file-order">' + escapeHtml(ui('route.fileOrder')) + '</button>' : '') +
         (emptied ? '<button type="button" class="is-primary" data-route-act="pick">' + escapeHtml(ui('route.pickSlides')) + '</button>' : '') + '<button type="button" data-route-act="delete">' + escapeHtml(ui('route.delete')) + '</button></span></div>' +
-        '<p class="editor-note is-tip">' + escapeHtml(ui('route.dragHint')) + '</p>' +
+        '<p class="editor-note is-tip">' + escapeHtml(this.madeFrom && this.madeFrom.id === route.id ? ui('route.madeFrom', { name: this.madeFrom.name }) : ui('route.dragHint')) + '</p>' +   // (round 305: a new version says what it copied and what to do next)
         '<details class="editor-route-link"><summary>' + escapeHtml(ui('route.linkTitle')) + '</summary><p class="editor-note">' + escapeHtml(ui('route.linkNote')) + '</p><div class="editor-buttons"><code>?route=' + escapeHtml(route.id) + '</code><button type="button" data-route-act="copy-link">' + escapeHtml(ui('route.copyLink')) + '</button></div></details>' +   // (round 298: the address of a version, folded away)
         '<ol class="editor-route-slides">' + inRoute.map(row).join('') +
         (out.length ? '<li class="editor-route-heading">' + escapeHtml(ui('route.leftOutHeading')) + '</li>' + out.map(scene => row(scene, -1)).join('') : '') + '</ol>';
       return html;
+    },
+    /** A slide's words in the window's rows (round 305): its own heading, then its chapter (when that differs) and its number in the file as a small tag, so the slides of one chapter differ. `files`: the file's slides. */
+    slideWordsHtml(scene, files) {
+      const heading = editorLanguages.headingOf(scene), chapter = editorLanguages.titleOf(scene) || scene.getAttribute('data-title') || '';
+      const tag = (chapter && chapter !== heading ? chapter + ' · ' : '') + ui('route.fileSlide', { number: files.indexOf(scene) + 1 });
+      return '<span class="editor-route-words"><span>' + escapeHtml(heading) + '</span><em>' + escapeHtml(tag) + '</em></span>';
     },
     /** Copies the address that opens this file on version `route` (?route=id) to the clipboard, and says so. */
     copyLink(route) {
@@ -187,14 +194,18 @@
       if (pick) { this.selected = pick.getAttribute('data-route-pick'); this.focusAfter = '[aria-selected="true"]'; this.render(); return; }
       const act = event.target.closest('[data-route-act]'), move = event.target.closest('[data-route-move]');
       const { routes, route } = this.current();
-      if (act && act.dataset.routeAct === 'new') {   // a new version: every slide of the full talk, to take out what does not fit
+      if (act && act.dataset.routeAct === 'new') {   // a new version (round 305): a copy of the version you work in (its slides, order, length and times), else every slide of the talk, to take out what does not fit; the editor works in it at once
         let name = '';
         for (let count = routes.length + 1; !name || routes.some(other => other.name.toLowerCase() === name.toLowerCase()); count++) name = ui('route.newName', { number: count });
         const id = talkRoutes.makeId(name, new Set(routes.map(other => other.id.toLowerCase())));
-        routes.push({ id, name, slides: this.talkScenes().filter(scene => !scene.hasAttribute('data-skip')).map(scene => scene.getAttribute('data-name')), order: false, minutes: 0 });
+        const from = routes.find(other => other.id === editorTalkView.active) || null;
+        routes.push(from ? Object.assign({ id, name, slides: from.slides.slice(), order: !!from.order, minutes: from.minutes || 0 }, from.times ? { times: Object.assign({}, from.times) } : {})
+          : { id, name, slides: this.talkScenes().filter(scene => !scene.hasAttribute('data-skip')).map(scene => scene.getAttribute('data-name')), order: false, minutes: 0 });
         this.selected = id;
+        this.madeFrom = { id, name: from ? from.name : ui('route.allSlides') };
         this.focusAfter = '[data-route-field="name"]';
         this.save(routes, 'route.historyNew');
+        editorTalkView.use(id);
         const field = editor.element.querySelector('.editor-routes [data-route-field="name"]');
         if (field) field.select();
         return;

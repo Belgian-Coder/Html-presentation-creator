@@ -36,8 +36,14 @@
 .route-marks { position: absolute; z-index: 3; display: inline-flex; align-items: center; gap: 3px; padding: 2px 4px; border-radius: var(--r-pill); background-color: color-mix(in srgb, var(--color-surface) 88%, transparent); pointer-events: none; font-size: .6875rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .route-marks .route-more { font-weight: 600; color: var(--color-text-muted); }
 .route-marks .route-number { min-width: 14px; padding: 1px 4px; border-radius: var(--r-pill); text-align: center; font-weight: 700; color: var(--color-text); background-color: color-mix(in srgb, var(--color-text) 16%, transparent); }
-.editor-slide-routes { right: 12px; top: 12px; }
-.editor.is-thin-list .editor-slide-routes { right: 6px; top: 6px; padding: 1px 3px; gap: 2px; }
+/* round 305: the slide list's marks sit in the number column, under the number (never over the picture, the title or the chapter's count); with a version on,
+   the place in it is the big number and the file's number the small one under it */
+.editor-slide-number.has-route { display: flex; flex-direction: column; align-items: center; gap: 3px; height: auto; min-height: 20px; padding-block: 2px 4px; line-height: 16px; }
+.editor-slide-number > .editor-slide-routes { position: static; flex-direction: column; gap: 3px; padding: 0; background-color: transparent; }
+.editor-slide-number > .route-number { min-width: 0; font-weight: 700; font-size: var(--fs-sm); color: var(--color-text); }
+.editor-slide-number > .route-number.is-off { color: var(--color-text-muted); }
+.editor-slide-number > .route-file-number { font-size: .625rem; line-height: 1; color: var(--color-text-muted); }
+.editor-slide-number > .route-file-number::before { content: "#"; }
 .editor-template-grid.is-overview > button { position: relative; }
 .overview-route-marks { right: 14px; top: 14px; }
 .film-route-marks { right: 8px; top: 8px; }
@@ -56,14 +62,28 @@
 .editor .editor-route-pills > .editor-route-pill[aria-pressed="mixed"]::before { content: "–"; }
 .editor .editor-route-pills > .editor-route-add { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; padding: 0; border-radius: 50%; }
 .editor.is-touch :is(.editor-route-pill, .editor-route-add) { min-height: 44px; min-width: 44px; }
+/* the slide menu's Versions rows (round 305): a check box in front (ticked: the slide is in it; a dash: some selected slides are), the version's dot after it */
+.route-check { justify-self: center; display: inline-grid; place-items: center; flex: none; width: 16px; height: 16px; box-sizing: border-box; border-width: 1.5px; border-style: solid; border-color: var(--color-text-muted); border-radius: 4px; font-size: .75rem; font-weight: 700; line-height: 1; }
+[aria-checked="true"] > .route-check { border-color: var(--color-accent); background-color: var(--color-accent); color: var(--on-accent); }
+[aria-checked="true"] > .route-check::before { content: "✓"; }
+[aria-checked="mixed"] > .route-check { border-color: var(--color-text); color: var(--color-text); }
+[aria-checked="mixed"] > .route-check::before { content: "–"; }
+[aria-checked="false"] > .route-check + .menu-label > .route-dot { background-color: transparent; box-shadow: inset 0 0 0 1.5px var(--color-text-muted); }
 /* the top bar's switcher (beside the language) and its menu */
 .editor .editor-version-button { display: inline-flex; align-items: center; gap: 6px; max-width: 13em; min-height: 33px; padding: 3px 10px; font-size: var(--fs-md); }
 .editor-version-button .version-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor .editor-version-button.is-version { color: var(--color-text); background-color: color-mix(in srgb, var(--color-accent) 16%, transparent); }
-@media (max-width: 1760px) { .editor-version-button .version-name { max-width: 7em; } }
+.editor-version-button .version-word { color: var(--color-text-muted); }
+.editor-version-button .version-word::after { content: ":"; }
+.editor-version-button .version-hidden { display: inline-flex; }
+.editor-version-button .version-hidden[hidden] { display: none; }
+.editor-version-button .version-hidden .ic { width: 14px; height: 14px; }
+@media (max-width: 1760px) { .editor-version-button .version-name { max-width: 7em; } .editor-version-button .version-word { display: none; } }
+.editor.is-touch .editor-version-button .version-word { display: none; }
 .editor.is-touch .editor-version-button .version-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (a touch screen: the version as its icon only, the name stays in the tooltip and the label, so the top bar keeps one row) */
 .editor.is-compact .editor-version-group,.editor .editor-version-group[hidden] { display: none; }
 .editor-version-menu { width: 290px; }
+.editor .editor-more-version-hide input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--color-accent); }
 .editor .editor-version-menu button { display: flex; align-items: center; gap: 10px; }
 .editor-version-menu .version-row-text { display: grid; min-width: 0; }
 .editor-version-menu .version-row-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
