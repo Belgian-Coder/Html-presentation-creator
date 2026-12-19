@@ -28,7 +28,7 @@ export async function r259b({ call, evaluate, waitFor, sleep, press, check, prob
   await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`);
   await key('k', 'KeyK', 75, 2); await sleep(300); await call('Input.insertText', { text: 'fit my talk' }); await sleep(700);
   const first = await evaluate(`(() => { const row = document.querySelector('.editor-palette .palette-row'); return row ? row.textContent.trim() : ''; })()`);
-  check(/Talk length/.test(first), 'r259b: E8 Ctrl+K "fit my talk" does not rank Talk length first: ' + first);
+  check(/^Fit my talk…/.test(first), 'r259b: E8 Ctrl+K "fit my talk" does not rank Fit my talk (the talk length window) first: ' + first);
   await key('Escape', 'Escape', 27); await sleep(400);
 
   // ---- E5: Alt+↓ right after a click on a thumbnail moves that slide ----

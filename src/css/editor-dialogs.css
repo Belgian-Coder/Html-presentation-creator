@@ -1,4 +1,4 @@
-/*@ Section 13: editor dialogs (versions, tables, grid tools, fit to a time slot), first part; continues in editor-dialogs-export.css. */
+/*@ Section 13: editor dialogs (versions, tables, grid tools, Fit my talk), first part; continues in editor-dialogs-export.css. */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: editor-only */
 /* ==== Talk versions (17 editorRoutes): the Slide tab's ticks, All slides › Talk versions, and its window ==== */
@@ -117,7 +117,7 @@
 .block-row { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--color-line); border-radius: var(--r-sm); background: var(--color-background); min-width: 0; }
 .block-row > small { color: var(--color-text-muted); overflow-wrap: anywhere; }
 .block-master { display: grid; gap: 6px; }
-/* ==== Fit to a time slot (js 17 editorRoutes.fitHtml): the window's block under the versions ==== */
+/* ==== Fit my talk (js 17 editorRoutes.fitHtml): the window's block under the versions ==== */
 .editor-fit { margin: 8px 0 0; padding: 14px 16px; display: grid; gap: 10px; border: 1px solid var(--color-line); border-radius: var(--r-lg); background: color-mix(in srgb, var(--color-surface) 70%, transparent); }
 .editor-fit-title { margin: 0; font-size: var(--fs-lg, 1.05em); font-weight: 700; }
 .editor-fit-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; }

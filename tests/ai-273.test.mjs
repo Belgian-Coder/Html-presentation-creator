@@ -15,7 +15,7 @@ const NAMES = ['AI_SLIDE_WORD', 'AI_LAYOUT_NOUNS', 'AI_NOT_A_DURATION', 'AI_NOT_
 const r = load(NAMES);
 const SLIDES = Array.from({ length: 10 }, (unused, at) => ({ name: 's' + (at + 1), title: 'Topic ' + (at + 1) }));
 const THEMES = [{ name: 'Dark', label: 'Dark' }, { name: 'Light', label: 'Light' }];
-const loaded = load([['routeFor', '17-editor-ai-understood.js']], { aiRoute: r.aiRoute, aiMenuAsked: r.aiMenuAsked, aiTranslateTarget: r.aiTranslateTarget, aiCapabilityAsked: r.aiCapabilityAsked, aiDraftsTalk: load(['AI_TALK_NUMBERS', 'aiDraftsTalk']).aiDraftsTalk, AI_LANGUAGE_ENGLISH: { fr: 'French', nl: 'Dutch', en: 'English' }, LANGUAGE_NAMES: {} });
+const loaded = load([['routeFor', '17-editor-ai-understood.js']], { aiRoute: r.aiRoute, aiMenuAsked: r.aiMenuAsked, aiTranslateTarget: r.aiTranslateTarget, aiCapabilityAsked: r.aiCapabilityAsked, aiTalkShorterAsked: load(['aiTalkShorterAsked']).aiTalkShorterAsked, aiDraftsTalk: load(['AI_TALK_NUMBERS', 'aiDraftsTalk']).aiDraftsTalk, AI_LANGUAGE_ENGLISH: { fr: 'French', nl: 'Dutch', en: 'English' }, LANGUAGE_NAMES: {} });
 const share = { fixedRoute: () => null };
 const routeFor = (request, selection = false) => loaded.routeFor.call(share, request, { slides: SLIDES, current: 2, chosen: '', selection, themes: THEMES });
 

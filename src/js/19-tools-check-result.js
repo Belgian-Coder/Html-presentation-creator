@@ -133,7 +133,7 @@
           (group.kind === 'empty' && group.items.every(item => (item[3] || []).includes('stay')) ? '<p class="editor-note">' + escapeHtml(countText(group.items.length, 'editor.checkEmptyStayOne', 'editor.checkEmptyStay')) + '</p>' : '') +
           (deckButtons[group.kind] ? '<div class="editor-buttons"><button data-action="' + deckButtons[group.kind][0] + '">' + escapeHtml(ui(deckButtons[group.kind][1], { minutes: deckElement.getAttribute('data-talk-minutes'), count: this.starterTips().length })) + '</button></div>' : '') +
            (group.kind === 'translation' ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="editor.checkTranslate"></button></div>' : '') +
-          (group.scene ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="' + (group.kind === 'eye' ? 'editor.checkShow' : 'editor.checkGo') + '" aria-label="' + escapeHtml(ui('editor.checkGoLabel', { title: this.checkSlideName(group.scene) })) + '"></button>' + fixes.map(entry => fixButton(entry, index)).join('') + '</div>' : '') + '</div>';
+          (group.scene ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="editor.checkGo" aria-label="' + escapeHtml(ui('editor.checkGoLabel', { title: this.checkSlideName(group.scene) })) + '"></button>' + fixes.map(entry => fixButton(entry, index)).join('') + '</div>' : '') + '</div>';
       };
       const again = '<div class="editor-buttons"><button data-action="check-deck" data-ui="editor.checkAgain"></button></div>';   // (right under the summary line: never below the AI proofreading)
       return '<h4 data-ui="cmd.checkDeck"></h4>' +

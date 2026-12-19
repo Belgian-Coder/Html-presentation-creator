@@ -22,7 +22,14 @@
     const have = new RegExp('(?<![\\p{L}])(?:only\\s+have|have\\s+only|i[\'’]ve\\s+(?:only|just)|j[\'’]ai\\s+(?:seulement|juste|uniquement)|we\\s+have|i\\s+have|i\\s+only\\s+have|heb\\s+(?:maar|slechts|nog\\s+maar)|hebben\\s+(?:maar|slechts)|n[\'’]ai\\s+que|n[\'’]avons\\s+que|n[\'’]a\\s+que|habe\\s+nur)\\s+(?:(?:only|just|maar|slechts|plus)\\s+)?' + amount, 'iu').exec(text);   // (round 252: "I only have 10 minutes", "Ik heb maar 10 minuten", "Je n'ai que 10 minutes")
     if (have) return aiTotalSeconds(have[0]) > 0 ? { fit: aiTotalSeconds(have[0]) } : null;
     const fit = new RegExp('(?<![\\p{L}])(?:fit|fits|squeeze|get|bring|cut|trim|reduce|shorten|verkort\\p{L}*|inkort\\p{L}*|raccourci\\p{L}*|kürze\\p{L}*|past|passen|krijg|breng|tenir|tienne|tient|rentrer|ramène|ramener|réduis|reduis|adapte[rz]?|ajuste[rz]?|pas(?=\\s(?:[\\p{L}’\'-]+\\s+){0,4}?aan(?![\\p{L}])))(?:-\\p{L}+)?\\s+(?:[\\p{L}’\'-]+\\s+){0,4}?(?:in(?:to)?|within|under|binnen|onder|en|dans|à|tot|naar|op|auf|to)\\s+' + amount, 'iu').exec(text);
-    return fit && aiTotalSeconds(fit[0]) > 0 ? { fit: aiTotalSeconds(fit[0]) } : null;
+    if (fit && aiTotalSeconds(fit[0]) > 0) return { fit: aiTotalSeconds(fit[0]) };
+    const make = new RegExp('(?<![\\p{L}])(?:make|maak|rends|fais)\\s+(?:my|the|this|our|mijn|de|het|onze|ma|la|notre|cette)\\s+(?:talk|presentation|deck|lecture|pitch|presentatie|lezing|pr[ée]sentation|expos[ée])\\s+(?:only\\s+|just\\s+|maar\\s+|seulement\\s+)?' + amount, 'iu').exec(text);   // (round 308: "make my talk 5 minutes", "maak mijn presentatie 10 minuten")
+    return make && aiTotalSeconds(make[0]) > 0 ? { fit: aiTotalSeconds(make[0]) } : null;
+  }
+  /** Round 308: true for "make my talk shorter", "shorten the presentation", "maak mijn presentatie korter" with no length said: Fit my talk does it, no model. */
+  function aiTalkShorterAsked(request) {
+    const talk = '(?:my|the|this|our|mijn|de|het|onze|ma|la|notre|cette)\\s+(?:talk|presentation|deck|lecture|pitch|presentatie|lezing|pr[ée]sentation|expos[ée])';
+    return new RegExp('^\\W*(?:please\\s+|graag\\s+)?(?:(?:make|get|maak|rends)\\s+' + talk + '\\s+(?:a\\s+bit\\s+|much\\s+|wat\\s+|veel\\s+|un\\s+peu\\s+)?(?:shorter|korter|plus\\s+courte?)|(?:shorten|cut\\s+down|verkort|raccourcis?)\\s+' + talk + '|' + talk.replace('(?:my|', '(?:') + '\\s+(?:inkorten|verkorten))(?:\\s+(?:please|graag|svp|alsjeblieft))?\\W*$', 'iu').test(String(request || '').trim());
   }
   /** The plan for a talk of `target` seconds: `chapters` [{ title, key, optional, slides: [{ name, seconds }] }] in talk order. The chapters marked "can be left out" go first: the set that saves the most
       without going under the target (later chapters first when level); then the planned times of every slide left are scaled to add up to the target exactly (aiScaleTimes).

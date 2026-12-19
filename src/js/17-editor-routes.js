@@ -1,4 +1,4 @@
-//@ Section 17: editorSpeakers, editorRoutes (talk versions, fit to a time slot, compare).
+//@ Section 17: editorSpeakers, editorRoutes (talk versions, Fit my talk, compare).
 //@ uses: editor, escapeHtml, formatMinutesSeconds, scenes, rehearsals, speakers, talkRoutes, parseJsonOr, timePlan, editorTalkView (from 17-editor-core-editor, 03-helpers, 02-state, 10-rehearsals, 10-speakers-cues, 10-talk-routes, 10-timer, 17-editor-routes-view)
 //@ where: editor-only
   /* ---- Speakers of the chapters in the editor (section 10 `speakers` says what the file means) ----
@@ -54,7 +54,7 @@
     selected: '',      // the id of the version shown in the window ('' : the full talk)
     dragName: '',      // the slide being dragged in the window
     focusAfter: '',    // selectors (a || b: the first found): what gets the keyboard after the window is drawn again
-    fit: { minutes: null, rehearsed: true, shown: false, target: null, whole: false },   // Fit to a time slot: the minutes asked (null: the version's), the rehearsal times, whether the proposal is shown, where it goes ('' new)
+    fit: { minutes: null, rehearsed: true, shown: false, target: null, whole: false },   // Fit my talk: the minutes asked (null: the version's), the rehearsal times, whether the proposal is shown, where it goes ('' new)
 
     /** The deck element of the editor's file. */
     deckElement() { return editor.model.getElementById('deck'); },
@@ -163,7 +163,7 @@
         '<div class="editor-buttons"><button data-action="talk-versions">' + escapeHtml(ui(routes.length ? 'route.manage' : 'route.make')) + '</button></div>';
     },
 
-    /* ---- Fit to a time slot ----
+    /* ---- Fit my talk ----
        The chapters (slides in a row with the same data-title) marked "can be left out" are kept on #deck (data-optional-chapters,
        a list of the data-name of each chapter's first slide: two chapters with the same title are two; a file from before
        holds titles, which still count and become names with the next tick). Fit proposes which of them to leave out so the full talk fits the minutes asked, using the times of
@@ -240,7 +240,7 @@
       const before = this.playedOf(target).map(scene => scene.getAttribute('data-name')), after = plan.kept.map(scene => scene.getAttribute('data-name'));
       return { adds: after.filter(name => !before.includes(name)), removes: before.filter(name => !after.includes(name)) };
     },
-    /** The window's "Fit to a time slot" block (markup). */
+    /** The window's "Fit my talk" block (markup). */
     fitHtml(route) {
       const chapters = this.chapters();
       if (!chapters.length) return '';

@@ -55,7 +55,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/editor-core.css: 13. EDITOR
 - css/editor-core-slides.css: Speed
 - css/editor-help-versions.css: Help and learning
-- css/editor-dialogs.css: Talk versions, Data tables and reusable blocks, Grid tools, Fit to a time slot
+- css/editor-dialogs.css: Talk versions, Data tables and reusable blocks, Grid tools, Fit my talk
 - css/editor-dialogs-export.css: Save slides as pictures, Save a reading version… and Pictures, Edit captions…, What leaves with this copy
 - css/editor-dialogs-2.css: Languages of the slides, Narration of a slide
 - css/editor-find-share.css: Find and replace bar, Outline, Translations and Talk versi, File › Share and export…
@@ -336,9 +336,9 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/17-editor-ai-proof-deck.js: AI_PROOF_LINE, aiProofDeck
 - js/17-editor-ai-review-sheet.js: AI_SHEET_ROWS, aiReviewSheet
 - js/17-editor-ai-help.js: AI_HELP_WORDS, AI_HELP_SKIP, aiHelpFold, aiHelpStem, aiHelpSame, aiHelpTerms, aiHelpItems, aiHelpWeak, AI_HELP_ALIKE, aiHelpFit, aiMadeUpEnd, aiCheckMenuPaths, aiWithMenuPath
-- js/17-editor-ai-shorter.js: aiShorterAsk, aiShorterPlan, aiShorterName, aiShorter
-- js/17-editor-fit-talk.js: fitTalkSeconds, fitTalkChoice, fitTalkValueText, fitTalk
-- js/17-editor-translate-text.js: TRANSLATE_KEEP_WHOLE, TRANSLATE_VOID, TRANSLATE_PLACEHOLDER, TRANSLATE_KEPT_PATTERNS, translateDecode, translateEncode, translateEscapeRegExp, translateCaseLike, protectForTranslation, restoreTranslation, splitFormatting, formattingChipLabel, formattingChipLabels, joinFormatting, +25 more
+- js/17-editor-ai-shorter.js: aiShorterAsk, aiTalkShorterAsked, aiShorterPlan, aiShorterName, aiShorter
+- js/17-editor-fit-talk.js: fitTalkSeconds, fitTalkChoice, fitTalkWhyOff, fitTalkValueText, fitTalk
+- js/17-editor-translate-text.js: TRANSLATE_KEEP_WHOLE, TRANSLATE_VOID, TRANSLATE_PLACEHOLDER, TRANSLATE_KEPT_PATTERNS, translateDecode, translateEncode, translateEscapeRegExp, translateCaseLike, protectForTranslation, restoreTranslation, splitFormatting, formattingChipLabel, formattingChipName, formattingChipLabels, +26 more
 - js/17-editor-translate-run.js: runStepCounts, translationMarks, machineTranslation
 - js/17-editor-translate-review.js: translationReview
 - js/17-editor-translate-all.js: Methods: translationReview.translate, translationReview.lineOf, translationReview.downloadChanged, translationReview.retryDownload
@@ -415,7 +415,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/20c-commands-menus.js: linkAddressOf, menuRowsHtml, defaultDocks, slideScaleIn, LIST_ROOM_SCALE, LIST_NAMES_WIDTH, listRoomOf, editorCommands
 - js/20c-commands-menubar.js: Methods: editorCommands.drawMenubar, editorCommands.commandById, editorCommands.extraCommands, editorCommands.liveLabel, editorCommands.checked, editorCommands.menuRowHtml, editorCommands.moreRowHtml, editorCommands.netBadgeOf, editorCommands.menuRows, editorCommands.groupMenuSections, editorCommands.openMenu, editorCommands.menuSheetKind, editorCommands.closeMenu, editorCommands.runFromMenu, editorCommands.runCommand, editorCommands.focusMenubar, editorCommands.onMenubarKey, editorCommands.onMenuKey, editorCommands.onAppKey, editorCommands.wordsSelected, editorCommands.insertLink
 - js/20c-commands-spelling.js: Methods: editorCommands.startSpelling, editorCommands.spellTexts, editorCommands.spellStep, editorCommands.stopSpelling, editorCommands.spellBar, editorCommands.applyLayout, editorCommands.listRoom, editorCommands.applyListRoom, editorCommands.keepFocus, editorCommands.pin, editorCommands.dockOf, editorCommands.openDock, editorCommands.closeDock, editorCommands.onSlideElement, editorCommands.closeDockSoon, editorCommands.updateTalkTime, editorCommands.statusKindOf, editorCommands.updateStatus
-- js/20c-commands-palette.js: Methods: editorCommands.onKey, editorCommands.isLeftOut, editorCommands.blockedReason, editorCommands.entries, editorCommands.settingRows, editorCommands.otherKindRows, editorCommands.settingRow, editorCommands.applySetting, editorCommands.showFooter, editorCommands.revealSetting, editorCommands.openPalette, editorCommands.showRows, editorCommands.matchRows, editorCommands.elementsPicked, editorCommands.rankScore, editorCommands.highlight, editorCommands.onPaletteKey, editorCommands.foldedCard, editorCommands.runRow, editorCommands.closePalette, editorCommands.recent, editorCommands.remember
+- js/20c-commands-palette.js: Methods: editorCommands.onKey, editorCommands.isLeftOut, editorCommands.blockedReason, editorCommands.needsInternet, editorCommands.entries, editorCommands.settingRows, editorCommands.otherKindRows, editorCommands.settingRow, editorCommands.applySetting, editorCommands.showFooter, editorCommands.revealSetting, editorCommands.openPalette, editorCommands.showRows, editorCommands.matchRows, editorCommands.bestFirst, editorCommands.matchedRows, editorCommands.elementsPicked, editorCommands.rankScore, editorCommands.highlight, editorCommands.onPaletteKey, editorCommands.foldedCard, editorCommands.runRow, editorCommands.closePalette, editorCommands.recent, editorCommands.remember
 - js/20c-commands-bar.js: Methods: editorCommands.placeBar, editorCommands.quickbarHtml, editorCommands.quickbarSpot, editorCommands.barObstacles, editorCommands.markBarHolders, editorCommands.fadeBar, editorCommands.runAction, editorCommands.runTextAction, editorCommands.runBarAction, editorCommands.barRunItem, editorCommands.alignListHtml, editorCommands.appearListHtml
 - js/20c-commands-numbers.js: Methods: editorCommands.startScrub, editorCommands.setUpDropping, editorCommands.selectOverflowing, editorCommands.checkOverflow, editorCommands.openPresentMenu, editorCommands.tipSaid, editorCommands.tipFor, editorCommands.panelTipHtml, editorCommands.shortTip, editorCommands.resetTips, editorCommands.showHint
 - js/20c-commands-ai.js: AI_ROW_ICONS, AI_COMMAND_IDS, AI_MENU, aiMenuShown, AI_SHOWN
@@ -426,7 +426,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/20e-editor-code.js: CODE_SNIPPETS, JS_SNIPPETS, SHOW_HELPERS, THEME_VALUES, CSS_VALUES, codeHints
 - js/20e-editor-code-tab.js: editorCode
 - js/20e-editor-code-2.js: Methods: editorCode.parseHtml, editorCode.checkHtml, editorCode.onHtmlChange, editorCode.preview, editorCode.onChange, editorCode.declarations, editorCode.carryRules, editorCode.adoptRules, editorCode.rulesSheet, editorCode.rulesCount, editorCode.staysOnElement, editorCode.newCssId, editorCode.elementRules, editorCode.restoreRules, editorCode.rulesBlock, editorCode.staysInSlide, editorCode.safeInStyle, editorCode.slideBlock, editorCode.saveDeckCss, editorCode.live, editorCode.onOpen, editorCode.onClose, editorCode.afterRestore
-- js/20e-editor-help.js: SHORTCUT_GROUPS, WHATS_NEW, WHATS_NEW_KEY, editorHelp
+- js/20e-editor-help.js: SHORTCUT_GROUPS, shortcutParts, WHATS_NEW, WHATS_NEW_KEY, editorHelp
 - js/20e-editor-skill.js: SKILL_NAME, SKILL_REPO, SKILL_MARKETPLACE, SKILL_TOOLS, skillZipFiles, skillCommands, editorSkill
 - js/20e-editor-welcome.js: WELCOME_TILES, COACH_MARKS, editorWelcome
 - js/20e-editor-first-run.js: FIRST_RUN_KEY, FIRST_RUN_SLIDES, FIRST_RUN_STEPS, editorFirstRun

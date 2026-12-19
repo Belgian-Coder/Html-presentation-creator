@@ -1,4 +1,4 @@
-//@ Section 17: fitTalk (round 252), "Fit my talk" from the status bar's time chip (or Talk length and times…): the talk's length with Spread over N min (round 256), a slider (50% to 100% of the talk) and the choices −5 min, −10 min and "Fit in N min"; aiShorter's plan (worked out, no model) drawn live as its line and its Now and After strip; Apply makes the talk version as one undo step (aiShorter.applyPlan), then Show me opens it in Talk versions.
+//@ Section 17: fitTalk (round 252), "Fit my talk" from the status bar's time chip (or Fit my talk…): the talk's length with Stretch slide times to N min (round 256), a slider (50% to 100% of the talk) and the choices −5 min, −10 min and "Fit in N min"; aiShorter's plan (worked out, no model) drawn live as its line and its Now and After strip; Apply makes the talk version as one undo step (aiShorter.applyPlan), then Show me opens it in Talk versions.
 //@ uses: showToast, aiShorter, aiShorterName, editor, editorRoutes, formatMinutesSeconds, countText, escapeHtml, ui, trapTab, runSafely, fitMinimum (from 10-timer, 03c-interface, 17-editor-ai-shorter, 17-editor-core-editor, 17-editor-routes, 03-helpers, 17-editor-core, 04-texts, 03c-interface)
 //@ where: editor-only
   /* ---- Fit my talk (round 252) ----
@@ -13,6 +13,11 @@
     const seconds = kind === 'limit' ? limit * 60 : total - (kind === 'minus10' ? 600 : 300);
     return seconds > 0 && seconds < total && seconds >= total / 2 ? seconds : 0;
   }
+  /** Round 308: why a choice is greyed (fitTalkChoice gave 0), as an interface text key: the talk already fits the limit, or the choice would cut half the talk or more; '' when it can be pressed. */
+  function fitTalkWhyOff(kind, total, limit) {
+    if (fitTalkChoice(kind, total, limit)) return '';
+    return kind === 'limit' && limit * 60 >= total ? 'fitTalk.offFits' : 'fitTalk.offHalf';
+  }
   /** The words of a length with the chapters a plan leaves out: "10:00, 2 chapters left out" (the slider's aria-valuetext too). */
   function fitTalkValueText(seconds, cuts) {
     return ui(cuts ? (cuts === 1 ? 'fitTalk.valueOne' : 'fitTalk.valueMany') : 'fitTalk.valueNone', { time: formatMinutesSeconds(seconds), count: cuts });
@@ -22,7 +27,7 @@
     box: null, chip: null, chapters: [], total: 0, limit: 0, target: 0, plan: null, made: null,
     /** True while the window is open. */
     isOpen() { return !!this.box && this.box.isConnected; },
-    /** Opens the window above `chip` (the status bar's time chip), at the whole talk; the keyboard goes to the slider (`toLength`, Talk length and times…: to the length field). */
+    /** Opens the window above `chip` (the status bar's time chip), at the whole talk; the keyboard goes to the slider (`toLength`, Fit my talk…: to the length field). */
     open(chip, toLength) {
       if (this.isOpen()) { this.close(true); return; }
       this.chip = chip || editor.element.querySelector('.status-time');
@@ -42,7 +47,7 @@
         '<div class="fit-talk-length"><label><span>' + escapeHtml(ui('fitTalk.length')) + '</span><input type="number" min="1" max="600" step="1" inputmode="numeric" value="' + (this.limit || Math.max(1, Math.round(this.total / 60)) || 10) + '"><span>' + escapeHtml(ui('notesStart.minutes')) + '</span></label><button type="button" data-fit-spread></button></div>' +
         (this.total ? '<label class="fit-talk-slider"><span>' + escapeHtml(ui('fitTalk.slider')) + '</span><input type="range" min="50" max="100" step="1" value="100"><output class="fit-talk-value" aria-hidden="true"></output></label>' +
           '<div class="fit-talk-choices" role="group" aria-label="' + escapeHtml(ui('fitTalk.choices')) + '">' + choice('minus5', ui('fitTalk.minus', { minutes: 5 }), ui('fitTalk.minusName', { minutes: 5 })) + choice('minus10', ui('fitTalk.minus', { minutes: 10 }), ui('fitTalk.minusName', { minutes: 10 })) +
-          (this.limit ? choice('limit', ui('fitTalk.fitIn', { minutes: this.limit }), ui('fitTalk.fitIn', { minutes: this.limit })) : '') + '</div>' +
+          (this.limit ? choice('limit', ui('fitTalk.fitIn', { minutes: this.limit }), ui('fitTalk.fitIn', { minutes: this.limit })) : '') + '</div><p class="editor-note fit-talk-why" hidden></p>' +
           '<div class="fit-talk-plan ai-shorter"></div>' : '<p class="editor-note">' + escapeHtml(ui('ai.shorterNoTimes')) + '</p>') +
         '<p class="sr-only fit-talk-said" role="status"></p>' +
         '<div class="fit-talk-buttons"><button type="button" class="is-primary" data-fit-apply hidden></button><button type="button" data-fit-show hidden></button>' +
@@ -103,7 +108,7 @@
       else if (button.hasAttribute('data-fit-apply')) this.apply();
       else if (button.hasAttribute('data-fit-spread')) this.spread(this.askedMinutes());
       else if (button.hasAttribute('data-fit-show')) { const id = this.made; this.close(false); aiShorter.show(id); }
-      else if (button.hasAttribute('data-fit-more')) { this.close(false); editorRoutes.open(true); editorRoutes.fit.shown = true; editorRoutes.render(); }   // (Talk versions with Fit to a time slot proposed, as the chip did before)
+      else if (button.hasAttribute('data-fit-more')) { this.close(false); editorRoutes.open(true); editorRoutes.fit.shown = true; editorRoutes.render(); }   // (Talk versions with Fit my talk proposed, as the chip did before)
       else if (button.hasAttribute('data-fit-close')) this.close(true);
     },
     /** Sets the length of the version to `seconds` and draws the plan (`fromSlider`: the slider is where it is; else it moves there). */
@@ -118,11 +123,17 @@
       if (!fromSlider) slider.value = String(Math.round((seconds / this.total) * 100));
       slider.setAttribute('aria-valuetext', words);
       box.querySelector('.fit-talk-value').textContent = words;
+      const why = new Map();   // (round 308: a greyed choice says why, in its tooltip and in one line under the choices)
       box.querySelectorAll('[data-fit-choice]').forEach(button => {
-        const wanted = fitTalkChoice(button.dataset.fitChoice, this.total, this.limit);
+        const wanted = fitTalkChoice(button.dataset.fitChoice, this.total, this.limit), off = fitTalkWhyOff(button.dataset.fitChoice, this.total, this.limit);
         button.disabled = !wanted;
         button.setAttribute('aria-pressed', String(!!wanted && wanted === seconds));
+        const reason = off ? ui(off, { minutes: this.limit }) : '';
+        if (reason) { button.title = reason; why.set(reason, (why.get(reason) || []).concat(button.textContent)); } else button.removeAttribute('title');
       });
+      const note = box.querySelector('.fit-talk-why');
+      note.textContent = [...why].map(([reason, labels]) => ui('fitTalk.offNote', { choices: labels.join(', '), reason })).join(' ');
+      note.hidden = !why.size;
       const part = box.querySelector('.fit-talk-plan');
       if (this.plan) part.innerHTML = aiShorter.planHtml(this.plan, this.chapters);
       else part.innerHTML = '<p class="editor-note">' + escapeHtml(seconds >= this.total ? ui('fitTalk.whole') : ui('ai.shorterTooShort', { total: formatMinutesSeconds(this.total), target: formatMinutesSeconds(seconds), count: this.chapters.reduce((all, chapter) => all + chapter.slides.length, 0) })) + '</p>';

@@ -116,7 +116,7 @@
       html += route ? this.routeHtml(route, talk) : '<p class="editor-note is-tip">' + escapeHtml(ui('route.fullNote')) + '</p>' +
         (routes.length ? '' : '<div class="editor-route-empty"><p>' + escapeHtml(ui('route.emptyCard')) + '</p><button type="button" class="is-primary" data-route-act="new">' + escapeHtml(ui('route.newVersion')) + '</button></div>');   // (round 298: no version yet: making one is the main button)
       html += this.compareHtml();   // Compare…
-      html += this.fitHtml(route);   // Fit to a time slot
+      html += this.fitHtml(route);   // Fit my talk
       const box = document.createElement('div');
       box.className = 'editor-routes';
       box.innerHTML = html;

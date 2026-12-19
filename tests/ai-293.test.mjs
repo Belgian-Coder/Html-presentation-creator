@@ -17,7 +17,7 @@ const ROUTE = ['AI_SLIDE_WORD', 'AI_LAYOUT_NOUNS', 'AI_NOT_A_DURATION', 'AI_NOT_
 const a = load(ROUTE, pageStub('en'));
 const slides = Array.from({ length: 8 }, (unused, at) => ({ name: 's' + (at + 1), title: 'Topic ' + (at + 1) }));
 const route = (text, selection) => plain(a.aiRoute(text, { slides, current: 2, chosen: '', selection: !!selection, themes: [] }));
-const understood = load([['routeFor', '17-editor-ai-understood.js'], ['fixedWords', '17-editor-ai-understood.js']], { aiRoute: a.aiRoute, aiMenuAsked: a.aiMenuAsked, aiTranslateTarget: a.aiTranslateTarget, aiCapabilityAsked: a.aiCapabilityAsked,
+const understood = load([['routeFor', '17-editor-ai-understood.js'], ['fixedWords', '17-editor-ai-understood.js']], { aiRoute: a.aiRoute, aiMenuAsked: a.aiMenuAsked, aiTranslateTarget: a.aiTranslateTarget, aiCapabilityAsked: a.aiCapabilityAsked, aiTalkShorterAsked: load(['aiTalkShorterAsked']).aiTalkShorterAsked,
   aiDraftsTalk: a.aiDraftsTalk, aiRouteAction: a.aiRouteAction, aiSlideNumbers: a.aiSlideNumbers, AI_LANGUAGE_ENGLISH: { fr: 'French', nl: 'Dutch', en: 'English' }, LANGUAGE_NAMES: {}, ui: englishUi, formatMinutesSeconds: s => String(s), aiShorter: { total: () => 0 } });
 const routeFor = (request, selection) => plain(understood.routeFor.call({ fixedRoute: () => null }, request, { slides, current: 2, chosen: '', selection: !!selection, themes: [] }).route);
 const help = load(['AI_HELP_WORDS', 'AI_HELP_ALIKE', 'aiHelpWeak']);   // (AI_HELP_WORDS reads on to the help helpers after it)

@@ -52,14 +52,15 @@
       rank). Rows that can run come first, unless a greyed row fits the name far better (Enter then says what it needs, it never runs
       something else); then the tier; rows of all menus after; an Insert before a choice that retypes the selected element ("circle"
       inserts one; "change to circle" retypes it); then the closer fit, an action before a setting. A slide-wide action that removes or
-      restructures (Delete this slide, Start a new chapter here) is never first for a one-word search. */
+      restructures (Delete this slide, Start a new chapter here) is never first for a one-word search. A row that needs the internet (row.internet) counts two tiers lower. */
   function paletteSort(items, query) {
     const tierOf = item => Math.floor(item.score / 100);
     const changing = /\b(change|turn|switch|into|make it|convert)\b/i.test(query);
     const prefer = row => (row.choice ? (changing ? 1 : -1) : 0);
     const bestRunnable = Math.max(0, ...items.filter(item => !item.row.reason).map(tierOf));
     const held = item => item.row.reason && !(tierOf(item) >= 6 && tierOf(item) > bestRunnable) ? 1 : 0;
-    const sorted = items.slice().sort((a, b) => held(a) - held(b) || tierOf(b) - tierOf(a) || (a.row.full ? 1 : 0) - (b.row.full ? 1 : 0) || prefer(b.row) - prefer(a.row) || b.score - a.score || (a.row.setting ? 1 : 0) - (b.row.setting ? 1 : 0)).map(item => item.row);
+    const sortTier = item => tierOf(item) - (item.row.internet ? 2 : 0);   // (round 308: a row that needs the internet, Picture from the web, comes after an offline one of a near fit: "picture" is Insert a picture)
+    const sorted = items.slice().sort((a, b) => held(a) - held(b) || sortTier(b) - sortTier(a) || (a.row.full ? 1 : 0) - (b.row.full ? 1 : 0) || prefer(b.row) - prefer(a.row) || b.score - a.score || (a.row.setting ? 1 : 0) - (b.row.setting ? 1 : 0)).map(item => item.row);
     const sweeping = row => /^(delete-slide|chapter-start|remove-kept-ink|remove-kept-ink-slide|reset-layout|new)$/.test(row.id);
     if (query.trim().split(/\s+/).length < 2 && sorted.length > 1 && sweeping(sorted[0])) {
       const safe = sorted.findIndex(row => !sweeping(row));

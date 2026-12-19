@@ -205,7 +205,7 @@
 
     /* ======== STATUS BAR ======== */
 
-    /** The talk-time chip after the slide's words ("≈ 14:20 of 15:00", amber past the limit): only when the talk's minutes are set; a press opens Talk versions › Fit to a time slot. */
+    /** The talk-time chip after the slide's words ("≈ 14:20 of 15:00", amber past the limit): only when the talk's minutes are set; a press opens Talk versions › Fit my talk. */
     updateTalkTime(element, slide) {
       const version = editorTalkView.statusTime();   // (round 304: working in a talk version: its planned time against its length; a press opens it in Talk versions)
       const limit = version ? version.limit : parseInt(editor.model.getElementById('deck').getAttribute('data-talk-minutes'), 10) || 0;

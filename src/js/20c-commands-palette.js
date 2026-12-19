@@ -1,6 +1,6 @@
 //@ Section 20c: editorCommands methods for find an action (the command palette: search, run, recent actions).
 //@ inside: const editorCommands = { ... } (from 20c-commands-spelling)
-//@ uses: editor, editorCanvas, state, escapeHtml, editorTools, editorLayers, editorWelcome, showToast, deck, menuMode, slideHeadingOf, titleOf, MENU_ONLY (from 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 20-editor-extras, 20e-editor-welcome, 03c-interface, 20c-commands-menu-mode, 20c-commands-menu-table)
+//@ uses: editor, editorCanvas, state, escapeHtml, editorTools, editorLayers, editorWelcome, showToast, deck, menuMode, slideHeadingOf, titleOf, MENU_ONLY, COMMAND_INTERNET (from 20c-editor-commands-2, 17-editor-core-editor, 18-editor-canvas, 02-state, 03-helpers, 19-tools-animations-2, 20-editor-extras, 20e-editor-welcome, 03c-interface, 20c-commands-menu-mode, 20c-commands-menu-table)
 //@ where: editor-only
     /* ======== FIND AN ACTION ======== */
 
@@ -51,11 +51,16 @@
     },
     /** Round 287: the copies Share and export already offers as choices: not palette rows of their own; their names and words find Share and export instead (the commands stay for the cards, Show me and the menus; Save one language… stays a row: its window is not on a card). */
     SHARE_PALETTE_FOLDED: ['export-clean', 'export-no-presenter', 'export-slides-only', 'review-copy', 'show-pack', 'narrated-copy', 'reading-version', 'save-pictures', 'export-carousel', 'print-handout', 'print-lines', 'print-cues', 'export-video', 'record-take'],
+    /** Round 308: true for a command that goes on the internet (Picture from the web, the icon search) or must first download a model: Find an action puts it after an offline one. */
+    needsInternet(id) {
+      const kind = typeof COMMAND_INTERNET[id] === 'function' ? runSafely('editor: internet mark', () => COMMAND_INTERNET[id]()) : COMMAND_INTERNET[id];
+      return id === 'insert-web-picture' || kind === 'always' || kind === 'first';
+    },
     /** All rows: the actions, then "Go to" every slide. */
     entries() {
       const extras = this.extraCommands();
       const folded = this.SHARE_PALETTE_FOLDED, foldedTexts = folded.map(id => { const command = this.commandById(id); return { id, label: command ? ui(command[1]) : '', words: COMMAND_WORDS[id] || '' }; }), foldedWords = foldedTexts.map(item => item.label).join(' ');   // (only the labels widen the match: round 287 final)
-      const rows = COMMANDS.concat(MENU_ONLY.filter(command => /^line-up-/.test(command[0])), ['pin-left', 'pin-right', 'focus', 'timeline', 'fullscreen'].map(id => extras[id])).filter(command => !this.isLeftOut(command[0]) && !folded.includes(command[0])).map(([id, label, keys, run, needs]) => ({ id, group: MENU_OF[id] || 'edit', label: ui(id === 'menu-mode' && menuMode.isFull() ? 'cmd.menuModeSimple' : label), words: (COMMAND_WORDS[id] || '') + (id === 'share-export' ? ' ' + foldedWords : ''), folded: id === 'share-export' ? foldedTexts : null, keys, run, reason: this.blockedReason(needs), full: menuMode.fullOnly(id), where: menuMode.fullOnly(id) ? menuPathOf(id) : '' }));   // (round 298: a row the Simple menus hide says where it is in all menus)   // (full: Simple menus leave it out; its row says All menus)
+      const rows = COMMANDS.concat(MENU_ONLY.filter(command => /^line-up-/.test(command[0])), ['pin-left', 'pin-right', 'focus', 'timeline', 'fullscreen'].map(id => extras[id])).filter(command => !this.isLeftOut(command[0]) && !folded.includes(command[0])).map(([id, label, keys, run, needs]) => ({ id, group: MENU_OF[id] || 'edit', label: ui(id === 'menu-mode' && menuMode.isFull() ? 'cmd.menuModeSimple' : label), words: (COMMAND_WORDS[id] || '') + (id === 'share-export' ? ' ' + foldedWords : ''), folded: id === 'share-export' ? foldedTexts : null, keys, run, reason: this.blockedReason(needs), internet: this.needsInternet(id), full: menuMode.fullOnly(id), where: menuMode.fullOnly(id) ? menuPathOf(id) : '' }));   // (round 298: a row the Simple menus hide says where it is in all menus)   // (full: Simple menus leave it out; its row says All menus)
       editor.modelScenes().forEach((scene, index) => rows.push({ id: 'go-' + scene.getAttribute('data-name'), group: 'go', label: ui('cmd.goTo', { number: index + 1, title: slideHeadingOf(scene) || titleOf(scene) }), words: titleOf(scene) + ' ' + scene.getAttribute('data-name').replace(/-/g, ' '), keys: '', run: () => { editor.select(scene); editor.focusRegion(0, true); }, reason: '' }));   // (round 302: the slide's own heading, as the slide list shows it; its chapter is found too)
       return rows.concat(this.settingRows());
     },
@@ -274,6 +279,25 @@
     /** The rows that fit `query`, best first. A setting counts by its own name, its place and everyday words; an action by its name and everyday words.
         One that can run now first (a greyed one says what it needs, and comes after them all); then the best tier, the closer fit, an action before a setting. */
     matchRows(all, query) {
+      query = String(query).replace(/\u2026|\.{2,}/g, ' ').replace(/[?!.,;:]+(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();   // (round 308: a label typed with its "…" or a question mark still matches)
+      if (!query) return [];
+      return this.bestFirst(all, query, this.matchedRows(all, query));
+    },
+    /** Round 308: the command an everyday phrase means goes first when it can run ("shorter version": Fit my talk; "create my talk": New presentation; "add picture": Insert a picture, not the web search), whatever the scores say. */
+    bestFirst(all, query, rows) {
+      const bets = {
+        'talk-length': ['shorter version', 'a shorter version', 'make a shorter version', 'shorten talk', 'shorten my talk', 'shorten the talk', 'shorter talk', 'make my talk shorter', 'leave out chapters', 'leave out a chapter', 'time slot', 'fit my talk', 'fit the talk', 'talk too long', 'cut the talk'],
+        translations: ['translate slide', 'translate this slide', 'translate slides', 'translate a slide', 'translate text', 'translation', 'translations'],
+        play: ['speaker view', 'presenter view', 'presenter mode', 'speaker mode', 'present with notes'],
+        'insert-image': ['picture', 'image', 'photo', 'add picture', 'add a picture', 'add image', 'add an image', 'add photo', 'add a photo', 'insert picture', 'insert image', 'insert photo'],
+        new: ['make a talk', 'make my talk', 'create a talk', 'create my talk', 'create talk', 'new talk', 'start a new talk', 'make a presentation', 'create a presentation', 'create presentation'],
+      };
+      const phrase = query.toLowerCase(), id = Object.keys(bets).find(key => bets[key].includes(phrase)), row = id && all.find(item => item.id === id);
+      if (!row || row.reason || rows[0] === row) return rows;
+      return [row].concat(rows.filter(item => item !== row));
+    },
+    /** The rows that fit `query` by their scores, best first (matchRows: the query made plain, then an everyday phrase's command first). */
+    matchedRows(all, query) {
       const once = typed => paletteSort(all.map(row => ({ row, score: commandScore(row.label, row.setting ? row.search : row.words, typed) })).filter(item => item.score)
         .map(item => ({ row: item.row, score: this.rankScore(item.row, item.score) })), query);   // (round 302: one pure order, tests/palette-ranking.test.mjs)
       const first = once(query), words = query.toLowerCase().split(/\s+/).filter(Boolean), kept = words.filter(word => !/^(add|new|change|set|make|create|show|open|insert|a|an|the|my|to)$/.test(word));

@@ -1,5 +1,5 @@
 //@ Section 17: aiUnderstood (round 254), the AI assistant's "Understood as" line: before the model runs, the route of a request as chips (Slide, Action, Place), each a short menu; a correction asks again with that route (no guess from the words) and is kept for the same request (the last 20, in this browser, per presentation); Enter on a chip or Ask again asks, Forget drops a kept correction.
-//@ uses: aiRouteGuessed, aiDraftsTalk, aiMenuAsked, aiRoute, aiTranslateTarget, aiCapabilityAsked, AI_LANGUAGE_ENGLISH, LANGUAGE_NAMES, aiShorter, aiSlideNumbers, aiAssistant, aiActionsFor, aiWritesText, aiNewSlidePlace, aiRouteAction, aiRouteParts, aiRouteWith, aiRouteFixKey, aiRememberFix, aiSlideOfRequest, editorLanguages, formatMinutesSeconds, DECK_ID, storage, escapeHtml, ui (from 17-editor-ai-talk, 17-editor-ai-impossible, 17-editor-ai-assistant-panel, 17-editor-ai-requests, 17-editor-ai-route, 17-editor-languages, 04b-languages, 02-state, 03-helpers, 04-texts)
+//@ uses: aiTalkShorterAsked, aiRouteGuessed, aiDraftsTalk, aiMenuAsked, aiRoute, aiTranslateTarget, aiCapabilityAsked, AI_LANGUAGE_ENGLISH, LANGUAGE_NAMES, aiShorter, aiSlideNumbers, aiAssistant, aiActionsFor, aiWritesText, aiNewSlidePlace, aiRouteAction, aiRouteParts, aiRouteWith, aiRouteFixKey, aiRememberFix, aiSlideOfRequest, editorLanguages, formatMinutesSeconds, DECK_ID, storage, escapeHtml, ui (from 17-editor-ai-talk, 17-editor-ai-impossible, 17-editor-ai-assistant-panel, 17-editor-ai-requests, 17-editor-ai-route, 17-editor-languages, 04b-languages, 02-state, 03-helpers, 04-texts)
 //@ where: editor-only
   /** Where the kept corrections of this presentation live in this browser (localStorage, per deck id): [{ request, route }], the newest first. */
   const AI_ROUTE_FIXES_KEY = DECK_ID + '-deck.ai.routeFixes';
@@ -45,6 +45,7 @@
       if (talk) Object.assign(route, { talk, scope: 'deck', slide: 0, kinds: [], layout: '', refusal: null, version: null, timing: 0, proofread: false, notesEvery: false, place: null });   // (round 293: "Draft a five-slide talk about …": a whole new talk, Slides from my notes, never "This slide · Rewrite")
       const menu = !fixed && !talk && !route.courtesy && !route.command && !route.missing && !route.remove ? aiMenuAsked(request) : '';   // (round 291: save, print, export as PDF, zoom: the menu item that does it, never the model)
       if (menu) Object.assign(route, { menu, kinds: [], layout: '', refusal: null, version: null, timing: 0, proofread: false, notesEvery: false });
+      if (!fixed && !talk && !menu && !route.courtesy && !route.command && !route.version && aiTalkShorterAsked(request)) Object.assign(route, { fitTalk: true, scope: 'deck', slide: 0, kinds: [], layout: '', refusal: null, timing: 0, proofread: false, notesEvery: false, place: null });   // (round 308: "make my talk shorter": Fit my talk, never "This slide · Rewrite")
       const translate = !fixed && !talk && !route.courtesy && !route.missing && !route.refusal && aiTranslateTarget(request);
       if (translate) route.translate = AI_LANGUAGE_ENGLISH[translate] || LANGUAGE_NAMES[translate] || translate;
       return { words, fixed, route };
@@ -67,6 +68,7 @@
     /** The words of a route that has no chips (round 255: a plain command, a talk version, a timing plan, a translation), or ''. `slides`: [{ name, title }]. */
     fixedWords(route) {
       if (route.capability) return ui('ai.liveCapability');
+      if (route.fitTalk) return ui('ai.routeFitTalk');   // (round 308)
       if (route.talk) return route.talk.slides ? ui('ai.routeTalkCount', { count: route.talk.slides }) : ui('ai.routeTalk');   // (round 293)
       const action = aiRouteAction(route), number = route.slide || route.number, time = seconds => formatMinutesSeconds(Math.round(seconds));
       if (route.translate) return ui('ai.routeTranslate', { language: route.translate });

@@ -42,7 +42,7 @@
         'outline-slides': () => outlineSlides.open(),   // Slide › Slides from an outline…
         'replace-logo': () => editorCanvas.pickFile('image/*', file => editorCanvas.replaceLogo(file)),
         'talk-versions': () => editorRoutes.open(),   // All slides › Talk versions…
-        'status-time': () => fitTalk.open(button),   // the status bar's talk time: Fit my talk (round 252, 17-editor-fit-talk; its More options… opens Talk versions with Fit to a time slot)
+        'status-time': () => fitTalk.open(button),   // the status bar's talk time: Fit my talk (round 252, 17-editor-fit-talk; its More options… opens Talk versions with Fit my talk)
         'brand-kit': () => brandKit.open(false),   // Theme from a brand… (a logo or a PowerPoint theme)
         'make-it-mine': () => brandKit.open(true),   // Make it mine… (your logo, its theme, your name on the title slide)
       };

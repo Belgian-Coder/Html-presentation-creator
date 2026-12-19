@@ -1,6 +1,6 @@
 // ui_flows part r257b (round 257, the editor): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r257b node tests/ui_flows.mjs).
 //   E1 a plain AI command clears the ask box, E7 no toast over the slide while the panel says it, E8 a 768 px window folds the ask box when rows are listed,
-//   E2 the welcome's Import replaces the example slides (one undo step), E3 Spread over N min says when 5 s a slide is the least and the box keeps to 600,
+//   E2 the welcome's Import replaces the example slides (one undo step), E3 Stretch slide times to N min says when 5 s a slide is the least and the box keeps to 600,
 //   E4 "+ 2 points" is dimmed, E5 the talk length follows the notes, E9 the syntax lines fold on a finger,
 //   the feature: slide pictures in the notes window's preview (layout, planned time, chapters set apart, a press opens the layout menu, fast for 20 slides).
 import { readFileSync } from 'node:fs';
@@ -42,15 +42,15 @@ export async function r257b({ call, evaluate, waitFor, sleep, press, check, prob
   check(await count() === examples, 'r257b: E2 Undo did not bring the example back: ' + await count());
   await evaluate(`delete HTMLInputElement.prototype.click; 1`);   // (the page's own click is on the element's prototype chain again)
 
-  // ---- 2. E3: Talk length and times…: 999 shows 600; 1 min on a long deck says what 5 s a slide makes ----
-  await command('Talk length and times');
+  // ---- 2. E3: Fit my talk…: 999 shows 600; 1 min on a long deck says what 5 s a slide makes ----
+  await command('Fit my talk');
   await waitFor(`!!document.querySelector('.fit-talk-length input')`, 8000);
   await evaluate(`(i => { i.value = '999'; i.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('.fit-talk-length input')); 1`);
   const shown = await evaluate(`({ box: document.querySelector('.fit-talk-length input').value, button: document.querySelector('[data-fit-spread]').textContent })`);
-  check(shown.box === '600' && shown.button === 'Spread over 600 min', 'r257b: E3 the length box and the Spread button disagree ' + JSON.stringify(shown));
+  check(shown.box === '600' && shown.button === 'Stretch slide times to 600 min', 'r257b: E3 the length box and the Spread button disagree ' + JSON.stringify(shown));
   await evaluate(`(i => { i.value = '1'; i.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('.fit-talk-length input')); document.querySelector('[data-fit-spread]').click(); 1`); await sleep(700);
   const toast = await evaluate(`document.querySelector('.toast')?.textContent || ''`);
-  check(/at least 5 s/.test(toast) && /planned for 1 min/.test(toast), 'r257b: E3 Spread over 1 min does not say what 5 s a slide makes: ' + toast);
+  check(/at least 5 s/.test(toast) && /planned for 1 min/.test(toast), 'r257b: E3 Stretch slide times to 1 min does not say what 5 s a slide makes: ' + toast);
   await evaluate(`document.querySelector('.editor-bar [data-action="undo"]').click(); 1`); await sleep(600);
 
   // ---- 3. E1, E7, E8: a plain command in the AI panel ----

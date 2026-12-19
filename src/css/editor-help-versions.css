@@ -14,6 +14,8 @@
 .shortcuts-group h4 { margin: 0 0 6px; font-size: var(--fs-xs); letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
 .shortcuts-sheet .keys-drawer-list > div { padding: 6px 8px; border-radius: var(--r-sm); transition: var(--state-transition); }
 .shortcuts-sheet .keys-drawer-list > div:hover { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.shortcuts-sheet .shortcuts-more { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (round 308: a key's long note: in the row's tooltip and said by a screen reader; shown under its line while searching) */
+.shortcuts-sheet.is-finding .shortcuts-more { position: static; display: block; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; margin-top: 2px; color: var(--color-text-muted); font-size: var(--fs-xs); }
 .shortcuts-sheet [hidden] { display: none !important; }   /* (over the rows' own display: flex) */
 .shortcuts-none, .shortcuts-foot { margin: 0; color: var(--color-text-muted); text-align: center; font-size: var(--fs-md); }
 .help-pop { position: fixed; z-index: 95; max-width: min(280px, calc(100vw - 16px)); padding: 9px 12px; border: 1px solid color-mix(in srgb, var(--color-accent) 40%, var(--color-line)); border-radius: var(--r-md); background: var(--color-surface); box-shadow: var(--shadow-pop); color: var(--color-text); font-size: var(--fs-sm); line-height: 1.45; pointer-events: none; animation: ui-fade var(--motion-quick) var(--ease-out); }

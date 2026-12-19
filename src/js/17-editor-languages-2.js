@@ -1,6 +1,6 @@
 //@ Section 17: editorLanguages methods for the switcher, CSV and XLIFF, save one language, second half of 17-editor-languages.
 //@ inside: const editorLanguages = { ... } (from 17-editor-languages-canvas)
-//@ uses: onDeviceAI, localAI, editor, deckLanguages, showToast, LANGUAGE_NAMES, editorCanvas, countUpMarks, translationMarks, translationReview, splitFormatting, formattingChipLabels, joinFormatting, askToConfirm, ui, emptyState (from 17-editor-ai, 17-editor-ai-local, 17-editor-core-editor, 04b-languages, 03c-interface, 18-editor-canvas-fx, 05c-count-ups, 17-editor-translate-run, 17-editor-translate-review, 17-editor-translate-text, 04-texts, 20-editor-gallery)
+//@ uses: onDeviceAI, localAI, editor, deckLanguages, showToast, LANGUAGE_NAMES, editorCanvas, countUpMarks, translationMarks, translationReview, splitFormatting, formattingChipLabels, formattingChipName, TRANSLATE_VOID, joinFormatting, askToConfirm, ui, emptyState (from 17-editor-ai, 17-editor-ai-local, 17-editor-core-editor, 04b-languages, 03c-interface, 18-editor-canvas-fx, 05c-count-ups, 17-editor-translate-run, 17-editor-translate-review, 17-editor-translate-text, 04-texts, 20-editor-gallery)
 //@ where: editor-only
     /** Shows a language ('' the original) on the canvas, the slide list and the Slide tab. Not an undo step, not a change. */
     use(code) {
@@ -335,17 +335,29 @@
       if (!chips || (box === document.activeElement && box.value !== box.dataset.shown) || box.dataset.shown === translation) return;
       box.lang = this.target;
       box.parts = splitFormatting(translation);
-      const labels = formattingChipLabels(box.parts);
-      box.replaceChildren(...box.parts.map((part, at) => {
-        if (!part.tag) return document.createTextNode(this.htmlText(part.raw));
-        const chip = document.createElement('span');
-        chip.className = 'trans-tag' + (/^<\//.test(part.raw) ? ' is-close' : '');
+      const labels = formattingChipLabels(box.parts), nodes = [];
+      let depth = 0;   // (round 308: a pair of marks is a faint bracket each, the words between them lightly marked, as on the slide; the tag's name is in the tooltip, never as text)
+      box.parts.forEach((part, at) => {
+        if (!part.tag) {
+          const words = document.createTextNode(this.htmlText(part.raw));
+          if (!depth) { nodes.push(words); return; }
+          const inside = document.createElement('span');
+          inside.className = 'trans-inside';
+          inside.append(words);
+          nodes.push(inside);
+          return;
+        }
+        const chip = document.createElement('span'), closing = /^<\//.test(part.raw), pair = !/^[↵…]$/.test(labels[at]) && !/\/>$/.test(part.raw) && !TRANSLATE_VOID.test(labels[at].replace(/^\//, ''));
+        chip.className = 'trans-tag' + (closing ? ' is-close' : pair ? ' is-open' : '');
         chip.contentEditable = 'false';
         chip.dataset.part = String(at);
-        chip.textContent = labels[at];
-        chip.title = part.raw;
-        return chip;
-      }));
+        chip.textContent = pair ? '' : labels[at];
+        chip.title = ui(closing ? 'editor.transMarkEnd' : pair ? 'editor.transMarkStart' : 'editor.transMarkBreak', { name: ui(formattingChipName(labels[at])) });
+        chip.setAttribute('aria-label', chip.title);
+        if (pair) depth = Math.max(0, depth + (closing ? -1 : 1));
+        nodes.push(chip);
+      });
+      box.replaceChildren(...nodes);
       box.dataset.shown = translation;
     },
     /** The formatting tags of some HTML as one sorted text ("b,/b,span"): two texts with the same marks give the same text. */

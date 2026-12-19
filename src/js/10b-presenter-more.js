@@ -204,7 +204,7 @@
   /* ---- Live time recovery ----
      While presenting with a time plan, when the talk runs late the presenter view suggests (privately: the audience sees nothing)
      which optional chapters still ahead to leave out. Optional = the chapters marked "can be left out" (data-optional-chapters on
-     #deck, set in the editor's Fit to a time slot); a backup slide is never counted (it is not in the plan). The suggestion is the
+     #deck, set in the editor's Fit my talk); a backup slide is never counted (it is not in the plan). The suggestion is the
      smallest set of those chapters that wins back the time you are behind (all of them when even that is not enough). One click
      leaves them out for this run only (runSkips: not saved; the plan, the countdown and Next follow at once); Put back or a timer
      reset brings them back (a reload keeps them: talkResume). "Not now" asks again when the talk is a minute later. */

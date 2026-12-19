@@ -2,7 +2,7 @@
 //   The feature, Paste your notes without AI: the welcome's From my notes tile, a page of English notes pasted, Make: a 10-minute deck (title slide filled, chapters,
 //   varied layouts, times spread over 10 min) in one undo step and 2 clicks; the New presentation tile in Dutch; Slides from my notes without a model; a Word paste
 //   (text/html) read as an outline; a slide's layout picked in the list.
-//   The fixes: E5 a hidden time chip stays hidden, E6 Talk length and times… (Spread over N min, one undo step) and Blank keeps its minutes, E8 a sample title slide
+//   The fixes: E5 a hidden time chip stays hidden, E6 Fit my talk… (Stretch slide times to N min, one undo step) and Blank keeps its minutes, E8 a sample title slide
 //   is filled, E9 Start a new chapter here, E10 the selection frame after + New slide, E11 the notes row opens on a large window, E12 the welcome's Import takes
 //   PowerPoint, Word and text files, E13 the language chips' words in the middle, E14 no keyboard hints on touch, E15 icons in More ways to add.
 import { readFileSync } from 'node:fs';
@@ -100,7 +100,7 @@ export async function editor256({ call, evaluate, sleep, check, problems, startE
   check(/First part/.test(fallback.text || '') && fallback.rows === 3, 'editor256: Make slides without AI did not open the outline window with the notes ' + JSON.stringify(fallback));
   await key('Escape', 'Escape', 27);
 
-  // ---- 4. E5, E6: Blank keeps its minutes; an emptied length hides the chip; Talk length and times… spreads them, one undo step ----
+  // ---- 4. E5, E6: Blank keeps its minutes; an emptied length hides the chip; Fit my talk… spreads them, one undo step ----
   await command('New presentation');
   await click(`document.querySelector('.starter-tile.is-blank')`);
   const blankMinutes = await evaluate(`(i => i && i.value)(document.querySelector('.new-minutes'))`);
@@ -117,14 +117,14 @@ export async function editor256({ call, evaluate, sleep, check, problems, startE
   await click(`document.querySelector('.outline-insert')`);
   const filled = await made();
   check(filled.slides.length === 3 && filled.slides[0].heading === 'My own talk', 'editor256: E8 the sample title slide was not filled by the outline\'s title ' + JSON.stringify(filled.slides.map(slide => slide.heading)));
-  // E6: Talk length and times… › 12 › Enter: the talk is 12 min and the times fill it, one undo step
+  // E6: Fit my talk… › 12 › Enter: the talk is 12 min and the times fill it, one undo step
   const lengthSteps = await steps();
-  await command('Talk length and times');
+  await command('Fit my talk');
   await evaluate(`(i => { i.focus(); i.value = '12'; i.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('.fit-talk-length input')); 1`);
   const spreadLabel = await evaluate(`document.querySelector('[data-fit-spread]')?.textContent`);
   await key('Enter', 'Enter', 13); await sleep(700);
   const spread = await made();
-  check(spreadLabel === 'Spread over 12 min' && spread.slides.reduce((all, slide) => all + slide.estimate, 0) === 720 && /of 12:00/.test(spread.chip) && await steps() === lengthSteps + 1, 'editor256: E6 Spread over 12 min did not set the talk to 12 min in one step ' + JSON.stringify({ spreadLabel, chip: spread.chip, sum: spread.slides.reduce((all, slide) => all + slide.estimate, 0) }));
+  check(spreadLabel === 'Stretch slide times to 12 min' && spread.slides.reduce((all, slide) => all + slide.estimate, 0) === 720 && /of 12:00/.test(spread.chip) && await steps() === lengthSteps + 1, 'editor256: E6 Stretch slide times to 12 min did not set the talk to 12 min in one step ' + JSON.stringify({ spreadLabel, chip: spread.chip, sum: spread.slides.reduce((all, slide) => all + slide.estimate, 0) }));
 
   // ---- 5. E9: the slide menu's Start a new chapter here (one undo step, the name typed at once) ----
   await evaluate(`[...document.querySelectorAll('.editor-slide-list > li')][2].click(); 1`); await sleep(400);

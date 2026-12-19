@@ -5,7 +5,7 @@
       Round 293: `noModel` true (no model is ready): a how-to or "where is" question and a bare "add a slide" are instant too, as Ask then answers them; a whole new talk opens Slides from my notes. */
   function aiLiveKind(route, request, noModel) {
     if (!String(request || '').trim()) return '';
-    if (route.capability || route.talk) return 'instant';
+    if (route.capability || route.talk || route.fitTalk) return 'instant';
     if (noModel && (aiHowToAsked(request) || aiBareNewSlide(request))) return 'instant';
     if (route.translate || aiTranslateTarget(request)) return 'model';
     return route.courtesy || route.command || route.menu || route.refusal || route.version || route.timing || route.layout || route.remove || route.missing || aiRouteAction(route) === 'layout' ? 'instant' : 'model';

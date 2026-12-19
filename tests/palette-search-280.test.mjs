@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { load, plain, sourceOf } from './helpers.mjs';
 
-const ctx = load(['commandScore', 'paletteSort', 'rankScore', 'matchRows', 'COMMANDS', 'COMMAND_WORDS']);
+const ctx = load(['commandScore', 'paletteSort', 'rankScore', 'matchRows', 'matchedRows', 'bestFirst', 'COMMANDS', 'COMMAND_WORDS']);
 const uiTexts = readFileSync(new URL('../src/data/ui-texts.html', import.meta.url), 'utf8');
 const text = key => { const found = uiTexts.match(new RegExp('^\\s*"' + key.replace(/\./g, '\\.') + '": "(.*)",?$', 'm')); return found ? JSON.parse('"' + found[1] + '"') : key; };
 const extras = sourceOf('extraCommands');

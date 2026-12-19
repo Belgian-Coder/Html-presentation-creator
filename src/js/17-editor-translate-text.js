@@ -133,6 +133,12 @@
     if (/^br$/i.test(found[2])) return '↵';
     return /^span$/i.test(found[2]) && kind ? kind[1] : found[1] + found[2].toLowerCase();
   }
+  /** Round 308: the interface text that names a chip's formatting for a translator ("highlight", "key-cap", "/b": Highlight, Key, Bold); a mark it does not know is "formatting". */
+  function formattingChipName(label) {
+    const name = String(label || '').replace(/^\//, '').toLowerCase();
+    const keys = { b: 'editor.transMarkBold', strong: 'editor.transMarkBold', i: 'editor.transMarkItalic', em: 'editor.transMarkItalic', a: 'editor.transMarkLink', kbd: 'editor.transMarkKey', 'key-cap': 'editor.transMarkKey', keycap: 'editor.transMarkKey', highlight: 'editor.transMarkHighlight', accent: 'editor.transMarkHighlight', mark: 'editor.transMarkHighlight', 'dot-sep': 'editor.transMarkSeparator', '↵': 'editor.transMarkLineBreak', '…': 'editor.transMarkComment' };
+    return keys[name] || 'editor.transMarkOther';
+  }
   /** The chips' names of `parts` (splitFormatting's; '' for words): a closing tag is named after its opening one ("highlight" … "/highlight"). */
   function formattingChipLabels(parts) {
     const open = [];

@@ -8,12 +8,12 @@
     const text = String(request || '').trim().replace(/[‐-–]/g, '-');
     const lead = '^\\W*(?:(?:please|can\\s+you|could\\s+you|kun\\s+je|kan\\s+je|kunt\\s+u|peux-tu|pouvez-vous)\\s+)?';
     const verb = '(?:draft|write|make|create|build|prepare|outline|plan|maak|schrijf|ontwerp|bereid|cr[ée]e|cr[ée]er|[ée]cris|[ée]crire|r[ée]dige|r[ée]diger|pr[ée]pare|pr[ée]parer|fais|faire)';
-    const article = '(?:me\\s+|moi\\s+)?(?:a|an|een|une|un)\\s+(?:(?:new|nieuwe|nouvelle|nouveau|short|korte|courte|whole|complete|full|hele|volledige|compl[eè]te)\\s+)*';
+    const article = '(?:me\\s+|moi\\s+)?(?:a|an|een|une|un|my|mijn|ma|mon)\\s+(?:(?:new|nieuwe|nouvelle|nouveau|short|korte|courte|whole|complete|full|hele|volledige|compl[eè]te)\\s+)*';
     const count = '(\\d{1,2}|' + Object.keys(AI_TALK_NUMBERS).join('|') + ')', slides = count + '[\\s-]*(?:slides?|dia[\'’]?s?|diapositives?|diapos?)';
     const talk = '(?:talk|presentation|deck|slide\\s+deck|lecture|pitch|keynote|slideshow|presentatie|lezing|voordracht|pr[ée]sentation|expos[ée]|conf[ée]rence|diaporama)';
     const forms = [lead + verb + '\\s+' + article + slides + '\\s+' + talk + '(?![\\p{L}])',
       lead + verb + '\\s+' + article + talk + '\\s+(?:of|with|van|met|de|avec|en)\\s+' + slides + '(?![\\p{L}])',
-      lead + verb + '\\s+' + article + talk + '\\s+(?:about|on|over|sur|for|voor|pour)\\s+\\S'];
+      lead + verb + '\\s+' + article + talk + '\\s+(?:about|on|over|sur|for|voor|pour)\\s+(?!\\d+(?:[.,]\\d+)?\\s*(?:minutes?|mins?|minuten|seconds?|secondes?|seconden)(?![\\p{L}]))\\S'];   // (round 308: "make my talk about 5 minutes" is a length, not a topic)
     for (const form of forms) {
       const found = new RegExp(form, 'iu').exec(text);
       if (!found) continue;

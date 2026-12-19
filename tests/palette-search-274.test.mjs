@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './helpers.mjs';
 
-const ctx = load(['commandScore', 'paletteSort', 'rankScore', 'matchRows']);
-const search = { rankScore: ctx.rankScore, matchRows: ctx.matchRows };
+const ctx = load(['commandScore', 'paletteSort', 'rankScore', 'matchRows', 'matchedRows', 'bestFirst']);
+const search = { rankScore: ctx.rankScore, matchRows: ctx.matchRows, matchedRows: ctx.matchedRows, bestFirst: ctx.bestFirst };
 const row = (id, label, words = '') => ({ id, label, words, group: 'edit', reason: '' });
 const rows = [row('p', 'Insert a picture', 'image photo'), row('c', 'Insert a chart', 'graph'), row('t', 'Insert a table', 'grid'), row('f', 'Colours and fonts…', 'theme colours fonts typeface'), row('s', 'Add a slide', 'new slide'), row('g', 'Show the grid', 'grid')];
 const top = query => (search.matchRows(rows, query)[0] || {}).id;

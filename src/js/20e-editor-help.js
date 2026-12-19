@@ -17,6 +17,16 @@
     ['editor.keysSlideList', ['listMove', 'listPick', 'listAll', 'listCopy', 'listMoveSlide', 'listDuplicate', 'listDelete', 'listNew', 'listChapter']],   // (round 302: the keys with a slide of the list in focus)
     ['editor.keysKeyboard', ['f6', 'f10', 'shiftF10']],
   ];
+  /** Round 308: a key's text as [the short line the sheet shows, the rest] (the rest goes to the row's tooltip, and shows under it while searching): a text of up to 44 letters stays whole; else it is cut after its first sentence, before a closing note in brackets, or at the first "; ". */
+  function shortcutParts(text) {
+    const words = String(text || '');
+    if (words.length <= 44) return [words, ''];
+    const dot = words.search(/(?<!\be\.g)\. /), paren = words.indexOf(' ('), semi = words.indexOf('; ');
+    if (dot >= 12) return [words.slice(0, dot), words.slice(dot + 2)];
+    if (paren >= 12 && words.endsWith(')')) return [words.slice(0, paren), words.slice(paren + 2, -1)];
+    if (semi >= 12) return [words.slice(0, semi), words.slice(semi + 2)];
+    return [words, ''];
+  }
   /** What's new: [icon, title, text] (interface texts "editor.new<Name>" and "editor.new<Name>Text"). */
   const WHATS_NEW = [['layoutTemplate', 'Ideas'], ['list', 'Outline'], ['image', 'Shape'], ['table', 'Table'], ['pen', 'Ink'], ['mic', 'Coach'], ['text', 'Voice'], ['download', 'Export'], ['video', 'Take']];
   const WHATS_NEW_KEY = 'presentation-editor.whatsnew', WHATS_NEW_VERSION = 'round-184';
@@ -30,7 +40,8 @@
     /** One row: what a key does, then the key as keycaps. `find` is what a search looks in (the written names: "ctrl" finds ⌘ too). */
     shortcutRowHtml(name) {
       const keys = ui('editor.key_' + name), what = ui('editor.key_' + name + 'Text');
-      return '<div data-find="' + escapeHtml((keys + ' ' + what).toLowerCase()) + '"><span>' + escapeHtml(keyWords(what)) + '</span><span class="keys-list">' + keycapsHtml(keys) + '</span></div>';
+      const [line, more] = shortcutParts(keyWords(what));   // (round 308: one short line; the rest in the tooltip, said by a screen reader, and shown while searching)
+      return '<div data-find="' + escapeHtml((keys + ' ' + what).toLowerCase()) + '"' + (more ? ' title="' + escapeHtml(keyWords(what)) + '"' : '') + '><span>' + escapeHtml(line) + (more ? '<small class="shortcuts-more"> ' + escapeHtml(more) + '</small>' : '') + '</span><span class="keys-list">' + keycapsHtml(keys) + '</span></div>';
     },
     /** Help › Keyboard shortcuts (or ?). */
     shortcuts() {
@@ -45,6 +56,13 @@
         '<p class="shortcuts-none" role="status" hidden>' + escapeHtml(ui('editor.keysNone')) + '</p>' +
         '<p class="shortcuts-foot">' + escapeHtml(ui('editor.keysPaletteTip', { keys: '@' })).replace('@', keycapsHtml('Ctrl+K')) + '</p></div>';
       applyInterfaceTexts(grid);
+      grid.querySelectorAll('.keys-drawer-list > div:not([title]) > span:first-child').forEach(span => {   // (round 308: the presenting keys' rows are short too)
+        const [line, more] = shortcutParts(span.textContent.trim());
+        if (!more || span.children.length) return;
+        span.parentElement.title = span.textContent.trim();
+        span.textContent = line;
+        span.insertAdjacentHTML('beforeend', '<small class="shortcuts-more"> ' + escapeHtml(more) + '</small>');
+      });
       const find = grid.querySelector('input'), none = grid.querySelector('.shortcuts-none');
       find.addEventListener('input', () => {   // words ("copy slide"): only the keys whose name or text has them all
         const words = find.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -56,6 +74,7 @@
           shown += rows.filter(row => !row.hidden).length;
         });
         none.hidden = shown > 0;
+        grid.querySelector('.shortcuts-sheet').classList.toggle('is-finding', words.length > 0);
       });
     },
 

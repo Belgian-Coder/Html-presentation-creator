@@ -56,7 +56,7 @@ export async function slides256({ call, evaluate, waitFor, sleep, check, problem
     await evaluate(`document.querySelector('[data-action="check-deck"]')?.click(); 1`);
     if (!await waitFor(`!!document.querySelector('.editor-check-summary')`, 60000)) { problems.push('slides256 C4: Check my slides gave no result'); return; }
     const row = await evaluate(`(r => r && { text: r.textContent, fix: !!r.querySelector('[data-fix="centre"]'), summary: document.querySelector('.editor-check-summary').textContent })([...document.querySelectorAll('.editor-check-item.is-heavy')].find(r => /A short table/.test(r.textContent)))`);
-    check(row && row.fix && /Top-heavy/.test(row.text) && /top-heavy slide/.test(row.summary), 'slides256 C4: Check my slides does not find the top-heavy slide or offers no Centre in the free room ' + JSON.stringify(row));
+    check(row && row.fix && /content sits high/.test(row.text) && /slides? with empty space below/.test(row.summary), 'slides256 C4: Check my slides does not find the top-heavy slide or offers no Centre in the free room ' + JSON.stringify(row));
     if (!row) return;
     const gapOnCanvas = `(s => { const h = s.querySelector('.content > h2').getBoundingClientRect(), t = s.querySelector('.content > table').getBoundingClientRect(); return Math.round((t.top - h.bottom) * 900 / s.getBoundingClientRect().height); })(document.querySelector('.editor-canvas section.scene'))`;
     await evaluate(`[...document.querySelectorAll('.editor-check-item.is-heavy')].find(r => /A short table/.test(r.textContent)).querySelector('[data-fix="centre"]').click(); 1`); await sleep(1200);
