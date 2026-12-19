@@ -131,6 +131,6 @@ export async function r307a({ call, evaluate, waitFor, sleep, press, check, prob
     const op = await evaluate(`({ font: getComputedStyle(document.querySelector('.op-clock')).fontFamily, border: getComputedStyle(document.querySelector('.op-quiet')).borderTopStyle, waiting: document.querySelector('.operator').classList.contains('is-waiting') })`);
     check(/Bricolage/.test(op.font) && (!op.waiting || op.border === 'solid'), 'r307a P9: the operator window\'s clock is not in the display type, or its waiting line is bare ' + JSON.stringify(op));
   } else problems.push('r307a P9: the operator window did not open');
-  await call('Emulation.setEmulatedMedia', { features: [] });
+  await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });   // (back to the harness's start (browser.mjs launch): an empty list let this machine's own reduced motion leak into the parts after, round 310)
   await leavePage('about:blank');
 }

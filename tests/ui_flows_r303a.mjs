@@ -139,7 +139,7 @@ export async function r303a({ call, evaluate, waitFor, sleep, press, check, prob
     }
   } finally {
     await closeOthers();
-    await call('Emulation.setEmulatedMedia', { features: [] });
+    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });   // (back to the harness's start (browser.mjs launch): an empty list let this machine's own reduced motion leak into the parts after, round 310)
     await leavePage('about:blank');
   }
 }

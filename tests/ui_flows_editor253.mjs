@@ -203,6 +203,7 @@ export async function editor253({ call, evaluate, sleep, check, problems, startE
 
   // 6. E15: a click in the slide list, then Esc: the editor stays (the first Esc lets go of the list), a second Esc closes an unchanged editor
   if (await startEditor(1600, 900, false, deckFile)) {
+    await sleep(3200);   // (round 302: in the first 3 s after E (CONFIG.editor.escapeAgainMs) Esc only asks again; startEditor's quiet wait (round 310) can return within them, so E15 starts after them, as a person who looked at the editor first)
     const third = await rect(`document.querySelectorAll('.editor-slide-list > li')[2]`);
     await clickAt(third.x + third.width / 2, third.y + third.height / 2); await sleep(700);
     await keyDown('Escape', 'Escape', 27); await sleep(700);

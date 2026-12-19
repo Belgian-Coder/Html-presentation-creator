@@ -80,3 +80,13 @@ test('print copies: the PDF name is set right before printing (start-up sets the
 test('carousel: Share and export\'s choice of slides is never swapped for a shorter version', () => {
   assert.match(read('src/js/17-editor-carousel.js'), /if \(outputScope\.forced \|\| scope\.picked\(\)\.scenes\.length <= CAROUSEL_MAX_PAGES\) return;/);
 });
+
+test('talkRoutes.startIndex: a peek (the first-visit Next of js 21b) leaves the version\'s start from the hash for start-up', () => {
+  const routes = load(['talkRoutes', 'firstSlideOfTalk', 'nextSlideIndex'], { mainSlideCount: 10, scenes: Array.from({ length: 10 }, () => ({})), showToast: () => {}, ui: key => key }).talkRoutes;
+  Object.assign(routes, { fromHash: true, sequence: [2, 3], positions: new Map([[2, 0], [3, 1]]), isLeftOut: index => index === 5 });   // (a version of slides 3 and 4; the address names slide 6, left out)
+  assert.equal(routes.startIndex(5, true), 2);
+  assert.equal(routes.fromHash, true);
+  assert.equal(routes.startIndex(5), 2);
+  assert.equal(routes.fromHash, false);
+  assert.equal(routes.startIndex(5), 5);
+});

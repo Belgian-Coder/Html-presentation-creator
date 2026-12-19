@@ -338,7 +338,8 @@ export async function zoom250(ctx) {
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] }); await sleep(300);
     const glass = await evaluate(`[...document.querySelectorAll('.controls, .controls .chapter-bar')].map(e => { const st = getComputedStyle(e); return [st.backdropFilter, st.backgroundColor]; })`);
     check(glass.length === 2 && glass.every(([blur, colour]) => blur === 'none' && !/rgba\(.*,\s*0?\.\d+\)$/.test(colour) && !/ \/ /.test(colour)), 'zoom 251 P7: with reduced transparency the bar is still see-through or blurred ' + JSON.stringify(glass));
-    await call('Emulation.setEmulatedMedia', { features: [] }); await sleep(200);
+    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });   // (back to the harness's start (browser.mjs launch): an empty list let this machine's own reduced motion leak into the parts after, round 310)
+    await sleep(200);
     // P8: the settings search finds a plural ("animations") and "screen reader"; P9: Tab goes search, chips, Close, then the page tabs, and back
     await evaluate(`document.body.focus(); 1`); await press('s'); await sleep(900);
     const found = async words => { await evaluate(`(i => { i.value = ${JSON.stringify(words)}; i.dispatchEvent(new Event('input', { bubbles: true })); })(document.getElementById('settingsSearch')); 1`); await sleep(500); return evaluate(`[...document.querySelectorAll('#settingsSections section')].filter(c => c.getClientRects().length && !c.classList.contains('is-filtered-out')).map(c => c.id || c.querySelector('h3')?.dataset.ui)`); };

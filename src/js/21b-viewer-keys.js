@@ -127,7 +127,7 @@
 
     /** At start-up: the first-visit hint (a viewer's keys, or with the editor: E to edit, → to present). */
     start() {
-      this.startLit = !storage.read(CONFIG.storageKeys.keyHint) && !storage.read(CONFIG.storageKeys.startNext) && !sync.isAudience && !new URLSearchParams(location.search).has('booth') && slideIndexFromHash() === 0;   // (round 310: a returning visitor (the key hint was shown before) or a page opened on a link to another slide: Next stays plain)
+      this.startLit = !storage.read(CONFIG.storageKeys.keyHint) && !storage.read(CONFIG.storageKeys.startNext) && !sync.isAudience && !new URLSearchParams(location.search).has('booth') && slideIndexFromHash(true) === 0;   // (round 310: a returning visitor (the key hint was shown before) or a page opened on a link to another slide: Next stays plain)
       this.markStart();
       if (sync.isAudience || storage.read(CONFIG.storageKeys.keyHint) || new URLSearchParams(location.search).has('booth')) return;   // (a kiosk: no key hint)
       this.startTimer = setTimeout(() => { this.startTimer = null; this.showHint(); }, CONFIG.viewerHint.delayMs);

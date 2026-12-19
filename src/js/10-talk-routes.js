@@ -111,10 +111,10 @@
       if (wanted && !this.find(wanted)) showToast(ui(this.find(wanted, all) ? 'route.empty' : 'route.unknown', { name: wanted }));
       this.use(this.find(wanted));
     },
-    /** The slide to start on: `index` (the one the address names), but the version's first slide when the version came from the hash and `index` is left out (once). */
-    startIndex(index) {
+    /** The slide to start on: `index` (the one the address names), but the version's first slide when the version came from the hash and `index` is left out (once; peek: asks without using up that once). */
+    startIndex(index, peek = false) {
       const left = this.fromHash && this.isLeftOut(index);
-      this.fromHash = false;
+      if (!peek) this.fromHash = false;
       return left ? firstSlideOfTalk() : index;
     },
     /** True once the talk is under way (the timer runs past its first slide; a copy without the timer: not on the first slide). */

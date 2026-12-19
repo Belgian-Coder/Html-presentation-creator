@@ -272,11 +272,11 @@
     try { return decodeURIComponent(raw); } catch (e) { return raw; }
   }
 
-  /** The slide the URL names (#name), else the first slide of the talk. */
-  function slideIndexFromHash() {
+  /** The slide the URL names (#name), else the first slide of the talk (peek: only asks, start-up's own call still applies a version's start from the hash, round 310). */
+  function slideIndexFromHash(peek = false) {
     const name = hashName();
     const index = scenes.findIndex(scene => scene.dataset.name === name);
-    return talkRoutes.startIndex(index < 0 ? firstSlideOfTalk() : index);
+    return talkRoutes.startIndex(index < 0 ? firstSlideOfTalk() : index, peek);
   }
   /** A link to a slide name the file does not have (renamed or deleted): a toast says so, instead of a silent first slide (not for #print-…, nor in another window, whose address carries its own words). */
   function sayUnknownSlide() {

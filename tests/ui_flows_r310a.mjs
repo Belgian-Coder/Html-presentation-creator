@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
-export async function r310a({ call, evaluate, waitFor, sleep, check, problems, startEditor, folder, page }) {
+export async function r310a({ call, evaluate, waitFor, sleep, check, problems, startEditor, leavePage, folder, page }) {
   const catchAll = `(() => { window.__r310Files = {}; window.showSaveFilePicker = undefined; const mk = URL.createObjectURL.bind(URL), blobs = {};
     URL.createObjectURL = b => { const u = mk(b); blobs[u] = b; return u; };
     const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__r310Files[this.download] = blobs[this.href] || null; else click.call(this); };
@@ -118,6 +118,6 @@ export async function r310a({ call, evaluate, waitFor, sleep, check, problems, s
     }
   } finally {
     await call('Page.removeScriptToEvaluateOnNewDocument', { identifier });
-    await call('Page.navigate', { url: 'about:blank' }); await sleep(200);
+    await leavePage(); await sleep(200);   // (the print copy shares the file's storage: the editor's session keys (versionsOpened) go with it, so the next part starts fresh)
   }
 }
