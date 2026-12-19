@@ -1,0 +1,137 @@
+/*@ Section 5b: before/after, balance, versus (the second part of effects-text-compare.css; then effects-text-compare-2.css). */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: shared */
+/* ---- fx-before-after: before/after slider, the divider sweeps on click 1 and can be dragged ---- */
+.fx-before-after { --ba-pos: 50%; position: relative; height: 500px; overflow: hidden; border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--radius-l); background: var(--color-surface); user-select: none; -webkit-user-select: none; }
+.fx-before-after.fx-live { --ba-pos: 94%; }
+/* labels live in a bar above the pictures, so the divider never crosses them */
+.fx-before-after::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 83px; height: 1px; background: var(--color-line); }
+.fx-before-after .ba-pic { position: absolute; inset: 84px 0 0 0; }
+.fx-before-after .ba-after {
+  background:
+    radial-gradient(circle at 76% 30%, var(--color-accent) 0 64px, transparent 66px),
+    radial-gradient(ellipse 62% 42% at 22% 104%, color-mix(in srgb, var(--color-teal) 75%, var(--color-background)) 0 98%, transparent 100%),
+    radial-gradient(ellipse 58% 34% at 74% 108%, color-mix(in srgb, var(--color-violet) 65%, var(--color-background)) 0 98%, transparent 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--color-violet) 30%, var(--color-background)), color-mix(in srgb, var(--color-rose) 38%, var(--color-background)));
+}
+.fx-before-after .ba-before {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 18px, color-mix(in srgb, var(--color-text) 6%, transparent) 18px 20px),
+    radial-gradient(circle at 76% 30%, color-mix(in srgb, var(--color-text-muted) 55%, var(--color-background)) 0 64px, transparent 66px),
+    radial-gradient(ellipse 62% 42% at 22% 104%, color-mix(in srgb, var(--color-text-muted) 32%, var(--color-background)) 0 98%, transparent 100%),
+    radial-gradient(ellipse 58% 34% at 74% 108%, color-mix(in srgb, var(--color-text-muted) 22%, var(--color-background)) 0 98%, transparent 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--color-line) 70%, var(--color-background)), color-mix(in srgb, var(--color-text-muted) 20%, var(--color-background)));
+  clip-path: inset(0 calc(100% - var(--ba-pos)) 0 0);
+}
+.fx-before-after .ba-label { position: absolute; z-index: 1; top: 12px; pointer-events: none; display: grid; gap: 2px; padding: 4px 20px; }
+.fx-before-after .ba-label-before { left: 22px; }
+.fx-before-after .ba-label-after { right: 22px; text-align: right; }
+.fx-before-after .ba-label b { font-family: var(--font-display); font-size: 2rem; line-height: 1.1; }
+.fx-before-after .ba-label span { font-family: var(--font-body); font-size: 1.25rem; color: var(--color-text-muted); }
+/* the divider: a wide invisible grab strip with a line and a round handle */
+.fx-before-after .ba-divider { position: absolute; z-index: 2; top: 84px; bottom: 0; left: var(--ba-pos); width: 84px; margin-left: -42px; cursor: ew-resize; touch-action: none; }
+.fx-before-after .ba-divider::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(50% - 2px); width: 4px; background: var(--color-text); box-shadow: 0 0 18px color-mix(in srgb, var(--color-accent) 60%, transparent); }
+.fx-before-after .ba-handle { position: absolute; top: 50%; left: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: var(--color-accent); color: var(--color-background); box-shadow: 0 6px 20px rgb(0 0 0 / .35), 0 0 0 5px color-mix(in srgb, var(--color-background) 70%, transparent); }
+.fx-before-after .ba-divider:focus-visible { outline: none; }
+.fx-before-after .ba-divider:focus-visible .ba-handle { outline: var(--focus-ring); outline-offset: 3px; }
+.fx-before-after .ba-handle::before, .fx-before-after .ba-handle::after { content: ""; position: absolute; top: 50%; width: 0; height: 0; margin-top: -9px; border: 9px solid transparent; }
+.fx-before-after .ba-handle::before { left: 10px; border-left-width: 0; border-right-color: currentColor; }
+.fx-before-after .ba-handle::after { right: 10px; border-right-width: 0; border-left-color: currentColor; }
+.fx-before-after .ba-step { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+
+/* ---- fx-balance: balance scale, pros and cons drop onto the pans and the beam tips ---- */
+@property --bal-tilt { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+.fx-balance { position: relative; height: 520px; transition-property: --bal-tilt; transition-duration: .9s; transition-timing-function: var(--ease-pop); }
+.fx-balance.fx-instant { transition: none; }
+/* how far the beam leans: a run-time class the effect sets (l4 left side down … r4 right side down; none: level) */
+.fx-balance.bal-lean-l4 { --bal-tilt: -10deg; }
+.fx-balance.bal-lean-l3 { --bal-tilt: -7.5deg; }
+.fx-balance.bal-lean-l2 { --bal-tilt: -5deg; }
+.fx-balance.bal-lean-l1 { --bal-tilt: -2.5deg; }
+.fx-balance.bal-lean-r1 { --bal-tilt: 2.5deg; }
+.fx-balance.bal-lean-r2 { --bal-tilt: 5deg; }
+.fx-balance.bal-lean-r3 { --bal-tilt: 7.5deg; }
+.fx-balance.bal-lean-r4 { --bal-tilt: 10deg; }
+.fx-balance .bal-stand { position: absolute; top: 100px; left: calc(50% - 9px); width: 18px; height: 392px; border-radius: 9px; background: linear-gradient(90deg, var(--color-line), var(--color-text-muted), var(--color-line)); }
+.fx-balance .bal-stand::after { content: ""; position: absolute; top: 384px; left: -141px; width: 300px; height: 24px; border-radius: var(--radius-m); background: var(--color-line); border-width: 1px; border-style: solid; border-color: var(--color-text-muted); }
+.fx-balance .bal-beam { position: absolute; top: 93px; left: calc(50% - 390px); width: 780px; height: 14px; border-radius: 7px; background: var(--color-accent); rotate: var(--bal-tilt); }
+.fx-balance .bal-beam::before, .fx-balance .bal-beam::after { content: ""; position: absolute; top: -4px; width: 22px; height: 22px; border-radius: 50%; background: var(--color-accent); border: 3px solid var(--color-background); box-sizing: border-box; }
+.fx-balance .bal-beam::before { left: -8px; }
+.fx-balance .bal-beam::after { right: -8px; }
+.fx-balance .bal-pivot { position: absolute; top: 83px; left: calc(50% - 17px); width: 34px; height: 34px; border-radius: 50%; background: var(--color-surface); border: 5px solid var(--color-accent); box-sizing: border-box; }
+/* a pan hangs from its beam end and stays upright: --side is -1 (left) or 1 (right) */
+.fx-balance .bal-pan { --side: -1; position: absolute; top: 100px; left: calc(50% - 220px); width: 440px; height: 320px;
+  translate: calc(var(--side) * cos(var(--bal-tilt)) * 390px) calc(var(--side) * sin(var(--bal-tilt)) * 390px); }
+.fx-balance .bal-cons { --side: 1; }
+/* a shallow bowl hung on three strings that meet at the beam-end dot: two to the rim's ends, one (behind the items) to its middle */
+.fx-balance .bal-pan::before, .fx-balance .bal-pan::after { content: ""; position: absolute; top: 0; left: calc(50% - 1px); width: 2px; height: 338px; background: var(--color-text-muted); transform-origin: 50% 0; }
+.fx-balance .bal-pan::before { rotate: 36.3deg; }
+.fx-balance .bal-pan::after { rotate: -36.3deg; }
+.fx-balance .bal-plate::before { content: ""; position: absolute; z-index: -1; bottom: 100%; left: calc(50% - 1px); width: 2px; height: 272px; background: var(--color-text-muted); opacity: .45; }
+.fx-balance .bal-plate { position: absolute; left: 20px; right: 20px; bottom: 0; height: 48px; display: grid; place-items: center; background: linear-gradient(color-mix(in srgb, var(--color-text) 8%, var(--color-surface)), var(--color-surface));
+  border: 0; border-top: 3px solid var(--color-text-muted); border-radius: 0 0 200px 200px / 0 0 48px 48px; box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--color-text-muted) 60%, transparent); }
+.fx-balance .bal-plate b { font-family: var(--font-mono); font-size: 1.5rem; letter-spacing: .14em; text-transform: uppercase; }
+.fx-balance .bal-pros .bal-plate b { color: var(--color-teal); }
+.fx-balance .bal-cons .bal-plate b { color: var(--color-rose); }
+.fx-balance .bal-load { position: absolute; left: 36px; right: 36px; bottom: 48px; display: flex; flex-direction: column-reverse; align-items: center; gap: 8px; padding-bottom: 6px; }
+.fx-balance .bal-item { padding: 8px 18px; border-width: 2px; border-style: solid; border-color: var(--color-line); border-radius: var(--radius-m); font-family: var(--font-body); font-size: 1.45rem; font-weight: 600; line-height: 1.2; white-space: nowrap; color: var(--color-text); }
+.fx-balance .bal-pros .bal-item { background: color-mix(in srgb, var(--color-teal) 14%, transparent); border-color: var(--color-teal); }
+.fx-balance .bal-cons .bal-item { background: color-mix(in srgb, var(--color-rose) 14%, transparent); border-color: var(--color-rose); }
+/* an item sits in its pan (end state); while playing it waits above the pan and drops on its click */
+.fx-balance .bal-item[data-reveal-step][data-reveal-step] { opacity: 1; transform: none; transition: none; }
+.fx-balance.fx-live .bal-item[data-reveal-step][data-reveal-step]:not(.is-revealed) { opacity: 0; transform: translateY(-190px) rotate(-6deg); }
+.fx-balance.fx-live .bal-item[data-reveal-step][data-reveal-step].is-revealed { transition: opacity .2s linear, transform .55s var(--ease-drop); }
+.fx-balance.fx-instant .bal-item[data-reveal-step][data-reveal-step] { transition: none; }
+
+/* ---- fx-versus: versus screen, two diagonal halves slide in and the VS settles in with a soft glow (no slam, no shake, no flicker) ---- */
+.fx-versus { position: relative; height: 520px; overflow: hidden; isolation: isolate; border-radius: var(--radius-l); background: var(--color-surface); }
+/* the whole box is the click item: it is always on screen, its parts play */
+.fx-versus[data-reveal-step][data-reveal-step] { opacity: 1; transform: none; transition: none; }
+.fx-versus .vs-side { position: absolute; inset: 0; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 22px; padding: 0 56px; }
+.fx-versus .vs-side::before { content: ""; position: absolute; inset: 0; z-index: -1; }
+.fx-versus .vs-left { padding-right: calc(50% + 9rem); }   /* (the words stop short of the VS badge in the middle, a gutter of 9rem each side) */
+.fx-versus .vs-left::before { clip-path: polygon(0 0, 56% 0, 44% 100%, 0 100%); background: linear-gradient(120deg, color-mix(in srgb, var(--color-teal) 48%, var(--color-background)), color-mix(in srgb, var(--color-teal) 18%, var(--color-background))); }
+.fx-versus .vs-right { padding-left: calc(50% + 9rem); justify-items: end; text-align: right; }
+.fx-versus .vs-right::before { clip-path: polygon(56% 0, 100% 0, 100% 100%, 44% 100%); background: linear-gradient(240deg, color-mix(in srgb, var(--color-rose) 48%, var(--color-background)), color-mix(in srgb, var(--color-rose) 18%, var(--color-background))); }
+.scene .fx-versus :is(h3, li) { overflow-wrap: anywhere; }   /* (.scene: after the base rule; the right side shrink-wraps its words, so a long word must count as breakable) */
+.fx-versus h3 { margin: 0; font-family: var(--font-display); font-size: calc(4rem * var(--title-scale, 1)); font-weight: 800; line-height: 1; letter-spacing: var(--title-tracking); }
+.fx-versus ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.fx-versus li { font-family: var(--font-body); font-size: 1.7rem; font-weight: 600; line-height: 1.25; }
+.fx-versus .vs-left li::before { content: "▸ "; color: color-mix(in srgb, var(--color-teal) 35%, var(--color-text)); }   /* (mostly the text colour: the pure hue fades into its own panel) */
+.fx-versus .vs-right li::after { content: " ◂"; color: color-mix(in srgb, var(--color-rose) 35%, var(--color-text)); }
+.fx-versus .vs-bolt { position: absolute; inset: 0; z-index: 2; opacity: .55; pointer-events: none; filter: drop-shadow(0 0 8px var(--color-accent)) drop-shadow(0 0 22px color-mix(in srgb, var(--color-accent) 70%, transparent)); }
+.fx-versus .vs-bolt i { position: absolute; inset: 0; background: var(--color-accent);
+  clip-path: polygon(55.3% 0, 50.6% 14%, 54.4% 28%, 47.8% 42%, 51.6% 56%, 44.9% 70%, 47.2% 84%, 43.3% 100%, 44.7% 100%, 48.6% 84%, 46.3% 70%, 53% 56%, 49.2% 42%, 55.8% 28%, 52% 14%, 56.7% 0); }
+.fx-versus .vs-flash { position: absolute; inset: 0; z-index: 3; opacity: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--color-accent) 85%, transparent), transparent 70%); }
+.fx-versus .vs-badge { position: absolute; z-index: 4; top: 50%; left: 50%; translate: calc(-50% - 9px) -50%; font-family: var(--font-display); font-size: 9rem; font-weight: 900; font-style: italic; line-height: 1; color: var(--color-accent); -webkit-text-stroke: 6px var(--color-background); paint-order: stroke fill; text-shadow: 0 0 36px color-mix(in srgb, var(--color-accent) 45%, transparent); }
+/* start state while playing: halves outside, nothing else yet */
+/* (a hint: the two names faint at the edges, a thin line between them, a ghost of the VS) */
+.fx-versus.fx-live:not(.is-revealed) .vs-left::before { transform: translateX(-108%); }
+.fx-versus.fx-live:not(.is-revealed) .vs-right::before { transform: translateX(108%); }
+.fx-versus.fx-live:not(.is-revealed) h3 { opacity: .35; }
+.fx-versus.fx-live:not(.is-revealed) li { opacity: 0; }
+.fx-versus.fx-live:not(.is-revealed) .vs-bolt { opacity: .3; }
+.fx-versus.fx-live:not(.is-revealed) .vs-badge { opacity: .12; }
+/* click 1 */
+.fx-versus.fx-live.is-revealed .vs-left::before { animation: vs-from-left .6s var(--ease-out) both; }
+.fx-versus.fx-live.is-revealed .vs-right::before { animation: vs-from-right .6s var(--ease-out) both; }
+.fx-versus.fx-live.is-revealed .vs-badge { animation: vs-settle .6s var(--ease-out) .35s both; }
+.fx-versus.fx-live.is-revealed .vs-flash { animation: vs-flash .9s var(--ease-out) .35s both; }
+.fx-versus.fx-live.is-revealed .vs-bolt { animation: vs-bolt .5s var(--ease-out) .3s both; }
+.fx-versus.fx-live.is-revealed h3 { animation: vs-name .4s var(--ease-out) .45s both; }
+.fx-versus.fx-live.is-revealed li { animation: vs-rise .4s var(--ease-out) both; animation-delay: calc(.55s + var(--i, 0) * .06s); }
+.fx-versus li:nth-child(2) { --i: 1; }
+.fx-versus li:nth-child(3) { --i: 2; }
+@keyframes vs-from-left { from { transform: translateX(-108%); } to { transform: none; } }
+@keyframes vs-from-right { from { transform: translateX(108%); } to { transform: none; } }
+@keyframes vs-settle { from { opacity: 0; scale: .9; } to { opacity: 1; scale: 1; } }
+@keyframes vs-flash { 0% { opacity: 0; } 40% { opacity: .3; } 100% { opacity: 0; } }
+@keyframes vs-bolt { from { opacity: 0; } to { opacity: .55; } }
+@keyframes vs-name { from { opacity: .35; } to { opacity: 1; } }
+@keyframes vs-rise { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
+/* coming back with Back, or less motion: everything at once */
+.fx-versus.fx-instant, .fx-versus.fx-instant *, .fx-versus.fx-instant *::before { animation-duration: .001s !important; animation-delay: 0s !important; }
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .fx-versus.fx-live, html:not(.force-motion) .fx-versus.fx-live *, html:not(.force-motion) .fx-versus.fx-live *::before { animation-duration: .001s !important; animation-delay: 0s !important; }
+}
+

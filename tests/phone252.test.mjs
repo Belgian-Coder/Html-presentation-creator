@@ -80,8 +80,8 @@ test('round 252 wiring: P1 forced colours, P2 blocks, P3 language marks, P4-P7 a
   assert.match(readRepo('src/js/16-transcript-captions.js'), /markInterface\(panel\)/);
   assert.match(readRepo('src/css/phone-view-2.css') + readRepo('src/css/phone-view-3.css'), /\.controls \.chapter-bar \{ position: relative; order: 0; flex: 1 1 auto; min-width: 72px;/);
   assert.match(readRepo('src/css/settings.css'), /grid-template-columns: 13\.125rem minmax\(0, 1fr\)/);
-  assert.match(readRepo('src/css/controls-touch.css'), /\.controls > button:not\(\.slide-counter\) \{ width: 44px; flex: none; \}/);
-  assert.match(readRepo('src/css/controls-touch.css'), /\.viewer-keys > \.sheet-head \{ position: sticky; top: -14px;/);
+  assert.match((readRepo('src/css/controls-touch.css') + readRepo('src/css/controls-screens.css')), /\.controls > button:not\(\.slide-counter\) \{ width: 44px; flex: none; \}/);
+  assert.match((readRepo('src/css/controls-touch.css') + readRepo('src/css/controls-screens.css')), /\.viewer-keys > \.sheet-head \{ position: sticky; top: -14px;/);
   const narrated = readRepo('src/css/review-narrated-play.css');
   assert.match(narrated, /\.narrated-transcript header button \{ font: inherit; flex: none; width: 44px; height: 44px;/);
   assert.match(narrated, /\.caption-stage-line\.is-now \{ font-family: var\(--font-display\); font-size: var\(--fs-xl\);/);
@@ -90,6 +90,6 @@ test('round 252 wiring: P1 forced colours, P2 blocks, P3 language marks, P4-P7 a
   assert.match(readRepo('src/manifest.txt'), /js\/16-transcript-captions\.js\njs\/16-caption-stage\.js\n/);
   for (const key of ['captionStage.label', 'keys.readAloud']) assert.ok(uiText(key) && !/[À-ÖØ-öø-ÿ]/.test(uiText(key)), key + ' has an English text');
   for (const part of ['src/js/16-caption-stage.js', 'src/js/16c-read-aloud.js', 'src/js/16c-phone-view.js', 'src/js/16c-phone-play.js', 'src/js/16-narrated-play.js', 'src/js/16-transcript-captions.js', 'src/js/16-lesson-answers.js',
-    'src/js/09-controls-keys.js', 'src/js/09-controls-bar.js', 'src/css/review-narrated-play.css', 'src/css/phone-view-2.css', 'src/css/controls-touch.css', 'src/css/effects-audience-analysis.css', 'src/css/settings.css'])
+    'src/js/09-controls-keys.js', 'src/js/09-controls-bar.js', 'src/css/review-narrated-play.css', 'src/css/phone-view-2.css', 'src/css/controls-touch.css', 'src/css/controls-screens.css', 'src/css/effects-audience-analysis.css', 'src/css/settings.css'])
     assert.ok(statSync(new URL('../' + part, import.meta.url)).size < 38 * 1024, part + ' is under 38 KB');
 });

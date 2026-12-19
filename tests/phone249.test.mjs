@@ -57,16 +57,16 @@ test('the comfort row: menu radios and items out of the Tab order, a left and ri
   assert.ok(css.length >= 8);
   for (const line of css) assert.doesNotMatch(line, /(?<![\w-])(border|border-color|border-radius|outline|transition|animation|background|font|margin|padding|inset):[^;]*var\(/, 'no var() inside a shorthand: ' + line.slice(0, 80));
   assert.match(css.join('\n'), /min-height: 44px/);
-  assert.match(readRepo('src/css/phone-view.css'), /--fs-lg: calc\(1\.125rem \* var\(--pts\)\)/, 'the words\' sizes follow the kept scale');
+  assert.match((readRepo('src/css/phone-view.css') + readRepo('src/css/phone-view-actions.css')), /--fs-lg: calc\(1\.125rem \* var\(--pts\)\)/, 'the words\' sizes follow the kept scale');
 });
 
 test('the lying phone: the key hint waits while the title\'s own "Swipe left to start" shows, and sits clear of the bar', () => {
   assert.match(readRepo('src/js/21b-viewer-keys.js'), /querySelectorAll\('\.hero \.on-touch'\)\]\.some\(line => line\.getClientRects\(\)\.length && line\.textContent\.trim\(\)\)\) \{ this\.hintWaits = true; return; \}/);
-  assert.match(readRepo('src/css/controls-touch.css'), /\(max-height: 500px\) \{ \.fullscreen-hint\.is-keys \{ bottom: calc\(84px \+ env/);
+  assert.match((readRepo('src/css/controls-touch.css') + readRepo('src/css/controls-screens.css')), /\(max-height: 500px\) \{ \.fullscreen-hint\.is-keys \{ bottom: calc\(84px \+ env/);
 });
 
 test('round 249 parts stay under 38 KB', () => {
-  for (const part of ['js/16c-phone-view.js', 'js/16c-phone-view-words.js', 'js/16c-phone-menu.js', 'js/16c-phone-marks.js', 'js/16c-phone-play.js', 'js/21b-viewer-keys.js', 'css/phone-view.css', 'css/phone-view-2.css', 'css/controls-touch.css']) {
+  for (const part of ['js/16c-phone-view.js', 'js/16c-phone-view-words.js', 'js/16c-phone-menu.js', 'js/16c-phone-marks.js', 'js/16c-phone-play.js', 'js/21b-viewer-keys.js', 'css/phone-view.css', 'css/phone-view-actions.css', 'css/phone-view-2.css', 'css/controls-touch.css', 'css/controls-screens.css']) {
     assert.ok(statSync(new URL('../src/' + part, import.meta.url)).size < 38 * 1024, part + ' is 38 KB or more');
   }
 });

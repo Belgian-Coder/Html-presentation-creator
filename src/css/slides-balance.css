@@ -1,4 +1,4 @@
-/*@ Section 7z: round 308 balance pass: a faint count beside a short list (.list-count), a faint question mark beside a question (.ask-mark), the main card of the morph layout in the accent's tint. */
+/*@ Section 7z: round 308 balance pass: a faint count beside a short list (.list-count), a faint question mark beside a question (.ask-mark). */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: shared */
 /* ===========================================================================
@@ -15,5 +15,3 @@
 .content.statement.ask-mark::after { content: "?"; content: "?" / ""; position: absolute; z-index: -1; top: 50%; right: 0; transform: translateY(-50%); font-family: var(--font-display); font-weight: 800; font-size: 28rem; line-height: .8; color: color-mix(in srgb, var(--color-accent) 11%, transparent); pointer-events: none; }
 /* a freely placed list or question (moved or sized in the editor) has its own box: no figure, so it never spills past that box (Check my slides) */
 .big-list.list-count:is(.is-free, [style*="--h"])::after, .content.statement.ask-mark:is(.is-free, [style*="--h"])::after { content: none; }
-/* morph: on the second slide the main point, grown, also takes the accent's tint and edge, so the still slide says which card took the stage */
-.morph-demo.is-after .card:last-child { background-color: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface)); border-top-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); border-right-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); border-bottom-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); border-left-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); }

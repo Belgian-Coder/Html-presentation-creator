@@ -41,7 +41,7 @@ test('the overlay plate is solid over a chroma-key colour and translucent only o
   const cues = readRepo('src/css/presenter-cues.css');
   assert.match(cues, /\.ov-plate \{[^}]*background-color: var\(--color-surface\);/);
   assert.match(cues, /\.overlay\[data-bg="transparent"\] \.ov-plate \{ background-color: color-mix\(in srgb, var\(--color-surface\) 94%, transparent\); \}/);
-  assert.match(readRepo('src/css/slides-design-pass.css'), /data-name="agenda"\] \.agenda-number \{[^}]*var\(--scene-enter-delay\) \+ 80ms\)/);
+  assert.match((readRepo('src/css/slides-design-pass.css') + readRepo('src/css/slides-design-hero.css') + readRepo('src/css/slides-design-layouts.css')), /data-name="agenda"\] \.agenda-number \{[^}]*var\(--scene-enter-delay\) \+ 80ms\)/);
 });
 
 test('the presenter time bar writes its colours and transitions in longhands (no var() inside a shorthand)', () => {

@@ -123,6 +123,6 @@ test('O7, O17, F13, F17, O15: the words', () => {
   const texts = read('src/data/ui-texts.html');
   for (const [key, words] of [['editor.titleScope', 'Applies to'], ['editor.pictureDescribe', 'Describe this picture'], ['toast.openAgain', 'Open again']]) assert.ok(texts.includes('"' + key + '": "' + words + '"'), key);
   assert.ok(/"toast\.windowBlocked": "The browser blocked the window “\{name\}”/.test(texts));
-  assert.ok(/\.editor:not\(\.hides-menubar\) \.editor-bar \.editor-insert-button \.bar-label \{ position: absolute; width: 1px;/.test(read('src/css/editor-core.css')), 'O17: the bar\'s + keeps its name for a screen reader');
+  assert.ok(/\.editor:not\(\.hides-menubar\) \.editor-bar \.editor-insert-button \.bar-label \{ position: absolute; width: 1px;/.test((read('src/css/editor-core.css') + read('src/css/editor-core-docks.css'))), 'O17: the bar\'s + keeps its name for a screen reader');
   assert.ok(/class="move-chapter"/.test(sourceOf('openMoveTo', '20f-editor-touch-slides.js')));
 });

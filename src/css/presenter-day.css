@@ -1,4 +1,4 @@
-/*@ Section 9: presenter view on the day (round 307): Black and Hold keep their words in a narrow column, the tools grow on a 4K screen, LIVE says Black or White, the time of day under the countdown, the warnings in the Set up row, the hold message under its chip, the standalone operator window. Inside the PRESENTER-ONLY block */
+/*@ Section 9: presenter view on the day (round 307): Black and Hold keep their words in a narrow column, the tools grow on a 4K screen, LIVE says Black or White, the time of day under the countdown, the warnings in the Set up row, the hold message under its chip. Inside the PRESENTER-ONLY block */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css; the pv-side container of css/presenter.css */
 /*@ where: presenter-only */
 /* ==== Presenter view on the day (round 307) ==== */
@@ -32,6 +32,3 @@
 .presenter-setup-slot.is-cued > .presenter-checks { right: 40%; }   /* (while a cue needs an answer the warnings keep the left 60% of the row, the light the rest) */
 /* the hold message opened from the hold chip: under the chip, over the top of the slide (never over Coming up or Release) */
 .presenter-view > .presenter-hold-row.is-under-chip { position: absolute; z-index: 31; width: min(420px, calc(100% - 24px)); box-sizing: border-box; padding: 8px 10px; border-radius: var(--r-lg); border-width: 1px; border-style: solid; border-color: var(--color-line); background: var(--color-presenter-background); box-shadow: var(--shadow-pop); }
-/* the operator window before a presenter links it: the presenter's clock type, the line in a card */
-.operator .op-clock { font-family: var(--font-display); font-weight: 700; letter-spacing: .01em; }
-.operator.is-waiting .op-quiet { padding: 3vmin 4vmin; border-radius: var(--r-lg); border-width: 1px; border-style: solid; border-color: var(--op-line); background-color: color-mix(in srgb, var(--op-fg) 4%, var(--op-bg)); color: var(--op-fg); }

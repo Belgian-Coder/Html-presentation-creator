@@ -33,7 +33,7 @@ test('plain words: the ready word, the recovery line, the end card, the talk end
 });
 
 test('the style sheet: one teal live line, Next\'s ring only for Tab, the operator in Sans caps, a calm talk end', () => {
-  assert.match(read('src/css/presenter.css'), /\.presenter-nav-next:focus-visible:not\(\.is-key-focus\) \{ outline: none; \}/);
+  assert.match((read('src/css/presenter.css') + read('src/css/presenter-side.css')), /\.presenter-nav-next:focus-visible:not\(\.is-key-focus\) \{ outline: none; \}/);
   assert.doesNotMatch(read('src/css/presenter-panel.css'), /\.presenter-nav-next\[data-ready/);   // (no second ring round Next)
   const cues = read('src/css/presenter-cues.css');
   assert.doesNotMatch(cues.slice(0, cues.indexOf('.op-log-list')), /var\(--font-mono\)/);

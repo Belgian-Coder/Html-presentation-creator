@@ -14,6 +14,7 @@ css/effects-diagrams.css
 css/effects-cycle-pyramid-iceberg.css
 css/effects-boards.css
 css/effects-text-compare.css
+css/effects-before-after-versus.css
 css/effects-text-compare-2.css
 css/effects-browser-chat.css
 css/effects-audience-analysis.css
@@ -24,16 +25,21 @@ css/effects-live-camera.css
 css/effects-audience-analysis-2.css
 css/effects-sankey-whatif.css
 css/slides.css
+css/slides-2.css
 css/slides-design-pass.css
+css/slides-design-hero.css
+css/slides-design-layouts.css
 css/slides-closing.css
 css/slides-balance.css
 css/controls.css
 css/controls-touch.css
+css/controls-screens.css
 css/controls-tips.css
 css/talk-end-card.css
 css/review-narrated.css
 css/review-narrated-play.css
 css/presenter.css
+css/presenter-side.css
 css/presenter-panel.css
 css/presenter-routes.css
 css/presenter-phone-qa.css
@@ -48,6 +54,7 @@ css/presenter-cues.css
 css/hid-devices.css
 css/reading.css
 css/phone-view.css
+css/phone-view-actions.css
 css/phone-view-2.css
 css/phone-view-3.css
 css/zoom-reading.css
@@ -61,6 +68,7 @@ css/settings-goto.css
 css/phone-remote.css
 css/print.css
 css/editor-core.css
+css/editor-core-docks.css
 css/editor-core-slides.css
 css/editor-canvas.css
 css/editor-core-2.css
@@ -76,6 +84,7 @@ css/editor-ai-point.css
 css/editor-ai-local.css
 css/editor-panels.css
 css/editor-gallery-tour.css
+css/editor-tour-welcome.css
 css/editor-design-ideas.css
 css/editor-panels-2.css
 css/editor-code-textbar.css

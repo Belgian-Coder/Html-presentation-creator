@@ -19,7 +19,7 @@ test('P6: a tap vote on the picture or the full-screen slide (oneVote) is said: 
 });
 
 test('P1, P4: the full-screen slider is above the − and + pads (its ends are its own) and its knob is 28 screen px at the least, as the finger\'s code reckons it', () => {
-  const css = read('src/css/phone-view.css');
+  const css = (read('src/css/phone-view.css') + read('src/css/phone-view-actions.css'));
   const range = /\.phone-slide-view\.is-live \.fx-what-if \.wi-controls input\[type="range"\] \{[^}]*--psv-thumb: max\(30px, calc\((\d+)px \/ var\(--stage-scale, 1\)\)\); position: relative; z-index: (\d+);/.exec(css);
   const step = /\.phone-slide-view\.is-live \.fx-what-if \.wi-controls \.wi-step \{ z-index: (\d+); \}/.exec(css);
   assert.ok(range && step, 'the rules are there');

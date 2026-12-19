@@ -40,8 +40,9 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/effects-diagrams.css, 162 lines: Section 5b: equation, mind map, org tree, venn
 - css/effects-cycle-pyramid-iceberg.css, 179 lines: Section 5b: cycle, pyramid, iceberg
 - css/effects-boards.css, 259 lines: Section 5b: matrix, kanban, orbit, constellation (boards and rings that fill by click)
-- css/effects-text-compare.css, 312 lines: Section 5b: kinetic, decode, split flap, marker, swap, fill text, word cloud, terminal, before/after, balance, versus (first half; the rest is in effects-text-compare-2.css)
-- css/effects-text-compare-2.css, 144 lines: Section 5b: second half of effects-text-compare: plans, ranking, device (the rest is in effects-browser-chat.css)
+- css/effects-text-compare.css, 178 lines: Section 5b: kinetic, decode, split flap, marker, swap, fill text, word cloud, terminal (first part; before/after, balance and versus are in effects-before-after-versus.css)
+- css/effects-before-after-versus.css, 137 lines: Section 5b: before/after, balance, versus (the second part of effects-text-compare.css; then effects-text-compare-2.css)
+- css/effects-text-compare-2.css, 144 lines: Section 5b: after effects-before-after-versus.css: plans, ranking, device (the rest is in effects-browser-chat.css)
 - css/effects-browser-chat.css, 188 lines: Section 5b: browser, chat, notifications, code diff, photo pile
 - css/effects-audience-analysis.css, 152 lines: Section 5b: timer, wheel, scratch, poll, emoji rain, checklist, particles, parallax, cube. First half of the last EFFECTS CSS part (then effects-audience-analysis-2.css; the END mark is in effects-sankey-whatif.css)
 - css/effects-audience-fun.css, 152 lines: Section 5b: emoji rain, checklist, particles, parallax, cube (middle of the audience effects, between effects-audience-analysis and effects-audience-analysis-2)
@@ -50,17 +51,22 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/effects-live-camera.css, 75 lines: Section 5b: live camera (the camera bubble on the stage, shared with Record a take; the fx-webcam element and its placeholder; the presenter view's Camera row) and the applause meter (gauge, peak mark, stamp). Inside the EFFECTS CSS block
 - css/effects-audience-analysis-2.css, 158 lines: Section 5b: second part of effects-audience-analysis: zoom detail, fireworks, waterfall, multiples; sankey to interval and the END mark are in effects-sankey-whatif.css
 - css/effects-sankey-whatif.css, 206 lines: Section 5b: sankey, decision tree, what-if slider, interval. Ends the EFFECTS CSS block (the END mark is at the end of this file)
-- css/slides.css, 265 lines: Sections 6-7: shared animations, per-slide styles
-- css/slides-design-pass.css, 217 lines: Section 7z: design pass: the shared fine-tuning of type, depth and rhythm
+- css/slides.css, 122 lines: Sections 6-7: shared animations, per-slide styles (the second part is in slides-2.css)
+- css/slides-2.css, 146 lines: Section 7: per-slide styles, second part: four cards in a frame, points that zoom, the product tour, thank you with a QR code, content-only slides, the layouts of round 223
+- css/slides-design-pass.css, 86 lines: Section 7z: design pass: the shared fine-tuning of type, depth and rhythm: tokens, text, numbers, single layouts (hero art is in slides-design-hero.css, the last layouts in slides-design-layouts.css)
+- css/slides-design-hero.css, 97 lines: Section 7z: design pass, second part: hero art (the theme's shape at a title or chapter slide's right edge), turning rings and the cover's entrance, chart and race colours on light themes, hero split, the demo's drawn pictures on a light theme
+- css/slides-design-layouts.css, 40 lines: Section 7z: design pass, last part: the chapter slides' accent glow, figures under a heading, the demo's AI picture, the plain sample slides (agenda, myth or fact, before and after), boxes and first states of round 302
 - css/slides-closing.css, 40 lines: Section 7z: round 305 design pass: the closing slides as cards (next, myth-fact), first states that wait as a skeleton instead of an empty box (process steps, the Now column of a before and after, poll tracks, the chat's typing bubble), the cockpit-timer's subtitle
-- css/slides-balance.css, 19 lines: Section 7z: round 308 balance pass: a faint count beside a short list (.list-count), a faint question mark beside a question (.ask-mark), the main card of the morph layout in the accent's tint
+- css/slides-balance.css, 17 lines: Section 7z: round 308 balance pass: a faint count beside a short list (.list-count), a faint question mark beside a question (.ask-mark)
 - css/controls.css, 94 lines: Section 8: controls bar
-- css/controls-touch.css, 223 lines: Section 8: keyboard on the controls bar and a phone or tablet in the hand, keycaps
+- css/controls-touch.css, 85 lines: Section 8: keyboard on the controls bar and a phone or tablet in the hand (black screen, spotlight, messages and keycaps are in controls-screens.css)
+- css/controls-screens.css, 141 lines: Section 8: over the slide while presenting: black and white screen, the board, the closing grid, an empty file, spotlight, drawn lines, the laser dot, pop-up messages, the first-visit key hint, touch gestures, keycaps
 - css/controls-tips.css, 10 lines: Section 8: the quick tip over a button of the controls bar (js 09-controls-tips controlTips): its name and its key as a keycap
 - css/talk-end-card.css, 28 lines: Section 8: the end card of a copy for viewing (js 08-talk-end talkEnd.cardElement): under the closing grid, Start over, Print / PDF and Reading view; the presenter's key hint under it; the curtain call card of the audience window
 - css/review-narrated.css, 128 lines: Section 8: review copy bar and comment window; continues in review-narrated-play.css
 - css/review-narrated-play.css, 157 lines: Section 8: narrated play (Start screen, pause note, caption box), lesson checkpoints and transcript; second part of review-narrated.css
-- css/presenter.css [presenter], 237 lines: Section 9: presenter view: panel, talk versions. Opens the PRESENTER-ONLY block (the END mark is in presenter-2.css)
+- css/presenter.css [presenter], 119 lines: Section 9: presenter view: the panel, its chips and top bar, the talk version button (the time card and the rest of the side column are in presenter-side.css). Opens the PRESENTER-ONLY block (the END mark is in presenter-cues.css)
+- css/presenter-side.css [presenter], 121 lines: Section 9: presenter view, side column second part: the time card and its bar, the live states, the speaker notes, voice follow, the control row and the More list. Inside the PRESENTER-ONLY block
 - css/presenter-panel.css [presenter], 111 lines: Section 9: presenter view, panel second part: the Set up box, the Next row (cue, next words, clicks left), the check row, the pace colours and the ready light (round 256)
 - css/presenter-routes.css [presenter], 223 lines: Section 9: presenter view, second part: talk versions (route picker), the slides and texts drawers, reduced motion
 - css/presenter-phone-qa.css [presenter], 161 lines: Section 9: presenter view on a phone or a portrait tablet, first part (the Q&A preview and the tablet lying down are in presenter-qa.css). Whole file is PRESENTER-ONLY (the START mark is in presenter.css)
@@ -70,11 +76,12 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/presenter-runshow.css [presenter], 63 lines: Section 9: the Run of show strip above the slide (js 10b-presenter-runshow, round 250): chapters by planned time in their speaker's colour, the now and plan needles, cue diamonds, hatched chapters that can be left out. Inside the PRESENTER-ONLY block
 - css/presenter-2.css [presenter], 208 lines: Section 9: presenter view, second part: cue sheet, hold screen, extra windows, teleprompter, the shared window dialog, Connect. Inside the PRESENTER-ONLY block (the START mark is in presenter.css, the END mark at the end of presenter-cues.css)
 - css/presenter-speakers.css [presenter], 159 lines: Section 9: presenter view: speakers, time recovery, the Tech check, the presenter's side of production cues (cue light, captions row); a big screen's Next and messages, a tablet's Set up row (round 301)
-- css/presenter-day.css [presenter], 37 lines: Section 9: presenter view on the day (round 307): Black and Hold keep their words in a narrow column, the tools grow on a 4K screen, LIVE says Black or White, the time of day under the countdown, the warnings in the Set up row, the hold message under its chip, the standalone operator window. Inside the PRESENTER-ONLY block
+- css/presenter-day.css [presenter], 34 lines: Section 9: presenter view on the day (round 307): Black and Hold keep their words in a narrow column, the tools grow on a 4K screen, LIVE says Black or White, the time of day under the countdown, the warnings in the Set up row, the hold message under its chip. Inside the PRESENTER-ONLY block
 - css/presenter-cues.css [presenter], 173 lines: Section 9: presenter view, last part: the operator and overlay windows, a phone held sideways, two screens, the sheet after a rehearsal. Ends the PRESENTER-ONLY block (the START mark is in presenter.css)
 - css/hid-devices.css [presenter], 21 lines: Section 9: Settings › Screens and devices › Stream Deck and Logitech Spotlight (over WebHID). Whole file is PRESENTER-ONLY
 - css/reading.css, 145 lines: Reading view and audience notebook styles
-- css/phone-view.css, 168 lines: Phone view: a phone held upright shows the slide full width at the top, its words below, a slim bar
+- css/phone-view.css, 97 lines: Phone view: a phone held upright shows the slide full width at the top, its words below, a slim bar (continues in phone-view-actions.css)
+- css/phone-view-actions.css, 74 lines: Phone view, second part (inside the @media screen block that phone-view.css opens): the start and next lines, the turn button, live captions above the bar, scrolling, polls and quiz answers, the take and its share sheet
 - css/phone-view-2.css, 141 lines: Phone view, second half (still inside the @media screen block that phone-view.css opens): tables, quotes and code in the words below the slide, forced colours, reduced motion
 - css/phone-view-3.css, 74 lines: Phone view, third part: top-level @media screen blocks after the phone block closes (poll labels, a phone lying down)
 - css/zoom-reading.css, 56 lines: Words beside the slide (js 16c-zoom-reading, round 250): a laptop zoomed in to 200% or more shows the phone view's words beside a small slide; the Read aloud row of the words and the word being said (js 16c-read-aloud, round 251)
@@ -87,7 +94,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/settings-goto.css, 31 lines: Section 10b: Go to… (js 21c-goto, Ctrl+K): the box that finds slides and settings together
 - css/phone-remote.css, 108 lines: Section 10: Phone as remote (js 12d): the laptop's pairing window and the phone's remote page (?view=remote)
 - css/print.css, 104 lines: Sections 11-12: reduced motion, accessibility baseline, print
-- css/editor-core.css [editor], 209 lines: Section 13, editor start: opens the EDITOR-ONLY block; chrome scale and colours, top bar, menus, docks, status bar, slide list
+- css/editor-core.css [editor], 108 lines: Section 13, editor start: opens the EDITOR-ONLY block; chrome scale and colours, top bar, menus (the docks and status bar are in editor-core-docks.css)
+- css/editor-core-docks.css [editor], 104 lines: Section 13, editor: the docks, the status bar, grouped controls, the strip under the slide list, the save state, Undo and Redo, the top bar's buttons (second part of editor-core)
 - css/editor-core-slides.css [editor], 54 lines: Section 13, editor, second part of editor-core: slide list, the Speed rules and the large-screen scale (inside the EDITOR-ONLY block that editor-core opens)
 - css/editor-canvas.css [editor], 139 lines: Section 13, editor start: the canvas, example text, effect hints, selection handles, drag readouts and smart guides
 - css/editor-core-2.css [editor], 175 lines: Section 13, editor: editor panel, Element tab, picture tools, Crop, the draft and stalled-save questions, the template picker (second half of editor-core)
@@ -102,7 +110,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-ai-point.css [editor], 155 lines: Section 13: on-device AI, second part: point and ask above the ask field, the diff marks and the rest of the AI windows (after editor-ai)
 - css/editor-ai-local.css [editor], 49 lines: Section 13: the local AI model part of the On-device AI window (js 17 localAI): the choice of model, its facts, Download a model (js 17 modelDownload), the file picker
 - css/editor-panels.css [editor], 204 lines: Section 13: Animations tab, timeline, animation panel, right-click and long menus, history, find an action, the bar above the selection
-- css/editor-gallery-tour.css [editor], 235 lines: Section 13: gallery pane, tiles, empty states, Insert gallery, guided tour, start screen, zoom
+- css/editor-gallery-tour.css [editor], 120 lines: Section 13: gallery pane, tiles, empty states, Insert gallery (the guided tour, start screen and zoom are in editor-tour-welcome.css)
+- css/editor-tour-welcome.css [editor], 118 lines: Section 13: the guided tour, the start screen and zoom (second part of editor-gallery-tour)
 - css/editor-design-ideas.css [editor], 36 lines: Section 13: the Design ideas panel (js 17 designIdeas): a calm side panel over the right panel, two columns of finished slides with a short name
 - css/editor-panels-2.css [editor], 194 lines: Section 13: quick animations, record, easing, motion paths, text styles, morph pairing, Layers tab, small screens, Slide / All slides / Layers tab cards, row drag, overview, lock, grid, panning (second half of editor-panels)
 - css/editor-code-textbar.css [editor], 168 lines: Section 13: Code tab, text bar, spelling, check rows, guides, slide list marks

@@ -21,7 +21,7 @@ html.is-view-operator { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); }
 .op-beep input:checked { background: color-mix(in srgb, var(--op-green) 30%, var(--op-card)); border-color: var(--op-green); }
 .op-beep input:checked::after { translate: 1.1em 0; background: var(--op-green); }
 .op-beep input:focus-visible { outline: .4vmin solid var(--op-fg); outline-offset: .3vmin; }
-.op-clock { font-family: var(--font-body); font-size: clamp(1.4rem, 4.6vmin, 3.4rem); font-weight: 700; font-variant-numeric: tabular-nums; }   /* (round 303: the presenter's clock type) */
+.op-clock { font-family: var(--font-display); font-size: clamp(1.4rem, 4.6vmin, 3.4rem); font-weight: 700; letter-spacing: .01em; font-variant-numeric: tabular-nums; }   /* (round 303 and 307: the presenter's clock type) */
 .operator.is-stale .op-cards, .operator.is-stale .op-upcoming { opacity: .45; }
 .operator.is-cueless { grid-template-rows: auto auto minmax(0, 1fr) minmax(0, .3fr); }   /* a talk without cues: the slide pictures take the room (js operatorDesk.drawPictures) */
 .operator.is-cueless .op-main { display: block; }
@@ -42,7 +42,7 @@ html.is-view-operator { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); }
 .operator.is-waiting :is(.op-where, .op-beep, .op-now > h2) { display: none; }   /* (not linked yet: no "Now showing –" and no beep switch, only the clock and what it waits for) */
 .operator.is-waiting .op-clock { margin-inline: auto; }
 .operator.is-waiting .op-now { display: grid; place-content: center; justify-items: center; text-align: center; gap: 2vmin; }
-.operator.is-waiting .op-quiet { max-width: 34em; }
+.operator.is-waiting .op-quiet { max-width: 34em; padding: 3vmin 4vmin; border-radius: var(--r-lg); border-width: 1px; border-style: solid; border-color: var(--op-line); background-color: color-mix(in srgb, var(--op-fg) 4%, var(--op-bg)); color: var(--op-fg); }   /* (round 307: the line it waits for in a card) */
 .operator.is-waiting .op-quiet::before { content: ""; display: block; width: clamp(56px, 14vmin, 140px); aspect-ratio: 1; margin: 0 auto 2.4vmin; background-color: var(--op-muted); opacity: .7; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Cpath d='M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Cpath d='M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2'/%3E%3C/svg%3E") center / contain no-repeat; }   /* (an empty state: a signal icon over the short text) */
 .operator.no-log { grid-template-rows: auto minmax(0, 1fr); }
 .operator.no-log.is-cueless { grid-template-rows: auto auto minmax(0, 1fr); }
