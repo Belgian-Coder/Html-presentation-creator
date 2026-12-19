@@ -15,7 +15,7 @@ The repository holds only:
 |---|---|
 | `src/` | the source of `Presentation.html`, in parts (see "Source layout") |
 | `build.py`, `test.py`, `tests/`, `tools/` | build and check, all checks in order, unit tests (`node:test`, and `tests/test_*.py` for `build.py` and `deck.py`), the unused-code finder |
-| `scripts/` | maintainer scripts: `push-round.sh` pushes a finished round (fast-forward, push to improve-loop and main, keeps a local uncommitted AGENTS.md section, removes the round's clean worktrees and merged branches; under 30 s, log `.work/push-round.log`) |
+| `scripts/` | maintainer scripts: `push-round.sh` pushes a finished round (fast-forwards main to the round branch, pushes origin/main, removes the round's clean worktrees and merged branches; under 30 s, log `.work/push-round.log`) |
 | `Presentation.html` | the built presentation, its editor and presenter view (never edit it by hand: it is overwritten by the next build) |
 | `README.md` | the introduction for people |
 | `docs/` | the user guide (`GUIDE.md`) and its screenshots |

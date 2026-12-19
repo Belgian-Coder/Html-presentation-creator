@@ -1,28 +1,24 @@
 #!/usr/bin/env bash
-# Pushes a finished round: fast-forwards improve-loop to the integration branch, pushes it to improve-loop and main,
-# keeps the owner's uncommitted AGENTS.md section, then removes the round's clean worktrees and merged branches.
+# Pushes a finished round: fast-forwards main to the round's integration branch, pushes origin/main,
+# then removes the round's clean worktrees and merged branches.
 # Usage (from any folder): bash D:/Projects/Html-presentation-creator/scripts/push-round.sh wt/r312-int [wt/r312-a ...]
 # Expected duration: under 30 s. Log: .work/push-round.log. Exit code 0 = pushed.
 set -euo pipefail
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="${PUSH_ROUND_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 cd "$ROOT"
+mkdir -p "$ROOT/.work"
 LOG="$ROOT/.work/push-round.log"
-mkdir -p "$ROOT/.work/r158"
 exec > >(tee -a "$LOG") 2>&1
 START=$(date +%s)
 INT="${1:?give the integration branch, e.g. wt/r312-int}"; shift || true
-PATCH="$ROOT/.work/r158/AGENTS.owner.patch"
 echo "== $(date '+%F %T') push $INT"
-[ "$(git rev-parse --abbrev-ref HEAD)" = improve-loop ] || { echo "not on improve-loop"; exit 1; }
+[ "$(git rev-parse --abbrev-ref HEAD)" = main ] || { echo "the checkout is not on main"; exit 1; }
+[ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "the checkout has uncommitted changes; push stopped"; exit 1; }
 git rev-parse --verify -q "$INT" >/dev/null || { echo "no branch $INT"; exit 1; }
-if [ -n "$(git diff AGENTS.md)" ]; then git diff AGENTS.md > "$PATCH"; fi
-git checkout -- AGENTS.md
-status=0
-{ git merge -q --ff-only "$INT" && git fetch -q origin && git merge-base --is-ancestor origin/main HEAD \
-  && git push -q origin improve-loop improve-loop:main && git branch -f main HEAD; } || status=$?
-if [ -s "$PATCH" ]; then git apply --3way "$PATCH" && git reset -q AGENTS.md || { echo "OWNER PATCH DID NOT APPLY: see $PATCH"; status=2; }; fi
-grep -q "Windows and macOS source workflow" AGENTS.md || { echo "OWNER SECTION MISSING in AGENTS.md"; status=2; }
-[ "$status" -eq 0 ] || { echo "push failed (exit $status)"; exit "$status"; }
+git fetch -q origin
+git merge-base --is-ancestor origin/main "$INT" || { echo "$INT does not contain origin/main; merge it first"; exit 1; }
+git merge -q --ff-only "$INT"
+git push -q origin main
 git fetch -q origin
 echo "origin/main: $(git log origin/main --oneline -1)"
 for b in "$INT" "$@"; do
@@ -33,4 +29,6 @@ for b in "$INT" "$@"; do
   git branch -q -d "$b" 2>/dev/null || echo "branch kept (not merged or missing): $b"
 done
 git worktree prune
-echo "done in $(( $(date +%s) - START )) s"
+ELAPSED=$(( $(date +%s) - START ))
+[ "$ELAPSED" -le 60 ] || echo "WARNING: took $ELAPSED s (budget 30 s)"
+echo "done in $ELAPSED s"
