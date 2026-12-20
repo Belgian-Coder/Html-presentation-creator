@@ -105,18 +105,25 @@
       this.slideClipboard = sources.map(scene => scene.cloneNode(true));
       if (cut) { const label = this.nextLabel; this.nextLabel = ui('editor.historyCutSlides', { count: sources.length }); try { this.deleteSlide({ quiet: true }); } finally { this.nextLabel = label; } this.undoToast(ui('editor.slidesCut', { count: sources.length }), 'cut'); } else showToast(ui('editor.slidesCopiedKeys', { count: sources.length }));
     },
-    /** Ctrl+V in the slide list: the slides kept by Ctrl+C or Ctrl+X go in after the open slide (one undo step), and the first one opens. */
+    /** Ctrl+V in the slide list: the slides kept by Ctrl+C or Ctrl+X go in after the open slide (one undo step), and the first one opens; a cut slide whose name is still free is the move itself (marks and talk versions kept), any other paste is a copy. */
     pasteSlides() {
       if (!this.slideClipboard || !this.slideClipboard.length) { showToast(ui('editor.slidesNothingToPaste')); return; }
       let added = null, after = (this.pickedSlides() || [this.selected]).slice(-1)[0];
       const label = this.nextLabel;
       this.nextLabel = ui('editor.historyPasteSlides', { count: this.slideClipboard.length });
       try { this.edit(() => {
-        const entries = [], moved = this.slideClipboardMemberships || null;   // (a cut slide that is pasted is the same slide moved: it keeps its notes and narration; a copy leaves them with the original)
-        this.slideClipboard.forEach((source, at) => { after = this.insertSlide(source, after); if (!moved) this.dropOwnMarks(after); added = added || after; entries.push({ memberships: moved && moved[at], scene: after }); });
+        const entries = [], kept = this.slideClipboardMemberships || null;   // (what Ctrl+X kept of the talk versions; whether each paste is the move itself is read from the model below, so Undo needs not restore it)
+        const names = new Set(this.modelScenes().map(scene => scene.getAttribute('data-name')));
+        this.slideClipboard.forEach((source, at) => {
+          const isMove = !!kept && !names.has(source.getAttribute('data-name'));   // (the cut slide's name is free: this paste is the slide itself moved, it keeps its notes and narration; a name taken (Undo brought the original back, or a paste before) makes a copy)
+          after = this.insertSlide(source, after);
+          names.add(after.getAttribute('data-name'));
+          if (!isMove) this.dropOwnMarks(after);
+          added = added || after;
+          entries.push({ memberships: isMove ? kept[at] : null, scene: after });
+        });
         editorTalkView.joinCut(entries);
       }, { render: false }); } finally { this.nextLabel = label; }
-      this.slideClipboardMemberships = null;   // (a second paste is a copy)
       this.stepAt(added);
       this.slidePicks = null;
       this.select(added);
