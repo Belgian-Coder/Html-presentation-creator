@@ -1,5 +1,5 @@
 //@ Section 17: aiCommands, running the AI assistant's plain commands (round 255; the requests are read by aiPlainCommand in 17-editor-ai-commands): each change is one undo step, said in the panel with Undo and Redo.
-//@ uses: toastGate, aiNewSlidePlace, aiAssistant, editor, editorLanguages, escapeHtml, ui, showToast (from 17-editor-ai-assistant-panel, 17-editor-core-editor, 17-editor-languages, 04-texts)
+//@ uses: toastGate, aiNewSlidePlace, aiAssistant, editor, editorLanguages, editorTalkView, escapeHtml, ui, showToast (from 17-editor-ai-assistant-panel, 17-editor-core-editor, 17-editor-languages, 17-editor-routes-view, 04-texts)
 //@ where: editor-only
   /* ---- Running a plain command ---- */
   const aiCommands = {
@@ -55,7 +55,12 @@
         const label = editor.nextLabel;
         editor.nextLabel = ui('editor.historyDuplicateSlides', { count: sources.length * times });
         try {
-          editor.edit(() => { let after = sources[sources.length - 1]; sources.forEach(source => { for (let again = 0; again < times; again++) { after = editor.insertSlide(source, after); first = first || after; count++; editor.changedNodes.add(after); } }); }, { render: false });   // (round 258: several slides, or a slide twice: copies after the last one, one undo step)
+          editor.edit(() => {
+            const pairs = [];
+            let after = sources[sources.length - 1];
+            sources.forEach(source => { for (let again = 0; again < times; again++) { after = editor.insertSlide(source, after); editor.dropOwnMarks(after); pairs.push([source, after]); first = first || after; count++; editor.changedNodes.add(after); } });
+            editorTalkView.joinCopies(pairs);   // (round 314: each copy joins every talk version of its original, right after it, and the version you work in: the same undo step)
+          }, { render: false });   // (round 258: several slides, or a slide twice: copies after the last one, one undo step)
         } finally { editor.nextLabel = label; }
         editor.stepAt(first); editor.select(first);
         this.done(run, ui('ai.cmdDuplicatedMany', { count, slides: aiSlideNumbers(command.slides || [number]), copy: editor.modelScenes().indexOf(first) + 1 }), before);

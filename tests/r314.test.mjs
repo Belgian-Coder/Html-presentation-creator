@@ -51,6 +51,38 @@ test('dropOwnMarks: a copy drops review notes, review ids, narration and transcr
   assert.ok(!('data-editor-note' in inner.all) && !('data-review-ids' in inner.all));
 });
 
+test('dropOwnMarks: every narration and transcript attribute goes, in every language and for spoken narration too', () => {
+  const scene = slide('a', { 'data-narration': 'img/voice.webm', 'data-narration-tts': 'Hello', 'data-narration-voice': 'Ann', 'data-narration-nl': 'img/stem.webm',
+    'data-narration-tts-nl': 'Hallo', 'data-narration-length': '12', 'data-transcript': 'Hi', 'data-transcript-nl': 'Hoi', 'data-transcripts': 'x', 'data-estimate': '40' });
+  Object.defineProperty(scene, 'attributes', { get: () => Object.keys(scene.all).map(name => ({ name })) });
+  const { editor } = load(['editor'], {});
+  editor.dropOwnMarks(scene);
+  assert.deepEqual(Object.keys(scene.all).sort(), ['data-estimate', 'data-name']);
+});
+
+test('aiCommands duplicate: each copy of a multi-slide or repeated duplicate drops its own marks and joins its original\'s talk versions', () => {
+  const said = [];
+  const makeScene = name => ({ getAttribute: key => (key === 'data-name' ? name : null), hasAttribute: () => false });
+  const scenes = [makeScene('one'), makeScene('two')];
+  let copies = 0;
+  const dropped = [], joined = [];
+  const editor = { history: [], nextLabel: '', changedNodes: new Set(), modelScenes: () => scenes, select() {}, stepAt() {},
+    insertSlide(source, after) { const copy = makeScene(source.getAttribute('data-name') + '-copy' + (++copies)); scenes.push(copy); return copy; },
+    dropOwnMarks(scene) { dropped.push(scene.getAttribute('data-name')); }, edit(fn) { fn(); } };
+  const editorTalkView = { joinCopies(pairs) { joined.push(pairs.map(([source, copy]) => [source.getAttribute('data-name'), copy.getAttribute('data-name')])); } };
+  const ctx = load([['runCommand', '17-editor-ai-commands-run.js']], { editor, editorTalkView, ui: key => key, aiSlideNumbers: list => 'slide ' + list.join(','), toastGate: {}, aiAssistant: {} });
+  const self = { done() {} };
+  for (const command of [{ kind: 'duplicate', slide: 1, slides: [1, 2], times: 1 }, { kind: 'duplicate', slide: 1, times: 2 }]) {
+    copies = 0; dropped.length = 0; joined.length = 0;
+    ctx.runCommand.call(self, { command }, { say: text => said.push(text) });
+    assert.equal(dropped.length, 2, 'every copy drops its own marks');
+    assert.equal(joined.length, 1, 'joinCopies called once per command');
+    assert.equal(joined[0].length, 2, 'one pair per copy');
+    assert.ok(joined[0].every(([source, copy]) => copy === source + '-copy1' || copy === source + '-copy2'));
+    assert.deepEqual(dropped, plain(joined[0].map(([source, copy]) => copy)), 'the same copies');
+  }
+});
+
 /** editorTalkView with the file's slides `names` and versions `routes`. */
 function talkView(names, routes, attributes = {}) {
   const slides = names.map(name => slide(name));

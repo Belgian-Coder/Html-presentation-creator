@@ -93,7 +93,10 @@
     /** A copy of a slide (Duplicate, Paste) leaves behind what belongs to the original: review notes and ids, and its narration recording with its transcript (round 314; the copy policy's slideCopy rows name the same attributes). */
     dropOwnMarks(scene) {
       ['data-editor-note', 'data-editor-note-done', 'data-review-ids'].forEach(name => { scene.removeAttribute(name); scene.querySelectorAll('[' + name + ']').forEach(element => element.removeAttribute(name)); });
-      ['data-narration', 'data-transcript'].forEach(name => scene.removeAttribute(name));
+      const bases = ['data-narration', 'data-transcript'];
+      const isOwn = name => bases.some(base => name.startsWith(base));
+      if (scene.attributes) Array.from(scene.attributes).map(attribute => attribute.name).filter(isOwn).forEach(name => scene.removeAttribute(name));
+      else bases.forEach(name => scene.removeAttribute(name));
     },
     /** Ctrl+C / Ctrl+X in the slide list (round 302): the picked slides (or the open one) are kept for Ctrl+V in this editor; Ctrl+X then deletes them (one undo step). */
     copySlides(cut) {
