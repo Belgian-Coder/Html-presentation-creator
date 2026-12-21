@@ -9,9 +9,11 @@ import { parseDocument } from './minidom.mjs';
 const base = load(['parseJsonOr', 'hasOwn']);
 const context = load(
   ['COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'giveNewDeckId', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'assetRefsOf', 'pruneAssetsOf',
+    'fontNamesIn', 'usedFontFaces', 'effectNamesIn', 'dropUnusedEffectCss',
     ...DATA_BLOCK_PIECES, 'readAssetsOf', 'assetLines', 'assetsBlockText', 'writeAssetsOf', 'buildCopy', 'bakedLanguageOf', 'openLanguageOf', 'finishCopy', 'serialize'],
   {
     parseJsonOr: base.parseJsonOr, hasOwn: base.hasOwn, document: parseDocument(''), Node: { TEXT_NODE: 3 }, DECK_ID: 'deck-1', Date, Math,
+    root: {}, getComputedStyle: () => ({ getPropertyValue: () => '' }), copyThemeOnly: { on: () => false },
     rehearsalAudio: { keptNamesOf: () => [] },
     applyGlobalSettingsTo() {}, renumberSlideBanners() {}, editorRoutes: { writeIds() {} }, editorLanguages: { code: () => '', bake() {} },
     serializeDocument: copy => copy.outerHTML, markedPart: () => /(?!)/,
@@ -48,4 +50,13 @@ test('New presentation: no custom JavaScript from the old deck, while Save as ke
 test('New presentation gets a deck id of its own from the shared finalizer (it passes only newDeck)', () => {
   assert.ok(written({ savedAt: 'now' }).includes('data-deck-id="deck-1"'));
   assert.ok(!written({ newDeck: true }).includes('data-deck-id="deck-1"'));
+});
+
+test('export without editor keeps fonts named only in a held large deckCustomCss block', () => {
+  const fonts = "@font-face { font-family: 'Literata'; src: url(l); }\n@font-face { font-family: 'Unused'; src: url(u); }" + ' '.repeat(100001);
+  const custom = '.scene p { font-family: "Literata", serif; }' + ' '.repeat(100001);
+  const doc = parseDocument(`<style id="deckFonts">${fonts}</style><style id="deckCustomCss">${custom}</style><div id="deck" data-deck-id="deck-1"><div id="stage"><section class="scene" data-name="a"><p>Hi</p></section></div></div>`);
+  const html = context.serialize.call({ model: doc, buildCopy: context.buildCopy, finishCopy: context.finishCopy, bakedLanguageOf: context.bakedLanguageOf, openLanguageOf: context.openLanguageOf }, { withoutEditor: true });
+  assert.ok(html.includes("font-family: 'Literata'"));
+  assert.ok(!html.includes("font-family: 'Unused'"));
 });

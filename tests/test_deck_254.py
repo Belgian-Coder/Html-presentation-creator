@@ -71,6 +71,15 @@ class ExportLikeTheApp(DeckFile):
         self.assertIn('Fraunces', self.families(copy))
         self.assertNotIn('Literata', self.families(copy), 'a theme the copy does not keep takes its fonts with it')
 
+    def test_a_copy_for_others_keeps_fonts_named_in_custom_css(self):
+        html_text = page(True, [slide('one', '<h2>Hi</h2>')]).replace(
+            '</head>', '<style id="deckCustomCss">.scene h2 { font-family: "Literata", serif; }</style></head>')
+        self.write(html_text)
+        out = os.path.join(self.folder.name, 'custom-css-view.html')
+        code, said = self.run_deck('export', self.path, '--kind', 'view', '--out', out)
+        self.assertEqual(code, 0, said)
+        self.assertIn('Literata', self.families(self.read(out)))
+
     def test_an_active_theme_not_listed_keeps_the_style_sheets_fonts(self):
         THEMES['active'] = 'Gone'
         try:

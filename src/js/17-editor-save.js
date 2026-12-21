@@ -77,7 +77,10 @@
       if (noPresenter) copyDeck.setAttribute('data-no-presenter', '');
       if (view && copyThemeOnly.on()) left.themes = keepActiveThemeOnly(copy);   // (a copy for others: Look offers the theme it was made with, and only that theme's fonts go with it)
       const faces = text => (text.match(/@font-face\s*\{/g) || []).length;
-      if (view) parts.forEach(part => { if (held.some(item => item.marker === part[0] && item.element.id === 'deckFonts')) { const all = faces(part[1]); part[1] = usedFontFaces(part[1], copy); left.faces = all - faces(part[1]); } });   // (only the fonts it uses; the icons go with the editor)
+      if (view) {
+        const heldCustomCss = held.find(item => item.element.id === 'deckCustomCss');
+        parts.forEach(part => { if (held.some(item => item.marker === part[0] && item.element.id === 'deckFonts')) { const all = faces(part[1]); part[1] = usedFontFaces(part[1], copy, heldCustomCss ? heldCustomCss.data : undefined); left.faces = all - faces(part[1]); } });   // (only the fonts it uses; the icons go with the editor)
+      }
       if (view) { const effects = dropUnusedEffectCss(copy, held.filter(item => !/gzip/.test(item.element.getAttribute('type') || '')).map(item => item.data)); left.effects = effects.count; left.effectBytes = effects.bytes; }   // (round 256, lean copies: the looks of the effects no slide uses go, as the editor's code does)
       return Object.assign(built, { assets: assets || null, left });
     },

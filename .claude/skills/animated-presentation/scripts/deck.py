@@ -117,9 +117,11 @@ class Locator(HTMLParser):
         self.root = Node('#root', {}, 0, 0, None, False)
         self.stack = [self.root]
         self.texts = []      # (start, end, node, text)
+        self._pending = None # [start, end, node, raw] contiguous text/entity run
         self.comments = []   # (start, end, data)
         self.feed(text)
         self.close()
+        self._flush_text()
         for node in self.stack[1:]:   # never closed: ends at the end of the file
             node.close_start = node.end = len(text)
 
@@ -127,7 +129,26 @@ class Locator(HTMLParser):
         line, column = self.getpos()
         return self.line_starts[line - 1] + column
 
+    def _flush_text(self):
+        if self._pending is not None:
+            start, end, node, raw = self._pending
+            self._pending = None
+            if raw.strip():
+                self.texts.append((start, end, node, raw))
+
+    def _add_text(self, raw):
+        start = self._at()
+        end = start + len(raw)
+        node = self.stack[-1]
+        if self._pending is not None and self._pending[1] == start and self._pending[2] is node:
+            self._pending[1] = end
+            self._pending[3] += raw
+        else:
+            self._flush_text()
+            self._pending = [start, end, node, raw]
+
     def handle_starttag(self, tag, attrs):
+        self._flush_text()
         start = self._at()
         raw = self.get_starttag_text() or ''
         parent = self.stack[-1]
@@ -142,6 +163,7 @@ class Locator(HTMLParser):
             self.stack.pop()
 
     def handle_endtag(self, tag):
+        self._flush_text()
         start = self._at()
         end = self.text.index('>', start) + 1
         for index in range(len(self.stack) - 1, 0, -1):
@@ -152,11 +174,24 @@ class Locator(HTMLParser):
                 return
 
     def handle_data(self, data):
-        if data.strip():
-            start = self._at()
-            self.texts.append((start, start + len(self.text[start:start + len(data)]), self.stack[-1], data))
+        self._add_text(data)
+
+    def handle_entityref(self, name):
+        start = self._at()
+        raw = '&' + name
+        if self.text.startswith(';', start + len(raw)):
+            raw += ';'
+        self._add_text(raw)
+
+    def handle_charref(self, name):
+        start = self._at()
+        raw = '&#' + name
+        if self.text.startswith(';', start + len(raw)):
+            raw += ';'
+        self._add_text(raw)
 
     def handle_comment(self, data):
+        self._flush_text()
         start = self._at()
         self.comments.append((start, self.text.index('-->', start) + 3, data))
 
@@ -1114,7 +1149,7 @@ def text_of(deck, node):
     parts = []
     for start, end, owner, data in deck.tree.texts:
         if node.start <= start < node.end:
-            parts.append(data)
+            parts.append(html.unescape(data))
     return ' '.join(' '.join(parts).split())
 
 
@@ -1157,7 +1192,7 @@ def slide_row(deck, index, slide):
 def heading_of(deck, slide):
     """The words of a slide's first heading (h1 to h3, not in the notes): how people name a slide."""
     found = next((n for n in walk(slide) if n.tag in ('h1', 'h2', 'h3') and not any('speaker-notes' in a.classes() for a in ancestors(n))), None)
-    return html.unescape(text_of(deck, found)) if found else ''
+    return text_of(deck, found) if found else ''
 
 
 def option(args, name, default=None):
@@ -1438,13 +1473,17 @@ def cmd_set_slide(deck, command, rest, options):
     old_name = slide.get('data-name')
     edit.replace(slide.start, slide.open_end, start_tag_with(deck, slide, changes, options.get('--remove', [])))
     if 'data-name' in changes and changes['data-name'] != old_name:   # links follow (as in the editor)
+        new_name = changes['data-name']
         for node in deck.nodes:
+            node_changes = {}
             for attribute in SLIDE_REFS:
                 if node.get(attribute) == old_name and node is not slide:
-                    edit.replace(node.start, node.open_end, start_tag_with(deck, node, {attribute: changes['data-name']}))
+                    node_changes[attribute] = new_name
             if node.tag == 'a' and node.get('href') == '#' + old_name:   # a link in the text follows too
-                edit.replace(node.start, node.open_end, start_tag_with(deck, node, {'href': '#' + changes['data-name']}))
-        update_deck_slide_lists(deck, edit, rename=(old_name, changes['data-name']))
+                node_changes['href'] = '#' + new_name
+            if node_changes:
+                edit.replace(node.start, node.open_end, start_tag_with(deck, node, node_changes))
+        update_deck_slide_lists(deck, edit, rename=(old_name, new_name))
     edit.commit('slide "%s": %s' % (rest[0], ', '.join(rest[1:] + ['-' + r for r in options.get('--remove', [])])))
     return 0
 
@@ -1848,7 +1887,7 @@ def translation_units(deck, slide):
     own = {}
     for start, end, owner, data in deck.tree.texts:
         if slide.start <= start < slide.end:
-            own.setdefault(id(owner), []).append(data)
+            own.setdefault(id(owner), []).append(html.unescape(data))
     letter = re.compile(r'[^\W\d_]')
     inline_only = lambda node: all(c.tag in INLINE_TAGS and not ({'count-up'} & set(c.classes())) and 'data-edit-attr' not in c.attrs and 'data-no-edit' not in c.attrs for c in node.children)
     units = []
@@ -2300,7 +2339,7 @@ def only_used_fonts(text, path):
     copy.path, copy.text = path, text
     copy.parse()
     node = lambda element_id: next((n for n in copy.nodes if n.get('id') == element_id and not n.in_template), None)
-    themes_node, fonts_node, deck_node, styles_node = node('deckThemes'), node('deckFonts'), node('deck'), node('deckTextStyles')
+    themes_node, fonts_node, deck_node, styles_node, custom_css_node = node('deckThemes'), node('deckFonts'), node('deck'), node('deckTextStyles'), node('deckCustomCss')
     splices, themes_text, tokens = [], '', ''
     if themes_node is not None and themes_node.get('type') != PACKED_TYPE:
         try:
@@ -2321,7 +2360,7 @@ def only_used_fonts(text, path):
         tokens = default_font_tokens(text)   # (no readable THEMES, or its active theme is not listed: the style sheet's fonts show)
     if fonts_node is not None:
         outer = lambda n: text[n.start:n.end] if n is not None else ''
-        named = font_names_in(tokens + ',' + outer(deck_node) + ',' + outer(styles_node) + ',' + themes_text) | set(EASY_READING_FONTS)
+        named = font_names_in(tokens + ',' + outer(deck_node) + ',' + outer(styles_node) + ',' + themes_text + ',' + outer(custom_css_node)) | set(EASY_READING_FONTS)
         faces = text[fonts_node.open_end:fonts_node.close_start]
         kept = re.sub(r'@font-face\s*\{[^}]*\}\s*', lambda rule: rule.group(0) if (lambda family: not family or family.group(1) in named)(re.search(r"font-family:\s*'([^']+)'", rule.group(0))) else '', faces)
         splices.append((fonts_node.open_end, fonts_node.close_start, kept))

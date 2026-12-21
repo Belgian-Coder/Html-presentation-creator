@@ -305,6 +305,43 @@ class Commands(DeckFile):
         ])
         self.assertEqual(deckpy.validate(again)[0], [])
 
+    def test_set_slide_rename_updates_multiple_refs_on_same_element(self):
+        text = page([
+            slide('alpha', body='<p>Start</p>'),
+            slide('beta', body='<a href="#alpha" data-goto="alpha" data-until="alpha">Go</a>'),
+        ])
+        deck = self.open(text)
+        self.run_cmd(deck, 'set-slide', ['alpha', 'data-name=new-alpha'], {})
+        again = deckpy.Deck(deck.path)
+        link = next(n for n in again.nodes if n.tag == 'a')
+        self.assertEqual(link.get('href'), '#new-alpha')
+        self.assertEqual(link.get('data-goto'), 'new-alpha')
+        self.assertEqual(link.get('data-until'), 'new-alpha')
+        self.assertEqual(deckpy.validate(again)[0], [])
+
+    def test_locator_preserves_and_merges_html_entities(self):
+        body = '<h2>R&amp;D</h2><p>It&#39;s a &amp;lt;test&amp;gt; &amp; more</p><p>x & y</p>'
+        deck = self.open(page([slide('one', body=body)]))
+        h2 = next(n for n in deck.nodes if n.tag == 'h2')
+        self.assertEqual(deckpy.text_of(deck, h2), 'R&D')
+        self.assertEqual(deckpy.heading_of(deck, deck.slide('one')), 'R&D')
+        p_tags = [n for n in deck.nodes if n.tag == 'p']
+        self.assertEqual(deckpy.text_of(deck, p_tags[0]), "It's a &lt;test&gt; & more")
+        self.assertEqual(deckpy.text_of(deck, p_tags[1]), 'x & y')
+        # Exact contiguous source offsets inside deck.tree.texts
+        h2_texts = [(s, e, d) for s, e, o, d in deck.tree.texts if o is h2]
+        self.assertEqual(h2_texts, [(h2.open_end, h2.close_start, 'R&amp;D')])
+        # Single decode in cmd_texts
+        out = self.run_cmd(deck, 'texts', [], {'--slide': 'one'})
+        self.assertIn('R&D', out)
+        self.assertIn("It's a &lt;test&gt; & more", out)
+        self.assertNotIn('&amp;D', out)
+        # replace-text matches across the merged entity span
+        self.run_cmd(deck, 'replace-text', ['R&D', 'Research & Dev'], {'--slide': 'one'})
+        again = deckpy.Deck(deck.path)
+        self.assertEqual(deckpy.text_of(again, next(n for n in again.nodes if n.tag == 'h2')), 'Research & Dev')
+        self.assertIn('<h2>Research &amp; Dev</h2>', again.text)
+
     def test_delete_slide_cleans_routes_and_optional_chapters(self):
         json = __import__('json')
         opt = '["alpha","beta"]'

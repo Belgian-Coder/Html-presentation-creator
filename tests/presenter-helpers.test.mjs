@@ -61,6 +61,16 @@ test('a shared copy keeps only the fonts the theme or its slides name', () => {
   assert.match(kept2, /Newsreader/);
   assert.match(kept2, /Fraunces/);
   assert.doesNotMatch(kept2, /Unused/);
+  // custom CSS fonts stay too, both from copy and when passed as the held original CSS
+  const css3 = "@font-face { font-family: 'Literata'; src: url(l); }\n@font-face { font-family: 'Unused'; src: url(u); }";
+  const copy3 = { getElementById: id => (id === 'deckCustomCss' ? { outerHTML: '<style id="deckCustomCss">.x { font-family: "Literata", serif; }</style>' } : null) };
+  const kept3 = load(['usedFontFaces', 'fontNamesIn'], { getComputedStyle: () => ({ getPropertyValue: () => '' }), root: {} }).usedFontFaces(css3, copy3);
+  assert.match(kept3, /Literata/);
+  assert.doesNotMatch(kept3, /Unused/);
+  const copy4 = { getElementById: id => (id === 'deckCustomCss' ? { outerHTML: '<style id="deckCustomCss">@@deck-part&marker@@</style>' } : null) };
+  const kept4 = load(['usedFontFaces', 'fontNamesIn'], { getComputedStyle: () => ({ getPropertyValue: () => '' }), root: {} }).usedFontFaces(css3, copy4, '.x { font-family: "Literata", serif; }');
+  assert.match(kept4, /Literata/);
+  assert.doesNotMatch(kept4, /Unused/);
   assert.match(kept, /\.x \{ color: red; \}/);
 });
 
