@@ -1369,6 +1369,62 @@ def cmd_extract_asset(deck, command, rest, options):
     return 0
 
 
+def update_deck_slide_lists(deck, edit, rename=None, remove=None):
+    """Keep data-optional-chapters and data-routes on #deck in step with a renamed or deleted slide (as editorRoutes does)."""
+    deck_node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
+    if not deck_node:
+        return
+    changes, removals = {}, []
+    optional = deck_node.get('data-optional-chapters')
+    if optional:
+        try:
+            marks = json.loads(optional)
+        except ValueError:
+            marks = None
+        if isinstance(marks, list):
+            if rename:
+                old_name, new_name = rename
+                if old_name in marks:
+                    kept = [new_name if m == old_name else m for m in marks if m != new_name]
+                    changes['data-optional-chapters'] = json.dumps(kept, ensure_ascii=False, separators=(',', ':'))
+            elif remove:
+                gone = set(remove)
+                if any(m in gone for m in marks):
+                    kept = [m for m in marks if m not in gone]
+                    if kept:
+                        changes['data-optional-chapters'] = json.dumps(kept, ensure_ascii=False, separators=(',', ':'))
+                    else:
+                        removals.append('data-optional-chapters')
+    routes_raw = deck_node.get('data-routes')
+    if routes_raw:
+        try:
+            routes = json.loads(routes_raw)
+        except ValueError:
+            routes = None
+        if isinstance(routes, list):
+            changed = False
+            for route in routes:
+                if not isinstance(route, dict) or not isinstance(route.get('slides'), list):
+                    continue
+                if rename:
+                    old_name, new_name = rename
+                    if old_name in route['slides'] or new_name in route['slides']:
+                        updated = [new_name if s == old_name else s for s in route['slides'] if s != new_name]
+                        if updated != route['slides']:
+                            route['slides'] = updated
+                            changed = True
+                elif remove:
+                    gone = set(remove)
+                    updated = [s for s in route['slides'] if s not in gone]
+                    if updated != route['slides']:
+                        route['slides'] = updated
+                        changed = True
+            if changed:
+                changes['data-routes'] = json.dumps(routes, ensure_ascii=False, separators=(',', ':'))
+    if changes or removals:
+        edit.replace(deck_node.start, deck_node.open_end, start_tag_with(deck, deck_node, changes, removals))
+
+
 def cmd_set_slide(deck, command, rest, options):
     """set-slide: set or remove a slide's attributes (links follow a new name)."""
     edit = Edit(deck, options)
@@ -1388,6 +1444,7 @@ def cmd_set_slide(deck, command, rest, options):
                     edit.replace(node.start, node.open_end, start_tag_with(deck, node, {attribute: changes['data-name']}))
             if node.tag == 'a' and node.get('href') == '#' + old_name:   # a link in the text follows too
                 edit.replace(node.start, node.open_end, start_tag_with(deck, node, {'href': '#' + changes['data-name']}))
+        update_deck_slide_lists(deck, edit, rename=(old_name, changes['data-name']))
     edit.commit('slide "%s": %s' % (rest[0], ', '.join(rest[1:] + ['-' + r for r in options.get('--remove', [])])))
     return 0
 
@@ -1464,16 +1521,18 @@ def cmd_add_or_duplicate_slide(deck, command, rest, options):
             raise SystemExit('--count: a number from 1 to 500.')
         sources = [deck.slide(name) for name in rest]   # (a missing name is told first)
         added = []
+        groups = {}
+        shared = bool(options.keys() & {'--after', '--before', '--first', '--last'})
+        shared_point = insert_point(deck, options) if shared else None
         for source in sources:
             units = []
             for _ in range(count):
                 name, fragment = new_slide_fragment(deck, command, deck.outer(source), options.get('--name') or source.get('data-name'), options, taken)
                 units.append(new_unit(fragment, name, deck.nl))
                 added.append(name)
-            if options.keys() & {'--after', '--before', '--first', '--last'}:
-                at, side = insert_point(deck, options)
-            else:
-                at, side = source.end, 'after'
+            point = shared_point if shared else (source.end, 'after')
+            groups.setdefault(point, []).extend(units)
+        for (at, side), units in groups.items():
             edit.replace(at, at, ''.join(placed(unit, side, deck.nl) for unit in units))   # (one splice a place: the copies keep their order)
         edit.commit('%s "%s" added' % ('slides' if len(added) > 1 else 'slide', '", "'.join(added) if len(added) <= 6 else '", "'.join(added[:3]) + '" … "' + added[-1]))
         return 0
@@ -1534,6 +1593,7 @@ def cmd_delete_slide(deck, command, rest, options):
     for slide in found:
         start, end = deck.unit_span(slide)
         edit.replace(start, end, '')
+    update_deck_slide_lists(deck, edit, remove=names)
     edit.commit('%s "%s" deleted' % ('slides' if len(names) > 1 else 'slide', '", "'.join(names)))
     return 0
 
@@ -1903,7 +1963,12 @@ def cmd_set_translations(deck, command, rest, options):
     if not written:
         raise SystemExit('Nothing to write: the file holds no translation for "%s" (fill in its "%s" values first).' % (code, code))
     deck_node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
-    listed = json.loads(deck_node.get('data-languages') or '[]') if deck_node else []
+    try:
+        listed = json.loads(deck_node.get('data-languages') or '[]') if deck_node else []
+    except ValueError as error:
+        raise SystemExit('data-languages on #deck: not valid JSON (%s). Fix it before running set-translations.' % error)
+    if not isinstance(listed, list):
+        raise SystemExit('data-languages on #deck: must be a list of {"code": "nl", "name": "Nederlands"}. Fix it before running set-translations.')
     added = ''
     if deck_node and not any(isinstance(entry, dict) and (entry.get('code') or '').lower() == code for entry in listed):
         listed.append({'code': code, 'name': options.get('--name') or LANGUAGE_NAMES.get(code, code)})

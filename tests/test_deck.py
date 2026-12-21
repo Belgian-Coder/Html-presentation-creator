@@ -287,6 +287,66 @@ class Commands(DeckFile):
         self.assertNotIn('None', line)
         self.assertIn('data-languages="[{&quot;code&quot;:&quot;nl&quot;,&quot;name&quot;:&quot;Nederlands&quot;}]"', line)
 
+    def test_set_slide_rename_updates_routes_and_optional_chapters(self):
+        json = __import__('json')
+        opt = '["alpha","beta"]'
+        routes = '[{"name":"Short","slides":["alpha","new-alpha","gamma"]},{"name":"Stale","slides":["new-alpha","beta"]}]'
+        text = page([slide('alpha'), slide('beta'), slide('gamma')]).replace(
+            '<div id="deck">',
+            "<div id=\"deck\" data-optional-chapters='%s' data-routes='%s'>" % (opt, routes))
+        deck = self.open(text)
+        self.run_cmd(deck, 'set-slide', ['alpha', 'data-name=new-alpha'], {})
+        again = deckpy.Deck(deck.path)
+        deck_node = next(n for n in again.nodes if n.get('id') == 'deck' and not n.in_template)
+        self.assertEqual(json.loads(deck_node.get('data-optional-chapters')), ['new-alpha', 'beta'])
+        self.assertEqual(json.loads(deck_node.get('data-routes')), [
+            {'name': 'Short', 'slides': ['new-alpha', 'gamma']},
+            {'name': 'Stale', 'slides': ['beta']},
+        ])
+        self.assertEqual(deckpy.validate(again)[0], [])
+
+    def test_delete_slide_cleans_routes_and_optional_chapters(self):
+        json = __import__('json')
+        opt = '["alpha","beta"]'
+        routes = '[{"name":"Short","slides":["alpha","beta"]}]'
+        text = page([slide('alpha'), slide('beta'), slide('gamma')]).replace(
+            '<div id="deck">',
+            "<div id=\"deck\" data-optional-chapters='%s' data-routes='%s'>" % (opt, routes))
+        deck = self.open(text)
+        self.run_cmd(deck, 'delete-slide', ['alpha'], {})
+        again = deckpy.Deck(deck.path)
+        deck_node = next(n for n in again.nodes if n.get('id') == 'deck' and not n.in_template)
+        self.assertEqual(json.loads(deck_node.get('data-optional-chapters')), ['beta'])
+        self.assertEqual(json.loads(deck_node.get('data-routes')), [{'name': 'Short', 'slides': ['beta']}])
+        self.run_cmd(again, 'delete-slide', ['beta'], {})
+        final = deckpy.Deck(deck.path)
+        deck_node = next(n for n in final.nodes if n.get('id') == 'deck' and not n.in_template)
+        self.assertIsNone(deck_node.get('data-optional-chapters'))
+        self.assertEqual(json.loads(deck_node.get('data-routes')), [{'name': 'Short', 'slides': []}])
+
+    def test_duplicate_slide_keeps_argument_order_with_placement(self):
+        deck = self.open(page([slide('alpha'), slide('beta'), slide('anchor')]))
+        with contextlib.redirect_stdout(io.StringIO()):
+            deckpy.cmd_add_or_duplicate_slide(deck, 'duplicate-slide', ['alpha', 'beta'], {'--after': 'anchor'})
+        names = [s.get('data-name') for s in deckpy.Deck(deck.path).slides()]
+        self.assertEqual(names, ['alpha', 'beta', 'anchor', 'alpha-2', 'beta-2'])
+        deck2 = self.open(page([slide('alpha'), slide('beta'), slide('anchor')]))
+        with contextlib.redirect_stdout(io.StringIO()):
+            deckpy.cmd_add_or_duplicate_slide(deck2, 'duplicate-slide', ['alpha', 'beta'], {'--before': 'anchor'})
+        names2 = [s.get('data-name') for s in deckpy.Deck(deck2.path).slides()]
+        self.assertEqual(names2, ['alpha', 'beta', 'alpha-2', 'beta-2', 'anchor'])
+
+    def test_set_translations_rejects_bad_data_languages(self):
+        tr_path = os.path.join(self.folder.name, 'de.json')
+        with open(tr_path, 'w', encoding='utf-8') as handle:
+            handle.write('{"one#2": "Hallo"}')
+        for bad in ('[broken', '{}'):
+            text = page([slide('one', body='<p>Hi</p>')]).replace('<div id="deck">', "<div id=\"deck\" data-languages='%s'>" % bad)
+            deck = self.open(text)
+            with self.assertRaises(SystemExit) as caught:
+                self.run_cmd(deck, 'set-translations', ['de'], {'--file': tr_path})
+            self.assertIn('data-languages', str(caught.exception))
+
 
 if __name__ == '__main__':
     unittest.main()
