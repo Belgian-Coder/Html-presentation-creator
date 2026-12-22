@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -35,6 +36,7 @@ def main():
     parser.add_argument('--output', required=True)
     args = parser.parse_args()
     env = dict(os.environ, TEST_WORKERS=str(args.workers), PYTHONIOENCODING='utf-8')
+    env['GIT_CEILING_DIRECTORIES'] = tempfile.gettempdir()   # (the builder's temporary folder is inside this clone: a test's own folder there is no part of it)
     folder = node_folder()
     if folder:
         env['PATH'] = folder + os.pathsep + env.get('PATH', '')
