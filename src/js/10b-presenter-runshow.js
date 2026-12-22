@@ -1,5 +1,5 @@
 //@ Section 10b: the Run of show strip above the slide (runShow, round 250): the chapters by planned time, coloured by speaker, where the talk is and where the plan puts it, the production cues, the chapters that can be left out.
-//@ uses: presenter, deck, scenes, state, mainSlideCount, talkRoutes, runSkips, sendRunSkips, timePlan, paceTracker, presenterTimer, speakers, productionCues, operatorDesk, timeRecovery, stepsOf, goToSlide, formatMinutesSeconds, labelByParts, logPresenterEvent, showToast, ui, escapeHtml, trapTab (from 02-state, 10-talk-routes, 10-timer, 10-speakers-cues, 12c-operator-desk, 10b-presenter-more, 03-helpers, 04b-languages, 03c-interface, 04-texts)
+//@ uses: talkPosition, presenter, deck, scenes, state, mainSlideCount, talkRoutes, runSkips, sendRunSkips, timePlan, paceTracker, presenterTimer, speakers, productionCues, operatorDesk, timeRecovery, stepsOf, goToSlide, formatMinutesSeconds, labelByParts, logPresenterEvent, showToast, ui, escapeHtml, trapTab (from 02-state, 10-talk-routes, 10-timer, 10-speakers-cues, 12c-operator-desk, 10b-presenter-more, 03-helpers, 04b-languages, 03c-interface, 04-texts)
 //@ where: presenter-only
   /* ---- Run of show ----
      A thin strip of a fixed height above the status strip and the slide (wide windows only, css presenter-runshow): one segment per
@@ -123,12 +123,8 @@
     planMs(chapters) {
       if (!presenterTimer.initialized || presenterTimer.waitingForFirstAdvance) return null;
       let before = 0;
-      for (const chapter of chapters) {
-        if (chapter.out) continue;
-        const at = chapter.indexes.indexOf(paceTracker.startIndex);
-        if (at >= 0) { chapter.indexes.slice(0, at).forEach(index => { before += timePlan.durationMs(index); }); break; }
-        before += chapter.plannedMs;
-      }
+      const start = talkPosition(paceTracker.startIndex);   // (by its place in the talk: the slide itself may be left out by now)
+      chapters.filter(chapter => !chapter.out).forEach(chapter => chapter.indexes.forEach(index => { if (talkPosition(index) < start && !runSkips.has(scenes[index])) before += timePlan.durationMs(index); }));
       return before + presenterTimer.elapsedMs();
     },
     /** Draws the strip: its segments again when the chapters changed, the needles and the cue states every time (called each second). */

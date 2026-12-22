@@ -1,0 +1,71 @@
+//@ Section 20e: takeExport, the editor's Record a take window (size, file type, camera corner), and the pure helpers of a take: takeJoinPlan, takeRetakeCut, takeIsWhole, takeDeckOf. The recording itself: takeRecorder in 20e-editor-take.
+//@ uses: outputScope, editor, editorCanvas, videoMimeChoice, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, DECK_ID, showToast, ui (from 20e-editor-output-scope, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 02-state, 03-helpers, 04-texts)
+//@ where: editor-only
+  /** The deck id a take is kept under: the `deck=` of the take tab's address (the deck it was opened from), else `own`. */
+  function takeDeckOf(hash, own) {
+    const match = /[?&]deck=([\w-]+)/.exec(String(hash || ''));
+    return match ? match[1] : own;
+  }
+
+  /** The joined take from its segments ([{ id, ms, cut, cues: [[slide name, click, ms]] }]; cut: where the segment ends in the take, null for its whole length):
+      the pieces to play ({ id, to, start }, each from its own start), the slide visits ({ name, segment, at (ms into its segment), start, length }) and the total in ms. */
+  function takeJoinPlan(segments) {
+    const pieces = [], slides = [];
+    let total = 0;
+    segments.forEach((segment, index) => {
+      const ms = Math.max(0, Number(segment.ms) || 0), end = segment.cut == null ? ms : Math.max(0, Math.min(ms, segment.cut));
+      if (!end) return;
+      pieces.push({ id: segment.id, to: end, start: total });
+      (segment.cues || []).forEach((cue, at) => {
+        const time = at ? Math.max(0, Number(cue[2]) || 0) : 0, last = slides[slides.length - 1];   // (the first cue of a segment holds its start)
+        if (time >= end || (at && last && last.segment === index && last.name === cue[0])) return;   // (cut off, or another click of the same slide)
+        slides.push({ name: cue[0], segment: index, at: time, start: total + time, length: 0 });
+      });
+      total += end;
+    });
+    slides.forEach((slide, at) => { slide.length = (at + 1 < slides.length ? slides[at + 1].start : total) - slide.start; });
+    return { pieces, slides, total };
+  }
+  /** Retake from a visit of takeJoinPlan: the segments kept (the one that holds the visit now ends where the visit began; it goes when that is its start)
+      and the ids of the segments that go. */
+  function takeRetakeCut(segments, visit) {
+    const keep = segments.slice(0, visit.segment).concat(visit.at > 0 ? [Object.assign({}, segments[visit.segment], { cut: visit.at })] : []);
+    return { keep, drop: segments.slice(keep.length).map(segment => segment.id) };
+  }
+  /** True when the take is one segment kept whole: its own file is the video (nothing to join). */
+  function takeIsWhole(segments) { return segments.length === 1 && (segments[0].cut == null || segments[0].cut >= segments[0].ms); }
+
+  /* ---- The editor's side: the Record a take window ---- */
+  const takeExport = {
+    choice: { height: 1080, format: 'auto', camera: 'bottom-right' },   // what was chosen last, while the editor is open
+
+    /** The window: size, file type, the camera bubble's corner, and Open the recording tab. */
+    open() {
+      editorCanvas.finishTyping();
+      const dialog = editor.openDialog(ui('take.title'), { icon: 'video' });
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p><div class="picture-options">' + outputScope.fieldHtml() + VIDEO_FORMAT_FIELDS +   // (round 304: with talk versions, which slides)
+        '<label class="editor-field"><span class="take-camera-label"></span><select class="take-camera"></select></label></div>' +
+        '<p class="editor-note vid-limits"></p><div class="editor-buttons"><button type="button" class="is-primary vid-go"></button></div></div>';
+      const box = grid.querySelector('.reading-box'), size = box.querySelector('.vid-size'), format = box.querySelector('.vid-format'), camera = box.querySelector('.take-camera'), go = box.querySelector('.vid-go');
+      box.querySelector('.editor-note').textContent = ui('take.intro');
+      box.querySelector('.take-camera-label').textContent = ui('take.camera');
+      box.querySelector('.vid-limits').textContent = ui('take.limits');
+      const can = videoFormatFields(box, this.choice);
+      camera.appendChild(new Option(ui('take.cameraNone'), ''));
+      [['bottom-right', 'fx.set.lsBottomRight'], ['bottom-left', 'fx.set.lsBottomLeft'], ['top-right', 'fx.set.lsTopRight'], ['top-left', 'fx.set.lsTopLeft']].forEach(([corner, key]) => camera.appendChild(new Option(ui(key), corner)));
+      camera.value = this.choice.camera;
+      go.textContent = ui('video.record');
+      [size, format, camera].forEach(field => field.addEventListener('change', () => { this.choice = { height: Number(size.value), format: format.value, camera: camera.value }; }));
+      if (!videoCanRecord() || !videoMimeChoice(can, 'auto', true)) { go.disabled = true; box.querySelector('.vid-limits').textContent = ui('video.unsupported'); }
+      go.addEventListener('click', () => this.start(outputScope.fieldPicked(box)));
+      size.focus();
+    },
+    /** Opens the work as it is now (the slides `picked`, outputScope) in a new tab that records you presenting it; its file is named after the version. */
+    start(picked) {
+      editor.closeDialog();
+      const opened = editor.openPreviewTab('#?take=' + this.choice.height + '&format=' + encodeURIComponent(this.choice.format) + '&camera=' + this.choice.camera + '&deck=' + encodeURIComponent(DECK_ID), outputScope.previewOptions(picked || outputScope.current()));   // (the take is kept under this deck's id: the preview copy has an id of its own each time)
+      showToast(ui(opened ? 'take.opened' : 'toast.popupBlockedTab'));
+    },
+  };
+

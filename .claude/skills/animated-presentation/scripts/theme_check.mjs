@@ -46,7 +46,11 @@ const READ_ROWS = `[...document.querySelectorAll('.editor-check-item')].filter(r
   return { kind: /is-contrast/.test(row.className) ? 'contrast' : 'fit', slide: title.trim(), text, count: Number((/^(\\d+)\\s/.exec(text) || [])[1]) || 1 };
 })`;
 
-const report = { file: page, size: { width, height }, withTemplates, themes: [], errors: [], problems: 0 };
+// The check is finished when its summary line is there (also with zero problems); while it measures a big deck only a progress note is.
+const CHECK_DONE = `!!document.querySelector('.editor-check-summary') && !document.querySelector('[data-check-progress]')`;
+const CHECK_MS = 120000;
+
+const report = { file: page, size: { width, height }, withTemplates, themes: [], errors: [], problems: 0, unchecked: [] };
 try {
   let target = page;
   if (withTemplates) {
@@ -82,7 +86,7 @@ try {
       if (!paneButton) { await evaluate(`document.getElementById('btnCloseSettings').click(); true`); await sleep(400); }
       if (!names.length) { console.error('The theme gallery has no themes.'); process.exitCode = 2; }
       console.log(`${slideCount} slides${withTemplates && target !== page ? ' (with the layouts)' : ''}, ${names.length} themes.`);
-      for (const name of names) {
+      for (const name of slideCount ? names : []) {
         if (onlyThemeNames && !onlyThemeNames.has(name)) continue;
         const before = errors.length;
         await evaluate(openThemes);
@@ -90,9 +94,15 @@ try {
           : `(() => { const b = document.createElement('button'); b.dataset.action = 'pick-theme'; b.dataset.name = ${JSON.stringify(name)}; b.hidden = true; document.querySelector('.editor').appendChild(b); b.click(); b.remove(); return true; })()`);
         await sleep(400);
         await waitFor(`!!document.querySelector('[data-action="check-deck"]')`, 15000);   // (the theme change glides: the panel is drawn again after it)
-        await evaluate(`document.querySelector('[data-action="check-deck"]').click(); true`);
-        await sleep(300);
-        const rows = await evaluate(READ_ROWS).catch(error => [{ kind: 'fit', slide: '', text: 'the check could not be read: ' + error.message, count: 1 }]);
+        // (an old summary is taken away first, so only the one of this run counts)
+        await evaluate(`document.querySelectorAll('.editor-check-summary').forEach(line => line.remove()); document.querySelector('[data-action="check-deck"]').click(); true`);
+        const rows = await waitFor(CHECK_DONE, CHECK_MS) ? await evaluate(READ_ROWS).catch(() => null) : null;
+        if (!rows) {
+          console.error(`${name}: NOT CHECKED: Check my slides did not finish within ${CHECK_MS / 1000} s, or its result could not be read.`);
+          report.unchecked.push(name);
+          process.exitCode = 2;
+          continue;
+        }
         const problems = rows.reduce((sum, row) => sum + row.count, 0);
         report.themes.push({ theme: name, problems, rows, errors: errors.slice(before) });
         report.problems += problems;
@@ -106,5 +116,6 @@ try {
   await close();
 }
 console.log(`${report.themes.length} themes checked, ${report.problems} problems, ${report.errors.length} script errors.`);
+if (report.unchecked.length) console.log(`${report.unchecked.length} themes NOT checked: ${report.unchecked.join(', ')}. This is not a pass.`);
 report.errors.forEach(error => console.log('  - script error: ' + error));
 process.exit(process.exitCode || (report.problems || report.errors.length ? 1 : 0));

@@ -269,8 +269,8 @@ export async function present242(ctx) {
     const open = () => evaluate(`!!document.querySelector('.presenter-tools')`);
     // S1: nothing runs: one Esc closes; the clock runs: the first Esc shows the chip and keeps the view, it goes after 2 s, then two quick Escs close
     if (await openPresenter(1366, 768)) {
-      await press('Escape'); await sleep(400);
-      check(!await open(), 'present 242 S1: with the clock stopped, Esc does not close the presenter view');
+      await press('Escape');
+      check(await waitFor(`!document.querySelector('.presenter-tools')`, 4000), 'present 242 S1: with the clock stopped, Esc does not close the presenter view');
     }
     if (await openPresenter(1366, 768)) {
       await evaluate(`(b => b.textContent.includes('Start') && b.click())(document.querySelector('.presenter-pause')); 1`); await sleep(600);
@@ -280,8 +280,9 @@ export async function present242(ctx) {
       const later = { open: await open(), chip: await shown('.presenter-esc-chip') };
       await press('Escape'); await press('ArrowRight'); await press('Escape'); await sleep(200);
       const between = await open();
-      await press('Escape'); await sleep(400);
-      check(first.open && first.chip && later.open && !later.chip && between && !await open(), 'present 242 S1: talk-safe Esc (chip, kept, chip gone after 2 s, another key between asks again, Esc Esc closes) ' + JSON.stringify({ first, later, between }));
+      await press('Escape');
+      const closed = await waitFor(`!document.querySelector('.presenter-tools')`, 4000);
+      check(first.open && first.chip && later.open && !later.chip && between && closed, 'present 242 S1: talk-safe Esc (chip, kept, chip gone after 2 s, another key between asks again, Esc Esc closes) ' + JSON.stringify({ first, later, between }));
     }
     // round 242 final: holding Esc (the key's repeats) never closes the view; the chip is said once through the live region, not as a status made with its words in it
     if (await openPresenter(1366, 768)) {

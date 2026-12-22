@@ -108,7 +108,7 @@
       const max = spec.max || 99;
       const { cutRows, cutColumns } = this.writeCells(state, spec, matrix, { row, column }, comma, units);
       if (kept && kept.size) state.rows.forEach((each, r) => each.cells.forEach((x, c) => { const note = c && (r || !state.spec.series) && kept.get(this.noteKey(state, r, c)); if (note) (each.notes = each.notes || [])[c] = note; }));   // (callouts stay with their row and series)
-      if (replace && spec.series) this.keepSeriesMarks(state, figure, oldLead, oldCompare);
+      if (replace && spec.series) this.keepSeriesMarks(state, figure, oldNames, oldLead, oldCompare);
       if (figure && units.size === 1) {   // (a short unit after the numbers, "72,4 ms", becomes the chart's unit)
         const unit = dataUnitText([...units][0]);
         if (unit !== this.unitOf(state)) { state.unit = unit; state.dirtyUnit = true; notes.push(ui('grid.unitSet', { unit: unit.trim() })); }
@@ -121,7 +121,7 @@
       this.render(state, { row: Math.min(Math.max(row, 0), state.rows.length - 1), column });
       const redo = (change) => { this.restore(state, mine); this.fill(state, parsed, at, replace, Object.assign({}, force, { compareBefore }, change)); };   // (the decision is taken back, the paste is read again the other way)
       const buttons = [];
-      if (dropped) buttons.push([ui('grid.keepTarget'), () => { state.dropTarget = false; state.restoreTarget = dropped; delete mine.targetWas; this.commit(state, false); this.keptNote(state, dropped); }]);
+      if (dropped) buttons.push([ui('grid.keepTarget'), () => { state.dropTarget = false; state.restoreTarget = dropped; delete mine.targetWas; this.commit(state, false); this.keptNote(state, dropped, mine); }]);
       if ((figure || (spec.numbers && !spec.chart)) && comma && !document.getElementById('deck').hasAttribute('data-decimal') && documentDecimalMark() !== ',' && numbers.some(value => /\d,\d{1,2}(?!\d)/.test(value) && !dataLoneMark(value))) buttons.push([ui('grid.writeComma'), () => { state.setDecimal = ','; this.commit(state, false); editorCanvas.syncDecimal(); this.render(state, state.at ? { row: state.at.r, column: state.at.c } : undefined); this.say(state, ui('grid.decimalSet')); }]);
       if (lone) { const value = dataNumber(lone, comma); notes.push(ui('grid.readAs', { cell: lone, value: value ? value.value : lone })); buttons.push([ui('grid.switch'), () => redo({ comma: comma ? '.' : ',' })]); }
       if (count > 1 && !header && (matrix[0].some((cell, c) => c && cell && !dataNumber(cell, comma)) || dataBlankCorner(matrix))) buttons.push([ui('grid.useHeader'), () => redo({ header: true })]);
@@ -149,19 +149,22 @@
       });
       return { cutRows, cutColumns };
     },
-    /** After a paste that replaced a table of series: the highlighted series (* before its name) and the one compared with stay in their columns. */
-    keepSeriesMarks(state, figure, oldLead, oldCompare) {
-      const head = state.rows[0].cells;
-      oldLead.forEach((lead, c) => { if (lead && c && head[c] && !/^\*/.test(head[c]) && !head.some(cell => /^\*/.test(cell))) head[c] = '*' + head[c]; });
-      if (figure && oldCompare > 0 && head[oldCompare]) state.compare = this.bare(head[oldCompare]); else if (figure && oldCompare < 0) state.compare = null;   // (the chart gets it when the rows are written)
+    /** After a paste that replaced a table of series: the highlighted series (* before its name) and the one compared with go with their names; one that got another name stays in its column. */
+    keepSeriesMarks(state, figure, oldNames, oldLead, oldCompare) {
+      const head = state.rows[0].cells, names = head.map(cell => this.bare(cell));
+      const placeOf = c => { const at = names.indexOf(oldNames[c], 1); return at > 0 ? at : names[c] && !oldNames.includes(names[c]) ? c : -1; };   // (-1: it is gone)
+      const lead = oldLead.findIndex((on, c) => on && c), leadAt = lead > 0 && !head.some(cell => /^\*/.test(cell)) ? placeOf(lead) : -1;
+      if (leadAt > 0) head[leadAt] = '*' + head[leadAt];
+      const compareAt = oldCompare > 0 ? placeOf(oldCompare) : -1;
+      if (figure) state.compare = compareAt > 0 ? names[compareAt] : null;   // (the chart gets it when the rows are written)
     },
-    /** What the status line says after Keep: the target line is back; a target far off the numbers (10 times the largest or more) is said, with a button to drop it again. */
-    keptNote(state, kept) {
+    /** What the status line says after Keep: the target line is back; a target far off the numbers (10 times the largest or more) is said, with a button to drop it again (`before`: the paste's undo step, which then writes the line back). */
+    keptNote(state, kept, before) {
       const values = [];
       state.rows.forEach((row, r) => row.cells.forEach((cell, c) => { if (this.isNumber(state, r, c) && cell) values.push(parseWrittenNumber(cell).value); }));
       const ratio = dataTargetRatio(values, kept.value), back = ui('grid.targetKept', { target: kept.text });
       if (!ratio) { this.say(state, back); return; }
-      this.say(state, back + ' ' + ui('grid.targetFar', { ratio }), [[ui('grid.dropTarget'), () => { state.dropTarget = true; this.commit(state, false); this.say(state, ui('grid.targetDropped', { target: kept.value })); }]]);
+      this.say(state, back + ' ' + ui('grid.targetFar', { ratio }), [[ui('grid.dropTarget'), () => { state.dropTarget = true; before.targetWas = Object.assign({ undo: true }, kept); this.commit(state, false); this.say(state, ui('grid.targetDropped', { target: kept.value })); }]]);
     },
     /** A note on numbers the drawing cannot use (the grid's `bad`: "negative" for parts, stages and flows; "levels" for a heatmap's 0 to 4): the cells as words, '' when all is fine. */
     valueNote(state) {

@@ -66,11 +66,11 @@
       }, { capture: true, once: true });
       this.refresh();
       const released = up => {
-        ['pointerup', 'pointercancel'].forEach(type => stage.removeEventListener(type, released));
+        ['pointerup', 'pointercancel'].forEach(type => window.removeEventListener(type, released));
         const field = this.panel.querySelector('textarea');
         if (up.type === 'pointerup' && field && !this.touch()) setTimeout(() => field.focus({ preventScroll: true }));
       };
-      ['pointerup', 'pointercancel'].forEach(type => stage.addEventListener(type, released));   // (after the press: the keyboard goes to the comment, so what is typed next is not lost)
+      ['pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, released));   // (also when it ends beside the slide; after the press: the keyboard goes to the comment, so what is typed next is not lost)
     },
     /** Round 298: a place with the spot clicked inside its element (dx, dy: 0 to 1 of the element's box), so the pin sits where the reviewer clicked whatever the window's size; the place itself still names the element (rid first). */
     withOffset(scene, target, clientX, clientY) {
@@ -94,7 +94,7 @@
       if (!button) return;
       if (button.classList.contains('review-close')) this.hide();
       else if (button.classList.contains('review-name-ok')) this.setName(this.panel.querySelector('.review-name-field').value);
-      else if (button.classList.contains('review-name-change')) { this.reviewer = ''; this.naming = true; this.refresh(); const field = this.panel.querySelector('.review-name-field'); if (field) { field.value = ''; field.focus(); } }
+      else if (button.classList.contains('review-name-change')) { this.naming = true; this.refresh(); const field = this.panel.querySelector('.review-name-field'); if (field) { field.value = this.reviewer; field.focus(); field.select(); } }   // (the name stays until OK)
       else if (button.classList.contains('review-add')) this.add();
       else if (button.classList.contains('review-pick')) this.startPicking();
       else if (button.dataset.remove) this.remove(button.dataset.remove);

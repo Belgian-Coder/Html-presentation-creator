@@ -257,9 +257,9 @@
     current(panel) { return this.best(panel) || this.pick(); },
     /** The planned ms the best run had reached `elapsedMs` after the timer started, counted from the slide the timer began at; null when there is no such run or nothing to show. */
     bestPlannedMs(panel, elapsedMs) {
-      const run = this.best(panel), names = this.order(), from = names.indexOf(scenes[paceTracker.startIndex] ? scenes[paceTracker.startIndex].dataset.name : '');
+      const run = this.best(panel), names = this.orderFromStart();
       if (!run || !(elapsedMs > 0)) return null;
-      const items = names.slice(Math.max(0, from)).map(name => ({ plannedMs: timePlan.durationMs(scenes.findIndex(scene => scene.dataset.name === name)), ghostMs: Number((run.slides[name] || {}).ms) || 0 }));
+      const items = names.map(name => ({ plannedMs: timePlan.durationMs(scenes.findIndex(scene => scene.dataset.name === name)), ghostMs: Number((run.slides[name] || {}).ms) || 0 }));
       const at = ghostPositionOf(items, elapsedMs);
       return at === '' ? null : at * items.reduce((sum, item) => sum + item.plannedMs, 0);
     },
@@ -274,6 +274,11 @@
     pick() {
       const runs = this.candidates();
       return runs.length ? runs[runs.length - 1] : null;
+    },
+    /** The slides of order() from the one the timer started at (by its place in the talk: that slide may be left out by now). */
+    orderFromStart() {
+      const start = talkPosition(paceTracker.startIndex);
+      return this.order().filter(name => talkPosition(scenes.findIndex(scene => scene.dataset.name === name)) >= start);
     },
     /** The slide names in the order of the talk being presented (a talk version, skipped slides passed over). */
     order() {
@@ -308,8 +313,7 @@
     },
     /** The one-press "Skip to where you were": more than 20 s behind the run, the time bar's marker turns amber and the button (laid over the line's end: nothing moves) offers the slide the run had reached by now. */
     drawSkip(panel, line, skip, run, behindMs) {
-      const names = this.order(), from = Math.max(0, names.indexOf(scenes[paceTracker.startIndex] ? scenes[paceTracker.startIndex].dataset.name : ''));
-      const name = behindMs > 20000 ? ghostSlideAt(names.slice(from), run.slides, presenterTimer.elapsedMs()) : null;
+      const name = behindMs > 20000 ? ghostSlideAt(this.orderFromStart(), run.slides, presenterTimer.elapsedMs()) : null;
       const target = name === null ? -1 : scenes.findIndex(scene => scene.dataset.name === name);
       panel.ghostSkipTo = target >= 0 && talkPosition(target) > talkPosition(state.currentIndex) ? target : -1;
       const behind = behindMs > 20000;

@@ -270,14 +270,21 @@
     },
 
     /* ---- Replacing ---- */
+    /** Typing on the slide is written back, which makes the slide's elements anew: the matches are then looked for again. True when that happened. */
+    foundAgain() {
+      editorCanvas.finishTyping();
+      if (this.matches.every(match => match.spot.scene.isConnected)) return false;
+      this.scan(false);
+      return true;
+    },
     /** The match's words in the file become the replacement: one undo step. */
     replaceOne() {
+      if (this.foundAgain()) { this.show(); return; }   // (the words were typed over meanwhile: the first press shows what is found now)
       const match = this.matches[this.current];
       if (!match) return;
       if (!this.shown) { this.show(); return; }   // (a match not seen yet: the first press shows it; the next one replaces it)
       const pattern = this.pattern(), keep = this.current;
       let seen = -1;
-      editorCanvas.finishTyping();
       editor.nextLabel = ui('editor.findHistory');
       try {
         editor.edit(() => { match.spot.replace(pattern, found => (++seen === match.index ? this.replaceText : found)); this.readTitles(match.spot.scene); editor.changedNodes.add(match.spot.scene); });
@@ -300,9 +307,9 @@
     },
     /** Every match on every slide: one undo step. */
     replaceAll() {
-      if (!this.matches.length) return;
+      this.foundAgain();
+      if (!this.matches.length) { this.paint(); return; }
       const pattern = this.pattern(), scenes = new Set(this.matches.map(match => match.spot.scene)), found = { count: this.matches.length, slides: scenes.size };
-      editorCanvas.finishTyping();
       editor.nextLabel = ui('editor.findHistory');
       const only = editor.modelScenes().indexOf([...scenes][0]) + 1;
       editor.nextWhere = found.slides > 1 ? ui('editor.historySlides', { count: found.slides }) : only ? ui('editor.historySlide', { number: only }) : undefined;   // (Undo says "Replace text (4 slides)", or the slide that changed, never the one that is selected)

@@ -310,7 +310,7 @@
       await new Promise(resolve => setTimeout(resolve, this.SETTLE_MS));
       if (this.phase !== 'asking' || this.stream !== stream) return;   // (cancelled, or started again meanwhile)
       if (track.readyState === 'ended') { this.finish(); return; }   // (round 319: Stop sharing while the stage settled: nothing to record)
-      this.recorder.start(1000);
+      try { this.recorder.start(1000); } catch (error) { deck.classList.remove('is-video-recording', 'is-video-element'); this.release(); this.recorder = null; this.phase = 'idle'; this.showCard('failed', error && error.message); return; }   // (the share goes off too)
       this.phase = 'recording';
       this.startedAt = performance.now();
       const order = [];

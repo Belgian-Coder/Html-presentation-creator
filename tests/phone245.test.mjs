@@ -96,7 +96,7 @@ test('readingView.show: the address names the slide on show (replaced, never pus
   const written = [];
   const scenes = [{ dataset: { name: 'title' } }, { dataset: { name: 'numbers' } }];
   let hash = 'title';
-  const context = vm.createContext({ scenes, clamp: (v, a, b) => Math.min(b, Math.max(a, v)), state: { currentIndex: 0 }, hashName: () => hash,
+  const context = vm.createContext({ scenes, talkPosition: index => index, clamp: (v, a, b) => Math.min(b, Math.max(a, v)), state: { currentIndex: 0 }, hashName: () => hash,
     history: { replaceState: (a, b, url) => { written.push(url); hash = url.slice(1); }, pushState: () => { throw new Error('no push'); } } });
   const show = vm.runInContext('({ ' + method('show', '16c-reading-view.js').replace(/,\s*$/, '') + ' }).show', context);
   const view = { pillLive: undefined, limited: index => index, update() {}, focusPage() {} };

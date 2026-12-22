@@ -1,5 +1,5 @@
 //@ Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following).
-//@ uses: hashName, nextSlideIndex, previousSlideIndex, talkPosition, slideFiles, CONFIG, hapticTick, motion, byId, deck, stage, scenes, state, clamp, storage, escapeHtml, hasPresenterView, markInterface, showToast, announce, ui, shownTitle, applyInterfaceTexts, deckLanguages, sync, peerWindow, applyCueState, effects, slideCounterText, isKey, isSkipped, makeStillCopy, openExtraReading, settingsPanel, readingText, audienceNotebook, paintCaption, LANGUAGE_NAMES, speech, readAloud, applyCaptionScale, runSafely, fitHeroTitles, slideWordsSpan, englishHtml (from 01-config, 02-state, 03-helpers, 07-cover-title, 03c-interface, 04-texts, 04b-languages, 05-sync, 06-behaviours, 07-effects-registry, 08-navigation, 09-controls-input, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 13-settings-panel, 16c-reading-text, 16c-notebook, 16-live-captions, 16c-read-aloud, 08-navigation-2)
+//@ uses: slideNumberText, talkLength, hashName, nextSlideIndex, previousSlideIndex, talkPosition, slideFiles, CONFIG, hapticTick, motion, byId, deck, stage, scenes, state, clamp, storage, escapeHtml, hasPresenterView, markInterface, showToast, announce, ui, shownTitle, applyInterfaceTexts, deckLanguages, sync, peerWindow, applyCueState, effects, slideCounterText, isKey, isSkipped, makeStillCopy, openExtraReading, settingsPanel, readingText, audienceNotebook, paintCaption, LANGUAGE_NAMES, speech, readAloud, applyCaptionScale, runSafely, fitHeroTitles, slideWordsSpan, englishHtml (from 01-config, 02-state, 03-helpers, 07-cover-title, 03c-interface, 04-texts, 04b-languages, 05-sync, 06-behaviours, 07-effects-registry, 08-navigation, 09-controls-input, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 13-settings-panel, 16c-reading-text, 16c-notebook, 16-live-captions, 16c-read-aloud, 08-navigation-2)
 //@ where: shared
   /** The reading view (?view=reading): the slide of the talk as large text in a window of its own. */
   /** What the "Live: slide N" pill does: { show (paused, with a talk behind, and the talk is ahead of the slide shown), pulse (it shows and the talk is on another slide than when it was last drawn) }. */
@@ -212,7 +212,7 @@
       if (!this.following || state.currentIndex < 0) return;
       this.following = false;
       this.pinned = state.currentIndex;
-      this.pillLive = state.currentIndex;
+      this.pillLive = talkPosition(state.currentIndex);
       this.update();
       announce(ui('readview.pausedAnnounce'), true);
       this.focusPage();
@@ -234,7 +234,7 @@
     /** Shows one slide of its own (the notebook's jump, Previous and Next): the viewer is paused there. */
     show(index) {
       this.following = false;
-      if (this.pillLive === undefined) this.pillLive = state.currentIndex;
+      if (this.pillLive === undefined) this.pillLive = talkPosition(state.currentIndex);
       this.pinned = this.limited(clamp(index, 0, scenes.length - 1));
       const name = scenes[this.pinned] && scenes[this.pinned].dataset.name;   // (round 245: the address names the slide on show, so a reload or a shared link opens it; replaced, so Back leaves the window)
       if (name && hashName() !== name) { try { history.replaceState(null, '', '#' + name); } catch (e) { /* a page that cannot change its address */ } }
@@ -290,7 +290,7 @@
       if (changed || html !== this.pageHtml) readAloud.stop();   // (another slide or other words: reading stops)
       if (html !== this.pageHtml) { this.pageHtml = html; page.innerHTML = html; this.drawPicture(page.querySelector('.rv-slide'), index); }
       else if (settled) { const figure = page.querySelector('.rv-slide'); if (figure) { figure.replaceChildren(); this.drawPicture(figure, index); } }   // (same words: only the picture is made again)
-      this.box.querySelector('.rv-progress i').style.width = (index + 1) / scenes.length * 100 + '%';   // (where the slide is in the talk)
+      this.box.querySelector('.rv-progress i').style.width = Math.min(1, (talkPosition(index) + 1) / talkLength()) * 100 + '%';   // (where the slide is in the talk)
       if (changed) page.scrollTop = this.box.scrollTop = 0;   // (on a phone the whole view scrolls)
       this.refreshMarks();
     },
@@ -354,11 +354,11 @@
     },
     /** While paused, a pill "Live: slide N ›" says the talk has gone on (it pulses once at every move of the talk); a tap goes back to live. */
     paintPill(alone) {
-      const pill = this.box.querySelector('.rv-pill'), shown = livePillState({ paused: !this.following, alone, live: state.currentIndex, shown: this.limited(this.pinned), last: this.pillLive });
+      const pill = this.box.querySelector('.rv-pill'), shown = livePillState({ paused: !this.following, alone, live: talkPosition(state.currentIndex), shown: talkPosition(this.limited(this.pinned)), last: this.pillLive });
       pill.hidden = !shown.show;
-      this.pillLive = state.currentIndex;
+      this.pillLive = talkPosition(state.currentIndex);
       if (!shown.show) return;
-      const text = ui('readview.livePill', { n: state.currentIndex + 1 });
+      const text = ui('readview.livePill', { n: slideNumberText(state.currentIndex) });
       if (pill.textContent !== text) pill.textContent = text;
       pill.classList.remove('is-pulsing');
       if (shown.pulse && !motion.reduced) { void pill.offsetWidth; pill.classList.add('is-pulsing'); }   // (the talk moved on since the pill last showed: one pulse; none with reduced motion)

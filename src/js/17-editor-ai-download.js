@@ -213,11 +213,11 @@
     stop() { if (this.job && this.job.phase !== 'joining') this.job.stop.abort(); },
     /** Downloads model `id` (with the runtime pack when it is not kept yet), or only the runtime pack ('runtime'); keeps them as picked files and loads the model. */
     async start(id) {
-      if (this.job) return;
+      if (this.job || this.forgetting) return;
       const model = aiDlModel(id, this.sources.models), runtimeSize = this.sources.runtime.parts.reduce((sum, part) => sum + part.size, 0);
       if (!model && id !== 'runtime') return;
       await localAI.init();
-      if (this.job || (model && this.kept(model)) || (!model && localAI.files.runtime)) return;   // (kept already: nothing to download)
+      if (this.job || this.forgetting || (model && this.kept(model)) || (!model && localAI.files.runtime)) return;   // (kept already: nothing to download)
       const job = this.job = { id, phase: 'checking', done: 0, total: 0, runtime: 0, stop: new AbortController(), from: 0, began: Date.now(), said: 0 };
       job.finished = new Promise(done => { job.end = done; });   // (round 252: Forget waits for the last chunk a Stop still writes)
       let failure = null;
@@ -372,13 +372,18 @@
       if (db) await idbRun(db, ['chunks', 'jobs'], 'readwrite', (chunks, jobs) => { jobs.delete(id); return chunks.delete(IDBKeyRange.bound(id + ' ', id + ' ￿')); }).catch(() => {});
       delete this.paused[id];
     },
-    /** Stops a download and deletes every part kept (Forget both files); round 252: after the stopped download wrote its last chunk, so none is left behind. */
-    async discardAll() {
+    forgetting: false,   // while Forget both files runs: no download starts, it would leave parts behind
+    /** Stops a download and deletes every part kept (Forget both files), then runs `after` (the files themselves); round 252: after the stopped download wrote its last chunk, so none is left behind. */
+    async discardAll(after) {
       const job = this.job;
       if (job) job.forgotten = true;   // (the parts being joined can no longer be stopped)
-      this.stop();
-      if (job && job.finished) await job.finished;
-      for (const model of this.sources.models) await this.discard(model.id);
+      this.forgetting = true;
+      try {
+        this.stop();
+        if (job && job.finished) await job.finished;
+        for (const model of this.sources.models) await this.discard(model.id);
+        if (after) await after();
+      } finally { this.forgetting = false; }
       this.note = '';
       this.redraw();
     },

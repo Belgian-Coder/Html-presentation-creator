@@ -1,5 +1,5 @@
-//@ Section 20e: takeExport and takeRecorder, Record a take: you present the talk yourself in a new tab (keys, clicker, voice, a round camera bubble) and it becomes a video; Retake from a slide records on from there and the runs are joined. Pure helpers takeJoinPlan, takeRetakeCut, takeIsWhole.
-//@ uses: outputScope, cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, titleOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui (from 20e-editor-output-scope, 07-fx-live-camera, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts, 03-helpers-data)
+//@ Section 20e: takeRecorder, Record a take (its window and its pure helpers: 20e-editor-take-window): you present the talk yourself in a new tab (keys, clicker, voice, a round camera bubble) and it becomes a video; Retake from a slide records on from there and the runs are joined.
+//@ uses: takeDeckOf, takeJoinPlan, takeRetakeCut, takeIsWhole, outputScope, cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, titleOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui (from 20e-editor-take-window, 20e-editor-output-scope, 07-fx-live-camera, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts, 03-helpers-data)
 //@ where: editor-only
   /* ---- Record a take ----
      The editor's window (takeExport.open) picks the size, the file type and the corner of the camera bubble, then opens a preview copy of the
@@ -13,74 +13,6 @@
      and nothing is saved in the presentation. */
 
   const TAKE_STORES = { segments: { keyPath: 'id' }, chunks: { keyPath: ['id', 'seq'] } };
-
-  /** The deck id a take is kept under: the `deck=` of the take tab's address (the deck it was opened from), else `own`. */
-  function takeDeckOf(hash, own) {
-    const match = /[?&]deck=([\w-]+)/.exec(String(hash || ''));
-    return match ? match[1] : own;
-  }
-
-  /** The joined take from its segments ([{ id, ms, cut, cues: [[slide name, click, ms]] }]; cut: where the segment ends in the take, null for its whole length):
-      the pieces to play ({ id, to, start }, each from its own start), the slide visits ({ name, segment, at (ms into its segment), start, length }) and the total in ms. */
-  function takeJoinPlan(segments) {
-    const pieces = [], slides = [];
-    let total = 0;
-    segments.forEach((segment, index) => {
-      const ms = Math.max(0, Number(segment.ms) || 0), end = segment.cut == null ? ms : Math.max(0, Math.min(ms, segment.cut));
-      if (!end) return;
-      pieces.push({ id: segment.id, to: end, start: total });
-      (segment.cues || []).forEach((cue, at) => {
-        const time = at ? Math.max(0, Number(cue[2]) || 0) : 0, last = slides[slides.length - 1];   // (the first cue of a segment holds its start)
-        if (time >= end || (at && last && last.segment === index && last.name === cue[0])) return;   // (cut off, or another click of the same slide)
-        slides.push({ name: cue[0], segment: index, at: time, start: total + time, length: 0 });
-      });
-      total += end;
-    });
-    slides.forEach((slide, at) => { slide.length = (at + 1 < slides.length ? slides[at + 1].start : total) - slide.start; });
-    return { pieces, slides, total };
-  }
-  /** Retake from a visit of takeJoinPlan: the segments kept (the one that holds the visit now ends where the visit began; it goes when that is its start)
-      and the ids of the segments that go. */
-  function takeRetakeCut(segments, visit) {
-    const keep = segments.slice(0, visit.segment).concat(visit.at > 0 ? [Object.assign({}, segments[visit.segment], { cut: visit.at })] : []);
-    return { keep, drop: segments.slice(keep.length).map(segment => segment.id) };
-  }
-  /** True when the take is one segment kept whole: its own file is the video (nothing to join). */
-  function takeIsWhole(segments) { return segments.length === 1 && (segments[0].cut == null || segments[0].cut >= segments[0].ms); }
-
-  /* ---- The editor's side: the Record a take window ---- */
-  const takeExport = {
-    choice: { height: 1080, format: 'auto', camera: 'bottom-right' },   // what was chosen last, while the editor is open
-
-    /** The window: size, file type, the camera bubble's corner, and Open the recording tab. */
-    open() {
-      editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('take.title'), { icon: 'video' });
-      const grid = dialog.querySelector('.editor-template-grid');
-      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p><div class="picture-options">' + outputScope.fieldHtml() + VIDEO_FORMAT_FIELDS +   // (round 304: with talk versions, which slides)
-        '<label class="editor-field"><span class="take-camera-label"></span><select class="take-camera"></select></label></div>' +
-        '<p class="editor-note vid-limits"></p><div class="editor-buttons"><button type="button" class="is-primary vid-go"></button></div></div>';
-      const box = grid.querySelector('.reading-box'), size = box.querySelector('.vid-size'), format = box.querySelector('.vid-format'), camera = box.querySelector('.take-camera'), go = box.querySelector('.vid-go');
-      box.querySelector('.editor-note').textContent = ui('take.intro');
-      box.querySelector('.take-camera-label').textContent = ui('take.camera');
-      box.querySelector('.vid-limits').textContent = ui('take.limits');
-      const can = videoFormatFields(box, this.choice);
-      camera.appendChild(new Option(ui('take.cameraNone'), ''));
-      [['bottom-right', 'fx.set.lsBottomRight'], ['bottom-left', 'fx.set.lsBottomLeft'], ['top-right', 'fx.set.lsTopRight'], ['top-left', 'fx.set.lsTopLeft']].forEach(([corner, key]) => camera.appendChild(new Option(ui(key), corner)));
-      camera.value = this.choice.camera;
-      go.textContent = ui('video.record');
-      [size, format, camera].forEach(field => field.addEventListener('change', () => { this.choice = { height: Number(size.value), format: format.value, camera: camera.value }; }));
-      if (!videoCanRecord() || !videoMimeChoice(can, 'auto', true)) { go.disabled = true; box.querySelector('.vid-limits').textContent = ui('video.unsupported'); }
-      go.addEventListener('click', () => this.start(outputScope.fieldPicked(box)));
-      size.focus();
-    },
-    /** Opens the work as it is now (the slides `picked`, outputScope) in a new tab that records you presenting it; its file is named after the version. */
-    start(picked) {
-      editor.closeDialog();
-      const opened = editor.openPreviewTab('#?take=' + this.choice.height + '&format=' + encodeURIComponent(this.choice.format) + '&camera=' + this.choice.camera + '&deck=' + encodeURIComponent(DECK_ID), outputScope.previewOptions(picked || outputScope.current()));   // (the take is kept under this deck's id: the preview copy has an id of its own each time)
-      showToast(ui(opened ? 'take.opened' : 'toast.popupBlockedTab'));
-    },
-  };
 
   /* ---- The recording tab: a preview copy opened at #?take=… ---- */
   const takeRecorder = {
@@ -161,7 +93,7 @@
       this.showList();
       showToast(ui(problem, { error: detail || '' }));
     },
-    /** Start (or a retake, `cut`: what it keeps and drops once the recording can start) at slide `index`: the share of this tab (asked from the click, once a take), the microphone, the camera, then the recorder. */
+    /** Start (or a retake, `cut`: what it keeps and drops once there is a recording) at slide `index`: the share of this tab (asked from the click, once a take), the microphone, the camera, then the recorder. */
     begin(index, cut) {
       if (this.phase !== 'idle' && this.phase !== 'list') return;
       if (!videoCanRecord()) { this.notStarted('take.unsupported', '', cut); return; }
@@ -193,15 +125,15 @@
       try {
         recorder = new MediaRecorder(new MediaStream([track].concat(sound ? [sound] : [])), { mimeType: choice.type, videoBitsPerSecond: videoBitrate(height), audioBitsPerSecond: VIDEO_AUDIO_BITS });
       } catch (error) { this.notStarted('take.failed', error && error.message, cut); return; }
-      if (cut) await this.drop(cut);
       const segment = { id: 'take-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), ms: 0, cut: null, cues: [], mime: choice.type, partial: true };
-      const current = this.current = { segment, recorder, chunks: [], seq: 0, writes: Promise.resolve(), started: performance.now() };
+      if (cut) segment.retakes = { keep: cut.keep.map(kept => [kept.id, kept.cut]), drop: cut.drop };   // (the old end goes only once the new one is there; kept with it, for a tab closed meanwhile)
+      const current = this.current = { segment, recorder, cut, chunks: [], seq: 0, writes: Promise.resolve(), started: performance.now() };
       recorder.addEventListener('start', () => { current.started = performance.now(); segment.at = Date.now(); });   // (the video's first moment: a kept transcript is timed from it)
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) this.saveChunk(current, event.data); });
       recorder.addEventListener('stop', () => runSafely('take', () => this.finish(current)));
       goToSlide(index);
       deck.classList.add('is-take-recording');
-      recorder.start(1000);
+      try { recorder.start(1000); } catch (error) { deck.classList.remove('is-take-recording'); this.current = null; this.notStarted('take.failed', error && error.message, cut); return; }   // (the share ended just now)
       this.phase = 'recording';
       transcriptKeeper.talkStarted();   // (Keep a transcript: the captions listen while the take records)
       this.mark();
@@ -224,7 +156,7 @@
     tick() {
       if (this.phase !== 'recording') return;
       this.mark();
-      const ms = takeJoinPlan(this.segments).total + performance.now() - this.current.started, time = formatMinutesSeconds(ms / 1000);
+      const ms = takeJoinPlan(this.current.cut ? this.current.cut.keep : this.segments).total + performance.now() - this.current.started, time = formatMinutesSeconds(ms / 1000);
       document.title = ui('take.titleRecording', { time });
       if (this.bar) this.bar.querySelector('.take-time').textContent = time;
     },
@@ -244,30 +176,44 @@
       this.current.segment.ms = Math.round(performance.now() - this.current.started);
       if (this.current.recorder.state !== 'inactive') this.current.recorder.stop(); else this.finish(this.current);
     },
-    /** The recorder has stopped: the segment joins the take (in this tab and the store) and the list shows. */
+    /** The recorder has stopped (by Stop, or by itself after an error): the segment joins the take (in this tab and the store) and the list shows. A retake takes the place of the old end only now that it holds something. */
     async finish(current) {
+      if (current.finished) return;
+      current.finished = true;
+      this.phase = 'stopping';
+      clearInterval(this.timer);
       deck.classList.remove('is-take-recording');
       if (this.bar) { this.bar.remove(); this.bar = null; }
       document.title = this.title;
       const segment = current.segment, blob = new Blob(current.chunks, { type: segment.mime.split(';')[0] });
       segment.partial = false;
+      segment.ms = segment.ms || Math.round(performance.now() - current.started);
       if (blob.size && segment.ms > 0) {
         this.blobs.set(segment.id, blob);
-        this.segments.push(segment);
         await current.writes;
         await this.ask('readwrite', store => store.put(segment));
-      } else await this.forget([segment.id]);
+        if (current.cut) {
+          await this.drop(current.cut);
+          delete segment.retakes;
+          await this.ask('readwrite', store => store.put(segment));
+        }
+        this.segments.push(segment);
+      } else {
+        await current.writes;
+        await this.forget([segment.id]);
+        if (current.cut) showToast(ui('take.retakeEmpty'));
+      }
       this.current = null;
       this.showList();
     },
 
     /* ---- Retake, save, discard ---- */
-    /** Retake from a slide: the recording goes on from that slide, and once it can start the take is cut where that slide began. */
+    /** Retake from a slide: the recording goes on from that slide, and once it is there the take is cut where that slide began. */
     retake(visit) {
       if (this.phase !== 'list') return;
       this.begin(Math.max(0, scenes.findIndex(scene => scene.dataset.name === visit.name)), takeRetakeCut(this.segments, visit));
     },
-    /** The end of the take goes, in this tab and in the store (a retake that is about to start). */
+    /** The end of the take goes, in this tab and in the store (a retake took its place). */
     async drop({ keep, drop }) {
       this.segments = keep;
       await this.forget(drop);
@@ -334,6 +280,8 @@
       tidy.push(() => { if (recorder.state !== 'inactive') recorder.stop(); });
       const chunks = [], job = this.joining = { cancelled: false, done: 0, total: plan.total };
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) chunks.push(event.data); });
+      let broken = null;   // (the recorder gave up: what it made so far is no whole video)
+      recorder.addEventListener('error', event => { broken = event.error || unread(); });
       let frame = 0;
       const draw = () => { if (video.readyState >= 2) paint.drawImage(video, 0, 0, width, height); frame = requestAnimationFrame(draw); };
       draw();
@@ -355,17 +303,19 @@
             const at = video.currentTime * 1000, passed = piece.start + Math.min(at, piece.to);
             words.textContent = ui('take.joiningProgress', { percent: Math.round(passed / Math.max(1, plan.total) * 100), left: formatMinutesSeconds((plan.total - passed) / 1000) });
             document.title = ui('take.titleJoining', { percent: Math.round(passed / Math.max(1, plan.total) * 100) });
-            if (job.cancelled || video.ended || video.error || at >= piece.to - 30) resolve(); else setTimeout(check, 20);
+            if (job.cancelled || broken || video.ended || video.error || at >= piece.to - 30) resolve(); else setTimeout(check, 20);
           };
           check();
         });
         if (video.error) throw unread();
+        if (!job.cancelled && (broken || recorder.state === 'inactive')) throw broken || unread();
         video.pause();
         if (recorder.state === 'recording') recorder.pause();
         URL.revokeObjectURL(url);
       }
       const stopped = new Promise(resolve => recorder.addEventListener('stop', resolve, { once: true }));
       if (recorder.state !== 'inactive') { recorder.stop(); await stopped; }
+      if (broken && !job.cancelled) throw broken;
       return job.cancelled ? null : new Blob(chunks, { type: picked.split(';')[0] });
     },
     /** Ends the share, the microphone and the camera (the take stays in the store). */
@@ -499,8 +449,18 @@
     /** The take kept in this browser: its segments in order (one the tab left while recording counts up to its last stored second). */
     async stored() {
       const got = await this.ask('readonly', store => store.getAll());
-      return (got && Array.isArray(got.value) ? got.value : []).filter(note => note && typeof note.id === 'string' && note.ms > 0)
+      let notes = (got && Array.isArray(got.value) ? got.value : []).filter(note => note && typeof note.id === 'string' && note.ms > 0)
         .sort((first, second) => first.at - second.at).map(note => Object.assign(note, { cues: Array.isArray(note.cues) ? note.cues : [] }));
+      for (const note of notes.filter(note => note.retakes)) {   // (the tab closed during a retake: it takes the place of the old end when it holds video, else it is left out)
+        const { keep, drop } = note.retakes;
+        if (!(await this.blobOf(note)).size) { notes = notes.filter(other => other !== note); continue; }
+        notes = notes.filter(other => !drop.includes(other.id));
+        keep.forEach(([id, cut]) => { const kept = notes.find(other => other.id === id); if (kept) kept.cut = cut; });
+        await this.drop({ keep: notes.filter(other => keep.some(([id]) => id === other.id)), drop });
+        delete note.retakes;
+        await this.ask('readwrite', store => store.put(note));
+      }
+      return notes;
     },
     /** The video of a segment: this tab's copy, else its stored pieces. */
     async blobOf(segment) {

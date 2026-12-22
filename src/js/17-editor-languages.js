@@ -1,5 +1,5 @@
 //@ Section 17: editorLanguages (translations, the Slide tab's fields): the stored form, units, rows, progress and text conversion (the object continues in 17-editor-languages-canvas).
-//@ uses: editor, deckLanguages, aiDeck, LANGUAGE_NAMES, deck, scenes, translationMarks, notesHtmlLines (from 17-editor-core-editor, 17-editor-core, 17-editor-ai-deck, 04b-languages, 03c-interface, 18-editor-canvas, 02-state, 17-editor-translate-run)
+//@ uses: editor, deckLanguages, aiDeck, LANGUAGE_NAMES, deck, scenes, translationMarks, notesHtmlLines, noteLinesOf, notesHtmlMerged (from 17-editor-core-editor, 17-editor-core, 17-editor-ai-deck, 04b-languages, 03c-interface, 18-editor-canvas, 02-state, 17-editor-translate-run)
 //@ where: editor-only
   /* ---- Languages of the slides (the page's side is deckLanguages, section 4b) ----
      The editor's model always holds every language in its stored form: the text as written, and each translation on its
@@ -44,7 +44,7 @@
     rowList: [],      // the rows of the window as they are now: { scene, element, kind, id }
     signature: '',    // what the rows were made from (a redraw is needed when it changes)
     TAG_TEST: /<[a-z!/]/i,
-    INLINE_TAG_TEST: /<\/?(?:b|i|em|strong|span|a|br|u|s|sup|sub|mark|code|small)\b[^>]*>/i,   // (a real formatting tag: "x<y" is only words)
+    INLINE_TAG_TEST: /<\/?(?:b|i|em|strong|span|a|br|u|s|sup|sub|mark|code|small|abbr|bdi|bdo|cite|data|del|dfn|ins|kbd|q|samp|time|var|wbr)\b[^>]*>/i,   // (a real formatting tag: "x<y" is only words)
     // not texts to translate: drawings, code, the parts a script makes, the counted numbers, the QR codes
     // (a [hidden] text, like the click-step texts of the mindset slide, is a text: it is translated too)
     SKIP: 'svg, style, script, template, [data-no-edit], .count-up, [data-edit-attr], .break-timer time, .qr-code, [data-fx-runtime], .slide-footer, [data-editor-wrap]',
@@ -236,6 +236,13 @@
     notesHtml(text) {
       return noteLinesOf(text).filter(line => line.text.trim()).map(line => '<p' + (line.step ? ' data-note-step="' + line.step + '"' : '') + '>' + escapeHtml(line.text.trim()) + '</p>').join('');
     },
+    /** True when the notes lines of `text` are the lines the notes `html` already holds (the same words at the same clicks). */
+    sameNotes(html, text) {
+      const lines = value => noteLinesOf(String(value).replace(/\r\n?/g, '\n')).filter(line => line.text.trim()).map(line => line.step + ':' + line.text.replace(/\s+/g, ' ').trim()).join('\n');
+      return lines(this.toText('notes', html)) === lines(text);
+    },
+    /** The notes translation `before` with the lines of `text`: as it was when no line changed, else merged into it, so its bold words, links and lists stay. */
+    notesValue(before, text) { return before && this.sameNotes(before, text) ? before : notesHtmlMerged(before, text); },
     /** True when two texts are the same words (spaces, line breaks and HTML escaping do not count). */
     sameWords(a, b) { return String(a).replace(/\s+/g, ' ').trim() === String(b).replace(/\s+/g, ' ').trim(); },
     /** True when two pieces of HTML are the same once the browser has written them the same way. */

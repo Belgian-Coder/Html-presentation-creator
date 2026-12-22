@@ -48,6 +48,7 @@ Change (in place, <file>.bak kept; --out OTHER.html writes elsewhere; --dry-run 
 import base64
 import gzip
 import html
+import html.entities
 import json
 import mimetypes
 import os
@@ -194,7 +195,8 @@ class Locator(HTMLParser):
     def handle_comment(self, data):
         self._flush_text()
         start = self._at()
-        self.comments.append((start, self.text.index('-->', start) + 3, data))
+        end = self.text.find('-->', start)
+        self.comments.append((start, len(self.text) if end < 0 else end + 3, data))
 
 
 def walk(node):
@@ -245,8 +247,26 @@ class Deck:
         return self.inner(self.block(short))
 
     def block_json(self, short):
+        """A block's JSON object; SystemExit (a clear message, no traceback) when it is missing, not JSON or not an object."""
         raw = self.inner(self.block(short)).strip() or '{}'
-        return json.loads(raw)
+        try:
+            value = json.loads(raw)
+        except ValueError as error:
+            raise SystemExit('The %s block is not valid JSON (%s): fix it first (deck.py set-block FILE %s --file F).' % (short, error, short))
+        if not isinstance(value, dict):
+            raise SystemExit('The %s block must be a JSON object: fix it first (deck.py set-block FILE %s --file F).' % (short, short))
+        return value
+
+    def unreadable(self, short):
+        """True when the block is there but holds no JSON object (what it names is then unknown)."""
+        element_id = BLOCKS[short][0]
+        if not any(n.get('id') == element_id and n.tag == 'script' and not n.in_template for n in self.nodes):
+            return False
+        try:
+            self.block_json(short)
+        except SystemExit:
+            return True
+        return False
 
     def outer(self, node):
         return self.text[node.start:node.end]
@@ -290,12 +310,9 @@ class Deck:
         """asset name -> list of slide names (or 'deck') that use it."""
         uses = {}
         for node in self.nodes:
-            for name, value in node.attrs.items():
-                found = NARRATION_LANGUAGE.match(name)   # (a slide's narration in another language: data-narration-nl, data-narration-captions-nl)
-                if name == 'data-asset' or name.startswith('data-asset-') or name in ('data-narration', 'data-narration-captions', 'data-background-video', 'data-background-poster') or (found and found.group(1) in ('data-narration', 'data-narration-captions')):   # (a slide's narration sound and its captions)
-                    if value:
-                        slide = None if node.in_template else self.slide_of(node)
-                        uses.setdefault(value, []).append('template' if node.in_template else slide.get('data-name') if slide else 'deck')
+            for value in asset_values(node.attrs):
+                slide = None if node.in_template else self.slide_of(node)
+                uses.setdefault(value, []).append('template' if node.in_template else slide.get('data-name') if slide else 'deck')
         for match in re.finditer(r'asset:([A-Za-z0-9_./-]+)', self.text):   # in custom CSS: url(asset:name)
             uses.setdefault(match.group(1), []).append('css')
         deck_node = next((n for n in self.nodes if n.get('id') == 'deck' and not n.in_template), None)
@@ -306,10 +323,9 @@ class Deck:
         for entry in kept if isinstance(kept, list) else []:
             if isinstance(entry, dict) and isinstance(entry.get('asset'), str) and entry['asset']:
                 uses.setdefault(entry['asset'], []).append('deck')
-        for block_name, markup in self.block_masters():   # a reusable block's master may hold the only picture
-            for match in re.finditer(r'\b(?:data-asset(?:-[a-z]+)?|data-background-(?:video|poster))\s*=\s*(?:"([^"]*)"|\'([^\']*)\')', markup):
-                value = html.unescape(match.group(1) if match.group(1) is not None else match.group(2))
-                if value:
+        for block_name, markup in self.block_masters():   # a reusable block's master may hold the only picture or sound
+            for node in walk(Locator(markup).root):
+                for value in asset_values(node.attrs):
                     uses.setdefault(value, []).append('block "%s"' % block_name)
         return uses
 
@@ -323,7 +339,7 @@ class Deck:
         except ValueError:
             return []
         listed = value.get('blocks') if isinstance(value, dict) else None
-        return [(str(entry.get('name')), entry['html']) for entry in listed or [] if isinstance(entry, dict) and isinstance(entry.get('html'), str)]
+        return [(str(entry.get('name')), entry['html']) for entry in (listed if isinstance(listed, list) else []) if isinstance(entry, dict) and isinstance(entry.get('html'), str)]
 
     def slide_of(self, node):
         while node is not None and node is not self.tree.root:
@@ -333,7 +349,32 @@ class Deck:
         return None
 
 
+def asset_values(attrs):
+    """The file names an element's attributes use (pictures, video, a slide's narration and captions in every language)."""
+    for name, value in attrs.items():
+        found = NARRATION_LANGUAGE.match(name)   # (a slide's narration in another language: data-narration-nl, data-narration-captions-nl)
+        if value and (name == 'data-asset' or name.startswith('data-asset-') or name in ('data-narration', 'data-narration-captions', 'data-background-video', 'data-background-poster')
+                      or (found and found.group(1) in ('data-narration', 'data-narration-captions'))):
+            yield value
+
+
+def themes_of(block):
+    """The {name: theme} of the themes block ({} when "themes" is not an object)."""
+    themes = block.get('themes')
+    return themes if isinstance(themes, dict) else {}
+
+
 # ---------------------------------------------------------------------------------------------- writing
+def script_json(value, **options):
+    """json.dumps for a <script> block: "<" written as \\u003c, so a value never ends the block (as the app writes it)."""
+    return json.dumps(value, **options).replace('<', '\\u003c')
+
+
+def assets_body(assets):
+    """The ASSETS block's text, one file a line."""
+    return '{\n' + ',\n'.join('  %s: %s' % (script_json(k), script_json(v)) for k, v in assets.items()) + '\n}'
+
+
 def write_atomic(path, data):
     """Write bytes through a temporary file in the same folder, so a failed or stopped write leaves the old file whole."""
     target = os.path.realpath(path)   # (a link stays a link: the file it names is written)
@@ -615,9 +656,10 @@ def check_slides(deck, slides, errors, warnings):
     narration_assets = deck.assets()   # (the sounds and captions the slides' narration names)
     deck_node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
     try:
-        deck_languages = [entry.get('code', '').lower() for entry in json.loads(deck_node.get('data-languages') or '[]') if isinstance(entry, dict)] if deck_node else []
+        listed = json.loads(deck_node.get('data-languages') or '[]') if deck_node else []
     except ValueError:
-        deck_languages = []
+        listed = []
+    deck_languages = [str(entry.get('code') or '').lower() for entry in listed if isinstance(entry, dict)] if isinstance(listed, list) else []
     for index, slide in enumerate(slides, 1):
         name = slide.get('data-name')
         where = 'slide %d (%s)' % (index, name or 'no name')
@@ -1046,10 +1088,10 @@ def check_assets(deck, slides, errors, warnings):
             warnings.append('asset "%s" is %.0f MB: the file opens and saves slowly (make it smaller)' % (name, len(value) * 3 / 4 / 1048576))
     uses = deck.asset_uses()
     for name, where in uses.items():
-        if name not in assets and not name.startswith(('data:', 'blob:')):
+        if not deck.unreadable('assets') and name not in assets and not name.startswith(('data:', 'blob:')):
             errors.append('asset "%s" is used (%s) but not in the assets block' % (name, ', '.join(sorted(set(where)))))
     for name in assets:
-        if name not in uses and not name.startswith('font'):
+        if name not in uses and not name.startswith('font') and not deck.unreadable('blocks'):
             warnings.append('asset "%s" is not used by any slide (it only makes the file bigger)' % name)
 
 
@@ -1310,8 +1352,11 @@ def cmd_info(deck, command, rest, options):
     slides = deck.slides()
     assets = deck.assets()
     print('%s: %.1f MB, %d slides, %d templates, %d assets' % (deck.path, len(deck.text.encode('utf-8')) / 1048576, len(slides), len(deck.templates()), len(assets)))
-    themes = deck.block_json('themes')
-    print('theme: %s (of %s)' % (themes.get('active'), ', '.join(themes.get('themes', {}))))
+    try:
+        themes = deck.block_json('themes')
+        print('theme: %s (of %s)' % (themes.get('active'), ', '.join(themes_of(themes))))
+    except SystemExit as problem:
+        print('theme: %s' % problem)
     for short in ('animations', 'text-styles'):
         try:
             print('%s: %s' % (short, ', '.join(deck.block_json(short)) or '(none)'))
@@ -1319,7 +1364,8 @@ def cmd_info(deck, command, rest, options):
             pass
     for short, key in (('tables', 'tables'), ('blocks', 'blocks')):   # data tables and reusable blocks: {"tables": [...]}, {"blocks": [...]}
         try:
-            print('%s: %s' % (short, ', '.join(str(entry.get('name')) for entry in deck.block_json(short).get(key, []) if isinstance(entry, dict)) or '(none)'))
+            listed = deck.block_json(short).get(key, [])
+            print('%s: %s' % (short, ', '.join(str(entry.get('name')) for entry in (listed if isinstance(listed, list) else []) if isinstance(entry, dict)) or '(none)'))
         except SystemExit:
             pass
     for short in ('custom-css', 'custom-js'):
@@ -1403,8 +1449,8 @@ def cmd_texts(deck, command, rest, options):
 
 def cmd_assets(deck, command, rest, options):
     """assets: the embedded files with type, size and where they are used."""
-    assets, uses = deck.assets(), deck.asset_uses()
-    rows = [{'name': name, 'type': value.split(';')[0][5:] if isinstance(value, str) else '?', 'kb': round(len(value) * 3 / 4 / 1024), 'used_by': sorted(set(uses.get(name, [])))} for name, value in assets.items()]
+    assets, uses = deck.block_json('assets'), deck.asset_uses()
+    rows = [{'name': name, 'type': value.split(';')[0][5:] if isinstance(value, str) else '?', 'kb': round(len(str(value)) * 3 / 4 / 1024), 'used_by': sorted(set(uses.get(name, [])))} for name, value in assets.items()]
     if options.get('--json'):
         print(json.dumps(rows, indent=1))
     else:
@@ -1419,7 +1465,7 @@ def cmd_block(deck, command, rest, options):
     if BLOCKS.get(short, (None, None))[1] == 'json' and short != 'assets':
         print(json.dumps(deck.block_json(short), indent=2, ensure_ascii=False))
     elif short == 'assets':
-        print(json.dumps({k: v[:60] + '…' for k, v in deck.assets().items()}, indent=1))
+        print(json.dumps({k: str(v)[:60] + '…' for k, v in deck.block_json('assets').items()}, indent=1))
     else:
         print(deck.block_text(short))
     return 0
@@ -1444,7 +1490,7 @@ def cmd_validate(deck, command, rest, options):
 
 def cmd_extract_asset(deck, command, rest, options):
     """extract-asset: write an embedded file back to disk."""
-    value = deck.assets().get(rest[0])
+    value = deck.block_json('assets').get(rest[0])
     if not value:
         raise SystemExit('No asset "%s".' % rest[0])
     write_atomic(rest[1], base64.b64decode(value.split(',', 1)[1]))
@@ -1750,6 +1796,35 @@ def cmd_set_notes(deck, command, rest, options):
     return 0
 
 
+ENTITY = re.compile(r'&(?:#[0-9]+;?|#[xX][0-9a-fA-F]+;?|[A-Za-z][A-Za-z0-9]*;?)')
+
+
+def entity_spans(raw):
+    """(start, end) of every character reference in a text, as a browser reads it ("&T" is none, "&ampx" is "&amp" and "x")."""
+    for found in ENTITY.finditer(raw):
+        token = found.group(0)
+        if token[1] != '#' and token[1:] not in html.entities.html5:   # (only the old names count without ";": the longest one)
+            length = next((n for n in range(len(token) - 1, 1, -1) if token[1:n + 1] in html.entities.html5), 0)
+            if not length:
+                continue
+            token = token[:length + 1]
+        yield found.start(), found.start() + len(token)
+
+
+def text_matches(raw, wanted):
+    """(start, end) of `wanted` in a text, never starting or ending inside a character reference (so "amp" is not found in "&amp;")."""
+    spans = list(entity_spans(raw))
+    matches, at = [], raw.find(wanted)
+    while at >= 0:
+        stop = at + len(wanted)
+        if any(a < at < b or a < stop < b for a, b in spans):
+            at = raw.find(wanted, at + 1)
+        else:
+            matches.append((at, stop))
+            at = raw.find(wanted, stop)
+    return matches
+
+
 def cmd_replace_text(deck, command, rest, options):
     """replace-text: change a text on the slides (never tags or attributes)."""
     edit = Edit(deck, options)
@@ -1764,10 +1839,13 @@ def cmd_replace_text(deck, command, rest, options):
             if not (slide.start <= start < slide.end) or owner.tag in ('script', 'style'):
                 continue
             raw = deck.text[start:end]
-            escaped_old = html.escape(old, quote=False)
-            if escaped_old in raw:
-                times = raw.count(escaped_old) if options.get('--all') else 1
-                edit.replace(start, end, raw.replace(escaped_old, html.escape(new, quote=False), times))
+            found = text_matches(raw, html.escape(old, quote=False))
+            if found:
+                if not options.get('--all'):
+                    found = found[:1]
+                times = len(found)
+                for at, stop in found:
+                    edit.replace(start + at, start + stop, html.escape(new, quote=False))
                 marked = next((a for a in ancestors(owner) if 'data-sample' in a.attrs and a.tag != 'section'), None)   # (the nearest example mark within the slide)
                 if marked is not None and id(marked) not in typed:
                     typed.add(id(marked))
@@ -1787,7 +1865,7 @@ def cmd_add_or_remove_asset(deck, command, rest, options):
     """add-asset and remove-asset: embed a file or take one out."""
     edit = Edit(deck, options)
     node = deck.block('assets')
-    assets = deck.assets()
+    assets = deck.block_json('assets')   # (never deck.assets(): a damaged block read as empty would be overwritten)
     name = rest[0]
     if command == 'add-asset':
         if name in assets and not options.get('--replace'):
@@ -1807,11 +1885,12 @@ def cmd_add_or_remove_asset(deck, command, rest, options):
     else:
         if name not in assets:
             raise SystemExit('No asset "%s".' % name)
+        if deck.unreadable('blocks') and not options.get('--force'):
+            raise SystemExit('The blocks block cannot be read, so what uses "%s" is not known: fix it first, or add --force.' % name)
         if deck.asset_uses().get(name) and not options.get('--force'):
             raise SystemExit('Asset "%s" is used by %s: change those first, or add --force.' % (name, ', '.join(sorted(set(deck.asset_uses()[name])))))
         del assets[name]
-    body = '{\n' + ',\n'.join('  %s: %s' % (json.dumps(k), json.dumps(v)) for k, v in assets.items()) + '\n}'
-    edit.replace(node.open_end, node.close_start, '\n' + body + '\n')
+    edit.replace(node.open_end, node.close_start, '\n' + assets_body(assets) + '\n')
     edit.commit('asset "%s" %s' % (name, 'added' if command == 'add-asset' else 'removed'))
     if command == 'add-asset':
         print('Use it with data-asset="%s" (an <img> or <video>), or data-asset-background="%s" on a slide.' % (name, name))
@@ -1826,7 +1905,7 @@ def cmd_set_block(deck, command, rest, options):
     value = read_input(options)
     if BLOCKS[short][1] == 'json':
         try:
-            value = json.dumps(json.loads(value), indent=2, ensure_ascii=False)
+            value = (script_json if node.tag == 'script' else json.dumps)(json.loads(value), indent=2, ensure_ascii=False)
         except ValueError as error:
             raise SystemExit('Not valid JSON: %s' % error)
     if '</script' in value.lower() or '</style' in value.lower():
@@ -1853,8 +1932,8 @@ def cmd_set_theme_color(deck, command, rest, options):
     node = deck.block('themes')
     themes = deck.block_json('themes')
     name = options.get('--theme') or themes.get('active')
-    if name not in themes.get('themes', {}):
-        raise SystemExit('No theme "%s". Themes: %s' % (name, ', '.join(themes.get('themes', {}))))
+    if name not in themes_of(themes):
+        raise SystemExit('No theme "%s". Themes: %s' % (name, ', '.join(themes_of(themes))))
     known_options = {'--theme', '--out', '--dry-run', '--force'}
     dashed = [k for k in options if k not in known_options]   # (written as --color-accent VALUE: read as an option)
     variable, value = (dashed[0], options[dashed[0]]) if not rest and dashed else (rest[0], rest[1])
@@ -1868,7 +1947,7 @@ def cmd_set_theme_color(deck, command, rest, options):
             raise SystemExit('Theme "%s" has no %s (it has: %s). Use --force to add it anyway.' % (name, variable, ', '.join(k for k in known if k.startswith('--'))))
         print('note: %s is new in theme "%s"' % (variable, name))
     known[variable] = value
-    edit.replace(node.open_end, node.close_start, '\n' + json.dumps(themes, indent=2, ensure_ascii=False) + '\n')
+    edit.replace(node.open_end, node.close_start, '\n' + script_json(themes, indent=2, ensure_ascii=False) + '\n')
     if variable == '--color-background' and name == themes.get('active'):
         write_backdrop(deck, edit, value)
     edit.commit('theme "%s": %s = %s' % (name, variable, value))
@@ -1881,10 +1960,10 @@ def cmd_activate_theme(deck, command, rest, options):
     node = deck.block('themes')
     themes = deck.block_json('themes')
     name = rest[0] if rest else ''
-    if name not in themes.get('themes', {}):
-        raise SystemExit('No theme "%s". Themes: %s' % (name, ', '.join(themes.get('themes', {}))))
+    if name not in themes_of(themes):
+        raise SystemExit('No theme "%s". Themes: %s' % (name, ', '.join(themes_of(themes))))
     themes['active'] = name
-    edit.replace(node.open_end, node.close_start, '\n' + json.dumps(themes, indent=2, ensure_ascii=False) + '\n')
+    edit.replace(node.open_end, node.close_start, '\n' + script_json(themes, indent=2, ensure_ascii=False) + '\n')
     write_backdrop(deck, edit, themes['themes'][name].get('--color-background'))
     edit.commit('active theme: ' + name)
     return 0
@@ -2044,8 +2123,16 @@ def cmd_set_translations(deck, command, rest, options):
     """set-translations: write data-tr-<code> on the units of a filled-in translations list, and list the language on #deck."""
     code = language_code(deck, rest[0] if rest else '')
     with open(options['--file'], encoding='utf-8-sig') as handle:   # (a BOM is fine)
-        given = json.load(handle)
+        try:
+            given = json.load(handle)
+        except ValueError as error:
+            raise SystemExit('%s: not valid JSON (%s).' % (options['--file'], error))
+    shape = '%s: give {"slide#1": "text", ...} or the list of rows that "translations" prints.' % options['--file']
+    if not isinstance(given, (dict, list)):
+        raise SystemExit(shape)
     wanted = {str(k): v for k, v in given.items()} if isinstance(given, dict) else {str(row.get('id')): row.get(code) for row in given if isinstance(row, dict)}
+    if any(isinstance(value, (dict, list, bool)) for value in wanted.values()):
+        raise SystemExit(shape)
     rows = {row['id']: row for row in translation_rows(deck, code, sorted({key.split('#')[0] for key in wanted}))}
     unknown = [key for key in wanted if key not in rows]
     if unknown:
@@ -2107,7 +2194,7 @@ def cmd_set_lang(deck, command, rest, options):
         listed = json.loads(deck_node.get('data-languages') or '[]') if deck_node else []
     except ValueError:
         listed = []
-    codes = {str(entry.get('code') or '').lower() for entry in listed if isinstance(entry, dict)}
+    codes = {str(entry.get('code') or '').lower() for entry in listed if isinstance(entry, dict)} if isinstance(listed, list) else set()
     if code.lower() in codes or code.lower().split('-')[0] in codes:
         raise SystemExit('"%s" is a translation of the slides (data-languages on #deck): the slides would be in it twice. Change the texts themselves first (replace-text, replace-slide), or remove the translation in the editor.' % code)
     html_node = next((n for n in deck.nodes if n.tag == 'html'), None)
@@ -2493,14 +2580,13 @@ def without_unused_assets(text, path):
     copy.parse()
     node = next((n for n in copy.nodes if n.get('id') == 'deckAssets' and n.tag == 'script' and not n.in_template), None)
     assets = copy.assets() if node is not None else {}
-    if not isinstance(assets, dict) or not assets:
+    if not assets or copy.unreadable('blocks'):   # (as the app's pruneAssetsOf: what the masters use is not known, so nothing goes)
         return text
     uses = copy.asset_uses()
     kept = {name: value for name, value in assets.items() if name in uses or name.startswith('font')}
     if len(kept) == len(assets):
         return text
-    body = '{\n' + ',\n'.join('  %s: %s' % (json.dumps(k), json.dumps(v)) for k, v in kept.items()) + '\n}'
-    return text[:node.open_end] + '\n' + body + '\n' + text[node.close_start:]
+    return text[:node.open_end] + '\n' + assets_body(kept) + '\n' + text[node.close_start:]
 
 
 def cmd_export(deck, command, rest, options):

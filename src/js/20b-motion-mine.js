@@ -153,7 +153,6 @@
         if (name) { editorCanvas.chooseAnimation(element, hasOwn(editor.animations(), name) ? name : 'preset:' + name); const when = wasClick ? 'click' : (ANIMATION_PRESETS[name] || {}).trigger; if (when) editorCanvas.setAnimationTrigger(element, when); }
         else {
           editorCanvas.chooseAnimation(element, '');
-          if (element.hasAttribute('data-editor-step-added')) { element.removeAttribute('data-reveal-step'); element.removeAttribute('data-editor-step-added'); }   // the click it got with the animation
           if (!element.hasAttribute('data-reveal-step')) element.classList.add('reveal');   // back to the usual rise-in
         }
       }, { rerender: true });

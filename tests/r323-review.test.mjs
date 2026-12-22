@@ -1,0 +1,86 @@
+// Round 323, from the review of round 322: a retake, a joined take, Edit data, a model download and an animation taken away.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { load, plain } from './helpers.mjs';
+
+/** A take of two segments with a store of notes that can be read back; `size` is what each recording holds. */
+function takeStub(more = {}) {
+  const forgotten = [], stored = new Map(), words = [];
+  const { takeRecorder } = load(['takeRecorder', ['takeRetakeCut', '20e-editor-take-window.js']], { deck: { classList: { remove() {}, add() {} } }, document: { title: '' }, Blob, performance: { now: () => 9000 }, clearInterval() {}, clearTimeout, setTimeout, showToast: text => words.push(text),
+    ui: (key, values) => key + (values && values.error ? ' ' + values.error : ''), ...more });
+  Object.assign(takeRecorder, { phase: 'recording', options: { height: 1080 }, blobs: new Map(), showList() { this.phase = 'list'; }, card: { querySelector: () => ({}) }, showCard() {}, bar: null,
+    segments: [{ id: 'a', ms: 5000, cues: [] }, { id: 'b', ms: 4000, cues: [] }], forget: async ids => { forgotten.push(...ids); ids.forEach(id => stored.delete(id)); },
+    ask: async (mode, make) => ({ value: await make({ put: note => { stored.set(note.id, JSON.parse(JSON.stringify(note))); }, getAll: () => [...stored.values()] }) }) });
+  return { takeRecorder, forgotten, stored, words };
+}
+const retake = chunks => ({ segment: { id: 'new', mime: 'video/webm', ms: 1000, cues: [], retakes: { keep: [['a', 2000]], drop: ['b'] } }, chunks, writes: Promise.resolve(), started: 0, cut: { keep: [{ id: 'a', ms: 5000, cut: 2000, cues: [] }], drop: ['b'] } });
+
+test('Retake: the old end goes only once the new recording holds something', async () => {
+  const failed = takeStub();
+  await failed.takeRecorder.finish(retake([]));
+  assert.deepEqual([failed.takeRecorder.segments.map(item => item.id), failed.forgotten, failed.words], [['a', 'b'], ['new'], ['take.retakeEmpty']]);
+  const done = takeStub();
+  await done.takeRecorder.finish(retake([new Blob(['video'])]));
+  assert.deepEqual([done.takeRecorder.segments.map(item => [item.id, item.cut]), done.forgotten], [[['a', 2000], ['new', undefined]], ['b']]);
+  assert.equal('retakes' in done.stored.get('new'), false);
+});
+
+test('Retake: a tab closed meanwhile keeps the new end when it holds video, and the old one when it does not', async () => {
+  for (const [size, expected] of [[5, [['a', 2000], ['new', undefined]]], [0, [['a', undefined], ['b', undefined]]]]) {
+    const { takeRecorder, stored } = takeStub();
+    [{ id: 'a', at: 1, ms: 5000 }, { id: 'b', at: 2, ms: 4000 }, Object.assign({ at: 3 }, retake([]).segment)].forEach(note => stored.set(note.id, note));
+    takeRecorder.blobOf = async () => ({ size });
+    assert.deepEqual((await takeRecorder.stored()).map(item => [item.id, item.cut]), expected);
+  }
+});
+
+test('Save video: a recorder that gives up during the last part fails the save, and the parts stay', async () => {
+  const video = { readyState: 0, pause() {}, play: async () => {}, getContext: () => ({}), captureStream: () => ({ getVideoTracks: () => [{ stop() {} }] }), error: null, currentTime: 1, ended: true };
+  Object.defineProperty(video, 'src', { set() { setTimeout(() => this.onloadeddata(), 0); } });
+  class MediaRecorder { static isTypeSupported() { return true; } constructor() { this.state = 'inactive'; } addEventListener(type, action) { this[type] = action; }
+    start() { this.state = 'recording'; this.dataavailable({ data: { size: 5 } }); this.state = 'inactive'; if (this.error) this.error({ error: new Error('encoder') }); } pause() {} resume() {} stop() {} }
+  const downloads = [], { takeRecorder, forgotten, words } = takeStub({ VIDEO_SIZES: { 1080: [1920, 1080] }, audioContextClass: () => null, MediaRecorder, MediaStream: class {}, videoBitrate: () => 1, VIDEO_AUDIO_BITS: 1, videoMimeChoice: () => ({ type: 'video/webm' }),
+    URL: { createObjectURL: () => 'blob:a', revokeObjectURL() {} }, requestAnimationFrame: () => 1, cancelAnimationFrame() {}, formatMinutesSeconds: () => '', document: { title: '', createElement: () => video },
+    takeIsWhole: () => false, takeJoinPlan: () => ({ total: 10, pieces: [{ id: 'a', start: 0, to: 10 }] }), downloadFile: name => downloads.push(name), exportFileName: () => 'take.webm', exportStem: () => '', transcriptKeeper: { offerForTake() {} } });
+  Object.assign(takeRecorder, { phase: 'list', blobOf: async () => 'x', release() {} });
+  await takeRecorder.save();
+  assert.deepEqual([downloads, forgotten, words, takeRecorder.segments.length], [[], [], ['take.joinFailed encoder'], 2]);
+});
+
+test('Edit data: the comparison and the highlighted series go with their names when a paste has another order', () => {
+  const { keepSeriesMarks } = load([['keepSeriesMarks', '19c-grid-window.js']]), grid = { bare: text => text.replace(/^\*/, '') };
+  const paste = head => { const state = { rows: [{ cells: head }] }; keepSeriesMarks.call(grid, state, {}, ['', 'Ours', 'B', 'C'], [false, true, false, false], 2); return plain([state.rows[0].cells, state.compare]); };
+  assert.deepEqual(paste(['', 'Ours', 'C', 'B']), [['', '*Ours', 'C', 'B'], 'B']);
+  assert.deepEqual(paste(['', 'C', 'Ours', 'B']), [['', 'C', '*Ours', 'B'], 'B']);
+  assert.deepEqual(paste(['', 'Ours', 'Rival', 'C']), [['', '*Ours', 'Rival', 'C'], 'Rival']);   // (renamed: it stays in its column)
+  assert.deepEqual(paste(['', 'Ours', 'C']), [['', '*Ours', 'C'], null]);   // (it is gone)
+});
+
+test('Edit data: Keep, then Drop: undoing the paste still brings the target line back', () => {
+  const { keptNote } = load([['keptNote', '19c-grid-window.js']], { dataTargetRatio: () => 50, parseWrittenNumber: Number, ui: key => key }), before = {}, said = [];
+  const state = { rows: [] };
+  keptNote.call({ say: (at, text, buttons) => said.push(buttons), commit() {} }, state, { value: 500, text: '500' }, before);
+  said[0][0][1]();
+  assert.deepEqual([state.dropTarget, plain(before.targetWas)], [true, { undo: true, value: 500, text: '500' }]);
+});
+
+test('Forget both files: no download starts until the files are gone', async () => {
+  let go;
+  const { modelDownload } = load(['modelDownload'], { AI_DL: {}, aiDlModel: () => ({ id: 'm' }), localAI: { init: async () => {}, files: {} } });
+  Object.assign(modelDownload, { job: null, sources: { runtime: { parts: [] }, models: [] }, redraw() {}, stop() {}, kept: () => { throw new Error('started'); } });
+  const forget = modelDownload.discardAll(() => new Promise(done => { go = done; }));
+  await new Promise(done => setImmediate(done));
+  await modelDownload.start('m');
+  assert.equal(modelDownload.job, null);
+  go();
+  await forget;
+  await assert.rejects(modelDownload.start('m'), /started/);   // (from now on it may)
+});
+
+test('Animation › None takes the click away that came with the animation, and keeps one a person gave', () => {
+  const { chooseAnimation } = load([['chooseAnimation', '18-canvas-element-animations.js']]);
+  const element = names => ({ names: new Set(names), hasAttribute(name) { return this.names.has(name); }, removeAttribute(name) { this.names.delete(name); } });
+  const added = element(['data-animation', 'data-reveal-step', 'data-editor-step-added']), own = element(['data-animation', 'data-reveal-step']);
+  chooseAnimation(added, ''); chooseAnimation(own, '');
+  assert.deepEqual([[...added.names], [...own.names]], [[], ['data-reveal-step']]);
+});

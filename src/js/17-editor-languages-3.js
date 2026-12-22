@@ -7,7 +7,7 @@
       if (!this.isOpen()) return;
       if (machineTranslation.job) quiet = true;   // (round 246: while Translate everything runs, only the run speaks, at most every few seconds)
       const rows = this.rows();
-      if (this.signatureOf(rows) !== this.signature) { this.render(); return; }
+      if (this.signatureOf(rows) !== this.signature || (!machineTranslation.job && this.twinsSplit(rows))) { this.render(); return; }   // (a run translates twins one by one: looked at when it ends)
       this.rowList = rows;
       const changed = new Set();   // (only the rows whose words, translation or state changed are drawn again: one typed text is one row and its twins)
       this.box.querySelectorAll('.trans-row').forEach(line => { const row = rows[Number(line.dataset.row)]; if (line.dataset.stamp !== this.rowStamp(row)) { this.fillRow(line, row); changed.add(line.closest('.trans-slide')); } });
@@ -111,8 +111,10 @@
     /** A translation typed (or copied) in a row: one undo step. */
     commit(row, text, copied) {
       if (!row.element.isConnected || !this.target) return;
+      const notes = row.kind === 'notes', before = deckLanguages.translationOf(row.element, this.target) || '';
+      if (notes && !copied && before && this.sameNotes(before, text)) return;   // (Ctrl+Enter with no word changed: the notes stay as they are)
       if (this.target.split('-')[0] === 'fr' && !copied) text = row.kind === 'text' ? frenchTypographyHtml(text) : frenchTypography(text);   // (French spacing and apostrophes, as on the slide)
-      const value = this.fromText(row.kind, text), before = deckLanguages.translationOf(row.element, this.target) || '';
+      const value = !notes ? this.fromText(row.kind, text) : copied ? deckLanguages.readUnit(row.element) : this.notesValue(before, text);   // (notes keep their formatting)
       if (before === value || (value && this.sameHtml(before, value))) return;
       editor.nextLabel = ui(copied ? 'editor.historyTranslationCopy' : 'editor.historyTranslation');
       const was = this.shownTranslation(row), twins = this.withTwins(row).slice(1).filter(twin => twin.element.isConnected && this.shownTranslation(twin) === was);   // (the same words elsewhere: the same translation)
@@ -229,9 +231,9 @@
         if (!row) { skipped++; return; }
         used.add(row);
         if (!String(entry.text).trim()) return;   // (no words: what is there stays)
-        const value = this.fromText(row.kind, entry.text);
-        if (!value) return;
         const before = deckLanguages.translationOf(row.element, code) || '';
+        const value = row.kind === 'notes' && before ? this.notesValue(before, entry.text) : this.fromText(row.kind, entry.text);
+        if (!value) return;
         if (before === value || (before && (this.sameShown(before, value) || this.sameShown(this.cleanHtml(before), value)))) { same++; return; }   // (written the same way after cleaning: nothing to change)
         changes.push([row, value]);
       });

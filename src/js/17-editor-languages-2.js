@@ -155,6 +155,7 @@
         '<div class="trans-table"></div>' +
         '<p class="editor-note trans-status" role="status" aria-live="polite"></p></div>';
       const box = this.box = grid.querySelector('.trans');
+      grid.whenClosed = () => { this.saveTypedField(); };   // (Esc: the field still typed in is kept, before the rows go)
       const say = (name, key) => box.querySelectorAll('[data-t="' + name + '"]').forEach(element => { element.textContent = ui(key); });
       box.querySelector('.trans-intro').textContent = ui('editor.transIntro');
       box.querySelector('.trans-progress').setAttribute('aria-label', ui('editor.transLanguage'));
@@ -187,6 +188,16 @@
       this.signature = '';
       this.render();
       if (adding || !this.list().length) this.showAdd();
+    },
+    /** The window closes while a row's field has the keyboard: what was typed there is stored (no change or blur event reaches the window then). */
+    saveTypedField() {
+      const field = document.activeElement;
+      if (!this.box || !field || !this.box.contains(field) || !field.matches('.trans-row .trans-field')) return;
+      const value = field.value;
+      if (value === field.dataset.shown) return;
+      const row = this.rowList[Number(field.closest('.trans-row').dataset.row)];
+      field.dataset.shown = value;   // (so a focusout of the chip field that follows stores nothing more)
+      if (row) this.commit(row, value, false);
     },
     /** Goes to the next text still to translate (after the one with the keyboard, else the first; round to the start): shown and its field focused. */
     nextTodo() {
@@ -280,18 +291,31 @@
       state.section.appendChild(line);
       this.fillRow(line, row);
     },
-    /** Rows with the same words as an earlier row (a deck title, a slide title and a heading that say the same) and the same translation so far: Map first row -> [the later ones], translated once. */
+    /** Rows with the same words as an earlier row (a deck title, a slide title and a heading that say the same) and the same translation and state so far: Map first row -> [the later ones], translated once. */
     twinsOf(rows, code = this.target) {
       const firsts = new Map(), twins = new Map();
       rows.forEach(row => {
         if (row.wordless || (row.kind !== 'title' && row.kind !== 'text')) return;
-        const words = this.toText(row.kind, deckLanguages.readUnit(row.element)).replace(/\s+/g, ' ').trim();
+        const words = this.twinWords(row);
         if (!words || this.TAG_TEST.test(words)) return;
-        const key = words + '\u0000' + this.shownTranslation(row, code), first = firsts.get(key);
+        const key = this.twinKey(row, code), first = firsts.get(key);
         if (!first) firsts.set(key, row);
         else twins.set(first, (twins.get(first) || []).concat([row]));
       });
       return twins;
+    },
+    /** The original words of a row as twins are compared. */
+    twinWords(row) { return this.toText(row.kind, deckLanguages.readUnit(row.element)).replace(/\s+/g, ' ').trim(); },
+    /** What rows drawn as one share: their words, their translation and its state. */
+    twinKey(row, code) { return this.twinWords(row) + '\u0000' + this.shownTranslation(row, code) + '\u0000' + translationMarks.status(row.element, code); },
+    /** True when a row hidden behind a twin no longer matches it (or its element was replaced): it needs its own row again. */
+    twinsSplit(rows) {
+      if (!this.twinGroups) return false;
+      const byElement = new Map(rows.map(row => [row.element, row]));
+      return Array.from(this.twinGroups).some(([leader, followers]) => {
+        const first = byElement.get(leader), key = first && this.twinKey(first, this.target);
+        return !first || followers.some(element => !byElement.has(element) || this.twinKey(byElement.get(element), this.target) !== key);
+      });
     },
     /** The translation of a row in the target language as a person reads it (null: none), so a title and a heading compare alike. */
     shownTranslation(row, code = this.target) { const value = deckLanguages.translationOf(row.element, code); return value === null ? null : this.toText(row.kind, value); },
@@ -368,7 +392,7 @@
       box.dataset.shown = translation;
     },
     /** The formatting tags of some HTML as one sorted text ("b,/b,span"): two texts with the same marks give the same text. */
-    tagKey(html) { return (String(html).match(new RegExp(this.INLINE_TAG_TEST.source, 'gi')) || []).map(tag => tag.replace(/^<(\/?)\s*([a-z]+)[\s\S]*$/i, '$1$2').toLowerCase()).filter(tag => !/^\/?br$/.test(tag)).sort().join(','); },
+    tagKey(html) { return (String(html).match(new RegExp(this.INLINE_TAG_TEST.source, 'gi')) || []).map(tag => tag.replace(/^<(\/?)\s*([a-z]+)[\s\S]*$/i, '$1$2').toLowerCase()).filter(tag => !/^\/?w?br$/.test(tag)).sort().join(','); },
     /** A piece of HTML as the text it shows ("&amp;" is "&"). */
     htmlText(raw) { const box = document.createElement('textarea'); box.innerHTML = raw; return box.value; },
     /** Makes the chip field after the textarea `field`: one line of text with chips; its value is its HTML (joinFormatting), written into the textarea when the keyboard leaves it. */

@@ -4,7 +4,11 @@
 //@ where: editor-only
     /** Gives the element animation `value` (none: taken away); one that others use with another trigger gets a copy of its own. */
     chooseAnimation(element, value, withSlide = false) {
-      if (!value) { element.removeAttribute('data-animation'); return; }
+      if (!value) {
+        element.removeAttribute('data-animation');
+        if (element.hasAttribute('data-editor-step-added')) { element.removeAttribute('data-reveal-step'); element.removeAttribute('data-editor-step-added'); }   // (the click it got with the animation)
+        return;
+      }
       const keepsClick = element.hasAttribute('data-reveal-step') && !element.hasAttribute('data-editor-step-added');   // (as applyQuick: an item a person put on a click keeps it)
       const definitions = editor.animations();
       let name = value;

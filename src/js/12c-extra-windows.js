@@ -409,7 +409,7 @@
     /** What the translation says to this window: its hello is the presenter's cue to send the snapshot again (this window passes it on). */
     fromFrame(event, message) {
       if (!this.frames.some(frame => frame.contentWindow === event.source)) return false;
-      if (message.type === 'hello' || message.type === 'presence') { sendToPeer('hello'); this.shareScale(); }   // (a translation that just loaded gets the scale)
+      if (message.type === 'hello' || message.type === 'presence') { sendToPeer(message.type); this.shareScale(); }   // (a sign of life is no hello: that would start the slide again)   // (a translation that just loaded gets the scale)
       if (message.type === 'pong') { this.answer = message.payload || {}; this.answeredAt = performance.now(); }   // (the translation is there, and where it is)
       return true;
     },

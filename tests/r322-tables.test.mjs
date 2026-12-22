@@ -70,7 +70,7 @@ test('Edit data: a comparison moved by a paste reaches the chart only with the r
   const figure = { 'data-compare': 'B' };
   const state = { spec: { chart: true, series: true, min: 3 }, rows: [{ cells: ['', 'A', 'C'] }], undo: [], redo: [], last: '', locate: () => field };
   const chart = gridBox(figure);
-  chart.box.keepSeriesMarks.call(chart.box, state, chart.figure, [false, false, false], 2);
+  chart.box.keepSeriesMarks.call(chart.box, state, chart.figure, ['', 'A', 'B'], [false, false, false], 2);
   assert.equal(figure['data-compare'], 'B');
   chart.box.commit.call(chart.box, state, true);   // (too few rows: nothing is written)
   assert.equal(figure['data-compare'], 'B');

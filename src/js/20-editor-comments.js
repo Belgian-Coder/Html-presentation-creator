@@ -162,7 +162,7 @@
         'comments-every': () => { this.everySlide = true; },
         'comment-add': () => { const field = button.parentNode.querySelector('.comment-new'); if (field) this.add(field.value); },
         'review-import': () => editorReview.importFile(),
-        'comment-go': () => { if (item) { this.fresh.delete(item.element); this.show(item.scene, item.n); } },
+        'comment-go': () => { const thread = item && this.live(item); if (thread) { this.fresh.delete(item.element); this.show(thread.scene, thread.n); } },
         'comment-done': () => item && this.change(item, item.done ? 'editor.commentReopenHistory' : 'editor.commentResolveHistory', element => { if (item.done) element.removeAttribute('data-editor-note-done'); else element.setAttribute('data-editor-note-done', ''); }),
         'comment-delete': () => item && this.change(item, 'editor.commentDeleteHistory', element => ['data-editor-note', 'data-editor-note-done'].forEach(name => element.removeAttribute(name))),
       };
@@ -186,8 +186,18 @@
       editor.nextLabel = ui('editor.commentAddHistory');
       try { editorCanvas.change(() => element.setAttribute('data-editor-note', note ? note + '\n' + text : text)); } finally { editor.nextLabel = null; }
     },
+    /** The thread of a card as the slides hold it now: typing on the slide is written back first, which makes the slide's elements anew. null when it is gone. */
+    live(item) {
+      editorCanvas.finishTyping();
+      if (item.element.isConnected) return item;
+      const slide = item.scene.getAttribute('data-name'), note = item.element.getAttribute('data-editor-note');
+      const here = this.threads(true).filter(thread => thread.scene.getAttribute('data-name') === slide && thread.element.getAttribute('data-editor-note') === note);
+      return here.find(thread => thread.n === item.n) || here[0] || null;
+    },
     /** One change to a thread's element (in the model, so any slide), as one undo step with its name. */
-    change(item, label, work) {
+    change(card, label, work) {
+      const item = this.live(card);
+      if (!item) { editor.renderPanel(); return; }   // (typing took the commented words away)
       editor.nextLabel = ui(label);
       try { editor.edit(() => work(item.element), { node: item.element }); } finally { editor.nextLabel = null; }
     },

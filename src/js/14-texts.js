@@ -222,7 +222,7 @@
       const known = interfaceTexts.file();
       Object.keys(data.interface).forEach(key => {
         if (!hasOwn(known, key) || typeof data.interface[key] !== 'string') return;
-        if (data.interface[key] !== ui(key)) { interfaceTexts.set(key, data.interface[key]); changed++; }
+        if (data.interface[key] !== interfaceTexts.template(key)) { interfaceTexts.set(key, data.interface[key]); changed++; }
       });
       refreshInterfaceTexts();
     }

@@ -168,9 +168,10 @@
         While a talk version is presented that has times of its own (or `toVersion` asks for it: a rehearsal of the version), the times go to that version
         (this browser's key, and with the editor open its data-routes, ONE undo step), only for its slides: the full talk keeps its plan. Returns that version, or null. */
     setMany(secondsByName, label, toVersion) {
-      const route = talkRoutes.active && (toVersion || this.ownTimes(talkRoutes.active)) ? talkRoutes.active : null;
+      let route = talkRoutes.active && (toVersion || this.ownTimes(talkRoutes.active)) ? talkRoutes.active : null;
+      const own = route ? versionTimes(secondsByName, talkRoutes.sequence.map(at => scenes[at].dataset.name)) : {};
+      if (route && !toVersion && !Object.keys(own).length) route = null;   // (a slide the version leaves out: its time is the full talk's)
       if (route) {
-        const own = versionTimes(secondsByName, talkRoutes.sequence.map(at => scenes[at].dataset.name));
         if (editorIsOpen()) editor.writeEstimates(own, label, route.id);   // (no browser key while the editor is open: the file is the source)
         else storage.write(this.routeKey(route.id), Object.assign(storage.read(this.routeKey(route.id)) || {}, own));
       } else {

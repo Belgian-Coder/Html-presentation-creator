@@ -75,7 +75,7 @@
       });
       box.addEventListener('click', event => {
         if (!event.target.closest('[data-ai-local-forget]')) return;
-        modelDownload.discardAll().then(() => this.forget()).then(() => {   // (in this order: a download that ends now keeps nothing behind)
+        modelDownload.discardAll(() => this.forget()).then(() => {   // (in this order: a download that ends now keeps nothing behind)
           const note = box.querySelector('.ai-local-note'), picker = box.querySelector('[data-ai-local-files]');
           if (note) { note.textContent = ui('ai.localForgotten'); modelDownload.say(note.textContent); }
           if (picker && (document.activeElement === document.body || !box.contains(document.activeElement))) picker.focus({ preventScroll: true });   // (Forget is off now: the keyboard goes to the picker, not to the page)
