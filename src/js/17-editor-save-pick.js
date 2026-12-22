@@ -234,6 +234,9 @@
       try {
         const whole = await packedTextsOf(this.serialize());
         await saveTransaction(save => save.write(handle, whole), false);
+        const bound = boundFreshFile(), print = textFingerprint(whole);   // (the next Save knows this write as its own: no "changed outside" question)
+        saves.maybeLanded.add(print);
+        if (bound) { const written = await this.readHandle(handle); Object.assign(bound.record, { print, size: written && written.size, modified: written && written.lastModified }); }
         showToast(ui('editor.copyOverSource', { file: handle.name }));
       } catch (error) { showToast(ui('editor.saveFailed', { error: error.message })); }
       return false;

@@ -120,10 +120,15 @@
         return PICKER_FAILED;
       }
     },
+    /** The file Save writes into, as far as this browser knows it. A fresh talk's own file counts only while the work is still that talk (another new talk, or Undo of Start fresh: it is a file of its own). */
+    async ownHandle() {
+      const fresh = this.freshFile, left = !!fresh && this.fileHandle === fresh.handle && !boundFreshFile();
+      return (!left && this.fileHandle) || await editorFiles.get('file');
+    },
     /** Whether `handle`, just picked in the save window, is the file that is open here: the one Save writes into, or one with this file's name that holds this page. An empty one with that name may be the open file (the browser empties a file as soon as it is picked) or a new one for somebody else: the person says which ('stop': neither, nothing is written). */
     async isOpenFile(handle) {
       try {
-        const own = this.fileHandle || await editorFiles.get('file');
+        const own = await this.ownHandle();
         if (own && this.handleBound(own)) return await own.isSameEntry(handle);
         if (own && own.name === currentFileName() && await own.isSameEntry(handle)) return true;   // (not the same one: it may be remembered from another folder)
         if (handle.name !== currentFileName()) return false;
@@ -274,7 +279,7 @@
       this.takeBrowserSettings();   // also what changed in Settings while the editor was open
       if (!this.canWriteFiles()) { this.downloadWork(false); return; }
       await saveTransaction(async save => {   // (the check and the write are one step: no other tab saves this file in between)
-        let handle = this.fileHandle || await editorFiles.get('file');
+        let handle = await this.ownHandle();
         const check = handle ? await this.fileCheck(handle) : 'none';
         if (check === 'changed') { this.askWhereToSave(handle); return; }   // not the version this page shows: you choose
         if (check === 'none') handle = null;   // remembered for another file, or gone
