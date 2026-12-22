@@ -114,12 +114,13 @@
       const comma = force && force.comma ? force.comma === ',' : dataDecimalMark(numbers, parsed.mark === ';' ? ',' : documentDecimalMark()) === ',';   // (one decision for the whole paste)
       const lone = numbers.find(dataLoneMark), units = new Set();   // (units: the short units read after the numbers, "ms")
       const max = spec.max || 99;
-      const scale = figure && dataSameScale(numbers, comma);
+      const beside = !replace && state.rows.some((each, r) => each.cells.some((text, c) => String(text || '').trim() && this.isNumber(state, r, c) && !(r >= row && r < row + matrix.length && c >= column && c < column + width)));   // (numbers that stay as they are: the pasted ones come in their unit)
+      const scale = figure && dataSameScale(numbers, comma, beside ? this.unitOf(state) : '');
       if (scale) matrix = matrix.map((line, offset) => line.map((value, step) => (this.isNumber(state, row + offset, column + step) ? scale(value) : value)));   // ("2M" beside "500k": one scale, "2000k")
       const { cutRows, cutColumns } = this.writeCells(state, spec, matrix, { row, column }, comma, units);
       if (kept && kept.size) state.rows.forEach((each, r) => each.cells.forEach((x, c) => { const note = c && (r || !state.spec.series) && kept.get(this.noteKey(state, r, c)); if (note) (each.notes = each.notes || [])[c] = note; }));   // (callouts stay with their row and series)
       if (replace && spec.series) this.keepSeriesMarks(state, figure, oldNames, oldLead, oldCompare);
-      if (figure && units.size === 1) {   // (a short unit after the numbers, "72,4 ms", becomes the chart's unit)
+      if (figure && units.size === 1 && !(scale && scale.own)) {   // (a short unit after the numbers, "72,4 ms", becomes the chart's unit)
         const unit = dataUnitText([...units][0]);
         if (unit !== this.unitOf(state)) { state.unit = unit; state.dirtyUnit = true; notes.push(ui('grid.unitSet', { unit: unit.trim() })); }
       }

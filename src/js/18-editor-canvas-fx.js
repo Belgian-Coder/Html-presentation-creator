@@ -27,6 +27,8 @@
     written(parent) { return Array.from(parent.children).filter(child => !child.hasAttribute('data-fx-runtime')); },
     /** Moves the outermost run-time parts of `from` (an effect element of the still copy) to the same places in `to`. */
     moveParts(from, to) {
+      const scope = from.getAttribute('data-fx-scope');
+      if (scope) to.setAttribute('data-fx-scope', scope);   // (browsers without @scope: the drawing's own rules name the element by this mark; stripRuntime takes it off)
       const parts = Array.from(from.querySelectorAll('[data-fx-runtime]')).filter(part => part.parentElement === from || !part.parentElement.closest('[data-fx-runtime]'));
       parts.forEach(part => {
         const path = [];   // its parent, by its place among the written children at each level

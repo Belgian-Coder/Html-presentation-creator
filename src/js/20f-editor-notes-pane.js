@@ -149,6 +149,7 @@
       if (!this.open || !this.element || !editor.selected) return;
       const box = this.element.querySelector('.notes-pane-lines'), scene = editor.selected, active = document.activeElement;
       const same = !!this.shownFor && (this.shownFor === scene || this.shownFor.getAttribute('data-name') === scene.getAttribute('data-name'));   // (a write-back puts a new <section> in place of the same slide)
+      if (same) this.shownFor = scene;   // (else write() takes the row for another slide's, and what is typed next is lost)
       const inside = box.contains(active) && active.matches('.notes-text');
       if (inside && editorCanvas.typingRecorded && same) return;   // (typing: the row is ahead of the file)
       const text = editor.notesToText(scene);

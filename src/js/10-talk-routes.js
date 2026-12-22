@@ -144,9 +144,11 @@
       let route = this.find(name);
       if (!route && name && editorIsOpen()) route = this.find(name, this.parse(editor.model.getElementById('deck')));   // (Settings over the editor lists its versions: the one picked there is found there)
       const fromStart = paceTracker.startIndex === firstSlideOfTalk();
-      const ended = (route && this.sequenceOf(route).length ? route.id : '') !== this.activeId() ? rehearsals.endForVersion() : '';
+      const other = (route && this.sequenceOf(route).length ? route.id : '') !== this.activeId(), again = other && !!rehearsals.run && rehearsals.recordAlways() === 'yes';
+      const ended = other ? rehearsals.endForVersion() : '';
       this.use(route);
       paceTracker.reanchor(fromStart);
+      if (again) rehearsals.start('run');   // (after the switch: the new run is the new version's)
       if (!fromPeer) sendToPeer('route', { id: this.activeId(), name: this.activeName() });
       if (!fromPeer && !sync.isAudience) {   // the address keeps it, so a reload presents the same route
         try {

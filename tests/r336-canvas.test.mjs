@@ -25,7 +25,7 @@ test('a number being typed over is saved by finishTyping and dropped by a redraw
 });
 
 test('a pasted picture keeps its own file when its name now belongs to another one', () => {
-  const { pastedFiles } = load([['pastedFiles', '19-tools-clipboard.js'], 'addAsset', 'fileSlug', 'hasOwn']);
+  const { pastedFiles } = load([['pastedFiles', '19-tools-paste.js'], 'addAsset', 'fileSlug', 'hasOwn']);
   const assets = { 'img/a.png': 'data:image/png;base64,NEW' };
   const { renamed, added } = pastedFiles({ 'img/a.png': 'data:image/png;base64,OLD', 'img/b.png': 'data:image/png;base64,B' }, assets);
   assert.deepEqual([plain(renamed), added], [{ 'img/a.png': 'img/a-2.png' }, 2]);

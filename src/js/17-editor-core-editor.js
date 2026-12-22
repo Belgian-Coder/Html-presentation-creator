@@ -348,6 +348,7 @@
       if (routeId) { editorRoutes.writeTimes(routeId, secondsByName, label); return; }
       const applied = this.applied || (this.applied = { estimates: {}, texts: {}, swaps: {} });
       Object.assign(applied.estimates, secondsByName);   // (takeBrowserSettings takes them only once)
+      if (timePlan.putBack) Object.keys(secondsByName).forEach(name => timePlan.putBack.delete(name));   // (set again after a reset: the next save keeps these)
       const changing = this.modelScenes().filter(scene => hasOwn(secondsByName, scene.getAttribute('data-name')) && scene.getAttribute('data-estimate') !== String(secondsByName[scene.getAttribute('data-name')]));
       if (changing.length) this.settingsEdit(label || ui('editor.historyTimes'), () => changing.forEach(scene => {
         scene.setAttribute('data-estimate', String(secondsByName[scene.getAttribute('data-name')]));
@@ -379,6 +380,7 @@
     },
     /** The talk length set in Settings into the file (data-talk-minutes): ONE undo step. */
     writeTalkMinutes(minutes) {
+      timePlan.talkPutBack = false;   // (set again after a reset: the next save keeps it)
       (this.applied || (this.applied = { estimates: {}, texts: {}, swaps: {} })).talk = minutes;
       this.settingsEdit(ui('editor.historyTalkLength'), () => this.setTalkAttribute(minutes));
     },

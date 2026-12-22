@@ -333,7 +333,7 @@
         if (first) first.textContent = words;   // (its small print or bold words go: a new point starts plain)
         editorCanvas.dropPointExtras(copy, first || copy);
         const step = parseInt(last.step, 10), order = parseFloat(last.order);
-        places.push({ step: Number.isFinite(step) ? String(together ? step : step + 1) : null, order: Number.isFinite(order) ? String(order + 1) : '' });
+        places.push({ step: Number.isFinite(step) ? String(together ? step : step + 1) : null, order: Number.isFinite(order) ? String(order + 1) : '', reveal: last.reveal });
         this.givePlaces(list, places);
         this.focusKey = first ? 't:' + this.pathText(first, editorCanvas.scene) : null;
       });

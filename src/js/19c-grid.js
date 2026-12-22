@@ -171,6 +171,7 @@
     /** Writes `lines` (rows of cell texts) into the table from `cell` on, one undo step; rows are added when they are too few, and what falls outside its columns is said. */
     fillTable(cell, lines) {
       const rows = Array.from(cell.closest('table').rows), row0 = rows.indexOf(cell.parentElement);
+      if (editorLayers.refuses(lines.flatMap((line, offset) => line.map((value, step) => rows[row0 + offset] && rows[row0 + offset].cells[cell.cellIndex + step])).filter(Boolean))) return;   // (one locked cell or row in the way: nothing is written)
       let cut = false;
       editorCanvas.change(() => {
         const body = cell.closest('table').tBodies[0], made = new Set();   // (more lines than rows: rows are added like the last one, empty)

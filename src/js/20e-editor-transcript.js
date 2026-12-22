@@ -27,7 +27,7 @@
       const inFile = this.list().some(entry => entry && entry.id === item.id);
       if (inFile) button('editor.subsUnkeep', () => this.unkeep(item).then(redraw));
       if (inFile && this.changed(item, lines)) button('editor.subsUpdate', () => this.keep(item, lines).then(redraw));   // (edited since it was kept: the file still has the old words)
-      else button('editor.subsKeep', () => this.keep(item, lines).then(redraw));
+      if (!inFile) button('editor.subsKeep', () => this.keep(item, lines).then(redraw));
       button('editor.subsNarration', () => this.narration(item, lines));
     },
     /** The lines of a transcript as the file keeps them. */

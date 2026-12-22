@@ -164,7 +164,6 @@
       this.rehearsing = false;
       const kept = this.stop();
       this.renderButton();
-      if (this.recordAlways() === 'yes') this.start('run');
       if (!said) return '';
       return kept ? ui('rehearse.kept', { slides: Object.keys(kept.slides).length, time: formatMinutesSeconds(kept.totalMs / 1000) }) : ui('rehearse.tooShort');
     },

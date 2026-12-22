@@ -2,6 +2,26 @@
 //@ inside: const editorTools = { ... } (from 19-tools-clipboard)
 //@ uses: editor, editorCanvas, pastedTables, showToast, CONFIG, editorLayers, stage, escapeHtml, clamp, assetRefsOf, hasOwn (from 17-editor-core-editor, 18-editor-canvas, 19c-table-text, 03c-interface, 01-config, 20-editor-extras, 02-state, 03-helpers, 15-images)
 //@ where: editor-only
+    /** Puts the copied `files` in `assets`: a missing one under its own name; one whose name now belongs to another file under a new name, given back as { renamed: { old name: new name }, added: how many came in }. */
+    pastedFiles(files, assets) {
+      const renamed = {}, before = Object.keys(assets).length;
+      Object.keys(files).forEach(path => {
+        if (!hasOwn(assets, path)) assets[path] = files[path];
+        else if (assets[path] !== files[path]) renamed[path] = addAsset(assets, files[path], path.replace(/^img\//, '').replace(/\.[^.]+$/, ''));
+      });
+      return { renamed, added: Object.keys(assets).length - before };
+    },
+    /** The files a copied item carries, into the open file; gives { old name: new name } of the ones that got another name. */
+    bringFiles(item) {
+      const assets = editor.modelAssets(), { renamed, added } = this.pastedFiles(item.files || {}, assets);
+      if (added) writeAssetsOf(editor.model, assets);
+      return renamed;
+    },
+    /** A pasted block shows its files, under the names they have here. */
+    settleFiles(block, renamed) {
+      assetRefsOf(block).filter(ref => hasOwn(renamed, ref.name)).forEach(ref => ref.element.setAttribute(ref.attribute, renamed[ref.name]));
+      resolveAssets(block, editor.modelAssets());
+    },
     /** Copy, cut and paste of elements go through the browser's own clipboard events, so an image or text
         copied elsewhere (a screenshot, a sentence) can be pasted too: an image block or a text box. */
     setUp() {

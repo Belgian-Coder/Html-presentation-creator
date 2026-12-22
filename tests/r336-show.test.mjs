@@ -193,3 +193,13 @@ test('the Sankey list on a slide is in the slides’ language', () => {
   for (const code of ['en', 'nl', 'fr']) assert.ok(texts[code]['said.sankeyLink'], code);
   assert.match(jsParts.find(part => part.name === '07-fx-sankey-decision.js').text, /item\.textContent = slideText\('said\.sankeyLink'/);
 });
+
+test('the canvas drawing of an effect keeps its scope mark, and the saved slide does not', () => {
+  const attributes = {}, to = { setAttribute: (name, value) => { attributes[name] = value; } };
+  const { moveParts, stripRuntime } = load([['moveParts', '18-editor-canvas-fx.js'], ['stripRuntime', '18-editor-canvas-3.js']]);
+  moveParts({ getAttribute: name => (name === 'data-fx-scope' ? 'fx7' : null), querySelectorAll: () => [] }, to);
+  assert.deepEqual(attributes, { 'data-fx-scope': 'fx7' });
+  const removed = [], marked = { classList: { remove() {} }, removeAttribute: name => removed.push(name) };
+  try { stripRuntime({ classList: { remove() {} }, querySelectorAll: selector => (selector.includes('[data-fx-scope]') ? [marked] : []) }); } catch (error) { /* the rest of it needs a page */ }
+  assert.ok(removed.includes('data-fx-scope'));
+});

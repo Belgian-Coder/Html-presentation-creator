@@ -6,13 +6,13 @@ import { load, slideStub } from './helpers.mjs';
 const slides = [['intro', 'One'], ['two', 'Two'], ['three', 'Three'], ['four', 'Four']].map(([name, title]) =>
   Object.assign(slideStub(name, { 'data-name': name, 'data-title': title }), { dataset: { name, title } }));
 
-test('G2: the landing time uses the raw deviation, never the deviation minus time already won back', () => {
+test('G2: the landing time counts a chapter that was left out before once (the planned total still holds it since round 20)', () => {
   let landing = null;
   const skipped = slides[3];
   const tr = load(['parseJsonOr', 'timeRecovery'], {
     scenes: slides, mainSlideCount: slides.length, deck: { getAttribute: () => '["three"]' }, console,
     state: { currentIndex: 1 }, isBackupSlide: () => false, presenterTimer: { initialized: true, waitingForFirstAdvance: false, elapsedMs: () => 300000 },
-    paceTracker: { plannedTotalMs: () => 900000, deviationMs: () => 100000 }, timePlan: { totalMs: () => 900000 },
+    paceTracker: { plannedTotalMs: () => 960000, deviationMs: () => 100000 }, timePlan: { totalMs: () => 900000 },
     formatClockTime: date => { landing = date.getTime(); return '15:00'; },
     CONFIG: { pace: { onTimeMarginMs: 15000 }, recovery: { askAgainMs: 60000, minLateMs: 60000, minShare: 0.05 } }, currentScene: () => slides[1],
     chaptersToCut: list => list, nextSlideIndex: () => -1, runSkips: new Set([skipped]),
@@ -21,7 +21,7 @@ test('G2: the landing time uses the raw deviation, never the deviation minus tim
   tr.ahead = () => [{ key: 'three', title: 'Three', indexes: [2], seconds: 120 }];
   const before = Date.now();
   assert.ok(tr.suggest());
-  const expected = 900000 + 100000 - 300000 - 120000;
+  const expected = 900000 + 100000 - 300000 - 120000;   // (900 s without the chapter of 60 s that was left out)
   assert.ok(Math.abs(landing - before - expected) < 2000, 'landing ' + (landing - before) + ' vs ' + expected);
 });
 

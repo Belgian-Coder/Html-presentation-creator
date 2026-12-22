@@ -345,6 +345,6 @@
   /** CSS from another file without what it asks the internet for: url(…), src(…) and image-set(…) of an address elsewhere become none, @import goes; files written in it (data:) and #ids stay. */
   function foreignCss(text) {
     const strip = css => css.replace(/@import[^;]*;?/gi, '').replace(/(?<![\w-])(?:url|src)\(\s*(?!\s*["']?\s*(?:data:|#))(?:"[^"]*"|'[^']*'|[^)]*)\s*\)/gi, 'none').replace(/image-set\((?=[^;{}]*["']\s*(?:https?:)?\/\/)[^;{}]*\)/gi, 'none');
-    const plain = String(text).replace(/\\([0-9a-f]{1,6})\s?/gi, (all, code) => { const at = parseInt(code, 16); return at >= 32 && at < 127 ? String.fromCharCode(at) : all; });   // ("u\72l(" is url( to a browser)
+    const plain = String(text).replace(/\\(?:([0-9a-f]{1,6})\s?|([^\n]))/gi, (all, code, letter) => { if (letter) return letter; const at = parseInt(code, 16); return at >= 32 && at < 127 ? String.fromCharCode(at) : all; });   // ("u\72l(" and "u\rl(" are url( to a browser)
     return strip(plain) === plain ? strip(String(text)) : strip(plain);
   }

@@ -130,7 +130,8 @@
     play(video) {
       const playing = video.play();
       if (!playing || !playing.catch) return;
-      playing.catch(() => {
+      playing.catch(error => {
+        if (error && error.name === 'AbortError') { video.playRequested = false; return; }   // (paused or moved before it began: nothing was blocked)
         if (video.muted) { video.playRequested = false; return; }
         // a sound without sound is nothing: say how to allow it (it tries again at the next click or on the slide again)
         if (video.tagName === 'AUDIO') { video.playRequested = false; showToast(ui('toast.soundBlocked')); return; }

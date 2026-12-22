@@ -74,20 +74,21 @@
     const shown = decimal === ',' ? plain : (dots > 1 || (commas === 0 && !decimal) ? digits.replace(/\./g, '') : digits);   // (thousands commas stay)
     return { moved, value, text: before + (negative ? '-' : '') + (moved ? String(+Math.abs(value).toPrecision(12)) : shown) + (percent ? '%' : '') + (moved ? '' : after) };
   }
-  /** Cells whose numbers carry units of one family at different sizes ("2M" and "500k", "2 s" and "300 ms"): a function that writes each in the smallest of them ("2000k"); else null. */
-  function dataSameScale(cells, decimalComma) {
+  /** Cells whose numbers carry units of one family at different sizes ("2M" and "500k", "2 s" and "300 ms"): a function that writes each in the smallest of them ("2000k"), or in `own`, the unit of numbers that stay beside them (then `.own` is true); else null. */
+  function dataSameScale(cells, decimalComma, own) {
     const SIZES = [{ k: 1e3, K: 1e3, m: 1e6, M: 1e6, mn: 1e6, mln: 1e6, mio: 1e6, b: 1e9, B: 1e9, bn: 1e9, mld: 1e9, mrd: 1e9 }, { ms: 1e-3, s: 1 }];
     const read = cell => { const number = dataNumber(cell, decimalComma); return number && number.moved ? { number, unit: number.moved.replace(/[€$£\s]/g, ''), money: (/[€$£]/.exec(number.moved) || [''])[0] } : null; };
     const found = cells.map(read).filter(Boolean);
     const sizes = found.length && SIZES.find(family => found.every(item => hasOwn(family, item.unit) && item.money === found[0].money));
-    if (!sizes || new Set(found.map(item => sizes[item.unit])).size < 2) return null;
-    const least = found.reduce((low, item) => (sizes[item.unit] < sizes[low.unit] ? item : low));
-    return cell => {
+    const stays = sizes && own && String(own).trim() ? read('1' + own) : null, target = stays && hasOwn(sizes, stays.unit) && stays.money === found[0].money ? stays : null;
+    if (!sizes || new Set(found.concat(target || []).map(item => sizes[item.unit])).size < 2) return null;
+    const least = target || found.reduce((low, item) => (sizes[item.unit] < sizes[low.unit] ? item : low));
+    return Object.assign(cell => {
       const item = read(cell);
       if (!item) return cell;
       const scaled = String(+Math.abs(item.number.value * sizes[item.unit] / sizes[least.unit]).toPrecision(12));
       return (/^[€$£]?/.exec(item.number.text)[0]) + (item.number.value < 0 ? '-' : '') + (decimalComma ? scaled.replace('.', ',') : scaled) + ' ' + least.number.moved;
-    };
+    }, { own: !!target });
   }
   /** A number cell with its leading hyphen (after an optional currency sign) written as the real minus sign: "-12" is "\u221212", "\u20ac-3" is "\u20ac\u22123". */
   function dataRealMinus(text) { return String(text).replace(/^([\u20ac$\u00a3\u00a5]?)-(?=\d)/, '$1\u2212'); }
