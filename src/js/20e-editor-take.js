@@ -176,6 +176,7 @@
       const track = display.getVideoTracks()[0];
       if (!videoIsTab(track)) { display.getTracks().forEach(item => item.stop()); this.notStarted('take.wrongSurface', '', cut); return; }
       if (this.display !== display) {
+        if (this.mixer) { this.mixer.context.close().catch(() => {}); this.mixer = null; }   // (round 319: the old mix hears only the old share)
         this.display = display;
         this.mode = await videoRecorder.narrow(track, true);
         track.addEventListener('ended', () => { if (this.phase === 'recording') this.stop(); });   // (Stop sharing in the browser's bar: what is recorded is kept)
@@ -275,10 +276,10 @@
     /** Save video: the take as one file (joined in real time when it has several parts), downloaded; then the store is emptied. */
     async save() {
       if (this.phase !== 'list' || !this.segments.length) return;
-      const mime = this.segments[0].mime, extension = /mp4/.test(mime) ? 'mp4' : 'webm';
+      const mime = this.segments[0].mime;
       const blob = takeIsWhole(this.segments) ? await this.blobOf(this.segments[0]) : await this.join(takeJoinPlan(this.segments), mime);
       if (!blob || !blob.size) { this.showList(); return; }   // (Esc while joining: the take stays)
-      const name = exportFileName('take', extension, exportStem()), length = formatMinutesSeconds(takeJoinPlan(this.segments).total / 1000);
+      const name = exportFileName('take', /mp4/.test(blob.type || mime) ? 'mp4' : 'webm', exportStem()), length = formatMinutesSeconds(takeJoinPlan(this.segments).total / 1000);
       downloadFile(name, blob, blob.type);
       transcriptKeeper.offerForTake(this.segments.slice(), name.replace(/\.[^.]+$/, ''));   // (a transcript kept while it recorded: its subtitles, timed to the video)
       await this.forget(this.segments.map(segment => segment.id));
@@ -310,7 +311,8 @@
         context.createMediaElementSource(video).connect(out);   // (to the recording only: nothing is heard)
         tracks.push(out.stream.getAudioTracks()[0]);
       }
-      const recorder = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: videoBitrate(height), audioBitsPerSecond: VIDEO_AUDIO_BITS });
+      const kind = /mp4/.test(mime) ? 'mp4' : 'webm', choice = videoMimeChoice(type => MediaRecorder.isTypeSupported(type), kind, tracks.length > 1), picked = choice ? choice.type : mime;   // (round 319: a first part without sound names no sound codec, the joined track has one)
+      const recorder = new MediaRecorder(new MediaStream(tracks), { mimeType: picked, videoBitsPerSecond: videoBitrate(height), audioBitsPerSecond: VIDEO_AUDIO_BITS });
       const chunks = [], job = this.joining = { cancelled: false, done: 0, total: plan.total };
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) chunks.push(event.data); });
       let frame = 0;
@@ -346,7 +348,7 @@
       document.title = this.title;
       this.joining = null;
       this.phase = 'list';
-      return job.cancelled ? null : new Blob(chunks, { type: mime.split(';')[0] });
+      return job.cancelled ? null : new Blob(chunks, { type: picked.split(';')[0] });
     },
     /** Ends the share, the microphone and the camera (the take stays in the store). */
     release() {

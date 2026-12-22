@@ -31,7 +31,7 @@
       const style = this.copiedStyle;
       if (!style) { showToast(ui('editor.noStyleCopied')); return; }
       const targets = editorTools.group.length > 1 ? editorTools.group.slice() : [editorCanvas.selected].filter(Boolean);
-      if (!targets.length) return;
+      if (!targets.length || this.refuses(targets)) return;
       editorCanvas.change(() => targets.forEach(target => {
         const flat = target.matches(LINE_SHAPES);   // a line without an outline would be gone
         const names = COPIED_STYLE.concat(style.shape && target.matches('.shape') ? COPIED_SHAPE_STYLE : [], target.matches('.shape, .icon-badge, .image-frame[data-frame], .video-frame[data-frame]') ? [] : COPIED_BOX_STYLE);
@@ -247,6 +247,7 @@
       const all = editorTools.group.length > 1 ? editorTools.group.slice() : [editorCanvas.selected].filter(Boolean);
       const targets = all.filter(target => !target.hasAttribute('data-animation'));   // its own animation decides how it appears
       if (!targets.length) { showToast(ui('editor.appearByAnimation')); return; }
+      if (this.refuses(targets)) return;
       editorCanvas.change(() => targets.forEach(target => {
         editorCanvas.setAppear(target, source.mode);
         if (source.mode === 'click') {

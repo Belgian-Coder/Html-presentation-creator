@@ -65,7 +65,12 @@
         click.stopPropagation(); click.preventDefault();
       }, { capture: true, once: true });
       this.refresh();
-      stage.addEventListener('pointerup', () => { const field = this.panel.querySelector('textarea'); if (field && !this.touch()) setTimeout(() => field.focus({ preventScroll: true })); }, { once: true });   // (after the press: the keyboard goes to the comment, so what is typed next is not lost)
+      const released = up => {
+        ['pointerup', 'pointercancel'].forEach(type => stage.removeEventListener(type, released));
+        const field = this.panel.querySelector('textarea');
+        if (up.type === 'pointerup' && field && !this.touch()) setTimeout(() => field.focus({ preventScroll: true }));
+      };
+      ['pointerup', 'pointercancel'].forEach(type => stage.addEventListener(type, released));   // (after the press: the keyboard goes to the comment, so what is typed next is not lost)
     },
     /** Round 298: a place with the spot clicked inside its element (dx, dy: 0 to 1 of the element's box), so the pin sits where the reviewer clicked whatever the window's size; the place itself still names the element (rid first). */
     withOffset(scene, target, clientX, clientY) {

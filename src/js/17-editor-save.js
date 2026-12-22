@@ -4,7 +4,7 @@
 //@ where: editor-only
     /* ---- Saving ---- */
     /** A copy of the model made for the destination `options` name (see COPY_POLICY), up to the point where unused files are dropped:
-        this browser's settings written in, only the slides chosen, everything private to other destinations taken out. Returns { copy, held, parts }. */
+        this browser's settings written in, only the slides chosen, everything private to other destinations taken out. Returns { copy, held, parts, …, files } (files: the ASSETS of the copy when they differ from the model's, else null). */
     buildCopy(options) {
       const { scope, narrated, notesTranscript, reshape } = options || {};
       const broken = dataBlocks.keptFor(this.model);   // (data blocks that could not be read when the file was opened: written back as they were, never emptied)
@@ -21,6 +21,7 @@
       let copy;
       try { copy = this.model.cloneNode(true); } finally { held.forEach(item => { item.text.data = item.data; }); }
       held.forEach(item => { if (item.element.id !== 'deckAssets') parts.push([item.marker, item.data]); });
+      const files = options && !reshape && !options.newDeck ? runSafely('editor: browser settings', () => this.browserSettingsInto(copy), null) : null;   // (a draft and the file's own text do not: they say what the editor holds)
       if (reshape) reshape(copy);   // (New presentation: the clone becomes a fresh deck, then goes through the same policy and pruning as every copy)
       applyGlobalSettingsTo(copy, options && options.theme, copyDestinations(options).size === 1);   // (only 'all': a file the author keeps (Save, Save as) keeps its interface texts packed)
       if (scope) narrowToSlides(copy, scope.names, !!scope.version, scope.times);   // only the slides chosen (Save a copy with the slides only…); their pictures stay, the others' go with the pruning
@@ -30,7 +31,7 @@
       const removed = applyCopyPolicy(copy, destinations);   // (what left, row by row: the receipt of a Save a copy window shows it, editorCopyReceipt)
       editorRoutes.writeIds(copy.getElementById('deck'));   // talk versions from before ids get theirs
       renumberSlideBanners(copy);
-      return { copy, held, parts, destinations, broken, removed };
+      return { copy, held, parts, destinations, broken, removed, files };
     },
     /** The one language a copy for `options` is written in ('' = every language stays): Save one language…, and a preview, a PDF or a cue sheet in the language shown. */
     bakedLanguageOf(options) { return options && options.language !== undefined ? options.language : options && options.previewCopy ? editorLanguages.code() : ''; },
@@ -45,7 +46,7 @@
         Gives buildCopy's answer plus `assets` (the files kept; null: an ASSETS block that could not be read keeps them all) and `left` (what these steps took out: { translations, languages, themes, faces, transcripts, effects, effectBytes }); the receipt reads it (editorCopyReceipt). */
     finishCopy(options) {
       const { newFile, savedAt, previewCopy, review, narrated, showPack } = options || {};
-      const built = this.buildCopy(options), { copy, held, parts, destinations, broken } = built;
+      const built = this.buildCopy(options), { copy, held, parts, destinations, broken, files } = built;
       const bakedLanguage = this.bakedLanguageOf(options), left = { translations: 0, languages: [], themes: 0, faces: 0, transcripts: 0, effects: 0, effectBytes: 0 };
       if (narrated && options.notesTranscript) left.transcripts = copy.querySelectorAll('#stage > section.scene[data-transcript]').length - this.model.querySelectorAll('#stage > section.scene[data-transcript]').length;   // (notes kept as the transcript of a narration without captions)
       const copyDeck = copy.getElementById('deck'), view = destinations.has('view'), noPresenter = destinations.has('noPresenter');
@@ -64,8 +65,8 @@
       let assets;
       if (assetsBlock && broken.has('deckAssets')) {   // (an ASSETS block that could not be read: its own text, every picture in it kept)
         if (heldAssets) parts.push([heldAssets.marker, broken.get('deckAssets')]); else assetsBlock.textContent = broken.get('deckAssets');
-      } else if (assetsBlock && heldAssets) parts.push([heldAssets.marker, assetsBlockText(assets = pruneAssetsOf(copy, readAssetsOf(this.model)))]);   // (unused files dropped; the text is built from the saved lines)
-      else writeAssetsOf(copy, assets = pruneAssetsOf(copy, readAssetsOf(copy)));
+      } else if (assetsBlock && heldAssets) parts.push([heldAssets.marker, assetsBlockText(assets = pruneAssetsOf(copy, files || readAssetsOf(this.model)))]);   // (unused files dropped; the text is built from the saved lines)
+      else writeAssetsOf(copy, assets = pruneAssetsOf(copy, files || readAssetsOf(copy)));
       if (newFile || previewCopy || view || noPresenter || destinations.has('new')) giveNewDeckId(copy, destinations.has('new'));
       if (narrated) {   // (a narrated copy plays by itself after a Start click)
         copyDeck.setAttribute('data-narrated', '');

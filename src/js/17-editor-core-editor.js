@@ -273,6 +273,29 @@
       });
       this.htmlCache = new WeakMap();   // the logo and slides may have changed: the next snapshot reads them again
     },
+    /** Round 319: what takeBrowserSettings would take now, written into `copy` (a copy to share, before Save took it; the model and its undo steps stay as they are).
+        Returns the files of the copy when a picture was swapped, else null. */
+    browserSettingsInto(copy) {
+      const applied = Object.assign({ estimates: {}, texts: {}, swaps: {}, routes: {} }, this.applied), copyDeck = copy.getElementById('deck'), copyStage = copy.getElementById('stage');
+      if (!copyDeck || !copyStage) return null;
+      const times = storage.read(CONFIG.storageKeys.estimates) || {};
+      copyStage.querySelectorAll('section.scene[data-name]').forEach(scene => {
+        const name = scene.getAttribute('data-name');
+        if (hasOwn(times, name) && Number.isFinite(times[name]) && applied.estimates[name] !== times[name]) scene.setAttribute('data-estimate', times[name]);
+      });
+      const routes = parseJsonOr(copyDeck.getAttribute('data-routes'), null);
+      const takeRoute = route => { const kept = route && typeof route.id === 'string' && talkRoutes.cleanTimes(storage.read(timePlan.routeKey(route.id))); if (!kept || applied.routes[route.id] === JSON.stringify(kept)) return false; route.times = Object.assign({}, route.times, kept); return true; };
+      if (Array.isArray(routes) && routes.map(takeRoute).some(Boolean)) copyDeck.setAttribute('data-routes', JSON.stringify(routes));
+      const talk = storage.read(CONFIG.storageKeys.talkMinutes);
+      if (Number.isFinite(talk) && applied.talk !== talk) this.setTalkAttribute(talk, copy);
+      const texts = slideTexts.saved(), newTexts = Object.keys(texts).filter(key => applied.texts[key] !== JSON.stringify(texts[key]));
+      if (newTexts.length) slideTexts.writeInto(copy, newTexts);
+      const newSwaps = Array.from(imageSwaps.swapped.keys()).filter(key => applied.swaps[key] !== imageSwaps.swapped.get(key).dataUrl.length + '|' + imageSwaps.swapped.get(key).fileName);
+      if (!newSwaps.length || dataBlocks.keptFor(this.model).has('deckAssets')) return null;
+      const files = readAssetsOf(this.model);
+      imageSwaps.putInto(copyStage, files, newSwaps);
+      return files;
+    },
     /** Times set in Settings into the slides ({ name: seconds }), or with `routeId` into that talk version's times: ONE undo step (none when nothing changes). */
     writeEstimates(secondsByName, label, routeId) {
       if (routeId) { editorRoutes.writeTimes(routeId, secondsByName, label); return; }

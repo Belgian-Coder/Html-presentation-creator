@@ -197,9 +197,9 @@
     /** An effect's field changed: written by its setting once the keyboard has moved on (the form is then drawn anew). */
     onEffectChange(input) {
       const hostPath = input.closest('[data-form-fx]') && input.closest('[data-form-fx]').dataset.formFx;
-      const label = input.closest('.editor-field');
+      const label = input.closest('.editor-field'), scene = editor.selected;
       setTimeout(() => {
-        const host = this.on && this.atPath(hostPath);
+        const host = this.on && editor.selected === scene && this.atPath(hostPath);   // (another slide opened meanwhile: never written there)
         if (!host) return;
         editor.nextLabel = label ? historyLabel((label.querySelector('span') || label).textContent) : null;
         try { editorEffects.apply(input, host); } finally { editor.nextLabel = null; }

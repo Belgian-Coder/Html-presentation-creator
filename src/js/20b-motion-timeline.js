@@ -67,7 +67,7 @@
       const segment = onBar && (onBar.matches('.anim-segment') || endKey) ? onBar : null;
       if (segment && event.button === 0) {
         const bar = segment.parentElement.querySelector('.anim-bar'), startX = event.clientX, pointerId = event.pointerId;
-        const stop = () => { window.removeEventListener('pointermove', onMove, true); window.removeEventListener('pointerup', stop, true); };
+        const stop = () => { window.removeEventListener('pointermove', onMove, true); ['pointerup', 'pointercancel'].forEach(type => window.removeEventListener(type, stop, true)); };
         const onMove = moveEvent => {
           if (Math.abs(moveEvent.clientX - startX) < 4) return;
           stop();
@@ -75,7 +75,7 @@
           editorTools.startTimelineDrag({ target: bar, button: 0, clientX: startX, pointerId, preventDefault() {} });
         };
         window.addEventListener('pointermove', onMove, true);
-        window.addEventListener('pointerup', stop, true);
+        ['pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, stop, true));
         return true;
       }
       const ruler = event.target.closest('.anim-ruler');
@@ -90,9 +90,9 @@
       const at = clientX => { const box = ruler.getBoundingClientRect(); return clamp(Math.round((clientX - box.left) / box.width * total / 10) * 10, 0, total); };
       this.scrubTo(at(event.clientX));
       const onMove = moveEvent => this.scrubTo(at(moveEvent.clientX), true);
-      const onUp = () => { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); editor.renderPanel(); };
+      const onUp = () => { window.removeEventListener('pointermove', onMove); ['pointerup', 'pointercancel'].forEach(type => window.removeEventListener(type, onUp)); editor.renderPanel(); };
       window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
+      ['pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, onUp));
     },
     /** The canvas shows the slide `ms` after it came on, paused there. */
     scrubTo(ms, quick) {
@@ -144,10 +144,11 @@
         key.style.left = (baseLeft + (at - startAt) * duration / total) + '%';
         key.dataset.at = at + ' %';
       };
-      const onUp = () => {
+      const onUp = upEvent => {
         window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
+        ['pointerup', 'pointercancel'].forEach(type => window.removeEventListener(type, onUp));
         key.classList.remove('is-dragging');
+        if (at !== startAt && upEvent.type === 'pointercancel') { editor.renderPanel(); return; }   // (taken over by the browser: the ◆ goes back)
         if (at === startAt) return;
         editor.nextLabel = ui('editor.historyKeyTime');
         editor.record();
@@ -159,6 +160,6 @@
         editor.renderAll();   // the canvas too (paused at the playhead again: restoreScrub)
       };
       window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
+      ['pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, onUp));
     },
 

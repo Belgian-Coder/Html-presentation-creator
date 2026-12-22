@@ -82,7 +82,7 @@
       if (editorTools.group.length > 1) { editorTools.duplicateGroup(); return; }
       if (editorLayers.refusesInto(element)) return;
       this.change(() => {
-        const copy = editorCanvas.freshCopy(element);
+        const copy = editorCanvas.freshCopyWithRules(element);
         this.placeBlock(copy, element);
         const clickStep = this.isFree(element) ? 0 : revealStepOf(element);
         if (clickStep && Array.from(element.parentElement.children).filter(item => revealStepOf(item) === clickStep).length <= 2) { this.makeRoomForClick(clickStep + 1); copy.setAttribute('data-reveal-step', clickStep + 1); }   // (a point of a click-by-click list: the copy comes on the next click)

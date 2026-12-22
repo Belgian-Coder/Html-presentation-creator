@@ -125,10 +125,11 @@
     /** Copies in front of the dragged elements (so these stay on top); returned to remove them again when nothing moved. */
     leaveCopies(list) {
       return list.map(item => {
-        const copy = editorCanvas.freshCopy(item);
+        const copy = editorCanvas.freshCopyWithRules(item);
         const space = item.previousSibling && item.previousSibling.nodeType === Node.TEXT_NODE && !item.previousSibling.textContent.trim() ? item.previousSibling.cloneNode() : document.createTextNode('\n');
         item.before(copy, space);   // on a line of its own in the file
-        return [copy, space];
+        const names = [copy, ...copy.querySelectorAll('[data-css]')].map(node => node.getAttribute('data-css'));
+        return [copy, space, ...Array.from(editorCanvas.scene.children).filter(node => node.matches('style[data-element-css]') && names.includes(node.getAttribute('data-element-css')))];   // (its rules go with it when nothing moved)
       }).flat();
     },
 

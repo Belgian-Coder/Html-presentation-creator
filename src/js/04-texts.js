@@ -81,12 +81,18 @@
   const SHORTCUT_HINT = /\s*\((?:(?:Ctrl|Shift|Esc|Del|Enter|F\d+)(?:[+:]| [a-z−+]|(?=\)))[^()]*|[A-Z])\)/g;
   const KEYLESS_SCREEN = matchMedia('(hover: none) and (pointer: coarse), (max-width: 600px)');   // (a touch screen or a phone-wide window; asked once: ui() runs hundreds of times for one panel)
 
+  /** "1 slides have" → "1 slide has" (round 319): a text that counts things and has no version of its own for one. Only the noun right after a number that is 1, and the verb right after that. */
+  const COUNTED_NOUNS = 'slide|text|click|file|picture|image|photo|chapter|change|note|comment|caption|row|column|cell|bar|value|number|word|character|minute|second|element|item|point|link|video|run|result|use|problem|tip|icon|colour|step|quiz(?=zes)|answer|cue|line|pause|translation|animation|version|narration|place|page|copy|cop(?=ies)|code|piece|part|question|recording|sound|moment|effect|title|waterfall|week|family|famil(?=ies)|voice';
+  const COUNTED = new RegExp('\\{(\\w+)\\}((?: (?!(?:a|an|the|to|in|of|by|and|or|for|on|is|was|its|this|that|all|over|once|while|with|has|have|no)\\b)[a-z-]+){0,3}?) (' + COUNTED_NOUNS + ')(?:s|zes|ies)\\b(?!-| (?:or|and) )( have| are| do| were| use| share| need)?', 'g');
+  const ONE_VERBS = { have: 'has', are: 'is', do: 'does', were: 'was', use: 'uses', share: 'shares', need: 'needs' };
+  const singular = (text, values) => (Object.keys(values).some(name => String(values[name]) === '1') ? text.replace(COUNTED, (whole, name, between, noun, verb) =>
+    (hasOwn(values, name) && String(values[name]) === '1' ? '{' + name + '}' + between + ' ' + noun.replace(/^(cop|famil)$/, '$1y') + (verb ? ' ' + ONE_VERBS[verb.trim()] : '') : whole)) : text);
   /** The interface text for `key`, with {name} parts filled in from `values`. */
   function ui(key, values) {
     let text = interfaceTexts.adapt ? interfaceTexts.adapt(key) : interfaceTexts.template(key);   // (adapt: the wording for this device, e.g. a touch screen)
     if (!interfaceTexts.adapt && KEYLESS_SCREEN.matches) text = text.replace(SHORTCUT_HINT, '');   // ("Close (Esc)" → "Close" on a phone)
     if (!values) return text;
-    return text.replace(/\{(\w+)\}/g, (whole, name) => (hasOwn(values, name) ? String(values[name]) : whole));
+    return singular(text, values).replace(/\{(\w+)\}/g, (whole, name) => (hasOwn(values, name) ? String(values[name]) : whole));
   }
 
   /** The presentation's title on a viewer's screen: the page title, else the first slide's main heading, else "Presentation" in the slides' language. */

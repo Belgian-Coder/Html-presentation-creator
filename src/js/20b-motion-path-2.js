@@ -336,9 +336,10 @@
         dot.setAttribute('cx', start.cx + dx);
         dot.setAttribute('cy', start.cy + dy);
       };
-      const onUp = () => {
+      const onUp = upEvent => {
         window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
+        ['pointerup', 'pointercancel'].forEach(type => window.removeEventListener(type, onUp));
+        if (moved && upEvent.type === 'pointercancel') { dot.setAttribute('cx', start.cx); dot.setAttribute('cy', start.cy); return; }   // (taken over by the browser: the dot goes back)
         if (!moved) return;
         Object.assign(frame, moved);
         editor.nextLabel = ui('editor.historyPath');
@@ -350,6 +351,6 @@
         editor.nextLabel = null;
       };
       window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
+      ['pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, onUp));
     },
   };

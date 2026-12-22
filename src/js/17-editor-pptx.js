@@ -1,5 +1,5 @@
 //@ Section 17: pptxExport (File › Share and export… › PowerPoint (.pptx)…: one picture per slide, its title and words as text, its speaker notes), pptxLinesOf and pptxAltText (the slide's words), and pptxParts (the package's XML).
-//@ uses: notesWithoutSamples, editor, editorCanvas, editorLanguages, readingText, readingVersion, runSafely, exportScope, slidePictures, zipWriter, shownTitle, currentFileName, downloadFile, showToast (from 03d-zip, 17-editor-reading-version, 03-helpers, 13-copy-policy, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 17-editor-languages, 16c-reading-text, 17-editor-export, 17-editor-outline-pictures-2, 04-texts, 13-files-import, 03c-interface)
+//@ uses: notesWithoutSamples, noteLinesOfNotes, editor, editorCanvas, editorLanguages, readingText, readingVersion, runSafely, exportScope, slidePictures, zipWriter, shownTitle, currentFileName, downloadFile, showToast (from 03d-zip, 17-editor-reading-version, 03-helpers, 13-copy-policy, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 17-editor-languages, 16c-reading-text, 17-editor-export, 17-editor-outline-pictures-2, 04-texts, 13-files-import, 03c-interface)
 //@ where: editor-only
   /* ---- File › Share and export… › PowerPoint (.pptx)… ----
      A PowerPoint file made offline, without a library: each slide is one picture at its last click (slidePictures draws it, 1920 x 1080),
@@ -72,8 +72,7 @@
       const words = heading ? readingText.text(heading, true) : '';
       const title = (words && big && clean(big.textContent) ? clean(big.textContent) + ' ' + words : words) || clean(baked.getAttribute('data-title')) || ui('reading.slide', { number });
       const aside = withNotes ? notesWithoutSamples(baked.querySelector(':scope > .speaker-notes')) : null;   // (round 246: no bridge lines either)
-      let notes = aside ? Array.from(aside.querySelectorAll('p, li')).map(line => clean(line.textContent)).filter(Boolean) : [];
-      if (aside && !notes.length && clean(aside.textContent)) notes = [clean(aside.textContent)];
+      const notes = aside ? noteLinesOfNotes(aside).map(line => clean(line.text)).filter(Boolean) : [];   // (round 319: every line of the notes, also a div, a heading or bare words)
       const read = runSafely('pptx words', () => readingText.render(baked, readingText.context({ noHints: true, effect: element => readingVersion.effectHtml(element) })).html, '');
       const own = new Set([clean(words), clean(big && big.textContent), title].filter(Boolean));   // (the title's own lines are in the title)
       const body = pptxLinesOf(read).filter(line => !own.has(line));

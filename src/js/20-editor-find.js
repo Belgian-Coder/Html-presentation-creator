@@ -120,6 +120,11 @@
       return !!parent && !parent.closest(this.SKIP + ', .is-untranslated') && (this.notes || !parent.closest('.speaker-notes'))
         && !(editorLanguages.code() && parent.closest('.editor-canvas') && !parent.closest('[data-tr-orig]'));   // (a translation shown: only its translated parts are lit, as the count finds them)
     },
+    /** True when two text nodes of `block` do not read on: a line break, a block or a part that is never looked in (a counted number, a drawing) stands between them (round 319). */
+    isApart(block, before, after) {
+      const follows = (one, other) => !!(one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
+      return Array.from(block.querySelectorAll('*')).some(part => (!/^(SPAN|B|I|U|S|EM|STRONG|A|MARK|SUB|SUP|CODE|SMALL|ABBR|WBR)$/.test(part.tagName) || part.matches(this.SKIP)) && follows(before, part) && follows(part, after));
+    },
     /** The text blocks under `root`: the looked-in text nodes grouped by their nearest non-inline element, so a phrase may cross a styled word. Each: { nodes, text }. */
     blocksOf(walker) {
       const blocks = new Map();
@@ -128,10 +133,12 @@
         if (!this.isLookedIn(node)) continue;
         let block = node.parentElement;
         while (block.parentElement && /^(SPAN|B|I|U|S|EM|STRONG|A|MARK|SUB|SUP|CODE|SMALL|ABBR)$/.test(block.tagName)) block = block.parentElement;
-        if (!blocks.has(block)) blocks.set(block, []);
-        blocks.get(block).push(node);
+        const runs = blocks.get(block), last = runs && runs[runs.length - 1];
+        if (!runs) blocks.set(block, [[node]]);
+        else if (this.isApart(block, last[last.length - 1], node)) runs.push([node]);
+        else last.push(node);
       }
-      return Array.from(blocks.values(), nodes => ({ nodes, text: nodes.map(node => node.nodeValue).join('') }));
+      return Array.from(blocks.values()).flat().map(nodes => ({ nodes, text: nodes.map(node => node.nodeValue).join('') }));
     },
     /** A spot over a block's text nodes: `get` is the joined text; `replace` changes the matches (the first node a match touches gets the new words, the rest of its letters leave the next nodes). */
     blockSpot(scene, nodes, done) {
@@ -272,7 +279,7 @@
       editorCanvas.finishTyping();
       editor.nextLabel = ui('editor.findHistory');
       try {
-        editor.edit(() => { match.spot.replace(pattern, found => (++seen === match.index ? this.replaceText : found)); editor.changedNodes.add(match.spot.scene); });
+        editor.edit(() => { match.spot.replace(pattern, found => (++seen === match.index ? this.replaceText : found)); this.readTitles(match.spot.scene); editor.changedNodes.add(match.spot.scene); });
       } finally { editor.nextLabel = null; }
       this.scan(false);
       if (this.matches.length) this.current = (keep + (this.replaceText.match(pattern) || []).length) % this.matches.length;   // (past the new words: "title" -> "titles" does not stay on the same place)
@@ -283,6 +290,12 @@
       const map = new Map();
       scenes.forEach(scene => [scene].concat(Array.from(scene.querySelectorAll('[data-trans-state]'))).filter(element => element.hasAttribute('data-trans-state')).forEach(element => map.set(element, deckLanguages.readUnit(element))));
       return map;
+    },
+    /** A title made of separate letters ("IDEA") is read out by its aria-label: it follows the letters, as in cleanCopy. */
+    readTitles(scene) {
+      scene.querySelectorAll('h1[aria-label], h2[aria-label]').forEach(title => {
+        if (!title.hasAttribute('data-edit-attr') && title.textContent.trim()) title.setAttribute('aria-label', title.textContent.replace(/\s+/g, ' ').trim());
+      });
     },
     /** Every match on every slide: one undo step. */
     replaceAll() {
@@ -298,10 +311,7 @@
           const spots = new Set(this.matches.map(match => match.spot));
           spots.forEach(spot => spot.replace(pattern, () => this.replaceText));
           scenes.forEach(scene => {
-            // a title made of separate letters ("IDEA") is read out by its aria-label: it follows the letters, as in cleanCopy
-            scene.querySelectorAll('h1[aria-label], h2[aria-label]').forEach(title => {
-              if (!title.hasAttribute('data-edit-attr') && title.textContent.trim()) title.setAttribute('aria-label', title.textContent.replace(/\s+/g, ' ').trim());
-            });
+            this.readTitles(scene);
             editor.changedNodes.add(scene);
           });
         });

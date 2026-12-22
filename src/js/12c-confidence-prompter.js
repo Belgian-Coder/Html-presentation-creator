@@ -157,7 +157,7 @@
       this.put('preview', index + '|' + next + '|' + box.clientWidth, () => this.drawPreview(next));
       // the notes, only when the presenter ticked "Show notes on the confidence monitor"
       const showNotes = !!(this.data && this.data.showNotes);
-      if (this.put('notes', showNotes + '|' + index, () => this.drawNotes(showNotes, scene))) this.shown.title = null;
+      if (this.put('notes', showNotes + '|' + index + '|' + (showNotes ? notesOf(scene) : ''), () => this.drawNotes(showNotes, scene))) this.shown.title = null;
       if (showNotes) this.lightStep(state.step);
     },
     /** The title as large as fits its place (shrinks until it does). */

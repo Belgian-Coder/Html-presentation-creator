@@ -33,8 +33,8 @@
         onlyB: listB.filter(scene => !namesA.has(nameOf(scene))),
       };
     },
-    /** The planned seconds of a list of slides. */
-    compareSeconds(list) { return list.reduce((sum, scene) => sum + this.secondsOf(scene), 0); },
+    /** The planned seconds of a list of slides, in the version `route` (its own times) or the full talk. */
+    compareSeconds(list, route) { return list.reduce((sum, scene) => sum + this.secondsOf(scene, route), 0); },
     /** The comparison block under the versions: two pickers, the times, then the slides in groups. */
     compareHtml() {
       if (!this.compare.on) return '';
@@ -44,7 +44,8 @@
       const label = id => (id ? (routes.find(route => route.id === id) || { name: '' }).name : ui('route.fullTalk'));
       const options = chosen => [''].concat(routes.map(route => route.id)).map(id => '<option value="' + escapeHtml(id) + '"' + (id === chosen ? ' selected' : '') + '>' + escapeHtml(label(id)) + '</option>').join('');
       const listA = this.compareScenes(this.compare.a), listB = this.compareScenes(this.compare.b);
-      const secondsA = this.compareSeconds(listA), secondsB = this.compareSeconds(listB), gap = secondsB - secondsA;
+      const routeOf = id => routes.find(route => route.id === id), routeA = routeOf(this.compare.a), routeB = routeOf(this.compare.b);
+      const secondsA = this.compareSeconds(listA, routeA), secondsB = this.compareSeconds(listB, routeB), gap = secondsB - secondsA;
       const { both, onlyA, onlyB } = this.compareLists(listA, listB);
       const sameOrder = both.filter(row => !row.moved), moved = both.filter(row => row.moved);
       const slideButton = (scene, a, b, isMoved) => '<li' + (isMoved ? ' class="is-moved"' : '') + '><button type="button" data-compare-go="' + escapeHtml(scene.getAttribute('data-name')) + '" title="' + escapeHtml(ui('route.compareGo')) + '"><span>' + escapeHtml(scene.getAttribute('data-title') || scene.getAttribute('data-name')) +
@@ -63,8 +64,8 @@
         '<div class="editor-compare-cols" aria-hidden="true"><span>' + escapeHtml(ui('route.compareHead')) + '</span><span>A</span><span>B</span></div>' +
         group(ui('route.compareSame', { count: sameOrder.length }), sameOrder.map(row => slideButton(row.scene, row.a, row.b, false))) +
         group(ui('route.compareMoved', { count: moved.length }), moved.map(row => slideButton(row.scene, row.a, row.b, true))) +
-        group(ui('route.compareOnlyA', { count: onlyA.length, time: formatMinutesSeconds(this.compareSeconds(onlyA)) }), onlyA.map(scene => slideButton(scene, listA.indexOf(scene) + 1, 0, false))) +
-        group(ui('route.compareOnlyB', { count: onlyB.length, time: formatMinutesSeconds(this.compareSeconds(onlyB)) }), onlyB.map(scene => slideButton(scene, 0, listB.indexOf(scene) + 1, false))) + '</section>';
+        group(ui('route.compareOnlyA', { count: onlyA.length, time: formatMinutesSeconds(this.compareSeconds(onlyA, routeA)) }), onlyA.map(scene => slideButton(scene, listA.indexOf(scene) + 1, 0, false))) +
+        group(ui('route.compareOnlyB', { count: onlyB.length, time: formatMinutesSeconds(this.compareSeconds(onlyB, routeB)) }), onlyB.map(scene => slideButton(scene, 0, listB.indexOf(scene) + 1, false))) + '</section>';
     },
     /** Clicks of the comparison: open or close it, or go to a slide (the window closes, the slide opens). */
     onCompareClick(event) {
@@ -237,7 +238,7 @@
       if (beside && names.indexOf(beside) < 0) return;
       to = clamp(to, 0, names.length);
       names.splice(to, 0, name);
-      route.slides = names;
+      route.slides = names.concat(route.slides.filter((slide, at) => !names.includes(slide) && route.slides.indexOf(slide) === at));   // (its slides that are backup slides now are not in the list, and stay in the version)
       route.order = true;
       this.save(routes, 'route.historyOrder');
     },

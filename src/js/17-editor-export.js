@@ -1,5 +1,5 @@
 //@ Section 17: exportScope and editorShowPack (which slides go in a shared copy; the show pack).
-//@ uses: outputScope, notesWithoutSamples, slideHeadingOf, editorLanguages, editor, escapeHtml, scenes, editorRoutes, showToast, shownTitle, mediaInventory, currentFileName, formatClockTime, formatDay, fileSlug, mediaShrink, zipWriter, CONFIG, slideWordsHtml, packedTextsOf (from 20e-editor-output-scope, 03d-zip, 17-editor-file-shrink, 13-copy-policy, 17-editor-shrink, 01-config, 17-editor-core-editor, 17-editor-core, 03-helpers, 02-state, 04-texts, 17-editor-routes, 03c-interface, 17-editor-links-media, 04b-languages)
+//@ uses: outputScope, notesWithoutSamples, noteLinesOfNotes, slideHeadingOf, editorLanguages, editor, escapeHtml, scenes, editorRoutes, showToast, shownTitle, mediaInventory, currentFileName, formatClockTime, formatDay, fileSlug, mediaShrink, zipWriter, CONFIG, slideWordsHtml, packedTextsOf (from 20e-editor-output-scope, 03d-zip, 17-editor-file-shrink, 13-copy-policy, 17-editor-shrink, 01-config, 17-editor-core-editor, 17-editor-core, 03-helpers, 02-state, 04-texts, 17-editor-routes, 03c-interface, 17-editor-links-media, 04b-languages)
 //@ where: editor-only
   /* ---- Which slides go in a shared copy (Save a copy with the slides only…, Save a reading version…) ----
      The whole talk or one talk version, with or without the backup slides, and the list of slides that will be in the
@@ -277,11 +277,13 @@
         number: (scene, at) => at + 1, title: scene => slideHeadingOf(scene, editorLanguages.code()), chapter: slideTitle, seconds: scene => editorRoutes.secondsOf(scene, picked.route), by: formatMinutesSeconds,   // (round 304: a version plans its own times)
         speaker: scene => editorSpeakers.inForce(scene),   // (from the whole talk: a version may start after the name was given)
         clicks: scene => stepCues(scene, this.clickCue),
-        notes: scene => Array.from((this.notesIn(scene) || { children: [] }).children).map(part => {   // (the starter's example tips are not the speaker's words; round 246: nor the bridge lines, notesWithoutSamples)
-          const text = part.textContent.replace(/\s+/g, ' ').trim();
-          const click = part.hasAttribute('data-note-step') ? parseInt(part.getAttribute('data-note-step'), 10) : 0;
-          return text ? '<p>' + (click ? '<b class="at">' + escapeHtml(ui('editor.pack.clickN', { step: click })) + '</b> ' : '') + slideWordsHtml(text) + '</p>' : '';
-        }).join(''),
+        notes: scene => {   // (the starter's example tips are not the speaker's words; round 246: nor the bridge lines, notesWithoutSamples; round 319: every line, also bare words and each list item)
+          const notes = this.notesIn(scene);
+          return (notes ? noteLinesOfNotes(notes) : []).map(line => {
+            const text = line.text.replace(/\s+/g, ' ').trim();
+            return text ? '<p>' + (line.step ? '<b class="at">' + escapeHtml(ui('editor.pack.clickN', { step: line.step })) + '</b> ' : '') + slideWordsHtml(text) + '</p>' : '';
+          }).join('');
+        },
       });
       const total = rows.reduce((sum, row) => sum + row.seconds, 0);
       const summary = [this.versionName(picked), ui(rows.length === 1 ? 'route.oneSlide' : 'route.slides', { count: rows.length }), ui('cuesheet.planned', { time: formatMinutesSeconds(total) }), formatDay(now) + ' ' + formatClockTime(now)];

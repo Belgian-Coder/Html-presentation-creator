@@ -102,7 +102,7 @@
       if (cleaned === text) return dataUrl;
       let body;
       if (base64) { let binary = ''; new TextEncoder().encode(cleaned).forEach(byte => { binary += String.fromCharCode(byte); }); body = btoa(binary); }
-      else body = encodeURIComponent(cleaned).replace(/%20/g, ' ').replace(/%3D/g, '=').replace(/%3A/g, ':').replace(/%2F/g, '/').replace(/%22/g, "'");   // (readable, and still a valid data: URL)
+      else body = encodeURIComponent(cleaned).replace(/%20/g, ' ').replace(/%3D/g, '=').replace(/%3A/g, ':').replace(/%2F/g, '/').replace(/'/g, '%27');   // (readable, and still a valid data: URL; round 319: both quotes stay encoded, so the SVG keeps its own and src="…" and url(…) stay whole)
       const made = head + body;
       return made.length < dataUrl.length ? made : dataUrl;
     },

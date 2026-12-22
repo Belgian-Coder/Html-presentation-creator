@@ -300,7 +300,8 @@
       // on a backup slide the plan goes on from the furthest slide of the talk
       const slide = this.planSlide();
       const plannedStart = this.plannedStartMs(slide);
-      const plannedEnd = plannedStart + timePlan.durationMs(slide);
+      const out = isSkipped(scenes[slide]) || talkRoutes.isLeftOut(slide);   // (round 319: a skipped or left-out slide has no planned time)
+      const plannedEnd = plannedStart + (out ? 0 : timePlan.durationMs(slide));
       if (elapsed > plannedEnd) return elapsed - plannedEnd;      // should already be on a later slide
       if (elapsed < plannedStart) return elapsed - plannedStart;  // reached this slide early
       return 0;

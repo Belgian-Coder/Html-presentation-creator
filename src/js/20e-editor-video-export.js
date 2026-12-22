@@ -308,6 +308,7 @@
       goToSlide(firstSlideOfTalk());
       await new Promise(resolve => setTimeout(resolve, this.SETTLE_MS));
       if (this.phase !== 'asking') return;
+      if (track.readyState === 'ended') { this.finish(); return; }   // (round 319: Stop sharing while the stage settled: nothing to record)
       this.recorder.start(1000);
       this.phase = 'recording';
       this.startedAt = performance.now();
@@ -315,6 +316,7 @@
       for (let index = firstSlideOfTalk(), guard = 0; index >= 0 && guard <= scenes.length; index = nextPlayedIndex(index), guard++) order.push(videoSlideInfo(scenes[index]));
       this.timeline = videoTimeline(order, videoPace(this.options.pace, this.narrated));
       this.showBar();
+      this.played = false;
       this.timer = setInterval(() => runSafely('video export', () => this.tick()), 50);
       setTimeout(() => runSafely('video export', () => this.play()), this.LEAD_MS);
     },
@@ -340,6 +342,7 @@
     /** The talk starts: the narration plays it, or the slides' own plan. */
     play() {
       if (this.phase !== 'recording') return;
+      this.played = true;   // (round 319: only now can a silent narration mean that it is over)
       if (this.narrated) { narratedPlay.start(); return; }
       this.enterSlide();
     },
@@ -354,7 +357,7 @@
     tick() {
       this.progress();
       if (this.phase !== 'recording') return;
-      if (this.narrated) { if (performance.now() - this.startedAt > this.LEAD_MS + 500 && !narratedPlay.on) this.end(this.TAIL_MS); return; }
+      if (this.narrated) { if (this.played && performance.now() - this.startedAt > this.LEAD_MS + 500 && !narratedPlay.on) this.end(this.TAIL_MS); return; }
       if (!this.plan) return;
       if (currentScene() !== this.scene) this.enterSlide();
       const seconds = (performance.now() - this.slideStart) / 1000;

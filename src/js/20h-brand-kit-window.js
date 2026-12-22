@@ -191,6 +191,7 @@
       const row = this.box.querySelector('.brand-chips'), brand = this.found.brand, colours = (this.found.colours || []).filter(colour => isHexColor(colour.hex));
       row.hidden = !brand || colours.length < 2;
       if (row.hidden) row.setAttribute('aria-hidden', 'true');   // (the empty cards show for the layout only: no radiogroup without radios)
+      else row.removeAttribute('aria-hidden');   // (round 319: chips that show again are read again)
       if (row.hidden) { row.replaceChildren(); return; }
       row.innerHTML = '<span class="brand-chips-label"></span>' + colours.map(colour => '<button type="button" class="brand-chip" data-hex="' + escapeHtml(colour.hex) + '" aria-pressed="' + (colour.hex.toLowerCase() === String(brand.accent).toLowerCase()) +
         '" title="' + escapeHtml(colour.hex) + '" aria-label="' + escapeHtml(colour.hex) + '"><span style="background:' + escapeHtml(colour.hex) + '"></span></button>').join('');

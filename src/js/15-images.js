@@ -230,6 +230,11 @@
       const copyStage = copyDocument.getElementById('stage');
       if (!copyStage || !this.swapped.size) return;
       const assets = readAssetsOf(copyDocument);
+      this.putInto(copyStage, assets, onlyKeys);
+      writeAssetsOf(copyDocument, pruneAssetsOf(copyDocument, assets));
+    },
+    /** Names the swapped images in the slides of `copyStage` and adds their files to `assets`. */
+    putInto(copyStage, assets, onlyKeys) {
       collectImageItems(copyStage, assets).forEach(item => {
         if (onlyKeys && !onlyKeys.includes(item.key)) return;
         const record = this.swapped.get(item.key);
@@ -238,7 +243,6 @@
         item.element.setAttribute('data-asset', addAsset(assets, record.dataUrl, item.key.replace('#', '-')));
         item.element.removeAttribute('src');
       });
-      writeAssetsOf(copyDocument, pruneAssetsOf(copyDocument, assets));
     },
 
     /* ---- Drag and drop on the large slide of the presenter view ---- */

@@ -67,10 +67,8 @@
       const cued = this.cueFor === index;   // (a production cue of this slide just showed its own lines: the automatic ones would replace them)
       this.cueFor = -1;
       if (cued || before < 0 || this.options.auto === 'off' || isBackupSlide(index) || !this.windows().length || talkPosition(index) <= talkPosition(before)) return;
-      if (this.options.auto === 'chapter') {   // (a chapter starts where the title or the speaker changes)
-        const previous = previousSlideIndex(index);
-        if (previous >= 0 && titleOf(scenes[previous]) === titleOf(scenes[index]) && speakers.of(previous) === speakers.of(index)) return;
-      }
+      // (a chapter is new where its title or speaker differs from the slide come from; round 319: not from the slide before, so a jump into a chapter's middle shows it too)
+      if (this.options.auto === 'chapter' && titleOf(scenes[before]) === titleOf(scenes[index]) && speakers.of(before) === speakers.of(index)) return;
       this.show(this.linesFor(index, ''));
     },
     /** A production cue of kind Lower third went: its text ("Name / Role") or the chapter's speaker. */

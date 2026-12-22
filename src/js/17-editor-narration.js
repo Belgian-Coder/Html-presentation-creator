@@ -326,9 +326,8 @@
       let aside = scene.querySelector('aside.speaker-notes');
       if (!aside) return [];
       const translated = code ? deckLanguages.translationOf(aside, code) : null;
-      if (translated) { aside = document.createElement('div'); aside.innerHTML = translated; }
-      const items = Array.from(aside.querySelectorAll('p, li')).filter(item => !item.querySelector('p, li'));
-      return (items.length ? items : [aside]).filter(item => !item.hasAttribute('data-sample')).map(item => ({ text: ownNoteText(item), step: parseInt(item.getAttribute('data-note-step'), 10) || 0 })).filter(line => line.text.trim());   // (round 245: a "→ next slide" bridge line is for the presenter only: never spoken, never in a narrated copy's transcript)
+      if (translated) { aside = document.createElement('aside'); aside.innerHTML = translated; }   // (an aside: bare words in it become a line)
+      return noteLineNodes(wrapLooseNoteWords(aside.cloneNode(true))).filter(item => !item.hasAttribute('data-sample')).map(item => ({ text: ownNoteText(item), step: parseInt(item.getAttribute('data-note-step'), 10) || 0 })).filter(line => line.text.trim());   // (round 245: a "→ next slide" bridge line is for the presenter only: never spoken, never in a narrated copy's transcript)
     },
     /** Make narration from notes (this slide): the notes become the words, kept at once. */
     spokenFromNotes() {

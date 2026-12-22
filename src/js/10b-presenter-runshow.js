@@ -68,10 +68,15 @@
     places: [],
     asking: -1,           // the chapter whose question is open (-1: none)
 
+    /** The slide of `order` (the slides of the strip) where the talk is: the one on show, on a backup slide the furthest of the talk; one that is not in the strip (skipped, left out) counts as the last one before it (round 319). */
+    hereIndex(order) {
+      const now = isBackupSlide(state.currentIndex) ? paceTracker.furthestIndex : state.currentIndex;
+      return order.includes(now) ? now : order.reduce((last, index) => (index < now && index > last ? index : last), -1);
+    },
     /** The chapters of the talk being presented (the slides left out for this run keep their place): [{ key, title, indexes, plannedMs, speaker, optional, out, ahead, cues }]. */
     collect() {
       const main = scenes.slice(0, mainSlideCount), order = runShowOrder(main.map(scene => scene.dataset.name), main.map(scene => scene.hasAttribute('data-skip')), talkRoutes.active);
-      const chapters = [], here = order.indexOf(state.currentIndex);
+      const chapters = [], here = order.indexOf(this.hereIndex(order));
       order.forEach((index, at) => {
         const scene = scenes[index], title = scene.getAttribute('data-title') || scene.dataset.name, last = chapters[chapters.length - 1];
         if (last && last.title === title) { last.indexes.push(index); last.until = at; return; }
@@ -102,12 +107,13 @@
     /** The planned ms of the talk up to where it is now: the chapters before, the slides of this chapter before this one, and this slide's time so far (at most its plan). */
     nowMs(chapters) {
       let ms = 0;
+      const here = this.hereIndex(chapters.flatMap(chapter => chapter.indexes));
       for (const chapter of chapters) {
         if (chapter.out) continue;
-        const at = chapter.indexes.indexOf(state.currentIndex);
+        const at = chapter.indexes.indexOf(here);
         if (at < 0) { if (!chapter.ahead) ms += chapter.plannedMs; continue; }
         chapter.indexes.slice(0, at).forEach(index => { ms += runSkips.has(scenes[index]) ? 0 : timePlan.durationMs(index); });
-        return ms + (presenterTimer.initialized ? Math.min(timePlan.durationMs(state.currentIndex), paceTracker.spentOn(state.currentIndex)) : 0);
+        return ms + (presenterTimer.initialized ? Math.min(timePlan.durationMs(here), paceTracker.spentOn(here)) : 0);
       }
       return ms;
     },

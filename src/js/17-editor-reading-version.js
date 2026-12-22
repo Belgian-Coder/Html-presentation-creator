@@ -1,5 +1,5 @@
 //@ Section 17: readingVersion, File › Share and export… › Reading version (one long accessible page of the talk: texts, tables, pictures, notes).
-//@ uses: notesWithoutSamples, editor, exportScope, editorCanvas, editorLanguages, deckLanguages, readingText, scenes, currentFileName, escapeHtml, formatChartNumber, chartLocal, ui, pictureCreditsOf, creditHtml, slideWordsHtml, uiHtml, englishHtml, interfaceWords (from 13-copy-policy, 17-editor-core-editor, 17-editor-core, 17-editor-export, 18-editor-canvas, 17-editor-languages, 04b-languages, 16c-reading-text, 02-state, 03-helpers, 07-chart-helpers, 04-texts)
+//@ uses: notesWithoutSamples, noteLineNodes, wrapLooseNoteWords, editor, exportScope, editorCanvas, editorLanguages, deckLanguages, readingText, scenes, currentFileName, escapeHtml, formatChartNumber, chartLocal, ui, pictureCreditsOf, creditHtml, slideWordsHtml, uiHtml, englishHtml, interfaceWords (from 13-copy-policy, 17-editor-core-editor, 17-editor-core, 17-editor-export, 18-editor-canvas, 17-editor-languages, 04b-languages, 16c-reading-text, 02-state, 03-helpers, 07-chart-helpers, 04-texts)
 //@ where: editor-only
   /** Round 303: a day as the slides' language writes it, its month in words ("December 18, 2026", "18 december 2026", "18 décembre 2026"); English when the language is unknown. */
   function readingDate(date, lang) {
@@ -162,8 +162,7 @@
       let notes = '';
       const aside = context.notes ? notesWithoutSamples(scene.querySelector(':scope > .speaker-notes')) : null;   // (a starter's example tip is never read out; round 246: nor a bridge line, the presenter's private cue)
       if (aside) {
-        const lines = readingText.within(context, () => Array.from(aside.querySelectorAll('p, li')).map(line => readingText.inlineHtml(line.cloneNode(true))).filter(Boolean));   // (a bold or linked phrase reads the context render has cleared; the copy is out of the notes, which the reading skips)
-        if (!lines.length && readingText.text(aside)) lines.push(escapeHtml(readingText.text(aside)));
+        const lines = readingText.within(context, () => noteLineNodes(wrapLooseNoteWords(aside)).map(line => readingText.inlineHtml(line.cloneNode(true))).filter(Boolean));   // (a bold or linked phrase reads the context render has cleared; the copy is out of the notes, which the reading skips)
         if (lines.length) notes = '<div class="notes"' + (aside.getAttribute('lang') ? ' lang="' + escapeHtml(aside.getAttribute('lang')) + '"' : '') + '>\n<h4>' + englishHtml(ui('reading.notes')) + '</h4>\n' + lines.map(line => '<p>' + line + '</p>').join('\n') + '\n</div>\n';
       }
       const gaps = context.gaps.size ? '<p class="not-included">' + englishHtml(ui('reading.notIncluded', { list: Array.from(context.gaps).map(gap => ui('reading.gap_' + gap)).join(', ') })) + '</p>\n' : '';
@@ -232,7 +231,7 @@
         const { parts, input, measures } = whatIfChecks(element), slider = parts.model.slider;
         if (!slider) return '';
         const rowOf = (label, index) => [label, input.look.format(slider.at(index), input.decimals)].concat(measures.map(measure => measure.look.format(measure.values[index], measure.decimals)));
-        const rows = [rowOf(ui('reading.baseline'), slider.baseIndex)].concat(parts.presets.map(preset => rowOf(preset.label + (preset.text ? ' (' + preset.text + ')' : ''), slider.indexOf(parseWrittenNumber(preset.text).value))));
+        const rows = [rowOf(ui('reading.baseline'), slider.baseIndex)].concat(parts.presets.filter(preset => parseWrittenNumber(preset.text).ok).map(preset => rowOf(preset.label + (preset.text ? ' (' + preset.text + ')' : ''), slider.indexOf(parseWrittenNumber(preset.text).value))));
         const intro = ui('reading.whatif', { input: parts.rowLabel || slider.name, from: input.look.format(slider.lo, input.decimals), to: input.look.format(slider.hi, input.decimals), step: chartLocal(formatChartNumber(slider.step)), base: input.look.format(slider.at(slider.baseIndex), input.decimals) });
         return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name })) + ' ' + escapeHtml(intro) + '</p>\n' +
           this.dataTableHtml(name, [interfaceWords(ui('reading.colItem')), parts.rowLabel || slider.name].concat(measures.map(measure => measure.label)), rows);

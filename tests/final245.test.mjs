@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, readRepo as read } from './helpers.mjs';
+import { parseDocument } from './minidom.mjs';
 
 test('F1: Undo or Redo stops a run of Translate everything; a text that comes back after it is not stored, and the end line counts the texts in the deck', () => {
   const model = new Map([['a#1|text', { tr: 'A' }], ['b#1|text', { tr: null }]]);
@@ -30,13 +31,11 @@ test('F11: the time a text takes is measured from the first text done, not from 
 });
 
 test('F3: "→" and "->" bridge lines of the notes never reach a narration or a narrated copy\'s transcript (editorNarration.notesOf)', () => {
-  const r = load(['isBridgeLine', 'dropBridgeLines', 'ownNoteText', 'isPresenterHint', 'editorNarration'], { deckLanguages: { translationOf: () => null } });
+  const r = load(['isBridgeLine', 'dropBridgeLines', 'ownNoteText', 'isPresenterHint', 'NOTE_LINE_TAGS', 'NOTE_BOX_TAGS', 'isNoteBlock', 'holdsNoteBlock', 'wrapLooseNoteWords', 'noteLineNodes', 'editorNarration'], { deckLanguages: { translationOf: () => null } });
   assert.equal(r.isBridgeLine('→ Now the numbers'), true);
   assert.equal(r.isBridgeLine('  -> Next: the demo'), true);
   assert.equal(r.isBridgeLine('Growth went up → 12%'), false);
-  const item = (text, step) => ({ textContent: text, querySelector: () => null, querySelectorAll: () => [], cloneNode: () => item(text, step), hasAttribute: () => false, getAttribute: name => (name === 'data-note-step' && step ? String(step) : null) });
-  const items = [item('Welcome everyone.'), item('→ Now the numbers', 2), item('-> and then the demo'), item('Thanks.', 1)];
-  const scene = { querySelector: () => ({ querySelectorAll: () => items }) };
+  const scene = parseDocument('<section><aside class="speaker-notes"><p>Welcome everyone.</p><p data-note-step="2">→ Now the numbers</p><p>-> and then the demo</p><div data-note-step="1">Thanks.</div></aside></section>').querySelector('section');
   assert.deepEqual(JSON.parse(JSON.stringify(r.editorNarration.notesOf(scene, ''))), [{ text: 'Welcome everyone.', step: 0 }, { text: 'Thanks.', step: 1 }]);
   assert.deepEqual(JSON.parse(JSON.stringify(r.editorNarration.transcriptNotes(scene, ''))), [{ text: 'Welcome everyone.', step: 0 }, { text: 'Thanks.', step: 1 }]);
 });

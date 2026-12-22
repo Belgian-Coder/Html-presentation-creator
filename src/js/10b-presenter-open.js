@@ -63,9 +63,10 @@
       if (!sync.audienceWindow) {   // blocked (no click of the person, e.g. P in the preview tab): the presenter view opens anyway, a button opens the window with a real click
         showToast(ui('toast.popupBlocked'), null, { label: ui('presenter.openAudienceButton'), run: () => showPresenterView(true) });
       } else {
-        setTimeout(() => {
+        const waiting = setTimeout(() => {
           if (!sync.helloReceived) showToast(ui('toast.audienceDidNotConnect'));
         }, CONFIG.presenter.connectTimeoutMs);
+        presenter.cleanups.push(() => clearTimeout(waiting));   // (round 319: a closed presenter view says nothing about its audience window)
       }
     }
     if (presenter.panel) { updatePresenterView(); showSoloHint(); return; }

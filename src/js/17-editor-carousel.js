@@ -80,6 +80,7 @@
         if (options.png) {
           const png = await canvasToBlob(scale === 1 ? canvas : this.smaller(canvas, width, height), 'image/png');
           const name = numberedPictureName(at, scenes.length, exportScope.slugOf(scene.getAttribute('data-name')));
+          if (job.stopped) return false;   // (round 319: a window closed while the page was drawn downloads nothing)
           if (!zip) downloadFile(base + '-' + name, png, 'image/png');
           else if (!(await zipWriter.add(zip, name, png, () => job.stopped))) return false;
         }

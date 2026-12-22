@@ -16,7 +16,7 @@ const context = load(
     root: {}, getComputedStyle: () => ({ getPropertyValue: () => '' }), copyThemeOnly: { on: () => false },
     rehearsalAudio: { keptNamesOf: () => [] },
     applyGlobalSettingsTo() {}, renumberSlideBanners() {}, editorRoutes: { writeIds() {} }, editorLanguages: { code: () => '', bake() {} },
-    serializeDocument: copy => copy.outerHTML, markedPart: () => /(?!)/,
+    runSafely: (what, run) => run(), serializeDocument: copy => copy.outerHTML, markedPart: () => /(?!)/,
   });
 
 const BIG = 'x'.repeat(100001);   // (a block master text over the size that buildCopy keeps out of the copy as a marker)
@@ -29,7 +29,7 @@ const FIXTURE = `
   <script type="text/plain" id="deckCustomJs">CUSTOMJS-private</script>
 </div>`;
 
-const written = options => context.serialize.call({ model: parseDocument(FIXTURE), buildCopy: context.buildCopy, finishCopy: context.finishCopy, bakedLanguageOf: context.bakedLanguageOf, openLanguageOf: context.openLanguageOf }, options);
+const written = options => context.serialize.call({ model: parseDocument(FIXTURE), browserSettingsInto: () => null, buildCopy: context.buildCopy, finishCopy: context.finishCopy, bakedLanguageOf: context.bakedLanguageOf, openLanguageOf: context.openLanguageOf }, options);
 
 test('save keeps the picture only a big reusable master uses, and drops the unused one', () => {
   const html = written({});
@@ -56,7 +56,15 @@ test('export without editor keeps fonts named only in a held large deckCustomCss
   const fonts = "@font-face { font-family: 'Literata'; src: url(l); }\n@font-face { font-family: 'Unused'; src: url(u); }" + ' '.repeat(100001);
   const custom = '.scene p { font-family: "Literata", serif; }' + ' '.repeat(100001);
   const doc = parseDocument(`<style id="deckFonts">${fonts}</style><style id="deckCustomCss">${custom}</style><div id="deck" data-deck-id="deck-1"><div id="stage"><section class="scene" data-name="a"><p>Hi</p></section></div></div>`);
-  const html = context.serialize.call({ model: doc, buildCopy: context.buildCopy, finishCopy: context.finishCopy, bakedLanguageOf: context.bakedLanguageOf, openLanguageOf: context.openLanguageOf }, { withoutEditor: true });
+  const html = context.serialize.call({ model: doc, browserSettingsInto: () => null, buildCopy: context.buildCopy, finishCopy: context.finishCopy, bakedLanguageOf: context.bakedLanguageOf, openLanguageOf: context.openLanguageOf }, { withoutEditor: true });
   assert.ok(html.includes("font-family: 'Literata'"));
   assert.ok(!html.includes("font-family: 'Unused'"));
+});
+
+test('a picture swapped in the presenter window goes into a copy to share with its file; a draft does not take it', () => {
+  const self = { model: parseDocument(FIXTURE), browserSettingsInto(copy) { copy.querySelector('section.scene img').setAttribute('data-asset', 'img/new.png'); return Object.assign({ 'img/new.png': 'n' }, context.readAssetsOf(this.model)); },
+    buildCopy: context.buildCopy, finishCopy: context.finishCopy, bakedLanguageOf: context.bakedLanguageOf, openLanguageOf: context.openLanguageOf };
+  const copy = context.serialize.call(self, { newFile: true });
+  assert.ok(copy.includes('"img/new.png"') && copy.includes('data-asset="img/new.png"') && !copy.includes('"img/slide.png"'));
+  assert.ok(!context.serialize.call(self).includes('img/new.png'));
 });

@@ -71,9 +71,27 @@
       const box = document.createElement('template'), kept = part.innerHTML.split(/<br\s*\/?>/i).filter(piece => { box.innerHTML = piece; return !isPrivate(box.content.textContent, box.content); });
       if (!kept.length || !kept.join('').trim()) remove(); else part.innerHTML = kept.join('<br>').replace(/(?:<br>\s*)+$/, '');
     };
-    const lines = own.querySelectorAll('p, li');
-    if (lines.length) lines.forEach(line => trim(line, () => line.remove()));
-    else trim(own, () => { own.textContent = ''; });
+    // (round 319: every line, whatever its tag: each block with no block inside, and each run of loose words between blocks; its own list of tags, the editor's noteLineNodes is not in every copy)
+    const BLOCKS = 'p, li, h1, h2, h3, h4, h5, h6, blockquote, div, dt, dd, pre, figcaption, caption, td, th, address, summary, ul, ol, dl, table, thead, tbody, tfoot, tr, section, article, figure, header, footer, aside, nav, details, main, hr';
+    if (!own.querySelector(BLOCKS)) { trim(own, () => { own.textContent = ''; }); return own; }
+    const isBlock = node => node.nodeType === 1 && (node.matches(BLOCKS) || !!node.querySelector(BLOCKS));
+    const drop = part => { let up = part.parentNode; part.remove(); while (up && up !== own && !up.textContent.trim() && !up.querySelector('img, svg, video, audio, canvas, iframe, hr')) { const next = up.parentNode; up.remove(); up = next; } };   // (a list item left without words goes too)
+    [own, ...Array.from(own.querySelectorAll('*')).filter(isBlock)].forEach(box => {   // (also a span that holds a block: its own words are looked at too)
+      if (box !== own && !box.querySelector(BLOCKS)) { trim(box, () => drop(box)); return; }
+      let run = [];
+      const close = () => {
+        if (run.some(node => node.textContent.trim())) {
+          const span = own.ownerDocument.createElement('span');   // (holds the run while it is looked at)
+          box.insertBefore(span, run[0]);
+          run.forEach(node => span.appendChild(node));
+          trim(span, () => drop(span));
+          if (span.parentNode) span.replaceWith(...Array.from(span.childNodes));
+        }
+        run = [];
+      };
+      Array.from(box.childNodes || []).forEach(node => { if (isBlock(node)) close(); else run.push(node); });
+      close();
+    });
     return own;
   }
   /** True for a note line that only the presenter can use: it starts with a key to press ("Press → to start, or P for the presenter view"), or, round 303, it is a stage direction that starts with a click, tap or swipe ("Click three times: …", "Swipe left to start."), in English, Dutch or French; round 310: also "No click needed." (the narrated transcript's test; the handout uses the stricter isStageDirection). */

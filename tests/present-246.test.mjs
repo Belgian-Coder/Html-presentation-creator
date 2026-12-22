@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, sourceOf, readRepo as read } from './helpers.mjs';
-import * as minidom from './minidom.mjs';
+import { parseDocument } from './minidom.mjs';
 
 const texts = read('src/data/ui-texts.html');
 
@@ -41,12 +41,10 @@ test('S3: bridge lines (→) stay out of what others read: reading version, Powe
   assert.equal(isBridgeLine('→ Now the numbers'), true);
   assert.equal(isBridgeLine('  -> So, the money'), true);
   assert.equal(isBridgeLine('Press → to start.'), false);
-  const line = text => ({ textContent: text, gone: false, querySelector: () => null, remove() { this.gone = true; } });
-  const lines = [line('Hello.'), line('→ Next: the numbers'), line('Bye.')];
-  const own = { querySelectorAll: selector => (selector === '[data-sample]' ? [] : lines.filter(each => !each.gone)), textContent: '' };
+  const notes = parseDocument('<aside><p data-sample>Tip.</p><p>Hello.</p><p>→ Next: the numbers</p><p>Bye.</p></aside>').querySelector('aside');
   const { notesWithoutSamples } = load(['isBridgeLine', 'dropBridgeLines', 'notesWithoutSamples']);
-  assert.equal(notesWithoutSamples({ cloneNode: () => own }), own);
-  assert.deepEqual(lines.map(each => each.gone), [false, true, false]);
+  assert.equal(notesWithoutSamples(notes).innerHTML, '<p>Hello.</p><p>Bye.</p>');
+  assert.equal(notes.querySelectorAll('p').length, 4, 'the notes themselves stay whole');
   const bare = { querySelectorAll: () => [], querySelector: () => null, textContent: '→ only a bridge' };
   load(['isBridgeLine', 'dropBridgeLines']).dropBridgeLines(bare);
   assert.equal(bare.textContent, '');
@@ -67,7 +65,7 @@ test('S3: bridge lines (→) stay out of what others read: reading version, Powe
 
 test('S4 (round 247 S1): the private search shows a slide\'s texts with a space inside a block, " · " only between blocks', () => {
   const { shownText } = load(['INLINE_TEXT_TAGS', 'textJoinOf', 'shownTextBlocks', 'shownText']);
-  const { parseDocument } = minidom;
+
   const doc = parseDocument('<section><h2>Who <b>overtakes</b> whom?</h2><p>\n  Example data </p><ul><li>  </li></ul><p>One</p></section>');
   assert.equal(shownText(doc.querySelector('section'), '', ' · '), 'Who overtakes whom? · Example data · One');
   assert.equal(shownText(parseDocument('<div></div>').querySelector('div'), '', ' · '), '');

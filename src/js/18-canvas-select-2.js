@@ -158,7 +158,7 @@
       if (copying) {
         editor.nextLabel = ui('editor.historyDragCopy');
         this.change(() => {
-          const copy = editorCanvas.freshCopy(element);
+          const copy = editorCanvas.freshCopyWithRules(element);
           copy.removeAttribute('data-editor-home');
           const space = document.createTextNode((element.previousSibling && element.previousSibling.nodeType === Node.TEXT_NODE && !element.previousSibling.textContent.trim()) ? element.previousSibling.textContent : '\n');
           if (target.before) target.node.before(copy, space); else target.node.after(space, copy);   // on a line of its own in the file

@@ -109,7 +109,7 @@
     async notes(html, translate, rules, target) {
       const box = document.createElement('template');
       box.innerHTML = html;
-      const lines = Array.from(box.content.querySelectorAll('p, li')).filter(line => !line.querySelector('p, li'));
+      const lines = noteLineNodes(wrapLooseNoteWords(box.content));   // (round 319: every line, also a heading, a quote or bare words)
       if (!lines.length) return (await this.piece(html, translate, rules, target)).html;
       for (const line of lines) line.innerHTML = (await this.piece(line.innerHTML, translate, rules, target)).html;
       return box.innerHTML;

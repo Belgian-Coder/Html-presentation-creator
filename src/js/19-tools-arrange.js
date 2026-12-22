@@ -45,7 +45,7 @@
         const copies = [];
         let after = element;
         for (let index = 1; index < count; index++) {
-          const copy = editorCanvas.freshCopy(element);
+          const copy = editorCanvas.freshCopyWithRules(element);
           editorCanvas.placeBlock(copy, after);
           if (across) this.shift(copy, index * (box.width + gap), 0); else this.shift(copy, 0, index * (box.height + gap));
           copies.push(copy);
@@ -229,7 +229,7 @@
       const members = this.inDocumentOrder(this.group);
       editorCanvas.change(() => {
         const copies = members.map(member => {
-          const copy = editorCanvas.freshCopy(member);
+          const copy = editorCanvas.freshCopyWithRules(member);
           editorCanvas.placeBlock(copy, member);
           return copy;
         });

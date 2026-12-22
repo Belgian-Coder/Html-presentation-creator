@@ -63,7 +63,7 @@
       const input = layer.querySelector('.qa-input');
       input.addEventListener('input', () => {
         clearTimeout(this.timer);
-        this.timer = setTimeout(() => this.runSearch(input.value), 120);
+        this.timer = setTimeout(() => { this.timer = 0; this.runSearch(input.value); }, 120);
       });
       layer.querySelector('.qa-search-close').addEventListener('click', () => this.closeAll(true));
       layer.querySelector('.qa-preview-close').addEventListener('click', () => this.closeAll(true));
@@ -74,6 +74,14 @@
       layer.querySelector('.qa-return-forget').addEventListener('click', () => { this.returnTo = null; this.render(); });
     },
 
+    /** Drops the search still waiting for typing to pause. */
+    dropSearch() { clearTimeout(this.timer); this.timer = 0; },
+    /** Runs the search still waiting at once, so a key acts on the words as typed (round 319). */
+    flushSearch() {
+      if (!this.timer) return;
+      this.dropSearch();
+      this.runSearch(this.element('.qa-input').value);
+    },
     /** Opens the search box (again with the last words, selected, so typing replaces them); remembers the control that opened it (an item of More: the More button). */
     openSearch() {
       const layer = this.element('.qa-layer');
@@ -93,6 +101,7 @@
     },
     /** Closes the search and the preview; the live slide shows again (the way back stays). `back`: Esc or Close, the keyboard goes back to the opener. */
     closeAll(back) {
+      this.dropSearch();
       const layer = this.element('.qa-layer');
       if (!layer) return;
       const hadFocus = layer.contains(document.activeElement);
@@ -233,6 +242,7 @@
     openPreview(index) {
       const layer = this.element('.qa-layer');
       if (!layer) return;
+      this.dropSearch();
       this.previewIndex = index;
       layer.querySelector('.qa-search').hidden = true;
       const preview = layer.querySelector('.qa-preview');
@@ -343,6 +353,7 @@
       if (!search.hidden) {
         if (event.key === 'Escape') { event.preventDefault(); this.closeAll(true); return true; }
         if (typing) {
+          if (['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) this.flushSearch();
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); this.highlight(this.active + (event.key === 'ArrowDown' ? 1 : -1)); return true; }
           if (event.key === 'Enter') { event.preventDefault(); if (this.results[this.active]) this.openPreview(this.results[this.active].index); return true; }
           if (event.key === 'PageDown' || event.key === 'PageUp') { this.closeAll(); return false; }

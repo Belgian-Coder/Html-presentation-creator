@@ -1,5 +1,5 @@
 //@ Section 17: mediaShrink (make pictures smaller) and editorHeldImports.
-//@ uses: mediaInventory, escapeHtml, editor, hasOwn, showToast, addAsset, writeAssetsOf, SESSION_KEYS, blobToDataUrl (from 17-editor-links-media, 03-helpers, 17-editor-core-editor, 03c-interface, 15-images, 02-state)
+//@ uses: mediaInventory, escapeHtml, editor, hasOwn, showToast, addAsset, writeAssetsOf, SESSION_KEYS, blobToDataUrl, pictureOptimiser (from 17-editor-links-media, 03-helpers, 17-editor-core-editor, 03c-interface, 15-images, 02-state, 17-editor-picture-optimise)
 //@ where: editor-only
   /* ---- Pictures and media › Make smaller… ----
      Large PNG, JPEG and WebP pictures (over 300 KB in the file) that a slide, the logo or a layout uses can be saved at a
@@ -71,20 +71,27 @@
     async encode(dataUrl, options) {
       const blob = await (await fetch(dataUrl)).blob();
       const mime = this.mimeOf(dataUrl);
-      if (this.isAnimated(new Uint8Array(await blob.arrayBuffer()), mime)) return { animated: true };
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      if (this.isAnimated(bytes, mime)) return { animated: true };
+      const wide = pictureOptimiser.colourProfileOf(bytes, mime) === 'wide';   // (round 319: as Make this file smaller: wide colours stay wide, or the picture stays)
+      if (wide && !pictureOptimiser.canDrawP3()) return { stays: true };
       let picture = null;
-      try { picture = await createImageBitmap(blob); } catch (error) { picture = new Image(); picture.src = dataUrl; await picture.decode(); }
+      try {
+        if (wide) throw new Error('a picture element');   // (the canvas converts its colours)
+        picture = await createImageBitmap(blob);
+      } catch (error) { picture = new Image(); picture.src = dataUrl; await picture.decode(); }
       const from = { w: picture.width, h: picture.height };
       const scale = options.width ? Math.min(1, options.width / from.w) : 1;
       const to = { w: Math.max(1, Math.round(from.w * scale)), h: Math.max(1, Math.round(from.h * scale)) };
       const canvas = document.createElement('canvas');
       canvas.width = to.w; canvas.height = to.h;
-      canvas.getContext('2d').drawImage(picture, 0, 0, to.w, to.h);
+      (wide ? canvas.getContext('2d', { colorSpace: 'display-p3' }) : canvas.getContext('2d')).drawImage(picture, 0, 0, to.w, to.h);
       if (picture.close) picture.close();
       let type = options.format === 'webp' ? 'image/webp' : 'image/jpeg';
       if (type === 'image/jpeg' && mime !== 'image/jpeg' && this.hasTransparency(canvas)) type = 'image/png';   // (see-through parts need PNG or WebP)
       const out = await new Promise(resolve => canvas.toBlob(resolve, type, options.quality / 100));
       if (!out || out.type !== type) return { failed: true };
+      if (wide && pictureOptimiser.colourProfileOf(new Uint8Array(await out.arrayBuffer()), type) !== 'wide') return { stays: true, from, to };   // (the new file lost the wide colours)
       const after = await blobToDataUrl(out);
       return { after, from, to };
     },

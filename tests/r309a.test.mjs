@@ -76,7 +76,7 @@ function pace(elapsed, current, { furthest = current, backup = -1, start = 0 } =
     presenterTimer: { elapsedMs: () => elapsed * 1000 },
     timePlan: { startMs: index => starts[index], durationMs: () => 60000, totalMs: () => 180000 },
     state: { currentIndex: current },
-    isBackupSlide: index => index === backup,
+    isBackupSlide: index => index === backup, isSkipped: () => false, talkRoutes: { isLeftOut: () => false },
     laterInTalk: (first, second) => Math.max(first, second),
     clamp: (value, low, high) => Math.min(high, Math.max(low, value)),
     scenes: [{}, {}, {}, {}], mainSlideCount: 3,

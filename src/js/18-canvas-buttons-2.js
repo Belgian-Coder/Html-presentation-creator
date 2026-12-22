@@ -70,6 +70,13 @@
       editorLayers.unmark(copy);
       return copy;
     },
+    /** freshCopy for Duplicate and a copying drag: the element's own rules (Code tab) go along under a name of their own, so the two never share them (round 319). */
+    freshCopyWithRules(element) {
+      const copy = this.freshCopy(element);
+      editorCode.carryRules(copy);
+      editorCode.adoptRules(copy, this.scene);
+      return copy;
+    },
     /** Takes the translations (data-tr-*) and their state off an element and everything in it: a new point with other words does not keep the old point's translations. */
     stripTranslations(root) {
       [root, ...root.querySelectorAll('[data-tr-marked]')].forEach(node => { if (node.hasAttribute('data-tr-marked')) node.removeAttribute('lang'); });   // (round 318: the canvas-only language mark goes with its sign, or it would be saved)

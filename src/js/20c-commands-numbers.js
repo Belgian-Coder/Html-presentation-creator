@@ -16,6 +16,7 @@
       if (size && !start && editorCanvas.selected) start = Math.round(parseFloat(getComputedStyle(editorCanvas.selected)[size]) || 0);   // 0: as big as its content; start from what it is
       const step = Number(input.step) > 0 ? Number(input.step) : 1;
       const min = input.min === '' ? -Infinity : Number(input.min), max = input.max === '' ? Infinity : Number(input.max);
+      const before = input.value;
       let moved = false;
       document.body.classList.add('is-scrubbing');
       const onMove = moveEvent => {
@@ -26,15 +27,16 @@
         const value = clamp(start + Math.round(dx / 2) * step * factor, min, max);
         input.value = Math.round(value * 100) / 100;
       };
-      const onUp = () => {
+      const onUp = upEvent => {
         window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
+        ['pointerup', 'pointercancel'].forEach(type => window.removeEventListener(type, onUp));
         document.body.classList.remove('is-scrubbing');
+        if (upEvent.type === 'pointercancel') { input.value = before; return; }   // (taken over by the browser: the value stays)
         if (!moved) { input.focus(); input.select(); return; }   // a click: type a value
         if (Number(input.value) !== start) input.dispatchEvent(new Event('change', { bubbles: true }));   // one undo step
       };
       window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
+      ['pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, onUp));
       return true;
     },
 

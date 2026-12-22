@@ -362,7 +362,7 @@
           const made = [];
           let after = element;
           plan.places.forEach(({ dx, dy, column }) => {
-            const source = column < 0 ? row[-column - 1] : element, copy = editorCanvas.freshCopy(source);
+            const source = column < 0 ? row[-column - 1] : element, copy = editorCanvas.freshCopyWithRules(source);
             editorCanvas.placeBlock(copy, after);
             after = copy;
             copy.style.setProperty('--x', Math.round(here.x + dx) + 'px');

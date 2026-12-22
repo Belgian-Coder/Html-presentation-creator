@@ -41,7 +41,7 @@ test('deckLanguages.find: exact, any case, a region of a listed language; never 
 /** ui() with a file table, this browser's changes, the language of the slides and a touch screen or not. */
 function texts({ touch = false, file = {}, changed = {}, lang = 'en' } = {}) {
   const blocks = { deckUiTexts: JSON.stringify(file) };
-  return load(['hasOwn', 'parseJsonOr', ...DATA_BLOCK_PIECES, 'interfaceTexts', 'SHORTCUT_HINT', 'KEYLESS_SCREEN', 'ui'], {
+  return load(['hasOwn', 'parseJsonOr', ...DATA_BLOCK_PIECES, 'interfaceTexts', 'SHORTCUT_HINT', 'KEYLESS_SCREEN', 'COUNTED_NOUNS', 'COUNTED', 'ONE_VERBS', 'singular', 'ui'], {
     byId: id => ({ textContent: blocks[id] }),
     document: { getElementById: id => ({ textContent: blocks[id] }) },
     root: { getAttribute: () => lang },

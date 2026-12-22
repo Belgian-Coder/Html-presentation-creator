@@ -226,6 +226,7 @@
       const css = segmentEasing(state.value) || segmentEasing('smooth');
       const start = ((css.match(/^cubic-bezier\(([^)]*)\)$/) || [])[1] || '.4,0,.2,1').split(',').map(Number);
       let values = start.slice();
+      const before = state.value;
       const toCurve = moveEvent => {
         const point = svg.createSVGPoint();
         point.x = moveEvent.clientX; point.y = moveEvent.clientY;
@@ -239,13 +240,14 @@
         values[which + 1] = moveEvent.shiftKey ? (which === 0 ? 0 : 1) : Math.round(point.y * 100) / 100;   // Shift: flat
         this.showEase('cubic-bezier(' + values.join(', ') + ')');
       };
-      const onUp = () => {
+      const onUp = upEvent => {
         window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
+        ['pointerup', 'pointercancel'].forEach(type => window.removeEventListener(type, onUp));
+        if (upEvent.type === 'pointercancel') { this.showEase(before); return; }   // (taken over by the browser: the curve goes back)
         if (values.join() !== start.join()) this.applyEase('cubic-bezier(' + values.join(', ') + ')');
       };
       window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
+      ['pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, onUp));
     },
     /** Writes the easing into the keyframe (one undo step) and shows how it moves now. */
     applyEase(value) {

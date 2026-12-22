@@ -24,8 +24,10 @@
     startNote: null,      // the last message of this rehearsal's start: { text, action, at } (note)
     place: null,          // what is being timed now: { name, step, click, sinceMs, visitMs (this visit of the slide so far), atNow (when the click came, performance.now) }
 
-    /** The kept runs, oldest first. */
-    saved() {
+    /** The kept runs, oldest first: the last `keep` of those stored. */
+    saved() { return this.stored().slice(-this.keep); },
+    /** The runs as stored: one more than `keep` after the page was left with a run going (round 319: a reload takes that run back, and the oldest must still be there). */
+    stored() {
       const list = storage.read(CONFIG.storageKeys.rehearsals);
       return Array.isArray(list) ? list.filter(run => run && run.slides && typeof run.slides === 'object') : [];
     },
@@ -150,7 +152,7 @@
       if (voice) kept.audio = voice;
       else if (run.audio) kept.audio = run.audio;   // (a resumed run that was not recorded again keeps its recording)
       const list = this.saved().concat([kept]);
-      storage.write(CONFIG.storageKeys.rehearsals, list.slice(-this.keep));
+      storage.write(CONFIG.storageKeys.rehearsals, rehearsalAudio.leaving ? list : list.slice(-this.keep));
       if (!rehearsalAudio.leaving) rehearsalAudio.prune(false);   // (the recordings of runs that fell out of the last few go)
       return kept;
     },
@@ -176,7 +178,7 @@
       const old = this.saved().find(kept => kept.at === run.at);
       if (old && old.audio && !run.audio) run.audio = old.audio;   // (the recording and the coach's words kept at pagehide stay with the run)
       if (old && old.coach && !run.coach) { run.coach = old.coach; Object.keys(old.slides || {}).forEach(name => { if (run.slides[name] && old.slides[name].coach) run.slides[name].coach = old.slides[name].coach; }); }
-      const list = this.saved().filter(kept => kept.at !== run.at);   // (the pagehide kept it as a run of its own; it is one run again)
+      const list = this.stored().filter(kept => kept.at !== run.at);   // (the pagehide kept it as a run of its own; it is one run again)
       storage.write(CONFIG.storageKeys.rehearsals, list);
       Object.keys(run.slides).forEach(name => { const slide = run.slides[name]; slide.steps = slide.steps || []; slide.early = slide.early || []; slide.visits = slide.visits || []; });
       this.run = run;

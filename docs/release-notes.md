@@ -20,6 +20,12 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Live captions** stay off when you turn them off while their language is being checked. Unticking a caption language no longer starts its download.
 - **Reset everything kept in this browser** also turns Calm motion off.
 - **Phone and zoomed view:** Enter on a link opens the link, not the next slide.
+- **Rehearsals:** the oldest kept rehearsal stays when you reload the page during a new one. A recording no longer loses its rehearsal when the browser cannot read its storage for a moment.
+- **Delete all recordings** keeps the recording that is still running. Pressing Play on two recordings plays the last one.
+- **Pace line and run of show:** a skipped slide no longer gives you extra time, and a backup slide no longer puts the strip back at the start.
+- **Search in the private preview:** a quick Enter opens what you typed, not the result before it.
+- **Name in the video overlay:** it also shows when you jump into the middle of a chapter.
+- **Confidence monitor:** changed notes show at once.
 
 **In the editor**
 
@@ -41,6 +47,16 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Make smaller:** a picture that a layout also uses is no longer offered. Making it smaller made the file bigger.
 - **Copies to share:** an interface text with `</script>` in it no longer breaks the copy.
 - **Import a time plan:** a slide without a time keeps its own time, not 0 seconds.
+- **Speaker notes in shared files:** a private line that starts with `→` stays out of every file, whatever its formatting. Notes in a heading, a quote or bare words are no longer left out of PowerPoint, the reading version, the cue sheet, narration and translation.
+- **Record a video:** a talk with narration is recorded to its end. Recording a take again keeps the sound of the tab, and joining parts with and without sound works.
+- **Make this file smaller:** photos with wide colours keep them, and an SVG with quotes in it no longer breaks.
+- **Find and replace:** it no longer finds words that run over a line break.
+- **Duplicate:** the copy gets its own CSS rules, so a change to one leaves the other alone.
+- **Talk versions:** a new order keeps the slides that are backup slides now. Compare uses each version's own times.
+- **Locked elements:** Paste style and Paste how it appears leave them alone.
+- **Form view and the Animations tab:** a change no longer lands on another slide when you switch quickly.
+- **Copies to share** hold the times, texts and pictures you changed in the presenter window or in Settings, also before you save.
+- **Texts that count** say "1 slide", not "1 slides".
 
 **In the skill (`deck.py`)**
 

@@ -380,18 +380,18 @@
         dot.style.left = (time * this.scale.px) + 'px';
         this.readout(moveEvent, lane + ' ' + value + ' · ' + Math.round(time) + ' ms');
       };
-      const up = () => {
+      const up = upEvent => {
         window.removeEventListener('pointermove', move, true);
-        window.removeEventListener('pointerup', up, true);
+        ['pointerup', 'pointercancel'].forEach(type => window.removeEventListener(type, up, true));
         this.dragging = false;
         this.box().querySelector('.tl-readout').hidden = true;
-        if (!changed) { this.render(); return; }
+        if (!changed || upEvent.type === 'pointercancel') { this.render(); return; }   // (taken over by the browser: nothing is written)
         frames[index][lane] = value;
         times[index] = time;
         this.writeFrames([{ row, frames, times }], 'editor.tlHistoryValue');
       };
       window.addEventListener('pointermove', move, true);
-      window.addEventListener('pointerup', up, true);
+      ['pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, up, true));
     },
     /** Drags the top edge of the timeline to make it taller or lower. */
     startResize(event) {
@@ -401,14 +401,14 @@
       const move = moveEvent => { this.height = clamp(Math.round(from - (moveEvent.clientY - startY)), 120, Math.round(window.innerHeight * .6)); this.apply(); };
       const up = () => {
         window.removeEventListener('pointermove', move, true);
-        window.removeEventListener('pointerup', up, true);
+        ['pointerup', 'pointercancel'].forEach(type => window.removeEventListener(type, up, true));
         this.dragging = false;
         this.remember();
         this.render();
         if (editorCanvas.stageElement) editorCanvas.fit();
       };
       window.addEventListener('pointermove', move, true);
-      window.addEventListener('pointerup', up, true);
+      ['pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, up, true));
     },
 
     /* ======== WRITING ======== */
