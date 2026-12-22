@@ -88,15 +88,12 @@
       if (!definition || !TIMELINE_LANES.includes(lane)) return;
       const frames = sortedKeyframes(definition);
       if (!add && TIMELINE_LANES.filter(other => other !== lane && frames.some(frame => frame[other] !== undefined && frame[other] !== '')).length === 0) { showToast(ui('editor.tlLaneLast')); return; }
-      editor.nextLabel = ui(add ? 'editor.tlHistoryLaneAdd' : 'editor.tlHistoryLaneRemove');
-      editor.record();
-      editor.nextLabel = null;
+      const element = this.elementAt(row.path);
+      if (!element || editorLayers.refuses([element])) { this.render(); return; }
       frames.forEach(frame => { if (add) frame[lane] = KEYFRAME_DEFAULTS[lane]; else delete frame[lane]; });
-      definition.keyframes = frames;
-      editor.saveAnimations(definitions);
+      editorMotion.changeOwn(ui(add ? 'editor.tlHistoryLaneAdd' : 'editor.tlHistoryLaneRemove'), [{ element, edit: own => { own.keyframes = frames; } }]);
       this.expanded.add(row.path);
       this.selectedKeys.clear();
-      editor.changed(editor.selected);
       editor.renderAll();
     },
 
@@ -123,6 +120,7 @@
       if (!clip || !clip.length) { showToast(ui('editor.tlPasteNothing')); return; }
       const shared = definition && editor.model.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length > 1;
       if (!definition || shared) { showToast(ui(shared ? 'editor.tlShared' : 'editor.tlKeyNeedsOwn')); return; }
+      if (editorLayers.refuses([element])) return;
       const frames = sortedKeyframes(definition), duration = Math.max(1, Number(definition.duration) || 800), delay = Math.max(0, Number(definition.delay) || 0);
       const times = frames.map(frame => delay + frame.at / 100 * duration);
       const base = this.section === 0 && editorMotion.playhead !== null && definition.trigger !== 'click' ? editorMotion.playhead : times[times.length - 1] + 100;

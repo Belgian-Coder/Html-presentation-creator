@@ -13,6 +13,7 @@
         });
       });
       scene.querySelectorAll('.speaker-notes [data-note-step]').forEach(line => { const value = parseInt(line.getAttribute('data-note-step'), 10) || 0; if (value >= next) line.setAttribute('data-note-step', value + 1); });
+      editorTools.followClicks(scene, step => (step >= next ? step + 1 : step));
     },
     /** A button of the Element tab was pressed: its action runs on the selected element (Insert and Today's date need none). */
     runAction(action, button) {
@@ -69,7 +70,8 @@
         'preview-animation': () => this.previewAnimation(),
         'copy-animation': () => this.copyAnimation(element),
       };
-      if (element && ['up', 'down'].includes(action) && editorLayers.refuses([element])) return;   // locked in the Layers tab
+      // locked in the Layers tab (the other actions that change it ask on their own)
+      if (element && ['up', 'down', 'table-highlight-row', 'table-as-chart', 'chart-colour-set', 'auto-height', 'edit-grid', 'captions', 'captions-remove', 'captions-edit', 'copy-animation'].includes(action) && editorLayers.refuses([element])) return;
       if (actions[action] && (element || action === 'insert' || action === 'insert-date')) runSafely('editor: ' + action, actions[action]);   // (these need no selection)
     },
     /** True when words are selected inside `element` (else Bold, Highlight and Plain work on the whole element). */
@@ -102,6 +104,7 @@
     deleteSelected(element) {
       if (element && element.matches('table.data-table tr')) { this.editTable('remove-row'); return; }   // a row: − Row
       if (element && element.matches('table.data-table :is(td, th)')) {   // a cell: its text goes (the table keeps its shape)
+        if (editorLayers.refuses([element])) return;
         this.change(() => { element.textContent = ''; });
         return;
       }
@@ -202,9 +205,10 @@
     /** Changes the keyframes of the selected element's animation in one undo step (`changeFrames` gets the sorted frames). */
     editKeyframes(changeFrames) {
       const definitions = editor.animations();
-      const name = this.selected.getAttribute('data-animation');
-      if (!definitions[name]) return;
+      let name = this.selected.getAttribute('data-animation');
+      if (!definitions[name] || editorLayers.refuses([this.selected])) return;
       editor.record();
+      name = this.ownIfOthersLocked(definitions, this.selected);
       const frames = sortedKeyframes(definitions[name]);
       changeFrames(frames);
       definitions[name].keyframes = frames;

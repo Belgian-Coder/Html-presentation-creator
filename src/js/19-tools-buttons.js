@@ -31,7 +31,7 @@
         },
         'adjust-reset': () => {   // Brightness, Contrast and Colour back to as it is (the look stays)
           const image = element && (element.matches('img') ? element : element.querySelector('img'));
-          if (image) editorCanvas.change(() => { setLook(image, lookParts(image).preset, [1, 1, 1]); if (!image.getAttribute('style')) image.removeAttribute('style'); });
+          if (image && !editorLayers.refuses([image])) editorCanvas.change(() => { setLook(image, lookParts(image).preset, [1, 1, 1]); if (!image.getAttribute('style')) image.removeAttribute('style'); });
         },
         'flip-x': () => this.flip('x'), 'flip-y': () => this.flip('y'), 'fit-text': () => this.fitText(),
         'shape-text-add': () => {   // a text in the shape, in its middle: typed on the slide like any text
@@ -54,10 +54,10 @@
         'use-colour': () => {   // a colour this presentation already uses: on the text of the selection (all of a Shift+click group)
           if (!element || !/^#[0-9a-f]{6}$/.test(button.dataset.colour)) return;
           const targets = this.group.length > 1 ? this.group.slice() : [element];
-          if (targets.length > 1 && editorLayers.refuses(targets)) return;   // a locked one in the group (as the Colour select)
+          if (editorLayers.refuses(targets)) return;   // a locked one
           editorCanvas.change(() => targets.forEach(item => { item.style.color = button.dataset.colour; }));
         },
-        'pick-colour': () => this.pickColour(hex => {
+        'pick-colour': () => element && !editorLayers.refuses([element]) && this.pickColour(hex => {
           if (!element || element !== editorCanvas.selected) return;   // the selection changed meanwhile
           editorCanvas.change(() => { element.style.color = hex; });
         }),

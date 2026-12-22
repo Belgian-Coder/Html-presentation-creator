@@ -15,7 +15,7 @@
       // several selected: the style goes to all of them (a locked one refuses it: nothing changes)
       const targets = (this.group.length > 1 && !['objectFit', 'objectPosition', 'imageZoom'].includes(field) ? this.group.slice() : [element])
         .map(item => (['fontSize', 'lineHeight'].includes(field) ? editorCanvas.sizeHolderOf(item) : item));   // (a shape's text: its size is the shape's, so the text scales from it)
-      if (targets.length > 1 && editorLayers.refuses(targets)) { editor.renderPanel(); return true; }
+      if (editorLayers.refuses(targets)) { editor.renderPanel(); return true; }
       if (this.changeTextStyle(field, input, element, targets) || this.changeShape(field, input, element, targets) || this.changeImageFrame(field, input, element) ||
         this.changeImageLook(field, input, element) || pictureTools.changeField(field, input, element) || this.changeBoxStyle(field, input, targets)) return true;
       if (field === 'rotate' && input.value === '' && targets.length > 1) return true;   // "mixed" left empty: no change
@@ -47,6 +47,7 @@
       if (field === 'split' || field === 'splitStagger' || field === 'splitEffect' || field === 'splitOrder') {   // text by word, letter or line, and how its parts come in (section 7)
         const element = editorCanvas.selected;
         if (!element) return true;
+        if (editorLayers.refuses([element])) { editor.renderPanel(); return true; }
         editorCanvas.change(() => {
           if (field === 'split') {
             const before = element.getAttribute('data-split') || 'word', stagger = element.style.getPropertyValue('--split-stagger').trim();
@@ -73,6 +74,7 @@
       if (field === 'order' || field === 'step') {
         const element = editorCanvas.elementAtPath(input.dataset.path.split('/').filter(Boolean).map(Number));
         if (!element) return true;
+        if (field === 'step' && editorLayers.refuses([element])) { editor.renderPanel(); return true; }   // (the reading order may move, its click not)
         const number = clamp(parseInt(input.value, 10) || 0, field === 'step' ? 1 : 0, 40);
         editorCanvas.change(() => {
           if (field === 'order') element.style.setProperty('--order', number);

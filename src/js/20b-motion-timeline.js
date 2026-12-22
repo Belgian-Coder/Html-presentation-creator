@@ -130,7 +130,7 @@
       const element = editorCanvas.elementAtPath(key.dataset.path.split('/').map(Number));
       const name = element && element.getAttribute('data-animation');
       const definitions = editor.animations();
-      if (!name || !definitions[name]) return;
+      if (!name || !definitions[name] || editorLayers.refuses([element])) return;
       const frames = sortedKeyframes(definitions[name]);
       const index = Number(key.dataset.index);
       if (index === 0 || index === frames.length - 1) { showToast(ui('editor.keyEnds')); return; }   // the first and last one: change the delay or the duration
@@ -151,13 +151,8 @@
         key.classList.remove('is-dragging');
         if (at !== startAt && upEvent.type === 'pointercancel') { editor.renderPanel(); return; }   // (taken over by the browser: the ◆ goes back)
         if (at === startAt) return;
-        editor.nextLabel = ui('editor.historyKeyTime');
-        editor.record();
-        editor.nextLabel = null;
         frames[index].at = at;
-        definitions[name].keyframes = frames;
-        editor.saveAnimations(definitions);
-        editor.changed(editor.selected);
+        this.changeOwn(ui('editor.historyKeyTime'), [{ element, edit: definition => { definition.keyframes = frames; } }]);
         editor.renderAll();   // the canvas too (paused at the playhead again: restoreScrub)
       };
       window.addEventListener('pointermove', onMove);

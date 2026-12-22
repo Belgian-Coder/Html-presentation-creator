@@ -100,6 +100,7 @@
     },
     /** The chosen picture takes the placeholder's place (one undo step). */
     useForPlaceholder(placeholder, file, dataUrl, replay) {
+      if (editorLayers.refuses([placeholder])) return;
       this.decodePicture(dataUrl).then(shown => {   // (decoded first: its height is known when it is fitted on the slide; one it cannot show leaves the placeholder)
         if (!shown) return;
         const target = this.importTarget(placeholder, replay, file.name);   // (another slide opened or a redraw meanwhile: the same placeholder on its own slide)

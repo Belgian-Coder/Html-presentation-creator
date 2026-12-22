@@ -147,6 +147,30 @@
       element.removeAttribute('data-split'); element.removeAttribute('data-split-effect'); element.removeAttribute('data-split-order');   // its animation decides how it appears
       return definitions[name];
     },
+    /** Changes the elements' own animations in one undo step: changes = [{ element, edit(definition) }]. A ready-made or
+        shared one is copied first (the others, and a later quick animation, keep theirs). Returns the elements as they are then. */
+    changeOwn(label, changes) {
+      const copied = changes.some(({ element }) => {
+        const name = element.getAttribute('data-animation');
+        return hasOwn(ANIMATION_PRESETS, name) || editor.model.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length > 1;
+      });
+      let elements = changes.map(change => change.element);
+      if (copied && editorTools.playStep >= 0) {   // the still slide is what gets the new name
+        const paths = elements.map(element => editorCanvas.pathOf(element));
+        editorTools.stopPlaying();
+        elements = paths.map(path => editorCanvas.elementAtPath(path));
+      }
+      const write = () => {
+        const definitions = editor.animations();
+        changes.forEach((change, at) => change.edit(copied ? this.ownDefinition(definitions, elements[at], 'motion') : definitions[elements[at].getAttribute('data-animation')]));
+        editor.saveAnimations(definitions);
+      };
+      editor.nextLabel = label;
+      if (copied) editorCanvas.change(write);
+      else { editor.record(); write(); editor.changed(editor.selected); }
+      editor.nextLabel = null;
+      return elements;
+    },
     /** May the selected element get a path or a change of its animation now? (A toast says why not.) */
     canMove(element) {
       if (!element || !editorCanvas.scene || !editorCanvas.scene.contains(element)) { showToast(ui('editor.drawPathPick')); return false; }
@@ -284,12 +308,15 @@
       const scenes = editor.modelScenes(), index = scenes.indexOf(editor.selected), next = scenes[index + 1];
       const target = this.morphCandidates(next)[choice];
       if (!element || !target) return;
-      if (editorLayers.refuses([element])) return;
       const own = element.getAttribute('data-morph'), theirs = target.getAttribute('data-morph');
       const has = (scene, morph) => !!(scene && morph && scene.querySelector('[data-morph="' + CSS.escape(morph) + '"]'));
       const ownChain = has(scenes[index - 1], own), theirChain = has(scenes[index + 2], theirs);
       let name = theirChain && !ownChain ? theirs : own || theirs;   // the target already glides on to the slide after: keep its name
       const renameChain = ownChain && theirChain && own !== theirs;   // both glide on: the target's way onwards takes this name
+      // every element whose morph name changes: none of them may be locked
+      const named = (scene, morph) => (scene && morph ? Array.from(scene.querySelectorAll('[data-morph="' + CSS.escape(morph) + '"]')) : []);
+      const onwardOnes = renameChain ? scenes.slice(index + 2).map(scene => named(scene, theirs)[0]) : [];
+      if (editorLayers.refuses([element, target].concat(named(next, name), named(editorCanvas.scene, name), onwardOnes.slice(0, onwardOnes.findIndex(node => !node) >>> 0)))) return;
       if (!name) {
         const used = new Set(Array.from(editor.model.querySelectorAll('[data-morph]')).map(node => node.getAttribute('data-morph')));
         const base = animationName(editorTools.labelOf(element)) || 'morph';

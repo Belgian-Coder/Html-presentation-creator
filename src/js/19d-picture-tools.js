@@ -121,6 +121,7 @@
       const pickAt = (x, y) => {
         if (!this.cutout.base) return;
         const at = (y * width + x) * 4, data = this.cutout.base.data;
+        if (data[at + 3] < 16) { showToast(ui('editor.cutoutClearSpot')); return; }   // (a see-through pixel reads as black)
         this.choose([data[at], data[at + 1], data[at + 2]], '.cutout-pad');
       };
       pad.addEventListener('click', event => {
@@ -165,11 +166,11 @@
     actions(element) {
       const image = element && (element.matches('img') ? element : element.querySelector('img'));
       return {
-        'cutout-open': () => { if (image) { this.cutout = { key: this.keyNow(), colour: null, level: 50, tolerance: cutoutTolerance(50), mode: 'colour', base: null, cursor: null, refocus: '.cutout-pad' }; editor.renderPanel(); } },
+        'cutout-open': () => { if (image && !editorLayers.refuses([element])) { this.cutout = { key: this.keyNow(), colour: null, level: 50, tolerance: cutoutTolerance(50), mode: 'colour', base: null, cursor: null, refocus: '.cutout-pad' }; editor.renderPanel(); } },
         'cutout-cancel': () => { this.cutout = null; editor.renderPanel(); },
         'cutout-screen': () => editorTools.pickColour(hex => this.choose(hexToRgb(hex), '[data-action="cutout-screen"]')),
         'cutout-background': () => { if (this.cutout) { Object.assign(this.cutout, { mode: 'background', refocus: '[data-action="cutout-background"]' }); editor.renderPanel(); } },
-        'cutout-apply': () => { if (image && this.cutout) this.apply(image, this.cutout); },
+        'cutout-apply': () => { if (image && this.cutout && !editorLayers.refuses([element])) this.apply(image, this.cutout); },
       };
     },
     /** How many canvas pixels a picture is cleared at: its own size, but a drawing (SVG) at least twice its size on the slide, so it stays sharp. */
@@ -216,6 +217,7 @@
     /** Image › Shape and its radius: data-mask (and --mask-radius) on the selected picture or frame, one undo step. True when it was one of these fields. */
     changeField(field, input, element) {
       if (field !== 'pictureMask' && field !== 'maskRadius') return false;
+      if (editorLayers.refuses([element])) { editor.renderPanel(); return true; }   // (the field shows the picture's own value again)
       const mask = PICTURE_MASKS.some(([value]) => value === input.value) ? input.value : '';
       editorCanvas.change(() => {
         if (field === 'maskRadius') element.style.setProperty('--mask-radius', clamp(parseInt(input.value, 10) || 0, 4, 200) + 'px');

@@ -1,0 +1,279 @@
+// Round 332: Earlier versions on a full or failing store, pins and labels; recordings that stop by an error; narration window,
+// captions and Delete; late database answers; the video export's ways out; the carousel's chosen version.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { load, plain, until, uiStub, UI_TEXTS } from './helpers.mjs';
+import { parseDocument } from './minidom.mjs';
+
+/** A small database in memory: a transaction is atomic, and data past `room` bytes aborts it with a quota error. */
+function memoryDatabase(room = Infinity) {
+  const held = { meta: new Map(), data: new Map() };
+  const db = { held, room, broken: null, closed: false, close() { this.closed = true; } };
+  db.transaction = () => {
+    const copy = { meta: new Map(held.meta), data: new Map(held.data) }, queue = [], transaction = {};
+    const request = run => { const made = {}; queue.push(() => { made.result = run(); if (made.onsuccess) made.onsuccess(); }); return made; };
+    transaction.objectStore = name => ({
+      getAll: () => request(() => [...copy[name].values()].map(value => ({ ...value }))),
+      get: key => request(() => (name === 'data' ? copy.data.get(key) : copy[name].get(key) && { ...copy[name].get(key) })),
+      getKey: key => request(() => (copy[name].has(key) ? key : undefined)),
+      put: (value, key) => request(() => copy[name].set(key ?? value.id, value)),
+      delete: key => request(() => copy[name].delete(key)),
+    });
+    setImmediate(() => {
+      for (let at = 0; at < queue.length; at++) queue[at]();
+      const size = [...copy.data.values()].reduce((sum, bytes) => sum + bytes.byteLength, 0);
+      const grew = [...copy.data].some(([key, bytes]) => held.data.get(key) !== bytes);
+      const error = grew && (db.broken || (db.refused && [...copy.data.keys()].some(db.refused) && 'QuotaExceededError') || (size > db.room && 'QuotaExceededError'));
+      if (error) { transaction.error = { name: error }; transaction.onabort(); return; }
+      held.meta = copy.meta; held.data = copy.data;
+      transaction.oncomplete();
+    });
+    return transaction;
+  };
+  return db;
+}
+
+const page = names => '<div id="stage">' + names.map(name => '<section class="scene" data-name="' + name + '" data-title="T ' + name + '"></section>').join('') + '</div>';
+
+function versions(db, more = {}) {
+  const toasts = [], session = new Map();
+  const context = load(['idbRun', 'editorVersions'], {
+    DECK_ID: 'd', fileLineage: () => 'line', currentFileName: () => 'a.html', editor: { model: {}, modelScenes: () => [] }, ui: uiStub(), showToast: text => toasts.push(text),
+    DOMParser: class { parseFromString(text) { const parsed = parseDocument(text); return { querySelectorAll: () => parsed.querySelectorAll('section.scene') }; } },   // (minidom has no child selector)
+    sessionStorage: { getItem: key => session.get(key) ?? null, setItem: (key, value) => session.set(key, value) }, ...more,
+  });
+  const { editorVersions } = context;
+  Object.assign(editorVersions, { openDatabase: async () => db, pack: async () => ({ gzip: false, bytes: new ArrayBuffer(10) }), open: async () => {} });
+  return { editorVersions, toasts };
+}
+
+function filled(db, kinds) {
+  kinds.forEach(([id, kind, pin], at) => {
+    db.held.meta.set(id, { id, kind, at: at + 1, self: 's' + at, parent: null, ...(pin ? { pin: { name: pin } } : {}) });
+    db.held.data.set(id, new ArrayBuffer(10));
+  });
+}
+const liveIds = db => [...db.held.data.keys()];
+
+test('a full store with few saves: the oldest unpinned ones go until the new save fits', async () => {
+  const db = memoryDatabase(30);
+  filled(db, [['p', 'save', 'Approved'], ['a', 'save'], ['b', 'save']]);
+  const { editorVersions, toasts } = versions(db);
+  assert.equal(await editorVersions.keep(page(['x']), 'save', 'stamp'), true);
+  assert.ok(db.held.data.has('p'), 'the kept version stays');
+  assert.ok(!db.held.data.has('a'));
+  assert.ok(db.held.data.has('b'), 'no more goes than needed');
+  assert.equal(liveIds(db).length, 3);
+  assert.deepEqual(toasts, []);
+});
+
+test('a write that fails for another reason removes nothing and is said once', async () => {
+  const db = memoryDatabase();
+  filled(db, [['a', 'save'], ['b', 'save']]);
+  db.broken = 'UnknownError';
+  const { editorVersions, toasts } = versions(db);
+  assert.equal(await editorVersions.keep(page(['x']), 'save', 'stamp'), false);
+  assert.equal(await editorVersions.keep(page(['x']), 'save', 'stamp2'), false);
+  assert.deepEqual(liveIds(db), ['a', 'b']);
+  assert.deepEqual(toasts, ['versions.notKept']);
+  assert.ok(UI_TEXTS.includes('"versions.notKept"'));
+});
+
+test('a new save that never fits costs no older version', async () => {
+  const db = memoryDatabase(30);
+  filled(db, [['p', 'save', 'Approved'], ['a', 'save'], ['b', 'save']]);
+  const { editorVersions, toasts } = versions(db);
+  editorVersions.pack = async () => ({ gzip: false, bytes: new ArrayBuffer(100) });
+  assert.equal(await editorVersions.keep(page(['x']), 'save', 'stamp'), false);
+  assert.deepEqual(liveIds(db), ['p', 'a', 'b'], 'the older ones together are too small: none goes');
+  editorVersions.pack = async () => ({ gzip: false, bytes: new ArrayBuffer(10) });
+  db.refused = key => typeof key === 'number';   // (a store that stays full for the new one, whatever goes)
+  assert.equal(await editorVersions.keep(page(['x']), 'save', 'stamp2'), false);
+  assert.deepEqual(liveIds(db).sort(), ['a', 'b', 'p'], 'the one that went is put back');
+  assert.equal(db.held.meta.get('a').kind, 'save');
+  assert.equal(toasts.length, 1);
+});
+
+test('the same file opened again keeps the pin of its copy', async () => {
+  const db = memoryDatabase();
+  filled(db, [['opened:line', 'opened', 'Approved']]);
+  const { editorVersions } = versions(db);
+  assert.equal(await editorVersions.keep(page(['x']), 'opened'), true);
+  assert.equal(db.held.meta.get('opened:line').pin.name, 'Approved');
+});
+
+test('a version is labelled by the text that is kept, not by the slides as they are now', async () => {
+  const db = memoryDatabase();
+  const now = [{ getAttribute: () => 'later', outerHTML: '' }];
+  const { editorVersions } = versions(db, { editor: { model: {}, modelScenes: () => now } });
+  assert.equal(await editorVersions.keep(page(['one', 'two']), 'save', 'stamp'), true);
+  const meta = [...db.held.meta.values()][0];
+  assert.equal(meta.slides, 2);
+  assert.equal(meta.title, 'T one');
+  assert.deepEqual(plain(meta.marks.map(mark => mark[0])), ['one', 'two']);
+});
+
+test('Keep this version on a row that newer saves pushed out writes nothing back', async () => {
+  const db = memoryDatabase();
+  db.held.meta.set('a', { id: 'a', kind: 'gone', at: 1, self: 's' });
+  const { editorVersions, toasts } = versions(db);
+  await editorVersions.setPin({ id: 'a', kind: 'save', at: 1 }, { name: 'Late' });
+  await editorVersions.setPin({ id: 'b', kind: 'opened', at: 1 }, { name: 'Late' });
+  assert.deepEqual(plain([...db.held.meta.values()]), [{ id: 'a', kind: 'gone', at: 1, self: 's' }]);
+  assert.deepEqual(toasts, ['versions.pinGone', 'versions.pinGone']);
+});
+
+test('a database that answers after the wait is closed again', async () => {
+  let answer;
+  const stubs = { openIdb: () => new Promise(resolve => { answer = resolve; }), CONFIG: { editor: { storageWaitMs: 1, storageRetryMs: 1 } }, setTimeout, clearTimeout };
+  const late = () => { const database = { closed: false, close() { this.closed = true; } }; answer(database); return database; };
+  const { editorVersions } = load(['editorVersions'], stubs);
+  await assert.rejects(editorVersions.openDatabase());
+  const first = late();
+  await until(() => first.closed, 500);
+  assert.ok(first.closed, 'Earlier versions');
+  const { editorStore } = load(['editorStore'], { ...stubs, editorStorage: { stalledAt: 0 } });
+  assert.equal(await editorStore('drafts').get('k'), undefined);
+  const second = late();
+  await until(() => second.closed, 500);
+  assert.ok(second.closed, 'drafts');
+});
+
+function videoSetUp() {
+  const listeners = {}, timers = [], cards = [], removed = [];
+  class Recorder {
+    static isTypeSupported() { return true; }
+    constructor() { this.state = 'inactive'; }
+    addEventListener(type, run) { listeners[type] = run; }
+    start() { this.state = 'recording'; }
+    stop() { this.state = 'inactive'; listeners.stop(); }
+  }
+  const { videoRecorder } = load(['videoRecorder'], { MediaRecorder: Recorder, videoIsTab: () => true, videoMimeChoice: () => ({ type: 'video/webm', extension: 'webm', asked: true }), videoBitrate: () => 1, VIDEO_AUDIO_BITS: 1,
+    deck: { classList: { add() {}, remove: (...names) => removed.push(...names) } }, document: { title: '' }, goToSlide() {}, scenes: [], nextPlayedIndex: () => -1, videoSlideInfo: () => ({}), videoTimeline: () => ({ total: 1 }), videoPace: () => 0,
+    setTimeout: run => { timers.push(run); run.settle && run(); return timers.length; }, clearTimeout() {}, setInterval: () => 1, clearInterval() {}, performance: { now: () => 0 }, runSafely: (what, run) => run(),
+    narratedPlay: { on: false }, Blob, exportFileName: () => 'v.webm', exportStem: () => 'v', downloadFile() {}, formatMinutesSeconds: () => '0:01', ui: uiStub() });
+  Object.assign(videoRecorder, { phase: 'asking', cancelled: false, options: {}, narrow: async () => 'region', showBar() {}, showCard: (kind, detail) => cards.push([kind, detail]) });
+  const track = { readyState: 'live', applyConstraints: async () => {}, addEventListener() {}, stop() {} };
+  const stream = { getVideoTracks: () => [track], getAudioTracks: () => [], getTracks: () => [track] };
+  return { videoRecorder, listeners, timers, cards, removed, stream };
+}
+
+async function recording() {
+  const set = videoSetUp();
+  const running = set.videoRecorder.record(set.stream, 100, 100);
+  await until(() => set.timers.length);
+  set.timers[0]();   // (the wait for the stage to settle)
+  await running;
+  set.listeners.dataavailable({ data: new Blob(['abc']) });
+  return set;
+}
+
+test('video export: an error keeps what was recorded and the card says it stopped early, with or without a stop event', async () => {
+  for (const withStop of [true, false]) {
+    const { videoRecorder, listeners, timers, cards } = await recording();
+    assert.ok(listeners.error, 'an error is heard');
+    listeners.error({});
+    if (withStop) videoRecorder.recorder.stop();
+    else { videoRecorder.recorder.state = 'inactive'; timers.at(-1)(); }
+    if (withStop) listeners.stop();   // (a second stop changes nothing)
+    assert.equal(cards.length, 1);
+    assert.equal(cards[0][0], 'done');
+    assert.match(cards[0][1], /video\.recordFailed/);
+    assert.ok(UI_TEXTS.includes('"video.recordFailed"'));
+  }
+});
+
+test('video export: every way out takes the element capture mark off the deck', () => {
+  const { videoRecorder, removed } = videoSetUp();
+  videoRecorder.release();
+  assert.deepEqual(removed, ['is-video-element']);
+});
+
+function slide(attributes) {
+  const map = new Map(Object.entries(attributes));
+  return { map, hasAttribute: name => map.has(name), getAttribute: name => map.get(name) ?? null, setAttribute: (name, value) => map.set(name, value), removeAttribute: name => map.delete(name), querySelector: () => null };
+}
+
+function narration(scene, more = {}) {
+  const said = [], assets = {};
+  const context = load(['hasOwn', 'editorNarration'], { editor: { model: {}, modelScenes: () => [scene], modelAssets: () => assets, whenModelFree: async () => true, edit: work => work(), undoToast: text => said.push(text) },
+    deckLanguages: { narrationName: (name, lang) => (lang ? name + '-' + lang : name) }, editorLanguages: { list: () => [{ code: 'nl' }] }, ui: uiStub(), assetRefsOf: () => [], writeAssetsOf() {}, dataBlocks: { readable: () => true },
+    stepsOf: () => 0, titleOf: () => '', addAsset: () => 'file', showToast: text => said.push(text), ...more });
+  const { editorNarration } = context;
+  Object.assign(editorNarration, { name: 'one', draw() {}, stopPlayer() {}, sceneNow: () => scene, secondsText: seconds => seconds + ' s' });
+  return { editorNarration, said, context };
+}
+
+test('narration: an error while recording keeps the take and says it stopped early', async () => {
+  const listeners = {}, scene = slide({ 'data-name': 'one' }), timers = [];
+  const { editorNarration, said } = narration(scene, { performance: { now: () => 0 }, document: { addEventListener() {}, removeEventListener() {} }, setInterval: () => 1, clearInterval() {}, setTimeout: run => timers.push(run),
+    Blob, blobToDataUrl: async () => 'data:audio/webm;base64,AA==', stopRecorder: recorder => { recorder.state = 'inactive'; }, microphone: { close() {} } });
+  const recorder = { state: 'inactive', mimeType: 'audio/webm', stream: {}, addEventListener: (type, run) => { listeners[type] = run; }, start() { this.state = 'recording'; } };
+  Object.assign(editorNarration, { recorder, measure: async () => 3, stopLevel() {}, box: { querySelector: () => ({ hidden: true, focus() {} }) } });
+  editorNarration.startRecording(recorder);
+  listeners.dataavailable({ data: new Blob(['abc']) });
+  assert.ok(listeners.error, 'an error is heard');
+  listeners.error({});
+  assert.equal(editorNarration.state, 'idle');
+  timers.forEach(run => run());   // (no stop event: the wait keeps the take, once)
+  listeners.stop();
+  await until(() => said.length);
+  assert.equal(scene.getAttribute('data-narration'), 'file');
+  assert.deepEqual(said, ['editor.narrationStoppedEarly']);
+  assert.ok(UI_TEXTS.includes('"editor.narrationStoppedEarly"'));
+});
+
+test('the narration window holds its language while a take runs', () => {
+  const parts = new Map();
+  const part = selector => { if (!parts.has(selector)) parts.set(selector, { dataset: {}, style: {}, classList: { toggle() {} }, parentElement: {}, setAttribute() {}, querySelector: () => ({}), disabled: false, value: '' }); return parts.get(selector); };
+  const { editorNarration } = load(['editorNarration'], { ui: uiStub(), editor: { modelScenes: () => [], modelAssets: () => ({}) }, stepsOf: () => 0, titleOf: () => '', uiIcon: () => '', MEDIA_PLAYED: 'video', deckLanguages: { narrationName: name => name } });
+  Object.assign(editorNarration, { box: { isConnected: true, querySelector: part }, sceneNow: () => slide({}), drawSpoken() {}, paintWave() {}, state: 'recording', steps: [], lang: 'nl' });
+  part('[data-narr-lang]').value = '';
+  editorNarration.draw();
+  assert.equal(part('[data-narr-lang]').disabled, true);
+  assert.equal(part('[data-narr-lang]').value, 'nl');
+});
+
+test('captions read after the recording was deleted are dropped, with no undo step', async () => {
+  const scene = slide({ 'data-name': 'one', 'data-narration': 'take' });
+  let pick, edits = 0, read;
+  const { editorNarration } = narration(scene, { editorCanvas: { pickFile: (accept, done) => { pick = done; } },
+    mediaCaptions: { MAX_BYTES: 10, parse: () => [1], toVtt: () => '', dataUrlOf: () => '' },
+    editor: { model: {}, modelScenes: () => [scene], modelAssets: () => ({}), whenModelFree: async () => true, edit: work => { edits++; work(); } } });
+  editorNarration.addCaptions();
+  pick({ size: 1, text: () => new Promise(done => { read = done; }) });
+  scene.removeAttribute('data-narration');
+  read('WEBVTT');
+  await new Promise(done => setImmediate(done));
+  await new Promise(done => setImmediate(done));
+  assert.equal(edits, 0);
+  assert.equal(scene.getAttribute('data-narration-captions'), null);
+});
+
+test('Delete keeps how the clips share the sound while another language still has narration', async () => {
+  for (const [other, kept] of [['data-narration-nl', 'pause'], ['data-narration-tts-nl', 'pause'], ['data-nothing', null]]) {
+    const scene = slide({ 'data-name': 'one', 'data-narration': 'take', 'data-narration-media': 'pause', [other]: 'x' });
+    const { editorNarration, said } = narration(scene);
+    editorNarration.remove();
+    await until(() => said.length);
+    assert.equal(scene.getAttribute('data-narration'), null);
+    assert.equal(scene.getAttribute('data-narration-media'), kept, other);
+  }
+});
+
+test('a preview that ends after it was let go does nothing', () => {
+  let made;
+  const scene = slide({ 'data-narration': 'take' });
+  const { editorNarration } = narration(scene, { Audio: class { constructor() { made = this; this.listeners = {}; } addEventListener(type, run) { this.listeners[type] = run; } },
+    editor: { modelScenes: () => [scene], modelAssets: () => ({ take: 'data:x' }) } });
+  editorNarration.readyPlayer();
+  editorNarration.player = null;
+  assert.doesNotThrow(() => made.listeners.ended());
+});
+
+test('the carousel does not choose a talk version without slides', () => {
+  const inputs = ['', 'empty', 'short'].map(value => ({ value, checked: false, dispatchEvent() {} }));
+  const { carouselExport } = load(['carouselExport'], { CAROUSEL_MAX_PAGES: 20, outputScope: { forced: null }, Event: class {}, exportScope: { scenesFor: value => (value === 'empty' ? [] : [1, 2]) } });
+  carouselExport.pickFitting({ querySelectorAll: () => inputs }, { picked: () => ({ scenes: Array(30) }) });
+  assert.deepEqual(inputs.map(input => input.checked), [false, false, true]);
+});

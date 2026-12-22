@@ -38,7 +38,7 @@ const methods = (context, canvasObject) => { ['importTarget', 'backForImport', '
 
 test('a picture chosen for a placeholder lands on its own slide after another slide was opened', async () => {
   const fresh = { id: 'fresh' }, { state, canvasObject, stubs } = canvas([fresh]);
-  const context = load([['useForPlaceholder', '18-canvas-select-numbers.js'], ...IMPORT.filter(name => has(name, '18-canvas-files.js')).map(name => [name, '18-canvas-files.js'])], stubs);
+  const context = load([['useForPlaceholder', '18-canvas-select-numbers.js'], ...IMPORT.filter(name => has(name, '18-canvas-files.js')).map(name => [name, '18-canvas-files.js'])], { ...stubs, editorLayers: { refuses: () => false } });
   let into = null;
   Object.assign(methods(context, canvasObject), { decodePicture: () => Promise.resolve(true), placeholderPicture: target => { into = target; } });
   context.useForPlaceholder.call(canvasObject, { isConnected: false }, { name: 'p.png' }, 'data:x', { slide: 'a', tag: '.image-placeholder', index: 0 });
@@ -179,7 +179,7 @@ test('a typed number or clip time that cannot be read records nothing', () => {
   for (const field of ['countUp', 'trimStart']) {
     let changes = 0;
     const context = pick(['onPanelChange', 'refusedTyped'], '18-canvas-element-2.js', {
-      editor: { renderPanel() {} }, editorLayers: {}, ui, showToast() {}, splitCountUpTyped: () => null, trimTimeParse: () => null,
+      editor: { renderPanel() {} }, editorLayers: { refuses: () => false }, ui, showToast() {}, splitCountUpTyped: () => null, trimTimeParse: () => null,
     });
     const nothing = () => ({});
     context.onPanelChange.call({

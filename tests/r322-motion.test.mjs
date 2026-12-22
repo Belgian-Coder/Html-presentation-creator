@@ -33,7 +33,7 @@ function canvas(definitions, names, stubs = {}) {
 
 test('Keyframe editor, When: On a click takes the effect that hides the element away', () => {
   const element = item('data-animation="a" data-reveal-step="1" data-reveal-effect="leave"');
-  const { self, context } = canvas({ a: { trigger: 'slide' } }, ['changeAnimation', 'setTriggerForAll', 'dropHidingEffect', 'clickAnimationOf', 'dropHoldingClick'], { CSS: { escape: text => text } });
+  const { self, context } = canvas({ a: { trigger: 'slide' } }, ['changeAnimation', 'ownIfOthersLocked', 'setTriggerForAll', 'dropHidingEffect', 'clickAnimationOf', 'dropHoldingClick'], { CSS: { escape: text => text } });
   Object.assign(context.editor, { record() {}, changed() {}, renderPanel() {}, changedNodes: new Set(), model: { querySelectorAll: () => [] } });
   Object.assign(self, { selected: element, scene: { querySelectorAll: () => [element] }, writeBack() {} });
   element.closest = () => null;
@@ -154,8 +154,8 @@ test('Element tab: clicks above 20 stay', () => {
 test('Closing click gaps renumbers both the click a video appears on and the one it plays on', () => {
   const video = item('data-reveal-step="3" data-play-step="5"');
   video.closest = () => null;
-  const { closeClickGaps } = load([['closeClickGaps', '19-tools-groups.js']], { ownStepsOf: () => 0 });
-  closeClickGaps.call({}, { querySelectorAll: selector => (selector.startsWith('.speaker') ? [] : [video]), hasAttribute: () => false });
+  const { closeClickGaps, followClicks } = load([['closeClickGaps', '19-tools-groups.js'], ['followClicks', '19-tools-groups.js']], { ownStepsOf: () => 0 });
+  closeClickGaps.call({ followClicks }, { querySelectorAll: selector => (selector.startsWith('.speaker') ? [] : [video]), hasAttribute: () => false, attributes: [] });
   assert.deepEqual([video.getAttribute('data-reveal-step'), video.getAttribute('data-play-step')], ['1', '2']);
 });
 
@@ -163,14 +163,14 @@ test('Closing click gaps renumbers both the click a video appears on and the one
 function appear(members, others, refuses = false) {
   const set = (element, mode) => { if (mode === 'click' && !element.getAttribute('data-reveal-step')) element.setAttribute('data-reveal-step', 9); };
   const step = name => element => Number(element.getAttribute(name)) || 0;
-  const { appearGroup } = load([['appearGroup', '19-tools-groups.js']], {
-    editorCanvas: { scene: { querySelectorAll: selector => (selector.startsWith('.speaker') ? [] : [...members, ...others]) }, change: run => run(), setAppear: set, nextOrder: () => 0 },
+  const { appearGroup, followClicks } = load([['appearGroup', '19-tools-groups.js'], ['followClicks', '19-tools-groups.js']], {
+    editorCanvas: { scene: { querySelectorAll: selector => (selector.startsWith('.speaker') ? [] : [...members, ...others]), hasAttribute: () => false, attributes: [] }, change: run => run(), setAppear: set, nextOrder: () => 0 },
     editorLayers: { refuses: () => refuses }, revealStepOf: step('data-reveal-step'), playStepOf: step('data-play-step'), ownStepsOf: () => 0,
     clamp: (value, low, high) => Math.min(high, Math.max(low, value)), showToast() {}, ui: key => key,
   });
   members.forEach(member => { member.classList = { contains: () => false }; member.contains = other => other === member; member.querySelectorAll = () => []; });
   others.forEach(other => { other.contains = node => node === other; });
-  appearGroup.call({ group: members, readingOrder: list => list }, 'clicks');
+  appearGroup.call({ group: members, readingOrder: list => list, followClicks }, 'clicks');
 }
 
 test('Group, one per click: the later videos move both their numbers; a member video keeps its own distance', () => {

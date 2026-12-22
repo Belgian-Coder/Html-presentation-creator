@@ -59,6 +59,7 @@
     /** Adds (or changes) a keyframe of the element's own animation at `ms` after the slide came on: its values there plus `change`. */
     addKey(element, ms, change, current) {
       if (ms <= 0) { showToast(ui('editor.recordLater')); return; }
+      if (editorLayers.refuses([element])) return;
       const definitions = editor.animations();
       let name = element.getAttribute('data-animation');
       let definition = name && definitions[name];
@@ -182,6 +183,7 @@
       box.addEventListener('keydown', keyEvent => {
         if (keyEvent.key === 'Escape') { keyEvent.preventDefault(); keyEvent.stopPropagation(); this.closeEase(true); }
         else if (!keyEvent.ctrlKey && !keyEvent.metaKey) keyEvent.stopPropagation();   // typing here never reaches the slide (Ctrl+S, Ctrl+Z still work)
+        else if (/^[zy]$/i.test(keyEvent.key)) this.closeEase();   // (Undo makes the slide anew: the window would write to the old one)
       });
       this.easeOutside = outsideEvent => { if (!box.contains(outsideEvent.target)) this.closeEase(); };
       document.addEventListener('pointerdown', this.easeOutside, true);
@@ -259,13 +261,11 @@
       const frames = sortedKeyframes(definition);
       if (!frames[state.index]) return;
       if ((frames[state.index].ease || '') === value) { this.showEase(value); return; }
-      editor.nextLabel = ui('editor.historyEase');
-      editor.record();
-      editor.nextLabel = null;
+      if (editorLayers.refuses([state.element])) { this.showEase(state.value); return; }
       if (value) frames[state.index].ease = value; else delete frames[state.index].ease;
-      definition.keyframes = frames;
-      editor.saveAnimations(definitions);
-      editor.changed(editor.selected);
+      const element = this.changeOwn(ui('editor.historyEase'), [{ element: state.element, edit: own => { own.keyframes = frames; } }])[0];
+      state.element = element;
+      state.name = element.getAttribute('data-animation');
       this.showEase(value);
       const anchorPath = state.anchor && state.anchor.dataset.path;
       editor.renderPanel();

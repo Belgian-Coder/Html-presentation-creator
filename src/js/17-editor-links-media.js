@@ -325,6 +325,8 @@
     },
     /** Replaces the file `name` with `dataUrl` everywhere it is used (one undo step) and says in how many places. */
     replaceEverywhere(name, dataUrl) {
+      const now = this.scan();
+      if (!now.uses.get(name) || !now.assets[name]) return;   // (gone while the new file was read: nothing to replace, no undo step)
       const places = this.change(ui('media.historyReplace'), () => {
         const { assets, uses } = this.scan();
         const use = uses.get(name);

@@ -81,15 +81,13 @@
       const definitions = editor.animations();
       const list = targets.filter(target => definitions[target.row.name]);
       if (!list.length) return;
-      editor.nextLabel = ui('editor.tlHistoryEase');
-      editor.record();
-      editor.nextLabel = null;
-      list.forEach(({ row, indexes }) => {
-        const frames = sortedKeyframes(definitions[row.name]);
+      const elements = list.map(({ row }) => (row.path === undefined ? editorCanvas.selected : this.elementAt(row.path)));
+      if (editorLayers.refuses(elements)) return;
+      editorMotion.changeOwn(ui('editor.tlHistoryEase'), list.map(({ indexes }, at) => ({ element: elements[at], edit: definition => {
+        const frames = sortedKeyframes(definition);
         indexes.forEach(index => { if (!frames[index]) return; if (value) frames[index].ease = value; else delete frames[index].ease; });
-        definitions[row.name].keyframes = frames;
-      });
-      editor.saveAnimations(definitions);
+        definition.keyframes = frames;
+      } })));
       this.selectionStamp = this.stamp();   // our own change: the selected ◆ stay selected
       editor.changed(editor.selected);
       editor.renderAll();
@@ -111,6 +109,7 @@
       if (!field) return;
       const element = this.elementAt(field.dataset.path);
       if (!element) return;
+      if (editorLayers.refuses([element])) { this.render(); return; }
       const number = clamp(parseInt(field.value, 10) || 1, 1, 40);
       editorCanvas.change(() => editorCanvas.setClickNumber(element, number), { rerender: true, keepClicks: true });
       this.section = revealStepOf(element) || number;   // follow it to its click
@@ -239,7 +238,7 @@
           this.readout(moveEvent, ui('editor.tlStartsAt', { s: (pulled.ms / 1000).toFixed(2) }) + (pulled.text ? ' = ' + pulled.text : ''));
         } else if (mode === 'start') {   // its left end: the start moves, the end of (the first run) stays
           const pulled = this.pull(start + ms, row.path, moveEvent.altKey);
-          const from = Math.min(pulled.ms, start + oneRun - 50);
+          const from = Math.max(0, Math.min(pulled.ms, start + Math.max(0, oneRun - 50)));   // (a run under 50 ms: it starts no earlier than the slide)
           result = { delay: from, duration: oneRun - (from - start) };
           bar.style.left = (from * px) + 'px';
           bar.style.width = ((oneRun - (from - start)) * repeat * px) + 'px';
@@ -420,6 +419,7 @@
       if (editorTools.playStep >= 0) editorTools.stopPlaying();   // the still slide is what changes
       const element = this.elementAt(row.path);
       if (!element) { this.render(); return; }
+      if (!('order' in result) && editorLayers.refuses([element])) { this.render(); return; }   // (the reading order may move, its timing not)
       if ('order' in result) { editor.nextLabel = ui('editor.tlHistoryOrder'); editorCanvas.change(() => element.style.setProperty('--order', result.order), { rerender: true }); editor.nextLabel = null; return; }
       if ('speed' in result) {
         editor.nextLabel = ui('editor.tlHistorySpeed');
@@ -427,16 +427,11 @@
         editor.nextLabel = null;
         return;
       }
-      const definitions = editor.animations();
-      const definition = definitions[row.name];
-      if (!definition) { this.render(); return; }
-      editor.nextLabel = ui(result.duration !== undefined && result.delay === undefined ? 'editor.tlHistoryLength' : 'editor.tlHistoryStart');
-      editor.record();
-      editor.nextLabel = null;
-      if (result.delay !== undefined) definition.delay = Math.round(result.delay);
-      if (result.duration !== undefined) definition.duration = Math.max(1, Math.round(result.duration));
-      editor.saveAnimations(definitions);
-      editor.changed(editor.selected);
+      if (!editor.animations()[row.name]) { this.render(); return; }
+      editorMotion.changeOwn(ui(result.duration !== undefined && result.delay === undefined ? 'editor.tlHistoryLength' : 'editor.tlHistoryStart'), [{ element, edit: definition => {
+        if (result.delay !== undefined) definition.delay = Math.max(0, Math.round(result.delay));
+        if (result.duration !== undefined) definition.duration = Math.max(1, Math.round(result.duration));
+      } }]);
       editor.renderAll();
     },
     /** New moments (and values) for the keyframes of one or more rows, [{ row, frames, times }]: delay, duration and each
@@ -445,20 +440,16 @@
       const definitions = editor.animations();
       const list = sets.filter(set => definitions[set.row.name]);
       if (!list.length) return;
-      editor.nextLabel = ui(label);
-      editor.record();
-      editor.nextLabel = null;
-      list.forEach(({ row, frames, times }) => {
-        const definition = definitions[row.name];
+      const elements = list.map(set => this.elementAt(set.row.path));
+      if (editorLayers.refuses(elements)) { this.render(); return; }
+      editorMotion.changeOwn(ui(label), list.map(({ frames, times }, at) => ({ element: elements[at], edit: definition => {
         const order = frames.map((frame, i) => ({ frame, time: times[i] })).sort((a, b) => a.time - b.time);
         const first = order[0].time, last = order[order.length - 1].time, span = Math.max(1, last - first);
         definition.delay = Math.max(0, Math.round(first));
         definition.duration = Math.round(span);
         definition.keyframes = order.map(({ frame, time }) => Object.assign({}, frame, { at: Math.round((time - first) / span * 1000) / 10 }));
-      });
-      editor.saveAnimations(definitions);
+      } })));
       this.selectionStamp = this.stamp();   // our own change: the selected ◆ stay selected
-      editor.changed(editor.selected);
       editor.renderAll();
     },
     /** Keys while the panel has the keyboard: Delete removes the selected ◆. True when handled. */

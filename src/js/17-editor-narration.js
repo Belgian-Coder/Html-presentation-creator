@@ -139,6 +139,8 @@
       set('.narr-rec-label', label);
       box.querySelector('[data-narr-countin]').disabled = busy;
       box.querySelector('.mic-select').disabled = busy;
+      const language = box.querySelector('[data-narr-lang]');
+      if (language) { language.disabled = busy; language.value = this.lang; }   // (the take belongs to the language it began in)
       if (!recording) set('.narr-time', this.clock(counting ? 0 : length));
       set('.narr-status', counting ? ui('editor.narrationCountingIn') : recording ? ui('editor.narrationRecording') : has ? ui('editor.narrationInfo', { length: length ? this.secondsText(length) : '?' }) : ui('editor.narrationNone'));
       set('.narr-steps', this.note || (!total ? ui('editor.narrationNoSteps') : has || recording ? (marked.length ? ui('editor.narrationStepsInfo', { done: Math.min(marked.length, total), total, times: marked.map(time => this.secondsText(time)).join(', ') }) : ui('editor.narrationStepsNone', { total })) : ''));

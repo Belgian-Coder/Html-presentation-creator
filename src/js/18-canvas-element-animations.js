@@ -59,15 +59,19 @@
     /** A field of the keyframe editor changed: the definition in the ANIMATIONS block changes. */
     changeAnimation(input) {
       const element = this.selected;
-      const name = element.getAttribute('data-animation');
+      if (!element) return;
+      let name = element.getAttribute('data-animation');
       const definitions = editor.animations();
-      const definition = definitions[name];
-      if (!definition) return;
+      if (!definitions[name]) return;
+      const keyed = input.dataset.keyframe !== undefined;
+      // refused before anything is recorded (no empty undo step, Redo stays): a row that is gone, a value that is no number
+      if (keyed && (!sortedKeyframes(definitions[name])[Number(input.dataset.keyframe)] || (input.value === '' ? input.dataset.key === 'at' : !Number.isFinite(Number(input.value))))) { editor.renderPanel(); return; }
       if (this.recordedInput !== input) { editor.record(); this.recordedInput = input; }   // one undo step per field
-      if (input.dataset.keyframe !== undefined) {
+      name = this.ownIfOthersLocked(definitions, element);
+      const definition = definitions[name];
+      if (keyed) {
         const frames = sortedKeyframes(definition);
         const frame = frames[Number(input.dataset.keyframe)];
-        if (!frame) return;
         if (input.value === '' && input.dataset.key !== 'at') delete frame[input.dataset.key];
         else frame[input.dataset.key] = Number(input.value);
         definition.keyframes = frames;
@@ -84,6 +88,16 @@
       editor.changed(editor.selected);
       if (input.dataset.keyframe === undefined || input.dataset.key === 'at') { this.recordedInput = null; editor.renderPanel(); }
     },
+    /** The name of the element's animation to change: one that a locked element plays too is copied first (the locked one stays as it is). */
+    ownIfOthersLocked(definitions, element) {
+      const name = element.getAttribute('data-animation');
+      const users = Array.from(editor.model.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]'));
+      if (!users.some(user => editorLayers.isLocked(user))) return name;
+      const own = editorMotion.ownDefinition(definitions, element, 'motion');
+      editor.saveAnimations(definitions);
+      this.writeBack();
+      return Object.keys(definitions).find(key => definitions[key] === own);
+    },
     /** "On its click" needs a click step on every element that plays this animation, "with the slide" none. */
     setTriggerForAll(name, trigger) {
       const users = scope => Array.from(scope.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]'));
@@ -92,17 +106,21 @@
         if (trigger === 'click') this.dropHidingEffect(element);
         if (trigger === 'slide') this.dropHoldingClick(element);
       };
+      const closeGaps = scene => { if (trigger === 'slide' && scene) editorTools.closeClickGaps(scene); };
       users(this.scene).forEach(fix);
+      closeGaps(this.scene);
       this.writeBack();
       users(editor.model).forEach(element => { fix(element); editor.changedNodes.add(element.closest('section.scene') || element); });
+      new Set(users(editor.model).map(element => element.closest('section.scene'))).forEach(closeGaps);
     },
     /** Plays the selected element's animation (or `definition`, e.g. a preset under the pointer) on the still canvas.
         { loop: true }: again and again, with a short rest in its end state, until stopPreview (the pointer left it). */
     previewAnimation(definitionToShow, { loop = false } = {}) {
       const element = this.selected;
-      const definition = definitionToShow || (element && editor.animations()[element.getAttribute('data-animation')]);
+      if (!element) return;
+      const definition = definitionToShow || editor.animations()[element.getAttribute('data-animation')];
       if (!definition) return;
-      const { keyframes, timing } = webAnimation(definition, element ? (parseFloat(element.style.getPropertyValue('--element-opacity')) || 1) : 1);   // (times its own opacity, Style)
+      const { keyframes, timing } = webAnimation(definition, parseFloat(element.style.getPropertyValue('--element-opacity')) || 1);   // (times its own opacity, Style)
       this.stopPreview();   // one preview at a time
       const hiddenUntilClick = Array.from(this.scene.querySelectorAll('[data-reveal-step]:not(.is-revealed)'));
       hiddenUntilClick.forEach(item => item.classList.add('is-revealed'));   // keep click items visible meanwhile

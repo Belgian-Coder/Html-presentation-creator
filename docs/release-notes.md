@@ -27,6 +27,16 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **In the editor**
 
+- **Earlier versions:** with a full browser storage, a new save makes room for itself, and the editor tells you when it cannot. A version you keep stays kept, also when you open the file again.
+- **Locked elements** can no longer be changed from the timeline, the Animations tab, the picture tools or the colour buttons. Update all of a reusable block no longer starts from a locked one.
+- **Animations:** changing a ready-made or shared animation on the timeline changes only your element.
+- **Clicks:** grouping or adding click items keeps narration times and production cues with their click.
+- **Turned groups:** Same width, Same height and Line up no longer throw elements off.
+- **Recordings:** a video export or narration that an error stops keeps what it recorded. The language stays fixed while you record a narration. Deleting one language's narration leaves the others as they are.
+- **Table as a chart:** labels with `*`, `|` or `[ ]` stay as you typed them. The chart keeps the table's click and animation.
+- **Reusable blocks:** renaming a block no longer throws away HTML you are editing.
+- **On a phone:** Pictures and media shows several files at once. Theme from a brand starts without empty boxes.
+- **Fit my talk:** the slider says what it does (Make a shorter version). Stretch is off when it would change nothing.
 - **Undo:** a drag that you stop, or a new point or row you leave empty, never costs your oldest undo steps.
 - **Pictures:** a picture you chose for a place that was deleted meanwhile no longer lands in the place next to it.
 - **Check my slides:** Remove takes only the example words, never a heading you wrote. Two slides with the same name both get their fix.

@@ -43,7 +43,7 @@
       box.setAttribute('aria-labelledby', 'fitTalkTitle');
       const choice = (kind, label, name) => '<button type="button" data-fit-choice="' + kind + '" aria-label="' + escapeHtml(name) + '">' + escapeHtml(label) + '</button>';
       box.innerHTML = '<h3 class="fit-talk-title" id="fitTalkTitle">' + escapeHtml(ui('fitTalk.title')) + '</h3>' +
-        '<p class="fit-talk-now">' + escapeHtml(ui(this.limit ? 'fitTalk.now' : 'fitTalk.nowNoLimit', { total: formatMinutesSeconds(this.total), limit: this.limit + ':00' })) + '</p>' +
+        '<p class="fit-talk-now">' + escapeHtml(ui(!this.limit ? 'fitTalk.nowNoLimit' : this.total && this.total <= this.limit * 60 ? 'fitTalk.nowFits' : 'fitTalk.now', { total: formatMinutesSeconds(this.total), limit: this.limit + ':00' })) + '</p>' +
         '<div class="fit-talk-length"><label><span>' + escapeHtml(ui('fitTalk.length')) + '</span><input type="number" min="1" max="600" step="1" inputmode="numeric" value="' + (this.limit || Math.max(1, Math.round(this.total / 60)) || 10) + '"><span>' + escapeHtml(ui('notesStart.minutes')) + '</span></label><button type="button" data-fit-spread></button></div>' +
         (this.total ? '<label class="fit-talk-slider"><span>' + escapeHtml(ui('fitTalk.slider')) + '</span><input type="range" min="50" max="100" step="1" value="100"><output class="fit-talk-value" aria-hidden="true"></output></label>' +
           '<div class="fit-talk-choices" role="group" aria-label="' + escapeHtml(ui('fitTalk.choices')) + '">' + choice('minus5', ui('fitTalk.minus', { minutes: 5 }), ui('fitTalk.minusName', { minutes: 5 })) + choice('minus10', ui('fitTalk.minus', { minutes: 10 }), ui('fitTalk.minusName', { minutes: 10 })) +
@@ -142,12 +142,19 @@
     },
     /** The minutes typed in the length field (0 when none). */
     askedMinutes() { const field = this.box && this.box.querySelector('.fit-talk-length input'); return Math.min(600, Math.max(0, Math.round(parseFloat(field && field.value) || 0))); },
-    /** The Spread button says the minutes typed ("Spread over 10 min"); off without them. */
+    /** True when Stretch to `minutes` would change something: the talk's length or a slide's planned time. */
+    spreadChanges(minutes) {
+      const scenes = editor.modelScenes(), times = editor.fittedTimes(scenes, minutes);
+      return minutes !== this.limit || scenes.some(scene => { const seconds = times[scene.getAttribute('data-name')]; return seconds !== undefined && scene.getAttribute('data-estimate') !== String(seconds); });
+    },
+    /** The Stretch button says the minutes typed; off without them and when it would change nothing (its tooltip says so). */
     drawSpread() {
       const button = this.box.querySelector('[data-fit-spread]'), minutes = this.askedMinutes(), field = this.box.querySelector('.fit-talk-length input');
       if (field && Number(field.value) > 600) field.value = '600';   // (E3, round 257: the box shows what the button says)
       button.textContent = ui('fitTalk.spread', { minutes: minutes || '…' });
-      button.disabled = !minutes;
+      const same = minutes > 0 && !this.spreadChanges(minutes);
+      button.disabled = !minutes || same;
+      if (same) button.title = ui('fitTalk.spreadSame', { minutes }); else button.removeAttribute('title');
     },
     /** Set length (round 256): the talk's length becomes `minutes` and every presented slide's planned time is scaled to fill it, ONE undo step; the window closes with a message. */
     spread(minutes) {

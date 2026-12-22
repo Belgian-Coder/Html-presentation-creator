@@ -15,7 +15,7 @@
       read(el) { const node = el.querySelector('.timer-minutes'); return clamp(parseInt(node && node.textContent, 10) || 5, 1, 60); },
       /** Writes new minutes into the ring's number. */
       write(el, value) { const node = el.querySelector('.timer-minutes');
-        if (node && node.firstChild) writeNumberText(node, String(clamp(Math.round(value), 1, 60))); },
+        if (node) writeNumberText(node, String(clamp(Math.round(value), 1, 60))); },
       min: 1, max: 60, step: 1, label: 'fx.adjustMinutes',
     },
     runs: new WeakMap(),   // live timer element -> { start, total }: when it started this run (memory only, never saved), so Back resumes it

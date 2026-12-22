@@ -56,7 +56,7 @@
     ungroupSelection() {
       const box = editorCanvas.selected && editorCanvas.selected.closest('[data-group]');
       if (!box || !editorCanvas.scene.contains(box)) { showToast(ui('editor.ungroupNothing')); return; }
-      if (editorLayers.refuses([box])) return;
+      if (editorLayers.refuses([box, ...box.querySelectorAll('[data-editor-locked]')])) return;   // (a locked element inside would move)
       const lost = box.hasAttribute('data-animation') || box.hasAttribute('data-morph') || box.hasAttribute('data-css');   // its own animation, morph or rules (a turn, a layer and how it appears go to its members)
       editor.nextLabel = ui('editor.historyUngroup');
       let children = [];
@@ -138,7 +138,7 @@
       const perClick = new Map();
       editorCanvas.change(() => {
         items.forEach((item, index) => {
-          const definition = own(item);
+          const definition = own(item) && editorMotion.ownDefinition(definitions, item, 'motion');
           if (definition) definition.delay = Math.round(base + index * ms);
           else if (item.hasAttribute('data-animation')) return;   // shared with others: left as it is
           else if (item.hasAttribute('data-reveal-step')) {
@@ -181,7 +181,7 @@
       const firstOrder = orders.length ? Math.min(...orders) : editorCanvas.nextOrder();
       editorCanvas.change(() => {
         if (mode !== 'sequence' && held.length) {
-          // the later clicks move up to make room, their speaker-note lines with them
+          // the later clicks move up to make room, their speaker-note lines, narration times and cues with them
           const moves = new Map();   // a member's old click -> its new click (its speaker-note line goes along)
           members.forEach((member, index) => { const step = revealStepOf(member); if (step && !moves.has(step)) moves.set(step, mode === 'clicks' ? first + index : first); });
           others.forEach(node => ['data-reveal-step', 'data-play-step'].forEach(attribute => { const step = parseInt(node.getAttribute(attribute), 10) || 0; if (step >= first) node.setAttribute(attribute, step + needed); }));
@@ -190,6 +190,7 @@
             if (moves.has(step)) line.setAttribute('data-note-step', moves.get(step));
             else if (step >= first) line.setAttribute('data-note-step', step + needed);
           });
+          this.followClicks(scene, step => moves.get(step) || (step >= first ? step + needed : step));
         }
         members.forEach((member, index) => {
           // a video or sound that plays on a click stays as many clicks after its member as before
@@ -223,14 +224,28 @@
       if (used.every((step, index) => step === index + 1)) return false;
       marks.forEach(mark => mark.node.setAttribute(mark.attribute, rank(mark.step)));
       scene.querySelectorAll('.speaker-notes [data-note-step]').forEach(line => { const step = parseInt(line.getAttribute('data-note-step'), 10) || 0; if (step > 0) line.setAttribute('data-note-step', Math.max(1, rank(step))); });
-      // narration times: one per click (the first is click 1); only the clicks still in use keep theirs, in the new order
-      if (scene.hasAttribute('data-narration-steps')) {
-        const kept = scene.getAttribute('data-narration-steps').split(',').map(text => text.trim()).filter((time, index) => used.includes(index + 1));
-        if (kept.length) scene.setAttribute('data-narration-steps', kept.join(',')); else scene.removeAttribute('data-narration-steps');
-      }
-      // production cues "at click N" follow their click
-      if (scene.hasAttribute('data-cues')) scene.setAttribute('data-cues', scene.getAttribute('data-cues').replace(/(\|\s*at\s+click\s+)(\d{1,3})/gi, (all, head, step) => head + Math.max(1, rank(Number(step)))));
+      // only the clicks still in use keep their narration time; a cue of a click that is gone goes to the one before
+      this.followClicks(scene, step => (used.includes(step) ? rank(step) : 0), step => Math.max(1, rank(step)));
       return true;
+    },
+    /** The narration times (every language) and the production cues "at click N" of a slide follow their click: moved(old)
+        is the new number of click `old` (0: its time goes), cueMoved the same for a cue. A new click between marked ones gets a time between them. */
+    followClicks(scene, moved, cueMoved = moved) {
+      Array.from(scene.attributes, attribute => attribute.name).filter(name => /^data-narration-steps(-|$)/.test(name)).forEach(name => {
+        const slots = [];
+        scene.getAttribute(name).split(',').map(text => text.trim()).filter(text => parseFloat(text) >= 0).forEach((time, index) => { const to = moved(index + 1); if (to && slots[to - 1] === undefined) slots[to - 1] = time; });
+        const times = slots.filter(time => time !== undefined).sort((a, b) => parseFloat(a) - parseFloat(b));   // (the moments stay in the order of the sound)
+        slots.forEach((time, index) => { slots[index] = times.shift(); });
+        for (let index = 0; index < slots.length; index++) {
+          if (slots[index] !== undefined) continue;
+          let next = index;
+          while (slots[next] === undefined) next++;
+          const from = index ? parseFloat(slots[index - 1]) : 0, to = parseFloat(slots[next]);
+          for (let gap = index; gap < next; gap++) slots[gap] = String(Math.round((from + (to - from) * (gap - index + 1) / (next - index + 1)) * 10) / 10);
+        }
+        if (slots.length) scene.setAttribute(name, slots.join(',')); else scene.removeAttribute(name);
+      });
+      if (scene.hasAttribute('data-cues')) scene.setAttribute('data-cues', scene.getAttribute('data-cues').replace(/(\|\s*at\s+click\s+)(\d{1,3})/gi, (all, head, step) => head + cueMoved(Number(step))));
     },
 
     /* ---- Zoom ---- */
@@ -308,7 +323,9 @@
         const from = rows.indexOf(row), to = at < 0 ? others.length : at, last = others[others.length - 1];
         return to === from ? null : { top: to < others.length ? others[to].offsetTop : last.offsetTop + last.offsetHeight, apply: () => reorder(from, to) };
       };
-      const box = row.offsetParent, rect = row.getBoundingClientRect(), startY = event.clientY;
+      const box = row.offsetParent;
+      if (!box) return;
+      const rect = row.getBoundingClientRect(), startY = event.clientY;
       let ghost = null, line = null, spot = null;
       const move = e => {
         if (!ghost) {
@@ -428,14 +445,9 @@
       if (this.playStep >= 0) this.stopPlaying();   // a new still canvas: find the element in it
       const element = editorCanvas.elementAtPath(track.dataset.path.split('/').filter(Boolean).map(Number));
       if (!element) { editor.renderPanel(); return; }
-      if (kind === 'order') { editorCanvas.change(() => element.style.setProperty('--order', value), { rerender: true }); return; }
-      const definitions = editor.animations();
-      const definition = definitions[element.getAttribute('data-animation')];
-      if (!definition) { editor.renderPanel(); return; }
-      editor.record();
-      definition.delay = value;
-      editor.saveAnimations(definitions);
-      editor.changed(editor.selected);
+      if (kind === 'order') { editorCanvas.change(() => element.style.setProperty('--order', value), { rerender: true }); return; }   // (the reading order: a locked one takes part)
+      if (editorLayers.refuses([element]) || !editor.animations()[element.getAttribute('data-animation')]) { editor.renderPanel(); return; }
+      editorMotion.changeOwn(null, [{ element, edit: definition => { definition.delay = value; } }]);
       editor.renderPanel();
     },
 

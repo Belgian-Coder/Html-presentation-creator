@@ -133,6 +133,7 @@
       const video = state.video, start = state.start > 0.05 ? state.start : 0, end = state.duration && state.end < state.duration - 0.05 ? state.end : Infinity;
       const range = mediaTrim.range(video);
       if (Math.abs(range.start - start) < 0.01 && (range.end === end || Math.abs(range.end - end) < 0.01)) return;
+      if (editorLayers.refuses([video])) return;
       editor.nextLabel = ui('editor.trimHistory');
       editorCanvas.change(() => this.write(video, start, end));
     },

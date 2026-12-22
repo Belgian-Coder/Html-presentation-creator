@@ -139,6 +139,10 @@
 .media-thumb canvas { width: 100%; height: 100%; display: block; }
 .media-thumb canvas.is-broken { visibility: hidden; }
 .media-row > button { margin-top: auto; }
+@media (max-width: 620px) {   /* (a phone: the picture small beside its words, so several files fit on the screen) */
+  .media-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: start; gap: 8px 12px; }
+  .media-row > button { grid-column: 2; justify-self: start; margin-top: 0; }
+}
 .media-icon { font-size: var(--fs-lg); color: var(--color-text-muted); }
 .media-text { flex: 1 1 auto; align-content: start; display: grid; gap: 4px; min-width: 0; }
 .media-name { font: var(--fs-md) var(--font-mono); overflow-wrap: anywhere; }

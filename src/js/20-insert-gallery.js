@@ -117,6 +117,8 @@
         const menu = pane.closest('.editor-insert-menu');
         Promise.allSettled(menu ? menu.getAnimations().map(animation => animation.finished) : []).then(() => this.fitPreviews(drawn));   // (the menu's opening animation scales it: sizes read before it ends are too small)
       });
+      if (pane.previewObserver) pane.previewObserver.disconnect();   // (a search or tab press: one watcher per pane)
+      pane.previewObserver = seen;
       pane.querySelectorAll('.insert-preview:not(.is-drawn)').forEach(box => seen.observe(box));
     },
     /** One tile's picture, not yet placed; true when there is one to place (fitPreviews). */

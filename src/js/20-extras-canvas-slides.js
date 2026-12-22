@@ -32,11 +32,12 @@
       if (editorTools.group.length > 1) { editorTools.alignGroup(edge); return; }   // several: line up with each other
       const element = editorCanvas.selected;
       if (!element || !editorCanvas.isFree(element) || this.refuses([element])) return;
+      for (let parent = element.parentElement; parent && parent !== editorCanvas.scene; parent = parent.parentElement) if (parseFloat(parent.style.rotate)) { showToast(ui('editor.alignTurnedGroup')); return; }   // (its places count in that turned frame)
       const box = editorCanvas.boxInStage(element);
       const origin = this.lineUpOnSlide(element) ? { left: 0, top: 0, width: CONFIG.stage.width, height: CONFIG.stage.height } : editorCanvas.freeOrigin(element);
       const dx = { left: origin.left - box.left, centre: origin.left + origin.width / 2 - (box.left + box.width / 2), right: origin.left + origin.width - (box.left + box.width) }[edge] || 0;
       const dy = { top: origin.top - box.top, middle: origin.top + origin.height / 2 - (box.top + box.height / 2), bottom: origin.top + origin.height - (box.top + box.height) }[edge] || 0;
-      editorCanvas.change(() => editorTools.shift(element, dx, dy));
+      if (Math.abs(dx) >= .5 || Math.abs(dy) >= .5) editorCanvas.change(() => editorTools.shift(element, dx, dy));   // (there already: no empty undo step)
       showToast(ui('editor.linedUp_' + edge));   // (what happened, and where)
     },
 

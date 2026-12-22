@@ -35,6 +35,11 @@
       const chunks = [], take = recorder.take = Object.assign(this.target(), { chunks, steps: this.steps, startedAt: 0, stoppedAt: 0 });   // (its own sound, times and slide: the window may be on another slide or a new take before it is saved)
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) chunks.push(event.data); });
       recorder.addEventListener('stop', () => this.recorded(recorder, take));
+      recorder.addEventListener('error', () => {   // (the take ends here and what was recorded is kept)
+        take.failed = true;
+        if (this.recorder === recorder && this.state === 'recording') this.stop();
+        setTimeout(() => this.recorded(recorder, take), 2000);   // (the stop event follows; else this keeps the take)
+      });
       try { recorder.start(500); } catch (error) { this.discard(); this.draw(); showToast(ui('editor.narrationNoRecorder')); return; }   // (the microphone went during the count-in)
       this.startedAt = take.startedAt = performance.now();
       this.state = 'recording';
@@ -85,6 +90,8 @@
     },
     /** The recorder finished: the sound goes into the slide as one undo step. */
     async recorded(recorder, take) {
+      if (take.ended) return;   // (once: the stop event, or the wait after an error)
+      take.ended = true;
       if (this.recorder === recorder && this.state === 'recording') this.stop();   // (the microphone was unplugged: the take ends here and is kept)
       microphone.close(recorder.stream);   // (the microphone is free again)
       if (this.recorder === recorder) { this.stream = null; this.recorder = null; }
@@ -113,20 +120,20 @@
     /** The slide and the language the window works on now. */
     target() { return { name: this.name, lang: this.lang }; },
     /** Runs `work(assets)` on the model as ONE undo step named by `labelKey`, on the slide and language of `target` (asked for now: a sound may be read for a moment while the window goes on); files no slide names any more are dropped from the block. `done` runs only when the step was made. */
-    change(labelKey, work, target = this.target(), done = null) {
+    change(labelKey, work, target = this.target(), done = null, needs = null) {
       editor.whenModelFree().then(free => {
         const shown = this.target();
         this.name = target.name; this.lang = target.lang;
         let made = false;
-        try { made = this.changeNow(labelKey, work, free); } finally { this.name = shown.name; this.lang = shown.lang; }
+        try { made = this.changeNow(labelKey, work, free, needs); } finally { this.name = shown.name; this.lang = shown.lang; }
         if (made && done) done();
         this.draw();
       });
     },
     /** The change itself, on the slide and language set by change(). */
-    changeNow(labelKey, work, free) {
+    changeNow(labelKey, work, free, needs) {
       const scene = this.sceneNow();
-      if (!scene) return;
+      if (!scene || (needs && !needs(scene))) return;
       if (!free) { showToast(ui('editor.narrationBusy')); return; }
       const before = [scene.getAttribute(this.at('data-narration')), scene.getAttribute(this.at('data-narration-captions'))];
       editor.nextLabel = ui(labelKey);
@@ -156,7 +163,7 @@
         scene.setAttribute(this.at('data-narration'), addAsset(assets, dataUrl, hint));
         scene.setAttribute(this.at('data-narration-length'), String(length));
         if (steps.length) scene.setAttribute(this.at('data-narration-steps'), steps.join(',')); else scene.removeAttribute(this.at('data-narration-steps'));
-      }, target, () => this.said(ui('editor.narrationSaved', { length: this.secondsText(length) })));
+      }, target, () => this.said(ui(target.failed ? 'editor.narrationStoppedEarly' : 'editor.narrationSaved', { length: this.secondsText(length) })));
       if (shown) this.note = '';
     },
     /** Delete narration: the sound, its times and its captions leave the slide (one undo step). */
@@ -164,7 +171,11 @@
       const slide = this.sceneNow();
       if (!slide || !slide.hasAttribute(this.at('data-narration'))) return;
       this.stopPlayer();
-      this.change('editor.narrationHistoryDelete', (assets, scene) => [this.at('data-narration'), this.at('data-narration-length'), this.at('data-narration-steps'), this.at('data-narration-captions'), this.lang ? '' : 'data-narration-media'].forEach(name => name && scene.removeAttribute(name)), this.target(), () => this.said(ui('editor.narrationDeleted')));   // (how the slide's clips share the sound is for every language)
+      this.change('editor.narrationHistoryDelete', (assets, scene) => {
+        ['data-narration', 'data-narration-length', 'data-narration-steps', 'data-narration-captions'].forEach(name => scene.removeAttribute(this.at(name)));
+        const left = ['', ...editorLanguages.list().map(entry => entry.code)].some(code => ['data-narration', 'data-narration-tts'].some(name => scene.hasAttribute(deckLanguages.narrationName(name, code))));
+        if (!left) scene.removeAttribute('data-narration-media');   // (how the slide's clips share the sound is for every language)
+      }, this.target(), () => this.said(ui('editor.narrationDeleted')));
       this.note = '';
     },
     /** Use an audio file instead of recording. */
@@ -202,7 +213,7 @@
     addCaptions() {
       const slide = this.sceneNow();
       if (!slide || !slide.hasAttribute(this.at('data-narration'))) return;
-      const target = this.target();
+      const target = this.target(), sound = slide.getAttribute(this.at('data-narration'));
       editorCanvas.pickFile('.vtt,.srt,text/vtt,text/plain', file => {
         if (file.size > mediaCaptions.MAX_BYTES) { showToast(ui('editor.narrationCaptionsBad')); return; }
         file.text().then(text => {
@@ -210,7 +221,7 @@
           if (!cues.length) { showToast(ui('editor.narrationCaptionsBad')); return; }
           this.change('editor.narrationHistoryCaptions', (assets, scene) => {
             scene.setAttribute(this.at('data-narration-captions'), addAsset(assets, mediaCaptions.dataUrlOf(mediaCaptions.toVtt(cues)), 'narration-' + scene.getAttribute('data-name') + (this.lang ? '-' + this.lang : '') + '-captions'));
-          }, target);
+          }, target, null, scene => scene.getAttribute(this.at('data-narration')) === sound);   // (the recording they were picked for: deleted or recorded again meanwhile, they are dropped)
         }).catch(() => showToast(ui('editor.narrationCaptionsBad')));
       });
     },
@@ -227,8 +238,8 @@
       const scene = this.sceneNow(), name = scene && scene.getAttribute(this.at('data-narration')), url = name ? editor.modelAssets()[name] : '';
       if (!url) return null;
       if (!this.player) {
-        this.player = new Audio();
-        this.player.addEventListener('ended', () => { this.player.currentTime = 0; this.draw(); });
+        const player = this.player = new Audio();
+        player.addEventListener('ended', () => { if (this.player !== player) return; player.currentTime = 0; this.draw(); });   // (stopPlayer may have let it go)
         this.player.addEventListener('pause', () => this.draw());
         this.player.src = url;
       }

@@ -160,6 +160,7 @@
     stepTextSize(direction) {
       const sizes = STYLE_SIZES.map(value => value ? parseFloat(value) : 100).sort((a, b) => a - b);
       const targets = (editorTools.group.length > 1 ? editorTools.group.slice() : [editorCanvas.selected]).map(target => editorCanvas.sizeHolderOf(target));   // (a shape's text: its shape)
+      if (this.refuses(targets)) return;
       targets.forEach(target => {   // (after Undo or Redo a cover title has lost its fitted size, which is not saved: fitted again, else its designed size is measured as the unfitted 272 px)
         if (!target.isConnected || !target.matches('.hero h1, .fx-fill-word') || target.style.getPropertyValue('--title-fit')) return;
         const inline = target.style.fontSize;

@@ -151,6 +151,9 @@
       this.closeDialog();
       if (editorCommands.spell) editorCommands.stopSpelling();
       editorCommands.closeMenu();
+      editorMotion.closeEase();   // (the pop-ups take their page listeners with them: else they eat the talk's keys)
+      editorTimeline.closeEaseMenu();
+      editorLayers.closeHistory();
       editorMotion.setDrawing(false);
       editorCode.onClose();
       editorCanvas.finishTyping();

@@ -46,10 +46,13 @@
       const input = event.target;
       if (input.matches('[data-anim-add-property]')) { this.addKeyframeProperty(input.value); return; }
       const element = this.selected;
-      if (!element || this.panelChangeElsewhere(input)) return;
+      if (!element) return;
+      // locked in the Layers tab: nothing of it changes (its name, and the captions shown while editing, are the editor's own)
+      const elementChange = input.dataset.keyframe !== undefined || input.dataset.animField || input.dataset.fxSetting || (input.dataset.elementField && input.dataset.elementField !== 'editorName');
+      if (elementChange && editorLayers.refuses([element])) { editor.renderPanel(); return; }
+      if (this.panelChangeElsewhere(input)) return;
       const field = input.dataset.elementField;
       if (!field) return;
-      if (['free', '--x', '--y', '--w', '--h'].includes(field) && editorLayers.refuses([element])) { editor.renderPanel(); return; }
       const value = input.type === 'checkbox' ? input.checked : input.value;
       const linkAddress = field === 'linkUrl' ? this.checkedLinkAddress(element, value) : '';
       if (linkAddress === null || this.refusedTyped(field, value)) return;

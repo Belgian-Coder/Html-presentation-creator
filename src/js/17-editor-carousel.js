@@ -62,7 +62,7 @@
     /** At the start: when the whole talk has more pages than a post takes, the first talk version that fits is chosen instead (if there is one); never when Share and export's bar chose the slides (round 310: its choice holds, the note says the post is too long). */
     pickFitting(box, scope) {
       if (outputScope.forced || scope.picked().scenes.length <= CAROUSEL_MAX_PAGES) return;
-      const fitting = Array.from(box.querySelectorAll('input[name="scope"]')).find(input => input.value !== '' && input.value !== 'current' && exportScope.scenesFor(input.value, false).length <= CAROUSEL_MAX_PAGES);
+      const fitting = Array.from(box.querySelectorAll('input[name="scope"]')).find(input => input.value !== '' && input.value !== 'current' && [exportScope.scenesFor(input.value, false).length].some(count => count > 0 && count <= CAROUSEL_MAX_PAGES));
       if (!fitting) return;
       fitting.checked = true;
       fitting.dispatchEvent(new Event('change'));

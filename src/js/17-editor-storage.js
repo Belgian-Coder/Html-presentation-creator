@@ -29,9 +29,11 @@
     // only OPENING the database is given up on after a few seconds (the answer is "nothing", and for half a minute the next calls give up
     // at once); a big write that is still running is waited for
     const open = () => {
-      let timer;
-      const giveUp = new Promise(resolve => { timer = setTimeout(() => resolve(null), CONFIG.editor.storageWaitMs); });
-      return Promise.race([openIdb('deck-editor', 1, { drafts: undefined, files: undefined }, owner), giveUp]).finally(() => clearTimeout(timer));
+      let timer, late = false;
+      const giveUp = new Promise(resolve => { timer = setTimeout(() => { late = true; resolve(null); }, CONFIG.editor.storageWaitMs); });
+      const opening = openIdb('deck-editor', 1, { drafts: undefined, files: undefined }, owner);
+      opening.then(database => { if (late) database.close(); }, () => {});   // (it answered after all: not left open)
+      return Promise.race([opening, giveUp]).finally(() => clearTimeout(timer));
     };
     const run = async (mode, action) => {
       if (editorStorage.stalledAt && Date.now() - editorStorage.stalledAt < CONFIG.editor.storageRetryMs) return undefined;

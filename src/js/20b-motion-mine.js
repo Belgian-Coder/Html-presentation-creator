@@ -166,7 +166,7 @@
         no animation of its own: when it appears (appear). The same settings as in the Element tab, so one undo step. */
     setQuickWhen(when) {
       const element = editorCanvas.selected;
-      if (!element || !['slide', 'click'].includes(when)) return;
+      if (!element || !['slide', 'click'].includes(when) || editorLayers.refuses([element])) return;
       const own = element.getAttribute('data-animation');
       const tab = editor.panelTab;
       if (own && hasOwn(editor.animations(), own)) editorCommands.applySetting('element', 'data-element-field', 'animTrigger', when);

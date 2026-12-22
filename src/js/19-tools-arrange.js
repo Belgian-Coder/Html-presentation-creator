@@ -12,6 +12,7 @@
       const hasHeight = item => !!item.style.getPropertyValue('--h') || item.matches('.shape') || keepsRatio(item);
       const targets = this.freeMembers().map(member => member.item).filter(item => item !== first && !item.hasAttribute('data-group') && (side === 'width' || hasHeight(item)));
       if (!targets.length) { showToast(ui('editor.sameSizeNone')); return; }
+      if (this.refusesInTurnedGroup()) return;
       const wanted = side === 'width' ? first.offsetWidth : first.offsetHeight;
       editorCanvas.change(() => targets.forEach(item => {
         const style = getComputedStyle(item), outerW = item.offsetWidth, outerH = item.offsetHeight;
@@ -169,6 +170,7 @@
     updateConnectors(scene) {
       if (!scene || this.playStep >= 0) return;
       scene.querySelectorAll(':scope > .shape[data-shape="arrow"][data-connect]').forEach(arrow => {
+        if (editorLayers.isLocked(arrow)) return;   // locked in the Layers tab: it stays where it is
         const [from, to] = String(arrow.getAttribute('data-connect')).split(/\s+/).map(name => scene.querySelector('[data-anchor="' + CSS.escape(name || '') + '"]'));
         if (!from || !to || !from.getClientRects().length || !to.getClientRects().length) return;
         const geometry = this.connectorGeometry(from, to);

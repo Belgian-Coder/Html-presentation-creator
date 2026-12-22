@@ -44,9 +44,14 @@
       this.votes = this.votes || new Map();   // (slide name -> the answer this device voted for)
       const name = scene.dataset.name, kept = this.picks(), saved = kept.poll[name];
       if (this.votes.has(name) || typeof saved !== 'string' || this.castVote(scene, saved)) return;
-      if (!kept.lang[name] || kept.lang[name] === (deckLanguages.code || deckLanguages.originalCode)) return;   // (same language: an answer that is gone gets no vote)
-      const rows = [...scene.querySelectorAll('.fx-poll')], row = rows.length === kept.of[name] ? rows[kept.row[name]] : null;   // (voted in another slide language: the same row of as many)
-      if (row) this.castVote(scene, readingText.text(row.querySelector('.poll-label')));
+      const rows = [...scene.querySelectorAll('.fx-poll')], labelOf = poll => readingText.text(poll.querySelector('.poll-label'));
+      if (!kept.lang[name]) return;
+      if (kept.lang[name] === (deckLanguages.code || deckLanguages.originalCode)) {   // (same language: an answer that is gone gets no vote, now or in another language)
+        if (rows.length && !rows.some(poll => labelOf(poll) === saved)) { ['poll', 'row', 'lang', 'of'].forEach(kind => delete kept[kind][name]); storage.write(CONFIG.storageKeys.phonePicks, kept); }
+        return;
+      }
+      const row = rows.length === kept.of[name] ? rows[kept.row[name]] : null;   // (voted in another slide language: the same row of as many)
+      if (row) this.castVote(scene, labelOf(row));
     },
     /** Shows which answer is this device's vote (a check chip, aria-pressed) and the one hint line that fits. */
     paintVotes(list, scene) {

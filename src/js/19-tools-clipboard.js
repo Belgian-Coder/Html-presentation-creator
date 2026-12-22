@@ -33,8 +33,9 @@
       copy.classList.remove('is-editor-selected');
       [copy].concat(Array.from(copy.querySelectorAll('[contenteditable]'))).forEach(node => { node.removeAttribute('contenteditable'); node.removeAttribute('spellcheck'); });   // (a text selected on the canvas is itself editable)
       copy.querySelectorAll('[data-editor-wrap]').forEach(wrap => wrap.replaceWith(...wrap.childNodes));
+      const withItself = selector => (copy.matches(selector) ? [copy] : []).concat(Array.from(copy.querySelectorAll(selector)));   // an image or code itself, or one inside
       copy.querySelectorAll('.chart-drawing').forEach(drawing => drawing.remove());
-      copy.querySelectorAll('.qr-code').forEach(node => { node.innerHTML = ''; });
+      withItself('.qr-code').forEach(node => { node.innerHTML = ''; });
       editorLanguages.restoreFromCanvas(copy);   // another language shown: the words as written, what was typed kept as its translation (data-tr-<code>)
       [copy].concat(Array.from(copy.querySelectorAll('[class=""]'))).forEach(node => { if (node.getAttribute('class') === '') node.removeAttribute('class'); });
       copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
@@ -49,7 +50,6 @@
       }
       // src / poster come back through resolveAssets, so they are not stored twice
       assetRefsOf(copy).forEach(ref => { if (hasOwn(assets, ref.name)) files[ref.name] = assets[ref.name]; });
-      const withItself = selector => (copy.matches(selector) ? [copy] : []).concat(Array.from(copy.querySelectorAll(selector)));   // an image itself, or one inside
       withItself('[data-asset]').forEach(node => node.removeAttribute('src'));
       withItself('[data-asset-poster]').forEach(node => node.removeAttribute('poster'));
       withItself('[data-asset-background]').forEach(node => {
@@ -114,7 +114,7 @@
     /** A paste as one undo step named "Paste": what came in stays selected and the Element tab shows its settings. */
     /** Turns a table into a chart (one undo step): its first column names the bars, the number columns (up to 4) are the series. A table with no numbers stays. */
     tableAsChart(table) {
-      if (!table || !editorCanvas.scene || !editorCanvas.scene.contains(table)) return;
+      if (!table || !editorCanvas.scene || !editorCanvas.scene.contains(table) || editorLayers.refuses([table])) return;
       const rows = Array.from(table.rows).map(row => Array.from(row.cells).map(cell => cell.textContent.replace(/\s+/g, ' ').trim())).filter(row => row.length > 1);
       if (rows.length < 2) { showToast(ui('editor.tableAsChartNone')); return; }
       let width = Math.min(Math.max(...rows.map(row => row.length)), 5);
@@ -134,8 +134,10 @@
         width = 2;
       }
       const body = data.slice(0, CONFIG.editor.chartTableRows);
-      const text = width > 2 ? '| ' + Array.from({ length: width - 1 }, (unused, c) => head[c + 1] || ui('chart.seriesName', { n: c + 1 })).join(' | ') + '\n' + body.map(row => (row[0] || '\u2013') + ' | ' + Array.from({ length: width - 1 }, (unused, c) => row[c + 1] || '0').join(' | ')).join('\n')
-        : body.map(row => (row[0] || '\u2013') + ': ' + (row[1] || '0')).join('\n');
+      const names = width > 2 ? Array.from({ length: width - 1 }, (unused, c) => head[c + 1] || ui('chart.seriesName', { n: c + 1 })) : [];
+      const lines = body.map(row => [row[0] || '\u2013'].concat(Array.from({ length: width - 1 }, (unused, c) => row[c + 1] || '0')));
+      // (written with stand-ins, then every cell gets the table's own words: a "*", "|" or "[…]" shows as typed)
+      const text = width > 2 ? '| ' + names.map(() => 's').join(' | ') + '\n' + lines.map(() => 'r' + ' | 0'.repeat(width - 1)).join('\n') : lines.map(() => 'r: 0').join('\n');
       editor.nextLabel = ui('editor.tableAsChartLabel');
       try {
         editorCanvas.change(() => {
@@ -144,10 +146,19 @@
           const chart = holder.content.querySelector('.chart');
           if (!chart) return;
           editorCanvas.writeChartRows(chart, text);
+          const written = Array.from(chart.querySelector('table').rows);
+          names.forEach((name, s) => { written[0].cells[s + 1].textContent = name; });
+          written.slice(names.length ? 1 : 0).forEach((row, n) => lines[n].forEach((words, c) => {
+            const part = c ? chartNoteSplit(words) : null, callout = !!part && !!part.note && parseWrittenNumber(part.value).ok;   // ("34 [v2 launch]": the number and its callout)
+            row.cells[c].textContent = callout ? part.value : words;
+            if (callout) row.cells[c].setAttribute('data-note', part.note);
+            if (callout && part.step) row.cells[c].setAttribute('data-note-step', String(part.step));
+          }));
           chart.querySelectorAll('[data-sample]').forEach(node => node.removeAttribute('data-sample'));
           chart.querySelectorAll('figcaption').forEach(caption => caption.remove());   // (the template's caption is an English example, never the writer's words)
           if (table.hasAttribute('style')) chart.setAttribute('style', table.getAttribute('style'));   // (the same place in the build order)
           if (table.classList.contains('reveal')) chart.classList.add('reveal');
+          ['data-reveal-step', 'data-reveal-effect', 'data-animation', 'data-editor-step-added'].forEach(name => { if (table.hasAttribute(name)) chart.setAttribute(name, table.getAttribute(name)); });   // (the same click and animation)
           table.replaceWith(chart);
           editorCanvas.selected = chart;
           this.group = [];

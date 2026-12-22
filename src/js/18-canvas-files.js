@@ -135,6 +135,7 @@
     },
     /** Screen…: the file chosen for the device around `element`, with its place on the slide kept for later. */
     chooseDeviceScreen(element, file) {
+      if (editorLayers.refuses([element])) return;
       const part = element.closest('.fx-laptop, .fx-phone-wrap') || element.closest('.fx-device') || element.querySelector('.fx-device');
       if (!part) return;
       const tag = '.fx-device, .fx-laptop, .fx-phone-wrap';
@@ -175,7 +176,7 @@
     },
     /** Replace picture, video or sound: the new file goes in its place (a clip with captions asks what to do with them first). */
     replaceMedia(media, file) {
-      if (!media) return;
+      if (!media || editorLayers.refuses([media])) return;
       const hasCaptions = media.matches('video, audio') && !!media.querySelector(':scope > track[data-asset]');
       if (!hasCaptions) { const replay = this.mediaReplay(media); this.readFile(file, dataUrl => this.useReplacementMedia(media, file, dataUrl, undefined, replay), replay); return; }
       // the old clip has captions: keep them, choose new ones, or clear them (asked first; the clip and the captions are one undo step)

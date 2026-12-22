@@ -250,6 +250,7 @@
       editorCanvas.finishTyping();
       const instance = this.instanceOf(editorCanvas.selected);
       if (!instance) { showToast(ui('block.notOne')); return; }
+      if (editorLayers.refuses([instance])) return;   // (locked uses elsewhere follow the block: they keep their lock and place)
       const name = instance.getAttribute('data-block'), list = this.list(), entry = list.find(other => other.name === name);
       const master = this.masterOf(instance, name);
       if (!master) return;
@@ -356,6 +357,8 @@
       const list = this.list(), old = grid.querySelector('.block-box'), was = document.activeElement;
       const pictures = new Map(Array.from(old ? old.querySelectorAll('.insert-preview.is-drawn') : []).map(picture => [picture.dataset.blockName, picture]));
       const focus = old && old.contains(was) && was.closest('.block-row') ? { name: was.closest('.block-row').dataset.blockName, control: was.matches('[data-bl-name]') ? '[data-bl-name]' : '[data-bl-act="' + was.dataset.blAct + '"]' } : null;
+      const area = old && old.querySelector('[data-bl-html]');
+      const draft = area && area.value !== area.defaultValue ? area.value : null;   // (typed and not applied: it stays when the window is drawn again)
       const box = document.createElement('div');
       box.className = 'block-box';
       box.innerHTML = '<p class="editor-note">' + escapeHtml(ui('block.windowNote')) + '</p>' + (list.length ? '<ul class="block-list">' + list.map(entry => this.rowHtml(entry)).join('') + '</ul>' : emptyState('blocks', 'block.emptyTitle', 'block.empty'));
@@ -367,6 +370,8 @@
         else if (entry) picture.masterHtml = entry.html;   // (what it is drawn from: an Update all or an undo draws it again)
       });
       grid.replaceChildren(box);
+      const redrawn = draft !== null && box.querySelector('[data-bl-html]');
+      if (redrawn) redrawn.value = draft;
       editorInsert.mountPreviews(box);
       const card = this.rowOf(focus && focus.name), target = card ? card.querySelector(focus.control) || card.querySelector('[data-bl-act="master"]') : focus && box.querySelector('input, button');
       if (target) target.focus();
@@ -398,6 +403,7 @@
       else if (kind === 'delete') {
         const uses = this.usesOf(name).length;
         if (!askToConfirm(ui('block.confirmDelete', { name, uses: uses ? ui('block.deleteUses', { uses: this.usesText(uses) }) : '' }))) return;
+        if (this.opened === name) this.opened = '';   // (a later block of this name starts closed)
         const row = act.closest('.block-row'), next = row.nextElementSibling || row.previousElementSibling;
         if (next) next.querySelector('[data-bl-act="insert"]').focus();   // (the keyboard moves to the next card: the edit redraws the window)
         this.edit('block.historyDelete', { name }, () => {
@@ -419,15 +425,19 @@
       const list = this.list();
       if (!wanted || list.some(entry => entry.name !== name && entry.name.toLowerCase() === wanted.toLowerCase())) { showToast(ui(wanted ? 'data.nameTaken' : 'data.nameEmpty', { name: wanted })); input.value = name; return; }
       if (wanted === name) return;
+      const renamed = html => this.markupEdit(html, content => {
+        const named = Array.from(content.querySelectorAll('[data-block]')).filter(node => node.getAttribute('data-block') === name);
+        named.forEach(node => node.setAttribute('data-block', wanted));
+        return named.length > 0;
+      });
+      const typed = this.opened && input.closest('.block-box').querySelector('[data-bl-html]');
+      if (typed && typed.value !== typed.defaultValue) typed.value = renamed(typed.value);   // (HTML being typed follows too)
+      if (this.opened === name) this.opened = wanted;
       this.edit('block.historyRename', { name, to: wanted }, () => {
         const all = this.list();
         all.forEach(other => {   // (the master's own name, and the name of a block inside another master: through the DOM, so a $ or quote in a name is safe)
           if (other.name === name) other.name = wanted;
-          other.html = this.markupEdit(other.html, content => {
-            const named = Array.from(content.querySelectorAll('[data-block]')).filter(node => node.getAttribute('data-block') === name);
-            named.forEach(node => node.setAttribute('data-block', wanted));
-            return named.length > 0;
-          });
+          other.html = renamed(other.html);
         });
         this.usesOf(name).forEach(element => { element.setAttribute('data-block', wanted); const scene = element.closest('section.scene'); if (scene) editor.changedNodes.add(scene); });
         this.save(all);

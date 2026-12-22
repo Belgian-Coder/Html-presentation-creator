@@ -196,9 +196,7 @@
         const template = document.createElement('template');
         template.innerHTML = html;
         Array.from(template.content.children).forEach(block => {
-          editorLayers.unmark(block);   // a copy starts unlocked and visible
-          editorReview.stripIds(block);   // and without the comments and review ids of the original
-          const copy = editor.model.importNode(block, true);
+          const copy = editor.model.importNode(editorCanvas.freshCopy(block, scene), true);   // (unlocked, visible, no comments or review ids, no glide name the slide already has)
           const notes = scene.querySelector(':scope > .speaker-notes');
           const before = notes && notes.previousSibling && notes.previousSibling.nodeType === Node.TEXT_NODE ? notes.previousSibling : notes;
           scene.insertBefore(editor.model.createTextNode('\n    '), before);
@@ -247,7 +245,7 @@
     /** Fit the text: the largest size at which the text fills its box without running out. */
     fitText() {
       const element = editorCanvas.selected;
-      if (!this.canFitText(element)) return;
+      if (!this.canFitText(element) || editorLayers.refuses([element])) return;
       const before = element.style.fontSize;
       const size = this.bestFitSize(element);
       if (!size) { showToast(ui('editor.fitTextNoRoom')); return; }

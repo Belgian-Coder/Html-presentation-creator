@@ -304,6 +304,8 @@
       this.reason = '';
       this.recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) this.chunks.push(event.data); });
       this.recorder.addEventListener('stop', () => runSafely('video export', () => this.finish()));
+      const recorder = this.recorder;
+      recorder.addEventListener('error', () => { if (this.recorder === recorder && (this.phase === 'recording' || this.phase === 'ending')) { this.reason = 'video.recordFailed'; this.end(1000); } });   // (the browser's own stop follows with the last data; else end() finishes)
       track.addEventListener('ended', () => { if (this.phase === 'recording') { this.reason = 'video.shareEnded'; this.end(0); } });   // (Stop sharing in the browser's bar: what is recorded so far is kept)
       deck.classList.add('is-video-recording');
       const first = Math.max(0, nextPlayedIndex(-1));   // (the first slide filmed: not a break slide)
@@ -393,6 +395,7 @@
     },
     /** The recorder has stopped: the file downloads (or, cancelled, nothing). */
     finish() {
+      if (this.phase === 'done' || this.phase === 'idle') return;   // (finished already: a late stop changes nothing)
       clearTimeout(this.next);
       clearInterval(this.timer);
       this.release();
@@ -402,7 +405,7 @@
       const seconds = (performance.now() - this.startedAt) / 1000;
       this.phase = 'done';
       this.recorder = null;
-      if (this.cancelled || !this.chunks.length) { this.chunks = []; this.showCard('cancelled'); return; }
+      if (this.cancelled || !this.chunks.length) { this.chunks = []; this.showCard(!this.cancelled && this.reason === 'video.recordFailed' ? 'failed' : 'cancelled', this.reason && ui(this.reason)); return; }
       this.blob = new Blob(this.chunks, { type: this.choice.type.split(';')[0] });
       this.chunks = [];
       this.fileName = exportFileName('video', this.choice.extension, exportStem());
@@ -416,6 +419,7 @@
     release() {
       if (this.stream) this.stream.getTracks().forEach(track => track.stop());
       this.stream = null;
+      deck.classList.remove('is-video-element');   // (narrow() set it: every way out takes it off)
     },
     /** The done card's Save a copy…: the browser's save window (File System Access). */
     async saveCopy() {

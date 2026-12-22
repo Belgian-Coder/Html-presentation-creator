@@ -243,9 +243,9 @@
     editLine(item, lines, seq, code, text) {
       const line = lines.find(entry => entry.seq === seq);
       if (!line) return Promise.resolve();
-      const session = this.session, original = !code || code === item.lang, shown = this.closeCorrected(item, line);
+      const session = this.session, original = !code || code === item.lang, shown = this.closeCorrected(item, line), end = line.end;
       const change = target => {
-        if (shown !== null) target.text = shown;
+        if (shown !== null) { target.text = shown; target.end = end; }   // (the words heard since have their own line and time)
         if (original) { target.text = text; return; }
         target.tr = Object.assign({}, target.tr);
         if (text) target.tr[code] = text; else delete target.tr[code];
