@@ -142,7 +142,7 @@
     if (held === 'skipped') { if (next >= 0) goToSlide(next); }
     else if (!advanceWithinScene(currentScene()) && !agenda.takeNext() && !talkEnd.takeNext(automatic === true)) {
       if (next >= 0) goToSlide(next);   // (the last slide of the talk: the closing grid, 08-talk-end)
-      else if (narratedLesson.on && !narratedPlay.on && !narratedLesson.summary && narratedLesson.branchAt(index)) narratedLesson.showSummary();   // (extra help after the last quiz ends the lesson; while it plays, narratedPlay says so)
+      else if (narratedLesson.on && (!narratedPlay.on || narratedPlay.paused) && !narratedLesson.summary && automatic !== true) { narratedPlay.stop(); narratedLesson.showSummary(); }   // (the end of a lesson, on its last slide or the last extra help: how it went; while it plays, narratedPlay says so)
     }
     rehearsals.follow();
     updatePresenterView();

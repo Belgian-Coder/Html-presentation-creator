@@ -19,8 +19,7 @@
   /** The start of a saved file's name without the editor: this file's own name ("Talk-Q4.html" -> "Talk-Q4"; a preview tab: the stem it was given), '' for a default name or none. */
   function pageFileStem() {
     if (deck.getAttribute('data-preview-copy')) return deck.getAttribute('data-preview-copy');
-    let own = '';
-    try { own = decodeURIComponent(location.pathname.split('/').pop() || ''); } catch (e) { own = ''; }
+    let own = addressFileName();
     own = /\.html?$/i.test(own) ? own.replace(/\.html?$/i, '') : '';
     return own && !/^(new-)?presentation(\s*\(\d+\))?$/i.test(own) ? fileStem(own, 60) : '';
   }

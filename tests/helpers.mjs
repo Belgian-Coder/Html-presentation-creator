@@ -79,7 +79,7 @@ function findSource(name, file) {
 }
 
 /** Small helpers that many pieces call (src/js/03-helpers.js, 04-texts.js, 07-chart-helpers.js, 05b-numbers.js) and the constants they read; load() adds one when a piece uses it and the test has no stub of it. */
-const SHARED_HELPERS = ['fileSlug', 'slugWords', 'foldAccents', 'chartLocal', 'formatChartNumber', 'documentDecimalMark', 'hasOwn', 'parseJsonOr', 'singular', 'ONE_VERBS', 'COUNTED', 'COUNTED_NOUNS'];
+const SHARED_HELPERS = ['fileSlug', 'slugWords', 'foldAccents', 'chartLocal', 'formatChartNumber', 'documentDecimalMark', 'hasOwn', 'parseJsonOr', 'singular', 'ONE_VERBS', 'COUNTED', 'COUNTED_NOUNS', 'addressFileName'];
 
 /** A context holding the named pieces (methods of objects are wrapped as { name(…) {…} }) and the stubs; returns its globals.
     A piece is a name, or [name, file] to take it from that part (see sourceOf). */

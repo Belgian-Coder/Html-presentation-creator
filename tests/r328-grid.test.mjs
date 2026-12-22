@@ -70,7 +70,8 @@ test('Form view: the grid window keeps one undo step, its change is written at o
   later();
   assert.equal(written, 2);
   const commit = sourceOf('commit', '19c-grid-window-cells.js');
-  assert.ok(commit.indexOf("dataset.gridWindow = '1'") < commit.indexOf('dispatchEvent'));
+  const marked = commit.indexOf("dataset.gridWindow = '1'");
+  assert.ok(marked > 0 && marked < commit.indexOf('dispatchEvent'));
 });
 
 test('Form view: chart rows keep what the grid window left on them, and the open slide stays', () => {

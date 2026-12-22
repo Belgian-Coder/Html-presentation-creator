@@ -58,6 +58,11 @@
     },
     /** A chosen file whose place went away meanwhile is named, never dropped without a word. */
     importLost(fileName) { showToast(ui('editor.importPlaceGone', { names: fileName })); },
+    /** What finds `element` again on its slide while a file loads (placeOf): the slide, its count among the elements `tag` names, how many there are, and its path. */
+    placeMark(kind, tag, element) {
+      const all = Array.from(this.scene.querySelectorAll(tag));
+      return { kind, slide: editor.selected.getAttribute('data-name'), tag, index: all.indexOf(element), of: all.length, path: this.pathOf(element) };
+    },
     /** The element `replay` names on the open slide: by its count; when their number changed meanwhile (another placeholder was filled), the one at its path. */
     placeOf(replay) {
       const all = this.scene.querySelectorAll(replay.tag);
@@ -127,7 +132,7 @@
       const part = element.closest('.fx-laptop, .fx-phone-wrap') || element.closest('.fx-device') || element.querySelector('.fx-device');
       if (!part) return;
       const tag = '.fx-device, .fx-laptop, .fx-phone-wrap';
-      const replay = { kind: 'device-screen', slide: editor.selected.getAttribute('data-name'), tag, index: Array.from(this.scene.querySelectorAll(tag)).indexOf(part) };
+      const replay = this.placeMark('device-screen', tag, part);
       this.readFile(file, dataUrl => this.useDeviceScreen(part, file, dataUrl, replay), replay);
     },
     /** A screenshot or clip becomes the screen of the device around `element` (one undo step): of both screens, or of the one the
@@ -160,8 +165,7 @@
     },
     /** What a Save's reload needs to put a new file back into `media`: its slide, tag, place among its kind and asset. */
     mediaReplay(media) {
-      const tag = media.tagName.toLowerCase();
-      return { kind: 'replace-media', slide: editor.selected.getAttribute('data-name'), tag, index: Array.from(this.scene.querySelectorAll(tag)).indexOf(media), asset: media.getAttribute('data-asset') || '' };
+      return { ...this.placeMark('replace-media', media.tagName.toLowerCase(), media), asset: media.getAttribute('data-asset') || '' };
     },
     /** Replace picture, video or sound: the new file goes in its place (a clip with captions asks what to do with them first). */
     replaceMedia(media, file) {

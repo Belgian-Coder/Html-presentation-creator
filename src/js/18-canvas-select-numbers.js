@@ -94,7 +94,7 @@
         layout, same way of appearing), one undo step. `file`: one already given (dropped or pasted on it), no file chooser. */
     fillPlaceholder(placeholder, file) {
       if (!placeholder) return;
-      const replay = { kind: 'placeholder', slide: editor.selected.getAttribute('data-name'), tag: '.image-placeholder', index: Array.from(this.scene.querySelectorAll('.image-placeholder')).indexOf(placeholder), of: this.scene.querySelectorAll('.image-placeholder').length, path: this.pathOf(placeholder) };
+      const replay = this.placeMark('placeholder', '.image-placeholder', placeholder);
       const use = chosen => this.readFile(chosen, dataUrl => this.useForPlaceholder(placeholder, chosen, dataUrl, replay), replay);
       if (file) use(file); else this.pickFile('image/*', use);
     },

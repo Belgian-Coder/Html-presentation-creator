@@ -300,7 +300,7 @@
 
   /** The name of this HTML file, e.g. "my-talk.html". */
   function currentFileName() {
-    const name = decodeURIComponent(location.pathname.split('/').pop() || '');
+    const name = addressFileName();
     return /\.html?$/i.test(name) ? name : CONFIG.copyFileName;
   }
 

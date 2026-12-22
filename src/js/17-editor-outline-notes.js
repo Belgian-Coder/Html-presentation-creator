@@ -222,7 +222,7 @@
     /** The parts the outline window adds for notes: the talk length (a new talk), a paste of formatted text (Word, Google Docs) read as an outline, and a slide's layout chosen in the list. */
     wire(box, textarea, getResult, start) {
       const intro = box.querySelector('.outline-intro');
-      if (intro && editor.element.classList.contains('is-touch')) {   // (E9, round 257: a finger has no room for the syntax lines: they fold under "Syntax")
+      if (intro && editor.element.classList.contains('is-touch')) {   // (E9, round 257: a finger has no room for the syntax lines: they fold under "How to write an outline")
         const fold = document.createElement('details');
         fold.className = 'outline-syntax';
         fold.innerHTML = '<summary></summary>';

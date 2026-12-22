@@ -67,7 +67,7 @@ test('an export right after an edit holds the edit', async () => {
 
 test('subtitles can be saved from a file with a bare % in its name', () => {
   const { stem } = load([['stem', KEEPER]], { location: { pathname: '/100%.html' }, editorIsOpen: () => false, fileStem: text => text, shownTitle: () => 'Talk', outputStem: text => text });
-  assert.equal(stem.call({}, { title: 'My talk' }), 'My talk');
+  assert.equal(stem.call({}, { title: 'My talk' }), '100%');
 });
 
 test('a transcript that loads late does not replace the one chosen after it', async () => {
@@ -112,7 +112,7 @@ test('Ctrl+K does not open over the Start screen or another window of the page',
 test('Next on extra help after the last quiz opens the end of the lesson', () => {
   let shown = 0;
   const nothing = () => false, lesson = { on: true, summary: null, blocksNext: nothing, routeNext: () => -1, branchAt: () => ({ quiz: 0 }), showSummary: () => shown++ };
-  const playing = { on: false };
+  const playing = { on: false, paused: false, stop() { this.on = false; } };
   const { goNext } = load(['goNext'], { scenes: [slideStub('q'), slideStub('help')], nextWaitsForSlide: nothing, picturePopout: { layer: null, close() {} }, narratedLesson: lesson, narratedPlay: playing,
     rehearsals: { beforeNext() {}, follow() {} }, state: { currentIndex: 1 }, nextSlideIndex: () => -1, advanceWithinScene: nothing, currentScene: () => null, agenda: { takeNext: nothing }, talkEnd: { takeNext: nothing }, updatePresenterView() {} });
   goNext();
@@ -120,6 +120,15 @@ test('Next on extra help after the last quiz opens the end of the lesson', () =>
   playing.on = true;   // (narratedPlay.advance shows it then)
   goNext();
   assert.equal(shown, 1);
+  playing.paused = true;   // (paused: nothing would ever come)
+  goNext();
+  assert.equal(shown, 2);
+  assert.equal(playing.on, false);
+  lesson.branchAt = () => null;   // (an ordinary last slide, after the end card was closed)
+  goNext();
+  assert.equal(shown, 3);
+  goNext(true);   // (a slide that runs on by itself opens nothing)
+  assert.equal(shown, 3);
 });
 
 test('a poll without its votes part is still read', () => {

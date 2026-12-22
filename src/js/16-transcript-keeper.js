@@ -267,8 +267,7 @@
     /** The start of the files' names: the file's name, as every export of the editor starts (exportStem), else the file's own name, else the talk's title, made safe (fileStem). */
     stem(item) {
       if (this.editorHooks && editorIsOpen()) return outputStem(this.editorHooks.stem(), 'subtitles');
-      let own = '';
-      try { own = decodeURIComponent(location.pathname.split('/').pop() || '').replace(/\.html?$/i, ''); } catch (e) { own = ''; }   // (a bare % in the file's name)
+      const own = addressFileName().replace(/\.html?$/i, '');
       return outputStem(fileStem(own, 60) || fileStem(item && item.title ? item.title : shownTitle()), 'subtitles');
     },
     /** The name of a language. */
@@ -428,7 +427,7 @@
       search.placeholder = ui('subs.search');
       search.setAttribute('aria-label', ui('subs.search'));
       search.addEventListener('input', () => { this.view.query = search.value.trim(); this.drawLines(); });
-      dialog.querySelector('.tx-session').addEventListener('change', event => { this.view.id = event.target.value; this.view.code = ''; this.fill(); });
+      dialog.querySelector('.tx-session').addEventListener('change', event => { this.view.id = event.target.value; this.view.code = ''; this.item = null; this.fill(); });   // (no item until its lines are here: Delete and the exports never take the one shown before)
       dialog.querySelector('.tx-lang').addEventListener('change', event => { this.view.code = event.target.value; this.drawLines(); });
       dialog.querySelector('.tx-format').addEventListener('change', event => { this.view.format = event.target.value; });
       dialog.querySelector('.tx-setting').addEventListener('click', () => { dialog.close(); settingsPanel.openAt('transcriptKeep'); });

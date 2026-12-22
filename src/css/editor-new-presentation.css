@@ -75,4 +75,7 @@
 .outline-thumb-wrap .editor-thumb-stage:empty { background-color: color-mix(in srgb, var(--color-text) 8%, var(--color-background)); }
 .outline-time { position: absolute; right: 3px; bottom: 3px; padding: 0 5px; border-radius: var(--r-pill); background: #1b1b1f; color: #fff; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; line-height: 1.5; }
 .editor .outline-thumb-wrap:hover .outline-thumb { border-top-color: color-mix(in srgb, var(--color-text) 35%, var(--color-line)); border-right-color: color-mix(in srgb, var(--color-text) 35%, var(--color-line)); border-bottom-color: color-mix(in srgb, var(--color-text) 35%, var(--color-line)); border-left-color: color-mix(in srgb, var(--color-text) 35%, var(--color-line)); }
-.outline-syntax summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }   /* (round 257: the touch fold of the outline syntax) */
+.outline-syntax summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; }   /* (round 257: the touch fold of the outline's marks) */
+.outline-syntax summary::-webkit-details-marker { display: none; }
+.outline-syntax summary::before { content: "▸"; font-size: .9em; transition-property: rotate; transition-duration: var(--motion-quick); transition-timing-function: var(--ease-out); }
+.outline-syntax[open] summary::before { rotate: 90deg; }
