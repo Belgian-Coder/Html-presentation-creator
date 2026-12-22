@@ -263,12 +263,14 @@
         this.renderStatus();
         if (!this.wroteDraft) return Promise.resolve();   // (a draft of another version of the file is not this page's to remove)
         this.wroteDraft = false;
-        return Promise.resolve(this.lastDraftWrite).then(() => (this.wroteDraft ? undefined : editorDrafts.remove(draftKey())));   // (after a write still running, which would bring the draft back; a newer draft stays)
+        const removal = Promise.resolve(this.lastDraftWrite).then(() => (this.wroteDraft ? undefined : editorDrafts.remove(draftKey()))).then(() => { if (this.draftRemoval === removal) this.draftRemoval = null; });   // (after a write still running, which would bring the draft back; a newer draft stays)
+        return this.draftRemoval = removal;
       }
       this.wroteDraft = true;
       livePages.start();   // (from the first draft on, other pages see that this one is open)
       this.draftWrites = (this.draftWrites || 0) + 1;   // (a write still running: leaving the page now asks first)
-      return this.lastDraftWrite = editorDrafts.set(draftKey(), { html: new Blob([html]), at: Date.now(), base: fileFingerprint(), clean: this.cleanPrint, rev: this.revision || 0, theme: this.workTheme(), themeBefore: this.themeAtOpen }).then(result => { this.draftWrites--; this.draftCostMs = performance.now() - started; this.draftWritten(result !== undefined); if (result !== undefined && this.wroteDraft) this.dropDeclinedDrafts(); });   // (undone back to the file meanwhile: this page keeps no draft, so the older ones stay)
+      const write = draft => editorDrafts.set(draftKey(), draft), draft = { html: new Blob([html]), at: Date.now(), base: fileFingerprint(), clean: this.cleanPrint, rev: this.revision || 0, theme: this.workTheme(), themeBefore: this.themeAtOpen };
+      return this.lastDraftWrite = (this.draftRemoval ? this.draftRemoval.then(() => write(draft)) : write(draft)).then(result => { this.draftWrites--; this.draftCostMs = performance.now() - started; this.draftWritten(result !== undefined); if (result !== undefined && this.wroteDraft) this.dropDeclinedDrafts(); });   // (undone back to the file meanwhile: this page keeps no draft, so the older ones stay)
     },
     /** Every few seconds: when this page has unsaved work and its draft is gone from the browser's storage, it is written again. */
     async keepOwnDraft() {

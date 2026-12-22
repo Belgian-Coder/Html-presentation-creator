@@ -352,6 +352,7 @@ def write_atomic(path, data):
         os.replace(temporary, target)
     finally:
         if os.path.exists(temporary):
+            os.chmod(temporary, 0o600)   # (it took over the file's own rights: read-only would stay behind)
             os.remove(temporary)
 
 

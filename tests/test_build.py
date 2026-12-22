@@ -202,7 +202,7 @@ class PackedCode(unittest.TestCase):
             saved = os.path.join(folder, 'saved.html')
             data = build.build().decode('utf-8').replace('<div class="deck" id="deck" data-sample-deck', '<div class="deck" id="deck"', 1)
             slide = build.re.search(r'<h1[^>]*>([^<]+)</h1>', data[data.index('<section class="scene'):])
-            with open(saved, 'w', encoding='utf-8', newline='\n') as handle:   # (a file saved by the editor: one title changed, the code still packed)
+            with open(saved, 'w', encoding='utf-8', newline='\r\n') as handle:   # (a file saved by the editor: one title changed, the code still packed; then through a tool that writes Windows line ends)
                 handle.write(data.replace(slide.group(0), slide.group(0).replace(slide.group(1), 'Changed title'), 1))
             run = lambda *args: subprocess.run([sys.executable, os.path.join(folder, 'build.py')] + list(args), cwd=folder, capture_output=True, text=True, encoding='utf-8', stdin=subprocess.DEVNULL, timeout=120, env=dict(os.environ, BUILD_CACHE=build.CACHE))   # (round 253: never wait for ever; nothing to read from this terminal)
             result = run('--extract', saved)

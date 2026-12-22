@@ -89,3 +89,20 @@ touch_flows:r265a
 touch_flows:r269a
 touch_flows:r279a
 touch_flows:r306b
+# Two windows (quiet watches only one), or an answer that must not show before its click.
+ui_flows:present256
+ui_flows:r282a
+touch_flows:keys226
+touch_flows:round-224-touch
+ui_flows:presenter230
+ui_flows:present241
+ui_flows:present243
+ui_flows:present249
+ui_flows:present249b
+ui_flows:present249c
+ui_flows:r266a
+ui_flows:r268a
+ui_flows:r296a
+ui_flows:r301a
+ui_flows:r303a
+touch_flows:r273a

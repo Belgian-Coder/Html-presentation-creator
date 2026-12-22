@@ -26,6 +26,9 @@ const HARMLESS_TAILS = new Set(['px', 'ms', 'em', 'rem', 'vh', 'vw', 'deg', 'pt'
 /** A text of three words or more that all hold a dot (the prefix lists of src/js/13-copy-texts.js and COPY_POLICY): never code that reads a key. */
 const LIST_LITERAL = /(['"`])(?:[A-Za-z0-9_-]*\.[A-Za-z0-9._-]* ){2,}[A-Za-z0-9_-]*\.[A-Za-z0-9._-]*\1/g;
 
+/** Packed data (the skill for AI assistants): its random letters can look like a key's end, such as `.on` between back quotes. Packed code is never here: plainPage has unpacked it. */
+const PACKED_DATA = /<script type="application\/x-gzip-base85" id="deckAiSkill">[\s\S]*?<\/script>/;
+
 /** The page without the elements carrying `attribute` (a balanced scan of the element's own tag: its start tag to the matching end tag; the page's markup is plain HTML). */
 function withoutElements(html, attribute) {
   const start = new RegExp('<([a-z][a-z0-9]*)\\b[^>]*\\s' + attribute + '(?=[\\s>=])[^>]*>', 'g');
@@ -49,7 +52,7 @@ export function analyse(destination, html = builtPage) {
   page = plainPage(page);
   if (destination.includes('noPresenter')) page = withoutElements(page, 'data-presenter-tool');   // (round 289: Settings hides these cards in a copy without the presenter view: their texts are never shown)
   const block = /<script type="application\/json" id="deckUiTexts">([\s\S]*?)<\/script>/.exec(page), table = JSON.parse(block[1]);
-  const code = page.replace(block[0], '').replace(LIST_LITERAL, '""');
+  const code = page.replace(block[0], '').replace(PACKED_DATA, '').replace(LIST_LITERAL, '""');
   const tokens = new Set(code.match(/[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+/g)), stems = new Set(), words = new Set(), suffixes = new Set();
   for (const found of code.matchAll(/([A-Za-z0-9_.-]{3,})['"`]\s*\+/g)) stems.add(found[1]);
   for (const found of code.matchAll(/([A-Za-z0-9_.-]{3,})\$\{/g)) stems.add(found[1]);

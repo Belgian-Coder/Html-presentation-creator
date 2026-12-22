@@ -101,7 +101,7 @@
         if (!use || /^data:text\/vtt/i.test(data)) return null;
         if (mediaInventory.isUnused(use)) return blocksRead ? { name, kind: 'unused', size: data.length, type: format } : null;
         if (kind === 'video' || kind === 'audio') return { name, kind: 'media', size: data.length, type: format };
-        if (kind !== 'image') return null;
+        if (kind !== 'image' || use.templates || use.elsewhere) return null;   // (one a layout also names: its old file would stay, so the file would grow)
         const isSvg = /^data:image\/svg/i.test(data);
         if (data.length < (isSvg ? this.MIN_SVG : this.MIN_PICTURE) || (!isSvg && !pictureOptimiser.RASTER.test(mediaShrink.mimeOf(data)))) return null;
         return { name, kind: 'picture', size: data.length, type: format };

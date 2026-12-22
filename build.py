@@ -758,7 +758,7 @@ def find_part(lines, first, at):
 
 def extract(saved_path, prefixes):
     """Write what a file saved by the editor changed back into src/ (only the folders in prefixes, when given)."""
-    saved = clean_saved(read(saved_path).decode('utf-8'))
+    saved = clean_saved(read(saved_path).decode('utf-8').replace('\r\n', '\n'))   # (a file that went through a tool with Windows line ends)
     page = unpack_page(saved)
     if UNPACK_SCRIPT.search(saved):
         page = restore_code(page, join_parts().decode('utf-8'))
@@ -803,10 +803,11 @@ def extract(saved_path, prefixes):
         for section in sections:
             names.append(slide_name(section) + '.html')
             keep('slides/' + names[-1], section)
-        for gone in set(slide_files()) - set(names):
+        removed = set(slide_files()) - set(names)
+        keep('slides/order.txt', '\n'.join(names) + '\n')   # (first the order: it never names a file that is gone)
+        for gone in removed:
             os.remove(os.path.join(SRC, 'slides', gone))
             changed.append('slides/' + gone + ' (removed)')
-        keep('slides/order.txt', '\n'.join(names) + '\n')
     print('extract: %d part(s) changed%s' % (len(changed), ''.join('\n  ' + path for path in changed)))
 
 

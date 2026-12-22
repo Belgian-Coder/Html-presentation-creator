@@ -60,7 +60,7 @@ const worker = process.argv.includes('--worker');   // (test.py's work pool: par
 const { call: browserCall, evaluate, waitFor, errors, close, key, send } = await launch({ width: 1366, height: 768, minutes: worker ? 180 : 10 });   // (the flows: about 2 to 4 minutes in eight shards, about 12 alone, more under load)
 const problems = [], warnings = new Map();
 const PAGE = page;   // (a part may point `page` at a copy for a while: the next part starts on the file again)
-const runner = flowRunner({ label: 'touch_flows', onlyEnv: 'TOUCH_FLOWS_ONLY', problems, errors, warnings, browser: browserCall, beforePart: async () => {
+const runner = flowRunner({ label: 'touch_flows', onlyEnv: 'TOUCH_FLOWS_ONLY', problems, errors, warnings, browser: browserCall, evaluate, beforePart: async () => {
   page = PAGE;
   // (round 311: nothing the part before kept in this browser's storage: in the pool any part may come before; what the page writes on pagehide is cleared too)
   await evaluate(`addEventListener('pagehide', () => { try { sessionStorage.clear(); localStorage.clear(); } catch (e) {} }); try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`).catch(() => {});

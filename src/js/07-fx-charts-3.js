@@ -1,5 +1,5 @@
 //@ Effects: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a written list).
-//@ uses: multiplesCells, chartText, revealStepOf, chartStagger, chartSvg, chartNumberText, chartNiceText, chartInstant, effects, chartTicks, ui, chartSpread, chartUnits, chartPointsText, chartTextWidth, slideText, markSlideText (from 07-fx-analysis, 07-chart-helpers, 03-helpers, 07-components-charts-2, 07-effects-registry, 07-components-charts, 04-texts, 04b-languages)
+//@ uses: multiplesCells, chartText, chartLocal, revealStepOf, chartStagger, chartSvg, chartNumberText, chartNiceText, chartInstant, effects, chartTicks, ui, chartSpread, chartUnits, chartPointsText, chartTextWidth, slideText, markSlideText (from 07-fx-analysis, 07-chart-helpers, 03-helpers, 07-components-charts-2, 07-effects-registry, 07-components-charts, 04-texts, 04b-languages)
 //@ where: shared
   /* ---- Four comparison charts (radar, slope, dumbbell, bubble): shared helpers ----
      The HTML as written is the list `<ul><li><b>Name</b><span>numbers</span></li></ul>` (a data-highlight on an item marks the one in the accent
@@ -19,7 +19,7 @@
   /** The words of a radar for a reader who cannot see it: one line per axis with every item's value ("Speed: Us 9, Rival A 6"); an item whose numbers do not read is left out. */
   function radarWords(axes, rows) {
     const good = rows.filter(row => row.ok);
-    return axes.map((axis, index) => axis + ': ' + good.map(row => row.label + ' ' + formatChartNumber(row.values[index])).join(', '));
+    return axes.map((axis, index) => axis + ': ' + good.map(row => row.label + ' ' + chartLocal(formatChartNumber(row.values[index]))).join(', '));
   }
   /** The delay in seconds of each row (by index) in the order `order`: rows that come on with the same click follow each other, all of them within 0.6 s. */
   function chartDelays(rows, order) {

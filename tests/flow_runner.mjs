@@ -12,7 +12,7 @@
 import { createInterface } from 'node:readline';
 import { readFileSync } from 'node:fs';
 import { pace, timing } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
-import { quiet } from './quiet.mjs';
+import { quietExpression } from './quiet.mjs';
 
 /** The parts that need their whole pauses ("ui_flows:NAME" a line, # a comment): what they wait for is not seen by `quiet` (a second window, a timer, a "nothing happens" check). */
 const FULL_SLEEPS = new Set(readFileSync(new URL('./full-sleeps.txt', import.meta.url), 'utf8').split('\n').map(line => line.replace(/#.*/, '').trim()).filter(Boolean));
@@ -37,8 +37,12 @@ export function flowRunner({ label, onlyEnv, problems, errors, warnings = null, 
     const began = Date.now(), rest = () => ms - (Date.now() - began), pause = time => new Promise(done => setTimeout(done, Math.max(0, time)));
     await pause(ms / 3);
     timing.sleeps += Date.now() - began;
-    const calm = await Promise.race([quiet(evaluate, Math.max(1, rest()), 1), pause(rest()).then(() => true)]);
-    if (!calm) { const late = Date.now(); await pause(rest()); timing.sleeps += Date.now() - late; }
+    const asked = Date.now();
+    let late;
+    const calm = await Promise.race([evaluate(quietExpression(Math.max(1, rest()), 1)).catch(() => false), new Promise(done => { late = setTimeout(() => done(true), Math.max(0, rest())); })]);
+    clearTimeout(late);
+    timing.waits += Date.now() - asked;
+    if (!calm) { const more = Date.now(); await pause(rest()); timing.sleeps += Date.now() - more; }
   }
   /** The first part of each group (by name). */
   const firstOfGroup = () => new Set([...new Map(parts.slice().reverse().map(p => [p.group, p.name])).values()]);

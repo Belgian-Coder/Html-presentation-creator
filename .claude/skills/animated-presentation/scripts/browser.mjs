@@ -23,8 +23,8 @@ export async function timed(kind, work) {
 }
 /** `settle(ms)`, when a test runner set it, takes the place of the pauses of 250 to 1500 ms (tests/flow_runner.mjs: until the page is quiet, at most `ms`). */
 export const pace = { settle: null };
-export const sleep = async ms => {
-  if (pace.settle && ms >= 250 && ms <= 1500) return pace.settle(ms);
+export const sleep = async (ms, whole) => {   // (`whole`: never shorter, for a "nothing happens" check)
+  if (!whole && pace.settle && ms >= 250 && ms <= 1500) return pace.settle(ms);
   const began = Date.now();
   await pause(ms);
   timing.sleeps += Date.now() - began;

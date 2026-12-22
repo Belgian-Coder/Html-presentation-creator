@@ -153,7 +153,7 @@
     const belowOf = node => node.depth === last ? Math.max(...probe.columns[0].map(source => measure.name(sankeyAmountText(node.total, source.name, true)))) : 0;   // (an outcome: "+13 from Partners" on its own line under the name)
     const widthOf = node => {
       const tail = tailOf(node);
-      const value = measure.value(String(Math.round(node.total * 100) / 100));
+      const value = measure.value(chartLocal(formatChartNumber(node.total)));
       return { name: measure.name(node.name), extra: 8 + value + tail };
     };
     let needLeft = 0, needRight = 0;
@@ -183,7 +183,7 @@
           }
           lines.set(node.name, rows);
         }
-        const rows = lines.get(node.name) || [node.name], valueWidth = measure.value(String(Math.round(node.total * 100) / 100));
+        const rows = lines.get(node.name) || [node.name], valueWidth = measure.value(chartLocal(formatChartNumber(node.total)));
         middleWidth.set(node.name, Math.max(...rows.map((row, at) => measure.name(row) + (at === rows.length - 1 ? 8 + valueWidth : 0))));
         return;
       }
@@ -265,7 +265,7 @@
       });
       if (rows.length === 1) label.setAttribute('dy', '.35em');
       rows.forEach((row, at) => label.appendChild(chartSvg('tspan', rows.length === 1 ? {} : { x: labelX, dy: at === 0 ? (0.35 - 0.6 * (rows.length - 1)) + 'em' : '1.2em' }, row)));   // (a long name in lines, centred on the node)
-      label.appendChild(chartSvg('tspan', { class: 'v', dx: 8 }, Math.round(node.total * 100) / 100 + ''));
+      label.appendChild(chartSvg('tspan', { class: 'v', dx: 8 }, chartLocal(formatChartNumber(node.total))));
       if (!isSource) sources.forEach((source, index) => {
         const amount = node.in.reduce((sum, link) => sum + (share[index].get(link) || 0), 0);
         if (amount > 0.0001) { const guess = node.in.some(link => estimated[index].has(link)); const tail = chartSvg('tspan', Object.assign({ class: 'amt ' + sankeyColour(source) + (guess ? ' is-estimate' : '') }, isOutcome ? { x: labelX, dy: '1.25em' } : { dx: 10 }), sankeyAmountText(amount, isOutcome ? source.name : '', guess)); tail.setAttribute('data-s', index + 1); label.appendChild(tail); }
@@ -314,7 +314,7 @@
       const said = document.createElement('ul');   // (the flows as words for screen readers; the drawing is hidden from them)
       said.className = 'sr-only';
       said.setAttribute('data-fx-runtime', '');
-      flows.forEach(flow => { const item = document.createElement('li'); item.textContent = flow.from + ' to ' + flow.to + ': ' + flow.value; said.appendChild(item); });
+      flows.forEach(flow => { const item = document.createElement('li'); item.textContent = flow.from + ' to ' + flow.to + ': ' + chartLocal(formatChartNumber(flow.value)); said.appendChild(item); });
       el.appendChild(said);
     },
     /** The slide comes on screen: the bands wipe in from the left (or stand finished with Back or less motion). */

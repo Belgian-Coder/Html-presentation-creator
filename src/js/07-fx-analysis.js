@@ -79,7 +79,7 @@
         const shown = document.createElement('span');
         shown.className = 'fx-waterfall-sum';
         shown.setAttribute('data-fx-runtime', '');
-        const money = wrong && /^\s*[-\u2010-\u2013\u2212]?\s*([€$£¥]\s?)?[-\u2010-\u2013\u2212]?\d[\d.,\s\u00a0\u202f]*?(\s?[€$£¥%])?\s*$/.exec(written.textContent) || [];   // (its € or % stays)
+        const money = wrong && /^\s*[-+\u2010-\u2013\u2212\uFE63\uFF0D]?\s*([€$£¥]\s?)?[-+\u2010-\u2013\u2212]?\d[\d.,\s\u00a0\u202f]*?(\s?(?:k|K|M|bn|mn|mln|mld|Md)?\.?\s?[€$£¥%]?)\s*$/.exec(written.textContent) || [];   // (its €, k€ or % stays)
         shown.textContent = wrong ? (row.to < 0 ? '\u2212' : '') + (money[1] || '') + chartNumberText(Math.abs(row.to), grouped ? 4 : 5) + (money[2] || '') : written.textContent.replace(/^(\s*)[-\u2010\u2011\u2013\uFE63\uFF0D]/, '$1\u2212');
         written.after(shown);
         row.item.classList.add('is-total-fixed');

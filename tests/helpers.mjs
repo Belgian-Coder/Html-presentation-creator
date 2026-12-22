@@ -78,8 +78,8 @@ function findSource(name, file) {
   throw new Error('not found in src/js' + (typeof file === 'string' ? '/' + file : '') + ': ' + name);
 }
 
-/** Small helpers that many pieces call (src/js/03-helpers.js); load() adds one when a piece calls it. */
-const SHARED_HELPERS = ['fileSlug', 'slugWords', 'foldAccents'];
+/** Small helpers that many pieces call (src/js/03-helpers.js, 07-chart-helpers.js, 05b-numbers.js); load() adds one when a piece calls it and the test has no stub of it. */
+const SHARED_HELPERS = ['fileSlug', 'slugWords', 'foldAccents', 'chartLocal', 'formatChartNumber', 'documentDecimalMark'];
 
 /** A context holding the named pieces (methods of objects are wrapped as { name(…) {…} }) and the stubs; returns its globals.
     A piece is a name, or [name, file] to take it from that part (see sourceOf). */
@@ -87,7 +87,7 @@ export function load(requested, stubs = {}) {
   const pieces = [...requested];
   for (let at = 0; at < pieces.length + SHARED_HELPERS.length; at++) {   // (the shared text helpers a piece calls come along, as in the built script: fileSlug calls slugWords, which calls foldAccents)
     const have = pieces.map(piece => (Array.isArray(piece) ? piece[0] : piece));
-    const missing = SHARED_HELPERS.find(word => !have.includes(word) && pieces.some(piece => new RegExp('\\b' + word + '\\(').test(sourceOf(...[].concat(piece)))));
+    const missing = SHARED_HELPERS.find(word => !have.includes(word) && !(word in stubs) && pieces.some(piece => new RegExp('\\b' + word + '\\(').test(sourceOf(...[].concat(piece)))));
     if (!missing) break;
     pieces.push(missing);
   }
@@ -97,7 +97,7 @@ export function load(requested, stubs = {}) {
     const text = sourceOf(name, file);
     return /^ *(?:(?:async )?function|const) /.test(text) ? text : 'globalThis.' + name + ' = ({ ' + text.trim().replace(/,$/, '') + ' }).' + name + ';';
   }).join('\n');
-  const context = vm.createContext({ ...stubs });
+  const context = vm.createContext({ ...(names.includes('documentDecimalMark') ? pageStub() : {}), ...stubs });   // (its language: English, unless the test says another)
   vm.runInContext(code + '\n' + names.map(name => 'globalThis.' + name + ' = ' + name + ';').join('\n'), context);
   return context;
 }
