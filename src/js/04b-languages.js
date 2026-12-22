@@ -167,7 +167,8 @@
       if (!fromPeer) sendToPeer('lang', { code });
       try {   // the address keeps it, so a reload (and a new audience window) has the same language
         const url = new URL(location.href);
-        if (code) url.searchParams.set('lang', code); else url.searchParams.delete('lang');
+        const opensIn = document.getElementById('deck').getAttribute('data-open-language');   // (the original is named too then: a browser that keeps nothing would open in that language again)
+        if (code || opensIn) url.searchParams.set('lang', code || this.originalCode); else url.searchParams.delete('lang');
         url.hash = url.hash.replace(/([?&])lang=[A-Za-z_-]{2,12}(?=&|$)/g, '$1').replace(/([?&])&+/g, '$1').replace(/[?&]$/, '');   // (#numbers?lang=nl: the choice wins)
         history.replaceState(null, '', url.href);
       } catch (e) { /* the address cannot be changed here */ }

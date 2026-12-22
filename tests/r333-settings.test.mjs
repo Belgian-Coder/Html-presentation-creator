@@ -81,6 +81,27 @@ test('a text without a translation, changed while Dutch shows, changes the origi
   assert.equal(copyOf(texts).brand, 'New brand');
 });
 
+test('a Dutch heading emptied in the Texts drawer stays empty in the copy', () => {
+  const { texts, item } = page('nl');
+  texts.set(item('Hallo wereld'), '');
+  assert.equal(copyOf(texts).heading.getAttribute('data-tr-nl'), ' ');
+});
+
+test('a text changed again in the Texts drawer after the editor took the first change reaches the file too', () => {
+  const { texts, item, store } = page('nl');
+  const file = parseDocument(HTML), heading = () => file.getElementById('stage').querySelector('h1').getAttribute('data-tr-nl'), brand = () => file.getElementById('stage').querySelector('p').textContent;
+  const taken = {}, take = () => { const saved = plain(store.get('texts')); texts.writeInto(file, Object.keys(saved), taken); Object.keys(saved).forEach(key => { taken[key] = JSON.stringify(saved[key]); }); };
+  texts.set(item('Hallo wereld'), 'Dag wereld'); texts.set(item('Same brand'), 'New brand');
+  take();
+  texts.set(item('Hallo wereld'), 'Hoi wereld'); texts.set(item('Same brand'), 'Newest brand');
+  take();
+  assert.deepEqual([heading(), brand()], ['Hoi wereld', 'Newest brand']);
+  file.getElementById('stage').querySelector('p').textContent = 'Typed in the editor';
+  texts.set(item('Same brand'), 'Again');
+  take();
+  assert.equal(brand(), 'Typed in the editor', 'words typed in the editor since are never overwritten');
+});
+
 test('Settings counts the changes of another language, so Reset everything finds them', () => {
   const { texts } = page('', { texts: { 'a#1@nl': { original: 'Hallo wereld', text: 'Dag' } } });
   assert.equal(texts.changeCount(), 1);

@@ -147,10 +147,11 @@
         target = { id: talkRoutes.makeId(name, new Set(routes.map(route => route.id.toLowerCase()))), name, slides: names, order: false, minutes };
         routes.push(target);
       }
-      target.times = Object.fromEntries(plan.kept.map(item => [item.name, item.seconds]));   // (the version's own times: the slides' data-estimate, so the full talk and the other versions, stay as they were)
+      const unplannedTimes = Object.entries(target.times || {}).filter(([name]) => target.slides.includes(name));   // (a hidden slide of the version keeps its time there)
+      target.times = Object.fromEntries(unplannedTimes.concat(plan.kept.map(item => [item.name, item.seconds])));   // (the version's own times: the slides' data-estimate, so the full talk and the other versions, stay as they were)
       editor.nextLabel = ui(history, { name: target.name });
       try { editor.edit(() => editorRoutes.write(routes)); } finally { editor.nextLabel = null; }
-      timePlan.forgetVersionTimes(target.id, Object.keys(target.times));   // (round 252: this browser's older times of the version give way to the file's, also after Undo)
+      timePlan.forgetVersionTimes(target.id, planned);   // (round 252: this browser's older times of the version give way to the file's, also after Undo)
       return target;
     },
     /** Show me: the Talk versions window at the version `id`. */

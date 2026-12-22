@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
+import { parseDocument } from './minidom.mjs';
 
 const classes = (...names) => { const set = new Set(names); return { contains: name => set.has(name), add: name => set.add(name), remove: name => set.delete(name) }; };
 /** A slide stub with attributes. */
@@ -175,11 +176,20 @@ test('Fit my talk keeps the hidden and backup slides of the version it updates',
 
 test('the assistant\'s shorter version keeps them too', () => {
   const slides = [slide('a'), slide('b', { 'data-skip': '' }), slide('c')], editor = { modelScenes: () => slides, edit: run => run() };
-  const target = { id: 'v', name: '5 min', minutes: 5, order: false, slides: ['a', 'b', 'c'] };
+  const target = { id: 'v', name: '5 min', minutes: 5, order: false, slides: ['a', 'b', 'c'], times: { a: 20, b: 45, c: 60 } };
   const { withUnplanned } = load(['withUnplanned'], { editor });
   const { applyPlan } = load([['applyPlan', '17-editor-ai-shorter.js']], { editor, ui: key => key, talkRoutes: {}, timePlan: { forgetVersionTimes() {} }, editorRoutes: { routes: () => [target], withUnplanned, write() {} } });
   applyPlan({ target: 300, kept: [{ name: 'a', seconds: 300 }] });
   assert.deepEqual(plain(target.slides), ['a', 'b']);
+  assert.deepEqual(plain(target.times), { b: 45, a: 300 }, 'the hidden slide keeps its own time in the version');
+});
+
+test('Points that go to the notes keep the translated notes, also when one point has no translation', () => {
+  const page = parseDocument('<aside id="notes" data-tr-nl="<p>Oud</p>"><p>Old</p></aside><p id="a" data-tr-nl="Een">One</p><p id="b">Two</p><aside id="plain"><p>Old</p></aside>'), get = id => page.getElementById(id);
+  const { addToNotes } = load(['addToNotes']);
+  for (const id of ['notes', 'plain']) { get(id).insertAdjacentHTML = () => {}; addToNotes(get(id), [get('a'), get('b')]); }
+  assert.equal(get('notes').getAttribute('data-tr-nl'), '<p>Oud</p><p>Een</p><p>Two</p>');
+  assert.equal(get('plain').getAttribute('data-tr-nl'), null, 'notes nobody translated stay the original');
 });
 
 test('Right after a click on a slide: Ctrl+A, Shift+arrows, Alt+Shift+arrows and the menu key are the slide list\'s', () => {

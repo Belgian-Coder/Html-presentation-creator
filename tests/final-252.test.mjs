@@ -25,7 +25,7 @@ test('timePlan: with the editor open a version\'s times are the file\'s, and set
   assert.match(many, /if \(editorIsOpen\(\)\) editor\.writeEstimates\(own, label, route\.id\);[^\n]*\n\s*else storage\.write\(this\.routeKey/);
   assert.doesNotMatch(sourceOf('timePlan', '10-timer.js'), /editorRoutes/, 'shared code never names the editor\'s parts');
   assert.match(sourceOf('writeTimes', '17-editor-routes.js'), /timePlan\.forgetVersionTimes\(id, Object\.keys\(secondsByName\)\)/);
-  assert.match(sourceOf('applyPlan', '17-editor-ai-shorter.js'), /timePlan\.forgetVersionTimes\(target\.id, Object\.keys\(target\.times\)\)/);
+  assert.match(sourceOf('applyPlan', '17-editor-ai-shorter.js'), /timePlan\.forgetVersionTimes\(target\.id, planned\)/);
 });
 
 test('readAloudKeyWorks: Alt+R works in the slides window, not in the audience window or the presenter view', () => {

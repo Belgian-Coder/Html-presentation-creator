@@ -268,7 +268,7 @@
         if (Number.isFinite(talk) && applied.talk !== talk) { applied.talk = talk; this.setTalkAttribute(talk); }
         const texts = slideTexts.saved();
         const newTexts = Object.keys(texts).filter(key => applied.texts[key] !== JSON.stringify(texts[key]));
-        if (newTexts.length) slideTexts.writeInto(this.model, newTexts);
+        if (newTexts.length) slideTexts.writeInto(this.model, newTexts, applied.texts);
         newTexts.forEach(key => { applied.texts[key] = JSON.stringify(texts[key]); });
         const newSwaps = Array.from(imageSwaps.swapped.keys()).filter(key => applied.swaps[key] !== imageSwaps.swapped.get(key).dataUrl.length + '|' + imageSwaps.swapped.get(key).fileName);
         if (newSwaps.length && !dataBlocks.keptFor(this.model).has('deckAssets')) {   // (an ASSETS block that cannot be read: a swap stays in this browser, not taken)
@@ -294,7 +294,7 @@
       const talk = storage.read(CONFIG.storageKeys.talkMinutes);
       if (Number.isFinite(talk) && applied.talk !== talk) this.setTalkAttribute(talk, copy);
       const texts = slideTexts.saved(), newTexts = Object.keys(texts).filter(key => applied.texts[key] !== JSON.stringify(texts[key]));
-      if (newTexts.length) slideTexts.writeInto(copy, newTexts);
+      if (newTexts.length) slideTexts.writeInto(copy, newTexts, applied.texts);
       const newSwaps = Array.from(imageSwaps.swapped.keys()).filter(key => applied.swaps[key] !== imageSwaps.swapped.get(key).dataUrl.length + '|' + imageSwaps.swapped.get(key).fileName);
       if (!newSwaps.length || dataBlocks.keptFor(this.model).has('deckAssets')) return null;
       const files = readAssetsOf(this.model);

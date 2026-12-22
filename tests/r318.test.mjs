@@ -24,10 +24,10 @@ test('Edit data reads a decimal comma: the number of a cell, the total and the o
 });
 
 test('deckLanguages.choose: a language in the address behind the slide (#numbers?lang=nl) gives way to the choice', () => {
-  const chosen = (address, now, wanted) => {
+  const chosen = (address, now, wanted, opensIn = null) => {
     let shown = '';
-    const { choose } = load(['choose'], { URL, sync: { kind: {} }, storage: { write() {} }, sendToPeer() {}, CONFIG: { storageKeys: {} }, location: { href: 'file:///talk.html' + address, reload() {} }, history: { replaceState: (a, b, url) => { shown = url.replace('file:///talk.html', ''); } } });
-    choose.call({ code: now, find: code => code }, wanted);
+    const { choose } = load(['choose'], { URL, document: { getElementById: () => ({ getAttribute: () => opensIn }) }, sync: { kind: {} }, storage: { write() {} }, sendToPeer() {}, CONFIG: { storageKeys: {} }, location: { href: 'file:///talk.html' + address, reload() {} }, history: { replaceState: (a, b, url) => { shown = url.replace('file:///talk.html', ''); } } });
+    choose.call({ code: now, originalCode: 'en', find: code => code }, wanted);
     return shown;
   };
   assert.equal(chosen('#numbers?lang=nl', 'nl', ''), '#numbers');
@@ -37,6 +37,7 @@ test('deckLanguages.choose: a language in the address behind the slide (#numbers
   assert.equal(chosen('?lang=nl#numbers', 'nl', ''), '#numbers');
   assert.equal(chosen('#numbers?lang=nl&lang=fr', 'nl', ''), '#numbers');
   assert.equal(chosen('#numbers?lang=nl&route=a&lang=fr', 'nl', ''), '#numbers?route=a');
+  assert.equal(chosen('#numbers', 'nl', '', 'nl'), '?lang=en#numbers', 'a copy that opens in Dutch: the address names the original, for a browser that keeps nothing');
 });
 
 test('machineTranslation.storeLive: a text of a language that was removed meanwhile is not stored', () => {

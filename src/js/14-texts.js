@@ -161,12 +161,13 @@
       const all = saved || this.saved(), key = this.changeKeyOf(item, all);
       return key ? all[key].text : null;
     },
-    /** The key under which `saved` holds the change of an item, or ''. */
-    changeKeyOf(item, saved) {
-      const fits = change => !!change && change.original === item.original && typeof change.text === 'string';
-      if (fits(saved[item.key])) return item.key;
+    /** The key under which `saved` holds the change of an item, or ''. `taken`: per key the change the file already took (JSON): the text may read as that one left it. */
+    changeKeyOf(item, saved, taken = {}) {
+      const follows = key => { const before = taken[key] ? parseJsonOr(taken[key], null) : null; return !!before && before.original === saved[key].original && before.text === originalValueOf(item); };
+      const fits = key => { const change = saved[key]; return !!change && typeof change.text === 'string' && (change.original === item.original || follows(key)); };
+      if (fits(item.key)) return item.key;
       const older = item.legacy || item.moved;   // (where a released version kept it: a translation by its plain key, another text by its place in the language shown)
-      return older && item.legacyNot !== item.original && fits(saved[older]) ? older : '';
+      return older && item.legacyNot !== item.original && fits(older) ? older : '';
     },
     hasChanges() { return this.changeCount() > 0; },
     /** How many slide texts this browser keeps a change of, in every language. */
@@ -211,7 +212,7 @@
       afterTextsChanged();
     },
     /** "Save a copy": the saved changes written into the slides of the copy. */
-    writeInto(copyDocument, onlyKeys) {   // onlyKeys: just these items (the editor takes each change once)
+    writeInto(copyDocument, onlyKeys, taken) {   // onlyKeys: just these items (the editor takes each change once); taken: what it took before (changeKeyOf)
       const saved = this.saved();
       const copyStage = copyDocument.getElementById('stage');
       if (!copyStage) return;
@@ -219,11 +220,11 @@
       const wanted = key => !!key && (!onlyKeys || onlyKeys.includes(key));
       const items = collectTextItems(sceneList);
       const moved = new Map();   // the original's key -> the key a released version kept its change under
-      if (Object.keys(saved).length) this.writeTranslations(copyDocument, sceneList, saved, wanted, moved);
-      items.forEach(item => { const key = this.changeKeyOf(item, saved) || moved.get(item.key); if (wanted(key)) writeTextItem(item, saved[key].text); });
+      if (Object.keys(saved).length) this.writeTranslations(copyDocument, sceneList, saved, wanted, moved, taken);
+      items.forEach(item => { const key = this.changeKeyOf(item, saved, taken) || moved.get(item.key); if (wanted(key)) writeTextItem(item, saved[key].text); });
     },
     /** The changes of translated texts, written into data-tr-<code>: each slide is shown in that language on a clone, changed there and read back. */
-    writeTranslations(copyDocument, sceneList, saved, wanted, moved) {
+    writeTranslations(copyDocument, sceneList, saved, wanted, moved, taken) {
       deckLanguages.parse(copyDocument.getElementById('deck')).filter(entry => entry.code !== deckLanguages.originalCode).forEach(({ code }) => {
         const attribute = 'data-tr-' + code, selector = '[' + attribute + ']';
         const units = scene => (scene.matches(selector) ? [scene] : []).concat(Array.from(scene.querySelectorAll(selector)));
@@ -233,13 +234,13 @@
           const shown = scene.cloneNode(true), copies = units(shown), before = collectTextItems([shown]), changed = new Set();
           deckLanguages.showIn(shown, code);
           itemsShownIn([shown], code, before).forEach(item => {
-            const key = item.legacy || item.moved ? this.changeKeyOf(item, saved) : '';
+            const key = item.legacy || item.moved ? this.changeKeyOf(item, saved, taken) : '';
             if (!item.legacy) { if (key && key === item.moved) moved.set(item.key, key); return; }   // (a text without a translation is the original's: written there)
             if (!wanted(key)) return;
             changed.add(item.kind === 'title' ? shown : translatedUnit(item.element, code));   // (before the write: it may replace the node)
             asLanguage(code, () => writeTextItem(item, saved[key].text));
           });
-          copies.forEach((unit, index) => { if (changed.has(unit)) real[index].setAttribute(attribute, deckLanguages.readUnit(unit)); });
+          copies.forEach((unit, index) => { if (changed.has(unit)) real[index].setAttribute(attribute, deckLanguages.readUnit(unit) || ' '); });   // (emptied on purpose: an empty translation counts as none and would show the original)
         });
       });
     },
