@@ -30,8 +30,21 @@ test('Retake: a tab closed meanwhile keeps the new end when it holds video, and 
     const { takeRecorder, stored } = takeStub();
     [{ id: 'a', at: 1, ms: 5000 }, { id: 'b', at: 2, ms: 4000 }, Object.assign({ at: 3 }, retake([]).segment)].forEach(note => stored.set(note.id, note));
     takeRecorder.blobOf = async () => ({ size });
+    const ask = takeRecorder.ask;
+    takeRecorder.ask = async (mode, make, name) => (name === 'chunks' ? { value: 0 } : ask(mode, make));   // (nothing was written)
     assert.deepEqual((await takeRecorder.stored()).map(item => [item.id, item.cut]), expected);
+    assert.equal(stored.has('new'), !!size, 'an empty retake leaves the store');
   }
+});
+
+test('Retake with a full browser storage: the store keeps the old take, this tab has the new end, and Discard empties both', async () => {
+  const { takeRecorder, forgotten, words } = takeStub({ askToConfirm: () => true }), ask = takeRecorder.ask, current = retake([]);
+  Object.assign(takeRecorder, { stores: true, ask: async (mode, make, name) => (name === 'chunks' ? null : ask(mode, make)), release() {}, showStart() {} });
+  takeRecorder.saveChunk(Object.assign(current, { seq: 0 }), new Blob(['video']));
+  await takeRecorder.finish(current);
+  assert.deepEqual([takeRecorder.segments.map(item => [item.id, item.cut]), forgotten, words, takeRecorder.blobs.has('new')], [[['a', 2000], ['new', null]].map(([id, cut]) => [id, cut === null ? undefined : cut]), ['new'], ['take.notKept'], true]);
+  await takeRecorder.discard();
+  assert.deepEqual(forgotten, ['new', 'a', 'new', 'b']);
 });
 
 test('Save video: a recorder that gives up during the last part fails the save, and the parts stay', async () => {
@@ -64,6 +77,16 @@ test('Edit data: Keep, then Drop: undoing the paste still brings the target line
   assert.deepEqual([state.dropTarget, plain(before.targetWas)], [true, { undo: true, value: 500, text: '500' }]);
 });
 
+test('Find: Next after typing on the slide opens the slide as it is now, not the old one', () => {
+  const { select } = load([['select', '17-editor-slides.js']], { editorCanvas: { finishTyping() {}, selectElement() {} }, editorLayoutChip: { hide() {} }, editorMotion: {}, editorNotify() {} });
+  const slide = (name, isConnected) => ({ isConnected, getAttribute: () => name }), now = slide('one', true);
+  const box = { selected: now, passing: true, modelScenes: () => [now], selectedIndex: () => 0 };
+  select.call(box, slide('one', false));
+  assert.equal(box.selected, now);
+  select.call(box, slide('gone', false));   // (a slide that was deleted: the one on show stays)
+  assert.equal(box.selected, now);
+});
+
 test('Forget both files: no download starts until the files are gone', async () => {
   let go;
   const { modelDownload } = load(['modelDownload'], { AI_DL: {}, aiDlModel: () => ({ id: 'm' }), localAI: { init: async () => {}, files: {} } });
@@ -75,6 +98,11 @@ test('Forget both files: no download starts until the files are gone', async () 
   go();
   await forget;
   await assert.rejects(modelDownload.start('m'), /started/);   // (from now on it may)
+  const twice = [modelDownload.discardAll(), modelDownload.discardAll(() => new Promise(done => { go = done; }))];
+  await twice[0]; await new Promise(done => setImmediate(done));
+  await modelDownload.start('m');   // (pressed twice: the first one done, the second one not yet)
+  go();
+  await twice[1];
 });
 
 test('Animation › None takes the click away that came with the animation, and keeps one a person gave', () => {

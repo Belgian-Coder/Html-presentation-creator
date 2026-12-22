@@ -272,8 +272,9 @@
     /* ---- Replacing ---- */
     /** Typing on the slide is written back, which makes the slide's elements anew: the matches are then looked for again. True when that happened. */
     foundAgain() {
+      const before = editor.selected;
       editorCanvas.finishTyping();
-      if (this.matches.every(match => match.spot.scene.isConnected)) return false;
+      if (editor.selected === before && this.matches.every(match => match.spot.scene.isConnected)) return false;   // (also a slide without a match until now)
       this.scan(false);
       return true;
     },

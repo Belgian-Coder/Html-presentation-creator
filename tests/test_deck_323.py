@@ -82,6 +82,19 @@ class Round323(DeckFile):
         self.assertEqual(self.assets_left(self.path), ['img/master.png'])
         self.assertNotIn('not used by any slide', self.run_deck('validate', self.path, '--all')[1])
 
+    def test_2_unreadable_blocks_do_not_keep_a_private_recording(self):
+        self.deck(assets={'img/master.png': PNG, 'audio/voice.webm': SOUND}, blocks='{"blocks": [')
+        with open(self.path, encoding='utf-8') as file:
+            text = file.read()
+        kept = json.dumps([{'id': 'r1', 'asset': 'audio/voice.webm', 'at': 1, 'ms': 1000, 'size': 3, 'cues': []}])
+        with open(self.path, 'w', encoding='utf-8', newline='') as file:
+            file.write(text.replace('id="deck"', "id=\"deck\" data-rehearsal-audio='" + kept + "'", 1))
+        for kind in ('no-presenter', 'view'):
+            out = self.path + '.' + kind + '.html'
+            code, said = self.run_deck('export', self.path, '--kind', kind, '--out', out)
+            self.assertEqual(code, 0, said)
+            self.assertNotIn('audio/voice.webm', self.assets_left(out), kind)
+
     def test_2_a_blocks_narration_is_used(self):
         master = ('<div data-narration="a/s.mp3" data-narration-captions="a/s.vtt"><i data-narration-nl="a/nl.mp3"></i></div>')
         assets = {'a/s.mp3': SOUND, 'a/s.vtt': 'data:text/vtt;base64,AAAA', 'a/nl.mp3': SOUND}

@@ -19,6 +19,7 @@
     TICK_MS: 100,
     options: null,     // { height, format, camera (a corner, '' for none), deck (the id the take is kept under) }
     phase: 'idle',     // idle, asking, recording, stopping, list, joining
+    leftInStore: [],   // ids of old parts still in the store, because a retake could not be written there: they go with the take
     segments: [],      // the take: [{ id, at, ms, cut, cues, mime, partial }] in order
     blobs: new Map(),  // segment id -> its video (this tab's copy of what the store holds)
     current: null,     // the segment being recorded: { segment, recorder, chunks, seq, writes, started }
@@ -191,8 +192,15 @@
       if (blob.size && segment.ms > 0) {
         this.blobs.set(segment.id, blob);
         await current.writes;
-        await this.ask('readwrite', store => store.put(segment));
-        if (current.cut) {
+        const noted = await this.ask('readwrite', store => store.put(segment));
+        if (current.cut && this.stores && (current.unkept || !noted)) {   // (the browser's storage is full: the store keeps the old take whole, this tab has the new end)
+          const pieces = current.cut.drop;
+          this.leftInStore.push(...pieces);
+          this.segments = current.cut.keep;
+          await this.forget([segment.id]);
+          this.blobs.set(segment.id, blob);
+          showToast(ui('take.notKept'));
+        } else if (current.cut) {
           await this.drop(current.cut);
           delete segment.retakes;
           await this.ask('readwrite', store => store.put(segment));
@@ -229,7 +237,7 @@
       const name = exportFileName('take', /mp4/.test(blob.type || mime) ? 'mp4' : 'webm', exportStem()), length = formatMinutesSeconds(takeJoinPlan(this.segments).total / 1000);
       downloadFile(name, blob, blob.type);
       transcriptKeeper.offerForTake(this.segments.slice(), name.replace(/\.[^.]+$/, ''));   // (a transcript kept while it recorded: its subtitles, timed to the video)
-      await this.forget(this.segments.map(segment => segment.id));
+      await this.forget(this.segments.map(segment => segment.id).concat(this.leftInStore.splice(0)));
       this.segments = [];
       this.release();
       this.phase = 'idle';
@@ -239,7 +247,7 @@
     /** Discard the take (after a question): the store is emptied, the Start card comes back. */
     async discard() {
       if (this.phase !== 'list' || !askToConfirm(ui('take.discardAsk'))) return;
-      await this.forget(this.segments.map(segment => segment.id));
+      await this.forget(this.segments.map(segment => segment.id).concat(this.leftInStore.splice(0)));
       this.segments = [];
       this.release();   // (the shared tab, the microphone and the camera go off)
       this.phase = 'idle';
@@ -438,7 +446,7 @@
     saveChunk(current, blob) {
       current.chunks.push(blob);
       const seq = current.seq++;
-      current.writes = current.writes.then(() => this.ask('readwrite', store => store.put({ id: current.segment.id, seq, blob }), 'chunks'));
+      current.writes = current.writes.then(() => this.ask('readwrite', store => store.put({ id: current.segment.id, seq, blob }), 'chunks')).then(written => { if (!written) current.unkept = true; });
       this.journal(current);
     },
     /** Writes the note of the segment being recorded (its length and cues so far). */
@@ -453,7 +461,12 @@
         .sort((first, second) => first.at - second.at).map(note => Object.assign(note, { cues: Array.isArray(note.cues) ? note.cues : [] }));
       for (const note of notes.filter(note => note.retakes)) {   // (the tab closed during a retake: it takes the place of the old end when it holds video, else it is left out)
         const { keep, drop } = note.retakes;
-        if (!(await this.blobOf(note)).size) { notes = notes.filter(other => other !== note); continue; }
+        if (!(await this.blobOf(note)).size) {
+          notes = notes.filter(other => other !== note);
+          const pieces = await this.ask('readonly', store => store.count(IDBKeyRange.bound([note.id, 0], [note.id, Number.MAX_SAFE_INTEGER])), 'chunks');
+          if (pieces && !pieces.value) await this.forget([note.id]);   // (it never held anything; a read that failed is tried again next time)
+          continue;
+        }
         notes = notes.filter(other => !drop.includes(other.id));
         keep.forEach(([id, cut]) => { const kept = notes.find(other => other.id === id); if (kept) kept.cut = cut; });
         await this.drop({ keep: notes.filter(other => keep.some(([id]) => id === other.id)), drop });

@@ -1086,12 +1086,12 @@ def check_assets(deck, slides, errors, warnings):
             errors.append('asset "%s": not a base64 data: URL of an image, video, sound, captions file (.vtt) or font' % name)
         elif len(value) * 3 / 4 > 8 * 1024 * 1024:
             warnings.append('asset "%s" is %.0f MB: the file opens and saves slowly (make it smaller)' % (name, len(value) * 3 / 4 / 1048576))
-    uses = deck.asset_uses()
+    uses, assets_read, blocks_read = deck.asset_uses(), not deck.unreadable('assets'), not deck.unreadable('blocks')
     for name, where in uses.items():
-        if not deck.unreadable('assets') and name not in assets and not name.startswith(('data:', 'blob:')):
+        if assets_read and name not in assets and not name.startswith(('data:', 'blob:')):
             errors.append('asset "%s" is used (%s) but not in the assets block' % (name, ', '.join(sorted(set(where)))))
     for name in assets:
-        if name not in uses and not name.startswith('font') and not deck.unreadable('blocks'):
+        if name not in uses and not name.startswith('font') and blocks_read:
             warnings.append('asset "%s" is not used by any slide (it only makes the file bigger)' % name)
 
 
@@ -2452,7 +2452,7 @@ def export_text(deck, kind, stamp):
         text = re.sub(r'/\* ' + part + r'-ONLY-START[\s\S]*?' + part + r'-ONLY-END \*/|<!-- ' + part + r'-ONLY-START -->[\s\S]*?<!-- ' + part + r'-ONLY-END -->', '', text)
     if 'view' in destinations:
         text = only_used_fonts(text, deck.path)   # (round 254: a copy for others keeps the active theme and only the fonts it uses, as the app's keepActiveThemeOnly and usedFontFaces)
-    return without_unused_assets(text, deck.path)
+    return without_unused_assets(text, deck.path, deck)
 
 
 EASY_READING_FONTS = ('Red Hat Display', 'Red Hat Text', 'Red Hat Mono')   # the app's default fonts and Easy reading's: they stay in every copy
@@ -2572,18 +2572,25 @@ def drop_unused_effect_css(text, path):
     return text, len(gone), sum(node.end - node.start for node in gone)
 
 
-def without_unused_assets(text, path):
+def without_unused_assets(text, path, source=None):
     """The text of a copy with the ASSETS entries nothing in it uses any more left out (as the app drops unused files from a copy: round 253, a rehearsal recording whose
-    data-rehearsal-audio went, a narration of a copy without narration); fonts stay (validate's asset-usage scan, Deck.asset_uses, decides)."""
+    data-rehearsal-audio went, a narration of a copy without narration); fonts stay (validate's asset-usage scan, Deck.asset_uses, decides).
+    When the masters of the reusable blocks cannot be read, only the files go that `source` used and the copy does not, unless the masters' text names them (as the app's pruneAssetsOf)."""
     copy = Deck.__new__(Deck)
     copy.path, copy.text = path, text
     copy.parse()
     node = next((n for n in copy.nodes if n.get('id') == 'deckAssets' and n.tag == 'script' and not n.in_template), None)
     assets = copy.assets() if node is not None else {}
-    if not assets or copy.unreadable('blocks'):   # (as the app's pruneAssetsOf: what the masters use is not known, so nothing goes)
+    if not assets:
         return text
     uses = copy.asset_uses()
-    kept = {name: value for name, value in assets.items() if name in uses or name.startswith('font')}
+    if copy.unreadable('blocks'):
+        words = ''.join(copy.text[n.open_end:n.close_start] for n in copy.nodes if n.get('id') == 'deckBlocks' and n.tag == 'script' and n.close_start is not None)
+        named = lambda name: any(form in words for form in (name, html.escape(name), json.dumps(name)[1:-1], json.dumps(name, ensure_ascii=False)[1:-1]))
+        before = source.asset_uses() if source is not None else {}
+        kept = {name: value for name, value in assets.items() if name in uses or name not in before or name.startswith('font') or named(name)}
+    else:
+        kept = {name: value for name, value in assets.items() if name in uses or name.startswith('font')}
     if len(kept) == len(assets):
         return text
     return text[:node.open_end] + '\n' + assets_body(kept) + '\n' + text[node.close_start:]

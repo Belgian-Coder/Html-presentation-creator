@@ -89,10 +89,15 @@
     return refs;
   }
 
-  /** Drops files from the block that nothing in the document refers to any more. */
-  function pruneAssetsOf(documentNode, assets) {
-    if (!dataBlocks.readable('deckBlocks', documentNode)) return assets;   // (the masters cannot be read: what they use is not known, so nothing goes)
+  /** Drops files from the block that nothing in the document refers to any more. When the masters of the reusable blocks cannot be read, what they use is not known:
+      then only the files go that `source` (the document a copy is made from) used and the copy does not (a private recording, a slide left out), unless the masters' text names them. */
+  function pruneAssetsOf(documentNode, assets, source) {
     const used = new Set(assetRefsOf(documentNode).map(ref => ref.name));
+    if (!dataBlocks.readable('deckBlocks', documentNode)) {
+      const words = dataBlocks.textOf('deckBlocks', documentNode), named = name => [name, escapeHtml(name), JSON.stringify(name).slice(1, -1)].some(form => words.includes(form));
+      (source ? assetRefsOf(source) : []).forEach(({ name }) => { if (!used.has(name) && !named(name)) delete assets[name]; });
+      return assets;
+    }
     Object.keys(assets).forEach(path => { if (!used.has(path)) delete assets[path]; });
     return assets;
   }

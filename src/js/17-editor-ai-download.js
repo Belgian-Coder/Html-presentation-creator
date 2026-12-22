@@ -372,18 +372,18 @@
       if (db) await idbRun(db, ['chunks', 'jobs'], 'readwrite', (chunks, jobs) => { jobs.delete(id); return chunks.delete(IDBKeyRange.bound(id + ' ', id + ' ￿')); }).catch(() => {});
       delete this.paused[id];
     },
-    forgetting: false,   // while Forget both files runs: no download starts, it would leave parts behind
+    forgetting: 0,   // while Forget both files runs: no download starts, it would leave parts behind
     /** Stops a download and deletes every part kept (Forget both files), then runs `after` (the files themselves); round 252: after the stopped download wrote its last chunk, so none is left behind. */
     async discardAll(after) {
       const job = this.job;
       if (job) job.forgotten = true;   // (the parts being joined can no longer be stopped)
-      this.forgetting = true;
+      this.forgetting++;
       try {
         this.stop();
         if (job && job.finished) await job.finished;
         for (const model of this.sources.models) await this.discard(model.id);
         if (after) await after();
-      } finally { this.forgetting = false; }
+      } finally { this.forgetting--; }
       this.note = '';
       this.redraw();
     },
