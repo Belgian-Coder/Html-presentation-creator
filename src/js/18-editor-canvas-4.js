@@ -148,7 +148,7 @@
           let step = revealStepOf(point), previous = point;
           const shared = step && Array.from(point.parentElement.children).filter(item => revealStepOf(item) === step).length > 1;   // (the point came with others on one click: the pasted ones come with it)
           items.slice(1).forEach(item => {
-            const copy = this.freshCopy(point), part = tag === 'LI' ? copy : copy.querySelector(':scope > ' + tag) || copy;
+            const copy = this.freshCopyWithRules(point), part = tag === 'LI' ? copy : copy.querySelector(':scope > ' + tag) || copy;
             [copy, ...copy.querySelectorAll('*')].forEach(node => { Array.from(node.attributes).forEach(attribute => { if (/^data-(?:rid|editor-note|review-ids)$/.test(attribute.name)) node.removeAttribute(attribute.name); }); node.classList.remove('is-editor-selected', 'is-sample-text'); ['data-sample', 'data-editor-sample', 'data-editor-empty'].forEach(name => node.removeAttribute(name)); });
             this.stripTranslations(copy);
             [part, ...copy.querySelectorAll('[contenteditable="true"]')].forEach(node => { node.textContent = ''; });

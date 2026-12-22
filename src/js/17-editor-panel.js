@@ -103,7 +103,6 @@
         const { scenes, assets, animations } = this.foreignSlidesOf(other);
         if (!scenes.length) { showToast(ui('editor.importNone', { file: file.name })); return; }
         if (!askToConfirm(ui('editor.openCopyConfirm', { file: file.name, count: scenes.length }))) return;
-        this.insertForeignSlides(scenes, assets, animations, other, this.modelScenes());
         const themes = dataBlocks.read('deckThemes', null, other);
         const name = themes && typeof themes.active === 'string' ? cleanThemeName(themes.active, '') : '';
         if (name && !themeLibrary.colorsOf(name) && themes.themes && themes.themes[themes.active] && typeof themes.themes[themes.active] === 'object') {   // (a theme this file does not have: kept in this browser)
@@ -111,7 +110,7 @@
           Object.entries(themes.themes[themes.active]).forEach(([token, value]) => { if (/^--[\w-]+$/.test(token) && (isHexColor(value) || isStyleValue(token, value))) colours[token] = value; });
           themeLibrary.save(name, colours);
         }
-        if (name && themeLibrary.colorsOf(name)) colorSettings.useTheme(name);
+        this.insertForeignSlides(scenes, assets, animations, other, this.modelScenes(), name && themeLibrary.colorsOf(name) ? name : '');
         this.sharedName = file.name;   // (Save as suggests a name from it)
         this.select(this.modelScenes()[0]);
       }).catch(() => showToast(ui('editor.importUnreadable'))));
@@ -142,12 +141,13 @@
       if (animationsChanged) this.saveAnimations(definitions);
     },
     /** The chosen slides of another file, after this slide, in their order: their files (pictures, videos, sounds) and
-        animations come along; a name that is taken here by another file or animation gets a new one. */
-    insertForeignSlides(picked, foreignAssets, foreignAnimations, foreignDocument, replacing = []) {
+        animations come along; a name that is taken here by another file or animation gets a new one. `themeName`: their theme, used in the same undo step. */
+    insertForeignSlides(picked, foreignAssets, foreignAnimations, foreignDocument, replacing = [], themeName = '') {
       if (!picked.length) return;
       let first = null;
       this.nextLabel = ui('editor.historyImport', { count: picked.length });
-      this.edit(() => {
+      this.nextThemeChange = !!themeName;   // (Undo takes the theme back with the slides)
+      try { this.edit(() => {
         // (Open a shared copy: these slides go first, in the same undo step, so the new ones keep their own names)
         replacing.forEach(scene => this.detachSlide(scene));
         let after = replacing.length ? null : this.selected;
@@ -164,9 +164,11 @@
         remapSlideRefs(inserted, target => names.get(target) || '');
         runSafely('data tables', () => editorTables.bringAlong(inserted, foreignDocument));   // the data tables and reusable blocks the slides use
         runSafely('languages', () => editorLanguages.bringAlong(inserted, foreignDocument));   // the languages their texts are translated into
-        if (replacing.length) editorRoutes.dropMissing();
-      }, { render: false });
-      this.nextLabel = null;
+        const talkOf = page => String((page.getElementById('deck') || document.body).getAttribute('data-deck-id') || '').replace(/-copy-[a-z0-9]+$/, '');
+        const kept = talkOf(foreignDocument) && talkOf(foreignDocument) === talkOf(this.model) ? Array.from(names.values()) : [];   // (a copy of this same talk: the versions go on with the slides that came back)
+        if (replacing.length) editorRoutes.dropMissing(replacing.map(scene => scene.getAttribute('data-name')).filter(name => !kept.includes(name)));
+        if (themeName) colorSettings.useTheme(themeName);
+      }, { render: false }); } finally { this.nextLabel = null; this.nextThemeChange = false; }
       this.stepAt(first);
       this.select(first);
       showToast(ui(picked.length === 1 ? 'editor.importedOne' : 'editor.imported', { count: picked.length }));

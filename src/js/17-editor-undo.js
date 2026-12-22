@@ -59,6 +59,7 @@
         storage.write(CONFIG.storageKeys.theme, theme);
         storage.write(CONFIG.storageKeys.colors, colors);
         storage.write(CONFIG.storageKeys.themeAuto, auto === undefined ? null : auto);   // (Match the system comes back with its two themes)
+        colorSettings.choose();   // (a try-out that is still on, such as the tile with the keyboard, ends)
         colorSettings.apply();
       }
       UNDO_BLOCKS.forEach(([id, empty, put], at) => {   // (a block made after that step goes back to empty)

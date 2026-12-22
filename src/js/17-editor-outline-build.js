@@ -137,7 +137,7 @@
             inserted.push(scene);
             if (!first) first = scene;
           }));
-          if (cover.scene && inserted.length) editor.detachSlide(cover.scene);
+          if (cover.scene && inserted.length) { editor.detachSlide(cover.scene); editorRoutes.dropMissing([cover.scene.getAttribute('data-name')]); }
           runSafely('outline agenda', () => outlineLayouts.linkAgenda(inserted));   // (agenda lines go to the chapters of the same name)
           runSafely('outline tables', () => pastedTables.keepPending(inserted));   // (round 252: the rows of a chart become a data table of the file, linked to it)
         }, { render: false });

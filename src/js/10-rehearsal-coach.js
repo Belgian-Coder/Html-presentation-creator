@@ -124,20 +124,23 @@
       }
       Object.assign(this, { lang, locale: best.locale, slides: {}, recent: [], listening: true, heardAt: performance.now(), startedAt: performance.now() });
       this.hintTimer = setInterval(() => this.renderHint(), 2000);   // (the hint goes when the voice stops)
-      if (!liveCaptions.on) {
-        if (microphone.forSpeech()) this.stream = await microphone.open();
-        if (!this.listening) { releaseMicrophone(this.stream); this.stream = null; return; }
-        this.listen();
-      }
+      if (!liveCaptions.on) await this.openAndListen();
+      if (ticket !== this.asking) return;
       rehearsals.note(ui('coach.listening', { language }));
     },
     /** Live captions went on or off during a rehearsal: the coach reads their words, or listens itself again (never two recognitions, never none). */
     async captionsChanged() {
       if (!this.listening) return;
       if (liveCaptions.on) { this.quiet(); releaseMicrophone(this.stream); this.stream = null; return; }
-      if (this.recognition) return;
-      if (microphone.forSpeech() && !this.stream) this.stream = await microphone.open();
-      if (!this.listening || liveCaptions.on || this.recognition) { if (!this.recognition) { releaseMicrophone(this.stream); this.stream = null; } return; }
+      if (!this.recognition) await this.openAndListen();
+    },
+    /** Opens the microphone (when speech takes it) and listens; both are dropped when the rehearsal ended or restarted, or something else listens, meanwhile. */
+    async openAndListen() {
+      const ticket = this.asking;
+      const stream = microphone.forSpeech() ? await microphone.open() : null;
+      if (ticket !== this.asking || !this.listening || liveCaptions.on || this.recognition) { releaseMicrophone(stream); return; }
+      releaseMicrophone(this.stream);
+      this.stream = stream;
       this.listen();
     },
     /** Downloads the language for this computer (a press on the message's button). */

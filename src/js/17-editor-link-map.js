@@ -101,7 +101,7 @@
           '<button type="button" class="linkmap-fix">' + escapeHtml(ui(fact.broken || fact.leaves || fact.pair ? 'linkmap.fix' : 'linkmap.change')) + '</button>' +
           (this.fixing === index ? slideChoice(row, fact) : '') + '</li>';
       };
-      const summary = [ui('linkmap.summary', { count: this.links.length }), broken ? ui('linkmap.summaryBroken', { count: broken }) : '', leaves ? ui('linkmap.summaryLeaves', { count: leaves }) : '', pairs ? ui('linkmap.summaryPair', { count: pairs }) : ''].filter(Boolean).join(' · ');
+      const summary = [ui('linkmap.summary', { count: this.links.length }), broken ? ui('linkmap.summaryBroken', { count: broken }) : '', leaves ? ui('linkmap.summaryLeaves', { count: leaves }) : '', pairs ? ui(pairs === 1 ? 'linkmap.summaryPairOne' : 'linkmap.summaryPair', { count: pairs }) : ''].filter(Boolean).join(' · ');
       this.grid.innerHTML = '<div class="linkmap-box">' + (this.links.length ? '<p class="editor-note is-tip">' + escapeHtml(ui('linkmap.intro')) + '</p>' + (routes.length ? versions : '') +
         '<p class="linkmap-summary' + (broken ? ' has-broken' : '') + '">' + escapeHtml(summary) + '</p><ul class="linkmap-list">' + this.links.map(rowHtml).join('') + '</ul>' :
         emptyState('link', 'linkmap.noneTitle', 'linkmap.none')) + '</div>';

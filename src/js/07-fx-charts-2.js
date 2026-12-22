@@ -204,7 +204,7 @@
       (the time the line, on the curve of css --ease-in-out, reaches it is cubicBezier(..., true)). The scale starts at 0 (or the lowest value below it) and leaves 8% room above the highest. */
   function lineDrawPlace(points, width, top, base) {
     const low = Math.min(0, ...points.map(point => point.value));
-    let high = Math.max(...points.map(point => point.value)) * 1.08;
+    let high = Math.max(0, ...points.map(point => point.value)) * 1.08;
     if (high <= low) high = low + 1;
     const lengths = [0];
     points.forEach((point, index) => {

@@ -419,7 +419,7 @@
       if (instant) chart.classList.add('is-instant');
       fx.rows.forEach((row, index) => {
         row.node.style.setProperty('--rank', String(rank[index]));
-        row.node.style.setProperty('--v', String(values[index] / fx.max));
+        row.node.style.setProperty('--v', String(Math.max(0, values[index]) / fx.max));
       });
       this.showPeriod(el, fx.data.periods[periodIndex] || '', !instant);
       if (instant) {

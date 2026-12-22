@@ -21,11 +21,12 @@
 .editor-route-slide label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .editor-route-slide label span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-route-slide input { flex: none; width: auto; margin: 0; accent-color: var(--color-accent); }
-.editor-route-slide button { flex: none; min-width: 2.2em; }
+.editor-route-slide button { flex: none; min-width: 2.2em; place-content: center; }
 .editor-route-slide label b { min-width: 2.5ch; font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); text-align: right; }
 .editor-route-slide small { font-family: var(--font-mono); color: var(--color-text-muted); }
 .editor-route-slide label .editor-route-words { display: grid; gap: 1px; }   /* (round 305: the slide's own heading, its chapter and file number under it) */
 .editor-route-words > em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; font-size: var(--fs-xs); color: var(--color-text-muted); }
+@media (max-width: 600px) { .editor-route-slide label .editor-route-words > span { white-space: normal; } }   /* (round 320, a phone: the whole title, on a second line, not cut off) */
 .editor-route-slide.is-out { opacity: .65; }
 .editor-route-slide[draggable="true"] { cursor: grab; }
 .editor-route-slide.is-dragging { opacity: .4; }
@@ -38,6 +39,7 @@
 .data-box .editor-note, .block-box .editor-note { margin: 0; }
 .data-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .data-tabs button { display: grid; gap: 2px; text-align: left; }
+.data-tabs button[data-dt-act] { display: flex; align-items: center; justify-content: center; }   /* (+ New table: its words in the middle, also as high as the tabs beside it) */
 .data-tabs button small { color: var(--color-text-muted); font-size: var(--fs-sm); }
 .data-tabs button[aria-selected="true"] { border-color: var(--color-accent); box-shadow: inset 0 -3px 0 var(--color-accent); }
 .data-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; }

@@ -128,7 +128,8 @@
       try {
         editor.edit(() => todo.forEach(row => { if (this.store(row.element, this.target, deckLanguages.readUnit(row.element))) editor.changedNodes.add(row.scene); }));
       } finally { editor.nextLabel = null; }
-      this.say(ui('editor.transCopied', { count: this.once(todo).length }));
+      const count = this.once(todo).length;
+      this.say(ui(count === 1 ? 'editor.transCopiedOne' : 'editor.transCopied', { count }));
     },
 
     /* ---- Export and import: CSV and XLIFF ---- */

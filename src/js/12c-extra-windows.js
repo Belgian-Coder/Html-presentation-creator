@@ -91,18 +91,20 @@
     pingAll() {
       this.alive().forEach(item => postToWindow(item.win, 'ping', { seq: ++this.seq }));
     },
-    /** An extra window answered: when it shows another slide, click or black screen than here (or its translation does) for a few
-        answers in a row, or it still waits for its snapshot, it gets the snapshot again; its state is kept for the checks. */
+    /** An extra window answered: a missed hold or release is sent again at once; another slide, click or black screen than here (or in its
+        translation) for a few answers in a row, or still waiting for its snapshot: the snapshot again; its state is kept for the checks. */
     onAnswer(item, payload) {
       item.answeredAt = performance.now();
       item.answer = payload;
       if (payload.prompter) item.prompterPaused = !!payload.prompter.paused;   // (the teleprompter's own state)
       item.seq = payload.seq;
-      const same = answer => !answer || answer.held === true || (answer.slideIndex === state.currentIndex && (typeof answer.step !== 'number' || answer.step === state.step) &&
-        (typeof answer.blank !== 'boolean' || answer.blank === isBlank()) && !answer.waiting);   // (a held window waits on its slide on purpose)
-      const fine = same(payload) && (payload.held === true || !payload.frame || same(payload.frame));
+      const wrongHold = answer => WINDOW_KINDS[item.view].audience && !!answer && typeof answer.held === 'boolean' && answer.held !== audienceHold.on;
+      const same = answer => !answer || (!wrongHold(answer) && (answer.held === true || (answer.slideIndex === state.currentIndex && (typeof answer.step !== 'number' || answer.step === state.step) &&
+        (typeof answer.blank !== 'boolean' || answer.blank === isBlank()) && !answer.waiting)));   // (a held window waits on its slide on purpose)
+      const fine = same(payload) && (!payload.frame || same(payload.frame));
       item.out = fine ? 0 : (item.out || 0) + 1;
       if (payload.waiting) sendSnapshot(item.win);
+      else if (wrongHold(payload) || wrongHold(payload.frame)) { if (audienceHold.on) postToWindow(item.win, 'hold', audienceHold.payload()); else sendSnapshot(item.win); }
       else if (item.out && item.out % CONFIG.checks.outOfSyncAfterAnswers === 0) sendSnapshot(item.win);
     },
     /** 'connecting', 'lost' (no answer for a while), 'out' (another slide than here) or 'ok'. */

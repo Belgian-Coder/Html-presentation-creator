@@ -278,7 +278,8 @@
       if (this.phase !== 'list' || !this.segments.length) return;
       const mime = this.segments[0].mime;
       const blob = takeIsWhole(this.segments) ? await this.blobOf(this.segments[0]) : await this.join(takeJoinPlan(this.segments), mime);
-      if (!blob || !blob.size) { this.showList(); return; }   // (Esc while joining: the take stays)
+      if (blob && !blob.size) showToast(ui('take.joinFailed', { error: ui('take.partUnread') }));
+      if (!blob || !blob.size) { this.showList(); return; }   // (Esc while joining, or a part that cannot be read: the take stays)
       const name = exportFileName('take', /mp4/.test(blob.type || mime) ? 'mp4' : 'webm', exportStem()), length = formatMinutesSeconds(takeJoinPlan(this.segments).total / 1000);
       downloadFile(name, blob, blob.type);
       transcriptKeeper.offerForTake(this.segments.slice(), name.replace(/\.[^.]+$/, ''));   // (a transcript kept while it recorded: its subtitles, timed to the video)
@@ -297,9 +298,24 @@
       this.phase = 'idle';
       this.showStart();
     },
-    /** Plays the pieces of the take one after the other into one new recording (a canvas and a Web Audio track); null when Esc cancelled it. */
+    /** The pieces of the take joined into one new recording; null when Esc cancelled it or the browser could not do it (a message says so): the take stays. */
     async join(plan, mime) {
+      const tidy = [];   // (what to stop and close, however it ends)
       this.phase = 'joining';
+      try {
+        return await this.joinPieces(plan, mime, tidy);
+      } catch (error) {
+        showToast(ui('take.joinFailed', { error: String((error && error.message) || error) }));
+        return null;
+      } finally {
+        tidy.reverse().forEach(run => runSafely('take tidy', run));   // (the recorder before its tracks)
+        document.title = this.title;
+        this.joining = null;
+        this.phase = 'list';
+      }
+    },
+    /** Plays the pieces one after the other into one recording (a canvas and a Web Audio track). */
+    async joinPieces(plan, mime, tidy) {
       const [width, height] = VIDEO_SIZES[this.options.height] || VIDEO_SIZES[1080];
       const canvas = document.createElement('canvas'), paint = canvas.getContext('2d'), video = document.createElement('video');
       canvas.width = width;
@@ -311,22 +327,28 @@
         context.createMediaElementSource(video).connect(out);   // (to the recording only: nothing is heard)
         tracks.push(out.stream.getAudioTracks()[0]);
       }
+      tidy.push(() => { video.pause(); tracks.forEach(track => track.stop()); if (context) context.close().catch(() => {}); });
       const kind = /mp4/.test(mime) ? 'mp4' : 'webm', choice = videoMimeChoice(type => MediaRecorder.isTypeSupported(type), kind, tracks.length > 1), picked = choice ? choice.type : mime;   // (round 319: a first part without sound names no sound codec, the joined track has one)
       const recorder = new MediaRecorder(new MediaStream(tracks), { mimeType: picked, videoBitsPerSecond: videoBitrate(height), audioBitsPerSecond: VIDEO_AUDIO_BITS });
+      tidy.push(() => { if (recorder.state !== 'inactive') recorder.stop(); });
       const chunks = [], job = this.joining = { cancelled: false, done: 0, total: plan.total };
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) chunks.push(event.data); });
       let frame = 0;
       const draw = () => { if (video.readyState >= 2) paint.drawImage(video, 0, 0, width, height); frame = requestAnimationFrame(draw); };
       draw();
+      tidy.push(() => cancelAnimationFrame(frame));
       this.showCard(ui('take.joiningTitle'), ui('take.joining'), null, [['take.cancelJoin', () => { job.cancelled = true; }, true]]);
       const words = this.card.querySelector('p');
+      const unread = () => new Error(ui('take.partUnread'));
       for (const piece of plan.pieces) {
         if (job.cancelled) break;
         const url = URL.createObjectURL(await this.blobOf(this.segments.find(segment => segment.id === piece.id)));
+        tidy.push(() => URL.revokeObjectURL(url));   // (again after the piece: harmless)
         video.src = url;
         await new Promise(resolve => { video.onloadeddata = resolve; video.onerror = resolve; });
+        if (video.error || (chunks.length && recorder.state === 'inactive')) throw unread();   // (never a video with a hole: the parts are deleted after the save)
         if (recorder.state === 'inactive') recorder.start(1000); else recorder.resume();
-        await video.play().catch(() => {});
+        await video.play();
         await new Promise(resolve => {
           const check = () => {
             const at = video.currentTime * 1000, passed = piece.start + Math.min(at, piece.to);
@@ -336,18 +358,13 @@
           };
           check();
         });
+        if (video.error) throw unread();
         video.pause();
         if (recorder.state === 'recording') recorder.pause();
         URL.revokeObjectURL(url);
       }
-      cancelAnimationFrame(frame);
       const stopped = new Promise(resolve => recorder.addEventListener('stop', resolve, { once: true }));
       if (recorder.state !== 'inactive') { recorder.stop(); await stopped; }
-      tracks.forEach(track => track.stop());
-      if (context) context.close().catch(() => {});
-      document.title = this.title;
-      this.joining = null;
-      this.phase = 'list';
       return job.cancelled ? null : new Blob(chunks, { type: picked.split(';')[0] });
     },
     /** Ends the share, the microphone and the camera (the take stays in the store). */
@@ -481,7 +498,7 @@
       if (this.blobs.has(segment.id)) return this.blobs.get(segment.id);
       const got = await this.ask('readonly', store => store.getAll(IDBKeyRange.bound([segment.id, 0], [segment.id, Number.MAX_SAFE_INTEGER])), 'chunks');
       const blob = new Blob((got && Array.isArray(got.value) ? got.value : []).sort((first, second) => first.seq - second.seq).map(row => row.blob), { type: String(segment.mime || 'video/webm').split(';')[0] });
-      this.blobs.set(segment.id, blob);
+      if (blob.size) this.blobs.set(segment.id, blob);   // (a read that failed is tried again)
       return blob;
     },
     /** Deletes segments: their notes, their pieces and this tab's copies. */

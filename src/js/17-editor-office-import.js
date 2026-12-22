@@ -143,7 +143,7 @@
           else gone.length = 0;
           writeAssetsOf(editor.model, assets);
           this.keepTables(slides, fileName);
-          if (gone.length) editorRoutes.dropMissing();
+          if (gone.length) editorRoutes.dropMissing(gone.map(scene => scene.getAttribute('data-name')));
         }, { render: false });
       } finally { editor.nextLabel = null; }
       if (inserted.length) editor.select(inserted[0]); else editor.renderAll();

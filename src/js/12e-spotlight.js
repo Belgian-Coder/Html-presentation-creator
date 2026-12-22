@@ -147,7 +147,7 @@
     detach(entry) {
       clearInterval(entry.timer);
       this.endHold(entry);
-      if (entry.hidpp && entry.hidpp.diverted) this.divert(entry, false).catch(() => {});
+      if (entry.hidpp && entry.hidpp.diverted) return this.divert(entry, false).catch(() => {});
     },
     /** The button decoder's options from the device settings (hold and double-press times, what a hold does). */
     decoderOptions() {
@@ -224,6 +224,7 @@
           deviceLog.add(entry, 'info', 'control 0x' + control.cid.toString(16) + ' task 0x' + control.task.toString(16) + (control.divertable ? ' divertable' : '') + (control.rawXY ? ' rawXY' : ''));
         }
       }
+      if (entry.detached) return;
       entry.name = h.name || entry.name;
       entry.status = ui('devices.ready');
       if (hidDevices.settings().gestures !== false) await this.divert(entry, true);
@@ -234,13 +235,16 @@
     /** Next and Back send HID++ events (with motion) instead of keys; false gives them back as keys. */
     async divert(entry, on) {
       const h = entry.hidpp, feature = h.features[HIDPP.REPROG];
-      if (!feature || h.index < 0) return;
+      if (!feature || h.index < 0 || (on && entry.detached)) return;
+      if (on) h.diverted = true;   // (a detach while this runs then gives the buttons back)
       for (const cid of [HIDPP.CID_NEXT, HIDPP.CID_BACK]) {
+        if (on && entry.detached) return;
         const control = h.cids.find(item => item.cid === cid);
         if (h.cids.length && (!control || !control.divertable)) { deviceLog.add(entry, 'info', 'control 0x' + cid.toString(16) + ' cannot be diverted'); continue; }
         const flags = on ? ((control && !control.rawXY) ? 0x03 : 0x33) : 0x02;
         await this.request(entry, h.index, feature, 3, [cid >> 8, cid & 255, flags, 0, 0]);
       }
+      if (on && entry.detached) return;
       h.diverted = on;
       deviceLog.add(entry, 'info', on ? 'Next and Back diverted (gestures on)' : 'Next and Back are keys again');
     },
@@ -265,7 +269,7 @@
       }
       const waiting = h.pending.get(message.device + ':' + message.feature + ':' + message.fn);
       if (message.sw === HIDPP.SW_ID && waiting) { waiting(message); return; }
-      if (message.feature !== h.features[HIDPP.REPROG] || message.sw !== 0) return;
+      if (entry.detached || message.feature !== h.features[HIDPP.REPROG] || message.sw !== 0) return;
       if (message.fn === 0) this.buttons(entry, hidppHeldButtons(message.params));
       else if (message.fn === 1) this.motion(entry, hidppRawXY(message.params));
     },

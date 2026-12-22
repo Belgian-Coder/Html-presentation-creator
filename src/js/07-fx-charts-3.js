@@ -103,6 +103,13 @@
   };
   /** The colour class of the n-th row that is not the highlighted one (c1 teal, c2 violet, c3 rose). */
   function chartColour(row, others) { return row.highlight ? 'c0' : 'c' + (1 + (others % 3)); }
+  /** The quadrant lines of a bubble chart (data-quadrant="x, y", or "2,5; 3,5" with decimal commas): { words (as written), values }, or null. */
+  function quadrantOf(el) {
+    const text = el.getAttribute('data-quadrant') || '';
+    const words = text.split(text.includes(';') ? ';' : ',').map(word => word.trim());
+    const values = words.map(word => (word ? Number(word.replace(',', '.')) : NaN));
+    return values.length === 2 && values.every(Number.isFinite) ? { words, values } : null;
+  }
 
   /** Where the radar sits left of its side panel (x 0 to 780): { cx, radius }, as big as the names of the qualities allow (radius 150 to 200). */
   function radarFit(axes, el) {
@@ -231,7 +238,7 @@
       good.sort((a, b) => (b.values[0] - b.values[1]) - (a.values[0] - a.values[1]));
       const all = [].concat(...good.map(row => row.values.slice(0, 2))), ticks = chartTicks(Math.min(0, ...all), Math.max(...all));
       chartLiftAxis(ticks, all);
-      const units = chartUnits(good[0].tokens[0]), gapText = row => { const gap = row.values[0] - row.values[1]; return (gap > 0 ? '+' : gap < 0 ? '\u2212' : '') + (chartUnits(row.tokens[0]).post === '%' ? chartPointsText(gap) : chartUnits(row.tokens[0]).pre + chartNumberText(gap) + chartUnits(row.tokens[0]).post); };
+      const units = chartUnits(good[0].tokens[0]), gapText = row => { const gap = row.values[0] - row.values[1]; return (gap > 0 ? '+' : gap < 0 ? '\u2212' : '') + (chartUnits(row.tokens[0]).post.trim() === '%' ? chartPointsText(gap) : chartUnits(row.tokens[0]).pre + chartNumberText(gap) + chartUnits(row.tokens[0]).post); };
       const numberWidth = token => chartTextWidth(chartTokenText(token), 24, el) * 1.25;   // (the numbers are set in a heavy face: measured wider than the body face)
       const widestNumber = Math.max(...good.map(row => Math.max(...row.tokens.slice(0, 2).map(numberWidth)))), widestGap = Math.max(...good.map(row => chartTextWidth(gapText(row), 28, el) * 1.25));
       const widestLabel = Math.max(...good.map(row => chartTextWidth(row.label, 26, el) * 1.1));   // (the names: as much room on the left as the longest needs, within limits)
@@ -278,7 +285,7 @@
       const rows = chartRows(el, 3), good = rows.filter(row => row.ok);
       if (!good.length) return;
       const xs = good.map(row => row.values[0]), ys = good.map(row => row.values[1]), sizes = good.map(row => Math.max(0, row.values[2]));
-      const xt = chartLiftAxis(chartTicks(Math.min(0, ...xs), Math.max(...xs) * 1.05), xs), yt = chartLiftAxis(chartTicks(Math.min(0, ...ys), Math.max(...ys) * 1.05), ys), biggest = Math.max(...sizes, 1e-9);
+      const xt = chartLiftAxis(chartTicks(Math.min(0, ...xs), Math.max(0, ...xs) * 1.05), xs), yt = chartLiftAxis(chartTicks(Math.min(0, ...ys), Math.max(0, ...ys) * 1.05), ys), biggest = Math.max(...sizes, 1e-9);
       const xu = chartUnits(good[0].tokens[0]), yu = chartUnits(good[0].tokens[1]), left = 110, right = 1240, top = 20, base = 392;
       const px = value => left + (value - xt.low) / (xt.high - xt.low) * (right - left), py = value => base - (value - yt.low) / (yt.high - yt.low) * (base - top);
       const svg = chartPlot(el, 1280, CHART3_HEIGHT, 'fx-bubble-plot', slideText('chart.captionBubble', { x: el.getAttribute('data-x') || '', y: el.getAttribute('data-y') || '', items: good.map(row => row.label).join(', ') }));
@@ -292,8 +299,8 @@
       });
       chartHeadAdd(svg, { class: 'head', x: (left + right) / 2, y: base + 66, 'text-anchor': 'middle' }, el.getAttribute('data-x') || '');
       chartHeadAdd(svg, { class: 'head', x: 0, y: 0, 'text-anchor': 'middle', transform: 'translate(26 ' + ((top + base) / 2) + ') rotate(-90)' }, el.getAttribute('data-y') || '');
-      const quadrant = (el.getAttribute('data-quadrant') || '').split(/[,;]\s*/).map(Number);
-      if (quadrant.length === 2 && quadrant.every(Number.isFinite)) {
+      const quadrant = (quadrantOf(el) || {}).values;
+      if (quadrant) {
         chartAdd(svg, 'line', { class: 'quad', x1: px(quadrant[0]).toFixed(1), y1: top, x2: px(quadrant[0]).toFixed(1), y2: base });
         chartAdd(svg, 'line', { class: 'quad', x1: left, y1: py(quadrant[1]).toFixed(1), x2: right, y2: py(quadrant[1]).toFixed(1) });
       }

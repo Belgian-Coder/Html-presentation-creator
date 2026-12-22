@@ -206,12 +206,12 @@
       if (entry.writing) return;
       entry.writing = true;
       try {
-        while (entry.queue.size && entry.device.opened) {
+        while (entry.queue.size && entry.device.opened && !entry.detached) {
           const [at, job] = entry.queue.entries().next().value;
           entry.queue.delete(at);
           const canvas = await this.draw(job.key, entry);
           const bytes = await this.encode(canvas, entry.model);
-          for (const report of streamDeckImageReports(entry.model, at, bytes)) await entry.device.sendReport(0x02, report);
+          for (const report of streamDeckImageReports(entry.model, at, bytes)) { if (entry.detached) break; await entry.device.sendReport(0x02, report); }
           entry.shown[at] = job.signature;
           await new Promise(done => setTimeout(done, this.THROTTLE_MS));
         }

@@ -106,7 +106,7 @@
 
   /** An interface text as HTML where only the {names} listed in `words` are slide words (they say their own language); the rest is English. */
   function aiFillHtml(key, values, words) {
-    return escapeHtml(ui(key)).replace(/\{(\w+)\}/g, (whole, name) => !values || !Object.prototype.hasOwnProperty.call(values, name) ? whole : (words || []).includes(name) ? slideWordsHtml(String(values[name])) : escapeHtml(String(values[name])));
+    return escapeHtml(singular(ui(key), values || {})).replace(/\{(\w+)\}/g, (whole, name) => !values || !Object.prototype.hasOwnProperty.call(values, name) ? whole : (words || []).includes(name) ? slideWordsHtml(String(values[name])) : escapeHtml(String(values[name])));
   }
   /** A slide's markup without its example points (data-sample: leaving the slide drops them) and without the space between tags, to tell whether the words were changed by hand. */
   function aiSlideSignature(scene) {

@@ -237,7 +237,8 @@
     /** The count line, with how many captions have a warning. */
     countText() {
       const warned = this.box ? this.box.querySelectorAll('.capedit-row.has-warn').length : 0;
-      return ui('capEdit.count', { count: this.rows().length }) + (warned ? ' ' + ui('capEdit.warnings', { count: warned }) : '');
+      const count = this.rows().length;
+      return ui(count === 1 ? 'capEdit.countOne' : 'capEdit.count', { count }) + (warned ? ' ' + ui('capEdit.warnings', { count: warned }) : '');
     },
     /** The status line under the list: `words`, marked as a problem when `bad`. */
     setStatus(words, bad) {

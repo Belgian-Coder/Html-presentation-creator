@@ -7,7 +7,7 @@
       editorCanvas.finishTyping();
       editorLayoutChip.hide();
       if (editorMotion.drawing) editorMotion.setDrawing(false);   // Draw a path belongs to one element on one slide
-      if (this.selected && scene !== this.selected && this.selected.isConnected) runSafely('example lines', () => this.dropLeftoverSamples(this.selected));
+      if (this.selected && scene !== this.selected && this.selected.isConnected && !this.passing) runSafely('example lines', () => this.dropLeftoverSamples(this.selected));
       const from = this.selectedIndex(), fromName = this.selected && this.selected.getAttribute('data-name'), fromScene = this.selected, hadPicks = !!this.slidePicks;
       this.selected = scene || null;
       editorNotify('editor-selection');
@@ -183,7 +183,7 @@
       const list = content(made).querySelector('ul, ol');
       const extra = from.slice(to.length);
       if (extra.length && list && list.lastElementChild) extra.forEach(group => { const text = group.parts.map(node => node.innerHTML.trim()).join(' '); const point = editorCanvas.freshCopy(list.lastElementChild), wrap = point.children.length === 1 && point.firstElementChild.matches('span') && !/^\s*<span/.test(text) ? point.firstElementChild : point; editorLanguages.join(wrap, group.parts, group.parts.includes(group.key) ? null : group.key); editorTools.unmarkSample(point);   // (the layout's wrapper around a point's words stays)
-        const own = this.clickOfPoint(old, group), last = list.lastElementChild.getAttribute('data-reveal-step'); if (own) point.setAttribute('data-reveal-step', own.getAttribute('data-reveal-step')); else if (last) point.setAttribute('data-reveal-step', String((parseInt(last, 10) || 0) + 1)); list.appendChild(point); });   // (its own click, else one click on: the order of the points stays)
+        const own = this.clickOfPoint(old, group), last = list.lastElementChild.getAttribute('data-reveal-step'); if (own) this.takeClick(point, own); else if (last) point.setAttribute('data-reveal-step', String((parseInt(last, 10) || 0) + 1)); list.appendChild(point); });   // (its own click, else one click on: the order of the points stays)
       else extra.forEach(group => unplaced.push(...group.parts));
       if (list && from.length) to.map(group => group.key).filter(item => item.matches('li') && list.contains(item) && !to.find(group => group.key === item).parts.some(place => used.has(place))).forEach(item => item.remove());   // (a point none of whose words got a text)
       const pictured = this.carryPictures(old, made, content(made));
@@ -196,13 +196,23 @@
       old.classList.forEach(name => { if (!name.startsWith('is-')) made.classList.add(name); });   // (its own classes too, e.g. a look of its own)
       this.carryNotes(old, made, unplaced);
       // comments that found no new place (on a card or list that is gone, on words that went to the notes) join the new title
-      const homed = Array.from(made.querySelectorAll('[data-editor-note]')).filter(node => !node.closest('.speaker-notes')).map(node => node.getAttribute('data-editor-note')).join('\n');
-      const lost = Array.from(old.querySelectorAll('[data-editor-note]')).filter(node => !node.closest('.speaker-notes') && !homed.includes(node.getAttribute('data-editor-note')));
+      const noted = scene => Array.from(scene.querySelectorAll('[data-editor-note]')).filter(node => !node.closest('.speaker-notes'));
+      const lost = this.homelessNotes(noted(old), noted(made).map(node => node.getAttribute('data-editor-note')));
       const target = heading(made) || content(made);
       if (lost.length) editorLanguages.joinNotes(target, [target, ...lost]);
       if (finish) designIdeas.finish(made, to, used, finish);   // (a design idea: no example words left, its numbers filled in)
       editorTools.closeClickGaps(made);   // (a click whose part had no place: no empty click left)
       return { made, pictured, unplaced };
+    },
+    /** The comments of `nodes` that are not among `homed` (comment texts), each as a stand-in with only the lines that are missing; a comment written twice needs two places. */
+    homelessNotes(nodes, homed) {
+      const without = (words, places) => words.filter(word => { const at = places.indexOf(word); if (at >= 0) places.splice(at, 1); return at < 0; });
+      const places = [...homed], left = nodes.filter(node => without([node.getAttribute('data-editor-note')], places).length), lines = places.flatMap(text => text.split('\n'));   // (whole comments first, then line by line: "Fix" is not in "Fix typo")
+      return left.map(node => {
+        const missing = without(node.getAttribute('data-editor-note').split('\n'), lines), stand = node.cloneNode(false);
+        stand.setAttribute('data-editor-note', missing.join('\n'));
+        return stand;
+      }).filter(stand => stand.getAttribute('data-editor-note'));
     },
     /** The element that brings an old point (a layout group) in on a click, or null: the point itself, one of its texts, or what holds them inside the slide's content. */
     clickOfPoint(old, group) {
@@ -217,13 +227,16 @@
       to.slice(0, from.length).forEach((group, at) => {
         const target = group.key.matches('li, .card, .agenda-item') ? group.key : group.parts[0], holder = holders[at];
         [target, ...target.querySelectorAll('[data-reveal-step]')].forEach(node => { node.removeAttribute('data-reveal-step'); node.removeAttribute('data-reveal-effect'); });
-        if (!holder) return;
-        target.setAttribute('data-reveal-step', holder.getAttribute('data-reveal-step'));
-        if (holder.hasAttribute('data-reveal-effect')) target.setAttribute('data-reveal-effect', holder.getAttribute('data-reveal-effect'));
-        target.classList.remove('reveal');   // (never both: it comes on its click, not with the slide)
-        target.style.removeProperty('--order');
-        if (!target.getAttribute('style')) target.removeAttribute('style');
+        if (holder) this.takeClick(target, holder);
       });
+    },
+    /** `target` comes on the click of `holder`, with its effect, and no longer with the slide (never both). */
+    takeClick(target, holder) {
+      target.setAttribute('data-reveal-step', holder.getAttribute('data-reveal-step'));
+      if (holder.hasAttribute('data-reveal-effect')) target.setAttribute('data-reveal-effect', holder.getAttribute('data-reveal-effect')); else target.removeAttribute('data-reveal-effect');
+      target.classList.remove('reveal');
+      target.style.removeProperty('--order');
+      if (!target.getAttribute('style')) target.removeAttribute('style');
     },
     /** Change layout: each picture frame (or bare picture) of the old slide fills a placeholder of the new layout in order; leftovers go into its content. How many there were. */
     carryPictures(old, made, content) {
@@ -240,9 +253,9 @@
       });
       return pictures.length;
     },
-    /** The pictures of a slide's layout in order: each picture frame, or a bare picture (not a freely placed one, nor one in the notes). */
+    /** The pictures of a slide's layout in order: each picture frame, or a bare picture (not a freely placed one, nor one in the notes or in a table, chart, video or sound: those stay whole). */
     layoutPictures(scene) {
-      return Array.from(scene.querySelectorAll('.image-frame, img')).filter(node => !node.closest('.is-free, .speaker-notes, template') && !(node.matches('img') && node.closest('.image-frame')) && !(node.matches('.image-frame') && node.parentElement.closest('.image-frame')));
+      return Array.from(scene.querySelectorAll('.image-frame, img')).filter(node => !node.closest('.is-free, .speaker-notes, template, table, figure.chart, .video-frame, .sound-badge') && !(node.matches('img') && node.closest('.image-frame')) && !(node.matches('.image-frame') && node.parentElement.closest('.image-frame')));
     },
     /** Change layout: the old slide's speaker notes go to the new one, with the words that found no place in it added. */
     carryNotes(old, made, unplaced) {

@@ -140,15 +140,15 @@
   }
   /** Horizontal bars as a story: a row per table row, from the top by rank; { svg, height, paint(svg, frame), anchor(i, frame), avoid(frame) (the bars, for callouts to keep off) }. */
   function chartStoryRows(figure, model) {
-    const { rows, high, ticks } = model, n = rows.length, width = 1380;   // (round 296: wider than the other charts' 1100, so on a 16:9 slide, where its height is what the heading leaves, the bars reach the right margin: at 1100 they used 70% of the width)
+    const { rows, low, high, ticks } = model, n = rows.length, width = 1380;   // (round 296: wider than the other charts' 1100, so on a 16:9 slide, where its height is what the heading leaves, the bars reach the right margin: at 1100 they used 70% of the width)
     const nameSize = 72, pad = Math.round(nameSize * .8) + 12, rowHeight = clamp(Math.floor((440 - pad) / n), 40, 92), barHeight = Math.round(rowHeight * .66), height = pad + 8 + n * rowHeight;   // (the big name stands above the rows, at the right, so no bar or number runs over it)
     const valueSize = clamp(Math.round(barHeight * .62), 18, 34), labelSize = clamp(Math.round(barHeight * .55), 18, 30);
     const texts = rows.flatMap((row, i) => row.values.map((x, k) => model.textOf(i, k)));
     const widest = Math.max(...rows.map(row => chartTextWidth(row.label, labelSize, figure)));
-    const left = Math.round(Math.min(width * .3, Math.max(150, widest + 30))), right = width - Math.max(...texts.map(text => chartTextWidth(text, valueSize, figure))) - 26, scale = (right - left) / high;
+    const left = Math.round(Math.min(width * .3, Math.max(150, widest + 30))), right = width - Math.max(...texts.map(text => chartTextWidth(text, valueSize, figure))) - 26, scale = (right - left) / (high - low), zero = left - low * scale;   // (a negative bar goes left from the zero line, its number stands right of the line)
     const labels = chartLabelLayout(figure, rows.map(row => row.label), left - 22, 1), middle = rowHeight / 2;
     let svg = chartStoryNamesSvg(Math.round(right), Math.round(nameSize * .8) + 4, nameSize);   // (round 292: the big name ends where the track ends, over the last grid line, not at the drawing's far edge)
-    svg += chartGridSvg(ticks, value => { const x = (left + value * scale).toFixed(1); return 'x1="' + x + '" x2="' + x + '" y1="' + pad + '" y2="' + (height - 8) + '"'; });
+    svg += chartGridSvg(ticks, value => { const x = (zero + value * scale).toFixed(1); return 'x1="' + x + '" x2="' + x + '" y1="' + pad + '" y2="' + (height - 8) + '"'; });
     rows.forEach((row, i) => {
       svg += '<g class="chart-story-row">' + chartLabelSvg('chart-label is-row', left - 14, (middle + labels.size * .35).toFixed(1), labels.size, labels.lines[i], row.label) +
         '<rect class="chart-hbar chart-story-bar" style="--i:' + i + '; fill:' + model.colour(i) + '" x="' + left + '" y="' + ((rowHeight - barHeight) / 2).toFixed(1) + '" width="0" height="' + barHeight + '" rx="9"/>' +
@@ -159,27 +159,29 @@
       paint(root, frame) {
         const cover = chartStoryCover(frame);
         root.querySelectorAll('.chart-story-row').forEach((group, i) => {
-          const barWidth = Math.max(0, frame.values[i] * scale);
+          const end = frame.values[i] * scale, bar = group.querySelector('.chart-story-bar');
           group.setAttribute('transform', 'translate(0 ' + (pad + frame.ranks[i] * rowHeight).toFixed(1) + ')');
           group.querySelectorAll('text').forEach(text => { text.style.fillOpacity = text.style.strokeOpacity = cover[i] ? String(1 - cover[i]) : ''; });   // (not opacity: the number's rise-in animation holds that)
-          group.querySelector('.chart-story-bar').setAttribute('width', barWidth.toFixed(1));
+          bar.setAttribute('x', (zero + Math.min(0, end)).toFixed(1));
+          bar.setAttribute('width', Math.abs(end).toFixed(1));
           const value = group.querySelector('.chart-value');
-          value.setAttribute('x', (left + barWidth + 14).toFixed(1));
+          value.setAttribute('x', (zero + Math.max(0, end) + 14).toFixed(1));
           value.textContent = model.shown(frame, i);
         });
       },
-      avoid: frame => rows.map((row, i) => ({ x: left, y: pad + frame.ranks[i] * rowHeight + (rowHeight - barHeight) / 2, w: frame.values[i] * scale, h: barHeight })),
+      avoid: frame => rows.map((row, i) => ({ x: zero + Math.min(0, frame.values[i]) * scale, y: pad + frame.ranks[i] * rowHeight + (rowHeight - barHeight) / 2, w: Math.abs(frame.values[i]) * scale, h: barHeight })),
       anchor(i, frame) {
-        const x = left + frame.values[i] * scale, y = pad + frame.ranks[i] * rowHeight + middle;
+        const x = zero + Math.max(0, frame.values[i]) * scale, y = pad + frame.ranks[i] * rowHeight + middle;
         return { x, y, box: chartLabelBox(figure, model.textOf(i, frame.to), valueSize, x + 14, y, 'right') };
       },
     };
   }
   /** Columns or a line as a story: a mark per table row that grows or moves; { svg, height, paint(svg, frame), anchor(i, frame), avoid(frame) (the bars, for callouts to keep off) }. */
   function chartStoryColumns(figure, model) {
-    const { rows, high, ticks, kind } = model, n = rows.length, isLine = kind === 'line' || kind === 'area', { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
+    const { rows, low, high, ticks, kind } = model, n = rows.length, isLine = kind === 'line' || kind === 'area', { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
     const labelSet = chartColumnLabels(figure, rows), height = baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * 1.18), plotHeight = baseHeight - labelSpace - valueSpace;
-    const columnWidth = width / n, barWidth = Math.min(110, columnWidth * .62), yOf = value => valueSpace + (high - value) / high * plotHeight, zeroY = yOf(0), xOf = i => columnWidth * (i + .5);
+    const columnWidth = width / n, barWidth = Math.min(110, columnWidth * .62), yOf = value => valueSpace + (high - value) / (high - low) * plotHeight, zeroY = yOf(0), xOf = i => columnWidth * (i + .5);
+    const textY = value => yOf(isLine ? value : Math.max(0, value));   // (the number of a negative bar stands above the zero line)
     const texts = rows.flatMap((row, i) => row.values.map((x, k) => model.textOf(i, k)));
     const valueSize = clamp(Math.floor(26 * (columnWidth - 8) / Math.max(1, ...texts.map(text => chartTextWidth(text, 26, figure)))), 16, 26);
     let svg = chartStoryNamesSvg(width - 6, valueSpace + 96, 130);
@@ -198,15 +200,15 @@
           if (isLine) mark.setAttribute('cy', ys[i].toFixed(1));
           else { mark.setAttribute('y', Math.min(ys[i], zeroY).toFixed(1)); mark.setAttribute('height', Math.abs(zeroY - ys[i]).toFixed(1)); }
         });
-        root.querySelectorAll('.chart-story-value').forEach((text, i) => { text.setAttribute('y', (ys[i] - 14).toFixed(1)); text.textContent = model.shown(frame, i); });
+        root.querySelectorAll('.chart-story-value').forEach((text, i) => { text.setAttribute('y', (textY(frame.values[i]) - 14).toFixed(1)); text.textContent = model.shown(frame, i); });
         const line = root.querySelector('.chart-story-line'), area = root.querySelector('.chart-story-area');
         if (line) line.setAttribute('points', points.join(' '));
         if (area) area.setAttribute('d', 'M ' + xOf(0).toFixed(1) + ',' + zeroY.toFixed(1) + ' L ' + points.join(' L ') + ' L ' + xOf(n - 1).toFixed(1) + ',' + zeroY.toFixed(1) + ' Z');
       },
-      avoid: frame => (isLine ? [] : rows.map((row, i) => ({ x: xOf(i) - barWidth / 2, y: yOf(frame.values[i]), w: barWidth, h: zeroY - yOf(frame.values[i]) }))),
+      avoid: frame => (isLine ? [] : rows.map((row, i) => ({ x: xOf(i) - barWidth / 2, y: Math.min(zeroY, yOf(frame.values[i])), w: barWidth, h: Math.abs(zeroY - yOf(frame.values[i])) }))),
       anchor(i, frame) {
         const x = xOf(i), y = yOf(frame.values[i]);
-        return { x, y, box: chartLabelBox(figure, model.textOf(i, frame.to), valueSize, x, y - 14, 'above') };
+        return { x, y, box: chartLabelBox(figure, model.textOf(i, frame.to), valueSize, x, textY(frame.values[i]) - 14, 'above') };
       },
     };
   }
@@ -216,11 +218,11 @@
     const old = chartStories.get(figure);
     if (old) cancelAnimationFrame(old.run);
     const sort = kind === 'hbar' && figure.getAttribute('data-sort') === 'value', names = series.map(item => item.name);
-    const valuesOf = k => rows.map(row => Math.max(0, row.values[k].value)), ticks = chartTicks(0, Math.max(1, ...series.flatMap((x, k) => valuesOf(k))));
+    const valuesOf = k => rows.map(row => row.values[k].value), all = series.flatMap((x, k) => valuesOf(k)), ticks = chartTicks(Math.min(0, ...all), Math.max(1, ...all));
     chartGroupAdd([{ value: ticks.high, text: rows[0].valueText }]);
     const target = k => { const values = valuesOf(k); return { values, ranks: chartStoryRanks(values, sort), from: k, to: k, mix: 1 }; };
     const model = {
-      rows, ticks, kind, high: ticks.high, textOf: (i, k) => chartShown(rows[i].values[k], unit),
+      rows, ticks, kind, low: ticks.low, high: ticks.high, textOf: (i, k) => chartShown(rows[i].values[k], unit),
       shown: (frame, i) => (frame.mix >= 1 ? chartShown(rows[i].values[frame.to], unit) : chartStoryAmount(frame.values[i], rows[i].values[frame.to].valueText, unit)),
       colour: i => (rows[i].highlight ? 'var(--chart-hi)' : kind === 'hbar' ? 'var(--chart-' + [1, 2, 3, 5, 6, 7, 8][i % 7] + ')' : 'var(--chart-1)'),
     };

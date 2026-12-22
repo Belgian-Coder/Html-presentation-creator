@@ -361,6 +361,7 @@
     disconnect() {
       clearInterval(this.stateTimer);
       clearTimeout(this.connectTimer);
+      clearTimeout(this.closeTimer);
       this.stateTimer = 0;
       if (this.pointerOn) this.point({ on: false });
       const { channel, connection } = this;

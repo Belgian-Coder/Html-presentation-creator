@@ -82,6 +82,7 @@
       this.render();
       try {
         if (!device.opened) await device.open();
+        if (entry.detached) return;   // (forgotten or unplugged while it opened)
       } catch (error) {
         entry.status = ui('devices.openFailed');
         deviceLog.add(entry, 'error', 'open: ' + error.message + ' (is the vendor app running? close it)');
@@ -89,6 +90,7 @@
         return;
       }
       entry.onReport = event => {
+        if (entry.detached && entry.kind === 'streamdeck') return;
         if (this.diagnosticsOpen && !(entry.kind === 'streamdeck' && event.reportId === 1 && !Array.from(new Uint8Array(event.data.buffer)).some(Boolean))) deviceLog.add(entry, 'in', event.reportId.toString(16).padStart(2, '0') + ' ' + deviceLog.hex(new Uint8Array(event.data.buffer, event.data.byteOffset, event.data.byteLength)));
         try { if (entry.kind === 'streamdeck') streamDeck.onReport(entry, event); else spotlightRemote.onReport(entry, event); } catch (error) { deviceLog.add(entry, 'error', String(error && error.message || error)); }
       };
@@ -101,26 +103,34 @@
       this.startTick();
       this.render();
     },
-    /** Lets a device go (it keeps its permission unless forgotten). */
+    /** Lets a device go (it keeps its permission unless forgotten); returns the report that restores or blanks it, when one is sent. */
     release(entry) {
-      if (entry.kind === 'spotlight') spotlightRemote.detach(entry);
-      else streamDeck.blank(entry);
-      if (entry.onReport) entry.device.removeEventListener('inputreport', entry.onReport);
+      entry.detached = true;
+      const restored = entry.kind === 'spotlight' ? spotlightRemote.detach(entry) : streamDeck.blank(entry);
+      const deaf = () => { if (entry.onReport) entry.device.removeEventListener('inputreport', entry.onReport); };
+      if (restored) restored.then(deaf, deaf); else deaf();   // (the answers to the restoring requests are still heard, no button is)
+      return restored;
     },
     /** Forgets a device that left (`unplugged`) or was closed, and draws the list again. */
     drop(device, unplugged) {
       const entry = this.entries.find(item => item.device === device);
       if (!entry) return;
-      if (!unplugged) this.release(entry);
-      else if (entry.kind === 'spotlight') clearInterval(entry.timer);
+      let restored;
+      if (!unplugged) restored = this.release(entry);
+      else {   // (nothing can be sent any more)
+        entry.detached = true;
+        if (entry.kind === 'spotlight') { clearInterval(entry.timer); spotlightRemote.endHold(entry); }   // (unplugged with a button held: its dot or highlight goes)
+        if (entry.onReport) entry.device.removeEventListener('inputreport', entry.onReport);
+      }
       this.entries = this.entries.filter(item => item !== entry);
       deviceLog.add(entry, 'info', unplugged ? 'disconnected' : 'closed');
       this.render();
+      return restored;
     },
     /** Forget: the driver stops, the device closes and the browser forgets its permission. */
     async forget(entry) {
-      this.release(entry);
-      this.drop(entry.device, false);
+      const restored = this.drop(entry.device, false);
+      await Promise.race([restored, new Promise(done => setTimeout(done, 1000))]);   // (a hanging device never holds Forget up)
       try { await entry.device.close(); } catch (error) { /* already closed */ }
       try { if (entry.device.forget) await entry.device.forget(); } catch (error) { /* an older browser */ }
     },

@@ -201,6 +201,7 @@
         if (editorTouch.on) { const card = dialog.querySelector('.editor-dialog-card'); card.tabIndex = -1; card.focus({ preventScroll: true }); return; }   // (a tablet: no keyboard coming up by itself; the window itself takes the focus, so a screen reader goes in and no button shows a ring after a tap)
         let first = dialog.querySelector('.editor-template-grid :is(button, input, select, textarea, [tabindex="0"]):not([disabled])') || button;
         if (first.type === 'radio' && !first.checked && first.name) first = dialog.querySelector('input[type="radio"][name="' + CSS.escape(first.name) + '"]:checked') || first;   // (a radio group: the chosen one, as Tab would)
+        if (first.matches('[role="tab"]')) first = (first.closest('[role="tablist"]') || dialog).querySelector('[role="tab"][aria-selected="true"]') || first;   // (tabs: the open one, or two would look chosen)
         first.focus({ preventScroll: true });
       }, 0);
       return dialog;

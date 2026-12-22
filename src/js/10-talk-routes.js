@@ -192,7 +192,7 @@
       return this.sequence.concat(all.filter(index => this.isLeftOut(index)), all.slice(mainSlideCount));
     },
     /** Print and handout: the route's slides in its order, then the backup slides (the full talk: every slide); `all` (Settings › Print › All slides): every slide in the file's order. */
-    printOrder(all) { return (all ? scenes.map((scene, index) => index) : this.listOrder()).filter(index => (all || !this.isLeftOut(index)) && (index >= mainSlideCount || !isSkipped(scenes[index]))); },   // (a slide marked Skip is not printed; backup slides are)
+    printOrder(all) { return (all ? scenes.map((scene, index) => index) : this.listOrder()).filter(index => (all || !this.isLeftOut(index)) && (index >= mainSlideCount || !(all ? scenes[index].hasAttribute('data-skip') : isSkipped(scenes[index])))); },   // (a slide marked Skip is not printed; backup slides are; All slides also prints what this run leaves out)
     /** CSS order of a slide's row in a list kept in file order (the presenter view's chapter list): '' without route. */
     rowOrder(index) {
       if (!this.sequence) return '';

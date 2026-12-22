@@ -43,22 +43,35 @@ test('rehearsals: a reload keeps the oldest of five runs; at most five stay when
   assert.deepEqual(times(store.runs), [2, 3, 4, 5, 100]);
 });
 
+test('rehearsals: Esc and then Undo in the presenter view keep the oldest of five runs', () => {
+  const { rehearsals, store } = rehearsing([1, 2, 3, 4, 5].map(at => ({ at, kind: 'rehearsal', slides: {} })));
+  const run = plain(rehearsals.run);
+  run.slides = { two: { ms: 9000, steps: [9000], early: [], visits: [] } };
+  rehearsals.closing = { toast: null };
+  rehearsals.stop();
+  rehearsals.closing = null;
+  rehearsals.resumeAfterReload({ run, visitMs: 0 }, 'rehearse.resumedUndo');
+  assert.deepEqual(plain(store.runs.map(kept => kept.at)), [1, 2, 3, 4, 5]);
+});
+
 test('Delete all recordings: the recording being made keeps its pieces; pieces of no recording go', async () => {
-  const notes = new Map([['old', {}], ['cut', {}], ['now', {}]]), pieces = new Set(['old', 'cut', 'now', 'lost']), buttons = [];
-  const node = () => ({ dataset: {}, appendChild() {}, append() {}, addEventListener(type, action) { this.press = action; } });
+  const notes = new Map([['old', {}], ['cut', { partial: true, updated: 1 }], ['now', {}], ['other window', { partial: true, updated: Date.now() }]]), pieces = new Set(['old', 'cut', 'now', 'lost', 'other window']), buttons = [];
+  const said = [], node = () => ({ dataset: {}, appendChild() {}, append() {}, addEventListener(type, action) { this.press = action; } });
   const { rehearsalAudio } = load(['rehearsalAudio'].map(name => [name, AUDIO]), {
     document: { createElement: tag => { const made = node(); if (tag === 'button') buttons.push(made); return made; } }, IDBKeyRange: { bound: low => low[0] },
-    rehearsals: { renderView() {}, whenText: () => '' }, ui: key => key, formatMinutesSeconds: () => '', fileSizeText: () => '', askToConfirm: () => true, editorIsOpen: () => false,
+    rehearsals: { renderView() {}, whenText: () => '' }, ui: key => key, formatMinutesSeconds: () => '', fileSizeText: () => '', askToConfirm: () => true, editorIsOpen: () => false, showToast: text => said.push(text),
   });
   rehearsalAudio.current = { id: 'now' };
   rehearsalAudio.ask = async (mode, make, name = 'recordings') => ({ value: make({
     clear: () => (name === 'chunks' ? pieces : notes).clear(), delete: id => (name === 'chunks' ? pieces : notes).delete(id),
+    get: id => notes.get(id),
     getAllKeys: () => (name === 'chunks' ? [...pieces].map(id => [id, 0]) : [...notes.keys()]),
   }) });
   rehearsalAudio.renderList(node(), [{ id: 'old', at: 1, ms: 1, size: 1, browser: true }], false);
   await buttons.at(-1).press();
-  assert.deepEqual([...notes.keys()], ['now']);
-  assert.deepEqual([...pieces], ['now']);
+  assert.deepEqual([...notes.keys()], ['now', 'other window']);
+  assert.deepEqual([...pieces], ['now', 'other window']);
+  assert.deepEqual(said, ['rehearse.recStillMade'], 'what stays is said');
 });
 
 test('rehearsalAudio.playAt: the later of two quick presses wins and the older address is let go', async () => {
@@ -132,7 +145,7 @@ test('confidenceMonitor.refreshNext: notes edited on the slide on show are drawn
 test('runShow.nowMs: on a backup slide the needle stays at the furthest slide of the talk', () => {
   const { runShow } = load(['runShow'], {
     state: { currentIndex: 3 }, isBackupSlide: index => index === 3, paceTracker: { furthestIndex: 2, spentOn: () => 5000 }, presenterTimer: { initialized: true },
-    timePlan: { durationMs: () => 60000 }, runSkips: new Set(), scenes: [{}, {}, {}, {}],
+    timePlan: { durationMs: () => 60000 }, runSkips: new Set(), scenes: [{}, {}, {}, {}], talkRoutes: { active: null },
   });
   const chapters = [{ indexes: [0, 1], plannedMs: 120000, ahead: false }, { indexes: [2], plannedMs: 60000, ahead: false }];
   assert.equal(runShow.nowMs(chapters), 125000);

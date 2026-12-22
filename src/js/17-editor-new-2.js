@@ -118,9 +118,11 @@
       try {
         this.edit(() => {
           this.modelScenes().forEach(scene => this.detachSlide(scene));
+          // the old talk's data tables, blocks, own animations and program go too (the 'new' rows of COPY_POLICY); Undo brings them back
+          ['deckTables', 'deckBlocks', 'deckAnimations', 'deckCustomJs'].forEach(id => { const block = this.model.getElementById(id); if (block) block.textContent = id === 'deckCustomJs' ? '\n' : '\n{}\n'; });
           slides.forEach(slide => { placeSlide(stageModel, slide, end); });
           if (made) made.fill();
-          ['data-routes', 'data-optional-chapters', 'data-cues', 'data-speaker-roles'].forEach(name => this.model.getElementById('deck').removeAttribute(name));   // (they belong to the old slides)
+          ['data-routes', 'data-optional-chapters', 'data-cues', 'data-speaker-roles', 'data-rehearsal-audio', 'data-transcripts'].forEach(name => this.model.getElementById('deck').removeAttribute(name));   // (they belong to the old slides)
           giveNewDeckId(this.model, true);   // (a new talk: its own id, so the old deck's settings in this browser do not follow it; Undo brings the old id back)
           this.setTalkAttribute(minutes);   // (the talk length asked, or none)
           this.useStarterLang(this.model);

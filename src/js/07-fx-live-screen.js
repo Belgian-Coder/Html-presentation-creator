@@ -70,6 +70,7 @@
   }
 
   const liveScreen = {
+    dragViews: new WeakSet(),   // views that listen for a crop drag already (a rebuild keeps the view)
     runs: new WeakMap(),   // element -> { stream, camera, paused, crop, relay, direct } in the presenting window; { on, paused, crop, relay } in the audience window
     /** True when this browser can share a window (a computer with getDisplayMedia; phones and tablets cannot). */
     supported() { return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) && !isTouchScreen(); },
@@ -132,7 +133,8 @@
         this.button(tools, 'fx-ls-whole', () => this.setCrop(el, null));
         this.button(tools, 'fx-ls-camera', () => this.toggleCamera(el));
         this.button(tools, 'fx-ls-stop', () => this.stop(el));
-        view.addEventListener('pointerdown', event => this.dragStart(el, event));
+        if (!this.dragViews.has(view)) view.addEventListener('pointerdown', event => this.dragStart(el, event));
+        this.dragViews.add(view);
       }
       const run = this.runs.get(el);
       if (run && run.stream) { video.srcObject = run.stream; if (!run.paused) video.play().catch(() => {}); }   // (built again after a text change: the same stream)

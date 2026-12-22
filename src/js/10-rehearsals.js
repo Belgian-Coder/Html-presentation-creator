@@ -152,8 +152,9 @@
       if (voice) kept.audio = voice;
       else if (run.audio) kept.audio = run.audio;   // (a resumed run that was not recorded again keeps its recording)
       const list = this.saved().concat([kept]);
-      storage.write(CONFIG.storageKeys.rehearsals, rehearsalAudio.leaving ? list : list.slice(-this.keep));
-      if (!rehearsalAudio.leaving) rehearsalAudio.prune(false);   // (the recordings of runs that fell out of the last few go)
+      const mayGoOn = rehearsalAudio.leaving || !!this.closing;   // (a reload or Undo may take this run up again: the oldest one goes only after that)
+      storage.write(CONFIG.storageKeys.rehearsals, mayGoOn ? list : list.slice(-this.keep));
+      if (!mayGoOn) rehearsalAudio.prune(false);   // (the recordings of runs that fell out of the last few go)
       return kept;
     },
     /** Takes the recording ids `ids` out of the kept runs (those recordings do not exist): a run never names a recording that is not there. */

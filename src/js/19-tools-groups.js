@@ -13,7 +13,7 @@
       editor.nextLabel = ui(layout.length ? 'editor.historyFreeAll' : 'editor.historyFixedAll');
       editorCanvas.change(() => { if (layout.length) editorCanvas.freeTogether(layout); else back.forEach(item => editorCanvas.setFree(item, false)); }, { rerender: true });
       editor.nextLabel = null;
-      showToast(ui(layout.length ? 'editor.freeAllDone' : 'editor.fixedAllDone', { count: targets.length }));
+      showToast(ui(layout.length === 1 ? 'editor.freeAllDoneOne' : layout.length ? 'editor.freeAllDone' : 'editor.fixedAllDone', { count: targets.length }));
     },
     /** Why several selected elements cannot be lined up, spread or sized together ('' when at least two are placed freely). */
     alignReason() { return this.freeMembers().length >= 2 ? '' : ui('editor.alignNeedsTwoFree'); },
@@ -154,7 +154,7 @@
         editor.saveAnimations(definitions);
       }, { rerender: true });
       editor.nextLabel = null;
-      if (shared) showToast(ui('editor.staggerShared', { count: shared }));
+      if (shared) showToast(ui(shared === 1 ? 'editor.staggerSharedOne' : 'editor.staggerShared', { count: shared }));
     },
 
     /** The group in reading order: top to bottom, and left to right on about the same line. */

@@ -1,5 +1,5 @@
 //@ Section 7: the editor fields of radar, slope, dumbbell and bubble (their rows as lines of text, with notes about lines that cannot be drawn).
-//@ uses: fxNumberSteps, editorGrid, chartRows, ui, chartText, fxWriteItems, fxSetText, fxListSetting, effectSettings, fxAttributeSetting (from 07-effect-settings, 19c-grid, 07-fx-charts-3, 04-texts, 07-chart-helpers)
+//@ uses: fxNumberSteps, editorGrid, chartRows, quadrantOf, ui, chartText, fxWriteItems, fxSetText, fxListSetting, effectSettings, fxAttributeSetting (from 07-effect-settings, 19c-grid, 07-fx-charts-3, 04-texts, 07-chart-helpers)
 //@ where: editor-only
   /* EDITOR-ONLY-START: "Export without editor" leaves the effect settings out (only the editor's Effect section uses them) */
   /* ---- Settings of the four comparison charts: rows are lines "* Name: 9, 8, 7" (the * marks the highlighted one) ---- */
@@ -86,15 +86,15 @@
     chartRowsSetting('bubbles', 'fx.set.bubbleItems', 'fx.set.bubbleItemsNote', 2, 12, () => ({ count: 3, what: 'fx.set.needBubble' }), el => [el.getAttribute('data-x') || 'X', el.getAttribute('data-y') || 'Y', ui('grid.size')],
       (el, paste) => {
         chartNamesToAttributes(el, paste, ['data-x', 'data-y']);
-        const quadrant = (el.getAttribute('data-quadrant') || '').split(/[,;]\s*/).map(Number), rows = chartRows(el, 3).filter(row => row.ok);
+        const quadrant = (quadrantOf(el) || {}).values, rows = chartRows(el, 3).filter(row => row.ok);
         const outside = at => rows.length && (quadrant[at] < Math.min(...rows.map(row => row.values[at])) || quadrant[at] > Math.max(...rows.map(row => row.values[at])));
-        if (paste.replace && quadrant.length === 2 && quadrant.every(Number.isFinite) && (outside(0) || outside(1))) el.removeAttribute('data-quadrant');   // (a quadrant line that crosses none of the new bubbles)
+        if (paste.replace && quadrant && (outside(0) || outside(1))) el.removeAttribute('data-quadrant');   // (a quadrant line that crosses none of the new bubbles)
       }),
     fxAttributeSetting('x', 'fx.set.bubbleX', '', 'data-x'),
     fxAttributeSetting('y', 'fx.set.bubbleY', '', 'data-y'),
     Object.assign(fxAttributeSetting('quadrant', 'fx.set.bubbleQuadrant', '', 'data-quadrant'), {
       write(el, text) { if (text.trim()) el.setAttribute('data-quadrant', text.trim()); else el.removeAttribute('data-quadrant'); },
-      problems: el => /^\s*-?[\d.]+\s*[,;]\s*-?[\d.]+\s*$/.test(el.getAttribute('data-quadrant') || '0,0') ? [] : [ui('fx.set.bubbleQuadrantBad')],
+      problems: el => !el.getAttribute('data-quadrant') || quadrantOf(el) ? [] : [ui('fx.set.bubbleQuadrantBad')],
     }),
     chartRevealSetting(),
   ], 'fx.hint.bubble');

@@ -116,6 +116,10 @@
         if (kept.length) this.deckElement().setAttribute('data-optional-chapters', JSON.stringify(kept)); else this.deckElement().removeAttribute('data-optional-chapters');
       }
       const routes = this.routes();
+      routes.forEach(route => {   // (also when a new slide has taken the name of one that was replaced)
+        route.slides = route.slides.filter(name => !gone.has(name));
+        gone.forEach(name => { if (route.times) delete route.times[name]; });
+      });
       if (routes.length) this.write(routes);
     },
     /** For Check my slides: [{ route, missing: [names not in the talk], empty }] of the versions that name slides which are

@@ -149,8 +149,7 @@
 
     /** The path of a relationship's target, from the part `from` ("ppt/slides/slide1.xml" + "../media/a.png" -> "ppt/media/a.png"). */
     resolve(from, target) {
-      if (/^\//.test(target)) return target.slice(1);
-      const parts = from.split('/').slice(0, -1);
+      const parts = /^\//.test(target) ? [] : from.split('/').slice(0, -1);   // (a target that starts with / counts from the top of the package)
       String(target).split('/').forEach(piece => { if (piece === '..') parts.pop(); else if (piece && piece !== '.') parts.push(piece); });
       return parts.map(piece => { try { return decodeURIComponent(piece); } catch (error) { return piece; } }).join('/');
     },
@@ -331,14 +330,15 @@
       const chapterLevel = levels.length > 1 ? levels[0] : -1, slideLevel = levels.length > 1 ? levels[1] : levels.length ? levels[0] : -1;
       if (slideLevel < 0) return this.docxChunks(blocks);
       const slides = [];
-      let open = null;
+      let open = null, titled = null;   // (titled: the title slide, until a chapter or slide of its own comes)
       const start = (title, extra) => { open = Object.assign({ title, subtitle: '', points: [], pictures: [], notes: [], hidden: false, layout: '', dropped: 0, table: null }, extra); slides.push(open); return open; };
       const here = () => open || start('');
       blocks.forEach(block => {
         if (block.type === 'table') { this.addTable(block, here(), start); return; }
         const text = block.text;
-        if (block.title && text) { start(text, { layout: 'title' }); }
-        else if (block.subtitle && text) { if (open && open.layout === 'title' && !open.subtitle) open.subtitle = text; else here().points.push({ text, level: 0 }); }
+        if (text && (block.title || block.level >= 0)) titled = null;
+        if (block.title && text) { titled = start(text, { layout: 'title' }); }
+        else if (block.subtitle && text) { if (titled && !titled.subtitle) titled.subtitle = text; else here().points.push({ text, level: 0 }); }
         else if (text && block.level >= 0 && block.level === chapterLevel) start(text, { layout: 'secHead' });
         else if (text && block.level >= 0 && block.level === slideLevel) start(text);
         else if (text && block.level > slideLevel && slideLevel >= 0) here().points.push({ text, level: 0 });
@@ -346,7 +346,7 @@
         else if (text && text.length > this.LONG) here().notes.push(text);
         else if (text) here().points.push({ text, level: 0 });
         block.pictures.forEach(picture => {
-          if (here().pictures.length) start(open.title, { layout: open.layout === 'secHead' || open.layout === 'title' ? '' : open.layout });   // (one picture a slide: the next one gets a slide with the same title)
+          if (here().pictures.length || open.layout === 'secHead' || open.layout === 'title') start(open.title, { layout: open.layout === 'secHead' || open.layout === 'title' ? '' : open.layout });   // (one picture a slide: the next one, and one of a title or a chapter, gets a slide with the same title)
           open.pictures.push(picture);
         });
       });
@@ -406,12 +406,12 @@
       report.split = [];
       let chapter = '', chapters = 0;
       records.forEach((record, index) => {
+        if (record.layout === 'secHead' && record.title) chapter = record.title;   // (also a chapter with an introduction or a picture of its own)
         const points = record.points.map(point => point.text), levels = record.points.map(point => point.level);
         const base = { title: record.title, chapter, points: [], levels: [], numbers: [], notes: record.notes.slice(), number: 0, subtitle: record.subtitle || '', picture: record.pictures[0] || null, hidden: !!record.hidden, source: index, table: null };
         const bare = !points.length && !record.pictures.length && !record.table;
         if (bare && record.title && (record.layout === 'title' || (index === 0 && (record.subtitle || record.layout === '')))) { slides.push(Object.assign(base, { kind: 'title' })); return; }
         if (bare && record.title && record.layout === 'secHead') {
-          chapter = record.title;
           slides.push(Object.assign(base, { kind: 'chapter', chapter, number: ++chapters }));
           return;
         }

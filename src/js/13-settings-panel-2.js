@@ -63,6 +63,7 @@
       storage.write(CONFIG.storageKeys.theme, theme);
       storage.write(CONFIG.storageKeys.colors, colours);
       storage.write(CONFIG.storageKeys.themeAuto, auto === undefined ? null : auto);
+      colorSettings.choose();   // (the chosen tile holds the keyboard and tries its theme out: that ends here)
       colorSettings.apply();
     },
     /** The accent and the kind of page (dark or light) the palette suggestions are made for. */

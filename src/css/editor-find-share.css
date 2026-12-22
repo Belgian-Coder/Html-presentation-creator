@@ -28,7 +28,8 @@
 ::highlight(editor-find) { background-color: rgb(255 196 0 / .38); color: inherit; }
 ::highlight(editor-find-current) { background-color: rgb(255 140 0 / .85); color: #000; }
 .editor.is-touch .editor-find button, .editor.is-touch .editor-find .editor-find-input { min-height: 44px; height: 44px; min-width: 44px; }
-.editor.is-narrow .editor-find { margin: 6px 8px 0; justify-self: stretch; }
+.editor.is-narrow .editor-find { margin: 6px 8px 0; justify-self: stretch; background-color: var(--color-presenter-background); }   /* (solid: the form under it is all text) */
+.editor.is-narrow .editor-find-rows { flex: 1; }
 .editor.is-narrow .editor-find-count { min-width: 3.4em; }
 /* ==== Outline, Translations and Talk versions polish ==== */
 .outline-edit { display: grid; gap: 6px; align-content: start; min-width: 0; }

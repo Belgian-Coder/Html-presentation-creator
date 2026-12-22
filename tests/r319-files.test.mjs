@@ -93,13 +93,14 @@ test('a retake with a new share mixes that share, not the old one', async () => 
 
 test('joining a take whose first part had no sound asks for a type with a sound codec', async () => {
   let asked;
-  class Context { createMediaStreamDestination() { return { stream: { getAudioTracks: () => ['a'] } }; } createMediaElementSource() { return { connect() {} }; } }
+  class Context { createMediaStreamDestination() { return { stream: { getAudioTracks: () => [{ stop() {} }] } }; } createMediaElementSource() { return { connect() {} }; } async close() {} }
   class MediaRecorder { static isTypeSupported() { return true; } constructor(stream, options) { asked = options.mimeType; throw new Error('enough'); } }
   const { takeRecorder } = load(['takeRecorder'], { VIDEO_SIZES: { 1080: [1920, 1080] }, audioContextClass: () => Context, MediaRecorder, MediaStream: class {}, videoBitrate: () => 1, VIDEO_AUDIO_BITS: 1,
     videoMimeChoice: (can, kind, withAudio) => ({ type: kind + (withAudio ? ';codecs=vp9,opus' : ';codecs=vp9'), extension: kind }),
-    document: { createElement: () => ({ getContext: () => ({}), captureStream: () => ({ getVideoTracks: () => ['v'] }) }) } });
+    document: { createElement: () => ({ getContext: () => ({}), captureStream: () => ({ getVideoTracks: () => [{ stop() {} }] }), pause() {} }) }, showToast() {}, ui: key => key });
   takeRecorder.options = { height: 1080 };
-  await assert.rejects(takeRecorder.join({ pieces: [], total: 0 }, 'video/webm;codecs=vp9'), /enough/);
+  assert.equal(await takeRecorder.join({ pieces: [], total: 0 }, 'video/webm;codecs=vp9'), null);
+  assert.equal(takeRecorder.phase, 'list', 'a browser that refuses the type leaves the take as it was');
   assert.equal(asked, 'webm;codecs=vp9,opus');
 });
 

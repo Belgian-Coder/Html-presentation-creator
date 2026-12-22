@@ -194,15 +194,22 @@
       selection.addRange(range);
       this.onInput(input);
     },
-    /** An effect's field changed: written by its setting once the keyboard has moved on (the form is then drawn anew). */
+    /** An effect's field changed: written by its setting once the keyboard has moved on (the form is then drawn anew), always into the slide of its own card; a slide opened meanwhile stays the open one. */
     onEffectChange(input) {
       const hostPath = input.closest('[data-form-fx]') && input.closest('[data-form-fx]').dataset.formFx;
-      const label = input.closest('.editor-field'), scene = editor.selected;
+      const label = input.closest('.editor-field'), element = input.closest('.editor-form-card'), card = this.cards.find(item => item.element === element);
       setTimeout(() => {
-        const host = this.on && editor.selected === scene && this.atPath(hostPath);   // (another slide opened meanwhile: never written there)
-        if (!host) return;
-        editor.nextLabel = label ? historyLabel((label.querySelector('span') || label).textContent) : null;
-        try { editorEffects.apply(input, host); } finally { editor.nextLabel = null; }
+        const own = this.on && card && this.modelOf(card), open = editor.selected;
+        if (!own) return;
+        editor.passing = open !== own;   // (only passing by: the example lines of the open slide stay)
+        try {
+          this.activate(element);
+          const host = editor.selected === own && this.atPath(hostPath);
+          editor.nextLabel = label ? historyLabel((label.querySelector('span') || label).textContent) : null;
+          if (host) editorEffects.apply(input, host);
+          const next = open !== own && this.cards.find(item => this.modelOf(item) === open);
+          if (next) this.activate(next.element);
+        } finally { editor.nextLabel = null; editor.passing = false; }
       }, 0);
     },
 
@@ -281,7 +288,7 @@
       if (!after) return;
       this.pointChange(ui('editor.formHistoryAdd'), () => {
         const places = this.placesOf(list), last = places[places.length - 1];
-        const copy = editorCanvas.freshCopy(after);   // (no comment, review ids or glide name of the point it copies)
+        const copy = editorCanvas.freshCopyWithRules(after);   // (no comment, review ids or glide name of the point it copies)
         editorLanguages.restoreFromCanvas(copy);   // (a translation shown: the copy holds the original words, not the shown ones)
         [copy, ...copy.querySelectorAll('*')].forEach(node => Array.from(node.attributes).filter(attribute => /^data-tr-/.test(attribute.name)).forEach(attribute => node.removeAttribute(attribute.name)));   // (a new point has no translation yet)
         const gap = this.gapBefore(after);

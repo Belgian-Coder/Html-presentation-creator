@@ -327,8 +327,12 @@
       if (!row) return;
       clearTimeout(this.followTimer);
       this.followTimer = setTimeout(() => {
-        const scene = this.sceneOf(row);
-        if (scene && scene !== editor.selected && scene.isConnected) { this.shown = scene; editor.select(scene); }
+        const scene = this.on && this.sceneOf(row);
+        if (!scene || scene === editor.selected || !scene.isConnected) return;
+        this.commit();   // (what was typed goes into the slides first: leaving a slide may change it, and the rows are then drawn again)
+        if (!scene.isConnected) return;
+        this.shown = scene;
+        editor.select(scene);
       }, 150);
     },
     /** The slide a row belongs to (its title row's slide; a new slide not made yet: none). */

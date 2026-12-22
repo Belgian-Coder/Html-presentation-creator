@@ -26,6 +26,13 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Search in the private preview:** a quick Enter opens what you typed, not the result before it.
 - **Name in the video overlay:** it also shows when you jump into the middle of a chapter.
 - **Confidence monitor:** changed notes show at once.
+- **Extra windows** (a second language, side by side) follow **Hold the audience** also when they missed it the first time.
+- **Trying a theme** in Settings, with the pointer on it, no longer shows on the audience screen or stays after a reload.
+- **Esc and then Undo** in the presenter view no longer deletes your oldest rehearsal.
+- **Printing all slides** includes the chapters you left out for this run only.
+- **Charts:** negative values stay inside the chart, also in a chart that changes with each click. `42 %` with a space gives a difference in points, and `2,5; 3,5` works for the quadrant lines of a bubble chart. A row with empty cells no longer breaks the chart.
+- **Poll:** a tap counts once, also after you changed a text on the slide.
+- **Clicker with a laser (Logitech Spotlight):** Forget gives the buttons back to the clicker. Its dot goes when you unplug it with a button held.
 
 **In the editor**
 
@@ -57,6 +64,14 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Form view and the Animations tab:** a change no longer lands on another slide when you switch quickly.
 - **Copies to share** hold the times, texts and pictures you changed in the presenter window or in Settings, also before you save.
 - **Texts that count** say "1 slide", not "1 slides".
+- **Talk versions on a phone** show the whole title of each slide.
+- **Find on a phone:** the arrows and the close button stand beside the search field.
+- **Outline view:** words you just typed stay when you go to another slide quickly.
+- **Open a shared copy for editing:** Undo also brings your theme back. Your talk versions keep their slides when it is a copy of the same talk.
+- **Start fresh in this file** no longer keeps the voice recordings, transcripts, data tables and blocks of the old talk. Undo brings them back.
+- **Change layout:** a picture in a table or video is no longer copied out of it, and no comment is lost.
+- **Word import:** a title or chapter with a picture stays a title or chapter.
+- **Record a take:** when a part cannot be read or joined, the take stays and you can try again. Before, the video could miss that part.
 
 **In the skill (`deck.py`)**
 

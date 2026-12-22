@@ -71,7 +71,9 @@
     /** The slide of `order` (the slides of the strip) where the talk is: the one on show, on a backup slide the furthest of the talk; one that is not in the strip (skipped, left out) counts as the last one before it (round 319). */
     hereIndex(order) {
       const now = isBackupSlide(state.currentIndex) ? paceTracker.furthestIndex : state.currentIndex;
-      return order.includes(now) ? now : order.reduce((last, index) => (index < now && index > last ? index : last), -1);
+      if (order.includes(now)) return now;
+      if (talkRoutes.active && talkRoutes.active.order && order.includes(paceTracker.furthestIndex)) return paceTracker.furthestIndex;   // (a version in its own order: the place in the file says nothing)
+      return order.reduce((last, index) => (index < now && index > last ? index : last), -1);
     },
     /** The chapters of the talk being presented (the slides left out for this run keep their place): [{ key, title, indexes, plannedMs, speaker, optional, out, ahead, cues }]. */
     collect() {
@@ -155,11 +157,12 @@
         if (focused >= 0 && segments[focused]) segments[focused].focus({ preventScroll: true });
       }
       const segments = Array.from(strip.querySelectorAll('.runshow-seg'));
-      const current = chapters.findIndex(chapter => chapter.indexes.includes(state.currentIndex));
+      const chapterOf = index => chapters.findIndex(chapter => chapter.indexes.includes(index));
+      const current = chapterOf(state.currentIndex), reached = chapterOf(this.hereIndex(chapters.flatMap(chapter => chapter.indexes)));   // (on a backup or skipped slide no chapter is on show, the ones before stay past)
       segments.forEach((segment, at) => {
         segment.classList.toggle('is-current', at === current);
-        segment.classList.toggle('is-past', current >= 0 && at < current);
-        if (!strip.contains(document.activeElement)) segment.tabIndex = at === Math.max(0, current) ? 0 : -1;   // (one Tab stop: the chapter on show; the arrows go along)
+        segment.classList.toggle('is-past', at < reached);
+        if (!strip.contains(document.activeElement)) segment.tabIndex = at === Math.max(0, reached) ? 0 : -1;   // (one Tab stop: the chapter on show; the arrows go along)
       });
       strip.querySelectorAll('.runshow-cue').forEach(cue => {
         const phase = operatorDesk.states[cue.dataset.cue] || '';

@@ -1,5 +1,5 @@
 //@ Section 17: the reading version's readers for radar, slope, dumbbell and bubble charts (their rows as tables).
-//@ uses: readingVersion, chartRows, chartAmount, chartUnits, chartPointsText, formatChartNumber, escapeHtml, ui, interfaceWords (from 17-editor-reading-version, 07-fx-charts-3, 07-components-charts-2, 07-chart-helpers, 03-helpers, 04-texts, 04b-languages)
+//@ uses: readingVersion, chartRows, chartAmount, chartUnits, quadrantOf, chartPointsText, formatChartNumber, escapeHtml, ui, interfaceWords (from 17-editor-reading-version, 07-fx-charts-3, 07-components-charts-2, 07-chart-helpers, 03-helpers, 04-texts, 04b-languages)
 //@ where: editor-only
   /* ---- The comparison charts as tables: every item with its numbers as written, plus the change or gap where there is one ---- */
   Object.assign(readingVersion.EFFECT_READERS, {
@@ -22,13 +22,13 @@
     /** A bubble chart as a table. */
     bubble(element, name) {   // (x, y and size of each bubble; the quadrant lines in words)
       const rows = chartRows(element, 3).filter(row => row.ok).map(row => [row.label + (row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(row.tokens.slice(0, 3)));
-      const quadrant = (element.getAttribute('data-quadrant') || '').split(/[,;]\s*/);
+      const quadrant = quadrantOf(element);
       return this.dataTableHtml(name, [interfaceWords(ui('reading.colItem')), element.getAttribute('data-x') || interfaceWords(ui('reading.colX')), element.getAttribute('data-y') || interfaceWords(ui('reading.colY')), interfaceWords(ui('reading.colSize'))], rows) +
-        (quadrant.length === 2 ? '<p>' + escapeHtml(ui('reading.quadrant', { x: quadrant[0], y: quadrant[1] })) + '</p>\n' : '');
+        (quadrant ? '<p>' + escapeHtml(ui('reading.quadrant', { x: quadrant.words[0], y: quadrant.words[1] })) + '</p>\n' : '');
     },
   });
   /** The change from the first to the second number of a row as text ("+12", "−3%"): signed, in the unit it was written in; `gap` writes the first minus the second. */
   function chartChange(row, gap) {
     const diff = gap ? row.values[0] - row.values[1] : row.values[1] - row.values[0];
-    return (diff > 0 ? '+' : diff < 0 ? '\u2212' : '') + (chartUnits(row.tokens[0]).post === '%' ? chartPointsText(diff) : chartAmount(Math.abs(diff), row.tokens[0], ''));
+    return (diff > 0 ? '+' : diff < 0 ? '\u2212' : '') + (chartUnits(row.tokens[0]).post.trim() === '%' ? chartPointsText(diff) : chartAmount(Math.abs(diff), row.tokens[0], ''));
   }

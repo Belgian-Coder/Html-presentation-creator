@@ -17,6 +17,8 @@
       if (!values.length) values.push({ valueText: '0', value: 0 });
       return { label: cells[0] ? cells[0].textContent.trim() : '', valueText: values[0].valueText, value: values[0].value, values, highlight: row.classList.contains('is-highlight') };
     }).filter(row => row.label || row.valueText);
+    const count = Math.max(1, ...rows.map(row => row.values.length));
+    rows.forEach(row => { while (row.values.length < count) row.values.push({ valueText: '', value: 0, note: '', noteStep: 0 }); });   // (a short row: its missing cells are empty ones)
     const decimals = [];   // (one series: its labels with the same decimals, "12,0" beside "12,5")
     rows.forEach(row => row.values.forEach((item, s) => { decimals[s] = Math.max(decimals[s] || 0, chartTextDecimals(item.valueText)); }));
     rows.forEach(row => { row.values.forEach((item, s) => { item.decimals = decimals[s]; }); row.decimals = decimals[0]; });

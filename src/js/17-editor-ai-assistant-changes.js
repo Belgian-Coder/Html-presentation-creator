@@ -167,7 +167,7 @@
         if (scene && change.after && aiSlideSignature(scene) !== change.after) return 'ai.slideChanged';   // (edited by hand since: never thrown away)
         if (!scene || all.length < 2) return 'ai.cannotUndo';
         const index = all.indexOf(scene);
-        this.withLabel(label, () => editor.edit(() => { editor.detachSlide(scene); editorRoutes.dropMissing(); }, { render: false }));
+        this.withLabel(label, () => editor.edit(() => { editor.detachSlide(scene); editorRoutes.dropMissing([scene.getAttribute('data-name')]); }, { render: false }));
         editor.select(editor.modelScenes()[Math.min(index, editor.modelScenes().length - 1)]);
         return '';
       },

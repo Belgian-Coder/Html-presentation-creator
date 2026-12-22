@@ -51,14 +51,18 @@ test('Paste style and Paste how it appears leave a locked element alone', () => 
   }
 });
 
-test('Form view: an effect field that changes while another slide opens is not written there', () => {
-  let later = null, written = 0;
-  const editor = { selected: 'one' }, { onEffectChange } = load(['onEffectChange'], { editor, editorEffects: { apply() { written++; } }, historyLabel: text => text, setTimeout: run => { later = run; } });
-  const input = { closest: () => null }, form = { on: true, atPath: () => ({}) };
-  onEffectChange.call(form, input); editor.selected = 'two'; later();
-  assert.equal(written, 0);
+test('Form view: an effect field is written into the slide of its own card, also when another slide is open by then', () => {
+  let later = null;
+  const written = [], cards = [{ element: 'card one', slide: 'one' }, { element: 'card two', slide: 'two' }];
+  const editor = { selected: 'two' }, { onEffectChange } = load(['onEffectChange'], { editor, editorEffects: { apply: (input, host) => written.push(host) }, historyLabel: text => text, setTimeout: run => { later = run; } });
+  const input = { closest: selector => (selector === '.editor-form-card' ? 'card one' : null) };
+  const form = { on: true, cards, modelOf: card => card.slide, activate: element => { editor.selected = cards.find(card => card.element === element).slide; }, atPath: () => editor.selected };
   onEffectChange.call(form, input); later();
-  assert.equal(written, 1);
+  assert.deepEqual(written, ['one']);
+  assert.equal(editor.selected, 'two', 'the slide that was opened stays the open one');
+  cards[0].slide = null;   // (its slide was deleted meanwhile)
+  onEffectChange.call(form, input); later();
+  assert.equal(written.length, 1);
 });
 
 test('notes in a heading, a quote or bare words are spoken and translated like paragraphs', async () => {
@@ -67,6 +71,12 @@ test('notes in a heading, a quote or bare words are spoken and translated like p
   const scene = parseDocument('<section><aside class="speaker-notes">' + words + '</aside></section>').querySelector('section');
   assert.deepEqual(plain(editorNarration.notesOf(scene, '')), [{ text: 'Opening', step: 0 }, { text: 'First.', step: 1 }, { text: 'A quote.', step: 0 }, { text: 'Last words.', step: 0 }]);
   assert.equal(scene.querySelector('aside').innerHTML, words, 'the notes themselves stay as they are');
+  const page = parseDocument('');
+  const document = { createTextNode: text => page.createTextNode(text), createElement: name => { const node = page.createElement(name === 'template' ? 'div' : name); if (name === 'template') node.content = node; return node; } };
+  const { notes } = load([['notes', '17-editor-translate-run.js'], ...NOTE_NAMES], { document });
+  const seen = [], translated = await notes.call({ piece: async html => { seen.push(html); return { html: '[' + html + ']' }; } }, words, null, {}, 'nl');
+  assert.deepEqual(seen, ['Opening', 'First.', 'A quote.', 'Last words.']);
+  assert.match(translated, /<h3>\[Opening\]<\/h3><p data-note-step="1">\[First\.\]<\/p><blockquote>\[A quote\.\]/);
 });
 
 test('a copy to share takes what the presenter window changed since the editor opened; the model and what was taken before stay as they are', () => {

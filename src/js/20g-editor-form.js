@@ -165,6 +165,7 @@
     modelOf(card) { return editor.modelScenes().find(scene => scene.getAttribute('data-name') === card.name) || null; },
     /** A card of another slide was touched (a field, a tool, its picture): that slide becomes the current one. */
     activate(element) {
+      if (this.activating) return;   // (the keyboard put back in a card that is drawn anew opens no other slide)
       const card = element && this.cards.find(item => item.element === element), model = card && this.modelOf(card);
       if (!model || model === editor.selected) return;
       this.activating = true;

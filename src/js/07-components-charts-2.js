@@ -73,8 +73,9 @@
       else the plain difference in the unit of `token`; `better` "lower" makes a drop the good news. */
   function chartDeltaOf(value, base, token, unit, better) {
     const diff = value - base, sign = diff > 0 ? '+' : diff < 0 ? '\u2212' : '', percent = Math.round(diff / Math.abs(base || 1) * 100);
-    const good = (better === 'lower' ? -1 : 1) * (base > 0 && chartUnits(token).post !== '%' && unit !== '%' ? percent : diff) >= 0;
-    if (chartUnits(token).post === '%' || unit === '%') return { text: sign + chartPointsText(diff), up: good };
+    const points = chartUnits(token).post.trim() === '%' || String(unit || '').trim() === '%';   // ("42 %" too)
+    const good = (better === 'lower' ? -1 : 1) * (base > 0 && !points ? percent : diff) >= 0;
+    if (points) return { text: sign + chartPointsText(diff), up: good };
     if (base > 0) return { text: (percent > 0 ? '+' : percent < 0 ? '\u2212' : '') + percentText(Math.abs(percent)), up: good };
     return { text: sign + chartAmount(Math.abs(diff), token, unit), up: good };
   }

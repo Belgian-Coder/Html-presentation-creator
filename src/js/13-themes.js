@@ -244,40 +244,46 @@
         updatePresenterView();
       });
     },
-    kept: 0,   // counts the choices really kept (not a try-out): a try-out never puts the old look back over a newer choice
-    overrides() { return storage.read(CONFIG.storageKeys.colors) || {}; },
+    trialLook: null,   // what a try-out shows ({ storage key: value }), in memory only; a real choice drops it
+    /** A theme setting as the screen shows it: the try-out's, else the stored one. */
+    read(key) { return this.trialLook && key in this.trialLook ? this.trialLook[key] : storage.read(key); },
+    /** Keeps a theme setting, or only holds it for the try-out. */
+    write(key, value) { if (this.trial) this.trialLook[key] = value; else storage.write(key, value); },
+    /** Before a change: a real choice ends the try-out, so it starts from the stored settings. */
+    choose() { if (!this.trial) this.trialLook = null; },
+    overrides() { return this.read(CONFIG.storageKeys.colors) || {}; },
     hasOverrides() { return Object.keys(this.overrides()).length > 0; },
     /** "Match the system": the light and the dark theme this browser follows ({ light, dark }), or null while a single theme is chosen. */
     auto() {
-      const kept = storage.read(CONFIG.storageKeys.themeAuto);
+      const kept = this.read(CONFIG.storageKeys.themeAuto);
       return kept && themeLibrary.colorsOf(kept.light) && themeLibrary.colorsOf(kept.dark) ? { light: kept.light, dark: kept.dark } : null;
     },
     /** True while the device asks for dark colours (prefers-color-scheme). */
     systemDark() { return !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); },
     /** Match the system on: the theme for the device's mode now; off: the theme on screen now stays as the chosen one. */
     setAuto(on) {
-      if (!this.trial) this.kept++;
-      if (!on) { const name = this.activeThemeName(); storage.write(CONFIG.storageKeys.themeAuto, null); if (name) storage.write(CONFIG.storageKeys.theme, name); this.apply(); return; }
+      this.choose();
+      if (!on) { const name = this.activeThemeName(); this.write(CONFIG.storageKeys.themeAuto, null); if (name) this.write(CONFIG.storageKeys.theme, name); this.apply(); return; }
       const now = this.activeThemeName(), usable = themeLibrary.usableNames(), side = dark => (now && isDarkColor(themeLibrary.colorsOf(now)['--color-background']) === dark ? now : usable.find(name => name === (dark ? 'Dark' : 'Light')) || usable.find(name => isDarkColor(themeLibrary.colorsOf(name)['--color-background']) === dark) || now);
-      storage.write(CONFIG.storageKeys.themeAuto, { light: side(false), dark: side(true) });
-      storage.write(CONFIG.storageKeys.colors, null);
+      this.write(CONFIG.storageKeys.themeAuto, { light: side(false), dark: side(true) });
+      this.write(CONFIG.storageKeys.colors, null);
       this.apply();
     },
     /** Match the system on: theme `name` becomes the light or the dark side, whichever kind it is. */
     chooseSide(name) {
-      if (!this.trial) this.kept++;
+      this.choose();
       const kept = this.auto(), colours = themeLibrary.colorsOf(name);
       if (!kept || !colours) return;
       kept[isDarkColor(colours['--color-background']) ? 'dark' : 'light'] = name;
-      storage.write(CONFIG.storageKeys.themeAuto, kept);
-      storage.write(CONFIG.storageKeys.colors, null);
+      this.write(CONFIG.storageKeys.themeAuto, kept);
+      this.write(CONFIG.storageKeys.colors, null);
       this.apply();
     },
     /** The theme chosen in this browser (while matching the system: the one for the device's mode), else the "active" theme of the HTML. */
     activeThemeName() {
       const kept = this.auto();
       if (kept) return this.systemDark() ? kept.dark : kept.light;
-      const chosen = storage.read(CONFIG.storageKeys.theme);
+      const chosen = this.read(CONFIG.storageKeys.theme);
       if (themeLibrary.colorsOf(chosen)) return chosen;
       return themeLibrary.colorsOf(themeLibrary.builtIn.active) ? themeLibrary.builtIn.active : null;
     },
@@ -326,45 +332,47 @@
         root.style.setProperty('--chrome-accent-text', accentOn(isHexColor(look['--color-accent-text']) ? look['--color-accent-text'] : colors['--color-accent'], 4.5));
       }
       // a colour or theme chosen in this browser: its background is kept for the very first paint of the next start (the script at the top of the stage)
-      const chosen = storage.read(CONFIG.storageKeys.theme) || this.hasOverrides() || this.auto();
-      storage.write(CONFIG.storageKeys.backdrop, chosen ? colors['--color-background'] : null);
+      if (!this.trial && !this.trialLook) {
+        const chosen = storage.read(CONFIG.storageKeys.theme) || this.hasOverrides() || this.auto();
+        storage.write(CONFIG.storageKeys.backdrop, chosen ? colors['--color-background'] : null);
+      }
       runSafely('duotone', () => duotone.update(colors));   // the duotone image looks in these colours
       slideComponents.measureAgain();   // (other fonts or title sizes: the slide on screen fits its cover title again now, the others when they come or in free moments)
     },
     /** Changes colours or look tokens ({ token: value }) on top of the theme. */
     set(values) {
-      if (!this.trial) this.kept++;
+      this.choose();
       const overrides = Object.assign(this.overrides(), values);
       if (!hasOwn(values, '--color-accent-text') && ['--color-accent', '--color-background', '--color-surface'].some(token => hasOwn(values, token))) delete overrides['--color-accent-text'];
-      storage.write(CONFIG.storageKeys.colors, overrides);
+      this.write(CONFIG.storageKeys.colors, overrides);
       this.apply();
     },
     /** Shows changes ({ token: value }) or a theme (its name) without keeping them: the function it returns puts the theme, colours and fonts back. */
     tryOut(values) {
-      const keys = [CONFIG.storageKeys.theme, CONFIG.storageKeys.colors, CONFIG.storageKeys.themeAuto], before = keys.map(key => storage.read(key));
-      this.trial = true;   // (a try-out leaves the editor's own colours alone: apply skips the --chrome-* ones)
+      const look = this.trialLook = {};
+      this.trial = true;   // (a try-out writes nothing and leaves the editor's own colours alone: apply skips the --chrome-* ones)
       if (typeof values === 'string') this.useTheme(values); else this.set(values);
       this.trial = false;
-      const keptAt = this.kept;
       return () => {
-        if (this.kept !== keptAt) return;   // (a real choice was kept while the try-out showed, e.g. a tile clicked and the preview of the redrawn tile began before it was saved: it stays, the old look does not come back over it)
-        keys.forEach((key, at) => storage.write(key, before[at])); this.apply();
+        if (this.trialLook !== look) return;   // (a real choice, or a newer try-out, took its place)
+        this.trialLook = null;
+        this.apply();
       };
     },
     /** Uses theme `name` without single colour changes. */
     useTheme(name) {
-      if (!this.trial) this.kept++;
-      storage.write(CONFIG.storageKeys.themeAuto, null);   // (a theme picked by name is one theme: Match the system goes off)
-      storage.write(CONFIG.storageKeys.theme, name);
-      storage.write(CONFIG.storageKeys.colors, null);   // a theme starts without single changes
+      this.choose();
+      this.write(CONFIG.storageKeys.themeAuto, null);   // (a theme picked by name is one theme: Match the system goes off)
+      this.write(CONFIG.storageKeys.theme, name);
+      this.write(CONFIG.storageKeys.colors, null);   // a theme starts without single changes
       this.apply();
     },
     /** Back to the theme the HTML file starts with. */
     reset() {
-      if (!this.trial) this.kept++;
-      storage.write(CONFIG.storageKeys.themeAuto, null);
-      storage.write(CONFIG.storageKeys.colors, null);
-      storage.write(CONFIG.storageKeys.theme, null);
+      this.choose();
+      this.write(CONFIG.storageKeys.themeAuto, null);
+      this.write(CONFIG.storageKeys.colors, null);
+      this.write(CONFIG.storageKeys.theme, null);
       this.apply();
     },
   };

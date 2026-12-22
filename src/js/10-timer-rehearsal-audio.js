@@ -25,6 +25,7 @@
     heard: '',            // the id of the recording the player holds
     heardUrl: '',
     token: 0,             // the latest redraw of a report: an older one stops
+    wanted: '',           // the recording that press asked for
     playToken: 0,         // the latest press on a recording: an older one stops loading (round 319)
 
     /** True when the voice is asked for in the next rehearsal. */
@@ -170,6 +171,8 @@
       if (!db) return null;
       try { return { value: await idbRun(db, storeName, mode, make) }; } catch (error) { return null; }
     },
+    /** True for an unfinished recording that was written to in the last 20 s: this or another window may still be making it. */
+    mayGrow(record) { return !!record && !record.blob && !!record.partial && Date.now() - (Number(record.updated) || 0) < 20000; },
     /** The recordings of this browser: [{ id, at, ms, size, cues, browser: true, partial }]. One the page left unfinished is put together here once nothing has written to it for 20 s. */
     async stored() {
       const got = await this.ask('readonly', store => store.getAll());
@@ -178,7 +181,7 @@
         if (!record || typeof record.id !== 'string' || this.finishing.has(record.id) || (this.current && this.current.id === record.id)) continue;
         let whole = record;
         if (!record.blob) {
-          if (!record.partial || Date.now() - (Number(record.updated) || 0) < 20000) continue;
+          if (!record.partial || this.mayGrow(record)) continue;
           whole = await this.recover(record);
           if (!whole) continue;
         }
@@ -248,7 +251,8 @@
     },
     /** Plays recording `item` from `startMs`; `text` says where (shown under the player). */
     async playAt(item, startMs, text, inEditor) {
-      const player = this.ensurePlayer(), token = ++this.playToken;   // (round 319: a later press wins; checked after every wait)
+      const player = this.ensurePlayer(), token = ++this.playToken;
+      this.wanted = item.id;   // (round 319: a later press wins; checked after every wait)
       if (this.heard !== item.id) {
         const url = await this.urlOf(item, inEditor);
         if (token !== this.playToken) { if (/^blob:/.test(url)) URL.revokeObjectURL(url); return; }
@@ -287,6 +291,7 @@
     },
     /** Stops the player and lets go of its recording (it was deleted). */
     release(id) {
+      if (this.wanted === id) this.playToken++;   // (it may still be loading)
       if (this.heard !== id || !this.player) return;
       this.player.pause();
       this.player.removeAttribute('src');
@@ -428,7 +433,12 @@
         if (!askToConfirm(ui('rehearse.recConfirmAll'))) return;
         for (const item of stored) { this.release(item.id); await this.forget(item.id); }   // (round 319: never clear the whole store: a recording in progress stays)
         const left = await this.ask('readonly', store => store.getAllKeys());   // (one the page left unfinished a moment ago is not in the list yet)
-        for (const id of (left && Array.isArray(left.value) ? left.value : []).filter(id => !this.isMaking(id))) await this.forget(id);
+        let growing = false;
+        for (const id of (left && Array.isArray(left.value) ? left.value : []).filter(id => !this.isMaking(id))) {
+          const record = (await this.ask('readonly', store => store.get(id)) || {}).value;
+          if (this.mayGrow(record)) growing = true; else await this.forget(id);   // (another window of this talk may be recording it)
+        }
+        if (growing) showToast(ui('rehearse.recStillMade'));
         await this.dropOrphanChunks();
         redraw();
       });

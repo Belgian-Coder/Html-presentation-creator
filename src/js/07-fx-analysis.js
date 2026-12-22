@@ -124,6 +124,7 @@
       const nowBar = now && el.querySelector('.bar[data-i="' + rows.indexOf(now) + '"]'), counts = nowBar && !nowBar.classList.contains('is-on') && !el.classList.contains('is-instant') && !isCalmMotion();
       rows.forEach((row, index) => {
         const on = row.step <= step;
+        if (!on || (counts && row === now)) row.item.querySelectorAll('.fx-waterfall-count').forEach(copy => chartCounter.stop(copy));   // (Back during a count, then Next: never two numbers)
         el.querySelectorAll('[data-i="' + index + '"]').forEach(part => {
           part.classList.toggle('is-on', on);
           if (part.classList.contains('bar')) part.classList.toggle('is-now', row === now);
