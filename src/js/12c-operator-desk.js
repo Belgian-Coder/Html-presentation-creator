@@ -68,11 +68,11 @@
     },
     /** Presenting window: after a slide or click changed (presenterView.update), the cues are worked out again. */
     check() {
-      if (sync.isAudience || !this.enabled()) return;
+      if (sync.isAudience || (!this.enabled() && !extraWindows.of('operator').length)) return;
       const key = state.currentIndex + ':' + state.step + '|' + this.routeKey();
       if (key === this.spot) return;
       this.spot = key;
-      runSafely('production cues', () => this.evaluate());
+      runSafely('production cues', () => (this.enabled() ? this.evaluate() : this.broadcast()));   // (without cues the window still shows Now and Next at once)
     },
     /** Works out every cue's state, notes what changed and tells the operator window and the light. */
     evaluate() {
@@ -96,7 +96,7 @@
       if (now === 'wait' || (was === 'done' && now !== 'done')) { delete this.acks[item.id]; if (now === 'wait') return; }   // (a cue that comes again needs a new answer)
       if (now === 'standby') { delete acks.go; this.note(item, 'standby'); }
       else if (now === 'go') this.note(item, 'go');
-      else if (now === 'done' && was === 'go' && !acks.go) this.note(item, 'missed');
+      else if (now === 'done' && (was === 'go' || was === 'standby') && !acks.go) this.note(item, 'missed');   // (standby, then jumped past)
     },
     /** One line of the log. */
     note(item, event) {
@@ -120,6 +120,7 @@
       const last = !scene || state.step >= stepsOf(scene), nextIndex = last ? nextSlideIndex(index) : index;   // (what the next click shows: a click of this slide, or the next slide)
       const heading = scene ? slideHeadingOf(scene) : '', chapter = scene ? titleOf(scene) : '';
       return {
+        session: this.session || (this.session = Math.random().toString(36).slice(2, 8)),
         now: Date.now(),
         held: audienceHold.on,   // (the audience flag; black or white comes with the blank message)
         slide: { number: slideNumberText(index), total: talkLength(), words: isBackupSlide(index) ? slideCounterText(index) : '', title: heading + (chapter && chapter !== heading ? ' · ' + chapter : ''), index, step: state.step },   // (the slide's own heading, then its chapter)
@@ -209,6 +210,7 @@
     },
     /** The presenter's state. */
     receive(payload) {
+      if (payload.session !== this.session) { this.session = payload.session; this.primed = false; delete this.shown.log; }   // (a reloaded presenter numbers its log from 1 again)
       this.data = payload;
       this.receivedAt = performance.now();
       this.refresh();
@@ -325,7 +327,7 @@
         delete frame.dataset.empty;
         const holder = document.createElement('div');
         holder.className = 'op-pic-stage';
-        holder.appendChild(figure.classList.contains('op-pic-next') && step <= 0 ? makeStillCopy(index) : makeStillCopy(index, step));   // (Next at its first click: its end state, as the presenter's Next picture; Now: the step on show)
+        holder.appendChild(makeStillCopy(index, step));   // (Now: the step on show; Next: as it opens, as the presenter's Next picture)
         frame.replaceChildren(holder);
       };
       if (!cueless) draw(box.querySelector('.op-now-pic'), data.slide.index, data.slide.step, '');   // (a talk with cues: a small live picture of the slide on show above the Now cards)

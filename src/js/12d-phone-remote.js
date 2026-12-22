@@ -1,5 +1,5 @@
 //@ Section 12d: Phone as remote, the laptop's side: remoteSupport, remoteQrSvg, remoteGathered, remoteScanner and phoneRemoteHost (the pairing window: the offer as QR codes, the phone's answer by webcam or typed code, then the data channel).
-//@ uses: remoteCodec, qrEncoder, CONFIG, deck, scenes, state, sync, modalWindow, applyInterfaceTexts, ui, escapeHtml, showToast, currentScene, stepsOf, plannedSeconds, timePlan, isBackupSlide, isSkipped, paceTracker, titleOf, slideCounterText, slideNumberText, nextSlideIndex, goNext, goBack, goToSlide, setBlank, isBlank, pointerTools, presenterTimer, updatePresenterView, editorIsOpen, openWithTexts (from 12d-phone-remote-codec, 07-qr-code, 01-config, 02-state, 05-sync, 09-controls-modal, 04-texts, 03-helpers, 03c-interface, 08-navigation, 10-stills-print, 10-talk-routes, 09-controls-bar, 10-timer, 10-presenter-bridges, 08-navigation-2, 09-controls-pointer)
+//@ uses: remoteCodec, qrEncoder, CONFIG, deck, scenes, state, sync, modalWindow, applyInterfaceTexts, ui, escapeHtml, showToast, currentScene, stepsOf, plannedSeconds, timePlan, isBackupSlide, isSkipped, paceTracker, titleOf, slideCounterText, slideNumberText, nextSlideIndex, goNext, goBack, goToSlide, setBlank, isBlank, pointerTools, presenterTimer, updatePresenterView, editorIsOpen, openWithTexts, closePrivatePreview (from 12d-phone-remote-codec, 07-qr-code, 01-config, 02-state, 05-sync, 09-controls-modal, 04-texts, 03-helpers, 03c-interface, 08-navigation, 10-stills-print, 10-talk-routes, 09-controls-bar, 10-timer, 10-presenter-bridges, 08-navigation-2, 09-controls-pointer)
 //@ where: shared
   /* ---- Phone as remote: a phone on the same Wi-Fi drives the talk, without any server ----
      The laptop (Settings › Phone as remote, or the presenter view's More list) makes a WebRTC offer with host candidates only
@@ -307,6 +307,7 @@
       if (!action || editorIsOpen()) return;
       if ((action.kind === 'next' || action.kind === 'back') && isBlank()) { setBlank(false); updatePresenterView(); this.sendState(); return; }   // (the first press after a black screen only shows the slide again, as a key does)
       if (action.kind === 'next' && !presenterTimer.initialized) presenterTimer.init();   // (the talk's clock starts with the first Next of the phone, the presenter view open or not)
+      if (action.kind === 'next' || action.kind === 'back' || action.kind === 'go') closePrivatePreview();
       if (action.kind === 'next') goNext();
       else if (action.kind === 'back') goBack();
       else if (action.kind === 'go') { goToSlide(action.index); updatePresenterView(); }
@@ -337,7 +338,12 @@
       try { this.channel.send(JSON.stringify(message)); } catch (e) { /* closing */ }
     },
     /** The list of slides, for the phone's Go to slide. */
-    sendSlides() { this.send({ t: 'slides', list: scenes.map((scene, index) => ({ index, label: slideLabel(index) })) }); },
+    sendSlides() {
+      this.slidesKey = this.orderKey();
+      this.send({ t: 'slides', list: talkRoutes.listOrder().map(index => ({ index, label: slideLabel(index) })) });
+    },
+    /** The talk version and its order: when it changes the phone gets its slide list again. */
+    orderKey() { return talkRoutes.activeId() + '|' + talkRoutes.listOrder().join(); },
     /** The speaker notes of a slide as plain paragraphs (never HTML: the phone writes them as text). */
     notesText(scene) {
       return notesLinesOf(scene.querySelector('.speaker-notes')).map(line => line.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 60);   // (a starter's example tip is not the speaker's)
@@ -346,6 +352,7 @@
     sendState(force) {
       const scene = currentScene();
       if (!scene || !this.isConnected()) return;
+      if (this.slidesKey !== this.orderKey()) this.sendSlides();
       const index = state.currentIndex, next = nextSlideIndex(index);
       const message = { t: 'state', index, counter: slideCounterText(index), title: titleOf(scene), next: next >= 0 ? titleOf(scenes[next]) : '',
         step: state.step, steps: stepsOf(scene), notes: this.notesText(scene), blank: isBlank(), estimate: isBackupSlide(index) || isSkipped(scene) ? 0 : (Number.isFinite(timePlan.seconds[index]) ? timePlan.seconds[index] : plannedSeconds(scene)) };   // (the presenter's own plan: this browser's times, a talk version's, and none for a backup or skipped slide)

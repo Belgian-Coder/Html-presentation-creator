@@ -51,7 +51,8 @@
     send(message) {
       if (!this.list.length || message.type === 'techcheck' || message.type === 'move') return;
       const done = new Set();   // (one copy for each window, even when the list holds a window twice)
-      this.alive().forEach(item => { if (done.has(item.win)) return; done.add(item.win); try { item.win.postMessage(message, '*'); } catch (e) { /* window just closed */ } });
+      const plain = message.type === 'confidence' ? Object.assign({}, message, { payload: Object.assign({}, message.payload, { message: '' }) }) : message;   // (the note to the speaker is for the confidence monitor only)
+      this.alive().forEach(item => { if (done.has(item.win)) return; done.add(item.win); try { item.win.postMessage(item.view === 'confidence' ? message : plain, '*'); } catch (e) { /* window just closed */ } });
     },
     /** A message from an extra window (presenter side) or from the translation inside this side-by-side window: true when it was taken. */
     onMessage(event, message) {

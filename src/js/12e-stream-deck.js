@@ -1,5 +1,5 @@
 //@ Section 12e: the Elgato Stream Deck over WebHID: models, key layout and pages, key pictures packed into reports, the driver (streamDeck). Opens the PRESENTER-ONLY block (to 12e-hid-devices).
-//@ uses: scenes, state, stepsOf, makeStillCopy, stillDeckBox, offscreenBox, nextSlideIndex, presenterTimer, plannedTimeLeftMs, countdownText, timePlan, formatDuration, titleOf, mainSlideCount, root, hidDevices, deviceLog (from 02-state, 03-helpers, 10-stills-print, 10-talk-routes, 10-timer, 12e-hid-devices, 10b-presenter-preview)
+//@ uses: scenes, state, stepsOf, makeStillCopy, stillDeckBox, offscreenBox, nextSlideIndex, presenterTimer, plannedTimeLeftMs, countdownText, timePlan, formatDuration, titleOf, mainSlideCount, root, hidDevices, deviceLog, closePrivatePreview (from 02-state, 03-helpers, 10-stills-print, 10-talk-routes, 10-timer, 12e-hid-devices, 10b-presenter-preview)
 //@ where: presenter-only
 /* PRESENTER-ONLY-START: the Stream Deck and the Logitech Spotlight over WebHID (section 12e) go with the presenter view */
   /* ---- Stream Deck (WebHID, section 12e) ----
@@ -133,6 +133,7 @@
       entry.page = 0;
       entry.manualPageAt = 0;
       entry.shown = [];       // the signature each key shows now
+      entry.faces = [];       // what each key's picture stands for, once it is sent
       entry.queue = new Map();
       entry.writing = false;
       entry.pressed = [];
@@ -173,7 +174,8 @@
       entry.plan = plan;
       plan.keys.forEach((key, at) => {
         const signature = this.signature(key, plan);
-        if (all || entry.shown[at] !== signature) entry.queue.set(at, { key, signature });
+        if (all || entry.shown[at] !== signature) entry.queue.set(at, { key, signature, slide: key.type === 'slide' ? plan.slides[key.index] : undefined });
+        else entry.queue.delete(at);   // (turned back before its new picture was sent)
       });
       this.pump(entry);
     },
@@ -213,6 +215,7 @@
           const bytes = await this.encode(canvas, entry.model);
           for (const report of streamDeckImageReports(entry.model, at, bytes)) { if (entry.detached) break; await entry.device.sendReport(0x02, report); }
           entry.shown[at] = job.signature;
+          if (entry.faces) entry.faces[at] = job;
           await new Promise(done => setTimeout(done, this.THROTTLE_MS));
         }
       } catch (error) {
@@ -275,7 +278,7 @@
       if (model.format === 'bmp') return streamDeckBmp(turned, size, size);
       g.putImageData(new ImageData(turned, size, size), 0, 0);
       const blob = await new Promise(done => canvas.toBlob(done, 'image/jpeg', 0.9));
-      return new Uint8Array(await blob.arrayBuffer());
+      return new Uint8Array(blob ? await blob.arrayBuffer() : 0);
     },
     /** A small picture (192 x 108) of slide `index` at click `step` (none: the end), from its still copy; null while it cannot be drawn. */
     async thumb(index, step) {
@@ -310,7 +313,7 @@
       } catch (error) {
         canvas = null;
       } finally { host.remove(); }
-      this.thumbs.set(id, canvas);
+      if (canvas) this.thumbs.set(id, canvas);   // (a failed picture is tried again)
       return canvas;
     },
     /** The page's CSS for a picture (html and :root moved to .picture-root, body to .picture-body; no fonts, no animations). */
@@ -344,7 +347,7 @@
     },
     /** A key went down. */
     press(entry, at) {
-      const key = entry.plan && entry.plan.keys[at];
+      const face = entry.faces && entry.faces[at], key = face ? face.key : entry.plan && entry.plan.keys[at];   // (what the key shows, not what it is about to show)
       hidDevices.pressed(entry, ui('devices.key', { number: at + 1 }));
       if (!key || !hidDevices.mayAct()) return;
       if (key.type === 'page') {
@@ -353,14 +356,15 @@
         entry.manualPageAt = Date.now();
         this.refresh(entry);
       } else if (key.type === 'slide') {
-        const index = entry.plan.slides[key.index];
-        if (index !== undefined) { goToSlide(index); updatePresenterView(); }
+        const index = face ? face.slide : entry.plan.slides[key.index];
+        if (index !== undefined) { closePrivatePreview(); goToSlide(index); updatePresenterView(); }
       } else if (key.type === 'action') hidDevices.run(key.action);
     },
     /** The slides or a click changed (or a second went by): keys that show something else are drawn again. */
-    update(entry, slidesChanged) {
-      if (slidesChanged) this.thumbs.clear();
-      this.refresh(entry);
+    update(entry, slidesChanged, edited) {
+      if (slidesChanged || edited) this.thumbs.clear();
+      if (edited) this.cssText = null;   // (the editor may have changed the styles too)
+      this.refresh(entry, edited);
     },
     /** Clears the keys when the device is let go. */
     async blank(entry) {

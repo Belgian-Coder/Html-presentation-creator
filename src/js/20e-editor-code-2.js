@@ -21,9 +21,7 @@
       // CSS: only the slide's own block, and only rules that stay in the slide (a } too many would reach every slide and the editor)
       for (const style of Array.from(root.querySelectorAll('style'))) {
         if (place === 'slide' && style.parentElement === root && style.hasAttribute('data-element-css')) {   // rules of one element: kept when they stay on it
-          const id = style.getAttribute('data-element-css');
-          const rules = (style.textContent.trim().match(/^@scope\s*\{\s*\[data-css="([^"]*)"\]\s*\{([\s\S]*)\}\s*\}$/) || []);   // (the whole block: a rule in front of it would reach every slide and the editor)
-          if (rules[1] === id && this.staysOnElement(rules[2])) continue;
+          if (this.isElementSheet(style.textContent, style.getAttribute('data-element-css'))) continue;
           return { error: ui('editor.codeRulesBroken') };
         }
         const own = place === 'slide' && style.parentElement === root && style.hasAttribute('data-slide-css');
@@ -243,6 +241,11 @@
         return sheet.cssRules.length === 1 && sheet.cssRules[0].constructor.name === 'CSSScopeRule' && sheet.cssRules[0].cssRules.length === 1;
       } catch (e) { return false; }
     },
+    /** True when `text` is the whole rules block of the element `id` and nothing else (a rule in front of it would reach every slide and the editor). */
+    isElementSheet(text, id) {
+      const rules = String(text).trim().match(/^@scope\s*\{\s*\[data-css="([^"]*)"\]\s*\{([\s\S]*)\}\s*\}$/);
+      return !!rules && rules[1] === id && this.staysOnElement(rules[2]);
+    },
     /** A name for data-css that no element of the file has yet. */
     newCssId() {
       let id;
@@ -331,3 +334,9 @@
     afterRestore() { if (this.liveBefore !== null) this.live().textContent = '\n' + this.deckCss() + '\n'; },
   };
 
+  /** CSS from another file without what it asks the internet for: url(…), src(…) and image-set(…) of an address elsewhere become none, @import goes; files written in it (data:) and #ids stay. */
+  function foreignCss(text) {
+    const strip = css => css.replace(/@import[^;]*;?/gi, '').replace(/(?<![\w-])(?:url|src)\(\s*(?!\s*["']?\s*(?:data:|#))(?:"[^"]*"|'[^']*'|[^)]*)\s*\)/gi, 'none').replace(/image-set\((?=[^;{}]*["']\s*(?:https?:)?\/\/)[^;{}]*\)/gi, 'none');
+    const plain = String(text).replace(/\\([0-9a-f]{1,6})\s?/gi, (all, code) => { const at = parseInt(code, 16); return at >= 32 && at < 127 ? String.fromCharCode(at) : all; });   // ("u\72l(" is url( to a browser)
+    return strip(plain) === plain ? strip(String(text)) : strip(plain);
+  }

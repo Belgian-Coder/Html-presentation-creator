@@ -154,7 +154,7 @@
       const inFile = new Set(this.kept(inEditor).map(item => item.id));
       for (const id of keys) if (!named.has(id) && !inFile.has(id) && !this.isHeld(id)) {
         const record = (await this.ask('readonly', store => store.get(id)) || {}).value;
-        if (record && record.partial && !record.blob && Date.now() - (Number(record.updated) || 0) < 86400000) continue;   // (a recording another window may be making)
+        if (record && record.partial && Date.now() - (Number(record.updated) || 0) < 86400000) continue;   // (a recording another window may be making, or one just put together after a crash)
         if (!this.isHeld(id)) await this.forget(id);   // (asked again: a run may have taken or kept it meanwhile)
       }
       const gone = Array.from(named).filter(id => !keys.has(id) && !inFile.has(id) && !this.isMaking(id));
@@ -308,6 +308,8 @@
       const known = new Set(notes.value);
       for (const id of new Set(pieces.value.map(key => key[0]))) if (!known.has(id) && !this.isMaking(id)) await this.dropChunks(id);
     },
+    /** Stops what plays or still loads (Settings closes): nothing starts afterwards. */
+    stopPlaying() { this.playToken++; if (this.player) this.player.pause(); },
     /** Stops the player and lets go of its recording (it was deleted). */
     release(id) {
       if (this.loading === id) this.playToken++;   // (it may still be loading)
@@ -331,7 +333,7 @@
     /** The player, the cards, bars and click times that press to hear, and the list, once the recordings are read. */
     drawRecordings(box, inEditor, items) {
       if (!items.length) return;
-      const runs = rehearsals.saved(), byId = new Map(items.map(item => [item.id, item]));
+      const runs = rehearsals.shownRuns(), byId = new Map(items.map(item => [item.id, item]));
       const headingOf = name => { const found = box.querySelector('.rehearsal-slide[data-name="' + CSS.escape(name) + '"] .rehearsal-head span'); return found ? found.textContent : name; };
       const hear = (card, item, startMs, name) => {   // (plays from startMs and marks the card as the one heard)
         box.querySelectorAll('.is-heard').forEach(other => other.classList.remove('is-heard'));
@@ -499,7 +501,7 @@
           const holder = editor.model.getElementById('deck'), assets = editor.modelAssets();
           const list = this.kept(true).filter(entry => entry.id !== item.id).map(entry => ({ id: entry.id, asset: entry.asset, at: entry.at, ms: entry.ms, size: entry.size, cues: entry.cues }));
           if (list.length) holder.setAttribute('data-rehearsal-audio', JSON.stringify(list)); else holder.removeAttribute('data-rehearsal-audio');
-          if (item.asset && hasOwn(assets, item.asset) && !list.some(entry => entry.asset === item.asset)) { delete assets[item.asset]; writeAssetsOf(editor.model, assets); }
+          if (item.asset && hasOwn(assets, item.asset) && !assetRefsOf(editor.model).some(ref => ref.name === item.asset)) { delete assets[item.asset]; writeAssetsOf(editor.model, assets); }
         });
       } finally { editor.nextLabel = null; }
       showToast(ui('rehearse.recUnkept'));

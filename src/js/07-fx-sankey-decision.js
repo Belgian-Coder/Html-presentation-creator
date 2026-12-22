@@ -1,5 +1,5 @@
 //@ Effects: sankey and decision tree.
-//@ uses: parseWrittenNumber, formatChartNumber, chartLocal, ui, chartSvg, svgTextMeters, effects, chartScopedStyle, chartInstant, revealStepOf, chartText, chartPart, fxRuntimeVars, longestWordLength, slideText (from 05b-numbers, 07-chart-helpers, 04-texts, 07-components-charts, 07-effects-registry, 03-helpers, 04b-languages)
+//@ uses: parseWrittenNumber, formatChartNumber, chartLocal, ui, chartSvg, svgTextMeters, effects, chartScopedStyle, chartInstant, revealStepOf, chartText, chartPart, fxRuntimeVars, longestWordLength, slideText, markSlideText (from 05b-numbers, 07-chart-helpers, 04-texts, 07-components-charts, 07-effects-registry, 03-helpers, 04b-languages)
 //@ where: shared
   /* ---- fx-sankey: proportional bands from sources through stages to outcomes; each click traces one source's share to the end ---- */
   /** The lines of a sankey text: [{ names: [A, B, C], value, written }] ("A > B: 40" or "A > B > C: 40"), cut at ; or a line break; bad lines are left out, and so are amounts of 0 or less unless `keepAll` (the Element tab keeps them as typed). */
@@ -276,6 +276,7 @@
   }
   effects.push({
     name: 'sankey',
+    measures: true,   // (a still copy is laid out while it is built, whileLaidOut)
     selector: '.fx-sankey',
     cue: 'cue.fx.sankey',
     canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
@@ -314,8 +315,8 @@
       const said = document.createElement('ul');   // (the flows as words for screen readers; the drawing is hidden from them)
       said.className = 'sr-only';
       said.setAttribute('data-fx-runtime', '');
-      flows.forEach(flow => { const item = document.createElement('li'); item.textContent = flow.from + ' to ' + flow.to + ': ' + chartLocal(formatChartNumber(flow.value)); said.appendChild(item); });
-      el.appendChild(said);
+      flows.forEach(flow => { const item = document.createElement('li'); item.textContent = slideText('said.sankeyLink', { from: flow.from, to: flow.to, value: chartLocal(formatChartNumber(flow.value)) }); said.appendChild(item); });
+      el.appendChild(markSlideText(said));
     },
     /** The slide comes on screen: the bands wipe in from the left (or stand finished with Back or less motion). */
     enter(el, scene, info) {

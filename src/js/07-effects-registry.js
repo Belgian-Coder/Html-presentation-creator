@@ -51,7 +51,15 @@
       style.setAttribute('data-fx-vars', '');
       el.appendChild(style);
     }
-    style.textContent = '@scope { :scope { ' + Object.entries(kept).map(([name, value]) => name + ': ' + value + ';').join(' ') + ' } }';
+    style.textContent = fxScopedCss(el, ':scope { ' + Object.entries(kept).map(([name, value]) => name + ': ' + value + ';').join(' ') + ' }');
+  }
+  /** The text of a run-time <style> inside `el` whose rules reach only `el`: @scope where the browser has it (Chrome 118, Safari 17.4), else an attribute of
+      the element's own in front of every selector (:scope is the element). */
+  function fxScopedCss(el, rules) {
+    if (typeof CSSScopeRule === 'function') return '@scope { ' + rules + ' }';
+    const id = el._fxScope || (el._fxScope = 'fx' + (fxScopedCss.count = (fxScopedCss.count || 0) + 1)), own = '[data-fx-scope="' + id + '"]';
+    el.setAttribute('data-fx-scope', id);
+    return rules.replace(/([^{}]+)\{/g, (whole, selectors) => selectors.split(',').map(one => one.trim()).map(one => one.startsWith(':scope') ? own + one.slice(6) : own + ' ' + one).join(', ') + ' {');
   }
   /** The length in letters of the longest word in these elements' texts (at least 1): CSS sizes text by it so a long word fits instead of breaking. */
   function longestWordLength(elements) {
@@ -160,6 +168,16 @@
       }
       else if (effect.still) runSafely('effect ' + effect.name + ' (still)', () => effect.still(element));
     });
+  }
+  /** Runs `work` with a still copy laid out out of sight when an effect in it measures itself (`measures`): a detached copy has no sizes and no colours. */
+  function whileLaidOut(copy, work) {
+    if (copy.isConnected !== false || !effectsIn(copy).some(([effect]) => effect.measures)) { work(); return; }
+    const host = offscreenBox(), box = stillDeckBox(copy.dataset.name), room = document.createElement('div');
+    room.className = 'stage still-slide';
+    room.appendChild(copy);
+    box.appendChild(room);
+    host.appendChild(box);
+    try { work(); } finally { copy.remove(); host.remove(); }
   }
   /** Sends `data` to the same effect element in the other window (its effect's message() gets it). */
   function effectSend(element, data) {
@@ -296,7 +314,7 @@
       bar.querySelector('[data-fx-change="1"]').setAttribute('aria-label', votes ? ui('fx.adjustMoreVote', { name }) : ui('fx.adjustMoreOf', { what: spoken }));
       input.value = adjust.read(element);
       const apply = value => {
-        const clean = clamp(Number(value), adjust.min, adjust.max);
+        const clean = String(value).trim() === '' ? NaN : clamp(Number(value), adjust.min, adjust.max);   // (an emptied field is not 0)
         if (!Number.isFinite(clean)) { input.value = adjust.read(element); return; }
         this.set(effect, element, clean, true);
       };
@@ -308,7 +326,7 @@
       ['pointerdown', 'dblclick'].forEach(type => bar.addEventListener(type, event => event.stopPropagation()));
       input.addEventListener('keydown', event => {   // typing here never changes slides
         event.stopPropagation();
-        if (event.key === 'Enter' || event.key === 'Escape') { if (event.key === 'Enter') apply(input.value); input.blur(); if (event.key === 'Escape') toDeck(); }
+        if (event.key === 'Enter' || event.key === 'Escape') { if (event.key === 'Enter') apply(input.value); else input.value = adjust.read(element); input.blur(); if (event.key === 'Escape') toDeck(); }
       });
       input.addEventListener('change', () => apply(input.value));
       const toDeck = () => { if (!deck.hasAttribute('tabindex')) deck.tabIndex = -1; deck.focus({ preventScroll: true }); };   // (the bar hands the keys back to the slides: the next arrow goes on)
@@ -320,7 +338,7 @@
       bar.setAttribute('aria-label', spoken);
       bar.addEventListener('focusin', event => rove(event.target));
       bar.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && stops.includes(event.target)) { event.preventDefault(); event.stopPropagation(); toDeck(); return; }
+        if (event.key === 'Escape' && stops.includes(event.target)) { event.preventDefault(); event.stopPropagation(); input.value = adjust.read(element); toDeck(); return; }   // (Esc: the typed number is not taken)
         const at = stops.indexOf(event.target), move = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
         if (!move || at < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
         const field = event.target;
@@ -361,7 +379,9 @@
       const scene = scenes.find(item => item.dataset.name === payload.slideName);
       if (!scene) return;
       const pair = effectsIn(scene).filter(([effect]) => effect.adjust)[payload.index];
-      if (pair) this.set(pair[0], pair[1], payload.value, false);
+      if (!pair) return;
+      this.set(pair[0], pair[1], payload.value, false);
+      if (typeof readingView !== 'undefined') readingView.renderedKey = '';   // (the reading view draws again: the same click, another number)
     },
     /** A digit typed while the pointer is on an adjustable number of the live slide: it starts that number's field (the notes say
         "point at a row and type"), never the slide number. True when it took the digit. */

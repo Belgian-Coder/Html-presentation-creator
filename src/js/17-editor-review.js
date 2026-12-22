@@ -51,6 +51,29 @@
       if (touched) { editor.changed(); editor.renderAll(); }   // (the ids belong to the file, not to an edit: no undo step, so Undo never takes them from the comments that use them; the canvas is drawn again so that what is typed on it keeps them)
       return touched;
     },
+    /** The review ids of the slides as they are now, with where each sits: restore() puts them back on the slides it brings (an older step was made without them). */
+    keptIds() {
+      return Array.from(editor.modelStage().querySelectorAll('[data-rid]'), element => {
+        const scene = element.closest('section.scene');
+        return { id: element.getAttribute('data-rid'), slide: scene && scene.getAttribute('data-name'), tag: element.localName, text: reviewMode.textOf(element), at: scene ? Array.from(scene.querySelectorAll('*')).indexOf(element) : -1 };
+      });
+    },
+    /** Gives the ids of keptIds back to the same elements (by slide, then words, then place) that have none. */
+    putIds(kept) {
+      if (!kept.length) return;
+      const scenes = editor.modelScenes(), used = new Set();
+      scenes.forEach(scene => scene.querySelectorAll('[data-rid]').forEach(element => used.add(element.getAttribute('data-rid'))));
+      kept.forEach(item => {
+        const scene = !used.has(item.id) && scenes.find(each => each.getAttribute('data-name') === item.slide);
+        if (!scene) return;
+        const all = Array.from(scene.querySelectorAll('*')), free = element => !!element && element.localName === item.tag && !element.hasAttribute('data-rid');
+        const found = free(all[item.at]) && reviewMode.textOf(all[item.at]) === item.text ? all[item.at] : all.find(element => free(element) && reviewMode.textOf(element) === item.text) || (free(all[item.at]) ? all[item.at] : null);
+        if (!found) return;
+        found.setAttribute('data-rid', item.id);
+        used.add(item.id);
+        editor.changedNodes.add(scene);
+      });
+    },
     /** What belongs to one element and its place in the file, not to a copy of it: review ids and comments (one list). */
     OWN_MARKS: ['data-rid', 'data-review-ids', 'data-editor-note', 'data-editor-note-done'],
     /** Takes the review ids and comments off a copy and everything inside it: a duplicate, a paste, a copy to other slides or a block

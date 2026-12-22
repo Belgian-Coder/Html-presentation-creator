@@ -323,15 +323,35 @@
       });
       showToast(ui('media.relinked', { name, count: places }));
     },
-    /** Replaces the file `name` with `dataUrl` everywhere it is used (one undo step) and says in how many places. */
+    /** Replaces the file `name` with `dataUrl` everywhere it is used (one undo step) and says in how many places. A narration sound is measured first: its length changes with it. */
     replaceEverywhere(name, dataUrl) {
       const now = this.scan();
       if (!now.uses.get(name) || !now.assets[name]) return;   // (gone while the new file was read: nothing to replace, no undo step)
+      return /^data:audio\//.test(now.assets[name]) ? editorNarration.measure(dataUrl).then(length => this.replaceNow(name, dataUrl, length)) : this.replaceNow(name, dataUrl);
+    },
+    /** The captions and click times of a narration belong to its old sound: they go, and the new length is kept (`length`: of the new sound). */
+    forgetTake(name, length) {
+      const dropped = [];
+      assetRefsOf(editor.modelStage()).forEach(({ name: used, attribute, element }) => {
+        if (used !== name || !/^data-narration(?!-captions)/.test(attribute)) return;
+        const code = attribute.slice('data-narration'.length), captions = element.getAttribute('data-narration-captions' + code);
+        if (captions) dropped.push(captions);
+        element.removeAttribute('data-narration-captions' + code);
+        element.removeAttribute('data-narration-steps' + code);
+        element.setAttribute('data-narration-length' + code, String(length));
+        editor.changedNodes.add(element);
+      });
+      return dropped;
+    },
+    /** The work of replaceEverywhere. */
+    replaceNow(name, dataUrl, length) {
+      if (!hasOwn(this.scan().assets, name)) return;   // (gone while its length was read)
       const places = this.change(ui('media.historyReplace'), () => {
         const { assets, uses } = this.scan();
         const use = uses.get(name);
         const extensionOf = text => ((/^data:[a-z]+\/([a-z0-9.+-]+)/i.exec(text) || [])[1] || '').toLowerCase();
         let count = use.slides.length + (use.logo ? 1 : 0);
+        const dropped = length === undefined ? [] : this.forgetTake(name, length);
         if (!use.templates && !use.elsewhere && extensionOf(assets[name]) === extensionOf(dataUrl)) {
           assets[name] = dataUrl;   // the same name, the new data: every use shows it
           this.repoint(name, name);   // (no new name: only the stale copies of the old file go from the slides)
@@ -340,6 +360,8 @@
           count = this.repoint(name, newName);
           if (!use.templates && !use.elsewhere && this.blocksRead()) delete assets[name];
         }
+        dropped.forEach(captions => { if (this.blocksRead() && !editorNarration.stillUsed(captions)) delete assets[captions]; });
+        if (length !== undefined) editorNarration.peaks = {};   // (the waveform is read again)
         writeAssetsOf(editor.model, assets);
         return count;
       });

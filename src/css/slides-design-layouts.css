@@ -37,4 +37,5 @@
 .scene .fx-funnel.fx-live li[data-reveal-step]:not(.is-revealed) { opacity: 1; transform: none; background-color: transparent; box-shadow: none; border-width: 2px; border-style: dashed; --ghost-line: color-mix(in srgb, var(--color-text) 18%, transparent); border-color: var(--ghost-line); }
 .scene .fx-funnel.fx-live li[data-reveal-step] > * { transition-property: opacity; transition-duration: var(--duration-medium); transition-timing-function: var(--ease-out); }
 .scene .fx-funnel.fx-live li[data-reveal-step]:not(.is-revealed) > * { opacity: 0; }
-.fx-pyramid:not(.still-slide *) > li:not(.is-revealed) > .layer { opacity: 1; animation: none; background-color: color-mix(in srgb, var(--color-text) 7%, transparent); color: transparent; }
+.fx-pyramid:not(.still-slide *) > li:not(.is-revealed) > .layer, .fx-pyramid > li.is-previewing > .layer { opacity: 1; animation: none; background-color: color-mix(in srgb, var(--color-text) 7%, transparent); color: transparent; }
+@media (forced-colors: active) { .fx-pyramid:not(.still-slide *) > li:not(.is-revealed) > .layer, .fx-pyramid > li.is-previewing > .layer { opacity: 0; } }   /* (High Contrast paints transparent words) */

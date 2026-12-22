@@ -125,14 +125,15 @@
     /** Keeps the screen of a kind of window ('' is the audience window) in this browser. */
     remember(view, name) {
       const all = Object.assign({}, this.remembered());
-      if (name) all[view || 'audience'] = name; else delete all[view || 'audience'];
+      if (name) all[view || 'audience'] = name; else if (view) delete all[view]; else all.audience = '';   // ('' for the audience window: leave it where it is)
       storage.write(CONFIG.storageKeys.screens, all);
     },
     /** The screen a window of `view` goes on ('' the audience window: also a best guess), or -1. */
-    targetOf(view) {
+    targetOf(view, anyway) {
       if (!this.details) return -1;
       const saved = this.remembered()[view || 'audience'];
       if (view) return saved ? this.names.indexOf(saved) : -1;
+      if (saved === '' && !anyway) return -1;   // (anyway: the person asked to move it now)
       return chooseScreen(this.names, this.details.screens, this.currentIndex(), saved);
     },
     /** The window features for a new window of `view`: on its screen when known, else the usual size. */
@@ -191,7 +192,7 @@
     /** Asks for the screens when needed and sends the audience window to the projector. */
     async placeAudience(ask) {
       if (!(await this.load(ask))) { showToast(ui(this.status === 'denied' ? 'toast.moveNotAllowed' : 'screens.hint')); return; }
-      const at = this.targetOf('');
+      const at = this.targetOf('', true);
       if (at < 0 || at === this.currentIndex()) { showToast(ui('toast.oneScreenOnly')); return; }
       if (this.showOn('', at)) this.toastPlaced(at);
       this.renderDialog();

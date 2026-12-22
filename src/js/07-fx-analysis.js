@@ -63,6 +63,7 @@
   }
   effects.push({
     name: 'waterfall',
+    measures: true,   // (a still copy is laid out while it is built, whileLaidOut)
     selector: '.fx-waterfall',
     canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
     /** Draws the bars and the dashed links between them from the list (the end state), and colours the numbers.

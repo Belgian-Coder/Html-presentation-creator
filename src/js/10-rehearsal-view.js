@@ -59,8 +59,11 @@
       clear.type = 'button';
       clear.dataset.rehearsal = 'clear';
       clear.addEventListener('click', () => {
-        if (!askToConfirm(ui('rehearse.confirmClear'))) return;
-        storage.write(CONFIG.storageKeys.rehearsals, null);
+        const inFile = new Set(rehearsalAudio.kept(inEditor).map(item => item.id));
+        const others = rehearsals.stored().filter(run => (run.route || '') !== talkRoutes.activeId() && (!run.route || talkRoutes.list.some(route => route.id === run.route)));   // (other talk versions keep their runs)
+        const voice = rehearsals.stored().filter(run => !others.some(other => other.at === run.at)).some(run => run.audio && !inFile.has(run.audio));   // (their recordings go with them: the question says so)
+        if (!askToConfirm(ui(voice ? 'rehearse.confirmClearVoice' : 'rehearse.confirmClear'))) return;
+        storage.write(CONFIG.storageKeys.rehearsals, others.length ? others : null);
         this.renderView(box, inEditor);
       });
       addNode(box, 'div', 'rehearsal-numbers').hidden = true;

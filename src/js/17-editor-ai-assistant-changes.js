@@ -23,7 +23,7 @@
       actions: ['setTime'], phase: 1,
       apply(action, run) {
         const target = action.slide ? this.sceneNamed(action.slide) : run.scene;
-        if (!target) return;
+        if (!target) { run.skipped++; return; }
         const before = target.getAttribute('data-estimate');
         target.setAttribute('data-estimate', String(action.seconds));
         editor.changedNodes.add(target);   // (a slide other than the current one: Undo and Redo read it again)
@@ -39,8 +39,9 @@
       actions: ['setClick'], phase: 1,
       apply(action, run) {
         const { ctx, scene } = run, element = action.target[0] === 'b' ? ctx.blocks[Number(action.target.slice(1)) - 1] : ctx.elements[Number(action.target.slice(1))];
-        if (!element || !element.isConnected) return;
+        if (!element || !element.isConnected) { run.skipped++; return; }
         const item = action.target[0] === 'b' ? element : element.parentElement && element.parentElement.matches('li') && element.parentElement.children.length === 1 && !element.parentElement.textContent.replace(element.textContent, '').trim() ? element.parentElement : element;   // (a point's words in a span: the point gets the click)
+        if (editorLayers.isLocked(item)) { run.locked++; return; }   // (locked in the Layers tab: stays as it is)
         const before = { step: item.getAttribute('data-reveal-step'), effect: item.getAttribute('data-reveal-effect'), reveal: item.classList.contains('reveal'), order: item.style.getPropertyValue('--order'), added: item.hasAttribute('data-editor-step-added') };
         item.removeAttribute('data-editor-step-added');   // (a click asked for: Animation › None leaves it)
         if (action.step) { item.classList.remove('reveal'); item.style.removeProperty('--order'); item.setAttribute('data-reveal-step', String(action.step)); if (action.effect) item.setAttribute('data-reveal-effect', action.effect); else item.removeAttribute('data-reveal-effect'); }   // (never reveal and a click step on one element)
@@ -63,9 +64,10 @@
       actions: ['rewrite'], phase: 1,
       apply(action, run) {
         const { ctx } = run, scene = action.slide ? this.sceneNamed(action.slide) : run.scene, element = ctx.elements[Number(action.target.slice(1))];   // (round 255: Proofread every slide names its slide)
-        if (!scene) return;
+        if (!scene) { run.skipped++; return; }
         if (scene !== run.scene) editor.changedNodes.add(scene);   // (a slide other than the current one: Undo and Redo read it again)
         if (!element || !element.isConnected || this.wordsOf(element, ctx.code) !== ctx.texts[Number(action.target.slice(1))]) { run.skipped++; return; }   // (edited meanwhile: left as it is, and counted in the message)
+        if (editorLayers.isLocked(element)) { run.locked++; return; }
         const extra = { node: element };
         if (ctx.code) {   // (the canvas shows a translation: the new words are that translation; the original stays)
           const attribute = 'data-tr-' + ctx.code, holder = element.cloneNode(false), shown = deckLanguages.translationOf(element, ctx.code);
@@ -98,9 +100,11 @@
       actions: ['setNotes'], phase: 1,
       apply(action, run) {
         const { ctx } = run, scene = action.slide ? this.sceneNamed(action.slide) : run.scene;   // (round 253: Notes for every slide names its slide)
-        if (!scene) return;
+        if (!scene) { run.skipped++; return; }
         if (scene !== run.scene) editor.changedNodes.add(scene);   // (a slide other than the current one: Undo and Redo read it again)
         const old = speakerNotesOf(scene), before = old ? old.outerHTML : '';
+        const seen = ctx.notesAt && ctx.notesAt.get(scene.getAttribute('data-name'));
+        if (seen !== undefined && seen !== (old ? this.wordsOf(old, ctx.code) : '')) { run.skipped++; return; }   // (notes edited after the question: left as they are)
         const notes = ensureSpeakerNotes(scene);
         if (ctx.code) editorLanguages.store(notes, ctx.code, editorLanguages.notesHtml(action.text.split(/\n+/).map(line => line.trim()).filter(Boolean).join('\n')), 'machine');   // (the canvas shows a translation: the notes in that language)
         else aiFillNotes(notes, action.text);
@@ -124,15 +128,16 @@
       apply(action, run) {
         const { ctx, scene } = run;
         let element = ctx.elements[Number(action.after.slice(1))];
-        if (!element || !element.isConnected) return;
-        if (element.matches('h1, h2, h3, h4, h5, h6') && !element.closest('li')) return;   // (a heading is not a point: a second heading would be made)
+        if (!element || !element.isConnected) { run.skipped++; return; }
+        if (element.matches('h1, h2, h3, h4, h5, h6') && !element.closest('li')) { run.skipped++; return; }   // (a heading is not a point: a second heading would be made)
         let item = element.closest('li') && scene.contains(element.closest('li')) ? element.closest('li') : element;
         const where = /(?<![\p{L}])(?:after|before|below|above|between|na|voor|tussen|onder|boven|après|avant|entre|sous)(?![\p{L}])/iu.test(ctx.request || '');
         const last = item.matches('li') && item.parentElement ? Array.from(item.parentElement.children).filter(child => child.matches('li')).pop() : null;
         if (!where && last && last !== item) { element = aiAtPath(last, aiPathIn(item, element)) || element; item = last; }   // (one more point, no place named: at the end of the list)
+        if (editorLayers.isLocked(item)) { run.locked++; return; }
         const copy = item.cloneNode(true);
         const words = item === element ? copy : aiAtPath(copy, aiPathIn(item, element));
-        if (!words) return;
+        if (!words) { run.skipped++; return; }
         words.textContent = action.text;
         [copy].concat(Array.from(copy.querySelectorAll('*'))).forEach(node => Array.from(node.attributes).forEach(attribute => { if (/^data-tr-|^data-sample$|^id$|^data-rid$|^data-editor-note$|^data-editor-name$|^data-review-ids$/.test(attribute.name) || attribute.name === translationMarks.ATTRIBUTE) node.removeAttribute(attribute.name); }));
         if (item.hasAttribute('data-reveal-step')) copy.setAttribute('data-reveal-step', String(Math.min(40, Math.max(0, ...Array.from(scene.querySelectorAll('[data-reveal-step]'), node => Number(node.getAttribute('data-reveal-step')) || 0)) + 1)));   // (the new point comes on the next click)

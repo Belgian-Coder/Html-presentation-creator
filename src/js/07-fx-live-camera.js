@@ -164,7 +164,7 @@
     },
     /** Ends the camera here (the end of the talk, the editor, the page goes); `tellPeer`: the audience window ends it too. */
     stopAll(tellPeer) {
-      if (tellPeer && !sync.isAudience && peerWindow() && (this.remote.on || this.remote.live)) sendToPeer('camera', { on: false, look: this.look() });
+      if (tellPeer && !sync.isAudience && peerWindow() && (this.remote.on || this.remote.live || this.remote.asking)) sendToPeer('camera', { on: false, stop: true, look: this.look() });   // (stop: also the camera a slide there shows)
       this.remote = { on: false, live: false, asking: false, error: '', blur: this.remote.blur };
       this.on = false;
       this.letGo();
@@ -180,6 +180,7 @@
     /** The audience window: the presenter's `camera` message (only the audience window itself holds the camera). */
     fromPresenter(payload) {
       if (!sync.isAudience || sync.view !== '' || !payload) return;
+      if (payload.stop) { this.stopAll(false); return; }
       runSafely('camera', () => this.set(!!payload.on, payload.look));
     },
     /** The presenting window: the audience window's `camera-state`. */

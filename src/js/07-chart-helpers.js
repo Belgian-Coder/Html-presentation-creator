@@ -38,11 +38,11 @@
     part.setAttribute('aria-hidden', 'true');
     return part;
   }
-  /** A run-time style that reaches only this effect element (@scope without a prelude), added to `el`. */
+  /** A run-time style that reaches only this effect element (fxScopedCss), added to `el`. */
   function chartScopedStyle(el, rules) {
     const style = document.createElement('style');
     style.setAttribute('data-fx-runtime', '');
-    style.textContent = '@scope { ' + rules + ' }';
+    style.textContent = fxScopedCss(el, rules);
     el.appendChild(style);
   }
   /** A number rounded up to a round figure (38 gives 40, 120 gives 150): the top of a shared axis. */
@@ -210,7 +210,7 @@
       this.raf = 0;
       this.runs.forEach((run, node) => {
         const { animation } = run, timing = animation.effect ? animation.effect.getComputedTiming() : null;
-        if (!timing || animation.playState === 'finished' || animation.playState === 'idle') { this.stop(node); return; }
+        if (!timing || animation.playState !== 'running') { this.stop(node); return; }   // (also paused: Back held the bar, and a paused count would ask for frames for ever)
         const time = Math.min(1, Math.max(0, (timing.localTime - timing.delay) / timing.duration));
         const words = chartCountText(run.text, Math.min(1, cubicBezier(.3, 1.16, .5, 1, time)), run.mark);   // (the curve of css --ease-chart, as the bar grows)
         if (node.textContent !== words) node.textContent = words;

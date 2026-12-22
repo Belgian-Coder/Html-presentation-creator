@@ -44,7 +44,7 @@
     if (!(max > min)) { const pad = Math.max(1, Math.abs(min) * 1e-6); min -= pad; max += pad; }   // (equal values: room around them, in proportion for huge numbers)
     const raw = (max - min) / Math.max(2, target - 1), power = Math.pow(10, Math.floor(Math.log10(raw))), part = raw / power;
     const step = (part <= 1 ? 1 : part <= 2 ? 2 : part <= 2.5 ? 2.5 : part <= 5 ? 5 : 10) * power;
-    if (!(step > 0) || !Number.isFinite(step) || Math.ceil(max / step) - Math.floor(min / step) > 200) return { lo: min, hi: max, ticks: [min, max] };   // (never a loop that does not end)
+    if (!(step > 0) || !Number.isFinite(step) || !Number.isSafeInteger(Math.floor(min / step)) || !Number.isSafeInteger(Math.ceil(max / step)) || Math.ceil(max / step) - Math.floor(min / step) > 200) return { lo: min, hi: max, ticks: [min, max] };   // (never a loop that does not end)
     const ticks = [];
     for (let at = Math.floor(min / step + 1e-9); at <= Math.ceil(max / step - 1e-9); at++) ticks.push(Number((at * step).toPrecision(12)));
     return { lo: ticks[0], hi: ticks[ticks.length - 1], ticks };

@@ -140,6 +140,15 @@
       try { if (cell) editorGrid.fillTable(cell, item.cells); } finally { editor.nextLabel = null; }
       return true;
     },
+    /** Puts the copied `files` in `assets`: a missing one under its own name; one whose name now belongs to another file under a new name, given back as { renamed: { old name: new name }, added: how many came in }. */
+    pastedFiles(files, assets) {
+      const renamed = {}, before = Object.keys(assets).length;
+      Object.keys(files).forEach(path => {
+        if (!hasOwn(assets, path)) assets[path] = files[path];
+        else if (assets[path] !== files[path]) renamed[path] = addAsset(assets, files[path], path.replace(/^img\//, '').replace(/\.[^.]+$/, ''));
+      });
+      return { renamed, added: Object.keys(assets).length - before };
+    },
     /** Paste: the copied elements go after the selection, or freely on the slide, in one undo step. */
     paste() {
       const item = this.clipboardItem();
@@ -153,8 +162,8 @@
       if (flowing.length && editorLayers.refusesInto(this.pasteAnchor(points), false)) return;
       this.pasteChange(() => {
         const assets = editor.modelAssets();
-        const missing = Object.keys(item.files || {}).filter(path => !hasOwn(assets, path));
-        if (missing.length) { missing.forEach(path => { assets[path] = item.files[path]; }); writeAssetsOf(editor.model, assets); }
+        const { renamed, added } = this.pastedFiles(item.files || {}, assets);
+        if (added) writeAssetsOf(editor.model, assets);
         const template = document.createElement('template');
         template.innerHTML = item.html;
         // in the layout: after the selected element (each next one after the one before); placed freely: on the slide
@@ -164,6 +173,7 @@
           const free = block.classList.contains('is-free');
           editorCanvas.placeBlock(block, free ? null : anchor);
           if (!free && anchor) anchor = block;
+          assetRefsOf(block).filter(ref => hasOwn(renamed, ref.name)).forEach(ref => ref.element.setAttribute(ref.attribute, renamed[ref.name]));
           editorCode.adoptRules(block, editorCanvas.scene);   // the rules it carried: on this slide, under a name of its own
           resolveAssets(block, editor.modelAssets());
         });

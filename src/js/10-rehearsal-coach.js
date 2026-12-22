@@ -1,5 +1,5 @@
 //@ Section 10: rehearsalCoach, the Presenter Coach: speech recognised on this computer during a rehearsal (pace, filler words, slide read aloud, long pauses, silent slides), its report lines and the live pace hint.
-//@ uses: storage, CONFIG, hasOwn, rehearsals, liveCaptions, onDeviceLocale, microphone, releaseMicrophone, captionBase, readingText, scenes, presenter, showToast, announce, ui, addNode, captionLanguageLabel, speechModelApi (from 03-helpers, 01-config, 10-rehearsals, 16-live-captions, 16-microphone, 16c-reading-text, 02-state, 03c-interface, 04-texts, 16-model-helpers, 03-helpers-data, 10-timer)
+//@ uses: storage, CONFIG, hasOwn, rehearsals, liveCaptions, onDeviceLocale, microphone, releaseMicrophone, captionBase, readingText, scenes, presenter, showToast, announce, ui, addNode, captionLanguageLabel, speechModelApi, presenterTimer (from 03-helpers, 01-config, 10-rehearsals, 16-live-captions, 16-microphone, 16c-reading-text, 02-state, 03c-interface, 04-texts, 16-model-helpers, 03-helpers-data, 10-timer)
 //@ where: shared
   /* ---- Presenter Coach ----
      With Coach on (Settings › Rehearsals, or Coach in the presenter view's More list; off by default), a rehearsal also listens:
@@ -122,7 +122,7 @@
         rehearsals.note(ui(best ? 'coach.notInstalled' : 'coach.unavailable', { language }), download);
         return;
       }
-      Object.assign(this, { lang, locale: best.locale, slides: {}, recent: [], listening: true, heardAt: performance.now(), startedAt: performance.now() });
+      Object.assign(this, { lang, locale: best.locale, slides: {}, recent: [], listening: true, heardAt: rehearsals.place ? presenterTimer.elapsedMs() : 0, startedAt: performance.now() });
       this.hintTimer = setInterval(() => this.renderHint(), 2000);   // (the hint goes when the voice stops)
       if (!liveCaptions.on) await this.openAndListen();
       if (ticket !== this.asking) return;
@@ -195,7 +195,7 @@
       if (!hasOwn(this.slides, name)) this.slides[name] = { text: '', words: 0, pauses: 0, pauseMs: 0, longestMs: 0 };
       return this.slides[name];
     },
-    /** A silence since the last words (or since the slide came) as long as CONFIG.coach.longPauseMs is a long pause on `slide`. */
+    /** A silence (in talk time: pauses of the clock are left out) since the last words (or since the slide came) as long as CONFIG.coach.longPauseMs is a long pause on `slide`. */
     notePause(slide, now) {
       const gap = now - this.heardAt;
       if (gap < CONFIG.coach.longPauseMs) return;
@@ -205,22 +205,22 @@
     },
     /** Words were recognised (final `added`, still-changing `interim`): they count on the slide being timed. */
     heard(added, interim) {
-      if (!this.listening || !rehearsals.place || !(String(added).trim() || String(interim).trim())) return;
-      const now = performance.now(), slide = this.slideOf(rehearsals.place.name);
+      if (!this.listening || !rehearsals.place || presenterTimer.paused || !(String(added).trim() || String(interim).trim())) return;   // (a paused clock: nothing counts)
+      const now = presenterTimer.elapsedMs(), slide = this.slideOf(rehearsals.place.name);
       this.notePause(slide, now);
       this.heardAt = now;
       const words = coachWords(added).length;
       if (!words) return;
       slide.words += words;
       slide.text += '\n' + added.trim();   // (one line per phrase: a filler word alone on a line stood between pauses)
-      this.recent.push([now, words]);
+      this.recent.push([performance.now(), words]);
       this.renderHint();
     },
     /** Another slide comes (rehearsals.follow): the silence at the end of the last one counts there, the new one starts its own. */
     moved() {
       if (!this.listening || !rehearsals.place) return;
-      this.notePause(this.slideOf(rehearsals.place.name), performance.now());
-      this.heardAt = performance.now();
+      this.notePause(this.slideOf(rehearsals.place.name), presenterTimer.elapsedMs());
+      this.heardAt = presenterTimer.elapsedMs();
     },
     /** The rehearsal ends: stops listening; with keep, what was heard per slide: { lang, slides: { name: { words, fillers, pauses, pauseMs, longestMs, read } } } (null when the coach did not listen). */
     end(keep) {
@@ -258,7 +258,7 @@
       const now = performance.now(), windowMs = CONFIG.coach.hintWindowMs;
       this.recent = this.recent.filter(([at]) => now - at <= windowMs);
       const words = this.recent.reduce((sum, [, count]) => sum + count, 0), span = Math.min(windowMs, Math.max(10000, now - this.startedAt));
-      const pace = this.listening && this.options().hint && now - this.heardAt < 5000 ? coachPace(Math.round(words * 60000 / span), words, CONFIG.coach.calmWpm, CONFIG.coach.hintWords) : '';
+      const pace = this.listening && this.options().hint && presenterTimer.elapsedMs() - this.heardAt < 5000 ? coachPace(Math.round(words * 60000 / span), words, CONFIG.coach.calmWpm, CONFIG.coach.hintWords) : '';
       const text = !pace || pace === 'calm' ? '' : ui(pace === 'fast' ? 'coach.hintFast' : 'coach.hintSlow');
       hint.hidden = !text;
       if (hint.textContent === text) return;

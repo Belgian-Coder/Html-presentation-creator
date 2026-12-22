@@ -9,13 +9,13 @@
     build(el) {
       const stages = Array.from(el.querySelectorAll(':scope > ol > li'));
       const numbers = stages.map(stage => Math.max(0, parseWrittenNumber((stage.querySelector('span') || stage).textContent).value));
-      // bar widths follow the numbers (at least 30 %, and never narrower than their words: CSS), in a run-time style that only reaches this funnel (@scope without a prelude)
+      // bar widths follow the numbers (at least 30 %, and never narrower than their words: CSS), in a run-time style that only reaches this funnel (fxScopedCss)
       const style = document.createElement('style');
       style.setAttribute('data-fx-runtime', '');
       const first = numbers[0] > 0 ? numbers[0] : 1;
-      style.textContent = '@scope { ' + numbers.map((number, index) =>
+      style.textContent = fxScopedCss(el, numbers.map((number, index) =>
         ':scope > ol > li:nth-child(' + (index + 1) + ') { width: ' + clamp(number / first * 100, 30, 100).toFixed(1) + '%; }').join(' ') +
-        (stages.length > 5 ? ' :scope { --fx-funnel-row: ' + Math.floor(540 / (stages.length * 1.46 - 0.46)) + 'px; --fx-funnel-gap: ' + Math.floor(540 / (stages.length * 1.46 - 0.46) * 0.46) + 'px; }' : '') + ' }';   // (six stages or more: lower rows, so the funnel stays on the slide)
+        (stages.length > 5 ? ' :scope { --fx-funnel-row: ' + Math.floor(540 / (stages.length * 1.46 - 0.46)) + 'px; --fx-funnel-gap: ' + Math.floor(540 / (stages.length * 1.46 - 0.46) * 0.46) + 'px; }' : ''));   // (six stages or more: lower rows, so the funnel stays on the slide)
       el.appendChild(style);
       for (let index = 1; index < stages.length; index++) {
         const badge = chartPart('div', 'badge');
@@ -103,6 +103,7 @@
   /* ---- fx-equation: adds the + and = signs between the tiles; clicks slide the tiles together and land the result ---- */
   effects.push({
     name: 'equation',
+    measures: true,   // (a still copy is laid out while it is built, whileLaidOut)
     selector: '.fx-equation',
     /** One sign between each two tiles: + between the parts, = before the last tile. */
     build(el) {

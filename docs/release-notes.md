@@ -12,6 +12,9 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Stream Deck:** the Preview key shows the next slide before its clicks. Changing a small deck keeps the keys of a larger one.
 - **Audience window:** it reaches the projector also when it loads very quickly.
 - **Teleprompter and operator window:** they no longer say "Connection lost" when the presenter window is only busy.
+- **After a reload, or when the audience window opens again:** a running exercise timer goes on, the prize wheel keeps its winners, and the clock that a rehearsal stopped still starts at Next. Going back to where you were plays no effect a second time.
+- **Split-flap board:** long lines are shown whole, with smaller tiles.
+- **Oldest Firefox:** version 121. Older ones showed "could not start"; they now say which browser you need.
 
 **In the editor**
 
@@ -20,7 +23,9 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Moving slides:** a slide dropped between two slides goes there, not to the end.
 - **Record a take:** a second press on Save video, or Discard while it saves, no longer saves twice or saves nothing. The take is kept when the browser cannot stop its recorder.
 - **Paste** no longer lands inside a picture, group or list. A copy out of a turned group stays in its place.
-- **Tables:** Delete on several cells empties them and keeps the table whole.
+- **Tables:** Delete on several cells empties them and keeps the table whole. Copied cells paste over other cells, copied rows become new rows, and elsewhere they become a small table.
+- **Locked texts** can no longer be changed with the keyboard (Tab, then typing or Backspace).
+- **Elements in a turned group** follow the mouse and the arrow keys, and their handles sit where they belong.
 - **Numbers that count up:** a unit you type no longer replaces the word beside the number.
 - **Undo** after adding, duplicating, pasting or importing slides takes back the new slides first. Ctrl+Z no longer changes the talk behind a window without Done.
 - **Change layout:** the slide keeps its own transition. Points that do not fit go into your notes, never on top of a map or chart.
@@ -32,7 +37,8 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Notes:** a click you pick for an empty line stays while you type.
 - **Outline view:** sub-points made on the slide or by an import show as sub-points and stay so. In an outline of more than 60 slides, moving slide 60 leaves the later ones alone.
 - **Translations:** a CSV file is read from the right language column, wherever it stands. An exported XLIFF file can always be imported again. The number of texts without a translation is right after you close the window.
-- **PowerPoint and Word import:** nothing is lost after a picture whose description contains a ">".
+- **Numbers with a fixed space** (10 000, 5 %) keep it when you edit the slide.
+- **PowerPoint and Word import:** the second text of a section header comes along. Nothing is lost after a picture whose description contains a ">".
 - **Find an action (Ctrl+K):** Find "…" in slides looks for the words you typed, in every slide. Find no longer lights up a total that a chart draws.
 - **Menus:** Unlock works on an element inside a locked one. More… also shows the Layers and Code tabs.
 - **Share and export** no longer lists data tables as private when the file has none.
@@ -50,6 +56,21 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Narration:** in a browser that cannot record, the red button is off and the window says what you can use instead.
 - **On a phone:** Pictures and media shows several files at once. Theme from a brand starts without empty boxes.
 - **Fit my talk:** the slider says what it does (Make a shorter version). Stretch is off when it would change nothing.
+- Safer copies: a file for others no longer holds the transcripts, recordings or chapter names of slides you left out, spoken words behind a recording, or a private message to the speaker. A new presentation no longer keeps the old glossary and guides.
+- Slides and blocks from another presentation are cleaned better: no hidden script in a translation or a block, and no pictures that ask the internet for something.
+- A copy is never saved over the presentation you have open. A text or picture changed outside the editor is an undo step of its own.
+- Restoring an earlier version brings back its theme too.
+- With a translation on screen, AI titles and notes change the translation. AI leaves locked texts and notes you edited meanwhile alone.
+- Narration from translated notes skips slides without a translation, and a replaced narration sound drops its old captions.
+- Words dropped into a text come in as plain words. A recorded take stays until you start a new one, with Download again.
+- Presenting: after a reload the changed numbers, the talk version, the spotlight and an ended break stay as they were. Enter presses the button that has the focus.
+- Rehearsals: a recording recovered after a crash stays, Delete removes only the talk version shown, and the coach's pace is right after a pause.
+- A chapter left out no longer turns the countdown red, and Fit to talk length lands on the chosen length.
+- The phone remote and Stream Deck keys follow the slides and the talk version. Next previews no longer show answers.
+- The end of the talk turns off the camera and screen sharing. A trimmed video rests at its end, and a live screen can be cropped twice.
+- Previews, handouts and saved pictures show chat, ranking, applause, org chart, pyramid and flow charts as the slide does.
+- In a booth on a phone or tablet, visitors can no longer open the editor, the settings or the presenter view.
+- The skill's scripts: translations of a slide that changed are refused, notes with a "<" stay whole, and big files are written faster.
 
 ## 1.0.4 (22 December 2026)
 

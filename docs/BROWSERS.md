@@ -4,7 +4,7 @@
 
 Checked in December 2026 against MDN, Chrome Platform Status, the Microsoft Edge docs and the WebKit and Firefox release notes (links at the bottom). Current versions then: Chrome 159, Firefox 161, Safari 26. Edge uses Chrome's version numbers.
 
-**Oldest versions that open the file:** Chrome and Edge 111, Firefox 113, Safari 16.4. An older browser, or one with JavaScript off, shows a short message instead of the slides.
+**Oldest versions that open the file:** Chrome and Edge 111, Firefox 121, Safari 16.4. An older browser, or one with JavaScript off, shows a short message instead of the slides.
 
 **Signs.** ✅ works. ⚠️ works in part: read the note with the same number. ❌ does not work. A number is the first browser version that has it.
 
@@ -88,7 +88,7 @@ Nothing breaks. A feature the browser cannot do hides itself, or shows a one-lin
 16. **On-device AI.** Hardware, languages and download size are in the guide: [AI on this computer](GUIDE.md#ai-on-this-computer). In short: Windows, macOS or Linux with about 20 GB free disk space and a graphics card with 3 to 4 GB of memory (Chrome can also use 16 GB of memory and 4 cores). No phone or tablet has it. Gemini Nano has no official Dutch: a Dutch task is asked in English, with the instruction to answer in Dutch.
 17. **Edge 158 or later**, behind flags in `edge://flags` (*Prompt API*, *Summarizer API*, *Writer API*, *Rewriter API*, *Proofreader API*), as a developer preview. Since November 2026 websites can also use the Prompt API in an origin trial; that does not work in a file opened from disk. The model is Aion Instruct (2.3 billion parameters), which replaced Phi-4-mini.
 18. **Chrome flags.** Writer, Rewriter and Proofreader are a developer trial: turn on their flag in `chrome://flags`. Their origin trials ended (Writer and Rewriter Chrome 137 to 148, Proofreader 141 to 145). Without them, the editor uses the Prompt API for these tools.
-19. **Phone as remote, laptop side in Safari or Firefox.** WebRTC and the code compression the pairing uses are there (Safari 16.4, Firefox 113). It was tested with Chrome and Edge only.
+19. **Phone as remote, laptop side in Safari or Firefox.** WebRTC and the code compression the pairing uses are there (Safari 16.4, Firefox 121). It was tested with Chrome and Edge only.
 20. **QR codes with the laptop's webcam.** Chrome reads them on macOS and ChromeOS; Edge only on macOS. On Windows and Linux, type or paste the phone's code.
 21. **Video export** needs *This tab* sharing (`preferCurrentTab`, 94). Cutting out the slide sharply uses Element Capture (132) or Region Capture (104); without them the whole tab is recorded. MP4 recording needs Chrome or Edge 126; otherwise the file is WebM.
 22. **Safari video.** WebM VP9 plays in Safari 14.1 or later on macOS 11.3 or later; on iPhone use MP4. AV1 plays only on devices with an AV1 chip (iPhone 15 Pro, Macs with M3 and later). **MP4 (H.264) plays everywhere: use it.**

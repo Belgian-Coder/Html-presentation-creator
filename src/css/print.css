@@ -24,6 +24,7 @@
    reveals, drawing in and the signals that mean something (a low timer, the break, typing carets) go on */
 html.calm-motion :is(.scene img[data-ken-burns], .scene[data-background-drift], .fx-iceberg .fx-wave-front, .fx-iceberg .fx-wave-back, .fx-orbit .fx-items > li, .fx-constellation .fx-star, .fx-constellation .fx-name,
   .fx-device .fx-phone, .fx-device .fx-page, .fx-parallax .fx-parallax-drift, .fx-cube .fx-cube-box, .fx-cube .fx-cube-shadow) { animation: none !important; }
+html.calm-motion .scene.hero-art.hero-turn > .content::after, html.calm-motion .scene.hero-split::before { animation: none !important; }
 html.calm-motion .fx-plans .plan-card::before, html.calm-motion .fx-plans .plan-card::after, html.calm-motion .fx-zoom-detail .zd-spot::after, html.calm-motion .fx-fireworks .fx-fireworks-title::before { animation: none !important; }
 html.calm-motion .scene[data-background-drift] { background-size: auto !important; background-position: 0 0 !important; }   /* (the gradient as chosen, still) */
 html.calm-motion { --rise-scale: .5; }   /* parts rise in from half as far (cube, flip and push become the usual short transition: js 8 pickTransition) */

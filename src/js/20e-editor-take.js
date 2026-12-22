@@ -270,7 +270,7 @@
       this.release();
       this.phase = 'idle';
       this.showCard(ui('take.savedTitle'), ui('take.saved', { name, mb: (blob.size / 1e6).toFixed(1), length }), null,
-        [['take.newTake', () => this.showStart(), false, 'video'], ['take.closeTab', () => window.close(), true]]);
+        [['take.again', () => downloadFile(name, blob, blob.type), false, 'download'], ['take.newTake', () => this.showStart(), true], ['take.closeTab', () => window.close(), true]]);
     },
     /** Discard the take (after a question): the store is emptied, the Start card comes back. */
     async discard() {
@@ -324,6 +324,7 @@
       const draw = () => { if (video.readyState >= 2) paint.drawImage(video, 0, 0, width, height); frame = requestAnimationFrame(draw); };
       draw();
       tidy.push(() => cancelAnimationFrame(frame));
+      tidy.push(holdJoinWhileHidden(job, video, recorder));
       this.showCard(ui('take.joiningTitle'), ui('take.joining'), null, [['take.cancelJoin', () => { job.cancelled = true; }, true]]);
       const words = this.card.querySelector('p');
       const unread = () => new Error(ui('take.partUnread'));
@@ -336,7 +337,9 @@
         if (video.error || broken || (started && recorder.state === 'inactive')) throw broken || unread();   // (never a video with a hole: the parts are deleted after the save)
         if (!started) recorder.start(1000); else recorder.resume();
         started = true;
+        job.playing = true;
         await video.play();
+        job.hold();
         await new Promise(resolve => {
           const check = () => {
             const at = video.currentTime * 1000, passed = piece.start + Math.min(at, piece.to);
@@ -346,6 +349,7 @@
           };
           check();
         });
+        job.playing = false;
         if (video.error) throw unread();
         if (!job.cancelled && (broken || recorder.state === 'inactive')) throw broken || unread();
         video.pause();

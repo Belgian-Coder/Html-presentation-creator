@@ -35,6 +35,17 @@
   /** True when the take is one segment kept whole: its own file is the video (nothing to join). */
   function takeIsWhole(segments) { return segments.length === 1 && (segments[0].cut == null || segments[0].cut >= segments[0].ms); }
 
+  /** Joining the parts of a take waits while its tab is hidden (a hidden tab draws nothing: the picture would stand still) and goes on when it shows again. `job.hold()`
+      looks now; gives back the function that ends it. */
+  function holdJoinWhileHidden(job, video, recorder) {
+    job.hold = () => {
+      if (document.hidden) { video.pause(); if (recorder.state === 'recording') recorder.pause(); }
+      else if (job.playing) { if (recorder.state === 'paused') recorder.resume(); if (video.paused) video.play().catch(() => {}); }
+    };
+    document.addEventListener('visibilitychange', job.hold);
+    return () => document.removeEventListener('visibilitychange', job.hold);
+  }
+
   /* ---- The editor's side: the Record a take window ---- */
   const takeExport = {
     choice: { height: 1080, format: 'auto', camera: 'bottom-right' },   // what was chosen last, while the editor is open

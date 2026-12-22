@@ -45,6 +45,9 @@
   /* ---- Export formats ----
      Every exported JSON file has a "type", so Import knows what it is. */
 
+  /** The slides a time plan or report lists: the talk version's in its order, else every slide before the backup slides. */
+  function planRows() { return talkRoutes.sequence || scenes.slice(0, mainSlideCount).map((scene, index) => index); }
+
   /** { type: 'presentation-time-plan', slides: [{ name, title, seconds }] } */
   function buildTimePlanExport() {
     return {
@@ -53,7 +56,7 @@
       presentation: DEFAULT_TITLE,
       exportedAt: new Date().toISOString(),
       totalSeconds: timePlan.totalMs() / 1000,
-      slides: scenes.slice(0, mainSlideCount).map((scene, index) => ({ name: scene.dataset.name, title: titleOf(scene), seconds: timePlan.seconds[index] })),   // backup slides are not in the plan
+      slides: planRows().map(index => ({ name: scenes[index].dataset.name, title: titleOf(scenes[index]), seconds: timePlan.seconds[index] })),   // backup slides are not in the plan
     };
   }
 
@@ -61,7 +64,8 @@
       The slide on screen is still running, so it is marked "in progress". */
   function buildRunReport() {
     const marginSeconds = CONFIG.pace.slideMarginMs / 1000;
-    const slides = scenes.slice(0, mainSlideCount).map((scene, index) => {   // backup slides are not in the report
+    const slides = planRows().map((index, at) => {   // backup slides are not in the report
+      const scene = scenes[index];
       const plannedSeconds = timePlan.seconds[index];
       const actualSeconds = presenterTimer.initialized ? Math.round(paceTracker.spentOn(index) / 1000) : 0;
       let status = 'on time';
@@ -70,7 +74,7 @@
       else if (actualSeconds > plannedSeconds + marginSeconds) status = 'longer';
       else if (actualSeconds < plannedSeconds - marginSeconds) status = 'shorter';
       return {
-        number: index + 1, name: scene.dataset.name, title: titleOf(scene),
+        number: at + 1, name: scene.dataset.name, title: titleOf(scene),
         plannedSeconds, actualSeconds, differenceSeconds: actualSeconds - plannedSeconds, status,
       };
     });
@@ -132,14 +136,14 @@
   }
 
   /** Sets the plan from { slide name -> seconds } (in the editor ONE undo step); returns how many slides matched. */
-  function applyPlanSeconds(secondsByName) {
+  function applyPlanSeconds(secondsByName, toVersion) {
     const plan = {};
     scenes.forEach(scene => {
       const written = secondsByName[scene.dataset.name], seconds = typeof written === 'number' || (typeof written === 'string' && written.trim()) ? Number(written) : NaN;   // (null or an empty text is no time, not 0)
       if (hasOwn(secondsByName, scene.dataset.name) && Number.isFinite(seconds) && seconds >= 0 && seconds < CONFIG.pace.maxPlanSeconds) plan[scene.dataset.name] = Math.round(seconds);
     });
     const matched = Object.keys(plan).length;
-    if (matched) timePlan.setMany(plan);
+    if (matched) timePlan.setMany(plan, undefined, toVersion);
     return matched;
   }
 

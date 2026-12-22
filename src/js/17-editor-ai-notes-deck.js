@@ -20,6 +20,7 @@
         if (signal.aborted) break;
         say(ui('ai.notesSlideOf', { number: at + 1, count: slides.length }));
         const aside = speakerNotesOf(scene), old = aside ? assistant.wordsOf(aside, code) : '', keys = aside ? Array.from(aside.querySelectorAll('kbd'), key => key.textContent) : [];
+        if (ctx.notesAt) ctx.notesAt.set(name(scene), old);   // (the notes this answer is made from: edited after this, Apply leaves them)
         const prompt = aiNotesPrompt({ number: at + 1, count: slides.length, name: name(scene), title: heading(scene), texts: this.linesOf(scene, code), seconds: Number(scene.getAttribute('data-estimate')) || 0, notes: old }, outline, request, slideLanguage);   // (round 254: numbered as the talk is, the backup slides left out)
         let notes = null;
         try { notes = await this.askOne(base, prompt, schema, signal, old, keys, base.provider); } catch (error) { failed = error; break; }   // (round 255: the model cannot go on (it failed to load, ran out, …): the slides done so far are listed, the reason said)

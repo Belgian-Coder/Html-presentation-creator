@@ -104,3 +104,14 @@ test('narrowToSlides then COPY_POLICY: the times stay private where they were (n
   assert.deepEqual(made({ narrated: true }), { c: '30', a: '40' }, 'narrated');
   assert.deepEqual(made({ withoutEditor: true, showPack: true }), { c: '30', a: '40' }, 'show pack talk copy');
 });
+
+test('round 336: a copy of some slides keeps no transcript, recording, time or optional chapter of the slides that leave', () => {
+  const page = () => parseDocument('<div id="deck" data-transcripts="[1]" data-rehearsal-audio="[2]" data-optional-chapters=\'["a","b"]\' data-routes=\'[{"id":"x","name":"X","slides":["a","b"],"times":{"a":5,"b":9}}]\'><div id="stage"><section class="scene" data-name="a"></section><section class="scene" data-name="b"></section></div></div>');
+  const some = page(), all = page();
+  copyPieces.narrowToSlides(some, ['a'], false);
+  const deck = some.getElementById('deck');
+  assert.deepEqual([deck.hasAttribute('data-transcripts'), deck.hasAttribute('data-rehearsal-audio'), deck.getAttribute('data-optional-chapters')], [false, false, '["a"]']);
+  assert.deepEqual(JSON.parse(deck.getAttribute('data-routes'))[0], { id: 'x', name: 'X', slides: ['a'], times: { a: 5 } });
+  copyPieces.narrowToSlides(all, ['b', 'a'], false);
+  assert.equal(all.getElementById('deck').getAttribute('data-transcripts'), '[1]', 'every slide stays: so does what was said');
+});

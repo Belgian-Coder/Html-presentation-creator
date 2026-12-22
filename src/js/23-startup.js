@@ -88,6 +88,7 @@
 
   /** Goes to the first slide (or the kept place) and starts the modes that need a slide: booth, lessons, review, devices, reading. */
   function initTalk() {
+    if (PAGE_PARAMS.get('view') === 'remote') { phoneRemote.init(); return; }   // (a phone as remote: no slide, so no sound, video or auto-advance behind its page)
     const firstIndex = slideIndexFromHash(), keptPlace = talkResume.take(firstIndex);   // (a reloaded presenting window goes on where the talk was)
     const unknownSlide = sayUnknownSlide();   // (#name of no slide: a toast, the talk starts at its first slide; round 295: read before the first slide writes its own #name into the address)
     goToSlide(firstIndex, false, keptPlace || undefined);

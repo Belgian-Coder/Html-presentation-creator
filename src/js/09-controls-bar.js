@@ -123,6 +123,7 @@
   }
   /** On a dense bar: the segment under the pointer shows its card (is-pointed). */
   function pointSegment(segment) {
+    if (segment && segment.classList.contains('is-pointed')) return;   // (a move over the same segment: no layout work)
     chapterBarButtons().forEach(button => button.classList.toggle('is-pointed', button === segment));
     if (segment) { drawChapterThumb({ target: segment }); keepTipInView(segment); }
   }

@@ -55,6 +55,7 @@
     /** Draws `modelScene` on the canvas as an editable copy, keeping the selection and a Shift+click group when it is the same slide. */
     render(modelScene) {
       const stageElement = this.stageElement;
+      if (this.numberEdit) this.numberEdit(false);   // (its blur would write the old canvas back over what is drawn now)
       // a Shift+click group survives a redraw of the same slide (e.g. after "Place freely"): kept by its paths
       const sameSlide = this.scene && modelScene && this.scene.getAttribute('data-name') === modelScene.getAttribute('data-name');
       const groupPaths = this.groupPathsToRestore || (sameSlide ? editorTools.group.filter(item => this.scene.contains(item)).map(item => this.pathOf(item)) : []);   // (Undo hands back its own)

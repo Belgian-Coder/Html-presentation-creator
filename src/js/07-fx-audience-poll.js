@@ -1,5 +1,5 @@
 //@ Effects: scratch card, poll, emoji rain, checklist (audience interaction; timer and wheel are in 07-fx-audience.js).
-//@ uses: chartPart, clamp, ui, percentText, pollVotes, pollFigures, effects, effectSend, fxRuntimeVars, longestWordLength, motion, slideText, writeNumberText (from 05-sync, 03-helpers, 04-texts, 05b-numbers, 07-chart-helpers, 07-effects-registry, 04b-languages)
+//@ uses: chartPart, clamp, ui, percentText, pollVotes, pollFigures, effects, adjustableValues, effectSend, fxRuntimeVars, longestWordLength, motion, slideText, writeNumberText (from 05-sync, 03-helpers, 04-texts, 05b-numbers, 07-chart-helpers, 07-effects-registry, 04b-languages)
 //@ where: shared
   /* ---- fx-scratch: silver foil over the answer; click 1 scratches it away along a path, the mouse can scratch too ---- */
   effects.push({
@@ -166,11 +166,17 @@
     step(el, step, scene, info) {
       const fx = el._fx;
       if (!fx) return;
-      if (step < 1) { if (fx.auto || fx.open) this.reset(el); return; }
+      const kept = el._keptOpen;
+      el._keptOpen = false;
+      if (step < 1) { if (kept && info.showEndState) this.open(el, true); else if (fx.auto || fx.open) this.reset(el); return; }
       if (info.showEndState || info.reduced) { this.open(el, true); return; }
       if (!fx.auto) this.autoScratch(el);
     },
     leave(el) { this.reset(el); },
+    /** A card scratched open, for a window that joins later and a reload (effectRuns). */
+    kept(el) { return el._fx && el._fx.open ? { open: true } : null; },
+    /** Takes it back, at the next step. */
+    keep(el, data) { el._keptOpen = data.open === true; },
   });
 
   /* ---- fx-poll: one answer row; the bar grows to its vote count, percentages and winner follow all rows of the poll ---- */
@@ -189,6 +195,7 @@
       write(el, value) {
         const node = el.querySelector('.poll-votes'), before = pollVotes(node && node.textContent);
         const count = String(Math.max(0, Math.round(value)));
+        el._voted = true;   // (kept over a reload, effectRuns)
         if (node && node.firstChild) writeNumberText(node, count); else if (node) node.textContent = count;   // (an empty count gets its first text)
         const effect = effects.find(item => item.name === 'poll');
         if (effect) effect.refreshRows(el);
@@ -210,6 +217,10 @@
       const run = plus.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(-34px)' }], { duration: 750, easing: 'ease-out' });
       run.onfinish = () => plus.remove();
     },
+    /** A vote count changed while presenting, for a window that joins later and a reload (effectRuns). */
+    kept(el) { return el._voted ? { votes: this.adjust.read(el) } : null; },
+    /** Takes it back. */
+    keep(el, data) { if (Number.isFinite(data.votes)) adjustableValues.set(this, el, data.votes, false); },
     /** The vote count of a row. */
     votes(row) { return this.adjust.read(row); },
     /** The screen reader at its click (said by the first row for the whole poll): every answer's percent, and the winner. */

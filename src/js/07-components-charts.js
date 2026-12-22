@@ -180,6 +180,7 @@
   function chartTicks(min, max) {
     const top = Math.max(max, 0) > min ? Math.max(max, 0) : min + 1, step = chartNiceMax((top - min) / 4);
     const tiny = min < 0 && -min < step * .3 && top > step, low = tiny ? 0 : Math.floor(min / step + 1e-9), high = Math.ceil(top / step - 1e-9), list = [];
+    if (!Number.isSafeInteger(low) || !Number.isSafeInteger(high) || high - low > 100) return { low: min, high: top, list: [min, top] };   // (values a hair apart: never a loop that does not end)
     for (let k = low; k <= high; k++) list.push(k * step);
     return { low: tiny ? -step * .3 : low * step, high: high * step, list };
   }

@@ -70,7 +70,8 @@
       }
       const segment = barButtons[index];
       if (!segment) return;   // backup slides have no segment in the bottom bar
-      segment.style.setProperty('--estimate-weight', Math.max(1, timePlan.seconds[index]));
+      const weight = String(Math.max(1, timePlan.seconds[index]));
+      if (segment.style.getPropertyValue('--estimate-weight') !== weight) segment.style.setProperty('--estimate-weight', weight);   // (written only when it changes: every tick would lay the bar out again)
       segment.classList.toggle('is-on-time', isPast && !isOverTime);
       segment.classList.toggle('is-over-time', isPast && isOverTime);
     });
@@ -218,7 +219,7 @@
     },
     /** Opens the print window with the cue sheet (A4 portrait). */
     print(options) {
-      if (window.top !== window) { showToast(ui('toast.printNeedsFile')); return; }
+      if (window.top !== window) { showToast(ui('toast.printNeedsFile')); return false; }
       document.querySelectorAll('.print-pages, .print-page-size').forEach(old => old.remove());
       const pages = document.createElement('div');
       pages.className = 'print-pages cue-pages';
@@ -234,9 +235,10 @@
       const cleanUp = () => { pages.remove(); pageStyle.remove(); root.classList.remove('is-printing'); };
       window.addEventListener('afterprint', cleanUp, { once: true });
       settingsPanel.close();
-      setTimeout(() => {   // a moment for the pictures to lay out
-        try { window.print(); } catch (e) { cleanUp(); showToast(ui('toast.printNotAllowed')); }
-      }, 150);
+      const pictures = Array.from(pages.querySelectorAll('img[src]'), picture => (picture.decode ? picture.decode().catch(() => {}) : null));   // (as printSlides: the pictures first)
+      return Promise.race([Promise.all(pictures), new Promise(done => setTimeout(done, CONFIG.print.pictureWaitMs))]).then(() => new Promise(done => setTimeout(() => {   // a moment for the pictures to lay out
+        try { window.print(); done(true); } catch (e) { cleanUp(); showToast(ui('toast.printNotAllowed')); done(false); }
+      }, 150)));
     },
   };
 

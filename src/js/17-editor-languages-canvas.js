@@ -74,7 +74,11 @@
         deckLanguages.showNarration(copy.getElementById('stage'), code, original);   // (this language's narration, else the original's, marked)
       }
       copy.getElementById('stage').querySelectorAll('[data-cues]').forEach(scene => scene.setAttribute('data-cues', productionCues.bake(scene.getAttribute('data-cues'), shown ? code : '')));   // (the cues in this language first, the other languages' parts out)
-      const strip = root => root.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => { if (/^data-tr-|^data-trans-state$/.test(attribute.name) || NARRATION_LANGUAGE.test(attribute.name)) element.removeAttribute(attribute.name); }));
+      if (shown) copy.getElementById('stage').querySelectorAll('section.scene, section.scene *').forEach(element => ['data-feedback', 'data-transcript'].forEach(name => {   // (the quiz feedback and transcript in this language take the plain names)
+        const value = element.getAttribute(name + '-' + code);
+        if (value) element.setAttribute(name, value);
+      }));
+      const strip = root => root.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => { if (/^data-tr-|^data-trans-state$|^data-(?:feedback|transcript)-[a-z]{2,3}(?:-[a-z0-9]{2,8})?$/.test(attribute.name) || NARRATION_LANGUAGE.test(attribute.name)) element.removeAttribute(attribute.name); }));
       strip(copy);
       // the layouts of + New slide (<template>) and the masters of the reusable blocks (JSON) carry translations too: written in, then taken out
       copy.querySelectorAll('template').forEach(template => { if (shown) deckLanguages.showIn(template.content, code); strip(template.content); });

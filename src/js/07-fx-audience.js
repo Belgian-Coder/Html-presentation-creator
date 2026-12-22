@@ -151,6 +151,7 @@
   }
   effects.push({
     name: 'wheel',
+    measures: true,   // (a still copy is laid out while it is built, whileLaidOut)
     selector: '.fx-wheel',
     canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
     cue: 'cue.fx.wheel',

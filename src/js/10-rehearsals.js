@@ -157,6 +157,17 @@
       if (!mayGoOn) rehearsalAudio.prune(false);   // (the recordings of runs that fell out of the last few go)
       return kept;
     },
+    /** Another talk version is chosen: a run being recorded ends here, so one run never mixes two versions. The message to show, or ''. */
+    endForVersion() {
+      if (!this.run) return '';
+      const said = this.rehearsing;
+      this.rehearsing = false;
+      const kept = this.stop();
+      this.renderButton();
+      if (this.recordAlways() === 'yes') this.start('run');
+      if (!said) return '';
+      return kept ? ui('rehearse.kept', { slides: Object.keys(kept.slides).length, time: formatMinutesSeconds(kept.totalMs / 1000) }) : ui('rehearse.tooShort');
+    },
     /** Takes the recording ids `ids` out of the kept runs (those recordings do not exist): a run never names a recording that is not there. */
     forgetAudio(ids) {
       if (this.run && ids.includes(this.run.audio)) delete this.run.audio;
@@ -188,7 +199,7 @@
       this.place = { name: currentScene().dataset.name, step: state.step, click: state.step, sinceMs: presenterTimer.elapsedMs(), visitMs: 0, atNow: performance.now() };
       this.takeBackVisit(saved.visitMs);
       this.renderButton();
-      showToast(ui(key || 'rehearse.resumed'));
+      showToast(ui(key || 'rehearse.resumed') + (run.audio || run.coach ? ' ' + ui('rehearse.resumedNoVoice') : ''));   // (neither is started again)
     },
     /** The visit to the slide shown that the page-leaving stop closed (`visitMs` long) is open again, so one visit across a reload is one visit. */
     takeBackVisit(visitMs) {
@@ -266,7 +277,7 @@
       report.addEventListener('click', () => { close(); settingsPanel.openAt('rehearsalView'); });
       const done = addNode(actions, 'button', '', ui('rehearse.sheetClose'));
       done.addEventListener('click', close);
-      sheet.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } else if (event.key === 'Tab') trapTab(sheet, event); });
+      sheet.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } else if (event.key === 'Tab') trapTab(sheet, event); else if (!/^Page/.test(event.key)) event.stopPropagation(); });   // (the talk's keys stay behind the sheet; a clicker still turns)
       (rows.length ? (partial || !count ? report : use) : done).focus();
     },
     /** The Rehearse button of the presenter view: on (a red dot) while a rehearsal is recorded. */
@@ -373,7 +384,7 @@
         which the slide had a real visit: a visit shorter than passMs was passing through and is left out BEFORE a run's visits
         to the slide are added up (two passes of 2 s are not a 4 s visit). A run kept before visits were noted counts as one visit. */
     measured(runs) {
-      const seen = {};
+      const seen = Object.create(null);   // (a slide may be named "constructor")
       runs.forEach(run => Object.keys(run.slides).forEach(name => {
         const entry = run.slides[name], ms = Number(entry.ms) || 0;
         if (ms < this.minimumSlideMs) return;
@@ -381,7 +392,7 @@
         (seen[name] = seen[name] || []).push({ ms, real: visits.filter(visit => visit >= this.passMs).reduce((sum, visit) => sum + visit, 0) });
       }));
       const mean = list => list.reduce((sum, ms) => sum + ms, 0) / list.length;
-      const result = {};
+      const result = Object.create(null);
       Object.keys(seen).forEach(name => {
         const real = seen[name].filter(item => item.real > 0).map(item => item.real);
         result[name] = { count: seen[name].length, meanMs: mean(seen[name].map(item => item.ms)), planCount: real.length, planMs: real.length ? mean(real) : 0 };
@@ -390,7 +401,7 @@
     },
     /** The proposed plan: per slide name the average of its real visits, rounded to 5 seconds (at least 5). */
     averages(runs) {
-      const measured = this.measured(runs), result = {};
+      const measured = this.measured(runs), result = Object.create(null);
       Object.keys(measured).forEach(name => { if (measured[name].planCount) result[name] = Math.max(5, Math.round(measured[name].planMs / 5000) * 5); });
       return result;
     },

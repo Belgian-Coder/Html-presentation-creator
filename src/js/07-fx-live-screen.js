@@ -55,6 +55,18 @@
     const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), w = Math.abs(a.x - b.x), h = Math.abs(a.y - b.y);
     return w < 0.03 || h < 0.03 ? null : { x, y, w, h };
   }
+  /** The part of `picked` inside the part already shown (`base`; null: the whole picture), both in parts of the whole picture; null when nothing is left. */
+  function liveCropWithin(picked, base) {
+    const b = base || LIVE_WHOLE, x = Math.max(picked.x, b.x), y = Math.max(picked.y, b.y);
+    const w = Math.min(picked.x + picked.w, b.x + b.w) - x, h = Math.min(picked.y + picked.h, b.y + b.h) - y;
+    return w > 0.001 && h > 0.001 ? { x, y, w, h } : null;
+  }
+  /** The CSS that cuts the picture off at the crop's edges ('' for the whole picture): beside a crop of another shape than its box, the rest would show. */
+  function liveCropClip(crop) {
+    if (!crop) return '';
+    const percent = value => Math.round(Math.max(0, value) * 10000) / 100 + '%';
+    return 'inset(' + [crop.y, 1 - crop.x - crop.w, 1 - crop.y - crop.h, crop.x].map(percent).join(' ') + ')';
+  }
   /** The size of a sent frame: the picture made smaller to `maxWidth` at most (same shape), whole pixels, at least 2. */
   function liveFrameSize(width, height, maxWidth) {
     if (!(width > 0) || !(height > 0)) return { width: 0, height: 0 };
@@ -196,6 +208,7 @@
         media.style.top = place.top * 100 + '%';
         media.style.width = place.width * 100 + '%';
         media.style.height = place.height * 100 + '%';
+        media.style.clipPath = liveCropClip(run.crop);
       });
     },
     /** Asks the browser for a window, tab or screen (a click started it), then shows it here and in the audience window. */
@@ -329,10 +342,9 @@
         end = at(e);
         const run = this.run(el);
         const fit = run.fitted || liveCropFit(run.crop, 16 / 9, box.width / box.height);
-        const picked = liveCropFromDrag(start, end, fit);
+        const drawn = liveCropFromDrag(start, end, fit), picked = drawn && liveCropWithin(drawn, run.crop);   // (both in parts of the whole picture; never wider than what shows)
         if (!picked) { this.cropMode(el, false); return; }
-        const base = run.crop || LIVE_WHOLE;   // (a crop inside a crop: the new part of the part shown)
-        this.setCrop(el, { x: base.x + picked.x * base.w, y: base.y + picked.y * base.h, w: picked.w * base.w, h: picked.h * base.h });
+        this.setCrop(el, picked);
       };
       window.addEventListener('pointermove', move);
       window.addEventListener('pointerup', up);

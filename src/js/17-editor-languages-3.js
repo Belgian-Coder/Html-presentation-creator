@@ -142,8 +142,11 @@
       return this.rowList.map(row => ({ slide: row.scene.getAttribute('data-name'), id: row.id, kind: row.kind, original: this.toText(row.kind, deckLanguages.readUnit(row.element)),
         translation: (value => value === null ? '' : this.toText(row.kind, value))(deckLanguages.translationOf(row.element, this.target)) }));
     },
-    /** One CSV cell: the text in double quotes. */
-    csvCell(text) { return '"' + String(text).replace(/"/g, '""') + '"'; },
+    /** One CSV cell: the text in double quotes. Words a spreadsheet would run as a formula (= + - @) get a ' in front, which the import takes off again; a plain number stays. */
+    csvCell(text) {
+      const words = String(text), guard = /^'*[=+\-@\t\r]/.test(words) && !/^[+\-]\s*\d[\d.,\s]*%?$/.test(words);
+      return '"' + (guard ? "'" : '') + words.replace(/"/g, '""') + '"';
+    },
     /** Text safe inside XML (a vertical tab or form feed becomes a space; other characters XML cannot hold go). */
     xmlText(text) { return String(text).replace(/[\x0B\x0C]/g, ' ').replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); },
     /** Downloads the translations of the chosen language as CSV or XLIFF. */
@@ -181,7 +184,8 @@
         else cell += character;
       }
       if (cell || row.length) { row.push(cell); rows.push(row); }
-      return rows.filter(line => line.some(value => value.trim()));
+      const guarded = cell => /^'*[=+\-@\t\r]/.test(cell) && !/^[+\-]\s*\d[\d.,\s]*%?$/.test(cell);   // (the ' that csvCell put in front comes off)
+      return rows.filter(line => line.some(value => value.trim())).map(line => line.map(value => (value[0] === "'" && guarded(value.slice(1)) ? value.slice(1) : value)));
     },
     /** The entries of a file: { code, entries: [{ id, slide, original, text }] } (code: the language it names, or ''); null when it is no export. */
     readFile(text) {

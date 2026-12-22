@@ -147,7 +147,8 @@
       // the block `name` of the other file: here under the same name (same master), its own name, or a new name; its master follows the names of here
       const blockHere = name => {
         if (blockNames.has(name)) return blockNames.get(name);
-        const source = foreign.find(entry => entry.name === name);
+        const found = foreign.find(entry => entry.name === name), master = found ? editor.cleanForeignMaster(found.html) : '';   // (the other file is not trusted)
+        const source = master ? Object.assign({}, found, { html: master }) : null;
         if (!source) { blockNames.set(name, null); return null; }
         blockNames.set(name, name);   // (a block that holds itself stops here)
         const markupFor = wanted => editorBlocks.markupEdit(source.html, content => {

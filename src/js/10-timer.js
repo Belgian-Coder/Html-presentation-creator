@@ -50,9 +50,10 @@
       this.render();
     },
     /** Time spent presenting, without the pauses. */
-    elapsedMs() { return this.accumulatedMs + (this.paused ? 0 : Date.now() - this.startedAt); },
+    elapsedMs() { return this.accumulatedMs + (this.paused || !this.startedAt ? 0 : Date.now() - this.startedAt); },   // (never started: nothing has run)
     /** Starts or pauses the timer by hand. */
     togglePause() {
+      if (!this.initialized && !this.startedAt) this.init();   // (a device's Timer key before the presenter view ever opened)
       this.waitingForFirstAdvance = false;   // a manual start or pause wins over the wait for slide 2
       this.resumeOnAdvance = false;   // (and over the wait for the first Next after a rehearsal)
       if (this.paused) {
@@ -123,6 +124,10 @@
     let left = room - seconds.reduce((sum, value) => sum + value, 0);
     const order = exact.map((value, at) => at).sort((a, b) => (exact[b] - seconds[b]) - (exact[a] - seconds[a]));
     for (const at of order) { if (left < 5) break; seconds[at] += 5; left -= 5; }
+    for (let taken = true; left < 0 && taken;) {   // (the 5 s minimum made it longer than the talk: the others give it back)
+      taken = false;
+      for (const at of order.slice().reverse()) if (left < 0 && seconds[at] > 5) { seconds[at] -= 5; left += 5; taken = true; }
+    }
     return Object.fromEntries(free.map((slide, at) => [slide.name, seconds[at]]));
   }
   /** The shortest talk fitEstimates can make, in seconds: { timers, shortest } (the timers, plus 5 s per other slide with a time). */
@@ -298,15 +303,33 @@
       this.enteredAtMs = now;
       if (nextIndex === nextSlideIndex(previousIndex) && !isBackupSlide(nextIndex)) this.furthestIndex = laterInTalk(this.furthestIndex, nextIndex);
     },
+    /** After a switch of talk version: the plan starts where the new order says, not at the old version's slide. */
+    reanchor(fromStart) {
+      if (!presenterTimer.initialized) return;
+      const here = talkPosition(state.currentIndex), gone = index => talkRoutes.isLeftOut(index) || talkPosition(index) > here;
+      if (fromStart || gone(this.startIndex)) this.startIndex = firstSlideOfTalk();
+      if (gone(this.furthestIndex)) this.furthestIndex = state.currentIndex;
+    },
+    /** The planned time of the slides left out for this run, from the start slide (up to slide `before`): leaving a chapter out buys time against the same end. */
+    skippedMs(before) {
+      if (typeof runSkips === 'undefined' || !runSkips.size) return 0;
+      const names = talkRoutes.active && talkRoutes.active.slides;
+      return Array.from(runSkips).reduce((sum, scene) => {
+        const at = scenes.indexOf(scene), place = talkPosition(at);
+        if (at >= mainSlideCount || scene.hasAttribute('data-skip') || (names && !names.includes(scene.dataset.name))) return sum;
+        if (place < talkPosition(this.startIndex) || (before !== undefined && place >= talkPosition(before))) return sum;
+        return sum + (timePlan.seconds[at] || 0) * 1000;
+      }, 0);
+    },
     /** Planned time from the timer start to the end of the deck. */
-    plannedTotalMs() { return timePlan.totalMs() - timePlan.startMs(this.startIndex); },
+    plannedTotalMs() { return timePlan.totalMs() - timePlan.startMs(this.startIndex) + this.skippedMs(); },
     /** The milliseconds spent on slide `index` so far, the running visit included. */
     spentOn(index) {
       const current = index === state.currentIndex ? presenterTimer.elapsedMs() - this.enteredAtMs : 0;
       return this.spentMs[index] + current;
     },
     /** Timer time at which the plan says slide `index` starts. */
-    plannedStartMs(index) { return timePlan.startMs(index) - timePlan.startMs(this.startIndex); },
+    plannedStartMs(index) { return timePlan.startMs(index) - timePlan.startMs(this.startIndex) + this.skippedMs(index); },
     /** The slide the plan is measured against: the furthest reached (on a backup slide, the furthest of the talk; else the later of it and the current one). */
     planSlide() { return isBackupSlide(state.currentIndex) ? this.furthestIndex : laterInTalk(state.currentIndex, this.furthestIndex); },
     /** How far behind (positive) or ahead (negative) of the plan we are, in ms. 0 while on the planned slide. */

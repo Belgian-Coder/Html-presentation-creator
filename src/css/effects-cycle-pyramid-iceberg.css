@@ -71,6 +71,10 @@
 .fx-pyramid:not(.still-slide *) > li:not(.is-revealed) > .note { opacity: 0; }
 .fx-pyramid:not(.still-slide *) > li:not(.is-revealed)::before { transform: scaleX(0); }
 .fx-pyramid:not(.still-slide *) > li:not(.is-revealed)::after { transform: scale(0); }
+.still-slide .fx-pyramid > li[data-reveal-step].is-previewing { opacity: var(--element-opacity, 1) !important; transform: none !important; }   /* (a still copy before a layer's click: the waiting skeleton, as live) */
+.fx-pyramid > li.is-previewing > .note { opacity: 0; }
+.fx-pyramid > li.is-previewing::before { transform: scaleX(0); }
+.fx-pyramid > li.is-previewing::after { transform: scale(0); }
 .fx-pyramid > li.is-revealed > .layer { animation: fx-pyramid-drop .95s both; }
 .fx-pyramid > li.is-revealed > .note { transition-property: opacity; transition-duration: .4s; transition-timing-function: var(--ease-out); transition-delay: .9s; }
 .fx-pyramid > li.is-revealed::after { transition-property: transform; transition-duration: .25s; transition-timing-function: var(--ease-pop); transition-delay: .55s; }   /* (one chain: the dot at .55 s, then the line from it, then the note) */

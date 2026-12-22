@@ -114,6 +114,17 @@
       const kept = Object.keys(assets).filter(name => used.has(name)), sizeOf = names => names.reduce((sum, name) => sum + String(assets[name]).length, 0);   // (what they take in the file, as the Make smaller message and the file size count them)
       return { kept: kept.length, total: Object.keys(assets).length, size: sizeOf(kept), big: kept.some(name => String(assets[name]).length > CONFIG.editor.largePictureBytes && /^data:image\/(png|jpeg|webp)/.test(assets[name])) };
     },
+    /** A slow line about the chosen slides (`make` builds a whole copy): made once the ticking stops; gives (picked) => what is made of them, null until then (`redraw` shows it). */
+    settled(box, make, redraw, ms = 300) {
+      let key = null, value = null, timer = 0;
+      return picked => {
+        const now = picked.scenes.map(scene => scene.getAttribute('data-name')).join('\n');
+        if (now === key) return value;
+        clearTimeout(timer);
+        timer = setTimeout(() => { if (!box.isConnected) return; key = now; value = make(picked); redraw(); }, ms);
+        return null;
+      };
+    },
     /** Save a copy with the slides only…: the window, then the copy (no editor, no presenter view, no speaker notes). */
     open() {
       editorCanvas.finishTyping();
@@ -126,14 +137,17 @@
       go.textContent = ui('scope.saveSlides');
       shrink.textContent = ui('editor.pictureBigShrink');
       shrink.addEventListener('click', () => { mediaInventory.open(); mediaShrink.open(); });   // (big pictures: the Make smaller window, before the copy is saved)
-      const scope = this.bind(box, { extra: picked => {
+      const sized = this.settled(box, picked => {
         const media = this.mediaKept(picked.scenes, { withoutEditor: true, withoutPresenter: true, withoutNotes: true });
-        const cut = this.linksCut(picked.scenes);
-        shrink.hidden = !media.big;
         const names = picked.scenes.map(scene => scene.getAttribute('data-name'));   // (the copy's size: the file as Save the copy writes it)
         const html = picked.scenes.length ? editor.serialize({ withoutEditor: true, withoutPresenter: true, withoutNotes: true, scope: { names } }) : '';
         if (html && textsSaving === null) { textsSaving = 0; packedTextsOf(html).then(packed => { textsSaving = Math.max(0, html.length - packed.length); if (box.isConnected) scope.draw(); }); }   // (the copy's interface texts are packed as it is written: about 125 kB less, the same for any slides)
-        const bytes = html ? html.length - textsSaving : 0;
+        return { media, length: html.length };
+      }, () => scope.draw());
+      const scope = this.bind(box, { extra: picked => {
+        const cut = this.linksCut(picked.scenes), made = sized(picked), media = made ? made.media : { total: 0, big: false };
+        shrink.hidden = !media.big;
+        const bytes = made && made.length ? made.length - textsSaving : 0;
         return (media.total ? ui('scope.media', { kept: media.kept, total: media.total, size: mediaInventory.megabytes(media.size) }) : '') + (bytes ? ' ' + ui('scope.fileSize', { size: mediaInventory.megabytes(bytes) }) : '') + (cut ? ' ' + ui('scope.linksCut', { count: cut }) : '');
       }, onChange: picked => { go.disabled = !picked.scenes.length; }, pictures: true });
       editorCopyReceipt.place(box, box.querySelector('.editor-buttons'), () => this.copyOptions(scope.picked(), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }));   // (round 249: what leaves with this copy)
@@ -185,8 +199,9 @@
       box.querySelector('.pack-how-label').textContent = ui('editor.pack.how');
       how.replaceChildren(new Option(ui('editor.pack.zip'), 'zip'), new Option(ui('editor.pack.files'), 'files'));
       go.textContent = ui('editor.pack.save');
+      const sized = exportScope.settled(box, picked => exportScope.mediaKept(picked.scenes), () => scope.draw());
       const scope = exportScope.bind(box, { collapse: 5, extra: picked => {
-        const media = exportScope.mediaKept(picked.scenes);
+        const media = sized(picked) || { total: 0 };
         return media.total ? ui('scope.media', { kept: media.kept, total: media.total, size: mediaInventory.megabytes(media.size) }) : '';
       }, onChange: picked => { go.disabled = !picked.scenes.length; } });
       editorCopyReceipt.place(box, box.querySelector('.editor-buttons'), () => exportScope.copyOptions(scope.picked(), { withoutEditor: true, showPack: true, openLanguage: editorLanguages.code() }));   // (round 249: what leaves with the talk copy of the pack)

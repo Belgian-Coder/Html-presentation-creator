@@ -345,7 +345,7 @@
         const now = performance.now();
         if (force || now - wi.sentAt >= WHAT_IF_SEND_MS) { wi.sentAt = now; effectSend(el, { i: wi.index }); }
       };
-      const go = (index, force) => { whatIfShow(el, index); tell(force); };
+      const go = (index, force) => { whatIfShow(el, index); wi.hand = true; tell(force); };
       range.addEventListener('input', () => go(Number(range.value), false));
       range.addEventListener('change', () => tell(true));
       whatIfFinger(wi, range, index => { range.dispatchEvent(new Event('input', { bubbles: true })); wi.land(index); }, () => range.dispatchEvent(new Event('change', { bubbles: true })));   // (as the browser's own drag: the words and the other window follow)
@@ -367,10 +367,14 @@
     step(el, step, scene, info) {
       const wi = el._wi;
       chartInstant(el, info);
+      const kept = el._wiKept;
+      el._wiKept = undefined;
       if (!wi) return;
+      wi.hand = false;
       let last = -1;
       effectTriggers(el).forEach((marker, at) => { if (revealStepOf(marker) <= step) last = at; });
       whatIfShow(el, last >= 0 && wi.chips[last] && wi.chips[last].index >= 0 ? wi.chips[last].index : wi.slider.baseIndex);
+      if (info.showEndState && kept !== undefined) { whatIfShow(el, kept); wi.hand = true; }   // (where it was moved by hand, after a reload or in a window that joins later)
       whatIfLetGo(el);   // (the keys belong to the slides again)
     },
     /** A click: the preset it set and the numbers it gives ("With demos. Seconds per slide: 45 s. Length of the talk: 19.5 min."). */
@@ -394,12 +398,16 @@
     },
     /** The other window moved the slider. */
     message(el, data) {
-      if (el._wi && data && Number.isFinite(data.i)) whatIfShow(el, data.i);
+      if (el._wi && data && Number.isFinite(data.i)) { whatIfShow(el, data.i); el._wi.hand = true; }
     },
+    /** A slider moved by hand, for a window that joins later and a reload (effectRuns). */
+    kept(el) { return el._wi && el._wi.hand ? { i: el._wi.index } : null; },
+    /** Takes its place back, at the next step. */
+    keep(el, data) { if (Number.isFinite(data.i)) el._wiKept = data.i; },
     /** The slide goes: back to the baseline. */
     leave(el) {
       el.classList.remove('is-instant');
-      if (el._wi) { whatIfShow(el, el._wi.slider.baseIndex); whatIfBubble(el._wi, null, null, ''); }
+      if (el._wi) { el._wi.hand = false; whatIfShow(el, el._wi.slider.baseIndex); whatIfBubble(el._wi, null, null, ''); }
       whatIfLetGo(el);
     },
   });

@@ -43,8 +43,8 @@ const GONE = {
   'ROUTES-private': ['new', 'slidesOnly', 'review', 'narrated'],   // (round 249: a slides-only copy names no talk versions either)
   'TALK-private': ['new', 'slidesOnly', 'review', 'narrated'], 'ANIMATION-private': ['new'],
   'LANGS-private': ['new'],   // (a new deck starts in one language)
-  'GUIDES-private': VIEW, 'NOTE-private': VIEW, 'REVIEWIDS-private': VIEW, 'HOME-private': VIEW, 'EDITORTEXT-private': VIEW, slideTemplates: VIEW,
-  'RID-private': ['view', 'showPack', 'narrated'],   // (only a copy for review carries the ids)
+  'GUIDES-private': [...VIEW, 'new'], 'NOTE-private': [...VIEW, 'new'], 'REVIEWIDS-private': [...VIEW, 'new'], 'HOME-private': [...VIEW, 'new'], 'EDITORTEXT-private': VIEW, slideTemplates: VIEW,
+  'RID-private': ['view', 'showPack', 'narrated', 'new'],   // (only a copy for review carries the ids)
   'SAMPLE-private': [...VIEW, 'slidesOnly', 'preview'], 'MARK-private': [...VIEW, 'new'], 'TABLE-private': [...VIEW, 'new'], 'BLOCK-private': [...VIEW, 'new'],
   'TIP-private': [...VIEW, 'slidesOnly', 'preview'],   // (a starter's example tip: only the author's own files keep it, to change it)
   'NOTES-private': ['slidesOnly', 'review', 'narrated'], 'SPEAKER-private': ['slidesOnly', 'review', 'narrated'],
@@ -130,4 +130,28 @@ test('round 237: the interface texts of a copy are read through dataBlocks; a br
   const doc = parseDocument('<div id="deck"><script id="deckUiTexts">{"editor.save": "x", "nav.next": "Next",}</script></div>');
   applyCopyPolicy(doc, copyDestinations({ withoutEditor: true }));
   assert.match(doc.getElementById('deckUiTexts').textContent, /"editor\.save": "x", "nav\.next": "Next",\}/);
+});
+
+test('round 336: a narrated copy drops the spoken words where a recording in the same language plays, each language by itself', () => {
+  const doc = parseDocument('<div id="deck"><div id="stage"><section class="scene" data-name="a" data-narration-tts="words" data-narration-nl="audio/nl.webm" data-narration-tts-nl="PRIVATE-nl" data-narration-tts-fr="mots"></section></div></div>');
+  applyCopyPolicy(doc, copyDestinations({ narrated: true }));
+  assert.deepEqual(plain(doc.querySelector('section.scene').attributes.map(a => a.name).filter(name => /tts/.test(name))), ['data-narration-tts', 'data-narration-tts-fr']);
+});
+
+test('round 336: a new presentation keeps nothing of the old glossary, guides or review ids', () => {
+  const doc = parseDocument('<div id="deck" data-glossary="GLOSSARY" data-editor-guides="GUIDES" data-rid-next="4"><div id="stage"></div></div>');
+  applyCopyPolicy(doc, copyDestinations({ newDeck: true }));
+  assert.deepEqual(plain(doc.getElementById('deck').attributes.map(a => a.name)), ['id']);
+});
+
+test('round 336: an ASSETS block that cannot be read keeps only the files a copy for others names', () => {
+  const { withoutUnusedFiles } = load(['withoutUnusedFiles'], { parseJsonOr: base.parseJsonOr, assetRefsOf: () => [{ name: 'img/a.png' }] });
+  const text = '{ "img/a.png": "data:image/png;base64,AA", "audio/rehearsal.webm" : "data:audio/webm;base64,PRIVATE",, "cut": "data:audio/webm;base64,PRIVATE';
+  assert.equal(withoutUnusedFiles(text, {}), '{ "img/a.png": "data:image/png;base64,AA", "audio/rehearsal.webm" : "",, "cut": ""');
+});
+
+test('round 336: a copy without notes keeps the click of a chart callout', () => {
+  const doc = parseDocument('<div id="deck"><div id="stage"><section class="scene" data-name="a"><figure class="chart"><p data-note-step="2">Callout</p></figure><aside class="speaker-notes"><p data-note-step="1">x</p></aside></section></div></div>');
+  applyCopyPolicy(doc, copyDestinations({ withoutNotes: true }));
+  assert.deepEqual([doc.querySelector('figure p').getAttribute('data-note-step'), doc.querySelector('.speaker-notes')], ['2', null]);
 });

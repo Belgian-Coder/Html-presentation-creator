@@ -208,6 +208,7 @@
     },
     /** Ends typing in a text: writes it back and records one undo step for it. */
     finishTyping() {
+      if (this.numberEdit) runSafely('number', () => this.numberEdit(true));   // (a number being typed over on the slide)
       runSafely('outline view', () => editorOutline.flush());   // (words waiting in the Outline view are written too)
       if (this.typingRecorded) {
         this.writeBack();

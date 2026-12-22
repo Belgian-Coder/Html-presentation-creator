@@ -1,5 +1,5 @@
 //@ Section 13: the settings panel, first part of the object: element, warm-up, show, close, open besides and build (the object continues in 13-settings-panel-nav, -search, -reset and -2).
-//@ uses: printOnWhite, byId, whenIdle, CONFIG, ui, showToast, timePlan, rehearsals, themeLibrary, colorSettings, downloadFile, downloadJson, exportFileName, buildRunReport, importFile, buildPresentationCopy, projectorCheck, colorPicker, textEditor, boothMode, narratedPlay, liveCaptions, captionControls, fileSlug, openWithTexts, deck, SHOW_TEMPLATES, scenes, clamp, isTouchScreen, hasEditor, hasPresenterView, editorIsOpen, askToConfirm, interfaceTexts, deckLanguages, calmMotion, spotlightSettings, pointerTools, ink, focusReturn, modalWindow, phoneWidth, pullSheet, letterKeys, clicker, controlTips, presenter, presenterTimer, paceTracker, talkRoutes, printSlides, updatePresenterView, openTechCheck, openConnect, presenterView, cleanThemeName, buildTimePlanExport, runReportToSpreadsheet, buildThemeExport, realizedSecondsByName, applyPlanSeconds, settingsQuick, slideTexts, transcriptKeeper, zoomReading, editor, fitTalk (from 13-themes, 02-state, 03-helpers, 01-config, 04-texts, 03c-interface, 10-timer, 10-rehearsals, 13-files-import, 13-copy-policy, 13-projector-check, 13-colour-picker, 14-texts, 16-booth-captions, 16-narrated-play, 16-live-captions, 16-caption-controls, 09-controls-modal, 04b-languages, 05-sync, 09-controls-pointer, 09-controls-ink, 09-controls-input, 09-controls-tips, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 10b-presenter-more, 13-settings-quick, 16-transcript-keeper, 16c-zoom-reading, 17-editor-core-editor, 17-editor-fit-talk)
+//@ uses: printOnWhite, byId, whenIdle, CONFIG, ui, showToast, timePlan, rehearsals, rehearsalAudio, themeLibrary, colorSettings, downloadFile, downloadJson, exportFileName, buildRunReport, importFile, buildPresentationCopy, projectorCheck, colorPicker, textEditor, boothMode, narratedPlay, liveCaptions, captionControls, fileSlug, openWithTexts, deck, SHOW_TEMPLATES, scenes, clamp, isTouchScreen, hasEditor, hasPresenterView, editorIsOpen, askToConfirm, interfaceTexts, deckLanguages, calmMotion, spotlightSettings, pointerTools, ink, focusReturn, modalWindow, phoneWidth, pullSheet, letterKeys, clicker, controlTips, presenter, presenterTimer, paceTracker, talkRoutes, printSlides, updatePresenterView, openTechCheck, openConnect, presenterView, cleanThemeName, buildTimePlanExport, runReportToSpreadsheet, buildThemeExport, realizedSecondsByName, applyPlanSeconds, settingsQuick, slideTexts, transcriptKeeper, zoomReading, editor, fitTalk (from 13-themes, 02-state, 03-helpers, 01-config, 04-texts, 03c-interface, 10-timer, 10-rehearsals, 13-files-import, 13-copy-policy, 13-projector-check, 13-colour-picker, 14-texts, 16-booth-captions, 16-narrated-play, 16-live-captions, 16-caption-controls, 09-controls-modal, 04b-languages, 05-sync, 09-controls-pointer, 09-controls-ink, 09-controls-input, 09-controls-tips, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 10b-presenter-more, 13-settings-quick, 16-transcript-keeper, 16c-zoom-reading, 17-editor-core-editor, 17-editor-fit-talk)
 //@ where: shared
   const settingsPanel = {
     element: byId('settingsPanel'),
@@ -80,6 +80,7 @@
       this.stopThemePreview();
       this.dropUndoToasts();   // (the Undo messages of Settings go with it)
       if (editorIsOpen()) editor.closeThemeStep();
+      rehearsalAudio.stopPlaying();   // (a recording never plays on into the talk)
       clicker.cancel();   // (set-up or test of a clicker stops with the panel: no key press is held back from the talk)
       const target = toSlides ? null : this.returnFocus, after = toSlides ? null : this.afterClose;
       this.returnFocus = this.afterClose = null;
@@ -233,7 +234,7 @@
         const source = byId('planSource').value, seconds = this.planSecondsOf(source), count = Object.keys(seconds).length;
         if (!count) { showToast(source === 'talk' ? ui('toast.noRealizedTimes', { seconds: CONFIG.pace.minimumRealizedSeconds }) : ui('rehearse.noTimes')); return; }
         if (!editorIsOpen() && !askToConfirm(ui('settings.confirmPlanFrom', { count }))) return;   // (in the editor Ctrl+Z takes it back)
-        showToast(ui('settings.planUsed', { count: applyPlanSeconds(seconds) }));
+        showToast(ui('settings.planUsed', { count: applyPlanSeconds(seconds, source !== 'talk' && !!talkRoutes.active) }));   // (a version's rehearsal becomes that version's times)
       });
     },
     /** Spread over N min: the planned times fit the talk length (with the editor open: its talk, one undo step). False without a talk length. */

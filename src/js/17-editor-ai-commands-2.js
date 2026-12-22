@@ -155,7 +155,9 @@
       const own = editorCanvas.selected && shown.contains(editorCanvas.selected) && editorCanvas.selected !== shown ? (editorTools.group.length > 1 ? editorTools.group.filter(item => shown.contains(item)) : [editorCanvas.selected]) : [];
       const picked = !command.named && own.length ? Array.from(new Set(own.map(item => editorCanvas.sizeHolderOf(item)))).filter(item => !item.matches('img, svg, canvas, figure.chart, .image-frame') && (this.hasWords(item) || this.sizeTexts(item).length)) : null;
       if (picked && !picked.length) { run.say(ui('ai.needText')); return; }
-      const targets = Array.from(new Set((picked || this.sizeTexts(shown)).map(item => editorCanvas.sizeHolderOf(item))));
+      const found = Array.from(new Set((picked || this.sizeTexts(shown)).map(item => editorCanvas.sizeHolderOf(item))));
+      const targets = found.filter(target => !editorLayers.isLocked(target)), locked = found.length - targets.length;   // (a locked text keeps its size)
+      if (found.length && !targets.length) { run.say(countText(locked, 'ai.applyLockedOne', 'ai.applyLocked')); return; }
       const next = target => { const now = /%$/.test(textSizeOf(target)) ? parseFloat(textSizeOf(target)) : 100, size = Math.round(clamp(now * command.factor, 25, 400)); return size === 100 ? '' : size + '%'; };
       const changes = targets.map(target => [target, next(target)]).filter(([target, size]) => size !== textSizeOf(target));
       const styles = new Map(changes.map(([target]) => [target, target.getAttribute('style')]));
@@ -165,6 +167,6 @@
       try { editorCanvas.change(() => changes.forEach(([target, size]) => { writeTextSize(target, size); this.keepStyle(target, styles.get(target)); })); } finally { editor.nextLabel = label; }
       const over = command.up && typeof editorCommands !== 'undefined' && !!editorCanvas.contentOverflows();   // (round 291: the slide is too full now: said in the panel's line, not in a toast over the slide)
       if (over) runSafely('overflow', () => editorCommands.checkOverflow());   // (the status bar's warning now, while the toast is held back: no second message later)
-      commands.done(run, ui(picked ? (command.up ? 'ai.cmdBiggerPick' : 'ai.cmdSmallerPick') : (command.up ? 'ai.cmdBigger' : 'ai.cmdSmaller'), { number, percent: command.percent || 10 }) + (over ? ' ' + ui('ai.cmdSizeOverflow') : ''), before);
+      commands.done(run, ui(picked ? (command.up ? 'ai.cmdBiggerPick' : 'ai.cmdSmallerPick') : (command.up ? 'ai.cmdBigger' : 'ai.cmdSmaller'), { number, percent: command.percent || 10 }) + (over ? ' ' + ui('ai.cmdSizeOverflow') : '') + (locked ? ' ' + countText(locked, 'ai.applyLockedOne', 'ai.applyLocked') : ''), before);
     },
   };

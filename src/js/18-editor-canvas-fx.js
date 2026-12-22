@@ -109,7 +109,7 @@
         this.finishTyping();   // (and the words typed after it are a new step; round 243 final: with the end of typing's own work, Keep fitting, the slide name that follows its heading, the slide list)
       });
       canvas.addEventListener('keydown', event => this.onTypingKey(event));
-      canvas.addEventListener('beforeinput', event => { if (event.target.isContentEditable && editorLayers.refuses([event.target])) { event.preventDefault(); event.stopPropagation(); } else this.codeBeforeInput(event); });   // (round 290: typing, a drop or a spelling fix over several lines of a code window)
+      canvas.addEventListener('beforeinput', event => { if (event.target.isContentEditable && editorLayers.refuses([event.target])) { event.preventDefault(); event.stopPropagation(); } else if (!this.droppedWords(event)) this.codeBeforeInput(event); });   // (round 290: typing, a drop or a spelling fix over several lines of a code window)
       canvas.addEventListener('cut', event => {   // (round 290: a cut of several lines of a code window: the lines go to the clipboard, then out of the code, one undo step)
         const body = event.target.closest && event.target.closest('.fx-code-body'), at = body && this.codeSpansRows() && codeSelectionIn(body);
         if (!at) return;
@@ -216,6 +216,30 @@
       if (text === null) return;
       event.preventDefault();
       this.codeEdit(event.target, text, ui('editor.historyTyping'));
+    },
+    /** Words dropped into a slide text (from a web page, another program or the text itself) come in as plain words at the drop place, as with paste: never their HTML, links or pictures. True when it was such a drop. */
+    droppedWords(event) {
+      const host = event.inputType === 'insertFromDrop' && event.target.closest && event.target.closest('[contenteditable="true"]');
+      if (!host || host.closest('.fx-code-body')) return false;
+      event.preventDefault();
+      const words = event.dataTransfer ? this.pastedLine(event.dataTransfer.getData('text/plain')) : '', target = event.getTargetRanges()[0];
+      if (!words || !target) return true;
+      const place = document.createRange();
+      place.setStart(target.startContainer, target.startOffset);
+      place.setEnd(target.endContainer, target.endOffset);
+      setTimeout(() => runSafely('drop', () => {   // (after the browser's own drop, which moves the cursor)
+        if (!host.isConnected) return;
+        host.focus();
+        const selection = document.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(place);
+        if (words.length > 2000) showToast(ui('editor.pasteCut'));
+        this.breakTyping(true);
+        this.typingLabel = ui('cmd.paste');
+        try { document.execCommand('insertText', false, words.slice(0, 2000)); } finally { this.typingLabel = null; }
+        this.finishTyping();
+      }));
+      return true;
     },
     /** Tab from outside the slide landed in one of its texts: the slide is one stop, its first element (Shift+Tab: its last) is selected
         and no typing starts (Enter or a double-click does that). True when it did. */

@@ -219,8 +219,12 @@
       const meter = box.querySelector('.mic-meter');
       test.stopMeter = listenToLevel(stream, level => { if (gone()) this.stopTest(); else meter.style.setProperty('--level', level.toFixed(2)); });
       this.preview(box, ui('mic.saySomething'));
-      if (!liveCaptions.on && liveCaptions.isSupported()) test.recognition = this.listenOnce(test);   // (captions that run show their words here by heard())
       test.timer = setTimeout(() => { if (this.test === test) this.stopTest(); }, 20000);
+      if (liveCaptions.on || !liveCaptions.isSupported()) return;   // (captions that run show their words here by heard())
+      await liveCaptions.checkLocal();   // (on this computer when it can be; else the words say that it goes through the internet)
+      if (this.test !== test) return;
+      if (liveCaptions.machine.local !== 'available') this.preview(box, ui('mic.saySomething') + ' ' + ui('captions.state.server'));
+      test.recognition = this.listenOnce(test);
     },
     /** A speech recognition for the test only (the captions' language; on this computer when it is downloaded). */
     listenOnce(test) {

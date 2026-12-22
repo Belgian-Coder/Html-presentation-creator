@@ -38,7 +38,8 @@
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.stopPicking(); const open = this.bar.querySelector('.review-open'); if (open) open.focus(); }
       else if (event.key === 'Enter' && at >= 0) { event.preventDefault(); event.stopPropagation(); this.pinElement(list[at]); }
       else if (step && at >= 0) { event.preventDefault(); event.stopPropagation(); list[(at + step + list.length) % list.length].focus(); }
-      else if (event.key !== 'Tab') event.stopPropagation();   // (any other key: the slide does not turn while a place is chosen)
+      else if (event.key === 'Tab') { event.preventDefault(); event.stopPropagation(); list[(at + (event.shiftKey ? -1 : 1) + list.length) % list.length].focus(); }   // (the keyboard stays among the places)
+      else event.stopPropagation();   // (any other key: the slide does not turn while a place is chosen)
     },
     /** Pins the comment to the middle of an element (the same place as a click on it). */
     pinElement(element) {

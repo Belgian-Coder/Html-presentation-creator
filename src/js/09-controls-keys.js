@@ -1,5 +1,5 @@
 //@ Section 9: keyboard, second part: a typed slide number (slideNumberEntry), Esc in the presenter view (escapeGuard), tool and command keys, and handleKeyDown with its key gating by window kind
-//@ uses: listenToSlide, readAloud, CONFIG, byId, deck, state, hasEditor, hasPresenterView, editorIsOpen, presenterHint, presenterHoldOn, audienceWindowOpen, trapTab, ui, motion, sync, mediaKey, mediaCaptions, goToSlide, goNext, goBack, talkEnd, isBlank, isWhite, setBlank, pointerTools, ink, toggleFullscreen, toggleForcedMotion, presenter, talkRoutes, talkLength, firstSlideOfTalk, lastSlideOfTalk, printSlides, updatePresenterView, openPresenterView, presentGuarded, presenterGuarded, fullscreenGuarded, closePresenterView, closePresenterMore, presenterMoreKey, presenterSearchKey, holdAudience, audienceIsHeld, escapeKeepsHold, presenterFieldKey, techCheckKey, togglePresenterDrawer, showLastKey, qaPreview, settingsPanel, projectorCheck, textEditor, narratedPlay, audienceNotebook, editor, viewerKeys, liveCaptions, rehearsals, markInterface, phoneSlideView, KEYS, isKey, isLetterKey, letterKeys, clicker (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 08-talk-end, 09-controls-bar, 09-controls-input, 10-timer, 10-talk-routes, 10-presenter-bridges, 11-presenter-drawers, 11b-private-preview, 13-settings-panel, 16c-notebook, 21b-viewer-keys, 03c-interface, 07-components-media, 08-navigation-2, 09-controls-pointer, 09-controls-ink, 10-stills-print, 13-projector-check, 14-texts, 16-narrated-play, 17-editor-core-editor, 16-live-captions, 10-rehearsals, 16c-read-aloud, 16c-phone-slide-view)
+//@ uses: listenToSlide, readAloud, CONFIG, byId, deck, state, hasEditor, hasPresenterView, editorIsOpen, presenterHint, presenterHoldOn, audienceWindowOpen, trapTab, ui, motion, sync, mediaKey, mediaCaptions, goToSlide, goNext, goBack, talkEnd, isBlank, isWhite, setBlank, pointerTools, ink, toggleFullscreen, toggleForcedMotion, presenter, talkRoutes, talkLength, firstSlideOfTalk, lastSlideOfTalk, printSlides, updatePresenterView, openPresenterView, presentGuarded, presenterGuarded, fullscreenGuarded, closePresenterView, closePresenterMore, presenterMoreKey, presenterSearchKey, holdAudience, extraAudienceOpen, audienceIsHeld, escapeKeepsHold, presenterFieldKey, techCheckKey, togglePresenterDrawer, showLastKey, qaPreview, settingsPanel, projectorCheck, textEditor, narratedPlay, audienceNotebook, editor, viewerKeys, liveCaptions, rehearsals, markInterface, phoneSlideView, KEYS, isKey, isLetterKey, letterKeys, clicker (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 08-talk-end, 09-controls-bar, 09-controls-input, 10-timer, 10-talk-routes, 10-presenter-bridges, 11-presenter-drawers, 11b-private-preview, 13-settings-panel, 16c-notebook, 21b-viewer-keys, 03c-interface, 07-components-media, 08-navigation-2, 09-controls-pointer, 09-controls-ink, 10-stills-print, 13-projector-check, 14-texts, 16-narrated-play, 17-editor-core-editor, 16-live-captions, 10-rehearsals, 16c-read-aloud, 16c-phone-slide-view)
 //@ where: shared
   /* ---- A slide number typed, then Enter: digits collect for a moment with a small "Go to 9" hint; Enter goes to that
      slide of the talk being presented (its own numbers in a talk version), Backspace takes a digit away, Esc or a pause cancels. ---- */
@@ -112,7 +112,7 @@
     armedAt: 0,
     timer: 0,
     /** True while the talk's clock runs, a rehearsal is recorded or an audience window is connected (round 244: before the first Next the room already watches). */
-    running() { return (presenterTimer.initialized && !presenterTimer.paused && !presenterTimer.waitingForFirstAdvance) || rehearsals.rehearsing || audienceWindowOpen(); },
+    running() { return (presenterTimer.initialized && !presenterTimer.paused && !presenterTimer.waitingForFirstAdvance) || extraAudienceOpen() || rehearsals.rehearsing || audienceWindowOpen(); },
     /** True when this Esc may close the view; otherwise arms the guard and shows the chip (a held key's repeats neither close nor arm again). */
     passes(repeat) {
       const now = performance.now();
@@ -196,6 +196,7 @@
 
   /** The keys of the tools while presenting: spotlight, pen, zoom, drawers, captions, video, motion, first, last, full screen. */
   function toolKey(event) {
+    if (event.repeat && !['bigger', 'smaller', 'captionBigger', 'captionSmaller'].some(name => isKey(event, name))) return;   // (a held key toggles once: the projector never flickers)
     if (isKey(event, 'spotlight')) pointerTools.toggleSpotlight();
     else if (isKey(event, 'highlighter')) ink.toggle('highlighter');   // Shift+D: the highlighter (round 307: H is Hold; in a copy without the presenter view H and Shift+H are still the highlighter)
     else if (isKey(event, 'pen')) ink.toggle('pen');
@@ -238,10 +239,12 @@
     // Space or Enter on a focused button in a drawer presses that button, never Next
     const active = document.activeElement;
     if (event.key === 'Enter' && slideNumberEntry.digits && !event.ctrlKey && !event.altKey && !event.metaKey && !textEditor.isTyping() && !(active && (active.isContentEditable || active.matches('input:not([type="checkbox"], [type="radio"], [type="button"], [type="range"]), textarea, select')))) return false;   // (round 256: "12 Enter" goes to slide 12 also while the keyboard is on a button, such as Next when the presenter view opens; never from a text field)
-    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button, .presenter-phone-nav button, .presenter-checks button, .review-bar button, .review-pin, .phone-menu button, .phone-text :is(button, a[href]), .phone-strip button, .phone-slide-view :is(button, [role="button"])')) return true;   // (a phone: the ⋯ menu, a quiz answer or the full-screen slide's Turn, Close and chevrons take their own key press)
+    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button, .rehearsal-sheet button, .presenter-phone-nav button, .presenter-checks button, .review-bar button, .review-pin, .phone-menu button, .phone-text :is(button, a[href]), .phone-strip button, .phone-slide-view :is(button, [role="button"])')) return true;   // (a phone: the ⋯ menu, a quiz answer or the full-screen slide's Turn, Close and chevrons take their own key press)
     // (the keyboard is on a control of the bar or the presenter view, by Tab or back after Settings: Space or Enter is that control's, also a switch, a fold, a list or a tile;
     //  a button only clicked with the mouse has no visible focus, and Space goes on to the next slide, as a presenter expects)
-    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches(':is(.controls, .presenter-side, .presenter-notes-pane) :is(button, summary, select, input:is([type="checkbox"], [type="radio"]), a[href], [role="button"], [role="tab"], [role="switch"]):focus-visible')) return true;
+    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches(':is(.controls, .presenter-side, .presenter-notes-pane, .presenter-room, .presenter-window-pop, .qa-return) :is(button, summary, select, input:is([type="checkbox"], [type="radio"]), a[href], [role="button"], [role="tab"], [role="switch"]):focus-visible')) return true;
+    if (event.key === 'Enter' && active && active.matches('.toast button')) return true;   // (a message's button, reached with Alt+T; Space is let go on purpose)
+    if (/^(Arrow|Home$|End$|[a-z0-9]$)/i.test(event.key) && active && active.matches('.presenter-window-pop select')) return true;   // (the lists of Extra windows take their own arrows and letters)
     if (textEditor.isTyping()) {
       if (event.key === 'Escape') { event.preventDefault(); textEditor.leaveField(); closePresenterMore(); return true; }   // (one Esc leaves the field and closes its drawer)
       if (!['PageDown', 'PageUp'].includes(event.key)) return true;
@@ -270,6 +273,7 @@
     if (isKey(event, 'blank') || isKey(event, 'white')) {   // (B on a white screen makes it black, W on a black one white)
       event.preventDefault();
       const white = isKey(event, 'white');
+      if (event.repeat) return true;   // (a held B or W: the screen changes once)
       setBlank(!isBlank() || isWhite() !== white, white);
       updatePresenterView();
       return true;

@@ -65,8 +65,9 @@
       }
       const assetsBlock = copy.getElementById('deckAssets'), heldAssets = held.find(item => item.element.id === 'deckAssets');
       let assets;
+      const brokenAssets = broken.has('deckAssets') && !destinations.has('new') ? (destinations.size > 1 ? withoutUnusedFiles(broken.get('deckAssets'), copy) : broken.get('deckAssets')) : '';   // (a copy for others: the private recordings and the files of left-out slides still leave it)
       if (assetsBlock && broken.has('deckAssets') && !destinations.has('new')) {   // (an ASSETS block that could not be read: its own text, every picture in it kept; a new presentation takes only the files it uses)
-        if (heldAssets) parts.push([heldAssets.marker, broken.get('deckAssets')]); else assetsBlock.textContent = broken.get('deckAssets');
+        if (heldAssets) parts.push([heldAssets.marker, brokenAssets]); else assetsBlock.textContent = brokenAssets;
         keepNewFilesOf(copy, files || readAssetsOf(this.model), broken.get('deckAssets'));   // (pictures added or replaced since: on their slides themselves)
       } else if (assetsBlock && heldAssets) parts.push([heldAssets.marker, assetsBlockText(assets = pruneAssetsOf(copy, files || readAssetsOf(this.model), this.model))]);   // (unused files dropped; the text is built from the saved lines)
       else writeAssetsOf(copy, assets = pruneAssetsOf(copy, files || readAssetsOf(copy), this.model));
@@ -113,6 +114,16 @@
         if (error && error.name === 'AbortError') { editorShare.pending = null; return null; }   // AbortError: the window was closed (Share and export made nothing)
         return PICKER_FAILED;
       }
+    },
+    /** Whether `handle`, just picked in the save window, is the file that is open here: the one Save writes into, or one with this file's name that holds this page or nothing (the browser empties a file as soon as it is picked). */
+    async isOpenFile(handle) {
+      try {
+        const own = this.fileHandle || await editorFiles.get('file');
+        if (own && (this.handleBound(own) || own.name === currentFileName())) return await own.isSameEntry(handle);
+        if (handle.name !== currentFileName()) return false;
+        const file = await handle.getFile();
+        return !file.size || await this.isThisPage(file);
+      } catch (error) { return false; }
     },
     /** Whether a remembered file is this page's file, by what is in it now: 'same' (the version this page shows),
         'changed' (same name, other content: changed outside the editor, or another copy of the file) or 'none'

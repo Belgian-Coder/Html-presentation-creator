@@ -10,7 +10,7 @@
     'data-rehearsal-audio': 'copy.receipt.recordings', 'data-transcripts': 'copy.receipt.transcripts', 'data-cues': 'copy.receipt.cues',
     'data-talk-minutes': 'copy.receipt.talkMinutes', 'data-languages': 'copy.receipt.languageList', 'data-routes': 'copy.receipt.routes', 'data-optional-chapters': 'copy.receipt.optional', 'data-estimate': 'copy.receipt.estimates', 'data-spotlight': 'copy.receipt.spotlight',
     'data-editor-note': 'copy.receipt.comments', 'data-trans-state': 'copy.receipt.transState', 'data-glossary': 'copy.receipt.glossary', 'data-rid': 'copy.receipt.reviewIds',
-    'data-from-table': 'copy.receipt.links', '.speaker-notes [data-sample]': 'copy.receipt.sampleTips', 'data-sample': 'copy.receipt.sampleMarks', 'data-note-step': 'copy.receipt.speakers',
+    'data-from-table': 'copy.receipt.links', '.speaker-notes [data-sample]': 'copy.receipt.sampleTips', 'data-sample': 'copy.receipt.sampleMarks', 'data-speaker': 'copy.receipt.speakers',
     'data-narration-tts': 'copy.receipt.narrationWords', 'data-narration': 'copy.receipt.narration', deckTables: 'copy.receipt.tables', deckAnimations: 'copy.receipt.animations',
     deckCustomJs: 'copy.receipt.customJs', 'template#slideTemplates': 'copy.receipt.layouts', '[data-needs="editor"]': 'copy.receipt.editorHints', '[data-needs="both"]': 'copy.receipt.editorHints', '[data-needs="presenter"]': 'copy.receipt.presenterHints',
     [COPY_UNUSED_TEXTS.view]: 'copy.receipt.unusedTexts', [COPY_UNUSED_TEXTS.noPresenter]: 'copy.receipt.unusedTexts', [COPY_UNUSED_TEXTS.lean]: 'copy.receipt.unusedTexts',   // (the whole list of the row, not its first prefix)

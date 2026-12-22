@@ -455,6 +455,19 @@
       ['display', 'body', 'mono'].forEach(kind => box.style.setProperty('--font-theme-' + kind, 'var(--font-' + kind + ')'));
       box.style.colorScheme = isDarkColor(theme.tokens['--color-background']) ? 'dark' : 'light';
     },
+    /** The theme to use for a restored version: the name of a theme that looks like the version's own (kept in this browser when this file has none), null when the screen already looks so. */
+    themeToTake(documentNode) {
+      const data = dataBlocks.read('deckThemes', {}, documentNode), active = typeof data.active === 'string' ? data.active : '';
+      const theme = data.themes && hasOwn(data.themes, active) && data.themes[active];
+      if (!theme || typeof theme !== 'object') return null;
+      const look = tokens => JSON.stringify(this.themeTokens(tokens || {})), want = look(theme);
+      if (look(colorSettings.currentWithLook()) === want) return null;
+      const base = cleanThemeName(active, 'Restored');
+      let name = base;
+      for (let n = 2; themeLibrary.colorsOf(name) && look(themeLibrary.colorsOf(name)) !== want; n++) name = base + ' ' + n;   // (never replaces a theme of that name)
+      if (!themeLibrary.colorsOf(name)) themeLibrary.save(name, Object.fromEntries(Object.entries(theme).filter(([token, value]) => /^--[\w-]+$/.test(token) && (isHexColor(value) || isStyleValue(token, value)))));
+      return name;
+    },
     /** Restore: the version becomes the work in the editor, as ONE undo step (an unsaved change). The model is read the
         way Undo reads a step: a snapshot of that file, put in through editor.restore, after recording the present state. */
     async restore(meta, row) {
@@ -478,12 +491,16 @@
       const itsId = other.getElementById('deck').getAttribute('data-deck-id');
       step.deckAttributes[UNDO_DECK_ATTRIBUTES.indexOf('data-deck-id')] = itsId && [editor.freshDeckId, editor.freshFile && editor.freshFile.deckId].includes(itsId) ? itsId : deck.getAttribute('data-deck-id');
       if (row.isConnected && !row.closest('.editor-dialog').hidden) editor.closeDialog();   // (never a window opened since)
+      const theme = this.themeToTake ? this.themeToTake(other) : null;   // (the version's theme comes back with it, in the same undo step)
       editor.nextLabel = ui('editor.historyRestoreVersion');
+      editor.nextThemeChange = !!theme;
       try {
         editor.record();   // the present work: what Undo comes back to
       } finally {
         editor.nextLabel = null;
+        editor.nextThemeChange = false;
       }
+      if (theme) colorSettings.useTheme(theme);
       editor.restore(step);
       showToast(ui('editor.versionsRestored', { time: this.labelOf(meta) }));
     },

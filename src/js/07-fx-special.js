@@ -112,6 +112,7 @@
       const box = fx.canvas.getBoundingClientRect();
       if (!box.width) return;
       fx.pointer = { x: (event.clientX - box.left) * fx.cssWidth / box.width, y: (event.clientY - box.top) * fx.cssHeight / box.height };
+      particlesWake(el);
     };
     fx.onLeave = () => { fx.pointer = null; };
     el.addEventListener('pointermove', fx.onMove);
@@ -122,11 +123,19 @@
     fx.frame = requestAnimationFrame(time => particlesFrame(el, time));
   }
 
+  /** Starts the loop again when it rested (the pointer came, or other words). */
+  function particlesWake(el) {
+    const fx = el._fx;
+    if (!fx || !fx.running || fx.frame) return;
+    fx.last = performance.now();
+    fx.frame = requestAnimationFrame(time => particlesFrame(el, time));
+  }
+
   /** One frame: every particle springs to its resting place, is pushed by the pointer, then all are drawn. */
   function particlesFrame(el, now) {
     const fx = el._fx;
     if (!fx || !fx.running) return;
-    fx.frame = requestAnimationFrame(time => particlesFrame(el, time));
+    fx.frame = 0;
     const speed = Math.min(2.5, (now - fx.last) / 16.67 || 1);
     fx.last = now;
     const settle = Math.pow(0.87, speed);
@@ -177,6 +186,7 @@
       fx.sets[fx.which].draw(context);
     }
     context.globalAlpha = 1;
+    if (moving || fx.solid < 1 || fx.pointer) fx.frame = requestAnimationFrame(time => particlesFrame(el, time));   // (the words stand: no more frames until something moves them)
   }
 
   /** Sends the particles to the first (0) or second (1) text: a burst outward, then they gather again. */
@@ -205,6 +215,7 @@
       particle.vy = Math.sin(angle) * force;
       particle.wake = now + 380 + Math.random() * 420;
     });
+    particlesWake(el);
   }
 
   /** Stops the loop and the pointer listeners, clears the canvas and the less-motion classes. */
@@ -259,16 +270,16 @@
       if (!fx) return;
       const which = step >= 1 ? 1 : 0;
       fx.wanted = which;
-      if (info.reduced) {
-        el.classList.toggle('is-second', which === 1);
-        return;
-      }
+      el.classList.toggle('is-second', which === 1);   // (also with the canvas: the reading view and the screen reader ask it, CUE_HELD_BACK)
+      if (info.reduced) return;
       particlesShow(el, which, info.showEndState);
     },
     /** The slide goes: stop everything. */
     leave(el) {
       particlesStop(el);
     },
+    /** A still copy before the click: the first headline as text (there is no canvas to draw it). */
+    first(el) { el.classList.add('fx-live', 'fx-static'); },
     /** Settled once every particle has woken and rests on its place (the loop goes on for the pointer: render_check). */
     settled(el) {
       const fx = el._fx;

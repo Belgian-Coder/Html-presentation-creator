@@ -81,7 +81,7 @@ function pipeline() {
   const blocks = load([...DATA_BLOCK_PIECES], { parseJsonOr: base.parseJsonOr, document: parseDocument('') });
   return load(
     ['COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'isEmptyData', 'applyCopyPolicy', 'giveNewDeckId', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'assetRefsOf', 'pruneAssetsOf',
-      'readAssetsOf', 'assetLines', 'assetsBlockText', 'writeAssetsOf', 'salvageJsonLines', 'keepNewFilesOf', 'applyGlobalSettingsTo', 'buildCopy', 'bakedLanguageOf', 'openLanguageOf', 'finishCopy', 'serialize', 'buildPresentationCopy', 'keepActiveThemeOnly', 'copyThemeNames', 'isDarkColor', 'effectNamesIn', 'dropUnusedEffectCss'],
+      'readAssetsOf', 'assetLines', 'assetsBlockText', 'writeAssetsOf', 'salvageJsonLines', 'keepNewFilesOf', 'withoutUnusedFiles', 'applyGlobalSettingsTo', 'buildCopy', 'bakedLanguageOf', 'openLanguageOf', 'finishCopy', 'serialize', 'buildPresentationCopy', 'keepActiveThemeOnly', 'copyThemeNames', 'isDarkColor', 'effectNamesIn', 'dropUnusedEffectCss'],
     {
       parseJsonOr: base.parseJsonOr, hasOwn: base.hasOwn, dataBlocks: blocks.dataBlocks, Node: { TEXT_NODE: 3 }, DECK_ID: 'deck-1', Date, Math, JSON,
       rehearsalAudio: { keptNamesOf: () => [] }, renumberSlideBanners() {}, editorRoutes: { writeIds() {} }, editorLanguages: { code: () => '', bake() {} },
@@ -99,7 +99,11 @@ for (const big of [false, true]) {
       const editor = { model, browserSettingsInto: () => null, buildCopy: context.buildCopy, finishCopy: context.finishCopy, bakedLanguageOf: context.bakedLanguageOf, openLanguageOf: context.openLanguageOf };
       context.dataBlocks.remember(model);
       for (const options of [{}, { savedAt: 'now' }, { newFile: true }, { withoutPresenter: true }]) {
-        assert.equal(textOf(context.serialize.call(editor, options), id), original, id + ' with ' + JSON.stringify(options));
+        const saved = textOf(context.serialize.call(editor, options), id);
+        if (id === 'deckAssets' && options.withoutPresenter) {   // (round 336: a copy for others: a file no slide names, such as a private recording, is emptied; the rest stays byte for byte)
+          assert.ok(/"img\/unused\.png": ""/.test(saved), 'the unused file left the copy');
+          assert.equal(saved, original.replace(/("img\/unused\.png": )"data:[^"]*"/, '$1""'));
+        } else assert.equal(saved, original, id + ' with ' + JSON.stringify(options));
       }
       model.getElementById(id).textContent = '\n{}\n';   // (a change made to the block in the editor never replaces the text it had)
       assert.equal(textOf(context.serialize.call(editor, {}), id), original);

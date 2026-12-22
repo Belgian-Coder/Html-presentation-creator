@@ -102,7 +102,7 @@
       card.addEventListener('click', event => {
         const button = event.target.closest('button[data-end]');
         if (!button) return;
-        if (button.dataset.end === 'restart') goToSlide(firstSlideOfTalk());   // (the grid goes at once: goToSlide closes it)
+        if (button.dataset.end === 'restart') startOver();   // (the grid goes at once: goToSlide closes it)
         else if (button.dataset.end === 'print') { this.close(true); printSlides(false); }
         else readingView.openWindow();
       });
@@ -122,7 +122,7 @@
         const button = event.target.closest('button');
         if (!button) return;
         if (button.dataset.end === 'back') this.close();
-        else if (button.dataset.end === 'restart') goToSlide(firstSlideOfTalk());
+        else if (button.dataset.end === 'restart') startOver();
         else { const tile = this.element && this.element.querySelector('.talk-end-tile[data-index="' + button.dataset.index + '"]'); if (tile) this.goTo(tile); }
       });
       deck.appendChild(panel);
@@ -259,6 +259,8 @@
     onKey(event) {
       const view = this.element;
       if (!view || event.ctrlKey || event.altKey || event.metaKey) return false;
+      const focused = document.activeElement;
+      if ((event.key === 'Enter' || event.key === ' ') && focused && focused.matches('.talk-end-card button, .phone-end button')) return true;   // (the end card's and the phone list's buttons press themselves)
       const tiles = Array.from(view.querySelectorAll('.talk-end-tile')), at = tiles.indexOf(document.activeElement);
       if (event.key === 'ArrowLeft' && (at < 0 || tiles[at].classList.contains('is-current'))) return false;   // (Left from the lit slide, where the grid opened, is Back: it closes, as PageUp and Esc do; Up moves into the grid)
       if (event.key.startsWith('Arrow')) {
@@ -280,7 +282,8 @@
       if (this.element || state.currentIndex < 0) return;
       this.talkMs = presenterTimer.elapsedMs();
       transcriptKeeper.talkEnded();   // (a transcript was kept: Export subtitles… is offered)
-      liveCamera.stopAll();   // (the talk is over: the camera goes off, here and in the audience window, which opens its closing grid too)
+      liveCamera.stopAll(!sync.isAudience);   // (the talk is over: the camera goes off, here and in the audience window, also under its hold screen)
+      if (!sync.isAudience) currentScene().querySelectorAll('.fx-livescreen').forEach(el => liveScreen.stop(el));   // (and a shared screen on the last slide)
       this.paused = presenterTimer.initialized && !presenterTimer.paused;
       if (this.paused) presenterTimer.togglePause();
       const view = this.build(this.waiting);
@@ -317,13 +320,14 @@
       const zoom = view.classList.contains('is-zooming') && this.zoomOn(tile);
       if (zoom) grid.style.transformOrigin = zoom.origin;
       view.classList.add('is-closing');
+      let zooming = !zoom;   // (until the zoom back starts, the grid's own transition is still the opening one: its end removes nothing)
       if (zoom) {   // (a fade keeps is-open: the whole grid fades out at once)
         view.classList.remove('is-open');   // the other tiles fade out first, then the zoom starts: a tile still on show when it starts is drawn at its full scale (one long frame)
-        setTimeout(() => { grid.style.transform = zoom.transform; }, 250);
+        setTimeout(() => { zooming = true; grid.style.transform = zoom.transform; }, 250);
       }
       let finished = false;
       const finish = () => { if (!finished) { finished = true; this.remove(view); } };
-      view.addEventListener('transitionend', event => { if (event.target === view || event.target === grid) finish(); });
+      view.addEventListener('transitionend', event => { if (event.target === view || (event.target === grid && zooming)) finish(); });
       setTimeout(finish, 1400);   // (no transition ran: a hidden window, or nothing to zoom)
     },
     /** Takes the grid `view` away; on the last slide the next one is laid out ahead again. */

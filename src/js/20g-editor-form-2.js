@@ -316,6 +316,8 @@
       const after = (afterPath && this.atPath(afterPath)) || points[points.length - 1];
       if (!after) return;
       this.pointChange(ui('editor.formHistoryAdd'), () => {
+        const lastClick = parseInt(this.placesOf(list).pop().step, 10), together = Number.isFinite(lastClick) && this.placesOf(list).filter(place => parseInt(place.step, 10) === lastClick).length > 1;   // (points that come together on one click: the new one comes with them)
+        if (Number.isFinite(lastClick) && !together) editorCanvas.makeRoomForClick(lastClick + 1);   // (what comes after the list, its notes and its cues move one click on)
         const places = this.placesOf(list), last = places[places.length - 1];
         const copy = editorCanvas.freshCopyWithRules(after);   // (no comment, review ids or glide name of the point it copies)
         editorLanguages.restoreFromCanvas(copy);   // (a translation shown: the copy holds the original words, not the shown ones)
@@ -328,7 +330,7 @@
         const first = copy.matches('[contenteditable="true"]') ? copy : copy.querySelector('[contenteditable="true"]');
         if (first) first.textContent = words;   // (its small print or bold words go: a new point starts plain)
         const step = parseInt(last.step, 10), order = parseFloat(last.order);
-        places.push({ step: Number.isFinite(step) ? String(step + 1) : null, order: Number.isFinite(order) ? String(order + 1) : '' });
+        places.push({ step: Number.isFinite(step) ? String(together ? step : step + 1) : null, order: Number.isFinite(order) ? String(order + 1) : '' });
         this.givePlaces(list, places);
         this.focusKey = first ? 't:' + this.pathText(first, editorCanvas.scene) : null;
       });

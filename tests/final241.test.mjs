@@ -30,7 +30,7 @@ test('writeNewFile: "a file was made" (with its size) only once the new file is 
   const made = [], order = [];
   const stubs = { PICKER_FAILED: {}, Blob, ui: key => key, showToast: () => {}, packedTextsOf: async html => html, fileSizeText: bytes => bytes + ' B',
     document: { dispatchEvent: event => made.push(event) }, CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init && init.detail; } } };
-  const editor = { canWriteFiles: () => true, pickFile: async () => ({ name: 'copy.html' }), previewSaved() {} };
+  const editor = { canWriteFiles: () => true, pickFile: async () => ({ name: 'copy.html' }), isOpenFile: async () => false, previewSaved() {} };
   const ok = load([['writeNewFile', '17-editor-save-pick.js']], { ...stubs, saveTransaction: async work => { await work({ write: async () => { order.push(made.length); } }); } });
   assert.equal(await ok.writeNewFile.call(editor, 'copy.html', 'hello', true), true);
   assert.deepEqual(order, [0]);

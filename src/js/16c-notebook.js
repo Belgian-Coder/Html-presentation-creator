@@ -144,6 +144,7 @@
       element.addEventListener('click', event => { if (event.target === element) this.close(); });
       element.querySelector('.notebook-close').addEventListener('click', () => this.close());
       element.querySelector('.notebook-text').addEventListener('input', () => { clearTimeout(this.saveTimer); this.saveTimer = setTimeout(() => this.flushNote(), 400); });
+      window.addEventListener('pagehide', () => { if (this.isOpen()) this.flushNote(); });   // (a reload keeps the last words)
       element.querySelector('.notebook-mark').addEventListener('click', () => { this.flushNote(); this.toggleBookmark(this.spotOpen); });
       element.querySelector('.notebook-md').addEventListener('click', () => this.download('md'));
       element.querySelector('.notebook-html').addEventListener('click', () => this.download('html'));

@@ -16,7 +16,7 @@
   var root = document.documentElement, failed = false, failedKind = '', ran = false;
   var TEXTS = {
     slow: 'Still starting… This presentation is taking longer than usual to start. Wait a moment. If nothing changes, reload the page.',
-    browser: 'This presentation cannot start in this browser. Open the file in Chrome or Edge 111 or later, Firefox 113 or later, or Safari 16.4 or later.',
+    browser: 'This presentation cannot start in this browser. Open the file in Chrome or Edge 111 or later, Firefox 121 or later, or Safari 16.4 or later.',
     start: 'This presentation could not start. Reload the page. If it fails again, open an earlier copy of the file.',
     damaged: 'This presentation file is damaged and cannot start. Open an earlier copy of the file, or save it again from the editor.'
   };
@@ -49,8 +49,8 @@
   function failWith(reason) {
     if (reason && reason.kind) fail(reason.error, reason.kind); else fail(reason, 'damaged');
   }
-  if (typeof DecompressionStream !== 'function' || typeof Response !== 'function' || typeof Blob !== 'function' || !document.currentScript) {
-    fail(new Error('This browser has no DecompressionStream.'), 'browser');
+  if (typeof DecompressionStream !== 'function' || typeof Response !== 'function' || typeof Blob !== 'function' || !document.currentScript || !(window.CSS && CSS.supports && CSS.supports('selector(:has(a))'))) {   // (:has(): Firefox 121; the slides' style and the click steps need it)
+    fail(new Error('This browser has no DecompressionStream or no :has().'), 'browser');
     return;
   }
   var hold = document.createElement('style');   // (the page stays hidden until its style sheet is in: no unstyled moment)

@@ -1,5 +1,5 @@
 //@ Section 12e: hidDevices (connect, remember and forget WebHID devices, Settings › Screens and devices › Stream Deck and Logitech Spotlight, the device actions, the Tech check step) and deviceLog (Device diagnostics). Closes the PRESENTER-ONLY block.
-//@ uses: byId, storage, ui, escapeHtml, showToast, sync, deck, settingsPanel, techCheck, CONFIG, isBlank, setBlank, goNext, goBack, pointerTools, ink, presenterTimer, editorIsOpen, audienceIsHeld, updatePresenterView, streamDeck, streamDeckModel, spotlightRemote, devicePointer, hapticSchedule, LOGITECH_PRODUCTS, STREAM_DECK_DEFAULT_KEYS (from 02-state, 03-helpers, 04-texts, 03c-interface, 05-sync, 13-settings-panel, 09-controls-bar, 10-timer, 12e-stream-deck, 12e-spotlight, 12-tech-check, 01-config, 08-navigation-2, 09-controls-pointer, 09-controls-ink, 10-presenter-bridges)
+//@ uses: byId, storage, ui, escapeHtml, showToast, sync, deck, settingsPanel, techCheck, CONFIG, isBlank, setBlank, goNext, goBack, pointerTools, ink, presenterTimer, editorIsOpen, audienceIsHeld, updatePresenterView, streamDeck, streamDeckModel, spotlightRemote, devicePointer, hapticSchedule, LOGITECH_PRODUCTS, STREAM_DECK_DEFAULT_KEYS, closePrivatePreview (from 02-state, 03-helpers, 04-texts, 03c-interface, 05-sync, 13-settings-panel, 09-controls-bar, 10-timer, 12e-stream-deck, 12e-spotlight, 12-tech-check, 01-config, 08-navigation-2, 09-controls-pointer, 09-controls-ink, 10-presenter-bridges)
 //@ where: presenter-only
   /* ---- Devices: Stream Deck and Logitech Spotlight over WebHID (section 12e) ----
      Only in the presenting window of Chrome or Edge on a computer. Connect asks the browser's permission per device
@@ -149,7 +149,9 @@
       const slides = scenes.length + ':' + mainSlideCount;
       const changed = this.slidesSeen !== undefined && this.slidesSeen !== slides;
       this.slidesSeen = slides;
-      this.entries.filter(entry => entry.kind === 'streamdeck').forEach(entry => streamDeck.update(entry, changed));
+      const edited = this.editing === true && !editorIsOpen();   // (the editor closed: the slide pictures are drawn again)
+      this.editing = editorIsOpen();
+      this.entries.filter(entry => entry.kind === 'streamdeck').forEach(entry => streamDeck.update(entry, changed, edited));
       if (changed && settingsPanel.isOpen()) this.render();
     },
 
@@ -158,6 +160,7 @@
     /** Runs a device action the way its key does. */
     run(action) {
       if (!action || action === 'none' || !this.mayAct()) return;
+      if (action === 'next' || action === 'preview' || action === 'back') closePrivatePreview();
       if (action === 'next' || action === 'preview') moveUnlessBlank(goNext);
       else if (action === 'back') moveUnlessBlank(goBack);
       else if (action === 'blank') setBlank(!isBlank());

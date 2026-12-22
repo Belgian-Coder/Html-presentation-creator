@@ -145,7 +145,7 @@
         if (!this.sendPending) return;
         this.sendPending = false;
         sendToPeer('pointer', { spotlight: this.spotlight, followVisible: this.followVisible, zoom: this.zoom, laser: this.laser || this.laserHeld, x: this.x, y: this.y,
-          spotlightRadius: this.spotlightRadius, dimPercent: this.dimPercent, zoomLevel: this.zoomLevel, version: this.version || 0 });
+          spotlightRadius: this.spotlightRadius, dimPercent: this.dimPercent, zoomLevel: this.zoomLevel, version: this.version || 0, session: this.session || (this.session = Math.random().toString(36).slice(2, 8)) });
       };
       requestAnimationFrame(flush);
       setTimeout(flush, 50);
@@ -155,6 +155,7 @@
       // two windows that change it at the same moment: the latest deliberate change (on/off, size, darkness) wins in both.
       // Each one counts up (version); an older state that crossed it does not change those; the same count: the presenter's
       // wins (no clock: windows may differ). Where the pointer is always follows.
+      if (sync.isAudience && payload.session && payload.session !== this.peerSession) { this.peerSession = payload.session; this.version = 0; }   // (a reloaded presenter counts from 0 again)
       const version = Number(payload.version) || 0, mine = this.version || 0;
       const older = version < mine || (version === mine && !sync.isAudience && version > 0);
       const clampedOrFallback = (value, min, max, fallback) => Number.isFinite(value) ? clamp(value, min, max) : fallback;

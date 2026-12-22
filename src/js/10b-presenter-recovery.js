@@ -211,12 +211,26 @@
     },
   };
 
+  /** Esc with the keyboard elsewhere closes the rehearsal sheet, Extra windows, the version picker or a run of show question, not the presenter view. True when one was open. */
+  function closeOpenBox() {
+    const panel = presenter.panel;
+    if (!panel) return false;
+    const open = selector => { const part = panel.querySelector(selector); return part && !part.hidden ? part : null; };
+    const sheet = open('.rehearsal-sheet');
+    if (sheet) sheet.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    else if (open('.presenter-window-pop')) presenterStates.togglePop(panel, false);
+    else if (open('.presenter-route-pop')) presenterRoutes.toggle(panel, false);
+    else if (open('.runshow-ask')) runShow.closeAsk(panel);
+    else return false;
+    return true;
+  }
+
   /** What the rest of the file calls (through updatePresenterView() and the others in section 10). */
   const presenterView = {
     update: () => { renderPresenterView(); operatorDesk.check(); broadcastOverlay.check(); },   // (the production cues and the overlay look at every slide and click)
     openOperator: () => extraWindows.openSingle('operator'),
     openOverlay: () => broadcastOverlay.open(),
-    closeMore: () => presenterMore.close() || closeOpenDrawer() || closeSetUpBox(),   // Esc closes the toolbar's More list or an open drawer (?, G, C, T) first
+    closeMore: () => presenterMore.close() || closeOpenBox() || closeOpenDrawer() || closeSetUpBox(),   // Esc closes the toolbar's More list or an open drawer (?, G, C, T) first
     moreKey: event => presenterMore.onKey(event),   // arrows inside the More list move between its items
     open: showPresenterView,
     listen: () => earTalk.toggle(),   // the key Alt+L and the More list's Listen to this slide (round 271)

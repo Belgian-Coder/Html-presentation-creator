@@ -1,5 +1,5 @@
 //@ Section 13: projectorCheck (Settings › Projector check) and handleStorageChange (a setting changed in another window).
-//@ uses: CONFIG, deck, stage, scenes, runSafely, clamp, titleOf, storage, escapeHtml, hasEditor, editorIsOpen, interfaceTexts, ui, mediaCaptions, pointerTools, modalWindow, clicker, timePlan, slideNumberText, makeStillCopy, updatePresenterView, colorSettings, settingsPanel, slideTexts, refreshInterfaceTexts, editorTools, calmMotion, emptyDeck (from 01-config, 02-state, 03-helpers, 04-texts, 07-components-media, 09-controls-modal, 09-controls-input, 10-timer, 10-stills-print, 10-presenter-bridges, 13-themes, 13-settings-panel, 14-texts, 19-tools-animations-2, 09-controls-pointer)
+//@ uses: CONFIG, deck, stage, scenes, runSafely, clamp, titleOf, storage, escapeHtml, hasEditor, editorIsOpen, interfaceTexts, ui, mediaCaptions, pointerTools, modalWindow, clicker, timePlan, slideNumberText, makeStillCopy, updatePresenterView, colorSettings, settingsPanel, slideTexts, refreshInterfaceTexts, editorTools, calmMotion, emptyDeck, reviewMode (from 01-config, 02-state, 03-helpers, 04-texts, 07-components-media, 09-controls-modal, 09-controls-input, 10-timer, 10-stills-print, 10-presenter-bridges, 13-themes, 13-settings-panel, 14-texts, 19-tools-animations-2, 09-controls-pointer)
 //@ where: shared
   /* ---- Projector check (Settings › Projector check): the slides as a washed-out projector shows them ----
      Lower contrast and raised blacks (a CSS filter on a still copy), a slight blur as seen from the back of the room,
@@ -182,6 +182,7 @@
 
   /** A setting changed in the other window (or another tab with this file); no key: everything was cleared there. */
   function handleStorageChange(event) {
+    if (event.key === 'deck-storage-probe') return;   // (storage.blocked writes it while Settings draws: two tabs would answer each other for ever)
     const all = event.key === null, changed = key => all || event.key === key;
     if (all) Array.from(storage.memory.keys()).forEach(key => storage.forget(key));
     else storage.forget(event.key);
@@ -195,6 +196,7 @@
       timePlan.load();
       updatePresenterView();
     }
+    if (typeof reviewMode !== 'undefined' && reviewMode.bar && ['comments', 'sent', 'name'].some(part => changed(reviewMode.storageKey(part)))) { reviewMode.loadSaved(); reviewMode.refresh(); }   // (another tab of this review copy)
     if (changed(CONFIG.storageKeys.slideTexts)) slideTexts.reload();
     if (changed(CONFIG.storageKeys.interfaceTexts)) {
       interfaceTexts.reload();

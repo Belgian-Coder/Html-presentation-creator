@@ -71,7 +71,7 @@ test('Save video: a recorder that gives up during the last part fails the save, 
   class MediaRecorder { static isTypeSupported() { return true; } constructor() { this.state = 'inactive'; } addEventListener(type, action) { this[type] = action; }
     start() { this.state = 'recording'; this.dataavailable({ data: { size: 5 } }); this.state = 'inactive'; if (this.error) this.error({ error: new Error('encoder') }); } pause() {} resume() {} stop() {} }
   const downloads = [], { takeRecorder, forgotten, words } = takeStub({ VIDEO_SIZES: { 1080: [1920, 1080] }, audioContextClass: () => null, MediaRecorder, MediaStream: class {}, videoBitrate: () => 1, VIDEO_AUDIO_BITS: 1, videoMimeChoice: () => ({ type: 'video/webm' }),
-    URL: { createObjectURL: () => 'blob:a', revokeObjectURL() {} }, requestAnimationFrame: () => 1, cancelAnimationFrame() {}, formatMinutesSeconds: () => '', document: { title: '', createElement: () => video },
+    URL: { createObjectURL: () => 'blob:a', revokeObjectURL() {} }, requestAnimationFrame: () => 1, cancelAnimationFrame() {}, formatMinutesSeconds: () => '', document: { title: '', createElement: () => video, addEventListener() {}, removeEventListener() {} }, holdJoinWhileHidden: job => { job.hold = () => {}; return () => {}; },
     takeIsWhole: () => false, takeJoinPlan: () => ({ total: 10, pieces: [{ id: 'a', start: 0, to: 10 }] }), downloadFile: name => downloads.push(name), exportFileName: () => 'take.webm', exportStem: () => '', transcriptKeeper: { offerForTake() {} } });
   Object.assign(takeRecorder, { phase: 'list', blobOf: async () => 'x', release() {} });
   await takeRecorder.save();

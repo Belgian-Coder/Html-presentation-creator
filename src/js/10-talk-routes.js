@@ -1,5 +1,5 @@
 //@ Section 10: talk versions (talkRoutes), the place in the talk, slides left out for this run (runSkips), Next and Back order.
-//@ uses: goToSlide, presenterTimer, state, firstSlideOfTalk, parseJsonOr, scenes, mainSlideCount, deck, showToast, ui, sendToPeer, sync, runSafely, slideFooter, editorIsOpen, plannedSeconds, hasOwn, timePlan (from 03-helpers, 02-state, 03c-interface, 04-texts, 05-sync, 07-components-motion)
+//@ uses: goToSlide, presenterTimer, state, firstSlideOfTalk, parseJsonOr, scenes, mainSlideCount, deck, showToast, ui, sendToPeer, sync, runSafely, slideFooter, editorIsOpen, plannedSeconds, hasOwn, timePlan, paceTracker, rehearsals (from 03-helpers, 02-state, 03c-interface, 04-texts, 05-sync, 07-components-motion)
 //@ where: shared
   /* ---- Talk versions (data-routes on #deck): named routes through the talk, e.g. "10-minute version" ----
      data-routes='[{"id":"v-1k2","name":"10-minute version","slides":["title","numbers"],"order":false,"minutes":10}]': a route
@@ -110,6 +110,9 @@
       try { const asked = routeFromAddress(location.search, location.hash); wanted = asked.route; this.fromHash = asked.fromHash; } catch (e) { /* no address */ }
       if (wanted && !this.find(wanted)) showToast(ui(this.find(wanted, all) ? 'route.empty' : 'route.unknown', { name: wanted }));
       this.use(this.find(wanted));
+      if (this.fromHash && this.active && !sync.isAudience) {   // (the next slide rewrites the hash: the address keeps the version in its query, so a reload presents it)
+        try { const url = new URL(location.href); url.searchParams.set('route', this.active.id); history.replaceState(null, '', url.href); } catch (e) { /* the address cannot be changed here */ }
+      }
     },
     /** The slide to start on: `index` (the one the address names), but the version's first slide when the version came from the hash and `index` is left out (once; peek: asks without using up that once). */
     startIndex(index, peek = false) {
@@ -140,7 +143,10 @@
       const before = state.currentIndex, wasStarted = this.started();   // (before the switch: a version's first slide may count as the start)
       let route = this.find(name);
       if (!route && name && editorIsOpen()) route = this.find(name, this.parse(editor.model.getElementById('deck')));   // (Settings over the editor lists its versions: the one picked there is found there)
+      const fromStart = paceTracker.startIndex === firstSlideOfTalk();
+      const ended = (route && this.sequenceOf(route).length ? route.id : '') !== this.activeId() ? rehearsals.endForVersion() : '';
       this.use(route);
+      paceTracker.reanchor(fromStart);
       if (!fromPeer) sendToPeer('route', { id: this.activeId(), name: this.activeName() });
       if (!fromPeer && !sync.isAudience) {   // the address keeps it, so a reload presents the same route
         try {
@@ -152,6 +158,7 @@
       }
       this.refresh();
       if (!fromPeer && before >= 0 && !sync.isAudience) this.land(before, wasStarted);
+      if (ended) showToast(ended);
     },
     /** After a switch: on a slide the new version leaves out, the talk before its start goes to the version's first slide; mid-talk it stays and a message offers Go to slide 1 of the version; else a message names what plays now. */
     land(index, started) {

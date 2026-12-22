@@ -4,7 +4,7 @@
 
 Each entry says what a feature is, where to find it, its key (if there is one) and one tip.
 
-**Which browser?** Chrome or Edge on a computer for everything. What works in Safari, Firefox and on phones: [Browsers: what works where](BROWSERS.md). The file needs a current browser: Chrome or Edge 111 or later, Firefox 113 or later, Safari 16.4 or later. An older browser, or one with JavaScript off, shows a short message instead of the slides.
+**Which browser?** Chrome or Edge on a computer for everything. What works in Safari, Firefox and on phones: [Browsers: what works where](BROWSERS.md). The file needs a current browser: Chrome or Edge 111 or later, Firefox 121 or later, Safari 16.4 or later. An older browser, or one with JavaScript off, shows a short message instead of the slides.
 
 ![The opening slide](slide-01-title.png)
 

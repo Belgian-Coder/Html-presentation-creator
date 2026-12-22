@@ -128,10 +128,10 @@
     },
     /** The status line after Apply: how many changes were made and, once some are undone (Undo on a row, Ctrl+Z), how many of them (round 249). */
     sayApplied() {
-      const total = this.applied.length, undone = this.applied.filter(change => change.undone).length, skipped = this.appliedSkipped || 0;
-      if (!total && !skipped) return;
+      const total = this.applied.length, undone = this.applied.filter(change => change.undone).length, skipped = this.appliedSkipped || 0, locked = this.appliedLocked || 0;
+      if (!total && !skipped && !locked) return;
       const made = !total ? '' : undone ? countText(total, 'ai.assistantUndoneOne', 'ai.assistantUndoneSome', { undone }) : countText(total, 'ai.assistantAppliedOne', 'ai.assistantApplied');
-      this.panel.querySelector('.ai-progress').textContent = [made, skipped ? countText(skipped, 'ai.applySkippedOne', 'ai.applySkipped') : ''].filter(Boolean).join(' ');
+      this.panel.querySelector('.ai-progress').textContent = [made, skipped ? countText(skipped, 'ai.applySkippedOne', 'ai.applySkipped') : '', locked ? countText(locked, 'ai.applyLockedOne', 'ai.applyLocked') : ''].filter(Boolean).join(' ');
     },
     /** The slide's text was changed while the answer waited: the rows say so (not spoken again), their ticks and Apply go off, Try again stays. */
     markStale() {
@@ -153,7 +153,7 @@
       const ctx = result.ctx, scene = ctx.scene;
       if (scene && !scene.isConnected && picked.some(action => action.type !== 'translateSlide')) { this.markStale(); showToast(ui('ai.textGone')); return; }
       const fromApply = this.panel.querySelector('.ai-actions').contains(document.activeElement) || this.panel.querySelector('.ai-apply-bar').contains(document.activeElement), lastStep = editor.history[editor.history.length - 1];
-      const run = { ctx, scene, after: scene, points: new Map(), addedNow: new Set(), skipped: 0, changes: [], titleOf: each => editorLanguages.headingOf(each) || each.getAttribute('data-name') };   // (round 244: a slide by its own heading in the list of changes: the slides of a chapter share a title)
+      const run = { ctx, scene, after: scene, points: new Map(), addedNow: new Set(), skipped: 0, locked: 0, changes: [], titleOf: each => editorLanguages.headingOf(each) || each.getAttribute('data-name') };   // (round 244: a slide by its own heading in the list of changes: the slides of a chapter share a title)
       run.record = (kind, action, target, extra) => run.changes.push(Object.assign({ kind, slide: target.getAttribute('data-name'), title: run.titleOf(target), text: this.describe(action), html: this.describeHtml(action), path: null }, extra));
       const kindOf = action => Object.keys(AI_CHANGE_KINDS).find(name => AI_CHANGE_KINDS[name].actions.includes(action.type));
       const inPhase = phase => picked.filter(action => kindOf(action) && AI_CHANGE_KINDS[kindOf(action)].phase === phase);
@@ -180,6 +180,7 @@
       this.drawChanges();
       if (fromApply) { const heading = this.panel.querySelector('.ai-changes .ai-heading'); (heading || this.panel.querySelector('textarea')).focus({ preventScroll: true }); }   // (Apply went away: the keyboard goes to the list of changes)
       this.appliedSkipped = run.skipped;
+      this.appliedLocked = run.locked;
       this.sayApplied();
       if (translate) runSafely('ai translate', () => aiDeck.openTranslate(translate.language));
     },

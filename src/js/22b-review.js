@@ -1,5 +1,5 @@
 //@ Section 22b: reviewMode, the comment bar of a review copy: its state, how a comment names its place, start-up, the bar, the panel, the tip and the pins' layer, show and hide; continues in 22b-review-place.
-//@ uses: CONFIG, deck, stage, DECK_ID, currentScene, storage, dropToasts, ui, sync (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync)
+//@ uses: markInterface, CONFIG, deck, stage, DECK_ID, currentScene, storage, dropToasts, ui, sync (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync)
 //@ where: shared
   /* ===========================================================================
      22b. REVIEW COPY
@@ -18,6 +18,7 @@
     sent: new Set(),     // the ids of the comments that were in a downloaded file
     placing: null,       // the spot just clicked while the window is open: { x, y, target }
     draft: '',           // the comment being typed (kept when the window is drawn again)
+    draftSlide: '', drafts: {},   // (the slide the draft is about; the unfinished ones of other slides)
     bar: null, panel: null, pins: null, tip: null, tipDone: false,
 
     /** True in a copy for review; storageKey: the key of a part of the review kept in this browser. */
@@ -70,11 +71,12 @@
       this.buildPanel();
       this.buildPins();
       this.buildTip();
+      [this.bar, this.tip, this.panel, this.pins].forEach(part => markInterface(part));   // (English words, also over slides in another language)
       deck.append(this.bar, this.tip, this.panel);
       stage.appendChild(this.pins);
       stage.addEventListener('pointerdown', event => this.onStagePointer(event), true);
       stage.addEventListener('keydown', event => this.onPickKey(event), true);
-      document.addEventListener('keydown', event => { if (event.key === 'Escape' && this.isOpen() && !this.picking && !event.defaultPrevented) { event.preventDefault(); event.stopPropagation(); this.hide(); } }, true);   // (Esc closes the window also while the focus is on the slide)
+      document.addEventListener('keydown', event => { if (event.key !== 'Escape' || !this.isOpen() || event.defaultPrevented || (this.picking && event.target.closest && event.target.closest('[data-review-pick]'))) return; event.preventDefault(); event.stopPropagation(); if (this.picking) this.stopPicking(); else this.hide(); }, true);   // (Esc closes the window also while the focus is on the slide)
       window.addEventListener('resize', () => { if (this.isOpen()) this.placePanel(); this.drawPins(this.onThisSlide()); });   // (the pins only: a new window would take the focus from the field while a phone's keyboard opens)
       new MutationObserver(() => this.slideChanged()).observe(deck, { attributes: true, attributeFilter: ['data-slide'] });
       let idle = deck.classList.contains('is-idle');
@@ -117,7 +119,7 @@
       this.panel.hidden = true;
       this.panel.addEventListener('click', event => this.onPanelClick(event));
       this.panel.addEventListener('keydown', event => this.onPanelKey(event));   // (typing here never turns the slides)
-      this.panel.addEventListener('input', event => { if (event.target.matches('textarea')) this.draft = event.target.value; });
+      this.panel.addEventListener('input', event => { if (event.target.matches('textarea')) { this.draft = event.target.value; this.draftSlide = this.slideName(); } });
     },
     /** Makes the one-time line under the bar that says how to comment (shown until the first comment or the first time the window opens). */
     buildTip() {
@@ -221,5 +223,13 @@
       this.refresh();
       open.focus();   // (the keyboard goes back to the button that opened it)
     },
+    /** A comment half typed stays with its slide: put aside on leaving it, back on return. */
+    keepDraft() {
+      const name = this.slideName();
+      if (this.draft) this.drafts[this.draftSlide] = this.draft;
+      this.draft = this.drafts[name] || '';
+      delete this.drafts[name];
+      this.draftSlide = name;
+    },
     /** Another slide: stops picking a place and draws its pins. */
-    slideChanged() { this.stopPicking(); this.placing = null; dropToasts(); this.refresh(); },   // ("Comment added." is about the slide left: it never stays over the next one's title)
+    slideChanged() { this.stopPicking(); this.placing = null; this.keepDraft(); dropToasts(); this.refresh(); },   // ("Comment added." is about the slide left: it never stays over the next one's title)

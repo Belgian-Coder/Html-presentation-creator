@@ -183,7 +183,7 @@
       }
       const previewStage = document.createElement('div');
       previewStage.className = 'conf-next-stage';
-      previewStage.appendChild(makeStillCopy(next));
+      previewStage.appendChild(makeStillCopy(next, 0));   // (as it opens: no answers or later clicks)
       box.appendChild(previewStage);
       previewStage.style.transform = 'scale(' + box.clientWidth / CONFIG.stage.width + ')';
     },

@@ -30,11 +30,11 @@
       go.addEventListener('click', () => {
         const picked = scope.picked();
         if (!picked.scenes.length) return;
-        this.withNotes = notes.checked;
+        const withNotes = this.withNotes = notes.checked;   // (as it was when Save was pressed: the file and its name agree)
         go.disabled = true;
         go.textContent = ui('reading.saving');
-        this.build({ notes: notes.checked, scenes: picked.scenes }).then(html => {
-          const fileName = exportStem(picked.route) + (notes.checked ? '-reading-notes.html' : '-reading.html');
+        this.build({ notes: withNotes, scenes: picked.scenes }).then(html => {
+          const fileName = exportStem(picked.route) + (withNotes ? '-reading-notes.html' : '-reading.html');
           downloadFile(fileName, html, 'text/html;charset=utf-8');
           if (box.isConnected && !dialog.hidden) editor.closeDialog();   // (never a window opened since)
           showToast(ui('reading.saved', { file: fileName }));

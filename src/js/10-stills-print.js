@@ -1,9 +1,9 @@
 //@ Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides.
-//@ uses: slideFiles, printOnWhite, talkRoutes, isBackupSlide, ui, mainSlideCount, deck, scenes, runSafely, fitHeroTitles, slideComponents, effects, stepsOf, ink, inkSvgHtml, pictureCreditsOf, creditHtml (from 02-state, 13-themes, 10-talk-routes, 02-state, 04-texts, 03-helpers, 07-cover-title, 07-cover-title, 07-effects-registry, 03-helpers, 09-controls-ink)
+//@ uses: slideFiles, printOnWhite, talkRoutes, isBackupSlide, ui, mainSlideCount, deck, scenes, runSafely, fitHeroTitles, slideComponents, effects, stepsOf, ink, inkSvgHtml, pictureCreditsOf, creditHtml, slideFooter (from 02-state, 13-themes, 10-talk-routes, 02-state, 04-texts, 03-helpers, 07-cover-title, 07-cover-title, 07-effects-registry, 03-helpers, 09-controls-ink)
 //@ where: shared
   /** "5" for slide 5, "B2" for the second backup slide. */
-  function slideNumberText(index) {
-    if (talkRoutes.sequence && !isBackupSlide(index)) return talkRoutes.positions.has(index) ? String(talkRoutes.positions.get(index) + 1) : ui('route.leftOutNumber');   // (numbered along the route)
+  function slideNumberText(index, fileOrder) {
+    if (!fileOrder && talkRoutes.sequence && !isBackupSlide(index)) return talkRoutes.positions.has(index) ? String(talkRoutes.positions.get(index) + 1) : ui('route.leftOutNumber');   // (numbered along the route)
     return isBackupSlide(index) ? ui('slides.backupNumber', { number: index - mainSlideCount + 1 }) : String(index + 1);
   }
 
@@ -123,7 +123,7 @@
     if (!credits.length) return page;
     page.className = 'print-page print-credits';
     page.innerHTML = '<p class="print-heading"><b>' + escapeHtml(ui('print.credits')) + '</b></p><ul>' +
-      credits.map(credit => '<li>' + creditHtml(credit.text) + ' (' + credit.slides.map(at => escapeHtml(slideNumberText(order[at]))).join(', ') + ')</li>').join('') + '</ul>';
+      credits.map(credit => '<li>' + creditHtml(credit.text) + ' (' + credit.slides.map(at => escapeHtml(slideNumberText(order[at], talkRoutes.printAll))).join(', ') + ')</li>').join('') + '</ul>';
     return page;
   }
   /** Fits the cover titles and box headings of the print pages (hidden on screen) by showing them off-screen for the measuring, as on the slide. */
@@ -153,7 +153,7 @@
       const scene = scenes[index];
       const page = document.createElement('section');
       page.className = 'print-page';
-      if (withNotes) { const heading = slideHeadingOf(scene), chapter = titleOf(scene); page.innerHTML = '<p class="print-heading"><b>' + escapeHtml(slideNumberText(index)) + '</b>' + escapeHtml(heading) + (chapter && chapter !== heading ? '<small>' + escapeHtml(chapter) + '</small>' : '') + '</p>'; }   // (the slide's own heading; its chapter as a small tag)
+      if (withNotes) { const heading = slideHeadingOf(scene), chapter = titleOf(scene); page.innerHTML = '<p class="print-heading"><b>' + escapeHtml(slideNumberText(index, talkRoutes.printAll)) + '</b>' + escapeHtml(heading) + (chapter && chapter !== heading ? '<small>' + escapeHtml(chapter) + '</small>' : '') + '</p>'; }   // (the slide's own heading; its chapter as a small tag)
       const slide = document.createElement('div');
       slide.className = 'print-slide still-slide';
       const printStage = document.createElement('div');
@@ -165,6 +165,7 @@
       if (logo) backdrop.appendChild(logo.cloneNode(true));
       const copy = makeStillCopy(index);
       if (scene.hasAttribute('data-end-state')) copy.classList.add('is-finished');
+      if (talkRoutes.printAll && talkRoutes.sequence) slideFooter.apply(copy, slideNumberText(index, true), deck);   // (All slides: the file's numbers)
       if (withInk && ink.slideLines(index).length) copy.insertAdjacentHTML('beforeend', inkSvgHtml(ink.slideLines(index), 'class="ink-kept"'));   // (all its lines: the end state)
       backdrop.appendChild(copy);
       slide.appendChild(printStage);

@@ -122,6 +122,9 @@
 .fx-org-tree:not(.still-slide *) li:has(> .node[data-reveal-step]:not(.is-revealed))::before { transform: scaleX(0); transition-delay: 0s; }
 .fx-org-tree:not(.still-slide *) li:has(> .node[data-reveal-step]:not(.is-revealed))::after { transform: scaleY(0); transition-delay: 0s; }
 /* a box slides down out of its parent once its connectors are drawn */
+.fx-org-tree ul:has(> li > .node.is-previewing):not(:has(> li > .node.is-revealed))::before { transform: scaleY(0); }   /* (a still copy before a level's click: its lines wait too) */
+.fx-org-tree li:has(> .node.is-previewing)::before { transform: scaleX(0); }
+.fx-org-tree li:has(> .node.is-previewing)::after { transform: scaleY(0); }
 .fx-org-tree .node[data-reveal-step]:not(.is-revealed) { opacity: 0; transform: translateY(-120px) scale(.85); transition: opacity .15s, transform .2s var(--ease-in); }
 .fx-org-tree .node[data-reveal-step].is-revealed { opacity: 1; transform: none; transition: opacity .25s var(--ease-out) .3s, transform .5s var(--ease-pop) .3s; }
 

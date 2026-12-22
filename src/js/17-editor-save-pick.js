@@ -218,6 +218,16 @@
     previewSaved(html) {
       if (!this.openHtmlTab(html, '')) showToast(ui('toast.popupBlockedTab'));
     },
+    /** The open file was picked for a copy, and the browser has emptied it by now: the whole presentation goes back into it, never the copy (which lacks the editor, notes or slides). */
+    async putBackOpenFile(handle) {
+      editorShare.pending = null;   // (Share and export made nothing)
+      try {
+        const whole = await packedTextsOf(this.serialize());
+        await saveTransaction(save => save.write(handle, whole), false);
+        showToast(ui('editor.copyOverSource', { file: handle.name }));
+      } catch (error) { showToast(ui('editor.saveFailed', { error: error.message })); }
+      return false;
+    },
     /** Writes a copy (a download where the browser cannot save into files). noEditor: the copy has no editor, so the toast must not say to keep working on it. */
     async writeNewFile(suggestedName, html, noEditor) {
       const preview = noEditor ? { label: ui('editor.previewSaved'), run: () => this.previewSaved(html) } : undefined;   // (a copy for viewing: see it as they will)
@@ -228,6 +238,7 @@
       }
       const handle = await this.pickFile(suggestedName);
       if (!handle) return false;
+      if (handle !== PICKER_FAILED && await this.isOpenFile(handle)) return this.putBackOpenFile(handle);
       html = await packedTextsOf(html);   // (after the save window: it needs the click behind it)
       if (handle === PICKER_FAILED) {   // (the browser would not open its save window: the copy goes to the Downloads folder)
         downloadFile(suggestedName, html, 'text/html');

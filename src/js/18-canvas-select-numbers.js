@@ -32,6 +32,7 @@
       const finish = keep => {
         if (done) return;
         done = true;
+        this.numberEdit = null;
         number.removeEventListener('keydown', onKey);
         number.removeEventListener('blur', onBlur);
         number.removeEventListener('input', onInput);
@@ -60,6 +61,7 @@
       number.addEventListener('blur', onBlur);
       number.addEventListener('input', onInput);
       number.addEventListener('paste', onPaste);
+      this.numberEdit = finish;   // (Save, Undo and another slide take it along: finishTyping; a redraw drops it)
       number.focus({ preventScroll: true });
       const range = document.createRange(), selection = window.getSelection();
       range.selectNodeContents(number);

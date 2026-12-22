@@ -9,6 +9,7 @@
      data-story-at. A table cell with data-note="text" (and data-note-step="click") gets a callout, a pill with a leader line to its mark;
      chartNotesDraw puts it next to the mark, clear of the plot edges and the numbers. A note comes with its click like a series
      (data-series-step, toggled by chartSeriesStep); in a story chart it shows while its column is the state on show. */
+  const chartStoryless = new WeakSet();   // (figures chartStoryAt has had drawn)
   const chartStories = new WeakMap();   // (figure: { count, k (the state on show or on its way), frame, run, moving (a morph is under way), svg, target(k), paint(frame), settle(frame) })
   const CHART_STORY_MS = 1100;
 
@@ -265,7 +266,7 @@
   }
   /** A story chart at click `at`: the state of that click (a copy without a drawing is drawn first); `instant`: a still copy, no motion. */
   function chartStoryAt(figure, at, instant) {
-    if (!chartStories.has(figure)) drawChart(figure);
+    if (!chartStories.has(figure) && !chartStoryless.has(figure)) { chartStoryless.add(figure); drawChart(figure); }   // (asked once: a chart with one series registers no story, and its callouts ask again while it is drawn)
     const story = chartStories.get(figure);
     if (story) chartStoryGo(figure, story, chartStoryState(at, revealStepOf(figure), story.count), instant);
   }

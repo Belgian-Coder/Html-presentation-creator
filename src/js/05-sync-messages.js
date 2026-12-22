@@ -80,7 +80,7 @@
     // it would be applied to a slide that is about to be replaced, or twice)
     if (sync.isAudience && sync.waitingForSnapshot && !['snapshot', 'move', 'share'].includes(type)) return true;
     // the hold screen is up: the audience window takes no slide, click or video from the presenter until the hold ends (its snapshot then brings it to the slide)
-    if (audienceIsHeld() && !['hold', 'snapshot', 'blank', 'move', 'share', 'mediacaptions', 'motion', 'calm', 'camera'].includes(type)) return true;
+    if (audienceIsHeld() && !['hold', 'snapshot', 'blank', 'move', 'share', 'mediacaptions', 'motion', 'calm', 'camera', 'image', 'laser'].includes(type)) return true;
     // what the audience window does while it loads (going to its first slide) is not the presenter's: a Next pressed in
     // that moment would be undone. Its hello, which follows, puts both windows on the presenter's slide.
     if (!sync.isAudience && !sync.helloReceived) return true;
@@ -121,10 +121,12 @@
       case 'go':
         markAudienceTalking();
         followPeerSlide(scene, payload);
+        if (!sync.isAudience) rehearsals.follow();   // (a clicker in the audience window: a rehearsal books its time too)
         break;
       case 'step':
         markAudienceTalking();
         followPeerStep(scene, payload);
+        if (!sync.isAudience) rehearsals.follow();
         break;
       case 'blank':
         if (!sync.isAudience && isBlank() !== !!payload.on) logPresenterEvent('blank', !!payload.on);   // (the presenter view's log)
@@ -225,10 +227,11 @@
     if (!scene) return;
     const isAtEnd = state.step > 0 && state.step >= stepsOf(scene);
     const send = onlyWindow ? (type, payload) => postToWindow(onlyWindow, type, payload) : sendToPeer;   // (an extra window that just said hello gets its own snapshot)
-    send('snapshot', { slideIndex: state.currentIndex, step: state.step, showEndState: isAtEnd || scene.classList.contains('is-finished'),
+    send('snapshot', { slideIndex: state.currentIndex, step: state.step, showEndState: isAtEnd || (scene.classList.contains('is-finished') && state.step >= stepsOf(scene)),
       blank: isBlank(), white: isWhite(), hold: holdForSnapshot(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), calm: isCalmMotion(), seed: runSeed.value, route: talkRoutes.activeId(), skips: Array.from(runSkips).map(scene => scene.dataset.name), lang: deckLanguages.code,
       media: slideComponents.mediaPlaces(scene),   // (videos and sounds of the slide: where they are, playing or paused)
       talkEnd: !!talkEnd.element,                  // (the closing grid is open: a window that joins later shows it too)
+      back: state.returnIndex,                     // (where Back on the first backup slide goes)
       breaks: breakTimers.endTimes(),              // (the countdowns go on, they do not start again)
       effects: effectRuns.list(),              // (a running exercise timer, the wheel's rounds)
       values: adjustableValues.changedList(),   // (numbers changed on the slides, section 7: the slides there start with them)
@@ -251,6 +254,7 @@
     if (typeof payload.motion === 'boolean' && payload.motion !== isMotionForced()) setForceMotion(payload.motion);
     if (typeof payload.calm === 'boolean' && payload.calm !== isCalmMotion()) calmMotion.set(payload.calm, true);   // (Settings › Calm motion as the presenter has it, also when it changed under the hold screen)
     agenda.returnTo = payload.agendaReturn || null;
+    if (Number.isInteger(payload.back)) state.returnIndex = payload.back;
     (Array.isArray(payload.values) ? payload.values : []).forEach(value => adjustableValues.receive(value));   // (before the slide: it starts with them)
     (Array.isArray(payload.breaks) ? payload.breaks : []).forEach(end => breakTimers.apply(end));   // (the countdown goes on from the presenter's end time)
     effectRuns.apply(payload.effects);
@@ -262,6 +266,7 @@
     // at once; the black screen goes only after that (and only when the presenter's screen is not black)
     goToSlide(payload.slideIndex, payload.showEndState, { step: payload.step, media: Array.isArray(payload.media) ? payload.media : null });
     showBlank(payload.blank, payload.white);
+    ink.strokes.clear(); ink.render();   // (every line there is follows the snapshot, ink.sendAll: lines erased under the hold screen do not come back)
     if (payload.talkEnd === true && sync.kind.audience) talkEnd.open();
     if (payload.camera) liveCamera.fromPresenter(payload.camera);
     showAudienceWaiting(false);
@@ -282,9 +287,10 @@
     /** As the page goes: the slide, click, media places and running break timers. */
     save() {
       const scene = currentScene();
-      if (sync.isAudience || !scene || editorIsOpen()) return;
+      if (sync.isAudience || !scene) return;
+      if (editorIsOpen()) { try { sessionStorage.removeItem(this.key()); } catch (e) { /* no session storage */ } return; }   // (a reload while editing brings back no presenter view and no old clock)
       try {
-        sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), effects: effectRuns.list(), seed: runSeed.value, presenter: deck.classList.contains('is-presenter'), blank: isBlank(), white: isWhite(), hold: heldForResume(), rehearsal: rehearsals.snapshot(), clock: presenterTimer.initialized ? presenterTimer.snapshot() : null, skips: Array.from(runSkips).map(left => left.dataset.name), savedAt: Date.now() }));
+        sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), effects: effectRuns.list(), values: adjustableValues.changedList(), back: scenes[state.returnIndex] ? scenes[state.returnIndex].dataset.name : '', seed: runSeed.value, presenter: deck.classList.contains('is-presenter'), blank: isBlank(), white: isWhite(), hold: heldForResume(), rehearsal: rehearsals.snapshot(), clock: presenterTimer.initialized ? presenterTimer.snapshot() : null, skips: Array.from(runSkips).map(left => left.dataset.name), savedAt: Date.now() }));
       } catch (e) { /* no session storage */ }
     },
     /** At start-up: the kept place when it fits the slide the address names and says something (a click, a video, a break,
@@ -296,7 +302,10 @@
       if (sync.isAudience || !place || !scene || place.slide !== scene.dataset.name || !(Date.now() - place.savedAt < CONFIG.presenter.placeMaxAgeMs)) return null;
       (Array.isArray(place.breaks) ? place.breaks : []).forEach(end => breakTimers.apply(end));   // (the countdown goes on from its end time)
       if (typeof place.seed === 'string' && place.seed) runSeed.value = place.seed;   // (the same wheel winners after the reload)
+      (Array.isArray(place.values) ? place.values : []).forEach(value => adjustableValues.receive(value));   // (numbers changed on the slides)
       effectRuns.apply(place.effects);
+      const back = place.back ? scenes.findIndex(item => item.dataset.name === place.back) : -1;
+      if (back >= 0) state.returnIndex = back;   // (Back on a backup slide still goes where you came from)
       if (Array.isArray(place.skips) && place.skips.length) { applyRunSkips(place.skips); sendRunSkips(); }   // (round 256: the chapters left out for this run stay out; the audience window hears it, and its snapshot carries them)
       const gone = Math.max(0, (Date.now() - place.savedAt) / 1000);
       const media = (Array.isArray(place.media) ? place.media : []).map(item => ({ time: (Number(item.time) || 0) + (item.playing ? gone : 0), playing: !!item.playing }));   // (a playing video went on meanwhile)
@@ -306,7 +315,8 @@
       const hold = presenter && place.hold && place.hold.on === true ? { on: true, message: typeof place.hold.message === 'string' ? place.hold.message : '' } : null;   // (the audience stays on hold across the reload)
       const kept = place.clock, clock = presenter && kept && Number.isFinite(kept.ms) ? { ms: Math.max(0, kept.ms), paused: kept.paused === true, waiting: kept.waiting === true, resume: kept.resume === true, goneMs: gone * 1000, pace: kept.pace && typeof kept.pace === 'object' ? kept.pace : null } : null;
       const rehearsal = presenter && place.rehearsal && typeof place.rehearsal === 'object' ? place.rehearsal : null;   // (round 276: a rehearsal that was running goes on)
-      return step > 0 || media.some(item => item.time > 0 || item.playing) || running || presenter || blank ? { step, media, presenter, blank, white, hold, clock, rehearsal } : null;
+      const effectKept = (Array.isArray(place.effects) ? place.effects : []).some(run => run && run.slideName === place.slide);   // (a slider or a scratch card at step 0)
+      return step > 0 || media.some(item => item.time > 0 || item.playing) || running || effectKept || presenter || blank ? { step, media, presenter, blank, white, hold, clock, rehearsal } : null;
     },
   };
 

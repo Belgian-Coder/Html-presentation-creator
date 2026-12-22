@@ -46,7 +46,9 @@
     /** Puts a snapshot back: slides, title, deck attributes, data blocks, theme; then draws everything again. */
     restore(snapshot) {
       machineTranslation.stop(true);   // (round 245: a run of Translate everything holds the slides undo replaces: it stops, what it stored stays as undo left it)
+      const reviewIds = editorReview.keptIds();   // (the ids a review copy's comments point at are not an edit: Undo keeps them)
       this.restoreStage(snapshot.children);
+      editorReview.putIds(reviewIds);
       this.model.title = snapshot.title;
       const title = this.model.querySelector('title');   // (made by the line above when the file had none)
       title.getAttributeNames().forEach(name => title.removeAttribute(name));
@@ -85,11 +87,11 @@
       this.renderAll(undefined, inRun ? CONFIG.editor.keyRedrawMs : true);   // (the slide at once; the list and the panel just after it shows, or once when a run of steps ends)
     },
     /** Remembers the state before a change (for undo). */
-    record() {
+    record(ready) {
       runSafely('outline view', () => editorOutline.flush());   // (words waiting in the Outline view are their own step, before this one)
       if (this.oneStep) { if (this.oneStep.recorded) return; this.oneStep.recorded = true; }   // (asOneStep: only the first change records)
       if (this.cleanHtml === undefined && !this.dirty && !this.cleanPrint && this.model) this.cleanHtml = this.serialize();   // (the file as opened, kept before the first edit changes it, even when the opening's slow step has not run yet)
-      const snapshot = this.snapshot();
+      const snapshot = ready || this.snapshot();   // (`ready`: taken before a change that is already made)
       snapshot.label = this.nextLabel || ui('editor.historyChange');   // what this undo step takes back (the History list, section 20)
       snapshot.themeChange = !!this.nextThemeChange;
       snapshot.where = typeof this.nextWhere === 'string' ? this.nextWhere : this.selected ? ui('editor.historySlide', { number: this.modelScenes().indexOf(this.selected) + 1 }) : '';   // (on which slide; a change on several slides names how many: Replace all)

@@ -356,10 +356,15 @@
       if (translated) { aside = document.createElement('aside'); aside.innerHTML = translated; }   // (an aside: bare words in it become a line)
       return noteLineNodes(wrapLooseNoteWords(aside.cloneNode(true))).filter(item => !item.hasAttribute('data-sample')).map(item => ({ text: ownNoteText(item), step: parseInt(item.getAttribute('data-note-step'), 10) || 0 })).filter(line => line.text.trim());   // (round 245: a "→ next slide" bridge line is for the presenter only: never spoken, never in a narrated copy's transcript)
     },
+    /** The notes a slide can be narrated from in the window's language: none when that language has no translation of them (they would be spoken as it). */
+    notesToSpeak(scene) {
+      const aside = scene.querySelector('aside.speaker-notes');
+      return this.lang && !(aside && deckLanguages.translationOf(aside, this.lang)) ? [] : this.notesOf(scene);
+    },
     /** Make narration from notes (this slide): the notes become the words, kept at once. */
     spokenFromNotes() {
-      const scene = this.sceneNow(), text = scene ? narrationFromNotes(this.notesOf(scene)) : '';
-      if (!text) { showToast(ui('editor.ttsNoNotes')); return; }
+      const scene = this.sceneNow(), text = scene ? narrationFromNotes(this.notesToSpeak(scene)) : '';
+      if (!text) { showToast(ui(scene && narrationFromNotes(this.notesOf(scene, '')) && this.lang ? 'editor.ttsNoTranslatedNotes' : 'editor.ttsNoNotes')); return; }
       this.box.querySelector('.narr-tts-text').value = text;
       this.saveSpoken(text);
     },
@@ -368,19 +373,22 @@
       const voice = this.box.querySelector('[data-narr-voice]').value;
       editor.whenModelFree().then(free => {
         if (!free) { showToast(ui('editor.narrationBusy')); return; }
-        const slides = editor.modelScenes().filter(scene => !scene.hasAttribute(this.at('data-narration')) && !scene.hasAttribute(this.at('data-narration-tts')) && narrationFromNotes(this.notesOf(scene)));
-        if (!slides.length) { showToast(ui('editor.ttsAllNone')); return; }
+        const open = editor.modelScenes().filter(scene => !scene.hasAttribute(this.at('data-narration')) && !scene.hasAttribute(this.at('data-narration-tts')));
+        const slides = open.filter(scene => narrationFromNotes(this.notesToSpeak(scene)));
+        const skipped = this.lang ? open.filter(scene => !slides.includes(scene) && narrationFromNotes(this.notesOf(scene, ''))).length : 0;   // (notes not translated into this language)
+        const left = skipped ? ' ' + countText(skipped, 'editor.ttsAllSkippedOne', 'editor.ttsAllSkipped') : '';
+        if (!slides.length) { showToast(skipped ? left.trim() : ui('editor.ttsAllNone')); return; }
         editor.nextLabel = ui('editor.ttsHistoryAll');
         try {
           editor.edit(() => slides.forEach(scene => {
-            scene.setAttribute(this.at('data-narration-tts'), narrationFromNotes(this.notesOf(scene)));
+            scene.setAttribute(this.at('data-narration-tts'), narrationFromNotes(this.notesToSpeak(scene)));
             if (voice) scene.setAttribute(this.at('data-narration-voice'), voice);
             editor.changedNodes.add(scene);
           }));
         } finally { editor.nextLabel = null; }
         this.ttsFor = '';
         this.draw();
-        this.said(ui('editor.ttsAllDone', { count: slides.length }));
+        this.said(ui('editor.ttsAllDone', { count: slides.length }) + left);
       });
     },
     /** The window closed (replaced: another window took its place): a take in progress is thrown away, as with Esc; the preview stops. */

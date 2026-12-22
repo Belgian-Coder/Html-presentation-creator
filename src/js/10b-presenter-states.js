@@ -1,5 +1,5 @@
 //@ Section 10b: the presenter view's status strip for the room (presenterStates: LIVE / HELD and the live states above the slide), the set-up box (presenterSetup: talk version, camera, record question) and its look (presenterLook: own dark colours or the slides').
-//@ uses: soloMirror, storage, byId, CONFIG, deck, presenter, ui, announce, runSafely, audienceHold, audienceConnection, rehearsals, rehearsalAudio, rehearsalCoach, liveCamera, liveCaptions, isOffline, presenterTimer, paceTracker, plannedTimeLeftMs, countdownText, talkEnd, formatMinutesSeconds, updatePresenterView, isBlank, isWhite, isTouchScreen, qaPreview (from 03-helpers, 01-config, 02-state, 10-timer, 04-texts, 03c-interface, 03-helpers, 12b-hold-log, 12-checks, 10-rehearsals, 10-timer-rehearsal-audio, 10-rehearsal-coach, 07-fx-live-camera, 16-live-captions, 10-presenter-bridges, 09-controls-bar, 11b-private-preview, 10b-presenter-preview, 08-talk-end)
+//@ uses: soloMirror, storage, byId, CONFIG, deck, presenter, ui, announce, runSafely, audienceHold, audienceConnection, rehearsals, rehearsalAudio, rehearsalCoach, liveCamera, liveCaptions, isOffline, presenterTimer, paceTracker, plannedTimeLeftMs, countdownText, talkEnd, formatMinutesSeconds, updatePresenterView, isBlank, isWhite, isTouchScreen, qaPreview, extraWindows (from 03-helpers, 01-config, 02-state, 10-timer, 04-texts, 03c-interface, 03-helpers, 12b-hold-log, 12-checks, 10-rehearsals, 10-timer-rehearsal-audio, 10-rehearsal-coach, 07-fx-live-camera, 16-live-captions, 10-presenter-bridges, 09-controls-bar, 11b-private-preview, 10b-presenter-preview, 08-talk-end)
 //@ where: presenter-only
   /** Round 291 G10: after a keyboard press on a button that took itself away (Stop, Put back, Not now), the keyboard goes on from a button that stays (never from the page). */
   function presenterRefocus(panel, button) {
@@ -35,19 +35,21 @@
     room() {
       if (qaPreview.isOpen()) return '';   // (the private Q&A preview covers the slide: it has its own dashed frame)
       const status = audienceConnection.status();
-      if (audienceHold.on) return status !== 'closed' && !soloMirror() ? 'held' : '';
+      if (audienceHold.on) return (status !== 'closed' || this.seenElsewhere()) && !soloMirror() ? 'held' : '';
       return status === 'connected' && !soloMirror() ? 'live' : '';
     },
+    /** True while an extra window the audience sees is open (a second or side-by-side window). */
+    seenElsewhere() { return typeof extraWindows !== 'undefined' && extraWindows.alive().some(item => extraWindows.isAudienceOutput(item)); },
     /** The words of the hold chip: the hold screen's message once (round 245: no second copy over the slide), or that no audience window shows it. */
     holdWords() {
       if (soloMirror()) return ui('states.holdSolo');
-      if (audienceConnection.status() === 'closed') return ui('states.holdNoWindow');
+      if (audienceConnection.status() === 'closed' && !this.seenElsewhere()) return ui('states.holdNoWindow');
       return audienceHold.message ? ui('presenter.heldSays', { message: audienceHold.message }) : ui('presenter.heldNoMessage');
     },
     /** Round 247 S4: the hold chip's short words, shown when its whole words would be cut ("Held", "Held: “Back at 3”"). */
     holdShortWords() {
       if (soloMirror()) return ui('states.short.held');
-      if (audienceConnection.status() === 'closed') return ui('states.short.heldNoWindow');
+      if (audienceConnection.status() === 'closed' && !this.seenElsewhere()) return ui('states.short.heldNoWindow');
       return audienceHold.message ? ui('states.short.heldSays', { message: audienceHold.message }) : ui('states.short.held');
     },
     /** The words of the black or white chip (a mirrored screen says "Screen", not "Audience screen"). */

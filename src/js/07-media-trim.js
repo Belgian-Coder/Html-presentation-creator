@@ -41,7 +41,7 @@
       }
       if (now >= end - 0.02) {
         if (media.loop) this.seek(media, start);
-        else { media.pause(); this.seek(media, end); }
+        else if (!media.paused || now > end + 0.02) { media.pause(); this.seek(media, end); }   // (stopped at its end already: a seek to the same place would call this again, for ever)
       } else if (!media.paused && now < start - 0.3) this.seek(media, start);   // (Loop without an End at: the browser went back to 0)
       else if (!media.paused && end - now < 0.3) media.trimTimer = setTimeout(() => this.keep(media, 'timeupdate'), Math.max(10, (end - now) * 1000 / (media.playbackRate || 1)));   // (timeupdate comes about 4 times a second: the end is met on time)
     },

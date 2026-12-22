@@ -56,13 +56,13 @@
         block.id = 'deckTextStyles';
         animations.after(this.model.createTextNode('\n'), block);
       }
-      if (block) block.textContent = '\n' + JSON.stringify(styles, null, 2) + '\n';
+      if (block) block.textContent = '\n' + JSON.stringify(styles, null, 2).replace(/</g, '\\u003c') + '\n';   // (a "</script>" in a name never ends the block)
     },
     /** Writes the animations into the ANIMATIONS block. */
     saveAnimations(definitions) {
       let block = this.model.getElementById('deckAnimations');
       if (!block) return;
-      block.textContent = '\n' + JSON.stringify(definitions, null, 2) + '\n';
+      block.textContent = '\n' + JSON.stringify(definitions, null, 2).replace(/</g, '\\u003c') + '\n';
     },
 
     /* ---- Opening and closing ---- */
@@ -254,10 +254,13 @@
       whenIdle(() => { if (!this.element) runSafely('editor fonts', warmEditorFonts); });   // (the editor's first frame does not wait for its fonts and words)
     },
     /** Times, texts and images changed in this browser (Settings, Texts drawer, image swap) go into the
-        model; a slide or text changed in the editor since is left alone (applySlideSettingsTo checks that). */
+        model; a slide or text changed in the editor since is left alone (applySlideSettingsTo checks that).
+        With undo steps from before, what comes in is a step of its own: Ctrl+Z of an older one would take it out unseen, and Save would then forget it. */
     takeBrowserSettings() {
+      const steps = !!((this.history && this.history.length) || (this.future && this.future.length)), before = steps ? this.snapshot() : null, applied = this.applied || (this.applied = { estimates: {}, texts: {}, swaps: {} });
+      if (!applied.routes) applied.routes = {};
+      const taken = JSON.stringify(applied);
       runSafely('editor: browser settings', () => {
-        const applied = this.applied || (this.applied = { estimates: {}, texts: {}, swaps: {} });
         // each change is taken once: a later edit in the editor is never overwritten by an older browser value
         const times = storage.read(CONFIG.storageKeys.estimates) || {};
         Object.keys(times).forEach(name => {
@@ -266,7 +269,7 @@
           const scene = this.modelScenes().find(candidate => candidate.getAttribute('data-name') === name);
           if (scene && Number.isFinite(times[name])) scene.setAttribute('data-estimate', times[name]);
         });
-        const routes = editorRoutes.routes(), takenRoutes = applied.routes || (applied.routes = {});   // (round 252: a version's times kept in this browser (a rehearsal used as its times) go into its "times", once)
+        const routes = editorRoutes.routes(), takenRoutes = applied.routes;   // (round 252: a version's times kept in this browser (a rehearsal used as its times) go into its "times", once)
         const takeRoute = route => { const kept = talkRoutes.cleanTimes(storage.read(timePlan.routeKey(route.id))), mark = kept && JSON.stringify(kept); if (!kept || takenRoutes[route.id] === mark) return false; takenRoutes[route.id] = mark; route.times = Object.assign({}, route.times, kept); return true; };
         if (routes.map(takeRoute).some(Boolean)) editorRoutes.write(routes);
         const talk = storage.read(CONFIG.storageKeys.talkMinutes);   // (the talk length of Settings › Talk › Talk length)
@@ -282,6 +285,10 @@
         }
       });
       this.htmlCache = new WeakMap();   // the logo and slides may have changed: the next snapshot reads them again
+      if (before && JSON.stringify(applied) !== taken) {
+        this.nextLabel = ui('editor.historyOutside');
+        try { this.record(before); } finally { this.nextLabel = null; }
+      }
     },
     /** Round 319: what takeBrowserSettings would take now, written into `copy` (a copy to share, before Save took it; the model and its undo steps stay as they are).
         Returns the files of the copy when a picture was swapped, else null. */

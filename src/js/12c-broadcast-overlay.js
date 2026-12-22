@@ -15,6 +15,7 @@
     optionsLoaded: false,
     lastIndex: -1,
     cueFor: -1,      // the slide whose production cue showed a lower third in this move
+    heldCue: null,   // a lower third cue that came while the audience was held
     shown: false,    // presenting window: whether the overlay window says a lower third is up
     // the overlay window
     box: null,
@@ -60,6 +61,10 @@
     /** Presenting window: after a slide changed (presenterView.update): a lower third at a chapter's first slide, or at every slide, as chosen. */
     check() {
       if (sync.isAudience) return;
+      if (typeof audienceHold !== 'undefined' && audienceHold.on) return;   // (on hold nothing goes out on the stream; the release checks again)
+      const held = this.heldCue;
+      this.heldCue = null;
+      if (held && held.index === state.currentIndex) this.fromCue(held);
       const index = state.currentIndex, before = this.lastIndex;
       if (index === before) return;
       this.lastIndex = index;
@@ -72,7 +77,7 @@
       this.show(this.linesFor(index, ''));
     },
     /** A production cue of kind Lower third went: its text ("Name / Role") or the chapter's speaker. */
-    fromCue(item) { if (this.windows().length) { this.cueFor = item.index; this.show(this.linesFor(item.index, item.cue.text)); } },
+    fromCue(item) { if (typeof audienceHold !== 'undefined' && audienceHold.on) { this.heldCue = item; return; } if (this.windows().length) { this.cueFor = item.index; this.show(this.linesFor(item.index, item.cue.text)); } },
     /** The overlay window's answer: whether a lower third is up (the button follows). */
     onAck(payload) {
       this.shown = !!payload.shown;

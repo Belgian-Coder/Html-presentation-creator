@@ -51,7 +51,7 @@
     takeNext() {
       if (!this.atChapterEnd()) return false;
       const agendaIndex = this.returnTo.agendaIndex, outer = this.returnTo.outer || null;
-      this.returnTo = null;
+      this.returnTo = outer;   // (before goToSlide: the audience window hears the way back with the slide)
       goToSlide(agendaIndex, true);
       this.returnTo = outer;   // (after goToSlide: it would forget a way back that does not hold this slide)
       return true;
@@ -60,7 +60,7 @@
     takeBack() {
       if (!this.returnTo || state.currentIndex !== this.returnTo.firstIndex || state.step > 0) return false;
       const agendaIndex = this.returnTo.agendaIndex, outer = this.returnTo.outer || null;
-      this.returnTo = null;
+      this.returnTo = outer;   // (before goToSlide: the audience window hears the way back with the slide)
       goToSlide(agendaIndex, true);
       this.returnTo = outer;
       return true;

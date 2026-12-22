@@ -18,7 +18,9 @@
     if (!time || !countdown) return;
     clearTimeout(timer.breakTick);   // one countdown per timer, also when it is started again
     if (playsByItself()) { stillBreakTimer(timer); return; }
-    if (!timer.breakEndsAt || (timer.breakEndsAt <= Date.now() && !keepEnded) || timer.breakMinutes !== minutes) {
+    const keep = keepEnded || timer.breakKept;   // (an end time just put back by a reload or a snapshot, breakTimers.apply)
+    timer.breakKept = false;
+    if (!timer.breakEndsAt || (timer.breakEndsAt <= Date.now() && !keep) || timer.breakMinutes !== minutes) {
       // whole seconds, so both windows (which start the slide together) count the same
       timer.breakEndsAt = Math.ceil((Date.now() + minutes * 60000) / 1000) * 1000;
       timer.breakMinutes = minutes;
@@ -38,11 +40,11 @@
   }
 
   const breakTimers = {
-    /** The end times of the break timers that still run, for a new audience window ({ slideName, endsAt }, in the snapshot). */
+    /** The end times of the break timers that still run, and of the slide on screen also one that is over, for a new audience window ({ slideName, endsAt }, in the snapshot). */
     endTimes() {
-      const ends = [];
+      const ends = [], here = currentScene();
       scenes.forEach(scene => {
-        const timer = Array.from(scene.querySelectorAll('.break-timer')).find(item => item.breakEndsAt > Date.now());
+        const timer = Array.from(scene.querySelectorAll('.break-timer')).find(item => item.breakEndsAt > Date.now() || (scene === here && item.breakEndsAt));
         if (timer) ends.push({ slideName: scene.dataset.name, endsAt: timer.breakEndsAt });
       });
       return ends;
@@ -55,6 +57,7 @@
         timer.breakEndsAt = payload.endsAt;
         timer.breakMinutes = breakTimerParts(timer).minutes;
         if (scene.classList.contains('is-active')) startBreakTimer(timer, scene, true);   // (the presenting window's end time, also one that is over)
+        timer.breakKept = payload.endsAt <= Date.now();   // (the slide may still come on again, as the snapshot shows it: a break that is over does not start again)
       });
     },
     /** The presenter's live control: the break on `scene` ends `ms` later (negative: sooner; null: now), in every window. Not saved. */
@@ -86,7 +89,7 @@
   function updateVideos(scene, step) {
     scene.querySelectorAll(MEDIA_PLAYED).forEach(video => {   // (a sound the same way: the same calls)
       // the presenter view stays quiet while an audience window plays the sound
-      video.muted = video.defaultMuted || !!(presenter.panel && peerWindow()) || sync.kind.follows;   // (an extra window is always quiet: the audience window plays the sound)
+      video.muted = video.defaultMuted || !!video.forcedMute || !!(presenter.panel && peerWindow()) || sync.kind.follows;   // (an extra window is always quiet: the audience window plays the sound)
       const shouldPlay = scene.classList.contains('is-active') && step >= playStepOf(video) && (!video.classList.contains('slide-bg-video') || backgroundVideo.ready(video));   // (a background clip: not with less motion or a data saver)
       const resume = video.resumeAt;   // back to a cue left earlier (Q&A): where it was, playing or paused (slideComponents.resumeMedia)
       video.resumeAt = null;
@@ -99,15 +102,7 @@
       if (shouldPlay && video.paused && !video.ended && !video.playRequested) {
         video.playRequested = true;
         // a video plays also with "less motion": the presenter chose to show it, it is content, not decoration
-        const playing = video.play();
-        // a browser may refuse to play sound before anyone clicked in this window: play it without sound then
-        if (playing && playing.catch) playing.catch(() => {
-          if (video.muted) { video.playRequested = false; return; }
-          // a sound without sound is nothing: say how to allow it (it tries again at the next click or on the slide again)
-          if (video.tagName === 'AUDIO') { video.playRequested = false; showToast(ui('toast.soundBlocked')); return; }
-          video.muted = true;
-          video.play().catch(() => { video.playRequested = false; });
-        });
+        mediaSync.play(video);
       } else if (!shouldPlay && (!video.paused || video.playRequested)) {
         resetVideo(video);
       }
@@ -130,6 +125,20 @@
     start() {
       ['play', 'pause', 'seeked'].forEach(type => stage.addEventListener(type, event => this.changed(event.target), true));
     },
+    /** Plays a video or sound. A browser may refuse sound before anyone clicked in this window: a video then plays muted, and stays so until a click or key
+        here (taking the mute off without one would pause it). */
+    play(video) {
+      const playing = video.play();
+      if (!playing || !playing.catch) return;
+      playing.catch(() => {
+        if (video.muted) { video.playRequested = false; return; }
+        // a sound without sound is nothing: say how to allow it (it tries again at the next click or on the slide again)
+        if (video.tagName === 'AUDIO') { video.playRequested = false; showToast(ui('toast.soundBlocked')); return; }
+        video.muted = video.forcedMute = true;
+        ['pointerdown', 'keydown'].forEach(type => window.addEventListener(type, () => { video.forcedMute = false; }, { once: true, capture: true }));
+        video.play().catch(() => { video.playRequested = false; });
+      });
+    },
     /** The presenter window: tells the audience where this video or sound is and whether it plays (one message after a quick series of events). */
     changed(video) {
       if (sync.isAudience || !(video instanceof HTMLMediaElement) || !video.matches(MEDIA_PLAYED)) return;
@@ -151,10 +160,8 @@
       if (off > (payload.playing ? 0.75 : 0.1)) { try { video.currentTime = Math.max(0, payload.time); } catch (e) { /* not loaded yet */ } }
       // (a pause made in the presenter window stays: the next click does not start it again, updateVideos; before its own click, a pause is only the step back's reset)
       if (payload.playing || state.step >= playStepOf(video)) video.playRequested = true;
-      if (payload.playing && video.paused) {
-        const playing = video.play();
-        if (playing && playing.catch) playing.catch(() => { video.playRequested = false; });
-      } else if (!payload.playing && !video.paused) video.pause();
+      if (payload.playing && video.paused) this.play(video);
+      else if (!payload.playing && !video.paused) video.pause();
     },
   };
 

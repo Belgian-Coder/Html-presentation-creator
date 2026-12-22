@@ -140,6 +140,11 @@
       this.leave(el);
       el._fx = { slots: null, animations: [] };
     },
+    /** A still copy before the first click: the rows in their start places. */
+    first(el) {
+      this.enter(el);
+      this.place(el, this.slotsAt(Array.from(el.querySelectorAll('.rank-row')), 0), false);
+    },
     /** A click: rows up to this click glide to their final place. */
     step(el, step, scene, info) {
       const fx = el._fx;
@@ -292,6 +297,12 @@
       this.stop(el);
       el.querySelectorAll('.fx-msg[data-reveal-step]').forEach(msg => msg.classList.remove('fx-in', 'fx-pop'));
       el._fx = null;
+    },
+    /** A still copy before the first click: the "typing..." bubble of the first message, no message yet. */
+    first(el) {
+      el.classList.add('fx-live');
+      el.querySelectorAll('.fx-msg[data-reveal-step]').forEach(msg => msg.classList.remove('fx-in', 'fx-pop'));
+      this.waiting(el, el.querySelector('.fx-msg[data-reveal-step="1"]'));
     },
     /** The run-time "typing..." bubble of this chat. */
     typingBubble(el) { return el.querySelector('.fx-typing'); },

@@ -31,6 +31,39 @@
           .catch(() => { this.closeDialog(); showToast(ui('editor.importUnreadable')); });
       });
     },
+    /** What parseHtml leaves in an element of another file and must not come along: HTML inside a translation (data-tr-…: it is written into the page when that
+        language shows) and addresses of files elsewhere (a picture or a style that asks the internet for something). Links to press stay. */
+    cleanForeign(root) {
+      const outside = value => !/^\s*(?:data:|#|$)/i.test(value);
+      root.querySelectorAll('animate, set, animateTransform, animateMotion').forEach(node => { if (/href/i.test(node.getAttribute('attributeName') || '')) node.remove(); });   // (a drawing that changes where its link goes)
+      [root, ...root.querySelectorAll('*')].forEach(node => {
+        const plain = node.matches('section.scene, title, img, td[data-note]');   // (their translation is a title, an alt text or a note: never read as HTML)
+        Array.from(node.attributes).forEach(({ name, value }) => {
+          if (/^data-tr-/.test(name)) { if (!plain) node.setAttribute(name, editorLanguages.cleanHtml(value)); }
+          else if (name === 'style') { const kept = foreignCss(value); if (kept !== value) node.setAttribute('style', kept); }
+          else if ((/^(src|srcset|poster|background)$/.test(name) && outside(value)) || name === 'ping') node.removeAttribute(name);
+          else if (/^(xlink:)?href$/.test(name) && !node.matches('a, area') && outside(value)) node.removeAttribute(name);
+          else if (name === 'data-carried-rules') { if (editorCode.isElementSheet(value, node.getAttribute('data-carried-css'))) node.setAttribute(name, foreignCss(value)); else node.removeAttribute(name); }
+        });
+        if (node.localName === 'style') { const kept = foreignCss(node.textContent); if (kept !== node.textContent) node.textContent = kept; }
+      });
+      return root;
+    },
+    /** The master of a reusable block from another file, cleaned as its slides are; the rules it carries stay when they stay on their element. '' when nothing usable is left. */
+    cleanForeignMaster(html) {
+      const holder = this.model.createElement('template');
+      holder.innerHTML = String(html);
+      const carried = Array.from(holder.content.querySelectorAll('style[data-carried-css]')).map(style => {
+        const place = holder.ownerDocument.createElement('template');   // (parseHtml takes every style away: a mark keeps the place)
+        place.setAttribute('data-carried-place', '');
+        style.replaceWith(place);
+        return style;
+      });
+      const { node } = editorCode.parseHtml(holder.innerHTML, 'element');
+      if (!node) return '';
+      Array.from(node.querySelectorAll('[data-carried-place]')).forEach((place, index) => { if (carried[index] && editorCode.isElementSheet(carried[index].textContent, carried[index].getAttribute('data-carried-css'))) place.replaceWith(carried[index]); else place.remove(); });
+      return this.cleanForeign(node).outerHTML;
+    },
     /** The slides of another file made with this program, cleaned, with the files and animations they may take along. */
     foreignSlidesOf(other) {
       // the other file is not trusted: each slide goes through the same cleaning as typed HTML (section 20e: no scripts,
@@ -39,6 +72,7 @@
         const result = editorCode.parseHtml(scene.outerHTML, 'slide');
         if (!result.node) return null;
         result.node.querySelectorAll('script').forEach(node => node.remove());
+        this.cleanForeign(result.node);
         [result.node, ...result.node.querySelectorAll('[data-asset], [data-asset-poster]')].forEach(node => {
           if (!node.matches('img, video, audio, source, track')) { node.removeAttribute('data-asset'); node.removeAttribute('data-asset-poster'); }
         });

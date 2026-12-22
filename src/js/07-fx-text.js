@@ -27,11 +27,11 @@
       kineticStop(el);
       if (info.showEndState || info.reduced) { el.classList.add('is-end'); return; }
       el.classList.remove('is-end');
-      const style = getComputedStyle(el);
-      const base = (parseFloat(style.getPropertyValue('--scene-enter-delay')) || 300) + 350;
+      const delay = cssTimeMs(el, '--scene-enter-delay'), gap = cssTimeMs(el, '--split-stagger');   // ("0.4s" as well as "400ms")
+      const base = (Number.isFinite(delay) ? delay : 300) + 350;
       const numberOf = part => Number(part.style.getPropertyValue('--i')) || 0;
       const last = Math.max(0, ...Array.from(el.querySelectorAll('.split-part'), numberOf));
-      const step = kineticStep(parseFloat(style.getPropertyValue('--split-stagger')) || 420, last);
+      const step = kineticStep(gap > 0 ? gap : 420, last);
       if (state.step !== step && el.parentElement) { state.step = step; fxRuntimeVars(el.parentElement, { '--kin-step': step + 'ms' }); }   // (css: the words rise this far apart; on the column, as build's sizes)
       el.classList.add('fx-kinetic-playing');   // (the words get layers of their own while they rise; css)
       state.timers.push(setTimeout(() => el.classList.remove('fx-kinetic-playing'), base + last * step + 800));

@@ -389,6 +389,6 @@
     prepareStill(copy, step) {
       copy.querySelectorAll('video').forEach(video => { video.removeAttribute('autoplay'); video.preload = 'auto'; video.muted = true; });
       copy.querySelectorAll('.break-timer').forEach(stillBreakTimer);
-      applyCueState(copy, step, { live: false });
+      whileLaidOut(copy, () => applyCueState(copy, step, { live: false }));
     },
   };

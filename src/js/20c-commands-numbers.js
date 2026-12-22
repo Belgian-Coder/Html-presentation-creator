@@ -84,7 +84,8 @@
         if (editorTools.playStep >= 0) editorTools.stopPlaying();
         const files = Array.from(event.dataTransfer.files);
         if (target) {   // the block under the pointer takes the first file that fits it
-          const file = files.find(item => target.kind[1].test(item.type));
+          const fits = files.filter(item => target.kind[1].test(item.type)), file = fits[0];
+          if (fits.length > 1) showToast(ui('editor.dropOneUsed', { name: file.name }));
           if (file) editorCanvas.replaceMedia(target.media, file); else showToast(ui('editor.dropWrongKind'));
           return;
         }

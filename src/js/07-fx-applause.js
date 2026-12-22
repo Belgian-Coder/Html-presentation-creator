@@ -30,7 +30,7 @@
     /** Live: the moving fill, the peak mark, the live number on the stamp and the status line. A still copy: the sample's gauge. */
     build(el) {
       fxRuntimeVars(el, { '--applause-sample': String(applauseSample(el) / 100) });
-      if (!this.isLive(el)) return;
+      if (!this.isLive(el)) { el.classList.remove('is-measured', 'is-silent', 'is-listening', 'is-needs-mic', 'is-stamped'); return; }   // (a copy of a live slide shows the sample again)
       el.classList.add('is-measured');
       const meter = el.querySelector('.applause-meter') || el;
       meter.appendChild(chartPart('span', 'applause-fill'));
@@ -52,9 +52,16 @@
     enter(el, scene, info) {
       const ap = el._ap;
       if (!ap) return;
+      const kept = el._apKept;
+      el._apKept = null;
       if (!(info && info.showEndState)) { ap.shown = 0; ap.peak = 0; ap.final = null; }
+      else if (kept) { ap.final = kept.score; ap.peak = ap.shown = kept.peak; }
       this.draw(el);
     },
+    /** A stamped result, for a window that joins later and a reload (effectRuns). */
+    kept(el) { const ap = el._ap; return ap && ap.final !== null ? { score: ap.final, peak: ap.peak } : null; },
+    /** Takes a kept result back, at the next enter. */
+    keep(el, data) { if (Number.isFinite(data.score) && Number.isFinite(data.peak)) el._apKept = { score: data.score, peak: data.peak }; },
     /** A click: at the stamp's click the loudest moment is frozen and the microphone let go; before it the gauge listens. */
     step(el, step) {
       const ap = el._ap;
@@ -158,5 +165,7 @@
     step: (el, step) => applauseMeter.step(el, step),
     leave: el => applauseMeter.leave(el),
     message: (el, data) => applauseMeter.message(el, data),
+    kept: el => applauseMeter.kept(el),
+    keep: (el, data) => applauseMeter.keep(el, data),
     settled: () => true,
   });

@@ -255,11 +255,13 @@
     /** The slide's title (data-title) and its first heading get `text` (one undo step). */
     setTitle(scene, text, label) {
       if (!scene.isConnected) { showToast(ui('ai.textGone')); return; }
+      const code = editorLanguages.code();   // (a translation on show: the words are that translation, the original stays)
       editor.nextLabel = ui('ai.history', { tool: label });
       try {
         editor.edit(() => {
-          scene.setAttribute('data-title', text);
+          editorLanguages.writeTitle(scene, text);
           const heading = Array.from(scene.querySelectorAll('h1, h2')).find(element => !element.closest(AI_TEXT_SKIP));
+          if (code) { if (heading) editorLanguages.store(heading, code, escapeHtml(text)); return; }
           if (heading && !heading.querySelector('*')) heading.textContent = text;
           else if (heading) { const range = aiRangeAt(heading, 0, heading.textContent.length); range.deleteContents(); range.insertNode(scene.ownerDocument.createTextNode(text)); }
           if (heading && heading.hasAttribute('aria-label')) heading.setAttribute('aria-label', text);
@@ -272,21 +274,29 @@
       editor.nextLabel = ui('ai.history', { tool: label });
       try {
         editor.edit(() => {
-          const doc = scene.ownerDocument, notes = ensureSpeakerNotes(scene);
+          const doc = scene.ownerDocument, notes = ensureSpeakerNotes(scene), code = editorLanguages.code();
+          const lines = text.split(/\n{2,}|\n/).map(line => line.trim()).filter(Boolean);
+          if (code) {   // (a translation on show: added to that language's notes, which start as the original's when it has none)
+            const before = deckLanguages.translationOf(notes, code);
+            editorLanguages.store(notes, code, (before !== null ? before : notes.textContent.trim() ? notes.innerHTML : '') + lines.map(line => '<p>' + escapeHtml(line) + '</p>').join(''));
+            return;
+          }
           if (!notes.textContent.trim()) notes.textContent = '';
-          text.split(/\n{2,}|\n/).map(line => line.trim()).filter(Boolean).forEach(line => { const paragraph = doc.createElement('p'); paragraph.textContent = line; notes.appendChild(paragraph); });
+          lines.forEach(line => { const paragraph = doc.createElement('p'); paragraph.textContent = line; notes.appendChild(paragraph); });
         }, { node: scene });
       } finally { editor.nextLabel = null; }
       showToast(ui('ai.notesAdded'));
     },
     /** A summary of the whole deck: key points for a summary slide, or a handout text. Long decks are summarized piece by piece. */
     openDeck(id, api) {
-      const deck = this.deckText(), language = this.languageName(), points = id === 'ai-summary-slide', name = ui(this.TOOLS[id].label).replace(/…$/, '');
+      const deck = this.deckText(), points = id === 'ai-summary-slide', name = ui(this.TOOLS[id].label).replace(/…$/, '');
+      const own = points && editorLanguages.code() ? aiBaseLanguage(editorLanguages.originalCode()) : undefined;   // (the new slide's words are the original's: not the translation on show)
+      const language = own ? AI_LANGUAGE_ENGLISH[own] || LANGUAGE_NAMES[own] || own : this.languageName();
       if (!deck.trim()) { showToast(ui('ai.slideEmpty')); return; }
       const summarize = (text, hooks, last) => {
-        if (api === 'summarizer') return onDeviceAI.run({ api, method: 'summarize', input: text, want: { type: points || !last ? 'key-points' : 'tldr', length: points ? 'short' : 'long', format: 'plain-text', context: 'A presentation, slide by slide.' }, onText: last ? hooks.onText : null, onProgress: hooks.onProgress, signal: hooks.signal });
+        if (api === 'summarizer') return onDeviceAI.run({ api, method: 'summarize', input: text, language: own, want: { type: points || !last ? 'key-points' : 'tldr', length: points ? 'short' : 'long', format: 'plain-text', context: 'A presentation, slide by slide.' }, onText: last ? hooks.onText : null, onProgress: hooks.onProgress, signal: hooks.signal });
         const prompt = aiPromptFor('summary', { language, how: points || !last ? 'points' : 'text', text });
-        return onDeviceAI.prompt(prompt.system, prompt.user, Object.assign({}, hooks, { onText: last ? hooks.onText : null }));
+        return onDeviceAI.prompt(prompt.system, prompt.user, Object.assign({}, hooks, { onText: last ? hooks.onText : null, language: own }));
       };
       aiPreview.open({
         title: name, multiLine: true, intro: ui(points ? 'ai.summarySlideIntro' : 'ai.handoutIntro'),

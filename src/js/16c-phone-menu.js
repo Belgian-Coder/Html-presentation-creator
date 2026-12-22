@@ -47,14 +47,15 @@
         deck.appendChild(scrim);
         deck.appendChild(menu);
       }
-      const items = [['btnSettings', 'settings.title', 'settings'], ['slideCounter', 'phone.allSlides', 'grid'], ['do:fullScreen', 'phone.openSlideFull', 'fullscreen']];   // (the full-screen slide for keys, round 243: a finger taps the picture)
-      if (hasEditor()) items.push(['btnEditor', 'phone.edit', 'edit']);
+      const kiosk = boothMode.kiosk;   // (?booth=: a visitor gets the slides only, never the settings, the editor or the notes)
+      const items = [...(kiosk ? [] : [['btnSettings', 'settings.title', 'settings']]), ['slideCounter', 'phone.allSlides', 'grid'], ['do:fullScreen', 'phone.openSlideFull', 'fullscreen']];   // (the full-screen slide for keys, round 243: a finger taps the picture)
+      if (hasEditor() && !kiosk) items.push(['btnEditor', 'phone.edit', 'edit']);
       this.notebookItems(items);
       if (currentScene()) items.push(['do:share', 'phone.shareSlide', 'link']);   // (round 258: the link to this slide, and the viewer's own note on it, for the clipboard)
       if (speech.supported()) items.push(['do:readAloud', readAloud.follow ? 'speech.stopReading' : 'speech.readAloud', readAloud.follow ? 'stop' : 'volume']);   // (round 251: the words read aloud, the word being said underlined)
       items.push(['do:gestures', 'phone.gestures', 'info']);   // (a finger has no ? key: the gestures show as chips)
       if (viewerPlace.kept()) items.push(['do:forgetPlace', 'place.forget', 'history']);   // (round 254: the place and the slides seen this browser keeps)
-      if (hasPresenterView()) items.push(['btnPresenter', 'phone.presenter', 'present']);
+      if (hasPresenterView() && !kiosk) items.push(['btnPresenter', 'phone.presenter', 'present']);
       this.opener = opener === 'btnComfort' ? opener : 'btnPhoneMore';
       const lying = this.opener === 'btnComfort';   // (a phone lying down has no ⋯ and no words: its Colours button opens the colour choices only)
       this.menu.setAttribute('aria-labelledby', this.opener);   // (round 246: the menu has the name of its button, More or Colours)

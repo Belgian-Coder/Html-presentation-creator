@@ -130,7 +130,7 @@
   function goNext(automatic) {
     if (!scenes.length) { emptyDeck.say(); return; }   // (a file without slides: nothing to go to)
     if (nextWaitsForSlide(automatic)) return;   // (round 256: a bouncing clicker's second press while the audience screen still builds the slide)
-    if (picturePopout.layer && !playsByItself()) { picturePopout.close(); return; }   // a picture shown full screen: Next closes it first (a show that plays by itself closes it and goes on)
+    if (picturePopout.layer && !playsByItself()) { picturePopout.close(); if (automatic === true) selfRunning.schedule(); return; }   // a picture shown full screen: Next closes it first (a show that plays by itself closes it and goes on)
     picturePopout.close();
     // a quiz of a narrated copy waits for its answer; a second Next within 4 s, booth mode and data-advance pass it as "skipped"
     const held = narratedLesson.blocksNext(automatic === true);
@@ -247,7 +247,7 @@
       if (narratedPlay.on) return;   // Play narrated leads with the recorded times
       const scene = currentScene();
       const atTheEnd = state.currentIndex < mainSlideCount && nextSlideIndex(state.currentIndex) < 0 && state.step >= stepsOf(scene);
-      if (atTheEnd && deck.hasAttribute('data-loop')) { goToSlide(firstSlideOfTalk()); updatePresenterView(); return; }
+      if (atTheEnd && deck.hasAttribute('data-loop')) { startOver(); updatePresenterView(); return; }
       goNext(true);   // (at the end without a loop it stays: nothing changes, so nothing is scheduled again)
     },
   };
@@ -258,6 +258,12 @@
     if (currentScene()) runSafely('slide components', () => slideComponents.leave(currentScene()));   // a video starts from the beginning again
     state.currentIndex = -1;
     goToSlide(index);
+  }
+
+  /** Back to the first slide of the talk; a talk of one slide plays it again. */
+  function startOver() {
+    const first = firstSlideOfTalk();
+    if (first === state.currentIndex) restartCurrentSlide(); else goToSlide(first);
   }
 
   let urlHashSet = false;   // (the first slide only replaces the address)
