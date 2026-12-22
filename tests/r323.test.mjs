@@ -80,6 +80,14 @@ test('Slide times: a slide the talk version leaves out keeps the time typed for 
   assert.deepEqual(plain(written), { plan: { b: 95 }, 'plan:short': { a: 30 } });
 });
 
+test('Slide times: with the editor open, the times of the version and of the full talk are one undo step', () => {
+  const steps = [], editor = { oneStep: null, asOneStep(label, work) { steps.push(label); this.oneStep = {}; try { work(); } finally { this.oneStep = null; } }, writeEstimates: (times, label, id) => steps.push([plain(times), id]) };
+  const { setMany } = load([['setMany', '10-timer.js'], 'versionTimes'], { scenes: ['a', 'b'].map(name => ({ dataset: { name } })), talkRoutes: { active: { id: 'short' }, sequence: [0] }, CONFIG: { storageKeys: { estimates: 'plan' } }, storage: { read: () => null, write() {} }, editorIsOpen: () => true, editor, ui: key => key });
+  const plan = { ownTimes: () => ({ a: 10 }), routeKey: id => 'plan:' + id, load() {}, setMany };
+  plan.setMany({ a: 30, b: 95 });
+  assert.deepEqual(steps, [undefined, [{ a: 30 }, 'short'], [{ b: 95 }, undefined]]);
+});
+
 test('Reading view: the Live pill follows the order of the talk version', () => {
   const pill = { classList: { remove() {}, add() {} } };
   const { paintPill } = load([['paintPill', '16c-reading-view.js'], 'livePillState'], { state: { currentIndex: 1 }, talkPosition: index => [4, 1, 7].indexOf(index), slideNumberText: index => String([4, 1, 7].indexOf(index) + 1), ui: (key, vars) => 'Live: slide ' + vars.n, motion: { reduced: true } });

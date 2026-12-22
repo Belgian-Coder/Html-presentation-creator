@@ -118,7 +118,7 @@
       this.future = [];
       if (this.toastUntilChange) { if (this.toastUntilChange.isConnected) fadeOut(this.toastUntilChange); this.toastUntilChange = null; }   // (a message whose button belonged to the step before: Start fresh's Undo)
     },
-    /** Runs `work` as ONE undo step named `label`, however many changes it makes (Check my slides: one Fix for a slide). */
+    /** Runs `work` as ONE undo step named `label` (none: the name of its first change), however many changes it makes (Check my slides: one Fix for a slide). */
     asOneStep(label, work) {
       this.oneStep = { recorded: false };
       try {
@@ -126,7 +126,7 @@
       } finally {
         const recorded = this.oneStep.recorded;
         this.oneStep = null;
-        if (recorded && this.history.length) this.history[this.history.length - 1].label = label;
+        if (recorded && label && this.history.length) this.history[this.history.length - 1].label = label;
       }
     },
     /** Undo: the last step taken back (and kept for Redo), and said in a message. */

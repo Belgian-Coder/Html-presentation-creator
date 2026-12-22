@@ -22,9 +22,9 @@ test('Find: Next after typing looks again first, and Replace all counts words ty
 test('Record a take: a first take that holds nothing goes back to Start, not to an empty list', async () => {
   const { takeRecorder } = load([['takeRecorder', '20e-editor-take.js']], { deck: { classList: { remove() {} } }, document: { title: '' }, Blob, performance: { now: () => 0 }, clearInterval() {}, ui: key => key, showToast() {} });
   const cards = [];
-  Object.assign(takeRecorder, { phase: 'recording', segments: [], bar: null, forget: async () => {}, showList: () => cards.push('list'), showStart: problem => cards.push('start ' + problem) });
+  Object.assign(takeRecorder, { phase: 'recording', segments: [], bar: null, release: () => cards.push('off'), forget: async () => {}, showList: () => cards.push('list'), showStart: problem => cards.push('start ' + problem) });
   await takeRecorder.finish({ segment: { id: 'a', mime: 'video/webm', ms: 0 }, chunks: [], writes: Promise.resolve(), started: 0 });
-  assert.deepEqual([cards, takeRecorder.phase], [['start take.empty'], 'idle']);
+  assert.deepEqual([cards, takeRecorder.phase], [['off', 'start take.empty'], 'idle']);
 });
 
 test('Record a take: a slide change before the recorder really runs is no moment of the video', async () => {

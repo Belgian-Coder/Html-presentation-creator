@@ -218,7 +218,7 @@ class Round323Damaged(DeckFile):
     def test_a_damaged_file_is_not_written(self):
         text = page([slide('one', '<h2>Hi</h2>')])
         out = os.path.join(self.folder.name, 'out.png')
-        for value in ('123', '"not-a-data-url"', '"data:image/png;base64,a"'):
+        for value in ('123', '"not-a-data-url"', '"data:image/png;base64,a"', '"data:image/png;base64,"', '"data:image/png;base64,%%%%"'):
             self.write(text.replace('id="deckAssets">{}<', 'id="deckAssets">{"img/a.png": %s}<' % value))
             self.assertIn('damaged', self.said('extract-asset', self.path, 'img/a.png', out))
             self.assertFalse(os.path.exists(out))
