@@ -160,7 +160,7 @@
       const place = input.dataset.js || input.dataset.jsSnippet;
       let field = input;
       if (input.matches('select[data-js-snippet]')) {
-        const snippet = JS_SNIPPETS[place] && JS_SNIPPETS[place][Number(input.value)];
+        const snippet = input.value !== '' && JS_SNIPPETS[place] && JS_SNIPPETS[place][Number(input.value)];   // ('': the placeholder, not snippet 0)
         field = editor.element.querySelector('textarea[data-js="' + place + '"]');
         if (!snippet || !field) return;
         field.value = (field.value.trim() ? field.value.replace(/\s+$/, '') + '\n\n' : '') + snippet[1];
@@ -197,8 +197,21 @@
       const code = String(text).replace(/^\s*\n/, '').replace(/\s+$/, '');
       block.textContent = code ? '\n' + this.safeInScript(code) + '\n' : '\n';
     },
+    /** The message for a field whose typed text was not written (broken, kept to fix), else ''. */
+    unwrittenProblem() {
+      for (const field of editor.element.querySelectorAll('textarea[data-js], textarea[data-code], textarea[data-html]')) {
+        const { js, code, html } = field.dataset;
+        if (js) { const problem = field.value !== field.defaultValue && this.jsProblem(field.value); if (problem) return ui('editor.jsBroken', { message: problem }); }
+        else if (code === 'rules' && !this.staysOnElement(field.value)) return ui('editor.codeRulesBroken');
+        else if (code === 'slide' && !this.staysInSlide(field.value)) return ui('editor.codeSlideBroken');
+        else if (html && field.value !== this.htmlBase[html]) { const error = this.parseHtml(field.value, html).error; if (error) return error; }
+      }
+      return '';
+    },
     /** ▶: the slide plays on the canvas with its scripts (a playing copy: never saved). */
     runOnCanvas() {
+      const unwritten = this.unwrittenProblem();
+      if (unwritten) { showToast(unwritten); return; }   // (playing redraws the tab: the typed text would be lost)
       this.stopOnCanvas();
       const fields = place => { const field = editor.element.querySelector('textarea[data-js="' + place + '"]'); return field ? field.value : (place === 'slide' ? this.slideJs(editorCanvas.scene) : this.deckJs()); };
       editorTools.playSlide();

@@ -3,7 +3,9 @@
 //@ uses: storage, CONFIG, ui, timePlan, rehearsals, colorSettings, interfaceTexts, byId, chapterMorph, viewerPlace (from 08-chapter-morph, 16c-viewer-place, 02-state, 01-config, 04-texts and earlier parts, 03-helpers, 04-texts, 10-timer, 10-rehearsals, 13-themes)
 //@ where: shared
     /** True when this browser keeps slide times, a talk length or one of the Talk page's switches of its own. */
-    talkChanged() { return Object.keys(storage.read(CONFIG.storageKeys.estimates) || {}).length > 0 || storage.read(CONFIG.storageKeys.talkMinutes) !== null || this.extrasChanged('talk'); },
+    talkChanged() { return Object.keys(storage.read(CONFIG.storageKeys.estimates) || {}).length > 0 || this.keptVersionTimes().length > 0 || storage.read(CONFIG.storageKeys.talkMinutes) !== null || this.extrasChanged('talk'); },
+    /** The talk versions' own times this browser keeps, as [browser key, { name: seconds }] pairs. */
+    keptVersionTimes() { return talkRoutes.list.map(route => [timePlan.routeKey(route.id), storage.read(timePlan.routeKey(route.id))]).filter(([, kept]) => kept && Object.keys(kept).length); },
     /** The plain controls each page's Reset also puts back (round 273): { box, base } with the value the file or the start gives (a disabled or hidden one is left alone). */
     extraControls(page) {
       const sets = {
@@ -41,12 +43,21 @@
     resetTalk() {
       if (!this.talkChanged()) return;
       const times = storage.read(CONFIG.storageKeys.estimates), minutes = storage.read(CONFIG.storageKeys.talkMinutes), extras = this.extrasNow('talk');
+      const versions = this.keptVersionTimes(), inFile = editorIsOpen() ? timePlan.talkMinutes() : null;
+      const fileLength = length => { if (editorIsOpen() && timePlan.talkMinutes() !== length) editor.writeTalkMinutes(length); };   // (the editor reads the talk length from the file it edits)
       timePlan.reset();
       this.putExtras('talk');
       storage.write(CONFIG.storageKeys.talkMinutes, null);
+      if (inFile !== null) fileLength(parseInt(deck.dataset.talkMinutes, 10) || 0);
       showToast(ui('settings.talkReset'), undefined, { label: ui('toast.themeUndo'), run: () => {
-        if (times) timePlan.setMany(times);
+        if (times) {   // (written here, not by setMany: with a talk version presented that would give it the full talk's times)
+          storage.write(CONFIG.storageKeys.estimates, Object.assign(storage.read(CONFIG.storageKeys.estimates) || {}, times));
+          if (editorIsOpen()) editor.writeEstimates(times);
+        }
+        versions.forEach(([key, kept]) => storage.write(key, kept));
         if (minutes !== null) storage.write(CONFIG.storageKeys.talkMinutes, minutes);
+        if (inFile !== null) fileLength(inFile);
+        timePlan.load();
         this.putExtras('talk', extras);
         this.render();
         updatePresenterView();
@@ -59,6 +70,7 @@
       if (!what.length || !askToConfirm(ui('confirm.resetBrowser', { what: what.join(ui('source.and')) }))) return;
       colorSettings.reset();
       timePlan.reset();
+      storage.write(CONFIG.storageKeys.talkMinutes, null);
       spotlightSettings.reset();
       pointerTools.applySpotlightSettings();
       chapterMorph.reset();

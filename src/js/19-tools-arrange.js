@@ -188,6 +188,7 @@
     },
     /** Equal space between the elements, between the first and the last one (left to right, or top to bottom). */
     spreadGroup(axis) {
+      if (this.refusesInTurnedGroup()) return;
       const members = this.freeMembers();
       if (members.length < 3) { showToast(ui('editor.spreadNeedsThree')); return; }
       const start = axis === 'x' ? 'left' : 'top', size = axis === 'x' ? 'width' : 'height';

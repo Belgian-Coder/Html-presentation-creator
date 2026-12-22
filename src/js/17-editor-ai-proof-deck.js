@@ -36,6 +36,7 @@
           if (found.failing.has(action)) failing.set(moved, found.failing.get(action));
         });
       }
+      if (assistant.askId !== run.mine) return;   // (replaced by a newer question: its rows and lines stay)
       if (signal.aborted) run.stoppedText = ui('ai.proofStopped', { done: checked, count: slides.length });
       if (failed && !actions.length) throw failed;   // (said by the assistant's ask, as any failure)
       if (failed) run.note(aiFailedText(failed));

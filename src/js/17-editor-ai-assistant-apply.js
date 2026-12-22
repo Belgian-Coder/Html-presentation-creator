@@ -36,7 +36,7 @@
         if (!again.answer) again.answer = answer.answer;
         if (!again.message) again.message = answer.message;
         const after = await this.selfCheck(again.ok, ctx, language, signal), kind = text => text.replace(/\d+/g, '#');   // (the same problem with other numbers is not fixed)
-        if (after.length > problems.length) break;   // (the new answer is worse: the one before stays)
+        if (signal.aborted || after.length > problems.length) break;   // (the new answer is worse, or Stop cut its check short: the one before stays)
         problems.filter(problem => !after.some(other => kind(other.text) === kind(problem.text))).forEach(problem => fixed.push(problem.text));
         answer = again; left = after;
         if (!left.length) break;

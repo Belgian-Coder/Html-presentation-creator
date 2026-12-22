@@ -191,6 +191,7 @@
         const host = picked.isContentEditable ? picked : picked.querySelector('[contenteditable="true"]');
         if (host) {
           event.preventDefault();
+          if (editorLayers.refuses([host])) return true;   // (locked in the Layers tab: as a click on it)
           host.focus();
           const range = document.createRange();
           range.selectNodeContents(host);
@@ -205,6 +206,7 @@
       // a letter typed on a selected table cell (as in a spreadsheet): the cell is typed in, and the letter replaces what it held
       const typed = (event.key.length === 1 && event.key !== ' ') || dead;
       if (typed && picked.matches('table.data-table :is(td, th)') && picked.isContentEditable && document.activeElement !== picked) {
+        if (editorLayers.refuses([picked])) { event.preventDefault(); return true; }
         const letter = dead ? '' : event.key;
         if (!dead) event.preventDefault();   // (a dead key goes on to the focused cell, which starts the accent)
         picked.focus();
@@ -222,6 +224,7 @@
       // round 301: a character typed on a selected counted number: the number is typed over on the slide (its "%" or unit beside it is kept)
       if (typed && !dead && editorCanvas.isTypableNumber(picked) && document.activeElement !== picked) {
         event.preventDefault();
+        if (editorLayers.refuses([picked])) return true;
         editorCanvas.editNumberInPlace(picked);
         document.execCommand('insertText', false, event.key);
         return true;
@@ -230,6 +233,7 @@
       if (typed && !picked.isContentEditable) {
         const first = picked.querySelector('[contenteditable="true"]');
         if (first && editorCanvas.itemOf(first) === picked) {
+          if (editorLayers.refuses([first])) { event.preventDefault(); return true; }
           const letter = dead ? '' : event.key, sample = first.matches('[data-sample], .is-sample-text');
           if (!dead) event.preventDefault();
           first.focus();

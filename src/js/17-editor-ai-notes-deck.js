@@ -27,6 +27,7 @@
         else if (!signal.aborted) rejected.push({ action: { type: 'setNotes', slide: name(scene) }, reason: 'ai.rejectEmpty' });
         if (notes && notes.lost.length) run.note(ui('ai.notesLostFacts', { number: at + 1, facts: notes.lost.join(', ') }));   // (still lost after the second ask: said, the row stays to check)
       }
+      if (assistant.askId !== run.mine) return;   // (replaced by a newer question: its rows and lines stay)
       if (signal.aborted) run.stoppedText = actions.length ? ui('ai.notesStopped', { done: actions.length, count: slides.length }) : ui('ai.stopped');   // (round 254: the count stays after the local model's last step)
       if (failed && !actions.length) throw failed;   // (said by the assistant's ask, as any failure)
       if (failed) run.note(aiFailedText(failed));

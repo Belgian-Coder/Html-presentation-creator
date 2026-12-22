@@ -160,7 +160,7 @@
         if (action.at && !run.placed) { run.after = this.sceneNamed(action.at) || run.after; run.placed = true; }   // (round 251: "after slide 3": the first new slide goes there, the next ones after it)
         const first = action.first && !run.placed ? editor.modelScenes()[0] : null;
         run.after = editor.insertSlide(made.scene, first ? null : run.after);
-        if (first) { first.before(run.after); run.placed = true; }   // (round 252: "before slide 1": the first new slide becomes slide 1, the next ones after it)
+        if (first) { editor.putFirst(run.after); run.placed = true; }   // (round 252: "before slide 1": the first new slide becomes slide 1, the next ones after it)
         run.record('addSlide', action, run.after, { made: run.after });
       },
       undo(change, scene, label) {

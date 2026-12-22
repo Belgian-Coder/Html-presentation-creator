@@ -284,7 +284,9 @@
         }
         const target = spot ? spot.target : null;
         const group = this.pickedSlides(), moving = group && group.includes(dragged) ? group : null;   // (a picked slide dragged: all the picked slides go, in their order)
-        const staysPut = !moving && (target === dragged || all[all.indexOf(dragged) + 1] === target || (!target && all[all.length - 1] === dragged));
+        const moved = moving || [dragged], anchor = moved.includes(target) ? all.slice(all.indexOf(target)).find(other => !moved.includes(other)) || null : target;
+        const rest = all.filter(scene => !moved.includes(scene)), at = anchor ? rest.indexOf(anchor) : rest.length;
+        const staysPut = [...rest.slice(0, at), ...moved, ...rest.slice(at)].every((scene, index) => scene === all[index]);   // (the same order: no undo step)
         if (!staysPut) this.moveSlide(moving || dragged, target);
         dragged = null;
       });

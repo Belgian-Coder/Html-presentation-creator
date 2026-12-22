@@ -1,6 +1,6 @@
 //@ Section 20g: editorForm methods for what a card shows: the plan of a slide's texts in reading order and the fields' HTML (lists, tables, items, notes).
 //@ inside: const editorForm = { ... } (from 20g-editor-form)
-//@ uses: editorCanvas, editorTables, chartRowsText, effects, runSafely, editorEffects, ui, editor, escapeHtml, editorGrid (from 18-editor-canvas, 19c-tables, 07-components-charts, 07-effects-registry, 03-helpers, 18-canvas-effects, 04-texts, 17-editor-core-editor, 19c-grid)
+//@ uses: editorCanvas, editorTables, chartRowsText, effects, runSafely, editorEffects, ui, editor, escapeHtml, editorGrid, editorLayers (from 20-editor-extras, 18-editor-canvas, 19c-tables, 07-components-charts, 07-effects-registry, 03-helpers, 18-canvas-effects, 04-texts, 17-editor-core-editor, 19c-grid)
 //@ where: editor-only
     /* ---- What a card shows ---- */
     /** A path of child numbers from `scene` to `element`, as text ("0/2/1"). */
@@ -69,6 +69,7 @@
       // what the card shows: drawn anew when any of this changes (a point added, an effect's value)
       const keys = groups.map(group => this.groupKey(group, at));
       keys.push('~' + parts.filter(part => editorTables.writtenBy(part.element)).map(part => part.key).join('+'));   // (which fields a table writes: read-only; drawn anew when a link goes)
+      keys.push('^' + Array.from(scene.querySelectorAll('[data-editor-locked]'), at).join('+'));   // (locked ones: read-only; drawn anew on lock and unlock)
       return { groups, keys, at };
     },
     /** The effects with settings on a slide (the slide itself too), in slide order, as plan groups with their settings' HTML. */
@@ -134,8 +135,9 @@
       const id = this.cardId + '-' + (++this.labelNumber);
       const head = shown ? '<span class="editor-form-label" id="' + id + '">' + escapeHtml(label) + '</span>' : '';
       const named = shown ? ' aria-labelledby="' + id + '"' : ' aria-label="' + escapeHtml(label) + '"';
-      const key = ' data-form-key="' + escapeHtml(part.key) + '"' + this.langAttribute();
-      const fed = !!editorTables.writtenBy(part.element);   // (a table writes it: shown, not typed)
+      const locked = editorLayers.isLocked(part.element);
+      const key = ' data-form-key="' + escapeHtml(part.key) + '"' + this.langAttribute() + (locked ? ' title="' + escapeHtml(ui('editor.layerLocked')) + '"' : '');
+      const fed = locked || !!editorTables.writtenBy(part.element);   // (a table writes it, or locked in the Layers tab: shown, not typed)
       const wrap = input => '<div class="editor-form-field">' + head + input + '</div>';
       if (part.kind === 'n') return wrap('<input class="editor-form-input is-number' + (fed ? ' is-linked' : '') + '" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next"' + (fed ? ' readonly aria-readonly="true"' : '') + named + key + '>');
       if (part.kind === 'a') return wrap('<input class="editor-form-input" type="text" autocomplete="off" enterkeyhint="next"' + named + key + '>');
@@ -168,12 +170,13 @@
         if (group.type === 'list') { html += this.listGroupHtml(group, plan); return; }
         if (group.type === 'table') { html += this.tableGroupHtml(group); return; }
         if (group.type === 'picture') {   // a place for a picture: the button fills it (the Element tab's "Add a picture here…")
-          html += '<button type="button" class="editor-form-add editor-form-picture" data-form="fill-picture" data-form-host="' + escapeHtml(group.path) + '" data-ui="editor.fillPlaceholder"></button>';
+          html += '<button type="button" class="editor-form-add editor-form-picture" data-form="fill-picture" data-form-host="' + escapeHtml(group.path) + '" data-ui="editor.fillPlaceholder"' + (editorLayers.isLocked(group.node) ? ' disabled' : '') + '></button>';
           return;
         }
         if (group.type === 'chart') {   // the numbers of a chart: "label: value" per line, or as a grid
-          html += '<section class="editor-form-group"><h4 data-ui="editor.sectionChart"></h4><div class="editor-field"><span data-ui="editor.chartRows"></span><textarea rows="5" data-form-chart="' + escapeHtml(group.path) + '">' + escapeHtml(group.rows) +
-            '</textarea>' + editorGrid.buttonHtml(editorGrid.chartSpec(group.node)).replace('data-action="edit-grid"', 'data-form="grid"') + '</div></section>';   // (no element is selected here: the form opens the window itself)
+          const held = editorLayers.isLocked(group.node);
+          html += '<section class="editor-form-group"><h4 data-ui="editor.sectionChart"></h4><div class="editor-field"><span data-ui="editor.chartRows"></span><textarea rows="5"' + (held ? ' readonly' : '') + ' data-form-chart="' + escapeHtml(group.path) + '">' + escapeHtml(group.rows) +
+            '</textarea>' + editorGrid.buttonHtml(editorGrid.chartSpec(group.node)).replace('data-action="edit-grid"', 'data-form="grid"' + (held ? ' disabled' : '')) + '</div></section>';   // (no element is selected here: the form opens the window itself)
           return;
         }
         html += '<section class="editor-form-group is-effect" data-form-fx="' + escapeHtml(group.path) + '">' + group.html + '</section>';

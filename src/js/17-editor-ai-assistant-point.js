@@ -165,10 +165,14 @@
         const fresh = olds.map(old => answer.ok.find(action => action.type === old.type && (old.type !== 'rewrite' || action.target === old.target)) || null);
         if (ctx.point === 'notes') this.keepOldNotes(fresh, ctx);
         if (!fresh.some((action, index) => action && JSON.stringify(action) !== JSON.stringify(olds[index]))) { say(ui('ai.retryNothing', { name: row.name })); return; }
+        const actions = result.actions.slice();
+        fresh.forEach((action, index) => { if (action) actions[row.picks[index]] = action; });
+        const problems = await this.selfCheck(actions, ctx, language, signal);
+        if (signal.aborted || this.result !== result) { say(ui('ai.stopped')); return; }   // (Stop during the check: the row keeps its old words)
         fresh.forEach((action, index) => { if (action) result.actions[row.picks[index]] = action; });
         const failing = result.failing = result.failing || new Map();
         olds.forEach(old => failing.delete(old));
-        (await this.selfCheck(result.actions, ctx, language, signal)).forEach(problem => { if (problem.subject && !problem.language && fresh.includes(problem.subject) && !failing.has(problem.subject)) failing.set(problem.subject, problem.text); });
+        problems.forEach(problem => { if (problem.subject && !problem.language && fresh.includes(problem.subject) && !failing.has(problem.subject)) failing.set(problem.subject, problem.text); });
         changed = true;
         say(ui('ai.retryDone', { name: row.name }));
       } catch (error) {

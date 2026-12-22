@@ -148,6 +148,21 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Narrated copy:** before you agree, you see all the notes that go into it, in every language.
 - **Narration:** words you are typing stay when the voices finish loading. Undo in a message takes back only that change.
 
+**Round 11**
+
+- **AI assistant:** a question you stop or replace no longer writes into the next one. Stop also works while the model loads or checks, and during Try again. A new slide before slide 1 keeps the slides in order.
+- **Slides from my notes** and **Translate the whole deck:** a double click starts only one run, Cancel keeps working, and the language message is about the newest text.
+- **Reset in Settings:** Undo brings back the times of every talk version. Reset also handles the talk length.
+- **Easy reading** works in light mode with Match the system on, and remembers your own theme.
+- **New presentation:** a theme you only tried no longer stays after From my notes and Cancel.
+- **Slides:** cut and paste keeps a slide's name, so links to it keep working. Dropping slides back where they were is no change. Delete unfinished slides leaves the open slide alone.
+- **Code tab:** Run no longer throws away code with a mistake; it tells you what is wrong. Add a snippet… no longer adds one by itself.
+- **A copied picture** and a reusable block made of a picture keep their rules from the Code tab.
+- **Locked elements** stay as they are in Form view, and when you press Enter or type on them.
+- **Pictures:** when only one of the files you drop can be read, it lands on the slide you dropped it on.
+- **Spread across and down** no longer scatter the parts of a turned group.
+- **Formulas:** `\{` and `\}` work inside `\text`, and an `\end` that does not match is reported.
+
 ## 1.0.2 (22 December 2026)
 
 **While presenting**

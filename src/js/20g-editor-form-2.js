@@ -1,6 +1,6 @@
 //@ Section 20g: editorForm methods for showing and updating the cards. Closes the EDITOR-ONLY block, last part of editorForm (after 20g-editor-form-fields).
 //@ inside: const editorForm = { ... } (from 20g-editor-form-fields; the object ends here)
-//@ uses: editor, editorCanvas, editorGrid, chartRowsText, editorFind, editorEffects, editorControls, editorHelp, editorLanguages, escapeHtml, scenes, editorTables, editorTouch, stage (from 17-editor-core-editor, 18-editor-canvas, 19c-grid, 07-components-charts, 20-editor-find, 18-canvas-buttons-2, 18-canvas-controls, 20e-editor-help, 17-editor-languages, 03-helpers, 02-state, 19c-tables, 18-canvas-effects, 20f-editor-touch-start)
+//@ uses: editor, editorCanvas, editorGrid, chartRowsText, editorFind, editorEffects, editorControls, editorHelp, editorLanguages, escapeHtml, scenes, editorTables, editorTouch, stage, editorLayers (from 20-editor-extras, 17-editor-core-editor, 18-editor-canvas, 19c-grid, 07-components-charts, 20-editor-find, 18-canvas-buttons-2, 18-canvas-controls, 20e-editor-help, 17-editor-languages, 03-helpers, 02-state, 19c-tables, 18-canvas-effects, 20f-editor-touch-start)
 //@ where: editor-only
     /** The card shows the fields of `scene` (the canvas copy for the current slide, else a copy of the file's): anew when its
         fields changed, else only their values. The field that had the keyboard keeps it (with its caret). */
@@ -129,7 +129,7 @@
         return;
       }
       const target = this.atPath(key.slice(2));
-      if (!target) return;
+      if (!target || editorLayers.isLocked(target)) return;
       if (key[0] === 'n') {
         const value = parseCountUpValue(input.value);
         input.setAttribute('aria-invalid', String(value === null));
@@ -217,7 +217,7 @@
     onChartRows(input) {
       this.activate(input.closest('.editor-form-card'));   // its own slide first (a touch on another card made that one current)
       const figure = this.on && this.atPath(input.dataset.formChart);
-      if (figure && figure.matches('figure.chart')) this.pointChange(historyLabel(ui('editor.chartRows')), () => editorCanvas.writeChartRows(figure, input.value));
+      if (figure && figure.matches('figure.chart') && !editorLayers.refuses([figure])) this.pointChange(historyLabel(ui('editor.chartRows')), () => editorCanvas.writeChartRows(figure, input.value));
     },
 
     /* ---- The points of a list ---- */
@@ -282,7 +282,7 @@
         click or one step later); the keyboard goes to it. */
     addPoint(listPath, afterPath) {
       const list = this.atPath(listPath);
-      if (!list) return;
+      if (!list || editorLayers.refuses([list])) return;
       const points = this.pointsOf(list);
       const after = (afterPath && this.atPath(afterPath)) || points[points.length - 1];
       if (!after) return;
@@ -306,7 +306,7 @@
     /** ↑ ↓ × of a point: moved one place (the places keep when they appear), or removed (never the last one). */
     changePoint(what, listPath, itemPath) {
       const list = this.atPath(listPath), item = this.atPath(itemPath);
-      if (!list || !item) return;
+      if (!list || !item || editorLayers.refuses([list, item])) return;
       const points = this.pointsOf(list), index = points.indexOf(item);
       if (what === 'remove' && points.length < 2) { showToast(ui('editor.formLastPoint')); return; }
       const other = what === 'up' ? points[index - 1] : what === 'down' ? points[index + 1] : null;

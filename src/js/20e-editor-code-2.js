@@ -123,7 +123,7 @@
       const place = input.dataset.code || input.dataset.codeSnippet;
       let field = input;
       if (input.matches('select[data-code-snippet]')) {   // a snippet: added to the end of that field
-        const snippet = CODE_SNIPPETS[place] && CODE_SNIPPETS[place][Number(input.value)];
+        const snippet = input.value !== '' && CODE_SNIPPETS[place] && CODE_SNIPPETS[place][Number(input.value)];   // ('': the placeholder, not snippet 0)
         field = editor.element.querySelector('textarea[data-code="' + place + '"]');
         if (!snippet || !field) return;
         field.value = (field.value.trim() ? field.value.replace(/\s+$/, '') + '\n' : '') + snippet[1];
@@ -174,7 +174,8 @@
       return probe.style.cssText;
     },
     /* ---- Rules of one element ---- */
-    /** Copy: the rules of the element (and of elements in it) ride along inside it as <style data-carried-css>. */
+    /** Copy: the rules of the element (and of elements in it) ride along inside it as <style data-carried-css>
+        (a copy that can hold nothing, such as a picture: as attributes, since its HTML would drop a child). */
     carryRules(copy) {
       const scene = editorCanvas.scene;
       if (!scene) return;
@@ -182,14 +183,26 @@
         const id = node.getAttribute && node.getAttribute('data-css');
         const block = id && scene.querySelector(':scope > style[data-element-css="' + CSS.escape(id) + '"]');
         if (!block || copy.querySelector('style[data-carried-css="' + CSS.escape(id) + '"]')) return;
+        if (/^(img|hr|br|input)$/i.test(copy.localName)) { copy.setAttribute('data-carried-css', id); copy.setAttribute('data-carried-rules', block.textContent); return; }
         const carried = document.createElement('style');
         carried.setAttribute('data-carried-css', id);
         carried.textContent = block.textContent;
         copy.appendChild(carried);
       });
     },
+    /** Rules carried as attributes (a picture) made a child like the others: carryRules the other way round, before the carried rules are read. */
+    unpackCarried(node) {
+      if (!node.hasAttribute('data-carried-rules')) return;
+      const carried = document.createElement('style');
+      carried.setAttribute('data-carried-css', node.getAttribute('data-carried-css'));
+      carried.textContent = node.getAttribute('data-carried-rules');
+      node.removeAttribute('data-carried-css');
+      node.removeAttribute('data-carried-rules');
+      node.appendChild(carried);
+    },
     /** Paste: carried rules become this slide's blocks, under a new name (the copy and the original never share by accident). */
     adoptRules(node, scene) {
+      this.unpackCarried(node);
       Array.from(node.querySelectorAll('style[data-carried-css]')).forEach(carried => {
         const id = carried.getAttribute('data-carried-css'), fresh = this.newCssId();
         [node].concat(Array.from(node.querySelectorAll('[data-css]'))).forEach(element => { if (element.getAttribute('data-css') === id) element.setAttribute('data-css', fresh); });

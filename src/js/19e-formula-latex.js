@@ -85,8 +85,8 @@
           while (/\s/.test(text[at] || '')) at++;
           let depth = 0, end = at, inner = '';
           if (text[at] === '{') {
-            for (end = at; end < text.length; end++) { if (text[end] === '{') depth++; else if (text[end] === '}' && --depth === 0) break; }
-            inner = text.slice(at + 1, end);
+            for (end = at; end < text.length; end++) { if (text[end] === '\\') end++; else if (text[end] === '{') depth++; else if (text[end] === '}' && --depth === 0) break; }   // (\{ and \} are words, not the group's braces)
+            inner = text.slice(at + 1, end).replace(/\\([{}])/g, '$1');
             if (depth > 0) errors.push({ code: 'brace', text: '\\' + name[0] + '{' });
             at = end + 1;
           }
@@ -243,7 +243,7 @@
         if (!token) { errors.push({ code: 'end', text: '\\end{' + name + '}' }); break; }
         pos++;
         if (token.t === 'newline') rows.push([]);
-        else if (token.t === 'cmd') { argumentName(); break; }
+        else if (token.t === 'cmd') { if (argumentName() !== name) errors.push({ code: 'end', text: '\\end{' + name + '}' }); break; }
       }
       const kept = rows.filter(cells => cells.some(cell => cell.length));   // (a \\ at the very end adds no row)
       const align = name === 'cases' ? ' columnalign="left"' : '';

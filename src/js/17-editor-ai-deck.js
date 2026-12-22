@@ -153,9 +153,8 @@
       try {
         if ((await aiDeckEngine.available('detector', {})) === 'unavailable') return '';
         const detector = await aiDeckEngine.create('detector', {});
-        const found = this.pickLanguage(await detector.detect(String(text).slice(0, 4000)), '', least);
-        if (detector.destroy) detector.destroy();
-        return found;
+        try { return this.pickLanguage(await detector.detect(String(text).slice(0, 4000)), '', least); }
+        finally { if (detector.destroy) detector.destroy(); }
       } catch (error) { return ''; }
     },
     /** A name for a code ("nl": Nederlands). */
@@ -208,7 +207,7 @@
       grid.innerHTML = '<div class="reading-box ai-deck"><p class="editor-note is-tip"></p><textarea class="outline-text" rows="12" spellcheck="true"></textarea>' +
         '<p class="editor-note ai-deck-lang" hidden></p><p class="editor-note ai-deck-status" role="status" aria-live="polite"></p><progress max="1" hidden></progress>' +
         '<div class="editor-buttons"><button type="button" class="is-primary ai-deck-go"></button><button type="button" class="ai-deck-plain"></button><button type="button" class="ai-deck-stop" hidden></button></div></div>';
-      grid.whenClosed = () => { if (this.controller) this.controller.abort(); };   // (a download or an answer under way stops too)
+      grid.whenClosed = () => { clearTimeout(timer); if (this.controller) this.controller.abort(); };   // (a download or an answer under way stops too)
       const box = grid.querySelector('.ai-deck'), textarea = box.querySelector('textarea'), go = box.querySelector('.ai-deck-go'), lang = box.querySelector('.ai-deck-lang');
       box.querySelector('.is-tip').textContent = ui('editor.aiNotesIntro');
       textarea.placeholder = ui('editor.aiNotesPlaceholder');
@@ -222,8 +221,8 @@
       box.querySelector('.ai-deck-stop').textContent = ui('editor.aiCancel');
       box.querySelector('.ai-deck-stop').addEventListener('click', () => { if (this.controller) this.controller.abort(); });
       const view = this.view(box);
-      let detected = '', timer = 0;
-      const check = () => this.detect(textarea.value).then(code => { detected = code; if (box.isConnected) this.showLanguage(lang, code, 'editor.aiLanguageDiffers'); });
+      let detected = '', timer = 0, newest = 0;
+      const check = () => { const mine = ++newest; this.detect(textarea.value).then(code => { if (mine !== newest) return; detected = code; if (box.isConnected) this.showLanguage(lang, code, 'editor.aiLanguageDiffers'); }); };   // (a slower answer about older notes is dropped)
       textarea.addEventListener('input', () => { this.notes = textarea.value; go.disabled = !textarea.value.trim(); clearTimeout(timer); timer = setTimeout(check, 700); });
       go.disabled = !textarea.value.trim();
       go.addEventListener('click', () => runSafely('ai notes', () => this.makeOutline(textarea.value, detected, view)));
@@ -237,11 +236,15 @@
     },
     /** Reads the notes part by part, streaming (the slides so far show), then opens Slides from an outline with the result. */
     async makeOutline(text, detected, view) {
-      if (!text.trim()) return;
+      if (!text.trim() || view.starting) return;
       const code = detected || editorLanguages.originalCode().split('-')[0];
-      let options = this.promptOptions(code);
-      if ((await aiDeckEngine.available('prompt', options)) === 'unavailable' && code !== 'en') options = this.promptOptions('en');   // (a language the model does not list: it is asked in English and told the language)
-      if (!(await this.ready('prompt', options, view))) { if (!view.alive()) return; view.say(ui('editor.aiUnavailable')); return; }
+      let options = this.promptOptions(code), ready = false;
+      view.starting = true;   // (a second click while the model is looked up does nothing)
+      try {
+        if ((await aiDeckEngine.available('prompt', options)) === 'unavailable' && code !== 'en') options = this.promptOptions('en');   // (a language the model does not list: it is asked in English and told the language)
+        ready = await this.ready('prompt', options, view);
+      } finally { view.starting = false; }
+      if (!ready) { if (!view.alive()) return; view.say(ui('editor.aiUnavailable')); return; }
       if (!view.alive()) return;   // (the window closed while the model was looked up)
       const controller = this.controller = new AbortController(), signal = controller.signal;
       const parts = aiChunks(text, this.CHUNK), slides = [];
@@ -272,7 +275,7 @@
         return;
       } finally {
         if (session && session.destroy) session.destroy();
-        this.controller = null;
+        if (this.controller === controller) this.controller = null;   // (a newer run keeps its own Stop)
       }
       if (!view.alive()) return;
       view.busy(false);
@@ -354,7 +357,11 @@
     async translateDeck(source, target, keep, view, box) {
       if (!source || !target || source === target) { view.say(ui('editor.aiSameLanguage')); return; }
       const pair = { sourceLanguage: source, targetLanguage: target };
-      if (!onDeviceAI.usingLocal() && !(await this.ready('translator', pair, view))) { view.say(ui('editor.aiPairUnavailable', { from: this.nameOf(source), to: this.nameOf(target) })); return; }
+      if (view.starting) return;
+      let ready = true;
+      view.starting = true;   // (a second click while the translator is looked up does nothing)
+      try { ready = onDeviceAI.usingLocal() || await this.ready('translator', pair, view); } finally { view.starting = false; }
+      if (!ready) { view.say(ui('editor.aiPairUnavailable', { from: this.nameOf(source), to: this.nameOf(target) })); return; }
       if (!view.alive()) return;   // (the window closed while the translator was looked up)
       const rows = editorLanguages.rows();
       const work = this.plan(rows.map(row => ({ slide: row.scene, text: deckLanguages.readUnit(row.element), done: !/^(missing|outdated)$/.test(translationMarks.status(row.element, target)) })), keep);   // (kept: translated and its original unchanged since)
@@ -382,7 +389,7 @@
         if (!stopped) { if (view.alive()) { view.busy(false); view.say(this.errorText(error)); } return; }
       } finally {
         if (translator && translator.destroy) translator.destroy();
-        this.controller = null;
+        if (this.controller === controller) this.controller = null;   // (a newer run keeps its own Stop)
       }
       if (!editor.model) return;   // (the editor closed and its work was thrown away meanwhile)
       const name = editorLanguages.list().some(entry => entry.code === target) ? editorLanguages.nameOf(target) : this.nameOf(target);

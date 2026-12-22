@@ -117,7 +117,7 @@
         next.focus();
         if (next.getAttribute('aria-checked') !== 'true') next.click();
       });
-      grid.whenClosed = () => { if (undoTrial) { undoTrial(); undoTrial = null; } };
+      grid.whenClosed = grid.whenReplaced = () => { if (undoTrial) { undoTrial(); undoTrial = null; } };   // (also when another window takes this one's place: From my notes)
     },
     /** New presentation: the language chips (Nederlands, Français, English); a choice sets starterLang and calls onChange. */
     starterLanguages(onChange) {

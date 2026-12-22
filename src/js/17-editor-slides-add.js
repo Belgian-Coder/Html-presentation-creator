@@ -120,6 +120,7 @@
         this.slideClipboard.forEach((source, at) => {
           const isMove = !!kept && !names.has(source.getAttribute('data-name'));   // (the cut slide's name is free: this paste is the slide itself moved, it keeps its notes and narration; a name taken (Undo brought the original back, or a paste before) makes a copy)
           after = this.insertSlide(source, after);
+          if (isMove) after.setAttribute('data-name', source.getAttribute('data-name'));   // (the slide itself: links and branches to it keep working)
           names.add(after.getAttribute('data-name'));
           if (!isMove) this.dropOwnMarks(after);
           added = added || after;

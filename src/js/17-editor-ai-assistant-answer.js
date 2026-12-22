@@ -120,6 +120,7 @@
           firstError = firstError || error;
         }
       }
+      if (signal.aborted) throw new DOMException('Stopped', 'AbortError');   // (Stop or a newer question during the last text: no proposal)
       if (!done && firstError) { say(aiFailedText(firstError)); return; }   // (nothing came back: the first reason, not "nothing to do")
       const what = scope === 'selection' && ctx.scene ? Array.from(new Set(rows.map(row => aiTargetName(aiTargetFacts(row.element, ctx.scene, this.textsOf(ctx.scene)))).filter(Boolean))) : [];   // (round 244: a selected text is named, "Point 1", not the chapter)
       const actions = Array.from(slides.entries()).map(([scene, items]) => Object.assign({ type: 'translateSlide', language: target, name, slide: scene.getAttribute('data-name'), title: editorLanguages.headingOf(scene) || scene.getAttribute('data-name'), items }, what.length && what.length <= 2 ? { what: what.join(', ') } : {}));   // (the slide by its own heading: the slides of a chapter share a title)

@@ -40,11 +40,12 @@
     /** Easy reading: one press sets what helps most people read slides with ease (the High contrast theme, a plain open font, Calm motion); Undo puts it all back. Nothing is fetched. */
     easyReading() {
       const before = this.themeState(), calmBefore = calmMotion.isOn();
-      if (themeLibrary.colorsOf('High contrast')) { if (colorSettings.auto()) colorSettings.chooseSide('High contrast'); else colorSettings.useTheme('High contrast'); }
+      const wasEasy = settingsQuick.easyOn();
+      if (themeLibrary.colorsOf('High contrast')) colorSettings.useTheme('High contrast');   // (Match the system goes off: its light side would hide High contrast)
       colorSettings.set(fontPairingTokens(FONT_PAIRINGS.find(pairing => pairing[1] === 'Red Hat Text')));
       calmMotion.set(true);
       const kept = storage.read(CONFIG.storageKeys.easyReading);
-      storage.write(CONFIG.storageKeys.easyReading, { theme: before, calm: calmBefore });   // (kept in this browser: Easy reading off after a reload still knows what it changed)
+      if (!(wasEasy && kept)) storage.write(CONFIG.storageKeys.easyReading, { theme: before, calm: calmBefore });   // (kept in this browser: Easy reading off after a reload still knows what it changed; a second press keeps the first)
       this.render();
       this.undoToast(ui('settings.easyDone'), () => { this.putThemeState(before); calmMotion.set(calmBefore); storage.write(CONFIG.storageKeys.easyReading, kept); this.render(); });
     },
@@ -255,13 +256,13 @@
     browserValues() {
       const fromBrowser = [];
       if (storage.read(CONFIG.storageKeys.theme) || colorSettings.auto() || colorSettings.hasOverrides()) fromBrowser.push(ui('source.colours'));
-      const savedTimes = Object.keys(storage.read(CONFIG.storageKeys.estimates) || {}).length;
+      const savedTimes = this.keptVersionTimes().reduce((sum, [, kept]) => sum + Object.keys(kept).length, Object.keys(storage.read(CONFIG.storageKeys.estimates) || {}).length);
       if (savedTimes) fromBrowser.push(ui('source.slideTimes', { count: savedTimes }));
       if (spotlightSettings.hasBrowserValues()) fromBrowser.push(ui('source.spotlight'));
       if (!chapterMorph.isOn()) fromBrowser.push(ui('source.glide'));
       const changedTexts = slideTexts.changeCount() + Object.keys(interfaceTexts.overrides()).length;
       if (changedTexts) fromBrowser.push(ui('source.texts', { count: changedTexts }));
-      if (calmMotion.isOn() || ['talk', 'look', 'voice', 'files', 'advanced'].some(page => this.extrasChanged(page))) fromBrowser.push(ui('source.options'));   // (round 273: the page switches and choices)
+      if (calmMotion.isOn() || storage.read(CONFIG.storageKeys.talkMinutes) !== null || ['talk', 'look', 'voice', 'files', 'advanced'].some(page => this.extrasChanged(page))) fromBrowser.push(ui('source.options'));   // (round 273: the page switches and choices)
       if (viewerPlace.kept()) fromBrowser.push(ui('source.place'));   // (round 255: a copy for viewing: the slide to go on at and the slides seen)
       return fromBrowser;
     },

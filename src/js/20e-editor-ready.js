@@ -110,12 +110,15 @@
       const all = editor.modelScenes(), going = this.unfinishedSlides();
       if (going.length >= all.length) going.shift();
       if (!going.length) { showToast(ui('editor.lastSlideStays')); return; }
-      const open = editor.selected;
-      editor.select(going[0]);
-      editor.slidePicks = new Set(going.map(scene => scene.getAttribute('data-name')));
-      if (going.length === 1) editor.slidePicks = null;
-      editor.deleteSlide();
-      if (open && open.isConnected && !going.includes(open)) editor.select(open);
+      const open = editor.selected, was = editor.passing;
+      editor.passing = true;   // (only passing by: no slide loses its example lines in a second undo step)
+      try {
+        editor.select(going[0]);
+        editor.slidePicks = new Set(going.map(scene => scene.getAttribute('data-name')));
+        if (going.length === 1) editor.slidePicks = null;
+        editor.deleteSlide();
+        if (open && open.isConnected && !going.includes(open)) editor.select(open);
+      } finally { editor.passing = was; }
       this.cleaned = null;
       this.draw();
     },

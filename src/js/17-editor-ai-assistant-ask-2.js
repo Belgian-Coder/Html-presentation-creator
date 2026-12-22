@@ -6,6 +6,7 @@
     async askModelFor(request, run) {
       const { scope, signal, say, note } = run;
       const model = await this.readModel();
+      if (this.askId !== run.mine) return;   // (replaced by a newer question: nothing more is shown)
       if (model.state !== 'ready' && aiHowToAsked(request) && !run.point) { this.answerHowTo(request, run); return; }   // (round 273: "how do I …" with no model ready: the menu item, never the download card; round 293: "where is …" too, and whatever is selected)
       if (model.state !== 'ready' && !run.point && aiBareNewSlide(request)) { run.instant = true; aiCommands.newSlide({ layout: '' }, run.route || {}, run); return; }   // (round 291: "Add a slide after this one" with no model: + New slide there, never the download card)
       if (model.state !== 'ready' && !run.point && !run.pick && !(run.route && run.route.proofread) && !aiUnderstood.routeOf(request) && !aiWritesText(request)) { say(ui('ai.noMatch')); this.panel.classList.remove('is-model-wanted'); this.drawNoMatch(); return; }   // (round 267: no model works and no instant command or writing words match: said, never a Rewrite and a download card; a ready model gets every request)
@@ -52,6 +53,7 @@
       }
       answer.ok = this.fitLayouts(answer.ok, ctx);   // (a layout with more or fewer places than the texts: one of the offered layouts that fits them, before any fix round)
       const checked = await this.checkAndFix(answer, askAgain, { ctx, language, signal, say, note, provider: base.provider });
+      if (this.askId !== run.mine) return;   // (replaced: its answer never goes over the newer question's)
       answer = this.finishAnswer(checked.answer, kinds, ctx, typed);
       if (proofread) answer.ok = answer.ok.filter(action => !(action.type === 'rewrite' && action.text === String(ctx.texts[Number(action.target.slice(1))] || '').replace(/\s+/g, ' ').trim()) && !(action.type === 'rewrite' && !aiSmallFix(String(ctx.texts[Number(action.target.slice(1))] || ''), action.text)));   // (round 255: a text given back as it was is no change; one rewritten more than its mistakes is no fix)
       if (checked.fixed.length) note(countText(new Set(checked.fixed).size, 'ai.assistantFixedOne', 'ai.assistantFixed'));   // (how many, never the check's own words to the model)
@@ -118,7 +120,9 @@
         say(ui('ai.working'));
       }
       if (this.warming) await this.warming;
+      if (signal.aborted) { say(ui('ai.stopped')); return null; }
       const base = await this.baseSession(language, { onProgress: share => say(ui('ai.downloadingShare', { percent: Math.round(share * 100) })) });
+      if (signal.aborted) { say(ui('ai.stopped')); return null; }   // (Stop while the model loads: it is not asked)
       run.session = typeof base.session.clone === 'function' ? await base.session.clone({ signal }) : base.session;
       return base;
     },

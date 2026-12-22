@@ -135,6 +135,7 @@
     /** The rules a master carries (<style data-carried-css>) become the slide's own rules block under the same name (the uses of a block
         on one slide share it); a name the slide already uses for something else gets a new one. */
     adoptRules(node, scene, blockName) {
+      editorCode.unpackCarried(node);
       Array.from(node.querySelectorAll('style[data-carried-css]')).forEach(carried => {
         const id = carried.getAttribute('data-carried-css');
         const sameBlock = '[data-block="' + CSS.escape(blockName) + '"]';

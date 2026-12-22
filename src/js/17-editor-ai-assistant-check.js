@@ -72,7 +72,7 @@
       try {
         say(ui('ai.working'));
         if (!point && !this.panelEnglishSaid && !aiCapabilityAsked(request) && ['nl', 'fr'].includes(aiRequestLanguage(request))) { this.panelEnglishSaid = true; run.note(ui('ai.panelEnglish')); }   // (round 273: the panel's own words are English, said once in a line for a request in another language)
-        if (!point && this.routeTo(request, run)) { run.instant = true; return; }   // (round 253: "slide 4" opens slide 4 first; a change of layout is Change layout's search)
+        if (!point && this.routeTo(request, run)) { run.instant = true; if (run.work) await run.work; return; }   // (round 253: "slide 4" opens slide 4 first; a change of layout is Change layout's search)
         if (run.route && run.route.notesEvery && !aiTranslateTarget(request)) { await aiNotesDeck.write(request, run); return; }   // (round 253: notes for every slide, one slide at a time)
         if (run.route && run.route.proofread && run.route.scope === 'deck' && !aiTranslateTarget(request)) { await aiProofDeck.write(request, run); return; }   // (round 255: proofread every slide, one slide at a time)
         const translateTo = aiTranslateTarget(request);
@@ -110,7 +110,7 @@
       aiUnderstood.draw(run, request, route, slides);
       if (route.fitTalk) { run.say(ui('ai.fitTalkOpened')); if (!fitTalk.isOpen()) fitTalk.open(); return true; }   // (round 308: "make my talk shorter": Fit my talk, no model and no guess about this slide)
       if (route.talk) { run.say(ui('ai.talkOpened')); aiDeck.notes = aiDeck.notes.trim() ? aiDeck.notes.replace(/\s+$/, '') + '\n' + request : request; aiDeck.openNotes(); return true; }   // (round 293: a whole new talk: Slides from my notes, the request in it, never a rewrite of this slide)
-      if (route.command && !fixed) { aiCommands.run(route, run); return true; }   // (round 255: a plain command runs here, one undo step, no model)
+      if (route.command && !fixed) { run.work = aiCommands.run(route, run); return true; }   // (round 255: a plain command runs here, one undo step, no model)
       if (route.remove) { run.say(ui('ai.deleteBySlideMenu', { number: scenes.indexOf(editor.selected) + 1 })); return true; }   // (round 260: asked before any slide is opened, nothing moves; round 254: more than one slide, or none named: Slide › Delete this slide does it, with Undo; round 255: "Delete slide 4" is a plain command)
       if (route.slide) {
         const scene = scenes[route.slide - 1];
@@ -143,6 +143,7 @@
       const progress = box.querySelector('.ai-progress'), log = box.querySelector('.ai-log'), go = box.querySelector('[data-ai="ask"]');
       const say = text => { if (this.askId === mine) progress.textContent = text; };   // (Stop clears the controller first: "Stopped." is still said; a newer question owns the line)
       const note = (text, fold) => {   // (round 265: a long hint shows its first sentence and folds the rest under it)
+        if (this.askId !== mine) return;   // (a replaced question writes no line into the newer one's log)
         const line = document.createElement('li'), at = fold ? text.indexOf('. ') : -1;
         if (at < 0) line.textContent = text;
         else { line.className = 'ai-note-fold'; const more = document.createElement('details'), head = document.createElement('summary'); head.textContent = text.slice(0, at + 1); more.append(head, document.createTextNode(text.slice(at + 1))); line.append(more); }

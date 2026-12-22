@@ -35,6 +35,20 @@
     start() { if (this.ended()) return; this.active = true; this.savedSeen = false; this.startedAt = new Date().toISOString(); try { sessionStorage.setItem(FIRST_RUN_KEY, this.startedAt); } catch (e) { /* not kept over a reload */ } this.update(); },
     /** Ends the list for good and takes the pill away. */
     end() { this.active = false; try { sessionStorage.removeItem(FIRST_RUN_KEY); localStorage.setItem(FIRST_RUN_KEY, '1'); } catch (e) { /* ends for this session only */ } this.update(); },
+    /** Once per page: the folded list closes on Esc and on a press outside (the pill of now; an ended one is gone). */
+    listen() {
+      if (this.listening) return;
+      this.listening = true;
+      const fold = event => {
+        const pill = editor.element && editor.element.querySelector('.editor-firstrun');
+        if (!pill || !pill.classList.contains('is-open') || (event.type === 'keydown' ? event.key !== 'Escape' : pill.contains(event.target))) return;
+        pill.classList.remove('is-open');
+        const count = pill.querySelector('.firstrun-count');
+        if (count) count.setAttribute('aria-expanded', 'false');
+      };
+      document.addEventListener('pointerdown', fold, true);
+      document.addEventListener('keydown', fold, true);
+    },
     /** The pill: drawn again from the steps (a step's mark, the Share it button); removed when the list is over. */
     update() {
       if (!editor.element) return;
@@ -56,9 +70,7 @@
           else if (step) { pill.classList.remove('is-open'); runSafely('first step', step[3]); }
           else this.end();
         });
-        const fold = () => { pill.classList.remove('is-open'); const count = pill.querySelector('.firstrun-count'); if (count) count.setAttribute('aria-expanded', 'false'); };   // (the folded list closes on Esc and on a press outside)
-        document.addEventListener('pointerdown', event => { if (pill.isConnected && pill.classList.contains('is-open') && !pill.contains(event.target)) fold(); }, true);
-        document.addEventListener('keydown', event => { if (event.key === 'Escape' && pill.isConnected && pill.classList.contains('is-open')) fold(); }, true);
+        this.listen();
         const anchor = editor.element.querySelector('.editor-statusbar .status-slide');   // (the status bar, beside the save state: the top bar has no room for it)
         if (anchor) anchor.after(pill);
       }

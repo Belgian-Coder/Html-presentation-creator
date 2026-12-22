@@ -11,6 +11,7 @@
       let work = null;
       try { work = this.runCommand(route, run); } finally { if (!work || !work.then) toastGate.quiet = false; }
       if (work && work.then) work.then(() => { toastGate.quiet = false; }, () => { toastGate.quiet = false; });   // (round 262: a theme change waits for its fade)
+      return work;
     },
     /** The work of run. */
     runCommand(route, run) {
@@ -142,6 +143,7 @@
     },
     /** Says what a command did in the status line, with an Undo button that takes back exactly that step (and says so); `before` ({ length, last }: the history before the command): no Undo when the command added no step. */
     done(run, text, before) {
+      if (aiAssistant.askId !== run.mine) return;   // (a newer question owns the log, the status line and the ask field)
       const step = editor.history[editor.history.length - 1], log = aiAssistant.panel && aiAssistant.panel.querySelector('.ai-log');
       const changed = !!step && !(before && editor.history.length <= before.length && step === before.last);
       run.say(changed ? text : toastGate.last ? ui('ai.cmdNothingWhy', { reason: toastGate.last }) : ui('ai.cmdNothing'));   // (a refusal toast was held back: nothing changed, and it says why)

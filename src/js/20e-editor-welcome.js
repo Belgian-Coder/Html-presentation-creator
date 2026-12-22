@@ -112,7 +112,11 @@
       if (index >= COACH_MARKS.length || !editor.isOpen()) return;
       if (!index && !editorCommands.dockOf('left')?.classList.contains('is-open')) { editorCommands.openDock('left'); this.openedDock = true; }   // (a folded slide list: opened, so the ring sits on the real "+ New slide" button)
       const target = editorTour.firstVisible(COACH_MARKS[index][0]);
-      if (!target) { this.showCoach(index + 1); return; }
+      if (!target) {
+        if (this.openedDock) { this.openedDock = false; editorCommands.closeDock('left'); }   // (the list was opened for this mark only: the next one does not watch it)
+        this.showCoach(index + 1);
+        return;
+      }
       const ring = document.createElement('div'), bubble = document.createElement('div');
       ring.className = 'editor-coach-ring';
       bubble.className = 'editor-coach';
