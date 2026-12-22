@@ -21,6 +21,7 @@
     phase: 'idle',     // idle, asking, recording, stopping, list, joining
     leftInStore: [],   // ids of old parts still in the store, because a retake could not be written there: they go with the take
     segments: [],      // the take: [{ id, at, ms, cut, cues, mime, partial }] in order
+    storeIsOld: false,   // true once a retake was not written there: the store holds the take as it was before it, so later retakes stay out of it too
     blobs: new Map(),  // segment id -> its video (this tab's copy of what the store holds)
     current: null,     // the segment being recorded: { segment, recorder, chunks, seq, writes, started }
     display: null,     // the share of this tab (kept between the runs of one take: a retake asks nothing again)
@@ -193,9 +194,10 @@
         this.blobs.set(segment.id, blob);
         await current.writes;
         const noted = await this.ask('readwrite', store => store.put(segment));
-        if (current.cut && this.stores && (current.unkept || !noted)) {   // (the browser's storage is full: the store keeps the old take whole, this tab has the new end)
+        if (current.cut && this.stores && (current.unkept || !noted || this.storeIsOld)) {   // (the browser's storage is full, now or at an earlier retake: the store keeps the old take whole, this tab has the new end)
           const pieces = current.cut.drop;
           this.leftInStore.push(...pieces);
+          this.storeIsOld = true;
           this.segments = current.cut.keep;
           await this.forget([segment.id]);
           this.blobs.set(segment.id, blob);
@@ -240,6 +242,7 @@
       downloadFile(name, blob, blob.type);
       transcriptKeeper.offerForTake(this.segments.slice(), name.replace(/\.[^.]+$/, ''));   // (a transcript kept while it recorded: its subtitles, timed to the video)
       await this.forget(this.segments.map(segment => segment.id).concat(this.leftInStore.splice(0)));
+      this.storeIsOld = false;
       this.segments = [];
       this.release();
       this.phase = 'idle';
@@ -250,6 +253,7 @@
     async discard() {
       if (this.phase !== 'list' || !askToConfirm(ui('take.discardAsk'))) return;
       await this.forget(this.segments.map(segment => segment.id).concat(this.leftInStore.splice(0)));
+      this.storeIsOld = false;
       this.segments = [];
       this.release();   // (the shared tab, the microphone and the camera go off)
       this.phase = 'idle';

@@ -76,7 +76,7 @@ test('Earlier versions: a restored version gets the id of the opened file, never
   let restored = null;
   const editor = { model: own, freshDeckId: started, freshFile: bound && { deckId: bound }, selected: null, closeDialog() {}, record() {}, restore: step => { restored = step; }, snapshot() { return { deckAttributes: ['x', this.model.getElementById('deck').getAttribute('data-deck-id')] }; } };
   const { restore } = load([['restore', '17-editor-versions.js']], { editor, deck, UNDO_DECK_ATTRIBUTES: ['style', 'data-deck-id'], DOMParser: class { parseFromString() { return other; } }, editorCanvas: { finishTyping() {} }, showToast() {}, ui: key => key });
-  await restore.call({ load: async () => '<html>', labelOf: () => '' }, {});
+  await restore.call({ load: async () => '<html>', labelOf: () => '' }, {}, { isConnected: false });
   return restored.deckAttributes[1];
   };
   assert.equal(await restoredId(null, 'theirs'), 'opened');
