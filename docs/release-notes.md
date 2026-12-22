@@ -6,6 +6,13 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **While presenting**
 
+- **Hold:** letting the audience go on no longer turns your camera off when there is no audience window.
+- **Black screen:** the first Next or Back, also on the phone, only brings the slide back.
+- **Confidence monitor, teleprompter and operator window** show the number of slides of your talk version. The teleprompter and the phone show all your notes, also words outside a paragraph.
+- **Charts:** `1 200, 1 500` and `42 %, 55 %` are read as two numbers. The axis keeps its € or % when the first cell is empty. A note on a negative bar no longer covers its number. Sankey traces add up.
+- **Applause meter and Share a screen on a slide:** leaving the slide while the browser asks for permission no longer breaks them or shares twice.
+- **Booth mode** starts each round after an opening break slide.
+- **Clicker with a laser (Logitech Spotlight):** a button the presentation does not know does nothing. Before, it went back a slide.
 - **Presenter view in a square or tall window:** the tools no longer lie over Back and Next, so a press on Next never makes the screen black. Their names are whole.
 - **Videos and sounds:** after a step back, one that starts on a click starts again on that click in the audience window too.
 - **On a phone:** opening or closing the full-screen slide no longer replays its animations.
@@ -57,6 +64,12 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **In the editor**
 
+- **A picture, video or sound that is still loading** goes to the slide you chose it for, also when you open another slide meanwhile.
+- **A drag the browser breaks off** leaves nothing behind: places, copies, arrows and Redo are as they were.
+- **Reset the layout** leaves rows with a locked part alone and keeps a copy where it is.
+- **Animations tab:** the play line follows the pointer when you drag it. A path you draw keeps its last point.
+- **A number or time the editor cannot read** no longer adds an empty undo step.
+- **Edit data:** values with a space in them stay in one cell.
 - **Slide list:** click a slide, then Ctrl+C, Ctrl+X, Ctrl+V or Ctrl+D copies, cuts, pastes or duplicates it. Before, these keys did nothing, or pasted something you had copied earlier. A slide you cut and paste keeps its name, title and own rules, so links to it keep working.
 - **Find and replace** says **Whole word** and **Notes too**. On a phone the count stands in the field, so all options fit on one row.
 - **Talk versions:** Delete this version is a quiet button beside the link, away from the name.
