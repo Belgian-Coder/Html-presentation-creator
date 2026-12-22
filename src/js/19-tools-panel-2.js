@@ -279,8 +279,17 @@
       return false;
     },
 
+    /** The slide `scene` as it is now (Undo makes a new element of it); null, with a message that names the file, when it was deleted while the file was read. */
+    slideNow(scene, fileName) {
+      const scenes = editor.modelScenes();
+      const now = scenes.includes(scene) ? scene : scenes.find(each => each.getAttribute('data-name') === scene.getAttribute('data-name'));
+      if (!now) editorCanvas.importLost(fileName || ui('editor.historyPicture'));
+      return now || null;
+    },
     /** The chosen picture becomes the slide's background (one undo step). */
-    setBackgroundPicture(scene, dataUrl) {
+    setBackgroundPicture(slide, dataUrl, fileName) {
+      const scene = this.slideNow(slide, fileName);
+      if (!scene) return;
       editor.edit(() => {
         const assets = editor.modelAssets();
         scene.setAttribute('data-asset-background', addAsset(assets, dataUrl, scene.getAttribute('data-name') + '-background'));
@@ -290,10 +299,12 @@
 
     /** The chosen clip becomes the slide's background video (data-background-video), its first frame the poster (data-asset-background), one undo step.
         A clip this browser cannot play is refused with a message; a big one is said (it makes the file that much bigger). */
-    setBackgroundVideo(scene, dataUrl, size) {
-      if (!scene) return;
+    setBackgroundVideo(slide, dataUrl, size, fileName) {
+      if (!slide) return;
       this.firstFrameOf(dataUrl).then(poster => {
         if (poster === null) { showToast(ui('editor.bgVideoCannotPlay')); return; }
+        const scene = this.slideNow(slide, fileName);
+        if (!scene) return;
         editor.edit(() => {
           const assets = editor.modelAssets(), name = scene.getAttribute('data-name');
           const old = scene.getAttribute('data-asset-background') || '';

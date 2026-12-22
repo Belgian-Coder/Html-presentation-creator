@@ -77,7 +77,7 @@
       if (g.kind === 'pinch') { if (this.zoom < 1.08) this.fit(); }
       else if (g.kind === 'swipe') {
         this.glide(() => this.paint(0, 0, 1));
-        if (event.type === 'touchend' && !g.edge && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { hapticTick(); if (dx < 0) goNext(); else goBack(); this.swipes = (this.swipes || 0) + 1; if (this.swipes >= CONFIG.swipe.turnHintAfter) this.hintTurn(); }
+        if (event.type === 'touchend' && !g.edge && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { hapticTick(); moveUnlessBlank(dx < 0 ? goNext : goBack); this.swipes = (this.swipes || 0) + 1; if (this.swipes >= CONFIG.swipe.turnHintAfter) this.hintTurn(); }
       }
       else if (g.kind === 'other' && g.onSlide && event.type === 'touchend' && deck.classList.contains('is-phone-view') && -dy > CONFIG.swipe.minDistancePx && -dy > Math.abs(dx) * CONFIG.swipe.horizontalRatio) slideJump.open(byId('slideCounter'));   // (a phone upright: a swipe up brings the sheet of all slides; a pull down on its head closes it)
       else if (g.kind === 'tap' && !g.press && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400 && !reviewMode.isOpen() && !this.playedByTouch(event.target) && this.tapped(g.x, g.y, event.timeStamp, event.target)) event.preventDefault();   // (the slide changed: the browser's click must not land on the new one)
@@ -119,8 +119,8 @@
     /** A tap on the presenter's own slide: its left third goes back, its right third on. True when it did. */
     tappedOwn(x) {
       const box = presenter.panel.querySelector('.presenter-main').getBoundingClientRect();
-      if (x < box.left + box.width / 3) { goBack(); return true; }
-      if (x > box.right - box.width / 3) { goNext(); return true; }
+      if (x < box.left + box.width / 3) { moveUnlessBlank(goBack); return true; }
+      if (x > box.right - box.width / 3) { moveUnlessBlank(goNext); return true; }
       return false;
     },
 

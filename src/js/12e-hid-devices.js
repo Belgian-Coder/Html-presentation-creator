@@ -158,8 +158,8 @@
     /** Runs a device action the way its key does. */
     run(action) {
       if (!action || action === 'none' || !this.mayAct()) return;
-      if (action === 'next' || action === 'preview') { if (isBlank()) setBlank(false); else goNext(); }
-      else if (action === 'back') { if (isBlank()) setBlank(false); else goBack(); }
+      if (action === 'next' || action === 'preview') moveUnlessBlank(goNext);
+      else if (action === 'back') moveUnlessBlank(goBack);
       else if (action === 'blank') setBlank(!isBlank());
       else if (action === 'spotlight') pointerTools.toggleSpotlight();
       else if (action === 'zoom') { if (!pointerTools.zoom) ink.stop(); pointerTools.toggleZoom(); }

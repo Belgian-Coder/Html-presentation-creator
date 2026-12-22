@@ -94,14 +94,14 @@
         'play-click': () => this.playNextClick(),
         'play-stop': () => this.stopPlaying(),
         'background-colour-off': () => editor.edit(() => { scene.style.backgroundColor = ''; if (!scene.getAttribute('style')) scene.removeAttribute('style'); }, { node: scene }),
-        'background-image': () => editorCanvas.pickFile('image/*', file => editorCanvas.readFile(file, dataUrl => this.setBackgroundPicture(scene, dataUrl), { kind: 'background', slide: scene.getAttribute('data-name') })),
+        'background-image': () => editorCanvas.pickFile('image/*', file => editorCanvas.readFile(file, dataUrl => this.setBackgroundPicture(scene, dataUrl, file.name), { kind: 'background', slide: scene.getAttribute('data-name') })),
         'background-image-off': () => editor.edit(() => {
           scene.removeAttribute('data-asset-background');
           scene.style.removeProperty('--background-dim');
           if (!scene.getAttribute('style')) scene.removeAttribute('style');
         }, { node: scene }),
-        'background-video': () => { showToast(ui('editor.bgVideoChoose')); editorCanvas.pickFile('video/mp4,video/webm', file => editorCanvas.readFile(file, dataUrl => this.setBackgroundVideo(scene, dataUrl, file.size), { kind: 'background-video', slide: scene.getAttribute('data-name'), size: file.size })); },
-        'background-video-poster': () => editorCanvas.pickFile('image/*', file => editorCanvas.readFile(file, dataUrl => this.setBackgroundPicture(scene, dataUrl), { kind: 'background', slide: scene.getAttribute('data-name') })),
+        'background-video': () => { showToast(ui('editor.bgVideoChoose')); editorCanvas.pickFile('video/mp4,video/webm', file => editorCanvas.readFile(file, dataUrl => this.setBackgroundVideo(scene, dataUrl, file.size, file.name), { kind: 'background-video', slide: scene.getAttribute('data-name'), size: file.size })); },
+        'background-video-poster': () => editorCanvas.pickFile('image/*', file => editorCanvas.readFile(file, dataUrl => this.setBackgroundPicture(scene, dataUrl, file.name), { kind: 'background', slide: scene.getAttribute('data-name') })),
         'background-video-off': () => this.removeBackgroundVideo(scene),
         'save-template': () => this.saveAsTemplate(),
         shortcuts: () => editorHelp.shortcuts(),

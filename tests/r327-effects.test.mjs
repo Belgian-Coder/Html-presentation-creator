@@ -17,7 +17,7 @@ test('sankeyShares: a path that leaves a shared stage is not given to the other 
 });
 
 test('multiplesCells: a list with ", " keeps thousands spaces, spaced units and names', () => {
-  const { multiplesCells } = load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'numberGroupFrom', 'parseWrittenNumber', 'multiplesCells'], pageStub('fr'));
+  const { multiplesCells } = load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'numberGroupFrom', 'parseWrittenNumber', 'commaPieces', 'multiplesCells'], pageStub('fr'));
   assert.deepEqual(plain(multiplesCells('1 200, 1 500').values), [1200, 1500]);
   assert.deepEqual(plain(multiplesCells('42 %, 55 %').tokens), ['42 %', '55 %']);
   assert.deepEqual(plain(multiplesCells('12 €, 15 €').tokens), ['12 €', '15 €']);

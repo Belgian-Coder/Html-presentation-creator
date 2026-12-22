@@ -118,7 +118,7 @@ test('productionCues.parse: kind, text, when and stand by', () => {
 });
 
 test('multiplesCells: spaces, semicolons, gaps and keyed periods', () => {
-  const { multiplesCells } = load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'numberGroupFrom', 'parseWrittenNumber', 'multiplesCells'], pageStub('en'));
+  const { multiplesCells } = load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'numberGroupFrom', 'parseWrittenNumber', 'commaPieces', 'multiplesCells'], pageStub('en'));
   assert.deepEqual(plain(multiplesCells('12 15 18').values), [12, 15, 18]);
   assert.deepEqual(plain(multiplesCells('12; ; 18').values), [12, null, 18]);
   assert.deepEqual(plain(multiplesCells('12 – 18').values), [12, null, 18]);

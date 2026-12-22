@@ -58,11 +58,18 @@
     },
     /** A chosen file whose place went away meanwhile is named, never dropped without a word. */
     importLost(fileName) { showToast(ui('editor.importPlaceGone', { names: fileName })); },
+    /** The element `replay` names on the open slide: by its count; when their number changed meanwhile (another placeholder was filled), the one at its path. */
+    placeOf(replay) {
+      const all = this.scene.querySelectorAll(replay.tag);
+      if (replay.of === undefined || replay.of === all.length) return all[replay.index] || null;
+      const there = this.elementAtPath(replay.path);
+      return there && there.matches(replay.tag) ? there : null;
+    },
     /** Where a file read for `element` goes: the same element, or after a redraw the one at its place on its slide (`replay`: slide, tag, index, asset); null, with a message, when that is gone. */
     importTarget(element, replay, fileName) {
       if (!this.backForImport(replay.slide, fileName)) return null;
       if (element.isConnected && this.scene.contains(element)) return element;
-      const found = this.scene.querySelectorAll(replay.tag)[replay.index];
+      const found = this.placeOf(replay);
       if (found && (replay.asset === undefined || (found.getAttribute('data-asset') || '') === replay.asset)) return found;
       this.importLost(fileName);
       return null;
@@ -72,7 +79,7 @@
     fillsSlide(replay) {
       if (!replay) return false;
       if (replay.kind === 'background') return true;
-      const target = replay.tag && this.scene ? this.scene.querySelectorAll(replay.tag)[replay.index] : null;
+      const target = replay.tag && this.scene ? this.placeOf(replay) : null;
       if (!target) return false;
       const box = target.getBoundingClientRect(), slide = this.scene.getBoundingClientRect();
       return slide.width > 0 && box.width >= slide.width * 0.9;
@@ -100,8 +107,7 @@
         if (editor.selected !== slide) editor.select(slide);
       }
       const file = { name: entry.fileName }, dataUrl = entry.dataUrl;
-      const places = entry.tag ? Array.from(this.scene ? this.scene.querySelectorAll(entry.tag) : []) : [];
-      const target = places[entry.index];
+      const target = entry.tag && this.scene ? this.placeOf(entry) : null;
       switch (entry.kind) {
         case 'replace-everywhere': if (!hasOwn(editor.modelAssets(), entry.name)) return false; mediaInventory.replaceEverywhere(entry.name, dataUrl); return true;
         case 'relink': mediaInventory.relink(entry.name, dataUrl); return true;

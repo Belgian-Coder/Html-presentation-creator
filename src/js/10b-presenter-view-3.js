@@ -119,9 +119,8 @@
     onToolClick('.presenter-exit', closePresenterView);
     // Back, Next and Full screen of the compact row and the phone layout (they give the keyboard back to the slides), a drawer shown as a sheet closes with its button
     const onNavClick = (selector, action) => panel.querySelectorAll(selector).forEach(button => button.addEventListener('click', event => { if (event.detail) event.currentTarget.blur(); if (button.closest('.presenter-phone-nav') && navigator.vibrate) { try { navigator.vibrate(12); } catch (e) { /* no vibration */ } } action(); }));   // (the thumb bar of a phone ticks, where the device can)
-    const unlessBlank = move => () => { if (isBlank()) { setBlank(false); updatePresenterView(); } else move(); };   // (the first press after a black screen only shows the slide again, as a key does)
-    onNavClick('.presenter-phone-back, .presenter-nav-back', unlessBlank(goBack));
-    onNavClick('.presenter-phone-next, .presenter-nav-next', unlessBlank(goNext));
+    onNavClick('.presenter-phone-back, .presenter-nav-back', () => moveUnlessBlank(goBack));
+    onNavClick('.presenter-phone-next, .presenter-nav-next', () => moveUnlessBlank(goNext));
     onNavClick('.presenter-nav-fullscreen', toggleFullscreen);
     markKeyFocus(panel.querySelector('.presenter-nav-next'));
     panel.addEventListener('click', event => {

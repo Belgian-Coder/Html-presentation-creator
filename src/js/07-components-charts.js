@@ -254,11 +254,10 @@
   /** Bars or a line from the table: dashed gridlines with their numbers at the left edge (left out when a number would meet the first bar), a zero line where 0 is, values above the marks. */
   /** The chart's unit (data-unit), left out when the values carry their own sign ("34 €", "$34", "60%"). */
   function chartUnitOf(figure, rows) { return rows.some(row => row.values.some(value => /[%$€£¥]/.test(value.valueText))) ? '' : figure.getAttribute('data-unit') || ''; }
-  /** The written number that shows what unit a chart counts in: without a data-unit the first one with a sign or word beside its digits ("€120" after an empty or "0" cell), else the first with digits. */
+  /** The written number that shows what unit a chart counts in: without a data-unit the first one with a sign ("€120" after an empty or "0" cell), else the first that is not zero ("approx 60" further on changes nothing). */
   function chartSampleText(texts, unit) {
-    const written = texts.filter(Boolean), digits = written.filter(text => /\d/.test(text));
-    const signed = unit ? undefined : digits.find(text => { const units = chartUnits(text); return /[%$\u20ac\u00a3\u00a5a-z]/i.test(units.pre + units.post); });
-    return signed || digits[0] || written[0] || '';
+    const written = texts.filter(Boolean);
+    return (!unit && written.find(text => /\d/.test(text) && /[%$\u20ac\u00a3\u00a5]/.test(text))) || written.find(text => /[1-9]/.test(text)) || written.find(text => /\d/.test(text)) || written[0] || '';
   }
   /** The axis end the author asked for (data-max, e.g. 20 for marks out of 20) as a list of one number, or none: the axis reaches at least that far. */
   function chartAxisTop(figure) {

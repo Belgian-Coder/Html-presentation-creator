@@ -299,6 +299,8 @@
 
   /* ---- Black (or white) screen and full screen ---- */
   function isBlank() { return deck.classList.contains('is-blank'); }
+  /** Runs `move` (Next, Back), but on a black or white screen it only shows the slide again: the first press, swipe or tap never passes a slide nobody saw. */
+  function moveUnlessBlank(move) { if (!isBlank()) { move(); return; } setBlank(false); updatePresenterView(); }
   /** True while the blank screen is white (W) rather than black. */
   function isWhite() { return deck.classList.contains('is-white'); }
 

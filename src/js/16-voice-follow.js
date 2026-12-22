@@ -102,7 +102,7 @@
       const now = performance.now();
       if (!voiceSaidPhrase(final, this.phrase()) || now - this.nextAt < CONFIG.voice.cooldownMs) return false;
       this.nextAt = now;
-      goNext();
+      moveUnlessBlank(goNext);
       return true;
     },
     /** The units of the current slide and click: made again when the slide or the click changed, or the presenter view drew the notes again. */

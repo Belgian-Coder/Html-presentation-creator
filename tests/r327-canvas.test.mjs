@@ -20,7 +20,7 @@ function method(name, file, stubs) {
   vm.runInContext('globalThis.found = ({ ' + lines.slice(at, end + 1).join('\n') + ' }).' + name + ';', context);
   return context.found;
 }
-const IMPORT = ['importTarget', 'backForImport', 'importLost'];
+const IMPORT = ['importTarget', 'backForImport', 'importLost', 'placeOf'];
 
 /** Slide "a" was asked for, slide "b" is open: going back draws a's canvas again with `redrawn` as its parts. */
 function canvas(redrawn, gone = false) {
@@ -34,7 +34,7 @@ function canvas(redrawn, gone = false) {
   const stubs = { editorTools, ui, showToast: text => state.said.push(text), mediaShrink: { offerFor() {} } };
   return { state, canvasObject, stubs };
 }
-const methods = (context, canvasObject) => { ['importTarget', 'backForImport', 'importLost'].forEach(name => { canvasObject[name] = context[name]; }); return canvasObject; };
+const methods = (context, canvasObject) => { ['importTarget', 'backForImport', 'importLost', 'placeOf'].forEach(name => { canvasObject[name] = context[name]; }); return canvasObject; };
 
 test('a picture chosen for a placeholder lands on its own slide after another slide was opened', async () => {
   const fresh = { id: 'fresh' }, { state, canvasObject, stubs } = canvas([fresh]);

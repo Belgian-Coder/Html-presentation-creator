@@ -118,16 +118,10 @@ test('phoneRemoteHost.receive: Next or Back behind a black screen only shows the
   }
 });
 
-test('presenter view: its Next and Back buttons show a black screen\'s slide again first', () => {
-  const line = sourceOf('wirePresenterTools').split('\n').find(text => text.includes('const unlessBlank'));
-  assert.ok(line);
-  let black = true, moved = 0;
-  const unlessBlank = new Function('isBlank', 'setBlank', 'updatePresenterView', line + '\nreturn unlessBlank;')(() => black, on => { black = on; }, () => {});
-  const press = unlessBlank(() => moved++);
-  press();
-  assert.equal(moved, 0);
-  press();
-  assert.equal(moved, 1);
+test('presenter view: its Next and Back buttons show a black screen\'s slide again first', () => {   // (the rule itself: r328-review)
+  const source = sourceOf('wirePresenterTools');
+  assert.match(source, /'\.presenter-phone-back, \.presenter-nav-back', \(\) => moveUnlessBlank\(goBack\)/);
+  assert.match(source, /'\.presenter-phone-next, \.presenter-nav-next', \(\) => moveUnlessBlank\(goNext\)/);
 });
 
 test('spotlightRemote.gestures: a button that is not Next or Back does nothing', () => {

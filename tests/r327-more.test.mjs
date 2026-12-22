@@ -5,7 +5,7 @@ import { load, plain } from './helpers.mjs';
 import { parseDocument } from './minidom.mjs';
 
 test('edit data: values with a space in them stay whole between commas or semicolons', () => {
-  const { split } = load([['split', '19c-grid.js']], { chartRowParse: text => ({ label: 'Sales', values: text }) });
+  const { split } = load([['split', '19c-grid.js']], { chartRowParse: text => ({ label: 'Sales', values: text }), commaPieces: load([['commaPieces', '07-fx-analysis.js']], {}).commaPieces });
   const cells = text => plain(split(text, { mode: 'values' }).cells).slice(1);
   assert.deepEqual(cells('1 200, 1 500'), ['1 200', '1 500']);
   assert.deepEqual(cells('42 %, 55 %'), ['42 %', '55 %']);

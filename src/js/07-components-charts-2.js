@@ -130,7 +130,7 @@
       text: (i, s) => chartShown(rows[i].values[s], unit),
       token: (i, s) => rows[i].values[s].valueText,
       tip: (i, s) => ' data-tip="' + escapeHtml(series[s].name + ' · ' + rows[i].label + ': ' + chartShown(rows[i].values[s], unit)) + '"',
-      delta: i => (compare >= 0 && compare !== lead ? chartDeltaOf(rows[i].values[lead].value, rows[i].values[compare].value, rows[i].values[lead].valueText, unit, attr('data-better')) : null),
+      delta: i => (compare >= 0 && compare !== lead ? chartDeltaOf(rows[i].values[lead].value, rows[i].values[compare].value, chartSampleText([rows[i].values[lead].valueText, rows[i].values[compare].valueText], unit), unit, attr('data-better')) : null),
     };
   }
   /** The start of a series' group; `offset` seconds is when it starts after the slide comes (--o), the series together within 1 s. */

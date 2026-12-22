@@ -147,13 +147,18 @@
   });
 
   /* ---- fx-multiples: small multiples (4 to 6 mini line or bar charts on one shared scale); each click lights up the same period in all ---- */
+  /** The values of a list written with ", ": "1 200" and "42 %" stay whole, "15 18" are two; without a comma every space separates. */
+  function commaPieces(raw) {
+    if (!/,\s+/.test(raw)) return raw.split(/\s+/);
+    return raw.replace(/\s*,$/, '').split(/\s*,\s+/).flatMap(piece => (/^(?:[^:=]*[:=]\s*)?(?:[$\u20ac\u00a3\u00a5~\u2248<>(]\s?|[^\d\s:=+\-\u2212]+)?[-+\u2212]?(?:\d{1,3}(?:\s\d{3})+|\d+)(?:[.,]\d+)?(?:\s?(?!(?:n\/?a|null|none|gap)$)[^\d\s\-\u2010-\u2015\u2212\u00b7\u2022?_]+)?$/.test(piece) ? [piece] : piece.split(/\s+/)));
+  }
   /** One panel's numbers by period: { tokens, values } with one place for every period; a blank period stays a gap ('' and null) and never
       shifts the numbers after it. Written as "12 15 18", "12; 15; 18", "12, 15, 18", with a dash or an empty place for a gap ("12 – 18",
       "12; ; 18"), or keyed by the period ("Jan: 12; Mar: 18" leaves February blank). Words with no number in them (a unit) are left out. */
   function multiplesCells(text, labels) {
     const raw = String(text || '').trim(), tokens = [], values = [];
     const dotted = !raw.includes(';') && /\d\s+[\u00b7\u2022]\s+[\d\u00b7\u2022]/.test(raw);   // ("30 · 28 · 31": the dots between the numbers separate them)
-    const parts = raw ? (raw.includes(';') ? raw.split(/\s*;\s*/) : dotted ? raw.split(/\s*[\u00b7\u2022]\s*/) : /,\s+/.test(raw) ? raw.replace(/\s*,$/, '').split(/\s*,\s+/).flatMap(piece => (/^(?:[^:=]*[:=]\s*)?(?:[$\u20ac\u00a3\u00a5~\u2248<>(]\s?|[^\d\s:=+\-\u2212]+)?[-+\u2212]?(?:\d{1,3}(?:\s\d{3})+|\d+)(?:[.,]\d+)?(?:\s?(?!(?:n\/?a|null|none|gap)$)[^\d\s\-\u2010-\u2015\u2212\u00b7\u2022?_]+)?$/.test(piece) ? [piece] : piece.split(/\s+/))) : raw.split(/\s+/)) : [];   // (a list with ", " keeps "1 200" and "42 %" whole)
+    const parts = raw ? (raw.includes(';') ? raw.split(/\s*;\s*/) : dotted ? raw.split(/\s*[\u00b7\u2022]\s*/) : commaPieces(raw)) : [];   // (a list with ", " keeps "1 200" and "42 %" whole)
     if (raw.includes(';') || dotted) while (parts.length && !parts[parts.length - 1]) parts.pop();   // (a closing semicolon is no gap: "12; 15;" is two periods)
     const known = (labels || []).map(label => label.toLowerCase());
     let at = 0;
