@@ -27,3 +27,20 @@ test('a count-up without a number keeps its words, never NaN', () => {
   const { countUpText } = load([['countUpText', '05c-count-ups.js']], {});
   assert.equal(countUpText({ dataset: { to: 'many' }, textContent: 'many' }, parseFloat('many')), 'many');
 });
+
+test('on-device AI: the attempt that Try again replaced leaves the download line of the new one alone', async () => {
+  const waiting = [], progress = [];
+  const { create } = load([['create', '17-editor-ai.js']], { isOffline: () => false, runSafely: (name, run) => run(), ui: key => key });
+  const ai = { downloads: {}, usingLocal: () => false, changed() {}, create, globalOf: () => ({ create: asked => new Promise((resolve, reject) => { asked.monitor({ addEventListener: (type, run) => progress.push(run) }); waiting.push({ resolve, reject }); }) }) };
+  const first = ai.create('translator', {}).catch(() => 'stopped');
+  ai.downloads.translator = 0;
+  const second = ai.create('translator', {});
+  progress[1]({ loaded: .4, total: 1 });
+  waiting[0].reject(new Error('aborted'));
+  assert.equal(await first, 'stopped');
+  progress[0]({ loaded: .9, total: 1 });
+  assert.equal(ai.downloads.translator, .4);
+  waiting[1].resolve('ready');
+  assert.equal(await second, 'ready');
+  assert.equal('translator' in ai.downloads, false);
+});

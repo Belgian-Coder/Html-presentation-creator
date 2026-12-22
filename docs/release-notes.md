@@ -6,6 +6,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **While presenting**
 
+- **Presenter view in a square or tall window:** the tools no longer lie over Back and Next, so a press on Next never makes the screen black. Their names are whole.
 - **Videos and sounds:** after a step back, one that starts on a click starts again on that click in the audience window too.
 - **On a phone:** opening or closing the full-screen slide no longer replays its animations.
 - **Numbers that count up:** without a number to count to, the words stay. Before, "NaN" showed.

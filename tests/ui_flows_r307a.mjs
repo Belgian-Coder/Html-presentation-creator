@@ -7,7 +7,7 @@
 //   P5 running late: the recovery card lies over the speaker box, Coming up keeps its pictures, the band says the pace line's words at 13 px or more, and nothing moves.
 //   P6 Rehearse: its words are the Rehearsing chip's for a few seconds, no message over the notes or the slide.
 //   P7 1024 x 768: Black and Hold keep their words (12 px or more).   P8 3840 x 2160: the tool words grow (20 px or more, about 0.7 of the icon).
-//   P9 the operator window opened on its own: the clock in the display type, the line in a card.
+//   P9 the operator window opened on its own: the clock in the display type, the line in a card.   P10 at every window size the tools stay off Back and Next.
 import { pathToFileURL } from 'node:url';
 
 const box = selector => `(e => e && e.getClientRects().length ? (r => ({ l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }))(e.getBoundingClientRect()) : null)(document.querySelector(${JSON.stringify(selector)}))`;
@@ -133,4 +133,12 @@ export async function r307a({ call, evaluate, waitFor, sleep, press, check, prob
   } else problems.push('r307a P9: the operator window did not open');
   await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });   // (back to the harness's start (browser.mjs launch): an empty list let this machine's own reduced motion leak into the parts after, round 310)
   await leavePage('about:blank');
+  // ---- P10: at every window size the tools stay off Back and Next (a press on Next never makes the screen black) ----
+  if (await openPresenter(1920, 1080, '#numbers')) {
+    const over = `(() => { const box = e => e.getBoundingClientRect(), nav = document.querySelector('.presenter-nav'), n = box(nav); return !n.width ? null : [...document.querySelectorAll('.presenter-tools > button')].filter(e => e.getClientRects().length).filter(e => { const b = box(e); return b.left < n.right - 1 && b.right > n.left + 1 && b.top < n.bottom - 1 && b.bottom > n.top + 1; }).map(e => e.textContent.trim()); })()`;
+    for (const [width, height] of [[1920, 1911], [1600, 1200], [1200, 1200], [2160, 1440], [1440, 2560], [1920, 1080], [1366, 768]]) {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      check(await waitFor(`innerWidth === ${width} && innerHeight === ${height} && (o => o && !o.length)(${over})`, 3000), 'r307a P10: at ' + width + ' x ' + height + ' tools lie over Back / Next: ' + JSON.stringify(await evaluate(over)));
+    }
+  } else problems.push('r307a P10: the presenter view did not open');
 }
