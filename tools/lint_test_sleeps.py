@@ -72,7 +72,7 @@ def main():
     """Checks the lines changed against the merge base with origin/main (else the local main); passes when there is no git or no base."""
     base = (git('merge-base', 'HEAD', 'origin/main') or git('merge-base', 'HEAD', 'main') or '').strip()
     if not base:
-        print('lint_test_sleeps: no Git history to compare with: nothing checked')
+        print('WARN lint_test_sleeps: no Git history to compare with: nothing checked')
         return 0
     diff = git('diff', '-U0', '--no-color', base, '--', 'tests') or ''
     messages = lint(diff)

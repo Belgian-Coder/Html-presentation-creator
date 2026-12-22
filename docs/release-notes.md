@@ -24,6 +24,33 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Booth mode** starts each round after an opening break slide.
 - **Clicker with a laser (Logitech Spotlight):** a button the presentation does not know does nothing. Before, it went back a slide.
 - **Presenter view in a square or tall window:** the tools no longer lie over Back and Next, so a press on Next never makes the screen black. Their names are whole.
+
+**In the editor**
+
+- **Undo:** a drag that you stop, or a new point or row you leave empty, never costs your oldest undo steps.
+- **Pictures:** a picture you chose for a place that was deleted meanwhile no longer lands in the place next to it.
+- **Check my slides:** Remove takes only the example words, never a heading you wrote. Two slides with the same name both get their fix.
+- **Record a take:** it says so when the browser has no room to keep a first recording. A recording that cannot start turns off the microphone, camera and screen share.
+- **Damaged picture data:** pictures you add, swap or replace are no longer lost when you save. A new presentation starts without the damaged part.
+- **Picture from the web:** a picture lands on the slide you chose it for. A failed download no longer hides the message of a newer search.
+- **Themes:** a theme picked just before you close Settings can be undone. Undo after a reset of the talk times shows the same times everywhere. Brand kit keeps your newest choice.
+- **Form view:** the first press on a button of an effect works, also right after typing. Edit data… opens for effects too. Edit data changes the slide and chart you opened it for, also when other slides have the same kind of field. Chart rows keep a pasted unit and target line.
+- **Two pictures at once:** a second picture chosen while the first still loads goes to its own place, also with Replace. A background still loading stays when you undo something.
+- **PowerPoint and Word files:** a subtitle beside a picture, points or a table is imported too. Export to PowerPoint no longer stops on a damaged character.
+- **Data tables:** deleting or renaming one of two rows with the same name keeps linked numbers linked. A pasted column of 1s on a chart is a second series.
+- **Clearer buttons:** Make this file smaller puts the button that helps in colour. Transcripts opens the setting it needs. Slides from an outline says that its sample is an example; on a phone, *How to write an outline* opens the marks.
+- **File names with `%`:** a file such as `100%.html` saves and exports.
+- **A picture, video or sound that is still loading** goes to the slide you chose it for, also when you open another slide meanwhile.
+- **A drag the browser breaks off** leaves nothing behind: places, copies, arrows and Redo are as they were.
+- **Reset the layout** leaves rows with a locked part alone and keeps a copy where it is.
+- **Animations tab:** the play line follows the pointer when you drag it. A path you draw keeps its last point.
+- **A number or time the editor cannot read** no longer adds an empty undo step.
+- **Edit data:** values with a space in them stay in one cell. An empty value stays empty, so the numbers after it keep their place.
+
+## 1.0.3 (22 December 2026)
+
+**While presenting**
+
 - **Videos and sounds:** after a step back, one that starts on a click starts again on that click in the audience window too.
 - **On a phone:** opening or closing the full-screen slide no longer replays its animations.
 - **Numbers that count up:** without a number to count to, the words stay. Before, "NaN" showed.
@@ -74,25 +101,6 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **In the editor**
 
-- **Undo:** a drag that you stop, or a new point or row you leave empty, never costs your oldest undo steps.
-- **Pictures:** a picture you chose for a place that was deleted meanwhile no longer lands in the place next to it.
-- **Check my slides:** Remove takes only the example words, never a heading you wrote. Two slides with the same name both get their fix.
-- **Record a take:** it says so when the browser has no room to keep a first recording. A recording that cannot start turns off the microphone, camera and screen share.
-- **Damaged picture data:** pictures you add, swap or replace are no longer lost when you save. A new presentation starts without the damaged part.
-- **Picture from the web:** a picture lands on the slide you chose it for. A failed download no longer hides the message of a newer search.
-- **Themes:** a theme picked just before you close Settings can be undone. Undo after a reset of the talk times shows the same times everywhere. Brand kit keeps your newest choice.
-- **Form view:** the first press on a button of an effect works, also right after typing. Edit data… opens for effects too. Edit data changes the slide and chart you opened it for, also when other slides have the same kind of field. Chart rows keep a pasted unit and target line.
-- **Two pictures at once:** a second picture chosen while the first still loads goes to its own place, also with Replace. A background still loading stays when you undo something.
-- **PowerPoint and Word files:** a subtitle beside a picture, points or a table is imported too. Export to PowerPoint no longer stops on a damaged character.
-- **Data tables:** deleting or renaming one of two rows with the same name keeps linked numbers linked. A pasted column of 1s on a chart is a second series.
-- **Clearer buttons:** Make this file smaller puts the button that helps in colour. Transcripts opens the setting it needs. Slides from an outline says that its sample is an example; on a phone, *How to write an outline* opens the marks.
-- **File names with `%`:** a file such as `100%.html` saves and exports.
-- **A picture, video or sound that is still loading** goes to the slide you chose it for, also when you open another slide meanwhile.
-- **A drag the browser breaks off** leaves nothing behind: places, copies, arrows and Redo are as they were.
-- **Reset the layout** leaves rows with a locked part alone and keeps a copy where it is.
-- **Animations tab:** the play line follows the pointer when you drag it. A path you draw keeps its last point.
-- **A number or time the editor cannot read** no longer adds an empty undo step.
-- **Edit data:** values with a space in them stay in one cell. An empty value stays empty, so the numbers after it keep their place.
 - **Slide list:** click a slide, then Ctrl+C, Ctrl+X, Ctrl+V or Ctrl+D copies, cuts, pastes or duplicates it. Before, these keys did nothing, or pasted something you had copied earlier. A slide you cut and paste keeps its name, title and own rules, so links to it keep working.
 - **Find and replace** says **Whole word** and **Notes too**. On a phone the count stands in the field, so all options fit on one row.
 - **Talk versions:** Delete this version is a quiet button beside the link, away from the name.

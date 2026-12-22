@@ -15,6 +15,7 @@ The repository holds only:
 |---|---|
 | `src/` | the source of `Presentation.html`, in parts (see "Source layout") |
 | `build.py`, `test.py`, `tests/`, `tools/` | build and check, all checks, unit tests (`node:test`, and `tests/test_*.py` for `build.py` and `deck.py`) and browser flows, and the tools: the unused-code finder (`find_unused.py`), the lints (`lint_*.py`), the guide's screenshots (`docs_shots.mjs`) |
+| `eng/` | the full check on the maintainer's faster PC: `python -B eng/build.py validate` runs `python test.py --full` there on the last commit (`eng/full_check.py`, target `full-check` in `eng/release-targets.json`). `build.py` and `request-release.py` are copies of shared tools: never edit them here |
 | `scripts/` | maintainer scripts: `push-round.sh` pushes a finished round (fast-forwards main to the round branch, pushes origin/main, removes the round's clean worktrees and merged branches; under 30 s, log `.work/push-round.log`) |
 | `Presentation.html` | the built presentation, its editor and presenter view (never edit it by hand: it is overwritten by the next build) |
 | `README.md` | the introduction for people |
@@ -64,6 +65,7 @@ and a line in `src/slides/order.txt`. Extract finds a part by its first lines af
   **Short pauses (round 317):** in the flow tests a `sleep` of 250 to 4000 ms ends once the page is quiet, after a third of its time at the earliest (over 1500 ms: half); the parts in `tests/full-sleeps.txt` (drafts, saving, copies, private data) and a retry keep it whole. Add a new part that guards such things there; a "nothing happens" check in another part uses `sleep(ms, true)`, which is never shortened. `TEST_SLEEPS=full` keeps every pause whole.
   One part yourself: `UI_FLOWS_ONLY=a,b node tests/ui_flows.mjs` (`TOUCH_FLOWS_ONLY` for touch_flows; `TEST_LAPS=1` prints each lap; `--shard i/n` still runs group g when g % n = i). Parts register through `tests/flow_runner.mjs`: a part that throws is a problem and the next part still runs; each part must open its own page (the first part of each group gets the presentation opened fresh).
   `python tools/find_unused.py` lists what nothing uses any more: interface text keys and `docs/` pictures fail the test, unused CSS rules, top-level names, methods and CONFIG entries are warnings (`css --fix` removes dead CSS rules; `--uncertain` also lists the names that may be built at run time).
+- **The full check on the faster PC:** `python -B eng/build.py validate` (commit first) runs `python test.py --full` on PC-MARC with 8 workers: about 18 min (22 December 2026: 301 steps, 3 FLAKY), against 45 to 70 min on the VM. Use it for every full check; the log is `full-check.log` in the run's output folder there.
 - **A file saved by the editor** (File › Save, or a copy of it): `python build.py --extract SAVED.html [PREFIX ...]` writes what changed
   back into `src/`: slides (new, removed and reordered ones too), data blocks, and other parts. A part is left alone when the
   editor only wrote it its own way (`<path/>` as `<path></path>`, `hidden=""`, `\u003c`, an added `<tbody>`). A `PREFIX`
