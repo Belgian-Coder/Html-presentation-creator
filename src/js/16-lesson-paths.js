@@ -1,5 +1,5 @@
 //@ Section 16: lessonPaths (branching) and narratedLesson (quiz checkpoints and progress).
-//@ uses: scenes, narratedPlay, state, currentScene, deck, narratedTranscript, hasOwn, stepsOf, CONFIG, djb2, holdBehind, releaseBehind, burstConfettiNow, markInterface (from 02-state, 16-booth-captions, 03-helpers, 16-transcript-captions, 01-config, 06-behaviours, 03c-interface, 16-narrated-play)
+//@ uses: scenes, narratedPlay, speech, state, currentScene, deck, narratedTranscript, hasOwn, stepsOf, CONFIG, djb2, holdBehind, releaseBehind, burstConfettiNow, markInterface (from 02-state, 16-booth-captions, 03-helpers, 16-transcript-captions, 01-config, 06-behaviours, 03c-interface, 16-narrated-play)
 //@ where: shared
      with data-rejoin ends it (data-rejoin="slide-name": the lesson goes on there; empty: after the quiz), and the slides between
      are backup or Skip slides, so the normal run never meets them. A slide with no data-rejoin is a piece of extra help by itself
@@ -329,7 +329,9 @@
       chosen.addEventListener('animationend', () => chosen.classList.remove(motion), { once: true });
       if (narratedPlay.on && narratedPlay.scene === scene) {   // (the voice stops; the slide then waits for Continue)
         if (narratedPlay.audio) narratedPlay.audio.pause();
+        if (narratedPlay.tts) { speech.stop(); narratedPlay.ttsDone = true; }   // (the computer's voice too)
         narratedPlay.audioDone = true;
+        narratedPlay.restoreClips();
         narratedPlay.cues = [];
         narratedPlay.display('');
       }

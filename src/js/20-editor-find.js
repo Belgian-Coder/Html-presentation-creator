@@ -160,13 +160,13 @@
       };
       return { scene, get, replace };
     },
-    /** The texts of one slide in the file: its words, its chapter title, its picture descriptions. Each: { scene, get, set }. */
+    /** The texts of one slide in the file: its words, its chapter title, its picture descriptions, its chart callouts. Each: { scene, get, set }. */
     spotsOf(scene) {
       const code = editorLanguages.code();
       if (code) return this.translatedSpotsOf(scene, code);
       const spots = this.blocksOf(editor.model.createTreeWalker(scene, NodeFilter.SHOW_TEXT)).map(block => this.blockSpot(scene, block.nodes));
       const describes = element => element.getAttribute('role') === 'img';   // a picture's description
-      [scene].concat(Array.from(scene.querySelectorAll('[alt], [role="img"][aria-label]'))).forEach(element => ['data-title', 'alt', 'aria-label'].forEach(name => {
+      [scene].concat(Array.from(scene.querySelectorAll('[alt], [role="img"][aria-label], td[data-note]'))).forEach(element => ['data-title', 'alt', 'aria-label', 'data-note'].forEach(name => {
         const text = element.getAttribute(name);
         if (!text || (name === 'data-title' && element !== scene) || (name === 'aria-label' && !describes(element))) return;
         spots.push({ scene, get: () => element.getAttribute(name), replace: (pattern, change) => element.setAttribute(name, element.getAttribute(name).replace(pattern, change)) });
@@ -179,7 +179,7 @@
       editorLanguages.unitsOf(scene).forEach(({ element, kind }) => {
         const value = deckLanguages.translationOf(element, code);
         if (value === null || (kind === 'notes' && !this.notes)) return;
-        if (kind === 'title' || kind === 'alt') { attributes.push({ scene, get: () => element.getAttribute('data-tr-' + code), replace: (pattern, change) => editorLanguages.store(element, code, element.getAttribute('data-tr-' + code).replace(pattern, change)) }); return; }
+        if (kind === 'title' || kind === 'alt' || kind === 'note') { attributes.push({ scene, get: () => element.getAttribute('data-tr-' + code), replace: (pattern, change) => editorLanguages.store(element, code, element.getAttribute('data-tr-' + code).replace(pattern, change)) }); return; }
         const box = editor.model.createElement('div');   // (the translation as markup: its words are looked in, its tags never)
         box.innerHTML = value;
         this.blocksOf(editor.model.createTreeWalker(box, NodeFilter.SHOW_TEXT)).forEach(block => texts.push(this.blockSpot(scene, block.nodes, () => editorLanguages.store(element, code, box.innerHTML))));

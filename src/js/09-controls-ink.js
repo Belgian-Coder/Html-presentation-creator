@@ -48,7 +48,7 @@
     drawing: null,          // the line being drawn now
     pointer: null,          // the pointer id that draws it (a second finger or a palm is left out)
     penAt: -Infinity,       // when a pen last touched (event time): fingers wait a moment after it
-    sendPending: false,
+    sending: new Set(),     // the slides whose lines go to the other window in a moment
     db: null,               // the promise of this browser's store (null: not opened yet)
 
     /** Makes the pen layer over the slide and its pointer events, and brings back the lines kept in this browser. */
@@ -65,6 +65,7 @@
     },
     /** D / H or the ✎ button: that tool on, or off again. The zoom ends, in both windows (lines go where the slide is). */
     toggle(mode) {
+      this.end();   // (a line still being drawn ends with its tool)
       this.mode = this.mode === mode ? '' : mode;
       if (this.mode && pointerTools.zoom) { pointerTools.zoom = false; pointerTools.changed(true); }
       this.render();
@@ -161,12 +162,11 @@
     },
     /** The lines of this slide to the other window, at most once a frame. */
     send() {
-      if (this.sendPending || sync.applyingRemoteMessage) return;
-      this.sendPending = true;
+      const slideIndex = state.currentIndex;   // (kept: the talk may be on another slide by then)
+      if (this.sending.has(slideIndex) || sync.applyingRemoteMessage) return;
+      this.sending.add(slideIndex);
       const flush = () => {
-        if (!this.sendPending) return;
-        this.sendPending = false;
-        sendToPeer('ink', { slideIndex: state.currentIndex, strokes: this.strokes.get(state.currentIndex) || [] });
+        if (this.sending.delete(slideIndex)) sendToPeer('ink', { slideIndex, strokes: this.strokes.get(slideIndex) || [] });
       };
       requestAnimationFrame(flush);
       setTimeout(flush, 50);

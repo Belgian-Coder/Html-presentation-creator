@@ -184,7 +184,7 @@
           const old = JSON.parse(JSON.stringify(current));
           current.columns[at] = input.value;
           this.uniqueColumns(current);
-          input.value = current.columns[at];
+          input.closest('table').querySelectorAll('[data-dt-col]').forEach(field => { field.value = current.columns[Number(field.dataset.dtCol)]; });   // (a name another column had: that column got a number)
           return this.diffRenames(old, current);
         }, { quiet: true });
       } else if (input.matches('[data-dt-cell]')) {

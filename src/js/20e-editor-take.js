@@ -261,9 +261,9 @@
       if (this.phase !== 'list') return;
       const { keep, drop } = takeRetakeCut(this.segments, visit);
       this.segments = keep;
+      this.begin(Math.max(0, scenes.findIndex(scene => scene.dataset.name === visit.name)));   // (first: the browser only asks to share the tab right after the click)
       await this.forget(drop);
       if (keep.length) await this.ask('readwrite', store => store.put(keep[keep.length - 1]));   // (its new end)
-      this.begin(Math.max(0, scenes.findIndex(scene => scene.dataset.name === visit.name)));
     },
     /** Save video: the take as one file (joined in real time when it has several parts), downloaded; then the store is emptied. */
     async save() {

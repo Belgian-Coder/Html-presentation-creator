@@ -18,7 +18,7 @@ The repository holds only:
 | `scripts/` | maintainer scripts: `push-round.sh` pushes a finished round (fast-forwards main to the round branch, pushes origin/main, removes the round's clean worktrees and merged branches; under 30 s, log `.work/push-round.log`) |
 | `Presentation.html` | the built presentation, its editor and presenter view (never edit it by hand: it is overwritten by the next build) |
 | `README.md` | the introduction for people |
-| `docs/` | the user guide (`GUIDE.md`), what works in which browser (`BROWSERS.md`), the skill for AI assistants (`AI-ASSISTANTS.md`) and the screenshots: `node tools/docs_shots.mjs` retakes them all (about 25 min; `--list`, `--only a.png,b.png`), a picture no page links to fails `tools/find_unused.py` |
+| `docs/` | the user guide (`GUIDE.md`), what works in which browser (`BROWSERS.md`), the skill for AI assistants (`AI-ASSISTANTS.md`), what changed (`release-notes.md`: add a line under Next release for every change people notice) and the screenshots: `node tools/docs_shots.mjs` retakes them all (about 25 min; `--list`, `--only a.png,b.png`), a picture no page links to fails `tools/find_unused.py` |
 | `AGENTS.md` | this file |
 | `.claude/skills/animated-presentation/` | the skill (Claude Code and GitHub Copilot load it from here) |
 | `.agents/skills/animated-presentation/` | the same skill for Codex (it points to the one above) |

@@ -40,7 +40,7 @@
       const kinds = Array.from(new Set(digits.match(/[.,]/g) || []));
       let decimal = -1;   // (where the decimal mark is: the last of two kinds of mark; one mark used once, unless it is followed by three digits as in 1,200 or 1.200)
       if (kinds.length === 2) decimal = Math.max(digits.lastIndexOf('.'), digits.lastIndexOf(','));
-      else if (kinds.length === 1 && digits.split(kinds[0]).length === 2 && !/^\d{1,3}[.,]\d{3}$/.test(digits)) decimal = digits.indexOf(kinds[0]);
+      else if (kinds.length === 1 && digits.split(kinds[0]).length === 2 && !/^[1-9]\d{0,2}[.,]\d{3}$/.test(digits)) decimal = digits.indexOf(kinds[0]);
       const whole = (decimal >= 0 ? digits.slice(0, decimal) : digits).replace(/\D/g, ''), fraction = decimal >= 0 ? digits.slice(decimal + 1) : '';
       return { value: parseFloat(whole + (fraction ? '.' + fraction : '')), decimals: fraction.length, unit, text: (found[2] || '') + found[3] + (found[4] || '') };
     }

@@ -91,6 +91,7 @@
     /** Wires the Stop buttons (once per presenter view) and draws the strip from scratch. */
     setUp(panel) {
       this.lastKey = null;
+      presenter.cleanups.push(() => { ['popOff', 'tipOff'].forEach(name => { if (this[name]) this[name](); this[name] = null; }); this.tipFor = null; });   // (closed with a panel or a tip open: its press listener goes too)
       if (this.resizer) this.resizer.disconnect();   // (round 246: a reopened presenter view is a new panel: watch its strip, not the removed one)
       if (window.ResizeObserver) {
         this.resizer = new ResizeObserver(() => runSafely('states', () => { if (presenter.panel) this.fold(presenter.panel); }));

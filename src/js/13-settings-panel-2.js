@@ -16,8 +16,8 @@
       panes.forEach(([id, valueOf, keep, , namesOf]) => byId(id).addEventListener('click', async event => {
         const tile = event.target.closest('.gallery-tile');
         if (!tile) return;
+        this.stopThemePreview();   // (what the pointer showed goes back first: the choice, and the palettes made from the colours in use, start from the real one)
         const value = valueOf(tile), [name, chosen] = namesOf(tile);
-        this.stopThemePreview();   // (what the pointer showed goes back first: the choice starts from the real one)
         if (id === 'themePane' && colorSettings.hasOverrides() && !askToConfirm(ui('confirm.switchThemeLosesColours', { name: value }))) return;
         const before = this.themeState();
         await keep(value);

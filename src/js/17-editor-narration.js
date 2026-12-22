@@ -19,7 +19,6 @@
     name: '',             // the data-name of the slide the window is about (its element is found again each time: Undo replaces the model)
     recorder: null,
     stream: null,
-    chunks: [],
     steps: [],            // the click moments marked while recording (seconds)
     startedAt: 0,
     stoppedAt: 0,
@@ -27,6 +26,7 @@
     keyHandler: null,
     watcher: null,        // watches the window being closed
     player: null,         // the preview sound
+    playerUrl: '',        // the sound it plays
     note: '',             // the last click marked, shown under the status
     countIn: true,        // the 3-2-1 before recording starts
     count: 0,             // the number of the count-in on screen
@@ -379,7 +379,6 @@
       this.recorder = null;
       this.stream = null;
       this.state = 'idle';
-      this.chunks = [];
       this.steps = [];
       if (recorder) { recorder.discarded = true; stopRecorder(recorder); }
       microphone.close(stream);

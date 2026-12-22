@@ -31,8 +31,8 @@
   }
   /** The marks of one number cell: its digits with spaces cut off; '' when there is none. */
   function dataBody(cell) { return (/\d[\d.,' ]*/.exec(String(cell)) || [''])[0].replace(/[ ']/g, '').replace(/[.,]+$/, ''); }
-  /** True for a lone mark followed by exactly three digits ("1.200", "1,200"): thousands or decimals, the cell cannot tell. */
-  function dataLoneMark(cell) { return /^\d{1,3}[.,]\d{3}$/.test(dataBody(cell)); }
+  /** True for a lone mark followed by exactly three digits ("1.200", "1,200"): thousands or decimals, the cell cannot tell ("0.125" can: a decimal). */
+  function dataLoneMark(cell) { return /^[1-9]\d{0,2}[.,]\d{3}$/.test(dataBody(cell)); }
   /** The decimal mark of a paste, decided once from all its number cells: a cell with both marks says it (the last one), a lone mark not followed by three digits is a decimal mark, a repeated one is thousands; a lone mark before three digits ("1.200") is thousands when the paste also has plain whole numbers; a tie gives `fallback`. */
   function dataDecimalMark(cells, fallback) {
     let comma = 0, point = 0, plain = 0;
@@ -44,7 +44,7 @@
       if (lastComma >= 0 && lastPoint >= 0) { if (lastComma > lastPoint) comma++; else point++; return; }
       const sign = lastComma >= 0 ? ',' : '.', count = body.split(sign).length - 1;
       if (!count) return;
-      if (count === 1 && /^\d{1,3}[.,]\d{3}$/.test(body)) { lone.push(sign); return; }
+      if (count === 1 && /^[1-9]\d{0,2}[.,]\d{3}$/.test(body)) { lone.push(sign); return; }
       if (sign === ',') { if (count === 1) comma++; else point++; } else if (count === 1) point++; else comma++;
     });
     if (plain) lone.forEach(sign => { if (sign === ',') point++; else comma++; });   // (thousands: the other mark is the decimal one)
@@ -54,13 +54,13 @@
       `decimalComma`: a comma is the decimal mark (the paste's decision, see dataDecimalMark), else a point is. */
   function dataNumber(cell, decimalComma) {
     const raw = String(cell).replace(/[  ]/g, ' ').trim();
-    if (/^-?\d+(\.\d+)?%?$/.test(raw) && !(decimalComma && /^\d{1,3}\.\d{3}$/.test(raw))) return { moved: '', value: parseFloat(raw), text: raw };   // (already plain: left as typed, "0.30" stays)
+    if (/^-?\d+(\.\d+)?%?$/.test(raw) && !(decimalComma && /^-?[1-9]\d{0,2}\.\d{3}%?$/.test(raw))) return { moved: '', value: parseFloat(raw), text: raw };   // (already plain: left as typed, "0.30" stays)
     const match = /^(\(?)\s*([-+−]?)\s*([€$£]?)\s*([-+−]?)\s*(\d[\d.,' ]*|[.,]\d+)\s*(%|bn|mn|mln|mld|mrd|mio|ms|pts?|[kKmMbB]|[sx])?\s*([€$£]?)\)?$/.exec(raw);
     if (!match) return null;
     const [, paren, sign1, before, sign2, body, suffix, after] = match;
     const digits = body.replace(/[ ']/g, '');
     const commas = (digits.match(/,/g) || []).length, dots = (digits.match(/\./g) || []).length;
-    const threeDigits = /^\d{1,3}[.,]\d{3}$/.test(digits);
+    const threeDigits = /^[1-9]\d{0,2}[.,]\d{3}$/.test(digits);
     let decimal = '';
     if (commas && dots) decimal = digits.lastIndexOf(',') > digits.lastIndexOf('.') ? ',' : '.';
     else if (commas === 1) decimal = (decimalComma || !threeDigits) ? ',' : '';

@@ -212,7 +212,8 @@
       const data = this.readFile(text);
       if (!data) { showToast(ui('editor.transImportBad')); return; }
       let code = this.target;
-      const named = this.list().find(entry => entry.code === data.code || (data.code && entry.code.split('-')[0] === data.code.split('-')[0]));
+      const near = data.code ? this.list().filter(entry => entry.code.split('-')[0] === data.code.split('-')[0]) : [];   // (nl-BE and nl-NL side by side: the exact one first, then the one shown)
+      const named = near.find(entry => entry.code === data.code) || near.find(entry => entry.code === this.target) || near[0];
       if (data.code && !named) { const words = ui('editor.transImportLanguage', { code: data.code }); this.say(words); showToast(words); return; }   // (its language is not in this presentation: never into another one)
       if (named) {
         if (named.code !== this.target && !askToConfirm(ui('editor.transImportOther', { file: named.name, shown: this.nameOf(this.target) }))) return;

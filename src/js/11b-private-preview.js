@@ -305,7 +305,7 @@
       if (state.step !== spot.step) {
         state.step = spot.step;
         revealStepsBehaviour.quiet = true;   // (nobody clicked: no confetti, no sound again)
-        try { showStepOf(scene, spot.step); } finally { revealStepsBehaviour.quiet = false; }
+        try { showRevealSteps(scene, spot.step); } finally { revealStepsBehaviour.quiet = false; }
         sendToPeer('step', { slideName: scene.dataset.name, step: spot.step, quiet: true });   // the audience window follows quietly too
         selfRunning.schedule();
       }

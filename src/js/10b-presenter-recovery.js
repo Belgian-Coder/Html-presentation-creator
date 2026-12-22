@@ -4,7 +4,7 @@
   /** The smallest set of `candidates` ({seconds}) that wins back `needSeconds` (the later chapters first when it is level), in candidate order; all of them when even that is not enough. */
   function chaptersToCut(candidates, needSeconds) {
     const best = new Map([[0, []]]);   // seconds won back -> the chapters that make it
-    candidates.slice().reverse().forEach(chapter => Array.from(best.keys()).forEach(sum => { if (!best.has(sum + chapter.seconds)) best.set(sum + chapter.seconds, best.get(sum).concat([chapter])); }));
+    candidates.slice().reverse().forEach(chapter => Array.from(best.keys()).forEach(sum => { if (sum < needSeconds && !best.has(sum + chapter.seconds)) best.set(sum + chapter.seconds, best.get(sum).concat([chapter])); }));
     const enough = Array.from(best.keys()).filter(sum => sum >= needSeconds).sort((a, b) => a - b)[0];
     return (enough !== undefined ? best.get(enough) : candidates).slice().sort((a, b) => candidates.indexOf(a) - candidates.indexOf(b));
   }

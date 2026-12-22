@@ -223,6 +223,7 @@
         markInterface(this.element);   // (the page's chrome stays English in a Dutch or French deck: only the slide titles below carry the slide language)
         this.element.setAttribute('role', 'dialog');
         this.element.setAttribute('aria-modal', 'true');   // (Tab stays inside: trapTab)
+        this.element.tabIndex = -1;   // (a click between the slides keeps the focus inside, so the list stays open)
         this.grip = document.createElement('div');   // (a phone: the list is a sheet; the handle pulls it down to close it)
         this.grip.className = 'sheet-handle';
         this.grip.tabIndex = -1;   // (a touch on it keeps the focus inside the list, which would close at once otherwise)

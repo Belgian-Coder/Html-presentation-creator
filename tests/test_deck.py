@@ -290,7 +290,7 @@ class Commands(DeckFile):
     def test_set_slide_rename_updates_routes_and_optional_chapters(self):
         json = __import__('json')
         opt = '["alpha","beta"]'
-        routes = '[{"name":"Short","slides":["alpha","new-alpha","gamma"]},{"name":"Stale","slides":["new-alpha","beta"]}]'
+        routes = '[{"name":"Short","slides":["alpha","new-alpha","gamma"],"times":{"alpha":75,"new-alpha":9,"gamma":20}},{"name":"Stale","slides":["new-alpha","beta"]}]'
         text = page([slide('alpha'), slide('beta'), slide('gamma')]).replace(
             '<div id="deck">',
             "<div id=\"deck\" data-optional-chapters='%s' data-routes='%s'>" % (opt, routes))
@@ -300,7 +300,7 @@ class Commands(DeckFile):
         deck_node = next(n for n in again.nodes if n.get('id') == 'deck' and not n.in_template)
         self.assertEqual(json.loads(deck_node.get('data-optional-chapters')), ['new-alpha', 'beta'])
         self.assertEqual(json.loads(deck_node.get('data-routes')), [
-            {'name': 'Short', 'slides': ['new-alpha', 'gamma']},
+            {'name': 'Short', 'slides': ['new-alpha', 'gamma'], 'times': {'new-alpha': 75, 'gamma': 20}},
             {'name': 'Stale', 'slides': ['beta']},
         ])
         self.assertEqual(deckpy.validate(again)[0], [])
@@ -345,7 +345,7 @@ class Commands(DeckFile):
     def test_delete_slide_cleans_routes_and_optional_chapters(self):
         json = __import__('json')
         opt = '["alpha","beta"]'
-        routes = '[{"name":"Short","slides":["alpha","beta"]}]'
+        routes = '[{"name":"Short","slides":["alpha","beta"],"times":{"alpha":10,"beta":30}}]'
         text = page([slide('alpha'), slide('beta'), slide('gamma')]).replace(
             '<div id="deck">',
             "<div id=\"deck\" data-optional-chapters='%s' data-routes='%s'>" % (opt, routes))
@@ -354,12 +354,12 @@ class Commands(DeckFile):
         again = deckpy.Deck(deck.path)
         deck_node = next(n for n in again.nodes if n.get('id') == 'deck' and not n.in_template)
         self.assertEqual(json.loads(deck_node.get('data-optional-chapters')), ['beta'])
-        self.assertEqual(json.loads(deck_node.get('data-routes')), [{'name': 'Short', 'slides': ['beta']}])
+        self.assertEqual(json.loads(deck_node.get('data-routes')), [{'name': 'Short', 'slides': ['beta'], 'times': {'beta': 30}}])
         self.run_cmd(again, 'delete-slide', ['beta'], {})
         final = deckpy.Deck(deck.path)
         deck_node = next(n for n in final.nodes if n.get('id') == 'deck' and not n.in_template)
         self.assertIsNone(deck_node.get('data-optional-chapters'))
-        self.assertEqual(json.loads(deck_node.get('data-routes')), [{'name': 'Short', 'slides': []}])
+        self.assertEqual(json.loads(deck_node.get('data-routes')), [{'name': 'Short', 'slides': [], 'times': {}}])
 
     def test_duplicate_slide_keeps_argument_order_with_placement(self):
         deck = self.open(page([slide('alpha'), slide('beta'), slide('anchor')]))

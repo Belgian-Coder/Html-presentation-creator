@@ -1,5 +1,5 @@
 //@ Section 17: editorSpeakers, editorRoutes (talk versions, Fit my talk, compare).
-//@ uses: editor, escapeHtml, formatMinutesSeconds, scenes, rehearsals, speakers, talkRoutes, parseJsonOr, timePlan, editorTalkView (from 17-editor-core-editor, 03-helpers, 02-state, 10-rehearsals, 10-speakers-cues, 10-talk-routes, 10-timer, 17-editor-routes-view)
+//@ uses: editor, escapeHtml, formatMinutesSeconds, scenes, rehearsals, speakers, talkRoutes, parseJsonOr, hasOwn, timePlan, editorTalkView (from 17-editor-core-editor, 03-helpers, 02-state, 10-rehearsals, 10-speakers-cues, 10-talk-routes, 10-timer, 17-editor-routes-view)
 //@ where: editor-only
   /* ---- Speakers of the chapters in the editor (section 10 `speakers` says what the file means) ----
      The Slide tab's Speaker field: the chapter of the open slide (slides in a row with the same title) goes to a speaker,
@@ -105,6 +105,7 @@
       if (!routes.some(route => route.slides.includes(oldName) || route.slides.includes(name))) return;
       // (a version that still names a slide that is gone, under the name this slide now takes, does not get it by chance)
       routes.forEach(route => { route.slides = route.slides.filter(other => other !== name).map(other => (other === oldName ? name : other)); });
+      routes.filter(route => route.times && hasOwn(route.times, oldName)).forEach(route => { route.times[name] = route.times[oldName]; });   // (its planned time in the version follows; write() leaves the old name out)
       this.write(routes);
     },
     /** A slide left the file (inside that change's undo step): its name leaves the versions. */

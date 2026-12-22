@@ -65,6 +65,7 @@
       if (this.session !== session) return;
       if (last && !session.seq) {
         const kept = await this.linesOf(last), seq = kept.length ? kept[kept.length - 1].seq + 1 : 0;   // (a line still being heard when the page was left counts too)
+        if (this.session !== session) return;   // (the captions stopped meanwhile)
         Object.assign(session, { id: last.id, at: last.at, seq, ms: Math.max(last.ms, ...kept.map(line => line.end)), marks: last.marks.slice(), title: last.title || session.title });
         const unfinished = kept[kept.length - 1];
         if (unfinished && !Object.keys(unfinished.tr || {}).length) session.untranslated = Object.assign({}, unfinished, { tr: {} });   // (the line cut off by a reload was kept without its translations)

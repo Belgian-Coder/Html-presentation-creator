@@ -15,7 +15,6 @@
       if (!recorder) { showToast(ui('editor.narrationNoRecorder')); return; }
       this.stream = stream;
       this.recorder = recorder;
-      this.chunks = [];
       this.steps = [];
       this.history = [];
       this.peak = 0;
@@ -33,8 +32,9 @@
     },
     /** The count-in is over: the recorder starts, the Next click key works. */
     startRecording(recorder) {
-      recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) this.chunks.push(event.data); });
-      recorder.addEventListener('stop', () => this.recorded(recorder));
+      const chunks = [], take = Object.assign(this.target(), { chunks, steps: this.steps });   // (its own sound and slide: the window may be on another slide or a new take before it is saved)
+      recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) chunks.push(event.data); });
+      recorder.addEventListener('stop', () => this.recorded(recorder, take));
       recorder.start(500);
       this.startedAt = performance.now();
       this.state = 'recording';
@@ -84,21 +84,18 @@
       this.draw();
     },
     /** The recorder finished: the sound goes into the slide as one undo step. */
-    async recorded(recorder) {
-      microphone.close(this.stream);   // (the microphone is free again)
-      this.stream = null;
-      this.recorder = null;
+    async recorded(recorder, take) {
+      microphone.close(recorder.stream);   // (the microphone is free again)
+      if (this.recorder === recorder) { this.stream = null; this.recorder = null; }
       if (recorder.discarded) return;   // (thrown away: the window was replaced or closed without keeping it)
       const timed = Math.max(0.1, Math.round((this.stoppedAt - this.startedAt) / 100) / 10);
-      const blob = new Blob(this.chunks, { type: recorder.mimeType || 'audio/webm' });
-      const marked = this.steps.slice();
-      this.chunks = [];
+      const blob = new Blob(take.chunks, { type: recorder.mimeType || 'audio/webm' });
       if (!blob.size) { showToast(ui('editor.narrationNoSound')); this.draw(); return; }
       const dataUrl = this.normalized(await blobToDataUrl(blob));
       if (!dataUrl) { showToast(ui('editor.narrationNoRecorder')); this.draw(); return; }
       const length = (await this.measure(dataUrl)) || timed;   // (the length of the sound itself; the clock only when the browser cannot tell)
       const latest = Math.max(0, Math.round((length - 0.5) * 10) / 10);   // (a step marked at the very end still shows before the sound ends)
-      this.keep(dataUrl, length, marked.map(time => Math.min(time, latest)), 'editor.narrationHistory');
+      this.keep(dataUrl, length, take.steps.map(time => Math.min(time, latest)), 'editor.narrationHistory', take);
     },
     /** A data: URL as the file keeps sounds ("data:audio/webm;base64,…": no codecs part, the common types only); '' when it is not a sound we keep. */
     normalized(dataUrl) {
@@ -112,27 +109,35 @@
     stillUsed(name) {
       return assetRefsOf(editor.model).some(ref => ref.name === name);
     },
-    /** Runs `work(assets)` on the model as ONE undo step named by `labelKey`; files no slide names any more are dropped from the block. */
-    change(labelKey, work) {
+    /** The slide and the language the window works on now. */
+    target() { return { name: this.name, lang: this.lang }; },
+    /** Runs `work(assets)` on the model as ONE undo step named by `labelKey`, on the slide and language of `target` (asked for now: a sound may be read for a moment while the window goes on); files no slide names any more are dropped from the block. */
+    change(labelKey, work, target = this.target()) {
       editor.whenModelFree().then(free => {
-        const scene = this.sceneNow();
-        if (!scene) return;
-        if (!free) { showToast(ui('editor.narrationBusy')); return; }
-        const before = [scene.getAttribute(this.at('data-narration')), scene.getAttribute(this.at('data-narration-captions'))];
-        editor.nextLabel = ui(labelKey);
-        try {
-          editor.edit(() => {
-            const assets = editor.modelAssets();
-            work(assets, scene);
-            before.forEach(name => { if (name && hasOwn(assets, name) && !this.stillUsed(name)) delete assets[name]; });
-            writeAssetsOf(editor.model, assets);
-          }, { node: scene });
-        } finally { editor.nextLabel = null; }
+        const shown = this.target();
+        this.name = target.name; this.lang = target.lang;
+        try { this.changeNow(labelKey, work, free); } finally { this.name = shown.name; this.lang = shown.lang; }
         this.draw();
       });
     },
+    /** The change itself, on the slide and language set by change(). */
+    changeNow(labelKey, work, free) {
+      const scene = this.sceneNow();
+      if (!scene) return;
+      if (!free) { showToast(ui('editor.narrationBusy')); return; }
+      const before = [scene.getAttribute(this.at('data-narration')), scene.getAttribute(this.at('data-narration-captions'))];
+      editor.nextLabel = ui(labelKey);
+      try {
+        editor.edit(() => {
+          const assets = editor.modelAssets();
+          work(assets, scene);
+          before.forEach(name => { if (name && hasOwn(assets, name) && !this.stillUsed(name)) delete assets[name]; });
+          writeAssetsOf(editor.model, assets);
+        }, { node: scene });
+      } finally { editor.nextLabel = null; }
+    },
     /** The slide gets this sound (steps: the marked click times; none: they are cleared) and loses the old sound and captions. */
-    keep(dataUrl, length, steps, labelKey) {
+    keep(dataUrl, length, steps, labelKey, target) {
       this.stopPlayer();
       this.peaks = {};   // (a new take may reuse a freed file name)
       this.change(labelKey, (assets, scene) => {
@@ -141,7 +146,7 @@
         scene.setAttribute(this.at('data-narration'), addAsset(assets, dataUrl, hint));
         scene.setAttribute(this.at('data-narration-length'), String(length));
         if (steps.length) scene.setAttribute(this.at('data-narration-steps'), steps.join(',')); else scene.removeAttribute(this.at('data-narration-steps'));
-      });
+      }, target);
       this.note = '';
       showToast(ui('editor.narrationSaved', { length: this.secondsText(length) }), null, { label: ui('toast.undoAction'), run: () => { editor.undo(); this.draw(); } });
     },
@@ -157,13 +162,14 @@
     /** Use an audio file instead of recording. */
     importFile() {
       if (!this.sceneNow() || this.state !== 'idle') return;
+      const target = this.target();
       editorCanvas.pickFile('audio/*', file => {
         if (!this.ALLOWED[String(file.type).toLowerCase()]) { showToast(ui('editor.narrationWrongFile')); return; }
         editorCanvas.readFile(file, async raw => {
           const dataUrl = this.normalized(raw);
           if (!dataUrl) { showToast(ui('editor.narrationWrongFile')); return; }
           const length = await this.measure(dataUrl);
-          this.keep(dataUrl, length, [], 'editor.narrationHistoryImport');
+          this.keep(dataUrl, length, [], 'editor.narrationHistoryImport', target);
         }, { kind: 'none' });
       });
     },
@@ -211,7 +217,9 @@
     readyPlayer() {
       const scene = this.sceneNow(), name = scene && scene.getAttribute(this.at('data-narration')), url = name ? editor.modelAssets()[name] : '';
       if (!url) return null;
+      if (this.player && this.playerUrl !== url) this.stopPlayer();   // (Undo brought another sound back)
       if (!this.player) {
+        this.playerUrl = url;
         this.player = new Audio();
         this.player.addEventListener('ended', () => { this.player.currentTime = 0; this.draw(); });
         this.player.addEventListener('pause', () => this.draw());
@@ -235,6 +243,7 @@
       this.player.pause();
       this.player.removeAttribute('src');
       this.player = null;
+      this.playerUrl = '';
     },
 
     /** True when a slide has a recorded narration without captions in some language: its notes are its transcript. */

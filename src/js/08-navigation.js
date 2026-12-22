@@ -205,6 +205,7 @@
     stage.dataset.transitionSpeed = scenes[index].dataset.transitionSpeed || '';   // and its speed (fast, slow)
     if (state.currentIndex >= 0) leaveScene(currentScene());
 
+    ink.end();   // (a line still being drawn stays on the slide it was drawn on)
     state.currentIndex = index;
     talkEnd.prepare();   // (the last slide of the talk: the closing grid's pictures are made ahead, in idle moments)
     state.step = 0;

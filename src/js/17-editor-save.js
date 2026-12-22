@@ -158,7 +158,7 @@
       if (text.includes('\r')) text = text.replace(/\r\n?/g, '\n');   // (the parser reads line ends this way)
       const clone = originalTree.cloneNode(true);
       for (const id of ['deckAssets', 'deckFonts']) {
-        const mine = clone.querySelector('#' + id), at = text.indexOf('id="' + id + '"');
+        const mine = clone.querySelector('#' + id), at = text.search(new RegExp('<(script|style)\\b[^>]*\\sid="' + id + '"'));   // (the tag itself: a slide may show these words)
         const from = at < 0 ? -1 : text.indexOf('>', at) + 1, to = from > 0 && mine ? text.indexOf('</' + mine.localName + '>', from) : -1;   // (a script or a style)
         if (!mine || to < 0) { if (mine || at >= 0) return false; continue; }
         if (text.slice(from, to) !== mine.textContent) return false;

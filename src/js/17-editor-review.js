@@ -116,7 +116,7 @@
           const mark = moved ? ui('editor.reviewSlideGone', { slide: String(comment.slide).replace(/[()\[\]\n]/g, '').slice(0, 60) }) : !placed && comment.target ? ui('editor.reviewUnplaced') : '';   // (a comment of the whole slide has no element to lose)
           if (mark) unplaced++;
           const note = (element.getAttribute('data-editor-note') || '').trim();
-          const at = new Date(comment.at), when = isNaN(at) ? '' : at.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(/[\]·]/g, '');   // (who and when: "[Ana · 2 Dec, 14:05] text")
+          const at = new Date(comment.at || NaN), when = isNaN(at) ? '' : at.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(/[\]·]/g, '');   // (who and when: "[Ana · 2 Dec, 14:05] text")
           element.setAttribute('data-editor-note', (note ? note + '\n' : '') + '[' + who.replace(/[\]·]/g, '') + (when ? ' · ' + when : '') + '] ' + (mark ? mark + ' ' : '') + text.replace(/\n/g, '\u2028'));
           element.setAttribute('data-review-ids', ((element.getAttribute('data-review-ids') || '') + ' ' + id).trim());
           editor.changedNodes.add(scene);

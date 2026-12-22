@@ -1,5 +1,5 @@
 //@ Section 12c: confidence monitor and teleprompter windows.
-//@ uses: ui, slideHeadingOf, titleOf, presenter, deck, applyInterfaceTexts, peerWindow, sendToPeer, root, isDarkColor, currentScene, state, reducedMotionQuery, isTouchScreen, shownLanguage, slidesNotEnglish, markInterface (from 04-texts, 10-timer, 02-state, 05-sync, 13-themes, 03-helpers, 04b-languages, 03c-interface)
+//@ uses: ui, slideHeadingOf, titleOf, presenter, deck, applyInterfaceTexts, peerWindow, sendToPeer, root, isDarkColor, currentScene, state, reducedMotionQuery, isTouchScreen, notesOf, shownLanguage, slidesNotEnglish, markInterface (from 04-texts, 10-timer, 02-state, 05-sync, 13-themes, 03-helpers, 04b-languages, 03c-interface)
 //@ where: presenter-only
   /* ---- What the audience sees, as one small flag: on hold, white or black (confidence monitor, teleprompter, operator window) ---- */
   const audienceFlag = {
@@ -218,6 +218,7 @@
     body: null,          // the lines of the passage; moved up by translateY
     data: null,          // the presenter's last confidence message (only to know that the presenter is there)
     receivedAt: 0,
+    askedAt: 0,
     shown: {},           // what is on screen: the parts only change when their words do
     paused: false,
     position: 0,         // pixels the text has moved up
@@ -260,11 +261,13 @@
       box.addEventListener('pointerdown', () => this.showHelp());
       this.showHelp();
       window.addEventListener('resize', () => { this.shown.layout = null; this.refresh(); });
-      setInterval(() => this.refresh(), 250);
+      setInterval(() => { this.askPresenter(); this.refresh(); }, 250);
       requestAnimationFrame(now => this.frame(now));
       this.applySettings();
       this.refresh();
     },
+    /** Asks a presenter window that is hidden (its timers run once a minute) for a sign of life, as the confidence monitor does. */
+    askPresenter() { confidenceMonitor.askPresenter.call(this); },
     /** The key help shows for 5 seconds (at the start, and after a key or a press), then fades. */
     showHelp() {
       this.box.classList.remove('is-help-gone');
@@ -395,7 +398,7 @@
       const scene = currentScene(), box = this.box;
       if (!scene || !box) return;
       const index = state.currentIndex, step = state.step;
-      const passageKey = index + '|' + step + '|' + notesOf(scene).length;
+      const passageKey = index + '|' + step + '|' + notesOf(scene);
       const changed = this.put('passage', passageKey, () => this.showPassage(scene, index, step));
       const resized = this.put('layout', box.clientWidth + 'x' + box.clientHeight + '|' + this.settings.scale + '|' + this.settings.margin + '|' + this.body.offsetHeight, () => {});
       if (changed || resized) this.measure();

@@ -1448,12 +1448,19 @@ def update_deck_slide_lists(deck, edit, rename=None, remove=None):
                         if updated != route['slides']:
                             route['slides'] = updated
                             changed = True
+                            times = route.get('times')   # its planned time in the version follows
+                            if isinstance(times, dict):
+                                times.pop(new_name, None)
+                                if old_name in times:
+                                    times[new_name] = times.pop(old_name)
                 elif remove:
                     gone = set(remove)
                     updated = [s for s in route['slides'] if s not in gone]
                     if updated != route['slides']:
                         route['slides'] = updated
                         changed = True
+                        if isinstance(route.get('times'), dict):
+                            route['times'] = {name: seconds for name, seconds in route['times'].items() if name not in gone}
             if changed:
                 changes['data-routes'] = json.dumps(routes, ensure_ascii=False, separators=(',', ':'))
     if changes or removals:
