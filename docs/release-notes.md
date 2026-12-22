@@ -8,17 +8,12 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 - **Bubble charts** with decimal commas are read out with the right numbers.
 - **Read aloud** stops when you open the editor, and after an error instead of trying again on every slide.
-- **Slide list on a phone or tablet:** the tap that closes it no longer presses a link or quiz answer under it.
-- **Stream Deck:** the Preview key shows the next slide before its clicks. Changing a small deck keeps the keys of a larger one.
-- **Audience window:** it reaches the projector also when it loads very quickly.
-- **Teleprompter and operator window:** they no longer say "Connection lost" when the presenter window is only busy.
 - **After a reload, or when the audience window opens again:** a running exercise timer goes on, the prize wheel keeps its winners, and the clock that a rehearsal stopped still starts at Next. Going back to where you were plays no effect a second time.
 - **Split-flap board:** long lines are shown whole, with smaller tiles.
 - **Oldest Firefox:** version 121. Older ones showed "could not start"; they now say which browser you need.
 
 **In the editor**
 
-- **Slide list:** renaming a slide while several are picked no longer makes Delete or Copy act on another slide. Slides you cannot see are never picked. After a click on a slide, Ctrl+A, Shift+arrows and the menu key work on the list.
 - **Form view:** a chart or effect change made just before Save, Undo, Close or another view is no longer lost.
 - **Moving slides:** a slide dropped between two slides goes there, not to the end.
 - **Record a take:** a second press on Save video, or Discard while it saves, no longer saves twice or saves nothing. The take is kept when the browser cannot stop its recorder.
@@ -27,35 +22,9 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Locked texts** can no longer be changed with the keyboard (Tab, then typing or Backspace).
 - **Elements in a turned group** follow the mouse and the arrow keys, and their handles sit where they belong.
 - **Numbers that count up:** a unit you type no longer replaces the word beside the number.
-- **Undo** after adding, duplicating, pasting or importing slides takes back the new slides first. Ctrl+Z no longer changes the talk behind a window without Done.
-- **Change layout:** the slide keeps its own transition. Points that do not fit go into your notes, never on top of a map or chart.
-- **Shorter versions:** a talk version keeps its hidden and backup slides when Fit my talk or the assistant updates it.
-- **Shrink to fit** stops as soon as your text fits and never makes smaller words bigger.
-- **Check my slides** looks again after you switch the language of the slides or replace a picture. Use text colour changes the words that are hard to read, and says so when it cannot help. Locked pictures and texts are never counted as removed.
-- **Split slide** leaves the narration and comments with the first slide, numbers translated titles too and leaves locked content alone.
-- **Chapters:** Undo after Start a new chapter here, or after joining two chapters, takes back that step only.
-- **Notes:** a click you pick for an empty line stays while you type.
-- **Outline view:** sub-points made on the slide or by an import show as sub-points and stay so. In an outline of more than 60 slides, moving slide 60 leaves the later ones alone.
-- **Translations:** a CSV file is read from the right language column, wherever it stands. An exported XLIFF file can always be imported again. The number of texts without a translation is right after you close the window.
 - **Numbers with a fixed space** (10 000, 5 %) keep it when you edit the slide.
 - **PowerPoint and Word import:** the second text of a section header comes along. Nothing is lost after a picture whose description contains a ">".
-- **Find an action (Ctrl+K):** Find "…" in slides looks for the words you typed, in every slide. Find no longer lights up a total that a chart draws.
-- **Menus:** Unlock works on an element inside a locked one. More… also shows the Layers and Code tabs.
-- **Share and export** no longer lists data tables as private when the file has none.
-- **Texts drawer:** words you change while another slide language is on are kept in saved copies and in the editor. Reset removes them too.
-- **Language of the slides:** you can go back to the original in a presentation that opens in a translation.
-- **Colours:** the Undo of a colour no longer takes back a theme you chose right after it.
-- **Earlier versions:** with a full browser storage, a new save makes room for itself, and the editor tells you when it cannot. A version you keep stays kept, also when you open the file again.
-- **Locked elements** can no longer be changed from the timeline, the Animations tab, the picture tools or the colour buttons. Update all of a reusable block no longer starts from a locked one.
-- **Animations:** changing a ready-made or shared animation on the timeline changes only your element.
-- **Clicks:** grouping or adding click items keeps narration times and production cues with their click.
-- **Turned groups:** Same width, Same height and Line up no longer throw elements off.
-- **Recordings:** a video export or narration that an error stops keeps what it recorded. The language stays fixed while you record a narration. Deleting one language's narration leaves the others as they are.
 - **Table as a chart:** labels with `*`, `|` or `[ ]` stay as you typed them. The chart keeps the table's click, animation, place and name.
-- **Reusable blocks:** renaming a block no longer throws away HTML you are editing.
-- **Narration:** in a browser that cannot record, the red button is off and the window says what you can use instead.
-- **On a phone:** Pictures and media shows several files at once. Theme from a brand starts without empty boxes.
-- **Fit my talk:** the slider says what it does (Make a shorter version). Stretch is off when it would change nothing.
 - Safer copies: a file for others no longer holds the transcripts, recordings or chapter names of slides you left out, spoken words behind a recording, or a private message to the speaker. A new presentation no longer keeps the old glossary and guides.
 - Slides and blocks from another presentation are cleaned better: no hidden script in a translation or a block, and no pictures that ask the internet for something.
 - A copy is never saved over the presentation you have open. A text or picture changed outside the editor is an undo step of its own.
@@ -94,6 +63,47 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Record a take:** its transcript stays with the presentation, and the sound also starts in browsers that wait for a press.
 - **Damaged interface texts** no longer stop a presentation from starting.
 - **For developers:** `build.py` stops before it overwrites a presentation saved in the editor, and says how to keep that work. The skill's scripts refuse mistyped options, write nothing in a dry run and keep embedded files whole.
+
+## 1.0.5 (22 December 2026)
+
+**While presenting**
+
+- **Slide list on a phone or tablet:** the tap that closes it no longer presses a link or quiz answer under it.
+- **Stream Deck:** the Preview key shows the next slide before its clicks. Changing a small deck keeps the keys of a larger one.
+- **Audience window:** it reaches the projector also when it loads very quickly.
+- **Teleprompter and operator window:** they no longer say "Connection lost" when the presenter window is only busy.
+
+**In the editor**
+
+- **Slide list:** renaming a slide while several are picked no longer makes Delete or Copy act on another slide. Slides you cannot see are never picked. After a click on a slide, Ctrl+A, Shift+arrows and the menu key work on the list.
+- **Undo** after adding, duplicating, pasting or importing slides takes back the new slides first. Ctrl+Z no longer changes the talk behind a window without Done.
+- **Change layout:** the slide keeps its own transition. Points that do not fit go into your notes, never on top of a map or chart.
+- **Shorter versions:** a talk version keeps its hidden and backup slides when Fit my talk or the assistant updates it.
+- **Shrink to fit** stops as soon as your text fits and never makes smaller words bigger.
+- **Check my slides** looks again after you switch the language of the slides or replace a picture. Use text colour changes the words that are hard to read, and says so when it cannot help. Locked pictures and texts are never counted as removed.
+- **Split slide** leaves the narration and comments with the first slide, numbers translated titles too and leaves locked content alone.
+- **Chapters:** Undo after Start a new chapter here, or after joining two chapters, takes back that step only.
+- **Notes:** a click you pick for an empty line stays while you type.
+- **Outline view:** sub-points made on the slide or by an import show as sub-points and stay so. In an outline of more than 60 slides, moving slide 60 leaves the later ones alone.
+- **Translations:** a CSV file is read from the right language column, wherever it stands. An exported XLIFF file can always be imported again. The number of texts without a translation is right after you close the window.
+- **PowerPoint and Word import:** nothing is lost after a picture whose description contains a ">".
+- **Find an action (Ctrl+K):** Find "…" in slides looks for the words you typed, in every slide. Find no longer lights up a total that a chart draws.
+- **Menus:** Unlock works on an element inside a locked one. More… also shows the Layers and Code tabs.
+- **Share and export** no longer lists data tables as private when the file has none.
+- **Texts drawer:** words you change while another slide language is on are kept in saved copies and in the editor. Reset removes them too.
+- **Language of the slides:** you can go back to the original in a presentation that opens in a translation.
+- **Colours:** the Undo of a colour no longer takes back a theme you chose right after it.
+- **Earlier versions:** with a full browser storage, a new save makes room for itself, and the editor tells you when it cannot. A version you keep stays kept, also when you open the file again.
+- **Locked elements** can no longer be changed from the timeline, the Animations tab, the picture tools or the colour buttons. Update all of a reusable block no longer starts from a locked one.
+- **Animations:** changing a ready-made or shared animation on the timeline changes only your element.
+- **Clicks:** grouping or adding click items keeps narration times and production cues with their click.
+- **Turned groups:** Same width, Same height and Line up no longer throw elements off.
+- **Recordings:** a video export or narration that an error stops keeps what it recorded. The language stays fixed while you record a narration. Deleting one language's narration leaves the others as they are.
+- **Table as a chart:** labels with `*`, `|` or `[ ]` stay as you typed them. The chart keeps the table's click and animation.
+- **Reusable blocks:** renaming a block no longer throws away HTML you are editing.
+- **Narration:** in a browser that cannot record, the red button is off and the window says what you can use instead.
+- **On a phone:** Pictures and media shows several files at once. Theme from a brand starts without empty boxes.
+- **Fit my talk:** the slider says what it does (Make a shorter version). Stretch is off when it would change nothing.
 
 ## 1.0.4 (22 December 2026)
 
