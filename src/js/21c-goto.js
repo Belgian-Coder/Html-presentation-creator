@@ -1,5 +1,5 @@
 //@ Section 21c: goToBox, Ctrl+K "Go to…" for a viewer: one box that finds slides (by heading or words) and settings together, each with its key.
-//@ uses: settingsMatch, settingsScore, settingsSearchWords, foldSearchText, settingsPanel, SETTINGS_GROUPS, KEYS, keyLabel, viewerKeys, slideJump, talkRoutes, scenes, slideHeadingOf, shownText, titleOf, slideCounterText, goToSlide, state, deckLanguages, deck, sync, presenter, editorIsOpen, audienceIsHeld, focusReturn, trapTab, markInterface, ui, byId (from 13-settings-panel, 09-controls-input, 21b-viewer-keys, 09-controls-modal, 10-talk-routes, 03-helpers, 08-navigation, 02-state, 04b-languages, 05-sync, 10-timer, 03c-interface, 04-texts, 10-presenter-bridges)
+//@ uses: settingsMatch, settingsScore, settingsSearchWords, foldSearchText, settingsPanel, SETTINGS_GROUPS, KEYS, keyLabel, viewerKeys, slideJump, talkRoutes, scenes, slideHeadingOf, shownText, titleOf, slideCounterText, goToSlide, state, deckLanguages, deck, sync, presenter, editorIsOpen, audienceIsHeld, narratedPlay, narratedLesson, narratedTranscript, audienceNotebook, projectorCheck, techCheckIsOpen, focusReturn, trapTab, markInterface, ui, byId (from 13-settings-panel, 09-controls-input, 21b-viewer-keys, 09-controls-modal, 10-talk-routes, 03-helpers, 08-navigation, 02-state, 04b-languages, 05-sync, 10-timer, 03c-interface, 04-texts, 10-presenter-bridges)
 //@ where: shared
   /* ===========================================================================
      21c. GO TO… (Ctrl+K)
@@ -59,13 +59,17 @@
     available() {
       return !sync.isAudience && !sync.kind.follows && !presenter.panel && !editorIsOpen() && !settingsPanel.isOpen() && !phoneSlideView.isOpen() && !audienceIsHeld() && !new URLSearchParams(location.search).has('booth');
     },
+    /** True while a window that holds the page is up: a narrated copy's Start screen, end card or full-screen transcript, My notes, Projector check, Tech check or a dialog. */
+    behindWindow() {
+      return !!(narratedPlay.startBox || narratedLesson.summary || narratedTranscript.inerted.length) || audienceNotebook.isOpen() || projectorCheck.isOpen() || techCheckIsOpen() || !!document.querySelector('dialog[open]');
+    },
     /** Ctrl+K (Cmd+K): opens the box, or closes it when open; a key typed in a text field elsewhere stays the field's. True when the key was used. */
     onGlobalKey(event) {
       if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k') return false;
       if (this.isOpen()) { event.preventDefault(); event.stopPropagation(); this.close(); return true; }
       const field = document.activeElement;
       if (field && field.matches('input:not([type=checkbox], [type=radio], [type=range], [type=button]), textarea, select, [contenteditable]')) return false;
-      if (!this.available()) return false;
+      if (!this.available() || this.behindWindow()) return false;
       event.preventDefault(); event.stopPropagation();
       this.open();
       return true;

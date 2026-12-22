@@ -14,7 +14,7 @@
     /** The grid's data as a copy that nothing else changes. */
     copyOf(state) { return JSON.parse(JSON.stringify({ spec: state.spec, rows: state.rows, columns: state.columns, heads: state.heads, unitWas: this.unitOf(state), targetWas: null, compareWas: this.comparedWith(state) })); },
     /** The series the selected chart is compared with (data-compare; null: none), or undefined when the grid is not a chart's. */
-    comparedWith(state) { const figure = state.spec.chart && editorCanvas.selected; return figure && figure.matches('.chart') ? (state.compare !== undefined ? state.compare : figure.getAttribute('data-compare')) : undefined; },
+    comparedWith(state) { const figure = state.spec.chart && (state.chart ? state.chart() : editorCanvas.selected); return figure && figure.matches('.chart') ? (state.compare !== undefined ? state.compare : figure.getAttribute('data-compare')) : undefined; },
     /** Takes a snapshot back into the grid: its data, and the chart's unit (written again, so a pasted unit goes with the paste) and the target line a paste dropped (written back). */
     apply(state, snapshot) {
       const { unitWas, targetWas, compareWas, drop } = snapshot;
@@ -101,7 +101,7 @@
     /** Writes the rows back as the lines of the field and lets the field's own change take it. The first write is the one undo step; later ones take its place. Nothing when nothing changed or too few rows are left. */
     commit(state, final) {
       const lines = state.rows.map(row => this.join(row, state.spec)).filter(Boolean).join('\n'), min = state.spec.min || 1;
-      const figure = state.compare !== undefined && editorCanvas.selected && editorCanvas.selected.matches('.chart') ? editorCanvas.selected : null;
+      const on = state.compare !== undefined && (state.chart ? state.chart() : editorCanvas.selected), figure = on && on.matches('.chart') ? on : null;
       const compare = figure && state.compare !== figure.getAttribute('data-compare');
       if (lines === state.last && !state.dirtyUnit && !state.paste && !state.dropTarget && !state.restoreTarget && !state.setDecimal && !compare) return;
       if (lines.split('\n').length < min || !lines) { if (final) showToast(ui('fx.set.tooFew', { min })); return; }   // (the field keeps its lines)
@@ -117,7 +117,9 @@
       if (state.remark) { field.dataset.gridSamples = '1'; state.remark = false; }   // (the layout's example subtitle is an example again)
       if (state.setDecimal) { field.dataset.gridDecimal = state.setDecimal; state.setDecimal = null; }   // (the deck writes numbers with a decimal comma, in the same undo step)
       if (state.paste) { field.dataset.gridPaste = JSON.stringify(state.paste); state.paste = null; }   // (the setting writes the header names and drops what no longer fits, in the same undo step)
+      field.dataset.gridWindow = '1';   // (the form view writes it at once, so the undo steps can be counted here)
       field.dispatchEvent(new Event('change', { bubbles: true }));
+      delete field.dataset.gridWindow;
       state.last = lines;
       this.drawPreview(state);
       this.showNote(state);
@@ -136,7 +138,7 @@
     showText(text, number) { return number && documentDecimalMark() === ',' && !/,/.test(text) && /^[^\d]*-?\d+\.\d+[^\d.]*$/.test(text) ? text.replace('.', ',') : text; },
     /** The chart's unit as the window shows it (a paste's own unit first); null when the list is no chart. */
     unitOf(state) {
-      const figure = state.spec.chart && editorCanvas.selected && editorCanvas.selected.matches('.chart') ? editorCanvas.selected : null;
+      const on = state.spec.chart && (state.chart ? state.chart() : editorCanvas.selected), figure = on && on.matches('.chart') ? on : null;
       return state.unit !== undefined ? state.unit : figure ? figure.getAttribute('data-unit') || '' : null;
     },
     /** Draws the grid and its tools (the status line between them stays); `at`: the cell to put the typing in. */

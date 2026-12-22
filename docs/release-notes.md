@@ -6,6 +6,12 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **While presenting**
 
+- **Black screen:** a swipe, a tap on your own slide and the spoken "next" also only bring the slide back first.
+- **Clicker:** a button that sends a number does what you set it up to do. Before, it started Go to slide.
+- **K** plays the slide's video, also when an empty video place comes before it. A prize wheel with one name shows its disc.
+- **Narrated lessons:** Back while paused starts the computer voice again. Next on the last extra help shows how the lesson went. Ctrl+K no longer opens over the Start screen or the end card.
+- **Transcripts:** a line you correct is kept when its translation comes in later. A file with `%` in its name exports subtitles.
+- **Review copy:** a name you are typing stays when you click the slide to place a comment.
 - **Hold:** letting the audience go on no longer turns your camera off when there is no audience window.
 - **Black screen:** the first Next or Back, also on the phone, only brings the slide back.
 - **Confidence monitor, teleprompter and operator window** show the number of slides of your talk version. The teleprompter and the phone show all your notes, also words outside a paragraph.
@@ -64,6 +70,11 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **In the editor**
 
+- **Form view:** Edit data changes the slide and chart you opened it for, also when other slides have the same kind of field. Chart rows keep a pasted unit and target line.
+- **Two pictures at once:** a second picture chosen while the first still loads goes to its own place. A background still loading stays when you undo something.
+- **PowerPoint and Word files:** a subtitle beside a picture, points or a table is imported too. Export to PowerPoint no longer stops on a damaged character.
+- **Data tables:** deleting one of two rows with the same name keeps linked numbers linked. A pasted column of 1s on a chart is a second series.
+- **Clearer buttons:** Make this file smaller puts the button that helps in colour. Transcripts opens the setting it needs. Slides from an outline says that its sample is an example.
 - **A picture, video or sound that is still loading** goes to the slide you chose it for, also when you open another slide meanwhile.
 - **A drag the browser breaks off** leaves nothing behind: places, copies, arrows and Redo are as they were.
 - **Reset the layout** leaves rows with a locked part alone and keeps a copy where it is.

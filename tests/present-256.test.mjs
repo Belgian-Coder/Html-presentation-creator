@@ -139,7 +139,7 @@ test('L2: the presenting window keeps the chapters left out for this run over a 
 
 test('L1: Enter ends a typed slide number before a focused button takes it, never from a text field', () => {
   const keys = read('src/js/09-controls-keys.js');
-  const guard = keys.indexOf("if (event.key === 'Enter' && slideNumberEntry.digits && !textEditor.isTyping() && !(active && (active.isContentEditable || active.matches('input:"), focused = keys.indexOf("(event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button");
+  const guard = keys.indexOf("if (event.key === 'Enter' && slideNumberEntry.digits && !event.ctrlKey && !event.altKey && !event.metaKey && !textEditor.isTyping() && !(active && (active.isContentEditable || active.matches('input:"), focused = keys.indexOf("(event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button");
   assert.ok(guard > 0 && guard < focused);
 });
 

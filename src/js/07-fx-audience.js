@@ -168,7 +168,9 @@
         let colour = i % 4;
         if (i === count - 1 && colour === 0) colour = 4;   // the last piece must differ from the first
         const mid = (i + 0.5) * size;
-        svg += '<g class="seg" data-c="' + colour + '"><path d="M0 0 L' + point(i * size) + ' A' + radius + ' ' + radius + ' 0 0 1 ' + point((i + 1) * size) + ' Z"></path>' +
+        const arc = degrees => ' A' + radius + ' ' + radius + ' 0 0 1 ' + point(degrees);
+        const shape = count === 1 ? 'M' + point(0) + arc(180) + arc(360) : 'M0 0 L' + point(i * size) + arc((i + 1) * size);   // (one name: the whole disc in two halves, an arc that ends where it starts is not drawn)
+        svg += '<g class="seg" data-c="' + colour + '"><path d="' + shape + ' Z"></path>' +
           '<text transform="rotate(' + (mid - 90) + ')" x="' + (radius - 22) + '" y="0" text-anchor="end" dominant-baseline="central" font-size="' + (name.length > 11 ? 20 : 26) + '"></text></g>';
       });
       svg += '</g></svg></div><span class="wheel-hub"></span>';

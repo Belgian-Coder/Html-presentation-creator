@@ -171,7 +171,7 @@
         return;
       }
       const property = field === 'stagger' ? '--reveal-stagger' : '--scene-enter-delay';
-      const ms = clamp(parseInt(input.value, 10) || 0, 0, 3000);
+      const ms = clamp(parseInt(input.value, 10) || 0, 0, field === 'stagger' ? 2000 : 3000);
       this.edit(() => {
         const rest = (deckElement.getAttribute('style') || '').split(';').map(part => part.trim()).filter(part => part && !part.startsWith(property));
         rest.push(property + ': ' + ms + 'ms');

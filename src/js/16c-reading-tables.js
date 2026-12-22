@@ -204,7 +204,7 @@
     },
     /** Poll bars: answer, votes and share. */
     pollHtml(element, polls) {
-      if (polls.some(poll => this.skipped(poll.querySelector('.poll-votes')))) return this.dataTableHtml(interfaceWords(ui('reading.poll')), null, polls.map(poll => [this.text(poll.querySelector('.poll-label'))]));   // (the results wait for their click: only the answers)
+      if (polls.some(poll => { const votes = poll.querySelector('.poll-votes'); return votes && this.skipped(votes); })) return this.dataTableHtml(interfaceWords(ui('reading.poll')), null, polls.map(poll => [this.text(poll.querySelector('.poll-label'))]));   // (the results wait for their click: only the answers)
       const rows = polls.map(poll => [this.text(poll.querySelector('.poll-label')), this.text(poll.querySelector('.poll-votes'))]).filter(row => row[0] || row[1]);
       const figures = pollFigures(rows.map(row => pollVotes(row[1])));   // (the live poll's own counting: same parser, rounding, share and winner)
       return this.dataTableHtml(interfaceWords(ui('reading.poll')), [interfaceWords(ui('reading.colAnswer')), interfaceWords(ui('reading.colVotes')), interfaceWords(ui('reading.colShare'))],

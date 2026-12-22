@@ -162,10 +162,11 @@
   const mediaKey = {
     /** The videos of the current slide. */
     videos() { const scene = currentScene(); return scene ? Array.from(scene.querySelectorAll('video.slide-video')) : []; },
-    available() { return this.videos().some(video => video.currentSrc || video.getAttribute('src') || video.querySelector('source[src]')); },   // (an empty placeholder video does not count)
+    playable() { return this.videos().filter(video => video.currentSrc || video.getAttribute('src') || video.querySelector('source[src]')); },   // (an empty placeholder video does not count)
+    available() { return this.playable().length > 0; },
     /** One playing video pauses; else the first one plays (from its start when it has ended). */
     toggle() {
-      const videos = this.videos(), playing = videos.filter(video => !video.paused);
+      const videos = this.playable(), playing = videos.filter(video => !video.paused);
       videos.forEach(video => { video.playRequested = true; });   // (a pause made here stays: the next click does not start it again, updateVideos)
       if (playing.length) { playing.forEach(video => video.pause()); return; }
       const video = videos[0], started = video.play();

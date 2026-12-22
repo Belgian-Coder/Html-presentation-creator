@@ -107,7 +107,7 @@
       else if (kind === 'delete') this.deleteTable(name);
       else if (kind === 'add-row') this.addRow(name);
       else if (kind === 'add-column') this.addColumn(name);
-      else if (kind === 'delete-row') this.edit(name, 'data.historyDeleteRow', { name }, table => { const label = table.rows[at][0]; table.rows.splice(at, 1); return { removedRows: [label] }; });
+      else if (kind === 'delete-row') this.edit(name, 'data.historyDeleteRow', { name }, table => { const label = table.rows[at][0]; table.rows.splice(at, 1); return table.rows.some(row => row[0] === label) ? {} : { removedRows: [label] }; });
       else if (kind === 'delete-column') this.deleteColumn(name, column);
       else if (kind === 'paste-replace' || kind === 'paste-new') this.pasteTable(kind, name);
     },

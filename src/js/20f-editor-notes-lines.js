@@ -86,7 +86,8 @@
     /** Draws `lines` again with the caret in line `index` at `offset`, and writes them. */
     redraw(lines, index, offset) {
       const box = this.element.querySelector('.notes-pane-lines');
-      box.innerHTML = lines.map((line, at) => this.lineHtml(line, at)).join('');
+      const html = lines.map((line, at) => this.lineHtml(line, at)).join('');
+      try { box.innerHTML = html; } catch (error) { if (!error || error.name !== 'NotFoundError') throw error; box.innerHTML = html; }   // (a focused line goes: its focusout draws them in between)
       placeTextCaret(box.children[clamp(index, 0, box.children.length - 1)].querySelector('.notes-text'), offset);
       this.write();
       this.light();

@@ -194,11 +194,11 @@
       selection.addRange(range);
       this.onInput(input);
     },
-    /** An effect's field changed: written by its setting once the keyboard has moved on (the form is then drawn anew), always into the slide of its own card; a slide opened meanwhile stays the open one. */
+    /** An effect's field changed: written by its setting once the keyboard has moved on (the form is then drawn anew), at once for the grid window (it counts its undo step); always into the slide of its own card; a slide opened meanwhile stays the open one. */
     onEffectChange(input) {
       const hostPath = input.closest('[data-form-fx]') && input.closest('[data-form-fx]').dataset.formFx;
       const label = input.closest('.editor-field'), element = input.closest('.editor-form-card'), card = this.cards.find(item => item.element === element);
-      setTimeout(() => {
+      const write = () => {
         const own = this.on && card && this.modelOf(card), open = editor.selected;
         if (!own) return;
         editor.passing = open !== own;   // (only passing by: the example lines of the open slide stay)
@@ -210,14 +210,23 @@
           const next = open !== own && this.cards.find(item => this.modelOf(item) === open);
           if (next) this.activate(next.element);
         } finally { editor.nextLabel = null; editor.passing = false; }
-      }, 0);
+      };
+      if (input.dataset && input.dataset.gridWindow) write(); else setTimeout(write, 0);
     },
 
-    /** The rows field of a chart was changed (typed, or by the grid window): the chart is redrawn, one undo step. */
+    /** The rows field of a chart was changed (typed, or by the grid window): the chart is redrawn, one undo step, with what the window left on the field (unit, target line); a slide opened meanwhile stays the open one. */
     onChartRows(input) {
-      this.activate(input.closest('.editor-form-card'));   // its own slide first (a touch on another card made that one current)
-      const figure = this.on && this.atPath(input.dataset.formChart);
-      if (figure && figure.matches('figure.chart') && !editorLayers.refuses([figure])) this.pointChange(historyLabel(ui('editor.chartRows')), () => editorCanvas.writeChartRows(figure, input.value));
+      const element = input.closest('.editor-form-card'), card = element && this.cards.find(item => item.element === element);
+      const own = card && this.modelOf(card), open = card && editor.selected, away = !!own && open !== own;
+      if (card && !own) return;   // (its slide is gone)
+      if (away) editor.passing = true;   // (only passing by: the example lines of the open slide stay)
+      try {
+        this.activate(element);   // its own slide first (a touch on another card made that one current)
+        const figure = this.on && this.atPath(input.dataset.formChart);
+        if (figure && figure.matches('figure.chart') && !editorLayers.refuses([figure])) this.pointChange(historyLabel(ui('editor.chartRows')), () => editorCanvas.writeChartGrid(figure, input, input.value));
+        const next = away && this.cards.find(item => this.modelOf(item) === open);
+        if (next) this.activate(next.element);
+      } finally { if (away) editor.passing = false; }
     },
 
     /* ---- The points of a list ---- */
@@ -291,6 +300,7 @@
         const copy = editorCanvas.freshCopyWithRules(after);   // (no comment, review ids or glide name of the point it copies)
         editorLanguages.restoreFromCanvas(copy);   // (a translation shown: the copy holds the original words, not the shown ones)
         [copy, ...copy.querySelectorAll('*')].forEach(node => Array.from(node.attributes).filter(attribute => /^data-tr-/.test(attribute.name)).forEach(attribute => node.removeAttribute(attribute.name)));   // (a new point has no translation yet)
+        [copy, ...copy.querySelectorAll('[data-editor-locked]')].forEach(node => node.removeAttribute('data-editor-locked'));   // (a new point is never locked, also beside a locked one)
         const gap = this.gapBefore(after);
         after.after(copy);
         if (gap) copy.before(document.createTextNode(gap.nodeValue));

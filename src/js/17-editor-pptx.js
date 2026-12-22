@@ -12,9 +12,10 @@
   /** Round 303: the lines of a slide's reading HTML (readingText): a block or a line break starts a line, table cells are joined with " · ", tags and entities become text; at most 40 lines. */
   function pptxLinesOf(html) {
     const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+    const character = number => (number > 0 && number <= 0x10FFFF ? String.fromCodePoint(number) : '');   // (as xmlTree.decode: a number that is no character is left out)
     const text = String(html || '').replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/gi, '').replace(/<\/t[dh]>\s*(?=<t[dh]\b)/gi, ' · ').replace(/<br\s*\/?>/gi, '\n')
       .replace(/<\/?(p|div|li|h[1-6]|tr|figcaption|blockquote|pre|section|ul|ol|dl|dt|dd|table|thead|tbody|figure|caption|header|footer|aside)\b[^>]*>/gi, '\n').replace(/<[^>]*>/g, '')
-      .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code) => (code[0] === '#' ? String.fromCodePoint(parseInt(code[1] === 'x' || code[1] === 'X' ? code.slice(2) : code.slice(1), code[1] === 'x' || code[1] === 'X' ? 16 : 10)) : named[code.toLowerCase()] || whole));
+      .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code) => (code[0] === '#' ? character(parseInt(code[1] === 'x' || code[1] === 'X' ? code.slice(2) : code.slice(1), code[1] === 'x' || code[1] === 'X' ? 16 : 10)) : named[code.toLowerCase()] || whole));
     return text.split('\n').map(line => line.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 40);
   }
   /** Round 303: the description of a slide's picture: its title and its words, cut at a word near 250 characters ("…" when cut). */

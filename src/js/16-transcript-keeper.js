@@ -20,6 +20,8 @@
     view: { id: '', code: '', query: '', format: 'vtt' },
     editorHooks: null,    // set by the editor (20e-editor-transcript): { holder() (the editor's #deck), stem() (exportStem), tools(box, item, lines, redraw) (Keep in the file, Captions for the narration) }
     rendered: '',
+    amending: Promise.resolve(),   // the changes to stored lines (an edit, a late translation, Delete), one after the other
+    filling: 0,                    // counts fill(): only the newest one draws
 
     /** True when the transcript is wanted (Settings). */
     wanted() { return !!liveCaptions.saved().keepTranscript; },
@@ -140,10 +142,29 @@
       const codes = captionTranslation.ready();
       if (!record || !codes.length) return Promise.resolve();
       if (session.untranslated === record) session.untranslated = null;
+      const written = session.writes;
       return Promise.all(codes.map(code => captionTranslation.item(code).translator.translate(record.text).then(words => [code, String(words || '').trim()], () => null))).then(results => {
         results.forEach(result => { if (result && result[1]) record.tr[result[0]] = result[1]; });
-        if (Object.keys(record.tr).length) this.write(session, record);
+        if (!Object.keys(record.tr).length) return;
+        return this.amend(async () => {   // (onto the line as it is now: words edited meanwhile stay, a deleted line stays deleted)
+          await written;
+          await this.rewrite(record.id, record.seq, line => { line.tr = Object.assign({}, record.tr, line.tr); });
+        });
       });
+    },
+    /** Runs `work` after the changes to stored lines asked before it. */
+    amend(work) {
+      const done = this.amending.then(work);
+      this.amending = done.catch(() => {});
+      return done;
+    },
+    /** Reads a stored line, lets `change` alter it and writes it back; a line that is not there is written from `missing`, else left out. */
+    async rewrite(id, seq, change, missing) {
+      const got = await this.ask('readonly', store => store.get([id, seq]), 'lines');
+      const line = got && got.value ? got.value : missing;
+      if (!line) return;
+      change(line);
+      await this.ask('readwrite', store => store.put(Object.assign({}, line, { id })), 'lines');
     },
     /** The record of a line under the next number (its end at least as long as its words take to say); without um and euh when the captions leave them out (Settings). */
     record(session, line, said) {
@@ -202,6 +223,7 @@
     },
     /** The lines of a transcript, by start: this browser's (with the line being heard when it is the one being kept), else the file's. */
     async linesOf(item) {
+      await this.amending;   // (an edit just typed is in the export)
       if (item.browser) {
         if (this.session && this.session.id === item.id) await this.session.writes;
         const got = await this.ask('readonly', store => store.getAll(IDBKeyRange.bound([item.id, 0], [item.id, Number.MAX_SAFE_INTEGER])), 'lines');
@@ -217,26 +239,36 @@
       item.browser = true;
     },
     /** Changes the words of one line in a language (`code`, '' the spoken one); kept at once. */
-    async editLine(item, lines, seq, code, text) {
+    editLine(item, lines, seq, code, text) {
       const line = lines.find(entry => entry.seq === seq);
-      if (!line) return;
-      if (!item.browser) await this.adopt(item, lines);
-      if (!code || code === item.lang) line.text = text; else { line.tr = Object.assign({}, line.tr); if (text) line.tr[code] = text; else delete line.tr[code]; }
-      if (this.session && this.session.id === item.id) await this.session.writes;
-      await this.ask('readwrite', store => store.put(Object.assign({}, line, { id: item.id })), 'lines');
+      if (!line) return Promise.resolve();
+      const change = target => { if (!code || code === item.lang) target.text = text; else { target.tr = Object.assign({}, target.tr); if (text) target.tr[code] = text; else delete target.tr[code]; } };
+      change(line);
+      const written = this.session && this.session.id === item.id ? this.session.writes : null;
+      return this.amend(async () => {
+        if (!item.browser) await this.adopt(item, lines);
+        await written;
+        await this.rewrite(item.id, seq, change, line);   // (only the words changed: translations made since the window opened stay)
+      });
     },
     /** Deletes a transcript from this browser (a copy kept in the file stays there). */
     async forget(item) {
-      if (this.session && this.session.id === item.id) this.end();
-      await this.ask('readwrite', store => store.delete(item.id));
-      await this.ask('readwrite', store => store.delete(IDBKeyRange.bound([item.id, 0], [item.id, Number.MAX_SAFE_INTEGER])), 'lines');
+      const session = this.session && this.session.id === item.id ? this.session : null;
+      if (session) this.end();
+      const written = session ? session.writes : null;
+      await this.amend(async () => {
+        await written;
+        await this.ask('readwrite', store => store.delete(item.id));
+        await this.ask('readwrite', store => store.delete(IDBKeyRange.bound([item.id, 0], [item.id, Number.MAX_SAFE_INTEGER])), 'lines');
+      });
     },
 
     /* ---- Export ---- */
     /** The start of the files' names: the file's name, as every export of the editor starts (exportStem), else the file's own name, else the talk's title, made safe (fileStem). */
     stem(item) {
       if (this.editorHooks && editorIsOpen()) return outputStem(this.editorHooks.stem(), 'subtitles');
-      const own = decodeURIComponent(location.pathname.split('/').pop() || '').replace(/\.html?$/i, '');
+      let own = '';
+      try { own = decodeURIComponent(location.pathname.split('/').pop() || '').replace(/\.html?$/i, ''); } catch (e) { own = ''; }   // (a bare % in the file's name)
       return outputStem(fileStem(own, 60) || fileStem(item && item.title ? item.title : shownTitle()), 'subtitles');
     },
     /** The name of a language. */
@@ -416,14 +448,19 @@
     },
     /** Fills the window: the transcripts to choose from, the languages and the lines of the chosen one. */
     async fill() {
+      const turn = ++this.filling;
       const dialog = this.dialog, list = await this.all();
+      if (turn !== this.filling) return;
       if (!list.some(item => item.id === this.view.id)) this.view.id = this.session && list.some(item => item.id === this.session.id) ? this.session.id : (list[list.length - 1] || {}).id || '';
-      const item = this.item = list.find(entry => entry.id === this.view.id) || null;
+      const item = list.find(entry => entry.id === this.view.id) || null;
       const sessions = dialog.querySelector('.tx-session');
       sessions.innerHTML = list.slice().reverse().map(entry => '<option value="' + escapeHtml(entry.id) + '">' + escapeHtml(this.sessionText(entry) +
         (entry.partial ? ' · ' + ui('subs.unfinished') : '') + (entry.file ? ' · ' + ui('subs.inFile') : '')) + '</option>').join('');
       sessions.value = this.view.id;
-      this.lines = item ? await this.linesOf(item) : [];
+      const lines = item ? await this.linesOf(item) : [];
+      if (turn !== this.filling) return;   // (another transcript was chosen meanwhile)
+      this.item = item;
+      this.lines = lines;
       const codes = item ? transcriptLanguages(this.lines, item.lang) : [], langs = dialog.querySelector('.tx-lang');
       langs.innerHTML = codes.map((code, at) => '<option value="' + escapeHtml(code) + '">' + escapeHtml(at ? this.nameOf(code) : ui('subs.original', { language: this.nameOf(code) })) + '</option>').join('');
       if (!codes.includes(this.view.code)) this.view.code = codes[0] || '';

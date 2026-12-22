@@ -25,7 +25,7 @@
   /** Text of HTML without its entities (&amp; &lt; &#39; &nbsp; …), as a person reads it. */
   function translateDecode(text) {
     const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-    return String(text).replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, name) => name[0] === '#' ? String.fromCodePoint(name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : Number(name.slice(1))) : (named[name.toLowerCase()] !== undefined ? named[name.toLowerCase()] : all));
+    return String(text).replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, name) => name[0] === '#' ? (code => (code > 0 && code <= 0x10FFFF ? String.fromCodePoint(code) : ''))(name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : Number(name.slice(1))) : (named[name.toLowerCase()] !== undefined ? named[name.toLowerCase()] : all));
   }
   /** Text made safe as HTML text again (& < > only: quotes and apostrophes stay as letters). */
   function translateEncode(text) { return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }

@@ -6,9 +6,9 @@
   /** The digit a key press types, with or without Shift ('' for none): its key, else the digit row or keypad by its code (an AZERTY
       keyboard types & é " ' ( on the digit row without Shift), unless that sign is a key of the talk (- on a French keyboard). Ctrl, Alt and Meta were sorted out before. */
   function typedDigit(event) {
-    if (/^[0-9]$/.test(event.key)) return event.key;
-    const code = /^(?:Digit|Numpad)([0-9])$/.exec(event.code || '');
     const isTalkKey = Object.values(KEYS).some(keys => keys.includes(event.key));
+    if (/^[0-9]$/.test(event.key)) return isTalkKey ? '' : event.key;   // (a digit a clicker was taught does its action, never a slide number)
+    const code = /^(?:Digit|Numpad)([0-9])$/.exec(event.code || '');
     return code && event.key.length === 1 && !isTalkKey ? code[1] : '';   // (a keypad without Num Lock sends End, ArrowDown...: those keep their job)
   }
   const slideNumberEntry = {
@@ -237,7 +237,7 @@
     // PageDown / PageUp leave it and still change the slide, so the talk never gets stuck.
     // Space or Enter on a focused button in a drawer presses that button, never Next
     const active = document.activeElement;
-    if (event.key === 'Enter' && slideNumberEntry.digits && !textEditor.isTyping() && !(active && (active.isContentEditable || active.matches('input:not([type="checkbox"], [type="radio"], [type="button"], [type="range"]), textarea, select')))) return false;   // (round 256: "12 Enter" goes to slide 12 also while the keyboard is on a button, such as Next when the presenter view opens; never from a text field)
+    if (event.key === 'Enter' && slideNumberEntry.digits && !event.ctrlKey && !event.altKey && !event.metaKey && !textEditor.isTyping() && !(active && (active.isContentEditable || active.matches('input:not([type="checkbox"], [type="radio"], [type="button"], [type="range"]), textarea, select')))) return false;   // (round 256: "12 Enter" goes to slide 12 also while the keyboard is on a button, such as Next when the presenter view opens; never from a text field)
     if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button, .presenter-phone-nav button, .presenter-checks button, .review-bar button, .review-pin, .phone-menu button, .phone-text :is(button, a[href]), .phone-strip button, .phone-slide-view :is(button, [role="button"])')) return true;   // (a phone: the ⋯ menu, a quiz answer or the full-screen slide's Turn, Close and chevrons take their own key press)
     // (the keyboard is on a control of the bar or the presenter view, by Tab or back after Settings: Space or Enter is that control's, also a switch, a fold, a list or a tile;
     //  a button only clicked with the mouse has no visible focus, and Space goes on to the next slide, as a presenter expects)

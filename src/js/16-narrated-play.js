@@ -184,7 +184,8 @@
     },
     /** The narration of this slide from its start (its click steps already shown stay). */
     restartSlide() {
-      if (this.tts) { this.ttsAt = 0; if (!this.paused) this.speakFrom(0); }
+      if (this.paused) { this.paused = false; this.showStatus(''); }   // (first: a spoken narration starts again too)
+      if (this.tts) { this.ttsAt = 0; this.speakFrom(0); }
       if (this.audio) { this.audio.currentTime = 0; if (!this.waiting) { const again = this.audio.play(); if (again && again.catch) again.catch(() => {}); } }   // (Voice waits: it plays when the wait ends)
       this.audioDone = false;
       this.finished = false;
@@ -192,7 +193,6 @@
       this.silentMs = 0;
       this.due = 0;
       this.pressed = state.step;
-      if (this.paused) { this.paused = false; this.showStatus(''); }
     },
     /** When the click steps of a slide come: the marked times, the rest spread over what is left of `length` (2 s apart when it is not known). */
     planOf(scene, length) {

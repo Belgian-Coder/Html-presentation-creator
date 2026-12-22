@@ -1,5 +1,5 @@
 //@ Section 19c: the "Edit data" window of editorGrid, first part: opening it, filling cells from a paste or a file, the notes on kept and dropped values.
-//@ uses: editorGrid, ui, dataNumberText, dataHasHeader, editor, editorTouch, editorCanvas, clamp, dataDecimalMark, documentDecimalMark, dataLoneMark, dataUnitText, deck, dataNumber, dataBlankCorner, dataTargetRatio (from 19c-grid, 04-texts, 05b-numbers, 19c-grid-data, 17-editor-core-editor, 20f-editor-touch-start, 18-editor-canvas, 03-helpers, 02-state)
+//@ uses: editorGrid, ui, dataNumberText, dataHasHeader, editor, editorTouch, editorCanvas, clamp, dataDecimalMark, documentDecimalMark, dataLoneMark, dataUnitText, deck, dataNumber, dataBlankCorner, dataTargetRatio, editorForm (from 20g-editor-form-fields, 19c-grid, 04-texts, 05b-numbers, 19c-grid-data, 17-editor-core-editor, 20f-editor-touch-start, 18-editor-canvas, 03-helpers, 02-state)
 //@ where: editor-only
   /* ===========================================================================
      19c. THE GRID WINDOW
@@ -42,6 +42,14 @@
       return dataHasHeader(rows) || rows[0].filter(cell => names.includes(cell.toLowerCase())).length * 2 >= rows[0].length;
     },
 
+    /** Where the window finds its list field again after a drawing: in its own card of the form view, else in the panel, never the same field of another slide ('' when the field has no name to be found by). */
+    fieldPlace(field) {
+      const { fxSetting, elementField, formChart } = field.dataset, section = field.closest('[data-form-fx]'), card = field.closest('.editor-form-card');
+      const key = fxSetting ? 'textarea[data-fx-setting="' + fxSetting + '"]' : elementField ? 'textarea[data-element-field="' + elementField + '"]' : formChart ? 'textarea[data-form-chart="' + formChart + '"]' : '';
+      if (!key) return '';
+      return (card ? '.editor-form-card[data-form-slide="' + card.dataset.formSlide + '"] ' + (section ? '[data-form-fx="' + section.dataset.formFx + '"] ' : '') : '.editor-panel-body ') + key;
+    },
+
     /** Opens the window for a list field (its textarea): the lines as a grid; changes show on the slide after a pause; closing it (Done, Esc, Ctrl+Enter; Esc in a cell just typed in first takes the typing back) writes the last ones. */
     open(button) {
       const area = button.closest('.editor-field'), field = area.querySelector('textarea'), spec = JSON.parse(button.dataset.grid);
@@ -54,10 +62,10 @@
       box.className = 'data-box is-grid-window';
       box.innerHTML = '<div class="grid-part"></div><p class="grid-status" role="status" aria-live="polite"></p><div class="grid-part"></div>';   // (the status line stays the same element: a screen reader keeps hearing it)
       dialog.querySelector('.editor-template-grid').replaceChildren(box);
-      const key = field.dataset.fxSetting ? '[data-fx-setting="' + field.dataset.fxSetting + '"]' : field.dataset.elementField ? '[data-element-field="' + field.dataset.elementField + '"]' : '';
-      const state = { spec, rows, columns, field, box, before, last: before, name, stepped: false, fromField: button === document.activeElement, sel: null, live: !!key, undo: [], redo: [], typing: null, typedFrom: null,
+      const place = this.fieldPlace(field), formChart = field.dataset.formChart;
+      const state = { spec, rows, columns, field, box, before, last: before, name, stepped: false, fromField: button === document.activeElement, sel: null, chart: formChart ? () => editorForm.atPath(formChart) : null, live: !!place && !formChart, undo: [], redo: [], typing: null, typedFrom: null,
         top: box.firstElementChild, status: box.querySelector('.grid-status'), tail: box.lastElementChild,
-        locate: () => (key && document.querySelector('textarea' + key)) || field, heads: Array.from({ length: columns }, (x, at) => this.headOf(spec, at) || String.fromCharCode(65 + at)) };
+        locate: () => (place && editor.element.querySelector(place)) || field, heads: Array.from({ length: columns }, (x, at) => this.headOf(spec, at) || String.fromCharCode(65 + at)) };
       state.preview = Object.assign(document.createElement('div'), { className: 'grid-preview', innerHTML: '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' });
       state.preview.setAttribute('aria-hidden', 'true');
       state.file = Object.assign(document.createElement('input'), { type: 'file', hidden: true, accept: '.csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values' });
@@ -80,7 +88,7 @@
       state.dropTarget = false;
       const width = Math.max(...matrix.map(row => row.length)), notes = [], count = matrix.length;
       const looksHeader = count > 1 && this.isHeader(state, matrix), header = force && force.header !== undefined ? force.header && count > 1 : looksHeader, kept = replace ? this.notesByName(state) : null;
-      const figure = spec.chart && editorCanvas.selected && editorCanvas.selected.matches('.chart') ? editorCanvas.selected : null;
+      const on = spec.chart && (state.chart ? state.chart() : editorCanvas.selected), figure = on && on.matches('.chart') ? on : null;   // (the form view's chart, else the selected one)
       const oldNames = replace && spec.series && state.rows.length ? state.rows[0].cells.map(cell => this.bare(cell)) : [], oldLead = replace && spec.series && state.rows.length ? state.rows[0].cells.map(cell => /^\*/.test(cell)) : [];   // (the highlighted series and the one compared with stay in their columns)
       const compareBefore = force && 'compareBefore' in force ? force.compareBefore : (figure ? this.comparedWith(state) : null);
       const oldCompare = figure ? oldNames.indexOf((compareBefore || '').trim()) : -1;
@@ -90,7 +98,7 @@
         if (spec.series && spec.chart && width < 3) { this.toSingle(state); spec = state.spec; if (figure) state.compare = null; }   // (one series has nothing to compare with)
         else if (spec.series) { state.columns = clamp(width, 3, 8); state.heads = Array.from({ length: state.columns }, (x, c) => (c ? String.fromCharCode(65 + c) : state.heads[0])); }
       }
-      const highlight = spec.flag && column + width > 2 && this.isFlagColumn(matrix, 2 - column, header);   // (a third column is the highlight column only when it looks like one)
+      const highlight = spec.flag && column + width > 2 && this.isFlagColumn(matrix, 2 - column, header, spec.chart);   // (a third column is the highlight column only when it looks like one)
       if (spec.chart && !spec.series && column + width > (highlight ? 3 : 2)) { this.toSeries(state); spec = state.spec; }   // (more than one column of numbers: a chart with series)
       if (spec.series && !state.rows.length) state.rows.push({ flag: false, cells: Array.from({ length: state.columns }, (x, c) => (c ? ui('chart.seriesName', { n: c }) : '')) });
       if (spec.series && row === 0 && !header) row = 1;   // (the names stay unless the paste brings its own)
@@ -195,11 +203,11 @@
       if (unit && !units.size && !state.dirtyUnit && state.rows.some((row, r) => row.cells.some((cell, c) => this.isNumber(state, r, c) && /[%€$£]/.test(cell)))) { state.unit = ''; state.dirtyUnit = true; notes.push(ui('grid.unitReset', { unit: unit.trim() })); }
       return dropped;
     },
-    /** True when column `step` of the pasted rows is a highlight column: it is the column pasted into (a negative step), its header says Highlight, or its cells are all empty or "x" and "yes". */
-    isFlagColumn(rows, step, header) {
+    /** True when column `step` of the pasted rows is a highlight column: it is the column pasted into (a negative step), its header says Highlight, or its cells are all empty or "x" and "yes" (`numbers`: a chart, where a column of 1s is a series). */
+    isFlagColumn(rows, step, header, numbers) {
       if (step < 0) return true;
       const cells = rows.map(line => line[step] || '');
-      return (header && cells[0].toLowerCase() === ui('grid.highlight').toLowerCase()) || cells.slice(header ? 1 : 0).every(cell => !cell || GRID_YES.test(cell));
+      return (header && cells[0].toLowerCase() === ui('grid.highlight').toLowerCase()) || cells.slice(header ? 1 : 0).every(cell => !cell || (GRID_YES.test(cell) && !(numbers && cell === '1')));
     },
     /** The callouts of the grid by row label and series (or column): kept when a paste replaces everything. */
     notesByName(state) {

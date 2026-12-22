@@ -1,5 +1,5 @@
 //@ Section 8 (continued): the cinematic title opening, click steps, leaving a slide, goNext / goBack, self-running slides, the URL hash.
-//@ uses: state, scenes, stage, deck, sync, sendToPeer, motion, stepsOf, revealStepsBehaviour, slideComponents, talkEnd, nextSlideIndex, previousSlideIndex, narratedLesson, customCode, goToSlide, screenReader, CUBE_FACING (from 02-state, 03-helpers, 05-sync, 06-behaviours, 08-talk-end, 10-talk-routes, 16-lesson-paths, 16b-custom-code, 08-navigation, 07-cover-title)
+//@ uses: state, scenes, stage, deck, sync, sendToPeer, motion, stepsOf, revealStepsBehaviour, slideComponents, talkEnd, nextSlideIndex, previousSlideIndex, narratedLesson, narratedPlay, customCode, goToSlide, screenReader, CUBE_FACING (from 02-state, 03-helpers, 05-sync, 06-behaviours, 08-talk-end, 10-talk-routes, 16-lesson-paths, 16b-custom-code, 08-navigation, 07-cover-title)
 //@ where: shared
   /* ---- Cinematic title opening (data-opening="cinematic" on a slide): a dark hold, the title's letters rise from a mask, a light
      sweeps across and the background settles in, 2.4 s in all (css/04). Only when the slide comes on forward: Back, a return to a cue,
@@ -140,7 +140,10 @@
     const next = narratedLesson.routeNext(index, nextSlideIndex(index));   // (-1: the end; skipped slides passed over; a branching lesson's extra help decides here)
     // a chapter opened from an agenda slide goes back to the agenda at its end (section 7)
     if (held === 'skipped') { if (next >= 0) goToSlide(next); }
-    else if (!advanceWithinScene(currentScene()) && !agenda.takeNext() && !talkEnd.takeNext(automatic === true) && next >= 0) goToSlide(next);   // (the last slide of the talk: the closing grid, 08-talk-end)
+    else if (!advanceWithinScene(currentScene()) && !agenda.takeNext() && !talkEnd.takeNext(automatic === true)) {
+      if (next >= 0) goToSlide(next);   // (the last slide of the talk: the closing grid, 08-talk-end)
+      else if (narratedLesson.on && !narratedPlay.on && !narratedLesson.summary && narratedLesson.branchAt(index)) narratedLesson.showSummary();   // (extra help after the last quiz ends the lesson; while it plays, narratedPlay says so)
+    }
     rehearsals.follow();
     updatePresenterView();
   }

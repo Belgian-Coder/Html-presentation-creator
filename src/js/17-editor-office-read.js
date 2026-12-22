@@ -415,10 +415,10 @@
           slides.push(Object.assign(base, { kind: 'chapter', chapter, number: ++chapters }));
           return;
         }
-        if (bare && record.subtitle) { points.push(record.subtitle); levels.push(0); }
+        if (record.subtitle) { points.unshift(record.subtitle); levels.unshift(0); }   // (only a title slide has a place of its own for it: elsewhere it is the first point)
         if (record.table) {   // (points first, on a slide of their own; then the table with the same title)
           const before = {};
-          if (points.length || record.pictures.length) this.plan([Object.assign({}, record, { table: null, layout: '' })], decide, before).forEach(slide => slides.push(Object.assign(slide, { chapter, source: index })));
+          if (points.length || record.pictures.length) this.plan([Object.assign({}, record, { table: null, layout: '', subtitle: '', points: points.map((text, at) => ({ text, level: levels[at] })) })], decide, before).forEach(slide => slides.push(Object.assign(slide, { chapter, source: index })));
           report.split.push(...(before.split || []));
           this.tableSlides(record.table, Object.assign({}, base, { notes: points.length || record.pictures.length ? [] : base.notes, picture: null }), report).forEach(slide => slides.push(slide));
           return;

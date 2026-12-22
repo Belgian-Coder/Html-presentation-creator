@@ -206,6 +206,7 @@
         '<p class="review-hint">' + escapeHtml(ui(this.placing ? (this.touch() ? 'review.pinSetTouch' : 'review.pinSet') : (this.touch() ? 'review.pinHintTouch' : 'review.pinHint'))) + '</p>' +
         (this.naming ? '<label>' + escapeHtml(ui('review.nameLabel')) + '<input class="review-name-field" maxlength="40" autocomplete="name"></label><div><button type="button" class="review-name-ok">' + escapeHtml(ui('review.nameOk')) + '</button></div>' :
           '<p>' + escapeHtml(this.reviewer ? ui('review.reviewer', { name: this.reviewer }) : ui('review.anonymous')) + ' <button type="button" class="review-name-change">' + escapeHtml(ui(this.reviewer ? 'review.changeName' : 'review.addName')) + '</button></p>');   // (the comment and Add first, the name last and optional: on a short phone screen they stay in view)
+      const typed = this.panel.querySelector('.review-name-field');   // (a name not confirmed yet stays)
       this.panel.innerHTML = '<div class="review-panel-head"><b>' + escapeHtml(ui('review.panelTitle', { number })) + '</b><button type="button" class="review-close" aria-label="' + escapeHtml(ui('review.close')) + '">×</button></div>' + form +
         (this.comments.some(item => !this.sent.has(item.id)) ? '<p class="review-hint review-send-hint">' + escapeHtml(ui('review.sendBack')) + '</p>' : '') +   // (round 298: the second half of the round trip)
         '<h4>' + escapeHtml(ui('review.thisSlide')) + '</h4>' +
@@ -213,6 +214,8 @@
           (item.x === null || item.x === undefined ? '<small>' + escapeHtml(ui('review.wholeSlide')) + '</small>' : '') + '</li>').join('') + '</ul>' : '<p class="review-hint">' + escapeHtml(ui('review.none')) + '</p>');
       const field = this.panel.querySelector('textarea');
       if (field) field.value = this.draft;
+      const name = typed && this.panel.querySelector('.review-name-field');
+      if (name) name.value = typed.value;
     },
     /** The comments as a small file: { type, version, deck, title, copy, reviewer, saved, comments } (each comment has its own reviewer; the top one is who downloads). */
     download() {
