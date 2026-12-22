@@ -6,6 +6,16 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **While presenting**
 
+- **Videos and sounds:** after a step back, one that starts on a click starts again on that click in the audience window too.
+- **On a phone:** opening or closing the full-screen slide no longer replays its animations.
+- **Numbers that count up:** without a number to count to, the words stay. Before, "NaN" showed.
+- **Rehearsals:** your voice recording stays when you resume a rehearsal and open the report. With a full browser storage, the parts already saved are kept, and you can play them, delete them and keep them in the file.
+- **Start rehearsal** begins at the first slide of your talk. Plan from uses only rehearsals of the version you show.
+- **Timer:** after Reset on the first slide of a paused talk, Next starts it again.
+- **Microphone:** it goes off when the browser cannot record or listen with it.
+- **Transcripts:** without a transcript, the window only says how to get one. On a touch screen its buttons are large enough.
+- **Reset in Settings:** Undo brings back the times of every talk version, and times you changed on the Slide tab. Reset also handles the talk length.
+- **Easy reading** works in light mode with Match the system on, and remembers your own theme.
 - **Presenter view on a phone:** the time bar no longer touches the stopwatch, also with the phone on its side. The words and icons on the buttons are whole and in the middle.
 - **Presenter view in a tall or small window:** you can read where the next click goes. The More menu, the warnings and their buttons are no longer cut off.
 - **Poll:** a vote you add while the bars still grow changes the percentages of every answer.
@@ -46,6 +56,33 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **In the editor**
 
+- **Slide list:** click a slide, then Ctrl+C, Ctrl+X, Ctrl+V or Ctrl+D copies, cuts, pastes or duplicates it. Before, these keys did nothing, or pasted something you had copied earlier. A slide you cut and paste keeps its name, title and own rules, so links to it keep working.
+- **Find and replace** says **Whole word** and **Notes too**. On a phone the count stands in the field, so all options fit on one row.
+- **Talk versions:** Delete this version is a quiet button beside the link, away from the name.
+- **Make this file smaller on a phone:** the names of pictures are readable again. **Fit my talk** no longer runs off the screen.
+- **Outline view:** words you just typed are no longer lost when you save, export, use a shortcut, go to another slide or leave the page. Leaving the view no longer jumps to another slide.
+- **Share and export:** the talk version you chose stays that version when others are deleted or moved. When it is gone, the window says so.
+- **PowerPoint and reading version:** pictures have their description, and notes inside a layout's box are included when you ask for notes. Photos get no black patches.
+- **Narrated copy:** before you agree, you see all the notes that go into it, in every language.
+- **Export as video** no longer starts on a break slide.
+- **A finished export**, a picture from the web, an import or an earlier version no longer closes a window you opened meanwhile.
+- **Notes inside a slide's box** show in the Notes field, the AI assistant reads them, and Change layout keeps them.
+- **Narration:** words you are typing stay when the voices finish loading. Undo in a message takes back only that change.
+- **Translations:** a translation that arrives while you type no longer replaces your words. Links, code and slide titles stay whole. Try again keeps to the language that failed.
+- **AI assistant:** a question you stop or replace no longer writes into the next one. Stop also works while the model loads or checks, and during Try again. A new slide before slide 1 keeps the slides in order.
+- **Slides from my notes** and **Translate the whole deck:** a double click starts only one run. Cancel keeps every text that is ready. The language is always that of the newest notes.
+- **On-device AI:** when a new model cannot be stored, the one you had stays. Try again no longer hangs at 0%.
+- **Locked elements** stay as they are in Form view, also in a list and in an effect's settings, and when you press Enter or type on them.
+- **Code tab:** Run no longer throws away code with a mistake or a slide name that is taken; it tells you what is wrong. Add a snippet… no longer adds one by itself.
+- **A copied picture** and a reusable block made of a picture keep their rules from the Code tab.
+- **Pictures and media:** when the reusable blocks in a file cannot be read, no file is removed or renamed. Make this file smaller keeps a picture that is also stored as an unused file, and the fonts of your reusable blocks.
+- **Pictures:** when only one of the files you drop can be read, it lands on the slide you dropped it on. **Remove background** no longer erases the black parts of a see-through picture.
+- **Design ideas** keep a minus sign in front of a number. **Start a new chapter here** no longer keeps the old name in other languages.
+- **New presentation:** a theme you only tried no longer stays after From my notes and Cancel.
+- **Moving slides:** dropping slides back where they were is no change. Delete unfinished slides leaves the open slide alone.
+- **Keep drawings in the file** takes only the drawings it saves. Undo and Redo leave the lines you drew later alone.
+- **Spread across and down** no longer scatter the parts of a turned group.
+- **Formulas:** `\{` and `\}` work inside `\text`, and an `\end` that does not match is reported.
 - **Slide list on a phone:** the round + stands between the slides again, not on top of a title.
 - **New slide in a tall window:** the button is in the top bar while the slide list is folded.
 - **New presentation on a phone:** a tap on a starter shows the button that makes the talk.
@@ -76,7 +113,6 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Texts that count** say "1 slide", not "1 slides".
 - **Talk versions on a phone** show the whole title of each slide.
 - **Find on a phone:** the arrows and the close button stand beside the search field.
-- **Outline view:** words you just typed stay when you go to another slide quickly.
 - **Open a shared copy for editing:** Undo also brings your theme back. Your talk versions keep their slides when it is a copy of the same talk.
 - **Start fresh in this file** no longer keeps the voice recordings, transcripts, data tables and blocks of the old talk. Undo brings them back.
 - **Change layout:** a picture in a table or video is no longer copied out of it, and no comment is lost.
@@ -95,14 +131,12 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Edit data:** the comparison only changes when you keep the rows. Removing a note can be undone, and Redo drops the target line again.
 - **Reusable blocks** follow a merged or replaced picture whose name has a special character, such as `&`.
 - **Record a take:** Retake keeps the old end until the new recording holds something. With a full browser storage it says so, and nothing recorded is deleted. A video that breaks off while it is put together is not saved, and your take stays.
-- **Record a take:** on a busy computer the list shows every slide, and Retake cuts at the right moment. When a first take holds nothing, the microphone and the shared tab go off.
-- **Record a take:** a first recording that holds nothing brings you back to Start, not to an empty list.
+- **Record a take:** on a busy computer the list shows every slide, and Retake cuts at the right moment. When a first take holds nothing, the microphone and the shared tab go off and you are back at Start.
 - **Find and replace:** Next and Replace all also count the words you just typed.
 - **Click number:** a video or sound in its frame moves along, so it never plays before it shows.
 - **Data tables:** `(100)` counts as -100 on every slide, as it does in the charts. A new row no longer gives two items on a slide the same glide name.
 - **Phone as remote:** when the link drops, the window says so, instead of that it could not connect.
 - **Narrated copy:** choosing a transcript line while paused speaks that line again, also after the slide had ended.
-- **Microphone:** it goes off when the browser cannot record with it.
 - **Animation › None** keeps a click number you chose yourself.
 - **Translations:** a sentence with a key name or an abbreviation in it (`<kbd>`, `<abbr>`) is one text, in the window and in `deck.py`.
 - **Talk versions with an order of their own:** the plan and the pace stay right when you leave out a chapter during the talk. The reading view shows the new number of slides at once.
@@ -132,50 +166,6 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **A damaged file:** the script says which part is damaged and never writes over it.
 - **Theme check** waits until the check has finished. Before, it could report "no problems" too early.
 - **Translations from a wrongly formed file** give a clear message.
-
-<!-- rounds 10 to 12 -->
-**While presenting**
-
-- **Videos and sounds:** after a step back, one that starts on a click starts again on that click in the audience window too.
-- **On a phone:** opening or closing the full-screen slide no longer replays its animations.
-- **Numbers that count up:** without a number to count to, the words stay. Before, "NaN" showed.
-- **Rehearsals:** your voice recording stays when you resume a rehearsal and open the report. With a full browser storage, the parts already saved are kept, and you can play them, delete them and keep them in the file.
-- **Start rehearsal** begins at the first slide of your talk. Plan from uses only rehearsals of the version you show.
-- **Timer:** after Reset on the first slide of a paused talk, Next starts it again.
-- **Microphone:** it goes off when the browser cannot record or listen with it.
-- **Transcripts:** without a transcript, the window only says how to get one. On a touch screen its buttons are large enough.
-- **Reset in Settings:** Undo brings back the times of every talk version, and times you changed on the Slide tab. Reset also handles the talk length.
-- **Easy reading** works in light mode with Match the system on, and remembers your own theme.
-
-**In the editor**
-
-- **Slide list:** click a slide, then Ctrl+C, Ctrl+X, Ctrl+V or Ctrl+D copies, cuts, pastes or duplicates it. Before, these keys did nothing, or pasted something you had copied earlier. A slide you cut and paste keeps its name, title and own rules, so links to it keep working.
-- **Find and replace** says **Whole word** and **Notes too**. On a phone the count stands in the field, so all options fit on one row.
-- **Talk versions:** Delete this version is a quiet button beside the link, away from the name.
-- **Make this file smaller on a phone:** the names of pictures are readable again. **Fit my talk** no longer runs off the screen.
-- **Outline view:** words you just typed are no longer lost when you save, export, use a shortcut or leave the page. Leaving the view no longer jumps to another slide.
-- **Share and export:** the talk version you chose stays that version when others are deleted or moved. When it is gone, the window says so.
-- **PowerPoint and reading version:** pictures have their description, and notes inside a layout's box are included when you ask for notes. Photos get no black patches.
-- **Narrated copy:** before you agree, you see all the notes that go into it, in every language.
-- **Export as video** no longer starts on a break slide.
-- **A finished export**, a picture from the web, an import or an earlier version no longer closes a window you opened meanwhile.
-- **Notes inside a slide's box** show in the Notes field, the AI assistant reads them, and Change layout keeps them.
-- **Narration:** words you are typing stay when the voices finish loading. Undo in a message takes back only that change.
-- **Translations:** a translation that arrives while you type no longer replaces your words. Links, code and slide titles stay whole. Try again keeps to the language that failed.
-- **AI assistant:** a question you stop or replace no longer writes into the next one. Stop also works while the model loads or checks, and during Try again. A new slide before slide 1 keeps the slides in order.
-- **Slides from my notes** and **Translate the whole deck:** a double click starts only one run. Cancel keeps every text that is ready. The language is always that of the newest notes.
-- **On-device AI:** when a new model cannot be stored, the one you had stays. Try again no longer hangs at 0%.
-- **Locked elements** stay as they are in Form view, also in a list and in an effect's settings, and when you press Enter or type on them.
-- **Code tab:** Run no longer throws away code with a mistake or a slide name that is taken; it tells you what is wrong. Add a snippet… no longer adds one by itself.
-- **A copied picture** and a reusable block made of a picture keep their rules from the Code tab.
-- **Pictures and media:** when the reusable blocks in a file cannot be read, no file is removed or renamed. Make this file smaller keeps a picture that is also stored as an unused file, and the fonts of your reusable blocks.
-- **Pictures:** when only one of the files you drop can be read, it lands on the slide you dropped it on. **Remove background** no longer erases the black parts of a see-through picture.
-- **Design ideas** keep a minus sign in front of a number. **Start a new chapter here** no longer keeps the old name in other languages.
-- **New presentation:** a theme you only tried no longer stays after From my notes and Cancel.
-- **Moving slides:** dropping slides back where they were is no change. Delete unfinished slides leaves the open slide alone.
-- **Keep drawings in the file** takes only the drawings it saves. Undo and Redo leave the lines you drew later alone.
-- **Spread across and down** no longer scatter the parts of a turned group.
-- **Formulas:** `\{` and `\}` work inside `\text`, and an `\end` that does not match is reported.
 
 ## 1.0.2 (22 December 2026)
 
