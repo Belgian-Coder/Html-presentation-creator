@@ -8,6 +8,7 @@
 //   L7 the cube reads as a cube at rest (turned, so a second face shows); the particles keep a faint copy of the words while they gather.
 //   L8 the applause and camera words are slide texts: a French deck shows them in French.
 //   L9 + New slide: "chart" puts the chart layouts first (no Org chart in the top 8), "compare" the Compare tab's own, "chronologie" no timer or break; the sign of a words-only layout is a small badge top left.
+import { opened } from './helpers.mjs';
 import { fileURLToPath } from 'node:url';
 import { pathToFileURL } from 'node:url';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -16,7 +17,7 @@ import { join, dirname } from 'node:path';
 /** The part, with the helpers of ui_flows.mjs. */
 export async function r302a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page, folder, startEditor }) {
   const started = `document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`;
-  const open = async (file, slide, steps = 'all') => {
+  const open = opened(problems, 'ui_r302a open', async (file, slide, steps = 'all') => {
     await call('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
     await leavePage(pathToFileURL(file).href + '?templates=1#' + slide);
     if (!await waitFor(started + ` && document.querySelector('#stage > section.scene.is-active').dataset.name === ${JSON.stringify(slide)}`, 60000)) { problems.push('r302a: ' + slide + ' did not open'); return false; }
@@ -25,7 +26,7 @@ export async function r302a({ call, evaluate, waitFor, sleep, press, check, prob
     for (let k = 0; k < count; k++) { await press('ArrowRight'); await sleep(700); }
     await sleep(900);
     return true;
-  };
+  });
   const ACTIVE = `document.querySelector('#stage > section.scene.is-active')`;
   const themes = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'data', 'themes.html'), 'utf8')   // (from the repository, not beside the page: the suite runs a copy in .work/suite);
   const light = JSON.parse('{' + /"Light": \{([\s\S]*?)\}/.exec(themes)[1] + '}');   // (the real Light theme's tokens)

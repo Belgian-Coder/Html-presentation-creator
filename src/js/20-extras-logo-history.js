@@ -123,6 +123,7 @@
       if (event.key !== 'Escape' && event.target && event.target.closest && event.target.closest('.insert-search')) return false;   // (typing in the + Insert search: the list stays open)
       const items = Array.from(this.historyList.querySelectorAll('button')).filter(item => item.getClientRects().length);   // (not the ones of a hidden tab)
       const index = items.indexOf(document.activeElement);
+      if (event.isComposing || ['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'Dead'].includes(event.key)) return true;   // (on the way to a character, not a key of its own)
       if (['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) {   // (← → too: a gallery is a grid)
         event.preventDefault();
         const target = index < 0 ? items[0] : gridNeighbour(items, index, event.key);   // (works in a gallery grid and in a plain list)

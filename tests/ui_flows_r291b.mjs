@@ -131,13 +131,20 @@ export async function r291b({ call, evaluate, waitFor, sleep, check, problems, s
   await save();
   await waitFor(`window.__r291Writes === 1 && !document.querySelector('.editor').classList.contains('is-saving')`, 10000); await sleep(800);
   const idOf = `((window.__r291Disk['project-aurora.html'] || '').match(/data-deck-id="([^"]+)"/) || [])[1] || ''`;
+  const SAVED = `(() => { const d = new DOMParser().parseFromString(window.__r291Disk['project-aurora.html'] || '', 'text/html'); return [...d.querySelectorAll('#stage > section.scene')].map(s => s.dataset.name); })()`;
+  const listed = () => evaluate(`document.querySelectorAll('.editor-slide-list > li').length`);
+  const firstNames = await evaluate(SAVED);
+  check(firstNames.length === await listed() && firstNames.length > 0, 'r291b G1: the saved file does not hold the new talk\'s slides (' + firstNames.length + ' saved, ' + await listed() + ' in the editor)');
   const firstSave = await evaluate(`({ picks: window.__r291Picks, writes: window.__r291Writes, id: ${idOf}, chip: document.querySelector('.editor-file > span').textContent, unsaved: document.querySelector('.editor-status').classList.contains('is-unsaved'), mark: window.__r291Mark, said: ${toasts}, title: document.title })`);
   check(firstSave.picks === 1 && firstSave.writes === 1 && firstSave.id && firstSave.chip === 'project-aurora.html' && !firstSave.unsaved && firstSave.mark === 1 && /project-aurora\.html/.test(firstSave.title), 'r291b G1: the first save into project-aurora.html did not make it this talk\'s file: ' + JSON.stringify(firstSave));
   check(/Save now writes into project-aurora\.html/.test(firstSave.said), 'r291b G1: the first save does not say Save now writes into project-aurora.html: ' + JSON.stringify(firstSave.said));
   await clearToasts();
   await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`);
+  await evaluate(`(b => { b.dataset.action = 'duplicate-slide'; document.querySelector('.editor').appendChild(b); b.click(); b.remove(); })(document.createElement('button'))`);   // (a change the second save must hold)
+  await waitFor(`document.querySelectorAll('.editor-slide-list > li').length === ${firstNames.length + 1}`, 4000);
   await key('s', 'KeyS', 83, 2);
   await waitFor(`window.__r291Writes === 2`, 10000); await sleep(600);
+  check((await evaluate(SAVED)).length === firstNames.length + 1, 'r291b G1: the second save does not hold the duplicated slide (' + (await evaluate(SAVED)).length + ' saved, ' + await listed() + ' in the editor)');
   const secondSave = await evaluate(`({ picks: window.__r291Picks, writes: window.__r291Writes, id: ${idOf}, dialog: !!document.querySelector('.editor-dialog:not([hidden])'), chip: document.querySelector('.editor-file > span').textContent, mark: window.__r291Mark })`);
   check(secondSave.picks === 1 && secondSave.writes === 2 && secondSave.id === firstSave.id && !secondSave.dialog && secondSave.chip === 'project-aurora.html' && secondSave.mark === 1, 'r291b G1: the secondSave save opened the save window, asked, or gave the file a new deck id: ' + JSON.stringify({ firstSave, secondSave }));
   await evaluate(`document.querySelector('.editor-bar [data-action="undo"]').click(); 1`); await sleep(900);

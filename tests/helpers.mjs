@@ -134,6 +134,16 @@ export const uiStub = (texts = {}) => (key, values = {}) => fillIn(texts[key] ||
 /** The interface texts (src/data/ui-texts.html) as written. */
 export const UI_TEXTS = readRepo('src/data/ui-texts.html');
 /** The English words of interface text `key`, or null when there is no such key. */
-export const uiText = key => { const found = new RegExp('"' + key.replace(/\./g, '\\.') + '": "([^"]*)"').exec(UI_TEXTS); return found ? found[1] : null; };
+export const uiText = key => { const found = new RegExp('"' + key.replace(/\./g, '\\.') + '": ("(?:[^"\\\\]|\\\\.)*")').exec(UI_TEXTS); return found ? JSON.parse(found[1]) : null; };
 /** A `ui` stub with the real English words (a key that is not there answers itself), places filled in. */
 export const englishUi = (key, values = {}) => fillIn(uiText(key) ?? key, values);
+
+/** A helper that opens a page or a view for a flow part: a false answer is a problem of the part, so the checks behind it are never skipped in silence. */
+export const opened = (problems, what, open) => async (...args) => {
+  const ok = await open(...args);
+  if (!ok) problems.push(`${what}: did not open (${args.map(a => JSON.stringify(a)).join(', ')})`);
+  return ok;
+};
+
+/** Takes out of the shared error list only the errors a broken-file case makes on purpose: those after `from` that match `pattern`. */
+export const dropExpected = (errors, from, pattern) => { for (let i = errors.length - 1; i >= from; i--) if (pattern.test(errors[i])) errors.splice(i, 1); };

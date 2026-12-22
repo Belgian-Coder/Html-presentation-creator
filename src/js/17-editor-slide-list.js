@@ -70,8 +70,8 @@
     /** Keeps the slide-list pictures while the files and logo stay the same; a new logo or file makes every picture again. */
     keepListPictures(assets) {
       const assetsBlock = this.model.getElementById('deckAssets'), logo = this.modelStage().querySelector(':scope > .logo');
-      const assetsText = (assetsBlock ? assetsBlock.textContent : '') + (logo ? logo.outerHTML : '');   // (a new logo or corner: every picture again, the logo is in each)
-      if (!this.listPictures || this.listPicturesAssets !== assetsText) { this.listPictures = new Map(); this.listPicturesAssets = assetsText; this.listLogo = this.listLogoOf(logo, assets); }
+      const assetsText = assetsBlock ? assetsBlock.textContent : '', logoText = logo ? logo.outerHTML : '';   // (compared apart: joining them copied the whole block at every redraw)   // (a new logo or corner: every picture again, the logo is in each)
+      if (!this.listPictures || this.listPicturesAssets !== assetsText || this.listPicturesLogo !== logoText) { this.listPictures = new Map(); this.listPicturesAssets = assetsText; this.listPicturesLogo = logoText; this.listLogo = this.listLogoOf(logo, assets); }
     },
     /** Once per list: builds the cover title of a line when it comes into view (one listener for all lines, in the capture phase: the event does not bubble). */
     watchListFit(list) {

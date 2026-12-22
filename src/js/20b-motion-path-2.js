@@ -171,6 +171,13 @@
       editor.nextLabel = null;
       return elements;
     },
+    /** `elements` as they are on the still slide: a ▶ Play or a scrubbed timeline is stopped first, which draws the canvas anew. */
+    stillElements(elements) {
+      if (editorTools.playStep < 0 && this.playhead === null) return elements;
+      const paths = elements.map(element => editorCanvas.pathOf(element));
+      editorTools.stopPlaying();
+      return paths.map(path => editorCanvas.elementAtPath(path));
+    },
     /** May the selected element get a path or a change of its animation now? (A toast says why not.) */
     canMove(element) {
       if (!element || !editorCanvas.scene || !editorCanvas.scene.contains(element)) { showToast(ui('editor.drawPathPick')); return false; }
@@ -179,9 +186,9 @@
     },
     /** ◯ ⌒ ∿ ∞: a ready way for the element (from where it is, CONFIG.editor.pathShapePx big), the same speed all the way. */
     pathShape(shape) {
-      const element = editorCanvas.selected;
+      let element = editorCanvas.selected;
       if (!this.canMove(element)) return;
-      if (editorTools.playStep >= 0 || this.playhead !== null) editorTools.stopPlaying();
+      [element] = this.stillElements([element]);
       if (this.drawing) this.setDrawing(false);
       const r = CONFIG.editor.pathShapePx, steps = CONFIG.editor.pathShapeSteps, points = [];
       for (let i = 0; i <= steps; i++) {
@@ -198,12 +205,13 @@
     followShape() {
       const group = editorTools.group;
       if (group.length !== 2) { showToast(ui('editor.followNeedsTwo')); return; }
-      const element = editorCanvas.selected && group.includes(editorCanvas.selected) ? editorCanvas.selected : group[0];
-      const shape = group.find(item => item !== element);
+      let element = editorCanvas.selected && group.includes(editorCanvas.selected) ? editorCanvas.selected : group[0];
+      let shape = group.find(item => item !== element);
       if (!shape.matches('.shape')) { showToast(ui('editor.followNeedsShape')); return; }
       if (!editorCanvas.isFree(element)) { showToast(ui('editor.followNeedsFree')); return; }
       if (parseFloat(shape.style.rotate) || editorTools.refusesInTurnedGroup()) { if (parseFloat(shape.style.rotate)) showToast(ui('editor.followTurned')); return; }
       if (editorLayers.refuses([element])) return;
+      [element, shape] = this.stillElements([element, shape]);
       let part = shape.querySelector('svg :is(path, polygon, rect, ellipse, circle, polyline, line)');
       if (!part || typeof part.getTotalLength !== 'function') return;
       // a path of several strokes (the cross): only its first one (between strokes the element would cut across)
@@ -222,7 +230,6 @@
       for (let i = 0; i <= steps; i++) { const p = part.getPointAtLength(total * i / steps); points.push({ x: box.left + (flipX ? vw - p.x : p.x) / vw * box.width, y: box.top + (flipY ? vh - p.y : p.y) / vh * box.height }); }
       if (helper) helper.remove();
       const start = points[0];
-      if (editorTools.playStep >= 0 || this.playhead !== null) editorTools.stopPlaying();
       editorTools.group = [];
       editorTools.drawGroup();
       editorCanvas.selectElement(element);
@@ -230,13 +237,13 @@
     },
     /** ⇄: the animation played backwards (a rise-in becomes a sink-out): the keyframes in the other order, each easing turned round. */
     reverseAnimation() {
-      const element = editorCanvas.selected;
+      let element = editorCanvas.selected;
       if (!this.canMove(element)) return;
       const definitions = editor.animations(), name = element.getAttribute('data-animation');
       if (!name || !definitions[name]) return;
       const { repeat, alternate } = definitions[name];
       if (alternate && (repeat === 'infinite' || Number(repeat) % 2 === 0)) { showToast(ui('editor.reverseAlternate')); return; }   // there and back: backwards it is the same
-      if (editorTools.playStep >= 0 || this.playhead !== null) editorTools.stopPlaying();
+      [element] = this.stillElements([element]);
       editor.nextLabel = ui('editor.historyReverse');
       editorCanvas.change(() => {
         const fresh = editor.animations();

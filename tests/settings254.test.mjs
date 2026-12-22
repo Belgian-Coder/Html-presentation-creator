@@ -29,7 +29,7 @@ test('P5: a copy for viewing has the Live captions tile; the phone leaves out Re
 });
 
 test('P3, P6, P7: Easy reading names its colours, a viewer never reads "not saved", All settings\' arrow is not read, Calm motion held by the device says so', () => {
-  assert.equal(uiText('settings.quickThemeEasy'), '{theme} \\u00b7 Easy reading');
+  assert.equal(uiText('settings.quickThemeEasy'), '{theme} \u00b7 Easy reading');
   assert.equal(uiText('theme.custom'), 'Custom');
   assert.match(readRepo('src/js/13-settings-panel.js'), /hasEditor\(\) \? 'theme\.customNotSaved' : 'theme\.custom'/);
   assert.match(readRepo('src/css/settings-quick.css'), /\.quick-all::after \{ content: "\\203A" \/ ""/);

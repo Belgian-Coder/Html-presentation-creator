@@ -184,7 +184,7 @@
         return;
       }
       const itemBox = item.getBoundingClientRect(), after = current.pos > (start(itemBox) + end(itemBox)) / 2;
-      const items = Array.from(list.querySelectorAll(slideItem)), next = after ? items[items.indexOf(item) + 1] : null;
+      const items = Array.from(list.querySelectorAll(slideItem)).filter(other => !other.classList.contains('is-folded-away')), next = after ? items[items.indexOf(item) + 1] : null;
       if (!after) { item.classList.add('is-drop-before'); current.before = Number(item.dataset.index); }
       else if (next && next !== current.item) { next.classList.add('is-drop-before'); current.before = Number(next.dataset.index); }
       else if (next) { item.classList.add('is-drop-after'); current.before = Number(next.dataset.index); }
@@ -197,6 +197,19 @@
       const target = before === null ? null : before === undefined ? undefined : scenes[before];
       if (!scene || target === undefined || target === scene || scenes[from + 1] === target || (target === null && scenes[scenes.length - 1] === scene)) return undefined;
       return target;
+    },
+    /** Drops the lifted slide of line `item` before slide index `before` (null: past the last); a folded chapter goes whole, as with the mouse. */
+    dropLifted(item, before) {
+      const all = editor.modelScenes(), from = Number(item.dataset.index);
+      const run = item.classList.contains('is-folded') ? slideChapters.runScenes(from) : [];
+      if (run.length > 1) {
+        if (before === undefined) return;
+        const goesBefore = slideChapters.dropTarget(before === null ? all.length : before, run);
+        if (!(goesBefore === all[all.indexOf(run[run.length - 1]) + 1] || (!goesBefore && all[all.length - 1] === run[run.length - 1]))) slideChapters.moveRun(run, goesBefore);
+        return;
+      }
+      const target = this.dropPlace(all, from, before);
+      if (target !== undefined) editor.moveSlide(all[from], target);
     },
     /** Hold-lift-drop for a list of slides: axis 'y' (the drawer's list) or 'x' (the tablet's row, where a hold without moving opens openMenu(item)). */
     setUpSlideList(list, axis = 'y', openMenu = null) {
@@ -244,8 +257,7 @@
         skipClick = true;
         setTimeout(() => { skipClick = false; }, 400);
         if (!moved && openMenu) { this.swallowClicksUntil = Date.now() + 400; openMenu(item); return; }   // (held without moving: the slide's menu; the lift is no click on the scrim that comes up)
-        const all = editor.modelScenes(), target = this.dropPlace(all, Number(item.dataset.index), before);
-        if (target !== undefined) editor.moveSlide(all[Number(item.dataset.index)], target);
+        this.dropLifted(item, before);
       });
       list.addEventListener('pointercancel', clear);
       if (openMenu) list.addEventListener('contextmenu', event => event.preventDefault());   // (a long press is the editor's menu, not the browser's)

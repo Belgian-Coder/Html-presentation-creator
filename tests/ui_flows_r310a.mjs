@@ -98,7 +98,7 @@ export async function r310a({ call, evaluate, waitFor, sleep, check, problems, s
   // ---- F3: a print copy names its PDF; the handout's layout and notes ----
   const copy = join(folder, 'print310.html');
   writeFileSync(copy, readFileSync(page, 'utf8').replace('<div class="deck" id="deck"', '<div class="deck" id="deck" data-preview-copy="Talk-Q4"'));
-  const { identifier } = await call('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__printed = 0; window.print = function () { window.__printed++; window.__printTitle = document.title; };' });
+  const identifier = (await call('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__printed = 0; window.print = function () { window.__printed++; window.__printTitle = document.title; };' })).result.identifier;
   try {
     for (const [hash, name] of [['#print-handout?white=1', 'Talk-Q4-handout'], ['#print-lines?white=1', 'Talk-Q4-lines'], ['#print-pdf?white=0', 'Talk-Q4-slides']]) {
       await call('Page.navigate', { url: 'about:blank' }); await sleep(200);

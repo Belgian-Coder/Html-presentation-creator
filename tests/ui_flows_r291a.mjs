@@ -4,6 +4,7 @@
 //   A3 Settings > Quick at 1024x768 has no empty band over the tiles (the inert chip row takes no room).
 //   A4 Help > Welcome screen and Help > What's new give the keyboard back to the Help button.
 //   G4 the Settings page list stays put when you leave Quick.   G5 an action from Find an action opened from a menu goes back to the text.   G6 a Welcome tile goes on from the slide area.
+import { opened } from './helpers.mjs';
 import { quiet } from './quiet.mjs';
 import { pathToFileURL } from 'node:url';
 
@@ -11,13 +12,13 @@ import { pathToFileURL } from 'node:url';
 export async function r291a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page, startEditor }) {
   const url = pathToFileURL(page).href;
   const started = `document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`;
-  const open = async (w, h) => {
+  const open = opened(problems, 'ui_r291a open', async (w, h) => {
     await call('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
     await leavePage(url);
     if (!await waitFor(started, 60000)) { problems.push('r291a: the page did not start at ' + w + 'x' + h); return false; }
     await sleep(1500); await evaluate(`document.body.focus(); 1`);
     return true;
-  };
+  });
 
   // ---- A1 the presenter buttons keep the keyboard on Enter ----
   if (await open(1366, 768)) {

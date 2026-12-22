@@ -3,6 +3,7 @@
 //   T2 the thank-you slide: the fireworks light the title in the theme's colours, stop by themselves and leave an empty canvas; less motion: no canvas.
 //   T3 the presenter's click dots: "Click N of M" centred just under the slide, lit up to the click on show; none on a slide without clicks (nothing moves), none on the audience's slide.
 //   T4 a title or chapter slide's art comes in as a layer of its own (depth), done with the words.  T5 the pill (22 px from the bottom) covers no slide words at 1366 x 768 (en, fr).
+import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 import { quiet } from './quiet.mjs';
 
@@ -10,14 +11,14 @@ import { quiet } from './quiet.mjs';
 export async function r297({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page }) {
   const url = pathToFileURL(page).href;
   const started = `document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`;
-  const open = async (w, h, hash = '', { query = '', motion = 'no-preference' } = {}) => {
+  const open = opened(problems, 'ui_r297 open', async (w, h, hash = '', { query = '', motion = 'no-preference' } = {}) => {
     await touchScreen(false);
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: 'fine' }, { name: 'hover', value: 'hover' }, { name: 'prefers-reduced-motion', value: motion }] });
     await call('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
     await leavePage(url + query + hash);
     if (!await waitFor(started, 60000)) { problems.push('r297: the page did not start at ' + w + 'x' + h + ' ' + query + hash); return false; }
     return true;
-  };
+  });
   /** The animations on the slide on show, as [name, class, pseudo, delay, end] (endless ones and scripts left out). */
   const ANIMS = `(() => { const sc = document.querySelector('#stage > section.scene.is-active');
     return document.getAnimations().filter(a => a.effect && a.effect.target && sc.contains(a.effect.target) && a.effect.getComputedTiming().iterations !== Infinity)

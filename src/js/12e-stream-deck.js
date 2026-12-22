@@ -1,5 +1,5 @@
 //@ Section 12e: the Elgato Stream Deck over WebHID: models, key layout and pages, key pictures packed into reports, the driver (streamDeck). Opens the PRESENTER-ONLY block (to 12e-hid-devices).
-//@ uses: scenes, state, stepsOf, makeStillCopy, stillDeckBox, offscreenBox, nextSlideIndex, presenterTimer, plannedTimeLeftMs, countdownText, timePlan, formatDuration, titleOf, mainSlideCount, root, hidDevices, deviceLog, closePrivatePreview (from 02-state, 03-helpers, 10-stills-print, 10-talk-routes, 10-timer, 12e-hid-devices, 10b-presenter-preview)
+//@ uses: scenes, state, stepsOf, makeStillCopy, stillDeckBox, offscreenBox, nextSlideIndex, presenterTimer, plannedTimeLeftMs, countdownText, timePlan, formatDuration, titleOf, mainSlideCount, root, hidDevices, deviceLog, closePrivatePreview, talkRoutes, COLOR_SETTINGS, THEME_STYLE_TOKENS (from 02-state, 03-helpers, 10-stills-print, 10-talk-routes, 10-timer, 12e-hid-devices, 10b-presenter-preview)
 //@ where: presenter-only
 /* PRESENTER-ONLY-START: the Stream Deck and the Logitech Spotlight over WebHID (section 12e) go with the presenter view */
   /* ---- Stream Deck (WebHID, section 12e) ----
@@ -126,6 +126,7 @@
     THROTTLE_MS: 30,
     thumbs: new Map(),     // 'index:step' -> canvas of the slide picture (cleared when the deck changes)
     cssText: null,         // the page's CSS for the slide pictures, made once
+    textsSeen: 0,          // counts the text changes (Texts drawer, import)
 
     /** A new driver state for an opened device. */
     attach(entry) {
@@ -362,9 +363,17 @@
     },
     /** The slides or a click changed (or a second went by): keys that show something else are drawn again. */
     update(entry, slidesChanged, edited) {
+      const look = this.lookNow(), changed = entry.lookSeen !== undefined && entry.lookSeen !== look;   // a text, the theme, a colour or the talk version changed
+      entry.lookSeen = look;
+      edited = edited || changed;
       if (slidesChanged || edited) this.thumbs.clear();
       if (edited) this.cssText = null;   // (the editor may have changed the styles too)
       this.refresh(entry, edited);
+    },
+    /** What the slide pictures depend on besides the slides themselves, as one text. */
+    lookNow() {
+      const tokens = COLOR_SETTINGS.map(item => item.token).concat(THEME_STYLE_TOKENS);
+      return [this.textsSeen, talkRoutes.activeId(), root.dataset.theme].concat(tokens.map(token => root.style.getPropertyValue(token))).join('|');
     },
     /** Clears the keys when the device is let go. */
     async blank(entry) {

@@ -30,7 +30,7 @@
 @media (pointer: coarse) { .deck.is-editing .toast.has-action button { min-height: 44px; } }
 .deck.is-editing .controls { display: none; }   /* no presenting while editing */
 /* from inside the editor, Settings is for the theme and settings: the Presentation file card (Save a copy, templates), booth mode work from the presentation; printing runs the editor's PDF */
-.deck.is-editing #settingsSections > section:has(#btnSaveCopy), .deck.is-editing #btnStartBooth { display: none !important; }
+.deck.is-editing #settingsSections section:has(#btnSaveCopy), .deck.is-editing #btnStartBooth { display: none !important; }
 .deck.is-editing .settings-panel { z-index: 80; }
 /* Theme and colours… (round 305): the sheet's own title names the card, so the card's heading row is not said twice; each theme tile shows the slide being edited (js editor.drawThemeTiles) */
 .deck.is-editing .settings-panel.is-side-sheet #themeSection > .settings-head { display: none; }

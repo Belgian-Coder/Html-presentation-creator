@@ -207,10 +207,12 @@
       styled.then(preloadFonts, function () {});   // (once the style sheet is in: the faces are those it gives the first slide)
       var jsPieces = Array.prototype.slice.call(document.querySelectorAll('script[data-pack="js"]'));
       var blocks = Array.prototype.slice.call(document.querySelectorAll('script#deckUiTexts[type="application/x-gzip-base64"]'));
-      Promise.all([unpackAll(jsPieces, true), unpackAll(blocks), styled]).then(function (done) {
+      // damaged interface texts never stop the talk: the block stays as it is, and the page reports it (round 20 review)
+      var texts = Promise.all(blocks.map(function (element) { return unpack(element).catch(function (reason) { if (window.console) console.error(reason && reason.error || reason); return null; }); }));
+      Promise.all([unpackAll(jsPieces, true), texts, styled]).then(function (done) {
         if (!jsPieces.length) { ran = true; hold.remove(); root.removeAttribute('aria-busy'); return; }
         var unpacked = new Map();
-        blocks.forEach(function (element, i) { unpacked.set(element.textContent, done[1][i]); });
+        blocks.forEach(function (element, i) { if (done[1][i] !== null) unpacked.set(element.textContent, done[1][i]); });
         ran = true;
         clearSlow();   // (the 15 s message of a slow unpack: it goes on; a load that stalls after this gets run's own message)
         if (failed) return;

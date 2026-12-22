@@ -80,6 +80,8 @@
     stop() {
       if (this.state !== 'recording' || !this.recorder) return;
       this.recorder.take.stoppedAt = performance.now();
+      this.recorder.take.pending = true;   // (until the take is on the slide: beforeSave)
+      this.taking = (this.taking || 0) + 1;
       this.state = 'idle';
       clearInterval(this.timer);
       this.stopLevel();
@@ -90,6 +92,17 @@
     },
     /** The recorder finished: the sound goes into the slide as one undo step. */
     async recorded(recorder, take) {
+      if (take.ended) return;
+      try { await this.keepTake(recorder, take); } finally { if (take.pending) { take.pending = false; this.taking--; } }
+    },
+    /** False while a recording runs or its take is not on the slide yet (saving then reloads the page and loses it); else typed words are kept. */
+    beforeSave() {
+      if (this.state !== 'idle' || this.taking) { showToast(ui('editor.saveAfterTake')); return false; }
+      this.keepTypedWords();
+      return true;
+    },
+    /** recorded(), the work. */
+    async keepTake(recorder, take) {
       if (take.ended) return;   // (once: the stop event, or the wait after an error)
       take.ended = true;
       if (this.recorder === recorder && this.state === 'recording') this.stop();   // (the microphone was unplugged: the take ends here and is kept)
@@ -183,12 +196,17 @@
       if (!this.sceneNow() || this.state !== 'idle') return;
       const target = this.target();
       editorCanvas.pickFile('audio/*', file => {
-        if (!this.ALLOWED[String(file.type).toLowerCase()]) { showToast(ui('editor.narrationWrongFile')); return; }
+        // (a browser may give no type, or one of its own: then the name tells)
+        const type = this.ALLOWED[String(file.type).toLowerCase()] ? String(file.type) : mediaInventory.typeOfFile({ type: '', name: file.name });
+        if (!this.ALLOWED[type.toLowerCase()]) { showToast(ui('editor.narrationWrongFile')); return; }
         editorCanvas.readFile(file, async raw => {
-          const dataUrl = this.normalized(raw);
+          const dataUrl = this.normalized(String(raw).replace(/^data:[^;,]*/, 'data:' + type));
           if (!dataUrl) { showToast(ui('editor.narrationWrongFile')); return; }
-          const length = await this.measure(dataUrl);
-          this.keep(dataUrl, length, [], 'editor.narrationHistoryImport', target);
+          this.taking = (this.taking || 0) + 1;
+          try {
+            const length = await this.measure(dataUrl);
+            this.keep(dataUrl, length, [], 'editor.narrationHistoryImport', target);
+          } finally { this.taking--; }
         }, { kind: 'none' });
       });
     },
@@ -288,10 +306,15 @@
     /* ---- The narrated copy and Play narrated from the editor ---- */
     /** True when some slide has a narration (the model: also what is not saved yet), played in language `code` ('' = the original). */
     hasAny(code = '') { return narratedPlay.hasAny(editor.modelScenes(), code); },
+    /** True when a narrated copy made now would play something: the slides it will hold, in the language it opens in. */
+    copyHasNarration() {
+      const scope = outputScope.serializeScope(outputScope.current(), true), kept = scope ? new Set(scope.names) : null;
+      return narratedPlay.hasAny(editor.modelScenes().filter(scene => !kept || kept.has(scene.getAttribute('data-name'))), editorLanguages.code());
+    },
     /** File › Share and export… › Narrated copy: a view-only copy (no editor, presenter view or notes) that plays by itself after a Start click. */
     async exportCopy() {
       editorCanvas.finishTyping();
-      if (!this.hasAny()) { menuMode.reveal('narration'); showToast(ui('editor.narrationNoneAnywhere')); return; }
+      if (!this.copyHasNarration()) { menuMode.reveal('narration'); showToast(ui(this.hasAny(editorLanguages.code()) ? 'editor.narrationNoneInCopy' : 'editor.narrationNoneAnywhere')); return; }
       const picked = outputScope.current(), scope = outputScope.serializeScope(picked, true);   // (round 304: the outputs' slides, with the extra help their quizzes send to)
       const kept = scope ? new Set(scope.names) : null, extras = scope ? scope.names.length - picked.names.length : 0;
       const name = exportStem(picked.route) + '-narrated.html';

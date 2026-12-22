@@ -68,9 +68,16 @@
     foreignSlidesOf(other) {
       // the other file is not trusted: each slide goes through the same cleaning as typed HTML (section 20e: no scripts,
       // frames, outside files or on… handlers), and its own slide code stays behind too; a file only on a picture, video or sound
+      let withoutCss = 0;
       const scenes = Array.from(other.querySelectorAll('#stage > section.scene')).map(scene => {
-        const result = editorCode.parseHtml(scene.outerHTML, 'slide');
-        if (!result.node) return null;
+        let result = editorCode.parseHtml(scene.outerHTML, 'slide');
+        if (!result.node) {   // (its own rules cannot be checked here: the slide comes without them, and the window says so)
+          const bare = scene.cloneNode(true);
+          bare.querySelectorAll('style').forEach(style => style.remove());
+          result = editorCode.parseHtml(bare.outerHTML, 'slide');
+          if (!result.node) return null;
+          withoutCss++;
+        }
         result.node.querySelectorAll('script').forEach(node => node.remove());
         this.cleanForeign(result.node);
         [result.node, ...result.node.querySelectorAll('[data-asset], [data-asset-poster]')].forEach(node => {
@@ -85,12 +92,14 @@
         const clean = editorMotion.cleanDefinition(definition);   // (within the limits of the animation editor)
         if (clean) animations[name] = clean;
       });
-      return { scenes, assets, animations };
+      return { scenes, assets, animations, withoutCss };
     },
+    /** The sentence for slides of another file that come without their own CSS rules ('' for none). */
+    cssLeftWords(count) { return count ? ' ' + countText(count, 'editor.importCssLeftOne', 'editor.importCssLeft') : ''; },
     /** Import slides: the window that lists the slides of another file to add. */
     openImportDialog(html, fileName, replaceExample = false) {
       const other = new DOMParser().parseFromString(html, 'text/html');   // (an inert document: nothing in it runs)
-      const { scenes, assets, animations } = this.foreignSlidesOf(other);
+      const { scenes, assets, animations, withoutCss } = this.foreignSlidesOf(other);
       if (!scenes.length) { showToast(ui('editor.importNone', { file: fileName })); return; }
       const dialog = this.openDialog(ui('editor.importTitle', { file: fileName }), { icon: 'download' });
       const grid = dialog.querySelector('.editor-template-grid');
@@ -100,7 +109,7 @@
       bar.innerHTML = '<button class="editor-import-all"></button><button class="editor-import-go"></button>';
       const note = document.createElement('p');   // (the note above the bar: only the buttons stay in view while scrolling)
       note.className = 'editor-note editor-import-note';
-      note.textContent = ui('editor.importNote') + (replaceExample ? ' ' + ui('editor.importReplacesExample') : '');
+      note.textContent = ui('editor.importNote') + (replaceExample ? ' ' + ui('editor.importReplacesExample') : '') + this.cssLeftWords(withoutCss);
       grid.append(note, bar);
       const chosen = new Set();
       const goButton = bar.querySelector('.editor-import-go'), allButton = bar.querySelector('.editor-import-all');
@@ -134,9 +143,9 @@
     openSharedCopy() {
       editorCanvas.pickFile('.html,.htm,text/html', file => file.text().then(html => {
         const other = new DOMParser().parseFromString(html, 'text/html');   // (an inert document: nothing in it runs)
-        const { scenes, assets, animations } = this.foreignSlidesOf(other);
+        const { scenes, assets, animations, withoutCss } = this.foreignSlidesOf(other);
         if (!scenes.length) { showToast(ui('editor.importNone', { file: file.name })); return; }
-        if (!askToConfirm(ui('editor.openCopyConfirm', { file: file.name, count: scenes.length }))) return;
+        if (!askToConfirm(ui('editor.openCopyConfirm', { file: file.name, count: scenes.length }) + this.cssLeftWords(withoutCss))) return;
         const themes = dataBlocks.read('deckThemes', null, other);
         const name = themes && typeof themes.active === 'string' ? cleanThemeName(themes.active, '') : '';
         if (name && !themeLibrary.colorsOf(name) && themes.themes && themes.themes[themes.active] && typeof themes.themes[themes.active] === 'object') {   // (a theme this file does not have: kept in this browser)
@@ -144,10 +153,23 @@
           Object.entries(themes.themes[themes.active]).forEach(([token, value]) => { if (/^--[\w-]+$/.test(token) && (isHexColor(value) || isStyleValue(token, value))) colours[token] = value; });
           themeLibrary.save(name, colours);
         }
-        this.insertForeignSlides(scenes, assets, animations, other, this.modelScenes(), name && themeLibrary.colorsOf(name) ? name : '');
+        this.insertForeignSlides(scenes, assets, animations, other, this.modelScenes(), name && themeLibrary.colorsOf(name) ? name : '', true);
         this.sharedName = file.name;   // (Save as suggests a name from it)
         this.select(this.modelScenes()[0]);
       }).catch(() => showToast(ui('editor.importUnreadable'))));
+    },
+    /** Open a shared copy: the talk keeps that copy's title (with its translations) and the language of its slides. */
+    takeTalkName(other) {
+      const lang = (other.documentElement.getAttribute('lang') || '').trim();
+      if (deckLanguages.PATTERN.test(lang.toLowerCase())) {
+        this.model.documentElement.setAttribute('lang', lang);
+        if (editorLanguages.chosen === lang.toLowerCase()) editorLanguages.chosen = '';
+      }
+      if (!other.title) return;
+      this.model.title = other.title;
+      const title = this.model.querySelector('title'), theirs = other.querySelector('title');
+      title.getAttributeNames().filter(name => /^data-tr-/.test(name)).forEach(name => title.removeAttribute(name));
+      theirs.getAttributeNames().filter(name => /^data-tr-/.test(name)).forEach(name => title.setAttribute(name, theirs.getAttribute(name)));
     },
     /** The files (pictures, videos, sounds) and animations that `scenes` use, taken from another document (its { path: data URL } and { name: definition })
         into this one: a missing one is added, one that is taken here by something else gets a new name (img/a.png → img/a-2.png, wow → wow-2). */
@@ -176,7 +198,7 @@
     },
     /** The chosen slides of another file, after this slide, in their order: their files (pictures, videos, sounds) and
         animations come along; a name that is taken here by another file or animation gets a new one. `themeName`: their theme, used in the same undo step. */
-    insertForeignSlides(picked, foreignAssets, foreignAnimations, foreignDocument, replacing = [], themeName = '') {
+    insertForeignSlides(picked, foreignAssets, foreignAnimations, foreignDocument, replacing = [], themeName = '', wholeTalk = false) {
       if (!picked.length) return;
       const gone = replacing.includes(this.selected) ? 0 : this.clearSamplesFirst();
       let first = null;
@@ -185,6 +207,7 @@
       try { this.edit(() => {
         // (Open a shared copy: these slides go first, in the same undo step, so the new ones keep their own names)
         replacing.forEach(scene => this.detachSlide(scene));
+        if (wholeTalk) this.takeTalkName(foreignDocument);
         let after = replacing.length ? null : this.selected;
         const names = new Map(), inserted = [];   // the other file's slide names -> their names here (a taken name changes)
         picked.forEach(source => {
@@ -197,11 +220,12 @@
         this.takeFilesAlong(inserted, foreignAssets, foreignAnimations);
         // links between them (an agenda, a button to a slide) follow the new names; to a slide that did not come: gone
         remapSlideRefs(inserted, target => names.get(target) || '');
-        runSafely('data tables', () => editorTables.bringAlong(inserted, foreignDocument));   // the data tables and reusable blocks the slides use
+        runSafely('data tables', () => editorTables.bringAlong(inserted, foreignDocument, nodes => this.takeFilesAlong(nodes, foreignAssets, foreignAnimations)));   // the data tables and reusable blocks the slides use
         runSafely('languages', () => editorLanguages.bringAlong(inserted, foreignDocument));   // the languages their texts are translated into
         const talkOf = page => String((page.getElementById('deck') || document.body).getAttribute('data-deck-id') || '').replace(/-copy-[a-z0-9]+$/, '');
         const kept = talkOf(foreignDocument) && talkOf(foreignDocument) === talkOf(this.model) ? Array.from(names.values()) : [];   // (a copy of this same talk: the versions go on with the slides that came back)
         if (replacing.length) editorRoutes.dropMissing(replacing.map(scene => scene.getAttribute('data-name')).filter(name => !kept.includes(name)));
+        if (!replacing.length) editorTalkView.joinActive(inserted);   // (new slides join the version you work in)
         if (themeName) colorSettings.useTheme(themeName);
       }, { render: false }); } finally { this.nextLabel = null; this.nextThemeChange = false; }
       this.stepAt(first);

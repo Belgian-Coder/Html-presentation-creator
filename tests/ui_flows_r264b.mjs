@@ -74,6 +74,8 @@ export async function r264b({ call, evaluate, waitFor, sleep, press, check, prob
   check(shown !== start, 'r264b: the arrow on the theme tile ' + title + ' did not show it on the slide: ' + start + ' = ' + shown);
   check(await undoSteps() === steps1, 'r264b: a preview was recorded as an undo step');
   await key('Escape', 'Escape', 27); await sleep(700);
+  const after = await evaluate(`Math.round(document.querySelector('.editor-canvas .scene').getBoundingClientRect().width)`);
+  check(after > seen.right - seen.left, 'r264b: E3 the slide stayed small after Esc closed the sheet: ' + after + ' px, ' + (seen.right - seen.left) + ' beside the sheet');
   check(await bg() === start && await undoSteps() === steps1, 'r264b: Esc did not put the slide back: ' + await bg() + ' vs ' + start);
   await menu('format', 'theme-colours'); await sleep(1300);
   await key('ArrowRight', 'ArrowRight', 39);

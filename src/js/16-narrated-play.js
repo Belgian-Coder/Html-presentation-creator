@@ -127,11 +127,12 @@
       const name = scene.getAttribute('data-narration');
       let length = parseFloat(scene.getAttribute('data-narration-length')) || 0;
       if (name) {
-        const audio = this.audio = new Audio();
+        const audio = this.audio = this.player || (this.player = new Audio());   // (one element for every slide: iOS lets only the one a press started play again)
         audio.preload = 'auto';
-        audio.addEventListener('ended', () => { if (this.audio === audio) this.audioDone = true; });
-        audio.addEventListener('error', () => { if (this.audio === audio) { this.audio = null; this.silentMs = 0; } });   // (a sound that cannot play: the slide waits like a silent one)
-        audio.addEventListener('loadedmetadata', () => { if (this.audio === audio && Number.isFinite(audio.duration) && audio.duration > 0) this.plan = this.planOf(scene, audio.duration); });   // (the decoded length counts, not the one written down)
+        const current = () => this.audio === audio && this.scene === scene;
+        audio.onended = () => { if (current()) this.audioDone = true; };
+        audio.onerror = () => { if (current()) { this.audio = null; this.silentMs = 0; } };   // (a sound that cannot play: the slide waits like a silent one)
+        audio.onloadedmetadata = () => { if (current() && Number.isFinite(audio.duration) && audio.duration > 0) this.plan = this.planOf(scene, audio.duration); };   // (the decoded length counts, not the one written down)
         audio.src = String(assetUrl(name));
         audio.playbackRate = this.speed;
         const started = answered ? null : audio.play();
@@ -152,6 +153,7 @@
     speakFrom(from) {
       const scene = this.scene, sentences = this.tts.slice(from);
       this.ttsDone = false;
+      if (this.waiting) return;   // (Voice waits: it speaks when the wait ends)
       this.ttsToken = speech.say(sentences.map(sentence => sentence.text), {
         lang: deckLanguages.narrationCode(scene),
         voice: scene.getAttribute('data-narration-voice') || '',
@@ -162,7 +164,7 @@
           const sentence = this.tts[this.ttsAt];
           while (this.pressed < sentence.step && clicksLeft() > 1 && !(narratedLesson.holdsAnswer() && state.step >= narratedLesson.answerStep(scene))) this.pressStep();
           if (!this.captionsHidden) this.display(sentence.text);
-          narratedTranscript.speaking(scene, sentence.text);
+          narratedTranscript.speaking(scene, sentence.text, this.ttsAt);
         },
         onWord: (at, index, length) => { if (this.scene === scene && this.tts && this.tts[from + at]) captionStage.sayWord(this.tts[from + at].text, index, length); },   // (an upright phone: the word being said is underlined)
         onEnd: error => {
@@ -254,10 +256,15 @@
         });
       } else this.restoreClips();
       this.mixAudience(policy === 'duck' && speaking);
-      if (policy !== 'pause' || !this.audio) return false;
-      const clipPlaying = clips.some(media => !media.paused && !media.ended);
-      if (clipPlaying && !this.waiting) { this.waiting = true; this.audio.pause(); }
-      else if (!clipPlaying && this.waiting) { this.waiting = false; if (!this.paused && !this.audioDone) { const again = this.audio.play(); if (again && again.catch) again.catch(() => {}); } }
+      if (policy !== 'pause' || (!this.audio && !this.tts)) return false;
+      const clipPlaying = clips.some(media => !media.paused && !media.ended && !media.loop && !media.error);   // (a looping or failed clip never ends: not waited for)
+      if (clipPlaying && !this.waiting) { this.waiting = true; if (this.audio) this.audio.pause(); else speech.stop(); }
+      else if (!clipPlaying && this.waiting) {
+        this.waiting = false;
+        if (this.paused) return false;
+        if (this.tts) { if (!this.ttsDone) this.speakFrom(this.ttsAt); }
+        else if (!this.audioDone) { const again = this.audio.play(); if (again && again.catch) again.catch(() => {}); }
+      }
       return this.waiting;
     },
     /** The clips made quieter get their own volume back. */

@@ -116,7 +116,7 @@
           [['#000', 4], ['#fff', 2]].forEach(([colour, lineWidth]) => { context.beginPath(); context.arc(cursor[0] + 0.5, cursor[1] + 0.5, 6, 0, Math.PI * 2); context.strokeStyle = colour; context.lineWidth = lineWidth; context.stroke(); });
         }
       };
-      const finish = () => { try { draw(); } catch (error) { this.cutout.base = null; } };   // (a picture not loaded yet: drawn at the next redraw)
+      const cutout = this.cutout, finish = () => { if (this.cutout !== cutout) return; try { draw(); } catch (error) { cutout.base = null; } };   // (a picture not loaded yet: drawn at the next redraw)
       if (image.complete) finish(); else image.addEventListener('load', finish, { once: true });
       const pickAt = (x, y) => {
         if (!this.cutout.base) return;
@@ -174,22 +174,30 @@
       };
     },
     /** How many canvas pixels a picture is cleared at: its own size, but a drawing (SVG) at least twice its size on the slide, so it stays sharp. */
-    cutoutSize(image) {
+    cutoutSize(image, source = image) {   // (source: the whole file, when the screen shows only a cut of it)
       const isDrawing = /^data:image\/svg|\.svg([?#]|$)/i.test(image.currentSrc || image.src || '') || /\.svg$/i.test(image.getAttribute('data-asset') || '');
-      if (!isDrawing || !editorCanvas.stageElement || !editorCanvas.stageElement.contains(image)) return { width: image.naturalWidth, height: image.naturalHeight };
+      if (!isDrawing || !editorCanvas.stageElement || !editorCanvas.stageElement.contains(image)) return { width: source.naturalWidth, height: source.naturalHeight };
       const box = editorCanvas.boxInStage(image);
-      const scale = clamp(Math.max(1, 2 * box.width / image.naturalWidth, 2 * box.height / image.naturalHeight), 1, 4096 / Math.max(image.naturalWidth, image.naturalHeight));
-      return { width: Math.round(image.naturalWidth * scale), height: Math.round(image.naturalHeight * scale) };
+      const scale = clamp(Math.max(1, 2 * box.width / source.naturalWidth, 2 * box.height / source.naturalHeight), 1, 4096 / Math.max(source.naturalWidth, source.naturalHeight));
+      return { width: Math.round(source.naturalWidth * scale), height: Math.round(source.naturalHeight * scale) };
     },
     /** Apply: the whole picture is cleared on a canvas and becomes a new PNG file of the deck (one undo step; the old file stays for undo, Save drops it when nothing uses it). */
     async apply(image, cutout) {
       if (!image.naturalWidth || !image.naturalHeight) { showToast(ui('editor.cropNotLoaded')); return; }
+      const own = wholePictureOf(image);
+      let source = image;
+      if (own.whole && own.whole !== image.getAttribute('src')) {   // (cropped where object-view-box is missing: the screen shows a cut, the file is the whole)
+        source = new Image();
+        source.src = own.whole;
+        await source.decode().catch(() => {});
+        if (!source.naturalWidth) { showToast(ui('editor.cropNotLoaded')); return; }
+      }
       const canvas = document.createElement('canvas');
-      Object.assign(canvas, this.cutoutSize(image));
+      Object.assign(canvas, this.cutoutSize(image, source));
       const context = canvas.getContext('2d', { willReadFrequently: true });
       let dataUrl = '';
       try {
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        context.drawImage(source, 0, 0, canvas.width, canvas.height);
         const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
         if (!this.clearPixels(pixels, cutout)) { showToast(ui('editor.cutoutNothing')); return; }
         context.putImageData(pixels, 0, 0);

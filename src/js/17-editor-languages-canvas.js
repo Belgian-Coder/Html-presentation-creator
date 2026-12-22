@@ -71,6 +71,7 @@
           if (kind !== 'title' && !element.hasAttribute('lang') && deckLanguages.translationOf(element, code) === null && /\p{L}{3}/u.test(element.textContent)) element.setAttribute('lang', original);   // (round 269: numbers, units and codes such as "35 s", "2021" or "EN" have no language to mark)
         }));
         deckLanguages.showIn(copy.getElementById('stage'), code);
+        copy.getElementById('stage').setAttribute('data-written-lang', original);   // (chart rows and typed numbers keep the decimal sign they were written with: documentDecimalMark)
         deckLanguages.showNarration(copy.getElementById('stage'), code, original);   // (this language's narration, else the original's, marked)
       }
       copy.getElementById('stage').querySelectorAll('[data-cues]').forEach(scene => scene.setAttribute('data-cues', productionCues.bake(scene.getAttribute('data-cues'), shown ? code : '')));   // (the cues in this language first, the other languages' parts out)

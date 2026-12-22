@@ -94,7 +94,8 @@
       const offer = this.offer;
       if (!offer) return;
       this.offer = null;
-      goToSlide(offer.index, false, { step: offer.step });
+      if (offer.index === state.currentIndex) goToStep(offer.step);   // (goToSlide does nothing for the slide on screen)
+      else goToSlide(offer.index, false, { step: offer.step });
     },
     /** True when a place is kept (⋯ › Forget my place shows). */
     kept() { return this.applies() && !!this.place; },

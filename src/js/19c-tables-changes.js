@@ -114,10 +114,16 @@
     },
     /** The cells of pasted or typed text as lines of cells (see dataParse, section 19c). */
     parseText(text) { return dataParse(text).rows; },
+    /** Says so when `rows` rows or `columns` columns are more than a table holds: the rest is left out. */
+    sayCut(rows, columns) {
+      const said = [rows > this.MAX_ROWS ? ui('data.tooManyRows', { max: this.MAX_ROWS }) : '', columns > this.MAX_COLUMNS ? ui('data.tooManyColumns', { max: this.MAX_COLUMNS }) : ''].filter(Boolean);
+      if (said.length) showToast(said.join(' '));
+    },
     /** A table from lines of cells (the first line names the columns), cut to the sizes the window allows; null for nothing. */
     fromLines(lines) {
       const width = Math.min(this.MAX_COLUMNS, Math.max(0, ...lines.map(line => line.length)));
       if (!lines.length || !width) return null;
+      this.sayCut(lines.length - 1, Math.max(...lines.map(line => line.length)));
       const table = { columns: lines[0].concat(new Array(width).fill('')).slice(0, width), rows: lines.slice(1, this.MAX_ROWS + 1).map(line => line.concat(new Array(width).fill('')).slice(0, width)) };
       this.uniqueColumns(table);
       return table;
@@ -126,7 +132,7 @@
     /** Slides imported from another file (`other`, its document): the tables and reusable blocks they use come along (also the ones
         their blocks use). A name this file already has for other content gets a new name ("sales (imported)"); the slides and the
         imported masters follow (through the DOM: a name may hold $ or quotes). Inside the import's undo step. */
-    bringAlong(slides, other) {
+    bringAlong(slides, other, takeFiles) {
       if (!other) return;
       const holders = (nodes, attribute) => nodes.flatMap(node => [node].concat(Array.from(node.querySelectorAll('[' + attribute + ']')))).filter(node => node.hasAttribute && node.hasAttribute(attribute));
       const ours = this.tables(), theirs = this.tables(other);
@@ -152,6 +158,7 @@
         if (!source) { blockNames.set(name, null); return null; }
         blockNames.set(name, name);   // (a block that holds itself stops here)
         const markupFor = wanted => editorBlocks.markupEdit(source.html, content => {
+          if (takeFiles) takeFiles(Array.from(content.children));   // (the master's pictures and animations follow the names of here, as the slides' do)
           holders(Array.from(content.children), 'data-from-table').forEach(node => { const target = tableHere(node.getAttribute('data-from-table')); if (target !== null) node.setAttribute('data-from-table', target); });
           holders(Array.from(content.children), 'data-block').forEach(node => {
             if (node === content.firstElementChild) { node.setAttribute('data-block', wanted); return; }

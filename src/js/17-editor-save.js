@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for saving (buildCopy, serialize, locks; choosing where to save and Save as are in 17-editor-save-pick).
 //@ inside: const editor = { ... } (from 17-editor-undo)
-//@ uses: cloneWithEmptied, dropUnusedEffectCss, dataBlocks, deckLanguages, copyThemeOnly, keepActiveThemeOnly, packedTextsOf, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore, markInterface, editorShare, freshFileName, saveFileName, editorForm (from 01b-data-blocks, 17-editor-file-shrink, 17-editor-core-editor, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2, 20e-editor-share, 04-texts, 01-config, 17-editor-storage, 20g-editor-form)
+//@ uses: cloneWithEmptied, dropUnusedEffectCss, dataBlocks, deckLanguages, copyThemeOnly, keepActiveThemeOnly, packedTextsOf, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore, markInterface, editorShare, freshFileName, saveFileName, editorForm, editorNarration, fileLineage (from 01b-data-blocks, 17-editor-file-shrink, 17-editor-core-editor, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2, 20e-editor-share, 04-texts, 01-config, 17-editor-storage, 20g-editor-form)
 //@ where: editor-only
     /* ---- Saving ---- */
     /** A copy of the model made for the destination `options` name (see COPY_POLICY), up to the point where unused files are dropped:
@@ -29,6 +29,7 @@
       const destinations = copyDestinations(options);
       if (!destinations.has('new')) dataBlocks.restore(copy, broken, held.map(item => item.element.id));   // (a new presentation keeps the blocks just written for it; before the policy: a private block still leaves a shared copy; a block held out as a marker comes back with its own text)
       const removed = applyCopyPolicy(copy, destinations);   // (what left, row by row: the receipt of a Save a copy window shows it, editorCopyReceipt)
+      if (options && options.talkMinutes) this.setTalkAttribute(options.talkMinutes, copy);   // (New presentation's own talk length: the policy took the old one)
       editorRoutes.writeIds(copy.getElementById('deck'));   // talk versions from before ids get theirs
       renumberSlideBanners(copy);
       return { copy, held, parts, destinations, broken, removed, files };
@@ -44,6 +45,8 @@
     },
     /** How many slides of a document hold a transcript, in the original or only in a translation. */
     transcriptSlides(doc) { return Array.from(doc.querySelectorAll('#stage > section.scene')).filter(scene => Array.from(scene.attributes).some(attribute => /^data-transcript(-|$)/.test(attribute.name))).length; },
+    /** The id of the talk in the editor (Start fresh gives it a new one before the page knows it). */
+    ownDeckId() { const own = this.model && this.model.getElementById('deck'); return ((own && own.getAttribute('data-deck-id')) || '').replace(/[^\w-]/g, '') || DECK_ID; },
     /** The copy for `options` as serialize writes it, before it becomes text: buildCopy, then the language baked in, the unused files, the marks of the destination, the other themes and fonts.
         Gives buildCopy's answer plus `assets` (the files kept; null: an ASSETS block that could not be read keeps them all) and `left` (what these steps took out: { translations, languages, themes, faces, transcripts, effects, effectBytes }); the receipt reads it (editorCopyReceipt). */
     finishCopy(options) {
@@ -76,7 +79,7 @@
         copyDeck.setAttribute('data-narrated', '');
         copyDeck.setAttribute('data-narrated-id', Math.random().toString(36).slice(2, 10) + Date.now().toString(36));   // (its lesson progress is kept under this id, so two narrated copies never share it)
       }
-      if (review) { copyDeck.setAttribute('data-review', ''); copyDeck.setAttribute('data-review-of', DECK_ID.replace(/-copy-[a-z0-9]+$/, '')); }   // (a copy for review)
+      if (review) { copyDeck.setAttribute('data-review', ''); copyDeck.setAttribute('data-review-of', this.ownDeckId().replace(/-copy-[a-z0-9]+$/, '')); }   // (a copy for review)
       if (view) copyDeck.setAttribute('data-no-editor', '');
       if (view && showPack) copyDeck.setAttribute('data-show-pack', '');   // (the audience copy of a show pack: only this copy prints itself at #print-pdf)
       if (noPresenter) copyDeck.setAttribute('data-no-presenter', '');
@@ -84,6 +87,8 @@
       const faces = text => (text.match(/@font-face\s*\{/g) || []).length;
       if (view) {
         const heldCustomCss = held.find(item => item.element.id === 'deckCustomCss');
+        const fonts = copy.getElementById('deckFonts');
+        if (fonts && !held.some(item => item.element.id === 'deckFonts')) { const all = faces(fonts.textContent); fonts.textContent = usedFontFaces(fonts.textContent, copy, heldCustomCss ? heldCustomCss.data : undefined); left.faces = all - faces(fonts.textContent); }   // (a small font block is not held aside: its unused fonts go too)
         parts.forEach(part => { if (held.some(item => item.marker === part[0] && item.element.id === 'deckFonts')) { const all = faces(part[1]); part[1] = usedFontFaces(part[1], copy, heldCustomCss ? heldCustomCss.data : undefined); left.faces = all - faces(part[1]); } });   // (only the fonts it uses; the icons go with the editor)
       }
       if (view) { const effects = dropUnusedEffectCss(copy, held.filter(item => !/gzip/.test(item.element.getAttribute('type') || '')).map(item => item.data)); left.effects = effects.count; left.effectBytes = effects.bytes; }   // (round 256, lean copies: the looks of the effects no slide uses go, as the editor's code does)
@@ -212,7 +217,7 @@
     /** Removes the notice that a save is taking long. */
     hideSaveStalled() { deck.querySelectorAll('.save-stalled').forEach(notice => notice.remove()); },
     /** Save (Ctrl+S): one at a time (runSave), into this file (Chrome / Edge), or as a download where the browser cannot write files. */
-    save() { return this.runSave(() => this.saveNow()); },
+    save() { return editorNarration.beforeSave() ? this.runSave(() => this.saveNow()) : Promise.resolve(); },
     /** Runs one save after the one before has finished. While it runs, the work cannot change (blockEdits): what is
         written is all there is, so nothing done meanwhile can be lost when the page reopens the saved file. */
     runSave(work) {
@@ -291,7 +296,7 @@
       runSafely('first steps', () => editorFirstRun.update());
       // (a download is never bound: a fresh talk's toast says this page stays the example and the downloaded file is the one to open)
       showToast(fresh ? ui('editor.downloadedFresh', { file: name, current: currentFileName() }) : instead ? ui('editor.savedToDownloads', { file: name }) : ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: name }));
-      editorVersions.keepSaved(html, savedAt);   // Earlier versions: after the download has started
+      editorVersions.keepSaved(html, savedAt, fresh ? { deck: (this.model.getElementById('deck').getAttribute('data-deck-id') || 'deck').replace(/[^\w-]/g, '') || 'deck', file: name, parent: fileLineage() } : undefined);   // Earlier versions: after the download has started
     },
     /** Another tab is saving this file right now: nothing was written; Save a copy keeps your work, Try again waits for the other tab's save. */
     askSaveConflict() {

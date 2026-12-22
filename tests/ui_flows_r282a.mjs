@@ -1,6 +1,7 @@
 // ui_flows part r282a (round 282, fixer A): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r282a node tests/ui_flows.mjs).
 //   S1 after every slide of the talk was shown, the curtain call says the full count (the first slide has 0 ms: it counts too).
 //   S2 the Run of show's time label ends above the LIVE chip and starts under the chapter bar. S3 a reload of the audience window shows no full screen pill.
+import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
@@ -9,7 +10,7 @@ export async function r282a({ call, evaluate, waitFor, sleep, press, check, prob
   const own = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
   const closeOthers = async () => { for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !own.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); };
   const media = (motion, sessionId) => { const params = { features: [{ name: 'prefers-reduced-motion', value: motion }, { name: 'pointer', value: 'fine' }, { name: 'hover', value: 'hover' }] }; return sessionId ? send('Emulation.setEmulatedMedia', params, sessionId) : call('Emulation.setEmulatedMedia', params); };
-  const openPresenter = async (hash = '', before = '') => {
+  const openPresenter = opened(problems, 'ui_r282a openPresenter', async (hash = '', before = '') => {
     await closeOthers();
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
     await touchScreen(false); await media('no-preference');
@@ -19,7 +20,7 @@ export async function r282a({ call, evaluate, waitFor, sleep, press, check, prob
     if (before) await evaluate(before);
     await press('p'); await sleep(2000);
     return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
-  };
+  });
   const connectAudience = async () => {
     const known = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
     await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"]').click(); 1`); await waitFor(`!!document.querySelector('#presenterMorePanel button')`, 8000);

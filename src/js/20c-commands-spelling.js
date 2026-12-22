@@ -35,6 +35,7 @@
         let slide = state.slide + direction;
         if (direction > 0 && slide >= scenes.length && !state.wrapped) { slide = 0; state.wrapped = true; }
         if (direction > 0 && state.wrapped && state.start > 0 && slide === state.start) slide = scenes.length;   // (back at the slide it began on: every slide was checked)
+        if (direction < 0 && slide < 0 && state.wrapped && state.start > 0) { slide = scenes.length - 1; state.wrapped = false; }   // (back over the wrap made going forward)
         if (slide < 0 || slide >= scenes.length) { this.stopSpelling(ui(direction > 0 ? 'editor.spellEnd' : 'editor.spellFirst')); return; }
         state.slide = slide;
         editor.select(scenes[slide]);

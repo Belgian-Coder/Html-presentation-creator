@@ -6,7 +6,7 @@
 .editor .editor-oview { grid-row: 2; grid-column: 2; position: relative; z-index: 4; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain;
   background: var(--color-presenter-background); user-select: text; -webkit-user-select: text; }
 .editor .editor-oview[hidden] { display: none; }
-.editor.is-outline-view .editor-canvas { visibility: hidden; }   /* (still laid out: Slide view comes back as it was) */
+.editor.is-outline-view:not(.is-focus) .editor-canvas { visibility: hidden; }   /* (still laid out: Slide view comes back as it was) */
 .editor.is-outline-view :is(.editor-quickbar, .editor-textbar, .editor-timeline, .editor-typing-done) { display: none !important; }
 .editor.is-outline-view .editor-statusbar :is(.editor-zoom, .editor-pan-button) { display: none; }
 .oview-head { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; box-sizing: border-box;

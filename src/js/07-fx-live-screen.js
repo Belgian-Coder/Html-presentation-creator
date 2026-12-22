@@ -1,5 +1,5 @@
 //@ Effects: live screen (another window, tab or screen shared live into the slide; webcam bubble, crop, pause, stop; the audience window shows it too) and its pure crop helpers.
-//@ uses: effects, effectSend, sync, peerWindow, ui, clamp, showToast, currentScene, presenter, isTouchScreen, slideText (from 07-effects-registry, 05-sync, 04-texts, 03-helpers, 03c-interface, 10-timer, 04b-languages)
+//@ uses: effects, effectSend, sync, peerWindow, ui, clamp, showToast, currentScene, presenter, isTouchScreen, slideText, hasPresenterView, extraWindows (from 07-effects-registry, 05-sync, 04-texts, 03-helpers, 03c-interface, 10-timer, 04b-languages)
 //@ where: shared
   /* ---- fx-livescreen: a live window in the slide ----
      The HTML as written is the placeholder card (the source's name and a note): the editor, thumbnails, print and still copies show it.
@@ -356,15 +356,21 @@
       const run = this.runs.get(el) || {};
       run.peer = peerWindow();
       run.toldAt = Date.now();
-      run.direct = !!run.stream && this.attach(el);
+      const windows = this.outputs();
+      run.direct = !!run.stream && windows.length > 0 && windows.map(win => this.attach(el, win)).every(Boolean);   // (every window that shows slides, one by one)
       effectSend(el, { kind: 'state', on: !!run.stream, paused: !!run.paused, crop: run.crop || null, camera: !!run.camera, direct: run.direct });
-      const relay = !!run.stream && !run.direct && !!peerWindow();
+      const relay = !!run.stream && !run.direct && windows.length > 0;
       if (relay && !run.relay) run.relay = setInterval(() => this.sendFrames(el), LIVE_RELAY.everyMs);
       if (!relay && run.relay) { clearInterval(run.relay); run.relay = 0; }
     },
-    /** The same element in the audience window's page, or null when that page cannot be reached (another origin, closed). */
-    peerElement(el) {
-      const peer = peerWindow(), scene = el.closest('section.scene');
+    /** The windows that show the slides: the audience window and, from the presenter view, the second-language and side-by-side windows. */
+    outputs() {
+      const extra = hasPresenterView() && !sync.isAudience ? extraWindows.alive().filter(item => extraWindows.isAudienceOutput(item)).map(item => item.win) : [];
+      return Array.from(new Set([peerWindow(), ...extra].filter(Boolean)));
+    },
+    /** The same element in the page of window `peer`, or null when that page cannot be reached (another origin, closed). */
+    peerElement(el, peer) {
+      const scene = el.closest('section.scene');
       if (!peer || !scene) return null;
       try {
         const index = Array.from(scene.querySelectorAll('.fx-livescreen')).indexOf(el);
@@ -372,9 +378,9 @@
         return other ? other.querySelectorAll('.fx-livescreen')[index] || null : null;
       } catch (e) { return null; }   // (a file opened from disk: Chrome keeps the windows apart)
     },
-    /** Gives the audience window's video this window's streams (true when it worked). */
-    attach(el) {
-      const run = this.runs.get(el) || {}, other = this.peerElement(el);
+    /** Gives the video in window `peer` this window's streams (true when it worked). */
+    attach(el, peer) {
+      const run = this.runs.get(el) || {}, other = this.peerElement(el, peer);
       if (!other) return false;
       try {
         const video = other.querySelector('.fx-ls-video'), cam = other.querySelector('.fx-ls-cam-video');
@@ -388,7 +394,7 @@
     /** One frame of the picture (and every other time one of the camera) to the audience window, as JPEG (the relay). */
     sendFrames(el) {
       const run = this.runs.get(el);
-      if (!run || !run.stream || run.paused || run.busy || !peerWindow()) return;
+      if (!run || !run.stream || run.paused || run.busy || !this.outputs().length) return;
       const video = el.querySelector('.fx-ls-video');
       if (!video || !video.videoWidth) return;
       run.busy = true;
@@ -426,6 +432,8 @@
         this.render(el);
         return;
       }
+      const own = data.kind === 'frame' && el.querySelector(data.which === 'camera' ? '.fx-ls-cam-video' : '.fx-ls-video');
+      if (own && own.srcObject) return;   // (frames for another window: this one has the stream itself)
       if (data.kind === 'frame' && run.on && data.buffer && typeof createImageBitmap === 'function') {
         createImageBitmap(new Blob([data.buffer], { type: 'image/jpeg' })).then(bitmap => {
           const canvas = el.querySelector(data.which === 'camera' ? '.fx-ls-cam-canvas' : '.fx-ls-canvas');
@@ -467,7 +475,7 @@
       pause.hidden = !run.stream;
       pause.textContent = ui(run.paused ? 'fx.ls.resume' : 'fx.ls.pause');
       row.querySelector('.presenter-live-state').textContent = !this.supported() ? ui('fx.ls.unsupported')
-        : !run.stream ? '' : !peerWindow() ? ui('fx.ls.stateHere') : run.direct ? ui('fx.ls.stateDirect') : ui('fx.ls.stateRelay');
+        : !run.stream ? '' : !this.outputs().length ? ui('fx.ls.stateHere') : run.direct ? ui('fx.ls.stateDirect') : ui('fx.ls.stateRelay');
     },
     /** The live screen of the slide on show, or null. */
     liveOf() { const scene = currentScene(); return scene ? scene.querySelector('.fx-livescreen') : null; },

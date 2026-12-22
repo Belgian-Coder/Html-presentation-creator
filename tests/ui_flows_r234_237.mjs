@@ -1,5 +1,6 @@
 // ui_flows parts goto234, viewer234, skill235, pictures236, pack236, editor237, presenter237, startup237 (rounds 234 to 237): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=goto234 node tests/ui_flows.mjs).
 //   Moved out of ui_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of ui_flows.mjs.
+import { opened, dropExpected } from './helpers.mjs';
 import { quiet } from './quiet.mjs';
 import { mkdtempSync, readdirSync, rmSync, readFileSync, writeFileSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -111,8 +112,9 @@ export async function viewer234(ctx) {
     // arrow keys by rows
     await evaluate(`document.querySelector('.slide-jump:not(.viewer-keys) [aria-current]').focus(); 1`);
     const before = await evaluate(`document.activeElement.getBoundingClientRect().top`);
+    const FOCUSED = `[...document.querySelectorAll('.slide-jump:not(.viewer-keys) button')].indexOf(document.activeElement)`, from = await evaluate(FOCUSED);
     await press('ArrowRight'); await sleep(150);
-    const sameRow = await evaluate(`Math.abs(document.activeElement.getBoundingClientRect().top - ${before}) < 6 || document.activeElement.getBoundingClientRect().top > ${before}`);
+    const sameRow = await evaluate(`${FOCUSED} === ${from + 1}`);
     await press('ArrowDown'); await sleep(150);
     const down = await evaluate(`document.activeElement.getBoundingClientRect().top`);
     check(sameRow && down > before, 'viewer 234: the arrow keys do not move through the grid by rows ' + before + ' ' + down);
@@ -242,12 +244,14 @@ export async function pictures236(ctx) {
     const pasteFile = (dataUrl, name) => evaluate(`(async () => { const blob = await (await fetch(${JSON.stringify(dataUrl)})).blob(); const dt = new DataTransfer(); dt.items.add(new File([blob], ${JSON.stringify(name)}, { type: blob.type })); document.body.focus(); document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); return 1; })()`);
     const pictures = () => evaluate(`[...document.querySelectorAll('.editor-canvas img[data-asset]')].map(i => ({ asset: i.getAttribute('data-asset'), src: i.getAttribute('src') || '', ok: i.complete && i.naturalWidth > 0, w: i.naturalWidth, h: i.naturalHeight, alt: i.getAttribute('alt') }))`);
     const known = (await pictures()).map(i => i.asset);
-    await pasteFile(made.jpeg, 'holiday.jpg'); await sleep(3500);
+    await pasteFile(made.jpeg, 'holiday.jpg');
+    for (let k = 0; k < 150 && !(await pictures()).some(i => !known.includes(i.asset) && i.ok); k++) await sleep(200);
     let now = (await pictures()).filter(i => !known.includes(i.asset));
     check(now.length === 1 && /^data:image\/webp/.test(now[0].src) && now[0].src.length < made.jpeg.length * 0.8 && now[0].ok && Math.max(now[0].w, now[0].h) === 2560 && /holiday/.test(now[0].asset), 'pictures 236: a pasted 3400x2400 photo was not stored as a smaller WebP of 2560 px that still shows ' + JSON.stringify(now.map(i => ({ ...i, src: i.src.slice(0, 30) + '#' + i.src.length }))) + ' from ' + made.jpeg.length);
     await ctrlZ();
     check((await pictures()).filter(i => !known.includes(i.asset)).length === 0, 'pictures 236: one Undo did not take the pasted photo away');
-    await pasteFile(made.png, 'logo-colours.png'); await sleep(3000);
+    await pasteFile(made.png, 'logo-colours.png');
+    for (let k = 0; k < 150 && !(await pictures()).some(i => !known.includes(i.asset) && i.ok); k++) await sleep(200);
     now = (await pictures()).filter(i => !known.includes(i.asset));
     const alphaKept = now.length === 1 ? await evaluate(`(async () => { const i = new Image(); i.src = ${JSON.stringify(now[0].src)}; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return [x.getImageData(5, 5, 1, 1).data[3], i.naturalWidth, i.naturalHeight]; })()`) : null;
     check(now.length === 1 && /^data:image\/(png|webp)/.test(now[0].src) && now[0].src.length <= made.png.length && alphaKept && alphaKept[0] === 0 && alphaKept[1] === 1800 && alphaKept[2] === 900, 'pictures 236: a see-through PNG lost its see-through part, its size or got bigger ' + JSON.stringify(alphaKept) + ' ' + (now[0] && now[0].src.length) + ' from ' + made.png.length);
@@ -331,7 +335,7 @@ export async function pack236(ctx) {
     ];
     for (const [file, pre, expected] of cases) {
       const added = await call('Page.addScriptToEvaluateOnNewDocument', { source: pre + PROBE });
-      errors.length = 0;
+      const from = errors.length;
       await call('Page.navigate', { url: pathToFileURL(join(folder, 'pack-' + file + '.html')).href });
       const label = file + (pre ? ' (' + pre.slice(0, 60) + ')' : '');
       await waitFor(`document.readyState === 'complete' && (!!document.querySelector('p[data-deck-unpacked]') || (!!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')))`, /never answers|Promise\(\(\) => \{\}\)/.test(pre) ? 20000 : 15000);
@@ -346,8 +350,8 @@ export async function pack236(ctx) {
         check(state.notes.length === 1 && expected.test(state.notes[0].text) && state.notes[0].lang === 'en' && state.notes[0].role === 'alert' && state.notes[0].shown && !state.hold && state.busy === null && !state.active,
           'pack 236: ' + label + ' did not show ONE message (' + expected + ', lang="en", role="alert"; no hold, no aria-busy) ' + JSON.stringify(state));
       }
+      if (expected !== 'runs') errors.splice(from);   // (a damaged file logs its error on purpose; a healthy start's errors stay)
     }
-    errors.length = 0;   // (the broken files above log their error on purpose)
     // with JavaScript off: the <noscript> note, in English, over the raw page
     await call('Emulation.setScriptExecutionDisabled', { value: true });
     await call('Page.navigate', { url: pathToFileURL(join(folder, 'pack-normal.html')).href }); await sleep(2500);
@@ -364,7 +368,7 @@ export async function pack236(ctx) {
     const known = (await shown()).map(i => i.asset);
     await pasteShot(); await sleep(80); await pasteShot();
     const busyNote = await waitFor(`[...document.querySelectorAll('.toast')].some(t => /Making the picture smaller/.test(t.textContent))`, 2500);
-    await sleep(5000);
+    for (let k = 0; k < 150 && !(await shown()).some(i => !known.includes(i.asset) && i.ok); k++) await sleep(200);
     const pasted = (await shown()).filter(i => !known.includes(i.asset));
     check(pasted.length === 1 && pasted[0].ok && pasted[0].w === 2880 && pasted[0].h === 1800, 'pack 236: a pasted 2880x1800 screenshot was not kept at its own size, once ' + JSON.stringify(pasted));
     check(busyNote, 'pack 236: no "Making the picture smaller…" message while a pasted picture was made smaller');
@@ -480,14 +484,14 @@ export async function editor237(ctx) {
 export async function presenter237(ctx) {
   const { page, PAGE_STARTED, call, evaluate, waitFor, problems, viewport, press, check, leavePage } = ctx;
     // ---- Round 237 presenter fixes: C1 Coming up fits, C2 lang of the cue, C4 announcements, C5 target sizes, C6 what-if clear of the bar, C7 chapter marker contrast, C11
-    const openAt = async (width, height, query, hash) => {
+    const openAt = opened(problems, 'ui_r234_237 openAt', async (width, height, query, hash) => {
       await viewport(width, height);
       await leavePage(pathToFileURL(page).href + (query || '') + (hash || ''));
       if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await sleep(1500); await evaluate(`document.body.focus(); 1`);
       return true;
-    };
-    const openPresenter = async (width, height, query) => { if (!await openAt(width, height, query)) return false; await press('p'); await sleep(1200); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
+    });
+    const openPresenter = opened(problems, 'ui_r234_237 openPresenter', async (width, height, query) => { if (!await openAt(width, height, query)) return false; await press('p'); await sleep(1200); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
     // C1: the Coming up titles stay in their tiles (a span in English too), nothing runs wider than the row, at 960x540 and 1366x768, English and Dutch
     for (const [width, height, query] of [[960, 540, ''], [1366, 768, ''], [960, 540, '?lang=nl'], [1366, 768, '?lang=nl']]) {
       if (!await openPresenter(width, height, query)) { problems.push('presenter 237 ' + width + 'x' + height + query + ': the presenter view did not open'); continue; }
@@ -590,19 +594,18 @@ export async function startup237(ctx) {
     // 2. a start later than 15 s after the page was read: the message at 15 s, then the deck starts and the message goes
     const SLOW = `(() => { const text = Response.prototype.text; Response.prototype.text = function () { const made = text.call(this); return document.readyState === 'loading' ? made : made.then(value => new Promise(done => setTimeout(() => done(value), 17500))); }; })();
       window.__notes = []; new MutationObserver(() => { const n = document.querySelector('p[data-deck-unpacked][role="alert"]'); if (n && !window.__notes.includes(n.textContent)) window.__notes.push(n.textContent); }).observe(document, { childList: true, subtree: true });`;
-    errors.length = 0;
     await open(page, SLOW, startedClean + ` && !document.querySelector('p[data-deck-unpacked]')`, 30000);
     await sleep(500);
     const slow = await evaluate(`({ notes: window.__notes, left: document.querySelectorAll('p[data-deck-unpacked]').length, hold: !!document.querySelector('style[data-deck-hold]'), active: !!document.querySelector('#stage > section.scene.is-active'), busy: document.documentElement.getAttribute('aria-busy') })`);
     check(slow.notes.length === 1 && /^Still starting\u2026 /.test(slow.notes[0]) && slow.left === 0 && !slow.hold && slow.active && slow.busy === null, 'startup 237/245: a start after 15 s did not say "Still starting…" and end as a started deck without the message ' + JSON.stringify(slow));
     // 3. an error while the main script starts: the message (never a half-started page), aria-busy gone
-    errors.length = 0;
+    const beforeBroken = errors.length;
     await open(page, `window.ResizeObserver = function () { throw new TypeError('test: no ResizeObserver'); };`, `document.readyState === 'complete' && !!document.querySelector('p[data-deck-unpacked]')`, 15000);
     await sleep(400);
     const broken = await evaluate(`({ notes: [...document.querySelectorAll('p[data-deck-unpacked]')].map(p => ({ text: p.textContent, role: p.getAttribute('role'), lang: p.getAttribute('lang'), covers: (r => r.width >= innerWidth - 1 && r.height >= innerHeight - 1)(p.getBoundingClientRect()) })), busy: document.documentElement.getAttribute('aria-busy'), hold: !!document.querySelector('style[data-deck-hold]') })`);
     check(broken.notes.length === 1 && /^This presentation could not start\. Reload the page/.test(broken.notes[0].text) && !/browser/.test(broken.notes[0].text) && broken.notes[0].role === 'alert' && broken.notes[0].lang === 'en' && broken.notes[0].covers && broken.busy === null && !broken.hold,
       'startup 237: an error while starting did not show ONE covering message ' + JSON.stringify(broken));
-    errors.length = 0;   // (the error above is on purpose)
+    dropExpected(errors, beforeBroken, /test: no ResizeObserver/);   // (the error above is on purpose)
     // 3c. (round 244 review) a blob load that never ends (neither load nor error): the message after 15 s (round 246: "Still starting…"), never a blank page; the script never runs
     const NOTES = `window.__notes = []; new MutationObserver(() => { const n = document.querySelector('p[data-deck-unpacked][role="alert"]'); if (n && !window.__notes.includes(n.textContent)) window.__notes.push(n.textContent); }).observe(document, { childList: true, subtree: true });`;
     await open(page, `(() => { const after = Element.prototype.after; Element.prototype.after = function (node) { if (node && node.tagName === 'SCRIPT' && /^blob:/.test(node.src || '')) { window.__stalled = (window.__stalled || 0) + 1; return; } return after.apply(this, arguments); }; })(); ` + NOTES,
@@ -611,7 +614,7 @@ export async function startup237(ctx) {
     const stalled = await evaluate(`({ stalled: window.__stalled, notes: window.__notes, hold: !!document.querySelector('style[data-deck-hold]'), busy: document.documentElement.getAttribute('aria-busy'), active: !!document.querySelector('#stage > section.scene.is-active'), runs: document.querySelectorAll('script[data-deck-unpacked]').length })`);
     check(stalled.stalled === 1 && stalled.notes.length === 1 && /^Still starting\u2026 .*reload the page\.$/.test(stalled.notes[0]) && !stalled.hold && stalled.busy === null && !stalled.active && stalled.runs === 0,   // (round 246, A13: a slow device's script may still start: "Still starting…", which says to reload if nothing changes)
       'startup 244/246: a blob load that never ends did not show ONE "Still starting… reload the page" message (or the script ran anyway) ' + JSON.stringify(stalled));
-    errors.length = 0;
+    const beforeSyntax = errors.length;
     // 3d. (round 244 review) a syntax error in the unpacked script: the message, and the console names the syntax error (not "did not finish its start-up")
     await open(page, `(() => { const B = Blob; window.Blob = function (parts, options) { return options && options.type === 'text/javascript' ? new B(['document.currentScript.deckRun(); )broken244('], options) : new B(parts, options); }; window.__logged = []; const log = console.error; console.error = function (x) { window.__logged.push(String(x && x.name ? x.name + ': ' + x.message : x)); return log.apply(this, arguments); }; })(); ` + NOTES,
       `document.readyState === 'complete' && !!document.querySelector('p[data-deck-unpacked][role="alert"]')`, 30000);
@@ -619,13 +622,14 @@ export async function startup237(ctx) {
     const syntax = await evaluate(`({ logged: window.__logged, notes: window.__notes, busy: document.documentElement.getAttribute('aria-busy') })`);
     check(syntax.notes.length === 1 && /^This presentation could not start\./.test(syntax.notes[0]) && syntax.busy === null && syntax.logged.some(line => /SyntaxError/.test(line)) && !syntax.logged.some(line => /did not finish its start-up/.test(line)),
       'startup 244: a syntax error in the unpacked script was not reported as one ' + JSON.stringify(syntax));
-    errors.length = 0;
+    dropExpected(errors, beforeSyntax, /SyntaxError|broken244/);
+    const beforeLate = errors.length;
     // 3b. an error AFTER the first slide is up (a late start-up step): the deck stays, no "cannot start" screen
     await open(page, `performance.mark = () => { throw new TypeError('test: no performance.mark'); };`, startedClean, 15000);
     await sleep(500);
     const late = await evaluate(`({ notes: document.querySelectorAll('p[data-deck-unpacked]').length, active: !!document.querySelector('#stage > section.scene.is-active'), ready: document.documentElement.hasAttribute('data-ready'), busy: document.documentElement.getAttribute('aria-busy') })`);
     check(late.notes === 0 && late.active && late.ready && late.busy === null, 'startup 237: an error after the first slide was up hid the deck ' + JSON.stringify(late));
-    errors.length = 0;
+    dropExpected(errors, beforeLate, /test: no performance.mark/);
     // 4. a slide that holds the save markers' own words, narration in two languages: Save as and reopen; a copy without notes and one for review
     const tagged = html.replace('data-name="title" data-title="Welcome"', 'data-name="title" data-narration-tts="SECRET-TTS-en" data-narration-tts-nl="SECRET-TTS-nl" data-transcript="SECRET-TRANSCRIPT" data-title="Welcome"')
       .replace(/(<section class="scene hero-art hero-turn" data-name="title"[^>]*>)/, '$1<p class="marker-words">@@deck-part-0@@ @@deck-part-4@@ @@deck-part&amp;x-1@@</p>');

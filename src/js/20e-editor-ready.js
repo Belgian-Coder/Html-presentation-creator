@@ -116,9 +116,7 @@
       editor.passing = true;   // (only passing by: no slide loses its example lines in a second undo step)
       try {
         editor.select(going[0]);
-        editor.slidePicks = new Set(going.map(scene => scene.getAttribute('data-name')));
-        if (going.length === 1) editor.slidePicks = null;
-        editor.deleteSlide();
+        editor.deleteSlide({ going });   // (these very slides: a finished slide may share a name with one of them)
         if (open && open.isConnected && !going.includes(open)) editor.select(open);
       } finally { editor.passing = was; }
       this.cleaned = null;

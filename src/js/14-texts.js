@@ -1,5 +1,5 @@
 //@ Section 14: the Texts drawer, change wording without touching the HTML.
-//@ uses: CONFIG, byId, scenes, state, runSafely, titleOf, storage, escapeHtml, askToConfirm, interfaceTexts, ui, applyInterfaceTexts, sync, countUpText, stopCountUp, splitHost, updatePresenterView, downloadFile, downloadJson, importFile, buildPresentationCopy, settingsPanel, imageSwaps, parseWrittenNumber, documentDecimalMark, deckLanguages, asLanguage (from 05b-numbers, 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 10-timer-rehearsals, 12c-extra-windows, 13-files-import, 13-copy-policy, 13-settings-panel, 15-images, 03c-interface, 05c-count-ups, 10-presenter-bridges)
+//@ uses: CONFIG, byId, scenes, state, runSafely, titleOf, storage, escapeHtml, askToConfirm, interfaceTexts, ui, applyInterfaceTexts, sync, countUpText, stopCountUp, splitHost, updatePresenterView, downloadFile, downloadJson, importFile, buildPresentationCopy, settingsPanel, imageSwaps, parseWrittenNumber, documentDecimalMark, deckLanguages, asLanguage, streamDeck (from 05b-numbers, 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 10-timer-rehearsals, 12c-extra-windows, 13-files-import, 13-copy-policy, 13-settings-panel, 15-images, 03c-interface, 05c-count-ups, 10-presenter-bridges)
 //@ where: shared
   /* ===========================================================================
      14. TEXTS: CHANGE THE WORDING WITHOUT TOUCHING THE HTML
@@ -210,14 +210,19 @@
       textEditor.markOutOfDate();
     },
     /** Saves and shows a new text for one item; its original text removes the change. */
-    set(item, value) {
+    set(item, value) { this.setMany([[item, value]]); },
+    /** Saves and shows many new texts ([item, value] pairs): the store is written and the page redrawn once. */
+    setMany(changes) {
+      if (!changes.length) return;
       const saved = this.saved();
-      delete saved[this.changeKeyOf(item, saved) || item.key];
-      if (value === originalValueOf(item)) { delete saved[item.key]; [item.key, item.legacy || item.moved].forEach(key => { if (key) this.putBack.set(key, item.original); }); }
-      else saved[item.key] = { original: item.original, text: value };
+      changes.forEach(([item, value]) => {
+        delete saved[this.changeKeyOf(item, saved) || item.key];
+        if (value === originalValueOf(item)) { delete saved[item.key]; [item.key, item.legacy || item.moved].forEach(key => { if (key) this.putBack.set(key, item.original); }); }
+        else saved[item.key] = { original: item.original, text: value };
+      });
       storage.write(CONFIG.storageKeys.slideTexts, Object.keys(saved).length ? saved : null);
-      writeTextItem(item, value);
-      afterTextsChanged([item.slideName]);
+      changes.forEach(([item, value]) => writeTextItem(item, value));
+      afterTextsChanged(Array.from(new Set(changes.map(([item]) => item.slideName))));
     },
     /** Puts every slide text back to its original. */
     resetAll() {
@@ -283,12 +288,15 @@
   function importTexts(data) {
     let changed = 0, skipped = 0;
     if (Array.isArray(data.slides)) {
+      const items = new Map(), changes = new Map();   // (looked up once, saved once: a big file must not freeze the page)
+      slideTexts.items.forEach(item => { const key = item.place || item.key; if (!items.has(key)) items.set(key, item); });
       data.slides.forEach(entry => {
         if (!entry || typeof entry.key !== 'string' || typeof entry.text !== 'string') return;
-        const item = slideTexts.items.find(candidate => (candidate.place || candidate.key) === entry.key);
+        const item = items.get(entry.key);
         if (!item || entry.original !== originalValueOf(item) || (item.kind === 'number' && parseCountUpValue(entry.text) === null)) { skipped++; return; }
-        if (entry.text !== editableValueOf(item)) { slideTexts.set(item, item.kind === 'number' ? parseCountUpValue(entry.text) : entry.text); changed++; }
+        if (entry.text !== (changes.has(item) ? String(changes.get(item)) : editableValueOf(item))) { changes.set(item, item.kind === 'number' ? parseCountUpValue(entry.text) : entry.text); changed++; }
       });
+      slideTexts.setMany(Array.from(changes));
     }
     if (data.interface && typeof data.interface === 'object') {
       const known = interfaceTexts.file();
@@ -311,7 +319,7 @@
       updateChapterListTitles();
       presenter.panel.dataset.previewFor = '';   // draws the next-slide preview and the notes again
     }
-    if (hasPresenterView()) slidesDrawer.markOutOfDate();
+    if (hasPresenterView()) { slidesDrawer.markOutOfDate(); streamDeck.textsSeen++; }   // (the Stream Deck's slide pictures show these texts)
     slideComponents.textChanged(scenes.filter(scene => !slideNames || slideNames.includes(scene.dataset.name)));
     if (settingsPanel.isOpen()) settingsPanel.render();
     updatePresenterView();
@@ -455,12 +463,13 @@
       } else {
         const saved = slideTexts.saved();
         const sceneIndexes = this.tab === 'slide' ? [state.currentIndex] : scenes.map((scene, index) => index);
+        const bySlide = new Map();   // slide name -> [item, its place in the list]: the items are gone through once, not once per slide
+        slideTexts.items.forEach((item, itemIndex) => { if (!bySlide.has(item.slideName)) bySlide.set(item.slideName, []); bySlide.get(item.slideName).push([item, itemIndex]); });
         sceneIndexes.forEach(index => {
           const scene = scenes[index];
           if (!scene) return;
           let rows = '';
-          slideTexts.items.forEach((item, itemIndex) => {
-            if (item.slideName !== scene.dataset.name) return;
+          (bySlide.get(scene.dataset.name) || []).forEach(([item, itemIndex]) => {
             const where = this.describe(item);
             const text = editableValueOf(item);
             if (matches(where, text)) rows += this.rowHtml('slide:' + itemIndex, where, text, slideTexts.changeOf(item, saved) !== null);

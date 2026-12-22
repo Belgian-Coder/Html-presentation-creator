@@ -182,7 +182,8 @@
         if (this.result === result) {
           const keyOf = this.rows[at] && this.rows[at].picks.join(' ');
           this.drawActions();
-          panel.querySelectorAll('.ai-actions [data-ai-pick]').forEach(input => { if (ticks.has(input.dataset.aiPick) && !(changed && input.dataset.aiPick === keyOf)) input.checked = ticks.get(input.dataset.aiPick); });   // (the other rows keep the ticks the person set; the new words start ticked when they pass)
+          panel.querySelectorAll('.ai-actions [data-ai-pick]').forEach(input => { if (ticks.has(input.dataset.aiPick) && !(changed && input.dataset.aiPick === keyOf)) input.checked = ticks.get(input.dataset.aiPick); });
+          this.drawApplyState();   // (the other rows keep the ticks the person set; the new words start ticked when they pass)
           const again = panel.querySelector('[data-ai-retry="' + at + '"]');
           if (again && (panel.contains(document.activeElement) || document.activeElement === document.body)) again.focus({ preventScroll: true });   // (the keyboard stays on the row it tried again)
         }

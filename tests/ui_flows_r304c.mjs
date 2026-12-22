@@ -5,6 +5,7 @@
 //   V3 Next, Black and Hold move or resize nothing in the top bar.
 //   V4 switching mid-talk on a slide the version leaves out stays and shows "Go to slide 1".
 //   V5 Settings › Quick has a Talk version tile; Sharing and print has a Version select (This version / All slides).
+import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
 const box = selector => `(e => e && e.getClientRects().length ? (r => [r.left, r.top, r.width, r.height].map(Math.round).join(','))(e.getBoundingClientRect()) : null)(document.querySelector(${JSON.stringify(selector)}))`;
@@ -14,7 +15,7 @@ export async function r304c({ call, evaluate, waitFor, sleep, press, check, prob
   const url = pathToFileURL(page).href;
   const own = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
   const closeOthers = async () => { for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !own.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); };
-  const open = async (hash, presenter) => {
+  const open = opened(problems, 'ui_r304c open', async (hash, presenter) => {
     await closeOthers();
     await call('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }, { name: 'pointer', value: 'fine' }, { name: 'hover', value: 'hover' }] });
@@ -24,7 +25,7 @@ export async function r304c({ call, evaluate, waitFor, sleep, press, check, prob
     if (!presenter) return true;
     await press('p'); await sleep(1800);
     return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
-  };
+  });
   const slide = () => evaluate(`document.querySelector('#stage > section.scene.is-active').dataset.name`);
   const leftOut = () => evaluate(`document.querySelectorAll('.chapter-bar .is-off-route').length`);
   try {

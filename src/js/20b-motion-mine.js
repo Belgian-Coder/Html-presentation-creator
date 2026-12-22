@@ -123,7 +123,7 @@
       const names = Object.keys(this.myAnimations()).sort();
       const current = editorCanvas.selected ? editorCanvas.selected.getAttribute('data-animation') || '' : '';
       return '<div class="gallery-group anim-mine"><span>' + escapeHtml(ui('editor.quickMine')) + '</span>' +
-        (names.length ? names.map(name => '<span class="anim-mine-item"><button data-action="motion-mine" data-mine="' + escapeHtml(name) + '"' + locked + (current === name || new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '-\\d+$').test(current) ? ' class="is-current"' : '') + '>' + escapeHtml(name) + '</button>' +
+        (names.length ? names.map(name => '<span class="anim-mine-item"><button data-action="motion-mine" data-preview="mine:' + escapeHtml(name) + '" data-mine="' + escapeHtml(name) + '"' + locked + (current === name || new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '-\\d+$').test(current) ? ' class="is-current"' : '') + '>' + escapeHtml(name) + '</button>' +
           '<button class="anim-mine-remove" data-action="motion-mine-remove" data-mine="' + escapeHtml(name) + '" title="' + escapeHtml(ui('editor.mineRemoveTooltip', { name })) + '" aria-label="' + escapeHtml(ui('editor.mineRemoveTooltip', { name })) + '">×</button></span>').join('')
           : '<em class="editor-note">' + escapeHtml(ui('editor.mineNone')) + '</em>') +
         '<button data-action="motion-mine-export"' + (names.length ? '' : ' disabled') + ' title="' + escapeHtml(ui('editor.mineExportTooltip')) + '">' + escapeHtml(ui('editor.mineExport')) + '</button>' +

@@ -4,6 +4,7 @@
 //   T6 a presenter message lies at the foot of the live slide, not over its title.  T7 the closing grid shows the time spoken against the plan above the key hint.
 //   T8 a mouse window 320 px wide reflows to the words under the slide.  T9 the phone presenter's notes keep 120 px or more clear of the Back / Next bar.
 //   T10 the agenda's numbers land with their cards (no extra 280 ms).  T11 the slide text floor: no part of a sample slide under 24 px at 1920x1080 (not mock-up screens).
+import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
@@ -11,14 +12,14 @@ export async function r292a({ call, evaluate, waitFor, sleep, press, check, prob
   const url = pathToFileURL(page).href;
   const started = `document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`;
   const media = (coarse) => call('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: coarse ? 'coarse' : 'fine' }, { name: 'hover', value: coarse ? 'none' : 'hover' }, { name: 'prefers-reduced-motion', value: 'no-preference' }] });
-  const open = async (w, h, query, { scale = 1, touch = false } = {}) => {
+  const open = opened(problems, 'ui_r292a open', async (w, h, query, { scale = 1, touch = false } = {}) => {
     await touchScreen(touch); await media(touch);
     await call('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: touch ? 2 : scale, mobile: touch });
     await leavePage(url + query);
     if (!await waitFor(started, 60000)) { problems.push('r292a: the page did not start at ' + w + 'x' + h + ' ' + query); return false; }
     await sleep(1800); await evaluate(`document.body.focus(); 1`);
     return true;
-  };
+  });
   const mouseAt = (x, y) => call('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
   const px = value => Number.parseFloat(value) || 0;
 
@@ -51,11 +52,11 @@ export async function r292a({ call, evaluate, waitFor, sleep, press, check, prob
   }
 
   // ---- T4 and T5 and T6 and T7: the presenter view ----
-  const presenter = async (w, h, hash = '#numbers') => {
+  const presenter = opened(problems, 'ui_r292a presenter', async (w, h, hash = '#numbers') => {
     if (!await open(w, h, hash)) return false;
     await press('p'); await sleep(2200);
     return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
-  };
+  });
   const sizeOf = selector => evaluate(`(e => e ? parseFloat(getComputedStyle(e).fontSize) : 0)(document.querySelector(${JSON.stringify(selector)}))`);
   if (await presenter(1920, 1080)) {
     const caption = await sizeOf('.presenter-upnext-caption'), chip = await sizeOf('.presenter-next-plan, .presenter-pace');

@@ -55,7 +55,7 @@ test('flushDraft: Undo back to the file while a draft is being written: the draf
     editorDrafts: { set: () => { log.push('set'); return new Promise(done => { written = () => { log.push('written'); done('mine'); }; }); }, remove: async () => { log.push('remove'); } },
   });
   let html = 'changed';
-  const editor = { dirty: true, model: {}, cleanHtml: 'file', serialize: () => html, workTheme: () => '', renderStatus() {}, draftWritten() {}, dropDeclinedDrafts: () => log.push('dropped'), flushDraft, removeOwnDraft };
+  const editor = { dirty: true, model: {}, cleanHtml: 'file', serialize: () => html, workTheme: () => '', renderStatus() {}, draftWritten() {}, flushDraft, removeOwnDraft };
   editor.flushDraft();
   html = 'file';
   const back = editor.flushDraft();

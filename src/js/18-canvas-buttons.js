@@ -170,8 +170,9 @@
     copyAnimation(element) {
       const definitions = editor.animations();
       const name = element.getAttribute('data-animation');
-      let copyName = animationName(name + '-copy');
-      for (let n = 2; hasOwn(definitions, copyName); n++) copyName = animationName(name + '-copy-' + n);
+      const named = suffix => animationName(name.slice(0, 40 - suffix.length) + suffix);   // (room for the suffix: a cut-off number would give the same name for ever)
+      let copyName = named('-copy');
+      for (let n = 2; hasOwn(definitions, copyName); n++) copyName = named('-copy-' + n);
       definitions[copyName] = JSON.parse(JSON.stringify(definitions[name]));
       this.change(() => { editor.saveAnimations(definitions); element.setAttribute('data-animation', copyName); }, { rerender: true });
     },
@@ -293,6 +294,21 @@
     },
     /** Bold, italic, struck, underlined, raised, lowered, a link, a marker stroke or the accent: the words go into a new element of that kind
         (words already in one link: that link gets the new address, never a link in a link). */
+    liftOut(node, outer) {
+      for (;;) {
+        const level = node.parentElement, rest = document.createRange(), after = level.cloneNode(false);
+        rest.setStartAfter(node);
+        rest.setEnd(level, level.childNodes.length);
+        after.appendChild(rest.extractContents());
+        level.after(node);
+        if (after.textContent) node.after(after);
+        if (!level.textContent) level.remove();
+        if (level === outer) return;
+        const keep = level.cloneNode(false);   // (the other formatting around the words stays on them)
+        keep.append(...node.childNodes);
+        node.appendChild(keep);
+      }
+    },
     wrapWords(kind, value, range, host) {
       const inLink = node => { const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement; const link = element && element.closest('a'); return link && host.contains(link) ? link : null; };
       const oldLink = kind === 'link' && inLink(range.startContainer);
@@ -317,6 +333,11 @@
       if (kind === 'link') words.querySelectorAll('a').forEach(link => link.replaceWith(...link.childNodes));   // (part of) another link: the new one only
       wrapper.appendChild(words);
       range.insertNode(wrapper);
+      const same = { b: 'b, strong', i: 'em, i', s: 's', u: 'u', sup: 'sup', sub: 'sub', link: 'a' }[kind], outer = same && wrapper.parentElement.closest(same);
+      if (outer && outer !== host && host.contains(outer)) {   // (already bold, underlined, …: off for these words; a link never goes inside a link)
+        this.liftOut(wrapper, outer);
+        if (kind !== 'link') wrapper.replaceWith(...wrapper.childNodes);
+      }
       if (kind === 'link') host.querySelectorAll('a:empty').forEach(empty => empty.remove());
     },
 

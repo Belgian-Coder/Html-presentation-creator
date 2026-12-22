@@ -86,6 +86,7 @@
   }
   /** The child numbers from a slide down to an element (the same walk finds it again after a redraw). */
   function aiPathIn(scene, element) {
+    if (element.localName === 'title' && !scene.contains(element)) return 'deck-title';   // (the deck title is in the head, not in a slide)
     const path = [];
     for (let node = element; node && node !== scene; node = node.parentElement) path.unshift(Array.prototype.indexOf.call(node.parentElement.children, node));
     return path;
@@ -99,6 +100,7 @@
   function aiElementOf(change, scene) { return change.node && change.node.isConnected && scene.contains(change.node) ? change.node : aiAtPath(scene, change.path); }
   /** The element at a path from a slide (null when it is not there). */
   function aiAtPath(scene, path) {
+    if (path === 'deck-title') return scene.ownerDocument.querySelector('title');
     let node = scene;
     for (const index of path || []) node = node && node.children[index];
     return node || null;

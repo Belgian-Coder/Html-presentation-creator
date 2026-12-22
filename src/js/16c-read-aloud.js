@@ -207,8 +207,8 @@
       const fill = () => this.fill();
       speech.ready().then(fill);
       window.speechSynthesis.addEventListener('voiceschanged', fill);
-      byId('btnReadAloud').addEventListener('click', () => { settingsPanel.close(); this.toggleSlide(); });
-      byId('btnSpeechTest').addEventListener('click', () => { this.stop(); speech.say([shownTitle() || ui('speech.testSentence')], { lang: this.lang() }); });
+      byId('btnReadAloud').addEventListener('click', () => { settingsPanel.close(); if (narratedPlay.on && !narratedPlay.paused) narratedPlay.togglePause(); this.toggleSlide(); });   // (one voice at a time: the narration waits, Space goes on)
+      byId('btnSpeechTest').addEventListener('click', () => { this.stop(); speech.say([shownTitle() || ui('speech.testSentence')], { lang: this.lang(), onEnd: () => narratedPlay.speakAgain() }); });   // (a narration the test cut off goes on)
     },
     /** The voice select and the note of Settings, for the language on screen. */
     fill() {

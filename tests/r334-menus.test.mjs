@@ -44,7 +44,7 @@ test('The Find bar takes the words it is given over the words selected on the sl
 });
 
 test('Find leaves out what a chart draws at run time (the total in a donut)', () => {
-  const { editorFind } = load(['editorFind'], { editorLanguages: { code: () => '' } });
+  const { editorFind } = load(['editorFind'], { editorTables: { writtenBy: () => null }, editorLanguages: { code: () => '' } });
   const page = parseDocument('<div class="fx-donut"><div data-fx-runtime=""><div id="total">100</div></div><p id="own">100</p></div>');
   const looked = id => editorFind.isLookedIn({ parentElement: page.getElementById(id) });
   assert.deepEqual([looked('total'), looked('own')], [false, true]);

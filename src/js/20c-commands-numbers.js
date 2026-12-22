@@ -93,9 +93,11 @@
         if (office) { officeImport.read(office); return; }
         const page = files.find(file => /\.html?$/i.test(file.name));   // (another presentation: the import window)
         const media = files.find(file => /^video\/(mp4|webm)$/.test(file.type) || /^audio\//.test(file.type));
-        const images = files.filter(file => /^image\//.test(file.type)).slice(0, 48);   // (any number of photos: a gallery; a sane limit for one drop)
+        const photos = files.filter(file => /^image\//.test(file.type)), images = photos.slice(0, 48);   // (any number of photos: a gallery; a sane limit for one drop)
         if (page) { page.text().then(html => editor.openImportDialog(html, page.name)).catch(() => showToast(ui('editor.importUnreadable'))); return; }
         if (!images.length && !media) { showToast(ui('cmd.dropOnlyImages')); return; }
+        const left = files.length - (images.length || 1);   // (what this drop does not add is said, never dropped silently)
+        if (left > 0) showToast(ui('editor.dropSomeLeft', { count: left }));
         if (!images.length) {   // a video or sound: a new block holding it
           const kind = media.type.startsWith('video') ? 'video' : 'sound';
           editorCanvas.readFile(media, dataUrl => editorCanvas.insertMediaFile(kind, media, dataUrl, () => editorCanvas.newBlock(kind)), { kind: 'insert-media', slide: editor.selected.getAttribute('data-name'), media: kind });

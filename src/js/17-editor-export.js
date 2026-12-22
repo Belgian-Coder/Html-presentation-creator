@@ -91,7 +91,7 @@
     fillPictures(list, scenes, made) {
       const rows = Array.from(list.children), assets = editor.modelAssets();
       scaleThumbnailsNow(list);
-      const idle = window.requestIdleCallback || (work => setTimeout(() => work({ timeRemaining: () => 8 }), 30));
+      const idle = window.requestIdleCallback || (work => setTimeout(() => { const end = performance.now() + 8; work({ timeRemaining: () => Math.max(0, end - performance.now()) }); }, 30));
       let at = 0;
       const step = deadline => {
         if (!list.isConnected) return;   // (the window closed, or the list was drawn again)

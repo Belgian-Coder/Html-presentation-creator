@@ -17,7 +17,7 @@
       ['one', 'share.feedback.plain', 'review-copy', { review: true }],
       ['ink', 'share.feedback.withInk', () => editorReview.exportCopy(true), { review: true, withInk: true }, () => editorInk.hasKept()]] },   // (drawings kept from a talk: left out unless chosen)
     // round 298: the narrated lesson is the first card under More formats, always a full card; with no narration yet its button records one (fixInCard)
-    { id: 'selfrunning', icon: 'video', badge: 'HTML', pic: 'slide', fixInCard: true, needs: () => (editorNarration.hasAny() ? '' : ui('share.selfrunning.why')), fix: ['narration', 'share.selfrunning.fix'], variants: [['one', '', 'narrated-copy', { narrated: true }]] },
+    { id: 'selfrunning', icon: 'video', badge: 'HTML', pic: 'slide', fixInCard: true, needs: () => (editorNarration.copyHasNarration() ? '' : ui('share.selfrunning.why')), fix: ['narration', 'share.selfrunning.fix'], variants: [['one', '', 'narrated-copy', { narrated: true }]] },
     { id: 'elsewhere', icon: 'package', badge: 'ZIP', pic: 'stack', asks: true, variants: [['one', '', 'show-pack', { withoutEditor: true, cueSheet: true }]] },
     { id: 'language', icon: 'globe', badge: 'HTML', pic: 'slide', language: true, needs: () => (editorLanguages.list().length ? '' : ui('share.language.why')), fix: ['language-add', 'share.language.fix'], variants: [
       ['view', 'share.language.view', sel => editorLanguages.saveOne(sel.language, true), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],

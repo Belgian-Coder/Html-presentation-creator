@@ -59,7 +59,15 @@
       if (entry.method === 0) return data;
       if (entry.method !== 8) throw new Error('zip-method');
       const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-      return new Uint8Array(await new Response(stream).arrayBuffer());
+      const reader = stream.getReader(), chunks = [];
+      for (let total = 0; ;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.length;
+        if (total > entry.size) { reader.cancel().catch(() => {}); throw new Error('zip-too-big'); }   // (more than the list says, which MAX_TOTAL counted)
+        chunks.push(value);
+      }
+      return new Uint8Array(await new Blob(chunks).arrayBuffer());
     },
     /** A reader of the package: read(path) gives the text of a part (null when it is missing), read(path, true) its bytes. */
     open(bytes) {
@@ -229,7 +237,7 @@
     /** One slide's XML (with its relationships) as { title, subtitle, points, pictures, hidden, dropped } (dropped: pictures a browser cannot show). */
     pptxSlide(xml, rels) {
       const root = xmlTree.parse(xml), sld = xmlTree.first(root, 'sld');
-      const slide = { title: '', subtitle: '', points: [], pictures: [], notes: [], hidden: !!sld && xmlTree.attr(sld, 'show') === '0', layout: '', dropped: 0, table: null };
+      const slide = { title: '', subtitle: '', points: [], pictures: [], notes: [], hidden: !!sld && /^(0|false)$/.test(xmlTree.attr(sld, 'show')), layout: '', dropped: 0, graphics: 0, table: null };
       const tree = xmlTree.first(root, 'spTree');
       const walk = parent => xmlTree.kids(parent).forEach(node => {
         const name = xmlTree.local(node);
@@ -242,7 +250,7 @@
         } else if (name === 'graphicFrame') {
           const table = xmlTree.first(node, 'tbl');
           const found = table && !slide.table && this.tableOf(table);   // (the first real table is the slide's table; others are points)
-          if (found) slide.table = found; else if (table) this.tableRows(table).forEach(text => slide.points.push({ text, level: 0 }));
+          if (found) slide.table = found; else if (table) this.tableRows(table).forEach(text => slide.points.push({ text, level: 0 })); else slide.graphics++;   // (a chart, a diagram or an embedded object: said in the window)
         }
       });
       walk(tree);
@@ -423,7 +431,7 @@
           this.tableSlides(record.table, Object.assign({}, base, { notes: points.length || record.pictures.length ? [] : base.notes, picture: null }), report).forEach(slide => slides.push(slide));
           return;
         }
-        if (!points.length && !record.pictures.length && !record.title) { if (record.notes.length && slides.length) slides[slides.length - 1].notes.push(...record.notes); else report.empty++; return; }
+        if (!points.length && !record.pictures.length && !record.title) { const before = record.notes.length && slides.slice().reverse().find(slide => !!slide.hidden === !!record.hidden); if (before) before.notes.push(...record.notes); else report.empty++; return; }   // (a hidden slide's notes never join a shown one)
         if (points.length > this.MAX_POINTS) report.split.push({ title: record.title || points[0], parts: Math.ceil(points.length / this.MAX_POINTS) });
         for (let from = 0; from === 0 || from < points.length; from += this.MAX_POINTS) {
           const part = Object.assign({}, base, { points: points.slice(from, from + this.MAX_POINTS), levels: levels.slice(from, from + this.MAX_POINTS), notes: from ? [] : base.notes, picture: from ? null : base.picture });

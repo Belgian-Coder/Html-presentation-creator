@@ -83,7 +83,11 @@
         ? baked.split('\n').map(text => { const found = /^@(\d+)\s+([\s\S]*)$/.exec(text); return found ? { step: Number(found[1]), text: found[2] } : { step: 0, text }; })
         : Array.from(scene.querySelectorAll('aside.speaker-notes p:not([data-sample]), aside.speaker-notes li:not([data-sample])')).map(item => ({ step: parseInt(item.getAttribute('data-note-step'), 10) || 0, text: ownNoteText(item) }));   // (round 246: a bridge line is the presenter's cue, not a caption; round 247: also one after a <br>)
       const top = stepsOf(scene);
-      return raw.map(line => ({ start: null, text: line.text.replace(/\s+/g, ' ').trim(), step: clamp(line.step, 0, top), button: null })).filter(line => line.text);
+      let said = 0;   // (a spoken narration: each line knows its own sentences, so two equal lines stay apart)
+      return raw.map(line => {
+        const count = spoken && typeof speechSentences === 'function' ? speechSentences(line.text).length : 0;
+        return { start: null, text: line.text.replace(/\s+/g, ' ').trim(), step: clamp(line.step, 0, top), button: null, sentence: count ? (said += count) - count : -1, count };
+      }).filter(line => line.text);
     },
 
     /** The words of a slide's spoken narration (same "@2 " lines), '' without one; a recording wins over it. */
@@ -191,9 +195,9 @@
       this.setCurrent(found);
     },
     /** A spoken narration began `text` on `scene` (its onSentence): the line that holds that sentence is the current one. */
-    speaking(scene, text) {
+    speaking(scene, text, at) {
       const entry = this.entries && this.entries.find(one => one.scene === scene), words = text.replace(/\s+/g, ' ').trim();
-      if (entry) this.setCurrent(entry.lines.find(line => line.text.includes(words)) || null);
+      if (entry) this.setCurrent(entry.lines.find(line => line.sentence >= 0 && at >= line.sentence && at < line.sentence + line.count) || entry.lines.find(line => line.text.includes(words)) || null);
     },
     /** Marks a line as the current one (aria-current) and keeps it in view. */
     setCurrent(line) {
@@ -228,11 +232,11 @@
         play.gapMs = 0;
         play.due = play.plan.steps.filter(time => time <= at + 0.05).length;
         play.pressed = state.step;
-        if (!play.paused && !play.waiting && !narratedLesson.holdsAnswer(scene)) { const again = play.audio.play(); if (again && again.catch) again.catch(() => {}); }
+        if (!play.paused && !play.waiting) { const again = play.audio.play(); if (again && again.catch) again.catch(() => {}); }
       }
       if (play.on && play.tts && play.scene === scene) {   // (a spoken narration: from the sentence that starts the line)
-        const from = play.tts.findIndex(sentence => line.text.includes(sentence.text.replace(/\s+/g, ' ').trim()));
-        if (from >= 0) { play.ttsAt = from; play.ttsDone = false; play.finished = false; if (!play.paused && !narratedLesson.holdsAnswer(scene)) play.speakFrom(from); }
+        const from = line.sentence >= 0 ? line.sentence : play.tts.findIndex(sentence => line.text.includes(sentence.text.replace(/\s+/g, ' ').trim()));
+        if (from >= 0) { play.ttsAt = from; play.ttsDone = false; play.finished = false; if (!play.paused) play.speakFrom(from); }
       }
       this.setCurrent(line);
       if (this.fullScreen()) this.close();

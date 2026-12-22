@@ -274,6 +274,8 @@
       const changedTexts = slideTexts.changeCount() + Object.keys(interfaceTexts.overrides()).length;
       if (changedTexts) fromBrowser.push(ui('source.texts', { count: changedTexts }));
       if (calmMotion.isOn() || storage.read(CONFIG.storageKeys.talkMinutes) !== null || ['talk', 'look', 'voice', 'files', 'advanced'].some(page => this.extrasChanged(page))) fromBrowser.push(ui('source.options'));   // (round 273: the page switches and choices)
+      const pictures = Array.from(imageSwaps.swapped.keys()).filter(key => imageSwaps.itemByKey(key)).length;
+      if (pictures) fromBrowser.push(ui('source.pictures', { count: pictures }));
       if (viewerPlace.kept()) fromBrowser.push(ui('source.place'));   // (round 255: a copy for viewing: the slide to go on at and the slides seen)
       return fromBrowser;
     },

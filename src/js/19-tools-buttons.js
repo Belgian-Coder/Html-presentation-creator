@@ -172,7 +172,8 @@
       const z = item => parseInt(item.style.zIndex, 10) || 0, base = this.highestLayer();
       const ranked = targets.slice().sort((a, b) => z(a) - z(b));
       const over = front && ranked.some(item => Array.from(editorCanvas.scene.querySelectorAll('.is-free')).some(other => !targets.includes(other) && !other.contains(item) && !item.contains(other) && z(other) >= z(item) && (box => (r => r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top)(other.getBoundingClientRect()))(item.getBoundingClientRect())));
-      editorCanvas.change(() => ranked.forEach((item, rank) => { item.style.zIndex = front ? base + 1 + rank : rank - ranked.length; }));
+      const floor = Math.min(0, ...Array.from(editorCanvas.scene.querySelectorAll('.is-free')).filter(other => !targets.includes(other)).map(z));
+      editorCanvas.change(() => ranked.forEach((item, rank) => { item.style.zIndex = front ? base + 1 + rank : floor + rank - ranked.length; }));
       if (front && !over) showToast(ui('editor.frontAlready'));
     },
     /** The highest layer number among the slide's free elements (at least 1). */
@@ -184,6 +185,7 @@
       const scene = editor.selected;
       const block = editor.model.getElementById('slideTemplates');
       if (!scene || !block) return;
+      editor.record();   // (one undo step: the layout and the pictures it needs come and go together)
       {
         const copy = editor.model.importNode(scene, true);
         copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
@@ -192,19 +194,22 @@
         for (let n = 2; taken.has(name); n++) name = 'template-' + scene.getAttribute('data-name') + '-' + n;
         copy.setAttribute('data-name', name);
         copy.setAttribute('data-title', 'Template: ' + (scene.getAttribute('data-title') || scene.getAttribute('data-name')));
+        applyCopyPolicy(copy, new Set(['slideCopy']));   // (no comments, narration, cues, review ids or kept drawings)
+        copy.querySelectorAll('.speaker-notes').forEach(notes => { notes.textContent = ''; });
+        copy.removeAttribute('data-skip');
+        editorLayers.unmark(copy);
         copy.removeAttribute('data-backup');
         copy.setAttribute('data-category', 'mine');
         copy.classList.remove('is-active');
         // templates sit 2 spaces deeper in the file than slides
         const walker = editor.model.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
-        while (walker.nextNode()) if (walker.currentNode.nodeValue.includes('\n')) walker.currentNode.nodeValue = walker.currentNode.nodeValue.replace(/\n/g, '\n  ');
+        while (walker.nextNode()) if (walker.currentNode.nodeValue.includes('\n') && !walker.currentNode.parentElement.closest('pre, code, style')) walker.currentNode.nodeValue = walker.currentNode.nodeValue.replace(/\n/g, '\n  ');
         const last = block.content.lastChild;
         if (last && last.nodeType === Node.TEXT_NODE && !last.textContent.trim()) last.remove();
         // the comment names the template by its name (letters, digits, dashes): a title could contain "-->"
         block.content.append(editor.model.createTextNode('\n\n    '), editor.model.createComment(' TEMPLATE · ' + name + ' (saved in the editor) '),
           editor.model.createTextNode('\n    '), copy, editor.model.createTextNode('\n  '));
       }
-      // not an undo step (undo covers the slides): delete the template in the file if it is not wanted
       editor.changed();
       showToast(ui('editor.templateSaved'));
     },

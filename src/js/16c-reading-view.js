@@ -154,6 +154,7 @@
         const dx = point.clientX - start[0], dy = point.clientY - start[1];
         if (Math.abs(dx) < CONFIG.swipe.minDistancePx || Math.abs(dx) < Math.abs(dy) * CONFIG.swipe.horizontalRatio) return;
         const before = this.shownIndex();
+        if (this.following && readingStep(this.limited(before), dx < 0 ? 1 : -1, state.currentIndex, this.linked(), { next: nextSlideIndex, previous: previousSlideIndex, position: talkPosition }) < 0) return;   // (nowhere to go: the viewer keeps following)
         if (this.following) this.pause();
         this.move(dx < 0 ? 1 : -1);
         if (this.shownIndex() !== before) hapticTick();

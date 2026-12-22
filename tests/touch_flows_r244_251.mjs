@@ -1,5 +1,6 @@
 // touch_flows parts phone244, phone245, phone246, phone247-menu, phone247-slider, editor234, editor241-touch, goto234-touch, phone249, phone250, phone251 (rounds 244 to 251): run by tests/touch_flows.mjs (TOUCH_FLOWS_ONLY=NAME node tests/touch_flows.mjs runs one).
 //   Moved out of touch_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of touch_flows.mjs.
+import { opened } from './helpers.mjs';
 import { quiet } from './quiet.mjs';
 import { sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 
@@ -504,7 +505,7 @@ export async function phone247Slider(ctx) {
 export async function editor234(ctx) {
   const { evaluate, waitFor, problems, check, device, touch, hold, middle, tapOn } = ctx;
     // ---- round 234 editor on a phone and an upright tablet: ✓ Done clears the Form button, the More sheet's menu holds only items, picture buttons hide their mini slide's words, a long-press menu shows no focus ring, the Slide strip button keeps a gap
-    const open = async (w, h, label) => {
+    const open = opened(problems, 'touch_r244_251 open', async (w, h, label) => {
       if (!await device(w, h)) { problems.push(`editor 234 ${label}: the presentation did not start`); return false; }
       await evaluate(`try { localStorage.removeItem('presentation-editor.strip'); } catch (e) {} document.getElementById('btnEditor').click(); 1`);
       await waitFor(`!!document.querySelector('.draft-ask') || !!document.querySelector('.editor-canvas, .editor')`, 10000);
@@ -513,7 +514,7 @@ export async function editor234(ctx) {
       await sleep(1500);
       await evaluate(`document.querySelector('[class*=welcome] [aria-label*=lose]')?.click(); document.querySelector('.coach-hide')?.click(); 1`); await sleep(800);
       return true;
-    };
+    });
     if (!await open(390, 844, 'phone')) return;
     const formView = async on => { if (await evaluate(`document.querySelector('.editor').classList.contains('is-form-view')`) !== on) { await tapOn('.editor-form-switch'); await sleep(1200); } };
     await formView(false);

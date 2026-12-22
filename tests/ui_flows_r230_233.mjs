@@ -1,5 +1,6 @@
 // ui_flows parts presenter230, editor230, final230, english231, a11y232, final231, assistant232, assistant233, local232, layout233 (rounds 230 to 233): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=presenter230 node tests/ui_flows.mjs).
 //   Moved out of ui_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of ui_flows.mjs.
+import { opened } from './helpers.mjs';
 import { quiet } from './quiet.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -299,7 +300,7 @@ export async function a11y232(ctx) {
       const labels = await evaluate(`[document.querySelector('.presenter-notes-pane').getAttribute('aria-label'), document.querySelector('.presenter-notes').getAttribute('aria-label')]`);
       check(labels[0] && labels[1] && labels[0] !== labels[1], 'a11y232: the two notes landmarks of the presenter view share one name (' + labels + ')');
       const seg = await evaluate(`(e => e ? Math.round(e.getBoundingClientRect().height) : -1)(document.querySelector('.presenter-time-seg'))`);
-      check(seg >= 24 || seg === -1, 'a11y232: a presenter time bar segment is ' + seg + ' px high (24 px press target)');
+      check(seg >= 24, 'a11y232: a presenter time bar segment is ' + seg + ' px high (24 px press target)');
       await press('Escape'); await sleep(500);
     }
     if (await start('#title')) {
@@ -360,14 +361,14 @@ export async function final231(ctx) {
       });
       return [...new Set(hits)];
     })()`;
-    const startAt = async (query, width = 1366, height = 768, touch = false) => {
+    const startAt = opened(problems, 'r230_233 startAt', async (query, width = 1366, height = 768, touch = false) => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: touch ? 2 : 1, mobile: touch });
       await touchScreen(touch);
       await call('Page.navigate', { url: pathToFileURL(page).href + query });
       const started = await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active, .reading-view')`, 60000);
       await sleep(1800);
       return started;
-    };
+    });
     const underEnglish = async where => { const hits = await evaluate(SLIDE_WORDS_UNDER_EN); check(!hits.length, where + ': slide words inside an English part: ' + hits.slice(0, 4).join(' | ')); };
     // M1: the what-if slide in Dutch draws its own words in Dutch (Baseline, Reset, "by" were English) and says their language
     if (await startAt('?lang=nl#what-if')) {

@@ -319,7 +319,7 @@
     },
     /** A slide made from another leaves the original's comments and narration behind; what moved to it keeps its comments. */
     dropCopiedMarks(scene, moved) {
-      const marks = ['data-editor-note', 'data-editor-note-done', 'data-review-ids'];
+      const marks = ['data-rid', 'data-editor-note', 'data-editor-note-done', 'data-review-ids'];
       const kept = moved.flatMap(part => [part, ...part.querySelectorAll('*')]).map(element => [element, marks.map(name => [name, element.getAttribute(name)])]);
       editor.dropOwnMarks(scene);
       kept.forEach(([element, values]) => values.forEach(([name, value]) => { if (value !== null) element.setAttribute(name, value); }));

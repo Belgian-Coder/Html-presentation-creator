@@ -1,5 +1,5 @@
 //@ Section 12c: screenPlacement (two screens through the Window Management API, the Screens dialog, Identify, the window for screen sharing) and its pure helpers.
-//@ uses: storage, CONFIG, sync, peerWindow, postToWindow, MESSAGE_SOURCE, extraWindows, WINDOW_KINDS, audienceConnection, audienceUrl, showPresenterView, showToast, ui, modalWindow, applyInterfaceTexts, deck, escapeHtml, shareWindowPlan (from 03-helpers, 01-config, 05-sync, 12c-extra-windows, 12-checks, 03c-interface, 09-controls-modal, 04-texts, 02-state, 21-audience-window, 10b-presenter-preview)
+//@ uses: storage, CONFIG, sync, peerWindow, postToWindow, MESSAGE_SOURCE, SYNC_ORIGIN, extraWindows, WINDOW_KINDS, audienceConnection, audienceUrl, showPresenterView, showToast, ui, modalWindow, applyInterfaceTexts, deck, escapeHtml, shareWindowPlan (from 03-helpers, 01-config, 05-sync, 12c-extra-windows, 12-checks, 03c-interface, 09-controls-modal, 04-texts, 02-state, 21-audience-window, 10b-presenter-preview)
 //@ where: presenter-only
   /* ---- Two screens (Window Management API: Chrome and Edge on a computer) ----
      The presenting window reads the screens (window.getScreenDetails, after the browser asked once) and opens the audience window
@@ -153,7 +153,7 @@
     sendTo(win, index) {
       if (!win || !this.details || !this.details.screens[index]) return;
       const message = { source: MESSAGE_SOURCE, type: 'move', payload: Object.assign({ fullscreen: true }, screenRect(this.details.screens[index])) };
-      try { win.postMessage(message, { targetOrigin: '*', delegate: 'fullscreen' }); return; } catch (e) { /* no click to pass on, or an older browser */ }
+      try { win.postMessage(message, { targetOrigin: SYNC_ORIGIN, delegate: 'fullscreen' }); return; } catch (e) { /* no click to pass on, or an older browser */ }
       postToWindow(win, 'move', message.payload);
     },
     /** Shows a kind of window on screen `index` and remembers it; false when that window is not open. */

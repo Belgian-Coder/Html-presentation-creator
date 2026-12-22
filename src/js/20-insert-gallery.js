@@ -215,7 +215,7 @@
         const drop = target;
         end();
         if (!chip || !drop) return;
-        if (drop.block) editorCanvas.selectElement(drop.block);
+        if (!free) editorCanvas.selectElement(drop.block || null);   // (no block under the pointer: the end of the slide, as the ghost shows)
         if (own) editorBlocks.insert(tile.dataset.name);
         else editorCanvas.insertBlock(kind, drop.at);
       };

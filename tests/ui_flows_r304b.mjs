@@ -117,8 +117,8 @@ export async function r304b({ call, evaluate, waitFor, sleep, check, problems, s
   if (await evaluate(`!!document.querySelector('.editor-dialog:not([hidden]) .pack-save')`)) {
     await evaluate(`document.querySelector('.editor-dialog:not([hidden]) .pack-save').click(); 1`);
     if (await waitFor(`!!(${fileNamed('/show-pack.*\\.zip$/')})`, 60000)) {
-      const pack = await evaluate(`(async () => { const name = ${fileNamed('/show-pack.*\\.zip$/')}, parts = await (${READ_ZIP})(window.__r304Files[name]); const cue = parts.find(p => /-cue-sheet\\.html$/.test(p.name)); return { name, parts: parts.map(p => p.name), cue: cue ? (cue.text.match(/<header>[\\s\\S]*?<\\/header>/) || [''])[0].replace(/<[^>]+>/g, ' ') : '' }; })()`);
-      check(/^talk304-5-min-show-pack-\d{4}-\d\d-\d\d\.zip$/.test(pack.name) && pack.parts.every(name => /^talk304-5-min-show-pack-[\d-]+\/(talk304-5-min-[\d-]+-|README)/.test(name)) && /5 min · 7 slides · planned 4:00/.test(pack.cue), 'r304b V4: the show pack of 5 min is not named after it or its cue sheet does not plan 4:00: ' + JSON.stringify(pack));
+      const pack = await evaluate(`(async () => { const name = ${fileNamed('/show-pack.*\\.zip$/')}, parts = await (${READ_ZIP})(window.__r304Files[name]); const cue = parts.find(p => /-cue-sheet\\.html$/.test(p.name)), talk = parts.find(p => /-talk-with-notes\\.html$/.test(p.name)); return { talk: talk ? await (${FACTS})(new Blob([talk.text])) : null, name, parts: parts.map(p => p.name), cue: cue ? (cue.text.match(/<header>[\\s\\S]*?<\\/header>/) || [''])[0].replace(/<[^>]+>/g, ' ') : '' }; })()`);
+      check(pack.talk && pack.talk.slides === 7 && pack.talk.names.every(Boolean) && /^talk304-5-min-show-pack-\d{4}-\d\d-\d\d\.zip$/.test(pack.name) && pack.parts.every(name => /^talk304-5-min-show-pack-[\d-]+\/(talk304-5-min-[\d-]+-|README)/.test(name)) && /5 min · 7 slides · planned 4:00/.test(pack.cue), 'r304b V4: the show pack of 5 min is not named after it or its cue sheet does not plan 4:00: ' + JSON.stringify(pack));
     } else problems.push('r304b V4: the show pack was not saved');
   }
   await goCard('video', 'auto');

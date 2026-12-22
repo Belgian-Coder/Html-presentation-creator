@@ -3,9 +3,10 @@
 //   T2 the editor's first open with a finger shows the same welcome as a computer (Start a new talk, From my notes, Make it mine, the tour), its tiles 44 px high and inside the screen.
 //   T3 Settings on a phone: Find a setting takes no keyboard by itself; a tap on each tab leaves that tab wholly in the strip, clear of the edge fades.
 
+import { opened } from './helpers.mjs';
 /** The part, with the helpers of touch_flows.mjs. */
 export async function r310b({ evaluate, waitFor, sleep, check, problems, device, tap }) {
-  const fresh = async (w, h, query = '') => { if (!await device(w, h, query)) return false; await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`); return device(w, h, query); };
+  const fresh = opened(problems, 'touch_r310b fresh', async (w, h, query = '') => { if (!await device(w, h, query)) return false; await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`); return device(w, h, query); });
   const SHOWN = `[...document.querySelectorAll('body *')].filter(e => !e.firstElementChild && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[aria-hidden="true"], .speaker-notes, template'))`;
 
   // ---- T1: the first slide says what a finger does ----

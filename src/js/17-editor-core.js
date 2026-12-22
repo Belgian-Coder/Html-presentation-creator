@@ -449,7 +449,10 @@
     ['deckCustomJs', '', text => editorCode.saveDeckJs(text)],
     ['deckAssets', '', text => { editor.model.getElementById('deckAssets').textContent = text; }],
     ['deckFonts', '', text => { editor.model.getElementById('deckFonts').textContent = text; }],   // (Make this file smaller: the fonts of unused themes)
+    ['slideTemplates', '', text => { editor.model.getElementById('slideTemplates').innerHTML = text; }],   // (+ Slide layouts: Save as layout)
   ];
+  /** The text of a data block as Undo keeps it (a template holds its slides as HTML, not as text of its own). */
+  function undoBlockText(node) { return node.content ? node.innerHTML : node.textContent; }
   /** The part of a list that changed from `before` to `after` (two lists of texts): { start, endBefore, endAfter }, the same items before
       `start` and from `endBefore` / `endAfter` to the end (Undo replaces only the slides between them). */
   function changedRange(before, after) {

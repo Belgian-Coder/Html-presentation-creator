@@ -135,7 +135,7 @@
     /** Tells every open operator window and the light. */
     broadcast() {
       this.renderLight();
-      const targets = extraWindows.of('operator');
+      const targets = extraWindows.of('operator').filter(item => !extraWindows.keepsBack(item, 'cues'));
       if (!targets.length) return;
       const payload = this.payload();
       targets.forEach(item => postToWindow(item.win, 'cues', payload));

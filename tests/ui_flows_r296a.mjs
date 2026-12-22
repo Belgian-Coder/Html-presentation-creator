@@ -2,13 +2,14 @@
 //   T1 the slide Next goes to is measured in a free moment, not in the first frame of the slide change.  T2 the cube at rest is exactly front-on (no lid, no tilt).
 //   T3 the race's bars use the width of the chart at the last click (2560 and 1366).  T4 the split-flap board leaves two empty tiles between its columns.
 //   T5 the chapter strip keeps 6 px from the pill and from the window's edge.  T6 the reading window's slide picture holds the whole slide on a big screen.
+import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
 export async function r296a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, page }) {
   const url = pathToFileURL(page).href;
   const started = `document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`;
-  const open = async (w, h, hash = '', query = '') => {
+  const open = opened(problems, 'ui_r296a open', async (w, h, hash = '', query = '') => {
     await touchScreen(false);
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: 'fine' }, { name: 'hover', value: 'hover' }, { name: 'prefers-reduced-motion', value: 'no-preference' }] });
     await call('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
@@ -16,7 +17,7 @@ export async function r296a({ call, evaluate, waitFor, sleep, press, check, prob
     if (!await waitFor(started, 60000)) { problems.push('r296a: the page did not start at ' + w + 'x' + h + ' ' + hash); return false; }
     await evaluate(`document.body.focus(); 1`);
     return true;
-  };
+  });
 
   // ---- T1: the next slide is measured in a free moment after this one settled (its style is touched once, before any press) ----
   if (await open(1366, 768)) {

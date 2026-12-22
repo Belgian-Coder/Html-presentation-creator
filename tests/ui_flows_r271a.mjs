@@ -73,7 +73,7 @@ export async function r271a({ call, evaluate, waitFor, sleep, press, check, prob
   // P3: Esc closes the view and the keyboard goes to the Presenter button
   await evaluate(`document.body.focus(); 1`); await press('Escape'); await sleep(900);
   const gone = await evaluate(`!document.querySelector('.presenter-view') ? document.activeElement.id : 'still open'`);
-  check(gone === 'btnPresenter' || gone === 'still open', 'r271a P3: after Esc the keyboard is on ' + gone);
+  check(gone === 'btnPresenter', 'r271a P3: after Esc the keyboard is on ' + gone);
   // G3: closing the presenter view (its Exit button; P only opens it, Esc is the same path) stops Listen
   await evaluate(`window.__slow = true; window.__said.length = 0; document.body.focus(); 1`); if (!await evaluate(`!!document.querySelector('.presenter-view')`)) { await press('p'); await sleep(2200); }
   await altL(); await sleep(400);

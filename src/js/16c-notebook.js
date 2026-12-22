@@ -143,7 +143,7 @@
       markInterface(element);
       element.addEventListener('click', event => { if (event.target === element) this.close(); });
       element.querySelector('.notebook-close').addEventListener('click', () => this.close());
-      element.querySelector('.notebook-text').addEventListener('input', () => { clearTimeout(this.saveTimer); this.saveTimer = setTimeout(() => this.flushNote(), 400); });
+      element.querySelector('.notebook-text').addEventListener('input', () => { this.typed = true; clearTimeout(this.saveTimer); this.saveTimer = setTimeout(() => this.flushNote(), 400); });
       window.addEventListener('pagehide', () => { if (this.isOpen()) this.flushNote(); });   // (a reload keeps the last words)
       element.querySelector('.notebook-mark').addEventListener('click', () => { this.flushNote(); this.toggleBookmark(this.spotOpen); });
       element.querySelector('.notebook-md').addEventListener('click', () => this.download('md'));
@@ -152,7 +152,8 @@
     /** Keeps the words typed in the note field now. */
     flushNote() {
       clearTimeout(this.saveTimer);
-      if (!this.dialog || !this.spotOpen) return;
+      if (!this.dialog || !this.spotOpen || !this.typed) return;   // (an untouched field never overwrites a note of another window)
+      this.typed = false;
       const field = this.dialog.querySelector('.notebook-text');
       const item = this.find(this.items(), this.spotOpen);
       if (field.value.trim() === (item ? item.note.trim() : '')) return;   // (nothing changed)
@@ -190,7 +191,7 @@
         const make = (key, action, disabled) => { const button = document.createElement('button'); button.type = 'button'; button.textContent = ui(key); button.setAttribute('aria-label', labelValue(ui(key), this.label(item, true))); button.disabled = !!disabled; button.addEventListener('click', action); buttons.appendChild(button); return button; };
         make('notebook.go', () => this.jump(item), !scenes.some(scene => scene.dataset.name === item.name));
         make(item.note.trim() ? 'notebook.edit' : 'notebook.addNote', () => { this.flushNote(); this.spotOpen = { name: item.name, step: item.step }; this.render(); this.dialog.querySelector('.notebook-text').focus(); });
-        make('notebook.remove', () => { if (this.spotOpen && this.spotOpen.name === item.name && this.spotOpen.step === item.step) clearTimeout(this.saveTimer); this.change({ name: item.name, step: item.step }, { marked: false, note: '' }); });
+        make('notebook.remove', () => { if (this.spotOpen && this.spotOpen.name === item.name && this.spotOpen.step === item.step) { clearTimeout(this.saveTimer); this.typed = false; } this.change({ name: item.name, step: item.step }, { marked: false, note: '' }); });
         row.appendChild(buttons);
         return row;
       }));

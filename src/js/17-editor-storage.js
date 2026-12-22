@@ -57,6 +57,13 @@
   }
   const editorDrafts = editorStore('drafts');
   const editorFiles = editorStore('files');
+  /** A new talk made from the example is kept with its draft: which talk it is and where it was saved. */
+  function freshTalkDraft(draft) {
+    if (!editor.freshDeckId) return draft;
+    return Object.assign({}, draft, { fresh: { id: editor.freshDeckId, slide: editor.freshNameSlide, file: editor.freshFile && editor.freshFile.deckId } });
+  }
+  const putDraft = editorDrafts.set;
+  editorDrafts.set = (key, draft) => putDraft(key, freshTalkDraft(draft));
 
   /* ---- Drafts: one per version of the file (deck id + the file's fingerprint) AND per page (tab): another copy of the
      file with the same deck id, or a second tab on the same file, keeps its own draft instead of replacing this one.
@@ -194,13 +201,13 @@
     for (const key of keys) {
       if (key === 'draft') {   // the old shared draft (older editors): removed too once old, unless it is this file version's
         const shared = await editorDrafts.get(key);
-        if (!shared || (shared.base !== fileFingerprint() && !(shared.at > oldest))) await editorDrafts.remove(key);
+        if (shared && shared.base !== fileFingerprint() && !(shared.at > oldest)) await editorDrafts.remove(key);
         continue;
       }
       if (typeof key !== 'string' || !key.startsWith('draft-') || key === draftKey()) continue;
       const draft = await editorDrafts.get(key);
       if (livePages.ownerOpen(key, draft)) continue;
-      if (!draft || !(draft.at > oldest)) await editorDrafts.remove(key);
+      if (draft && !(draft.at > oldest)) await editorDrafts.remove(key);   // (nothing read, it may be a failed read: it stays)
     }
   }
 

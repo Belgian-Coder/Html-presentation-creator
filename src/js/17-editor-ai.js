@@ -176,8 +176,10 @@
     },
     /** Asks every API once (the tools' menus show what is usable); again after `maxAgeMs`. `then` runs when the answers are in. */
     refresh(then, maxAgeMs = 60000) {
+      const language = this.language();
+      if (this.checking && this.checkingLanguage !== language) return this.checking.then(() => this.refresh(then, 0));   // (another language was chosen while this one was asked)
       if (!this.checking && Date.now() - this.checkedAt > maxAgeMs) {
-        const language = this.language();
+        this.checkingLanguage = language;
         this.checking = Promise.all(AI_APIS.map(entry => this.check(entry.id, language, this.wantFor(entry.id, language)))
           .concat([this.check('prompt', language, { image: true })], language === 'en' ? [] : AI_APIS.map(entry => this.check(entry.id, 'en', this.wantFor(entry.id, 'en')))))   // (English too: a model not there for the language may still be downloaded for English)
           .finally(() => { this.checking = null; this.checkedAt = Date.now(); });

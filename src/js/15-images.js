@@ -1,5 +1,5 @@
 //@ Section 15: swap an image without code; assetRefsOf, the one walk over file references.
-//@ uses: dataBlocks, salvageJsonLines, assetUrl, root, escapeHtml, stage, presenter, deckAssets, hasOwn, showToast, fileSlug, djb2, narrationLanguagesOf (from 01b-data-blocks, 02-state, 03-helpers, 10-timer, 03c-interface, 04b-languages)
+//@ uses: dataBlocks, salvageJsonLines, assetUrl, root, escapeHtml, stage, presenter, deckAssets, hasOwn, showToast, fileSlug, djb2, narrationLanguagesOf, hasEditor, editor, ui (from 01b-data-blocks, 02-state, 03-helpers, 10-timer, 03c-interface, 04b-languages, 17-editor-core-editor)
 //@ where: shared
   /* ===========================================================================
      15. IMAGES: SWAP AN IMAGE WITHOUT CODE
@@ -114,6 +114,7 @@
       if (!element || !isNew(name)) return;
       if (/--view-box/.test(element.getAttribute('style') || '')) { element.setAttribute(attribute, assets[name]); return; }   // (a cut-out picture: a browser without object-view-box writes its own src)
       if (attribute === 'data-asset') element.setAttribute('src', assets[name]);
+      if (attribute === 'data-asset' && element.localName === 'track') return;   // (captions are found by data-asset; the file is read from src)
       if (attribute === 'data-asset-poster') element.setAttribute('poster', assets[name]);
       if (attribute === 'data-asset' || attribute === 'data-asset-poster') element.removeAttribute(attribute);
       else element.setAttribute(attribute, assets[name]);   // (a name that is not in the block is used as the address itself: assetUrl)
@@ -161,6 +162,15 @@
   /** A short fingerprint of an image source (its length and a hash), to notice that the HTML changed. */
   function fingerprintOf(text) {
     return text.length + ':' + djb2(text, 7).toString(36);   // (every 7th character is enough here)
+  }
+
+  /** A picture that got another file loses the credit of the old one (the text and the line under it). */
+  function dropPictureCredit(image) {
+    image.removeAttribute('data-credit');
+    const block = image.closest('.has-credit');
+    if (!block) return;
+    block.querySelectorAll(':scope > .picture-credit').forEach(line => line.remove());
+    block.classList.remove('has-credit');
   }
 
   const imageSwaps = {
@@ -216,8 +226,14 @@
     replace(item, file) {
       if (!file || !/^image\//.test(file.type)) { showToast(ui('toast.notAnImage')); return; }
       const reader = new FileReader();
+      reader.onerror = () => showToast(ui('toast.notAnImage'));
       reader.onload = async () => {
-        const record = { original: fingerprintOf(item.original), dataUrl: reader.result, fileName: file.name };
+        const probe = new Image();
+        probe.src = reader.result;
+        try { await probe.decode(); } catch (error) { showToast(ui('toast.notAnImage')); return; }   // (damaged, or a format this browser cannot show: the old picture stays)
+        const before = this.swapped.get(item.key);   // (the editor's model may hold an earlier replacement: it is replaced too)
+        const earlier = before ? (before.earlier || []).concat(fingerprintOf(before.dataUrl)) : [];
+        const record = { original: fingerprintOf(item.original), earlier, dataUrl: reader.result, fileName: file.name };
         this.swapped.set(item.key, record);
         item.element.setAttribute('src', record.dataUrl);
         const saved = await this.useStore('readwrite', store => store.put(record, item.key));
@@ -243,11 +259,14 @@
     },
     /** Back to the image of the file. */
     async reset(item) {
+      // the editor may hold the replacement already, with no original kept: the reset is for this screen only, so it says so
+      const held = this.swapped.has(item.key) && hasEditor() && !!(editor.applied && hasOwn(editor.applied.swaps, item.key));
       this.swapped.delete(item.key);
       item.element.setAttribute('src', item.restoreSrc);
       await this.useStore('readwrite', store => store.delete(item.key));
       sendToPeer('image', { key: item.key });
       afterImagesChanged();
+      if (held) showToast(ui('toast.imageResetHeld'));
     },
     /** After a confirmed Save: every swap of this deck is in the file, so the browser database is emptied. */
     async clearStore() {
@@ -275,7 +294,10 @@
       collectImageItems(copyStage, assets).forEach(item => {
         if (onlyKeys && !onlyKeys.includes(item.key)) return;
         const record = this.swapped.get(item.key);
-        if (!record || record.original !== fingerprintOf(item.original)) return;
+        if (!record) return;
+        const path = item.element.getAttribute('data-asset'), shown = path ? assets[path] : item.element.getAttribute('src');
+        if (record.original !== fingerprintOf(item.original) && !(shown && (record.earlier || []).includes(fingerprintOf(shown)))) return;
+        dropPictureCredit(item.element);
         // the new image goes into the ASSETS block; the slide only names it
         item.element.setAttribute('data-asset', addAsset(assets, record.dataUrl, item.key.replace('#', '-')));
         item.element.removeAttribute('src');

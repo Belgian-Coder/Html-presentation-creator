@@ -176,7 +176,7 @@
       const left = await drafts.get(reopen.draftKey);
       const newer = !!left && isDraft(left) && Number.isFinite(left.rev) && Number.isFinite(reopen.savedRevision) && left.rev > reopen.savedRevision;
       const moved = !newer || await editorDrafts.set(draftKey(), Object.assign({}, left, { base: fileFingerprint(), clean: undefined })) !== undefined;
-      if (moved) await drafts.remove(reopen.draftKey);   // (the browser refused the write: the old draft is the only copy, it stays)
+      if (left && moved) await drafts.remove(reopen.draftKey);   // (a failed read removes nothing)   // (the browser refused the write: the old draft is the only copy, it stays)
     }
     whenIdle(() => editorVersions.keep('<!doctype html>' + originalHtml(), 'save', reopen.savedAt, reopen.parent), 10000);   // Earlier versions keeps the saved file now (not before the reload: compressing a big file made Save wait)
     savedPill();

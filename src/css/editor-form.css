@@ -7,7 +7,7 @@
   container-type: size; background: var(--color-presenter-background); user-select: text; -webkit-user-select: text; }
 .editor .editor-form { overflow-anchor: none; }   /* (a card drawn above the screen: the script keeps the place, drawCard) */
 .editor .editor-form[hidden] { display: none; }
-.editor.is-form-view .editor-canvas { visibility: hidden; }   /* (still laid out: Slide view comes back as it was) */
+.editor.is-form-view:not(.is-focus) .editor-canvas { visibility: hidden; }   /* (still laid out: Slide view comes back as it was; Focus mode shows the slide) */
 .editor.is-form-view :is(.editor-quickbar, .editor-textbar, .editor-timeline, .editor-typing-done) { display: none !important; }
 /* the document: one card per slide; a card is a head (the picture, the name) and the fields */
 .editor-form-doc { display: grid; gap: 20px; max-width: 900px; margin: 0 auto; padding: 14px 16px calc(28px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }

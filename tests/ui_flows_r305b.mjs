@@ -7,6 +7,7 @@
 //   W6 cockpit-timer has a line of its own under the shared heading; the title and thanks eyebrows are Dutch and French in nl and fr.
 //   W7 the editor: Theme and colours… says its title once and each theme tile shows the slide being edited in that theme; the + of the Empty slide
 //      tile stays off its sample title; the Slide tab opens with the name in the address folded away.
+import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,13 +16,13 @@ import { join } from 'node:path';
 export async function r305b({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, startEditor, page }) {
   const url = pathToFileURL(page).href;
   const started = `document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`;
-  const open = async (query, w = 1600, h = 900) => {
+  const open = opened(problems, 'ui_r305b open', async (query, w = 1600, h = 900) => {
     await call('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
     await leavePage(url + query);
     if (!await waitFor(started, 60000)) { problems.push('r305b: the page did not start at ' + query); return false; }
     await sleep(2000); await evaluate(`document.body.focus(); 1`);
     return true;
-  };
+  });
   const shot = async name => { if (process.env.R305B_SHOTS) writeFileSync(join(process.env.R305B_SHOTS, name + '.png'), Buffer.from((await call('Page.captureScreenshot', { format: 'png' })).result.data, 'base64')); };   // (R305B_SHOTS=folder: pictures to look at)
   const clicks = async count => { for (let k = 0; k < count; k++) { await press('ArrowRight'); await sleep(900); } await sleep(900); };
 

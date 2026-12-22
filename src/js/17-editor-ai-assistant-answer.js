@@ -79,13 +79,16 @@
     async translate(target, scope, run) {
       const { say, signal } = run, source = editorLanguages.originalCode().split('-')[0], name = AI_LANGUAGE_ENGLISH[target] || LANGUAGE_NAMES[target] || target;
       if (target === source) { say(ui('ai.translateSame', { language: name })); return; }
+      const listed = editorLanguages.nearCode(target);   // (a deck with nl-be takes its Dutch there)
       const model = await this.readModel();
       if ((onDeviceAI.usingLocal() || !onDeviceAI.has('translator')) && (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local'))) { say(model.reason || ui('editor.aiUnavailable')); return; }   // (no translator and no model to ask: said, not "nothing came back")
       if (run.point && !(run.pick && run.pick.scene === editor.selected)) { say(ui('ai.pointGone')); return; }
       const ctx = this.context(scope, '', run.pick);
       let rows = aiPickRows(editorLanguages.rows().filter(row => !row.wordless), scope, ctx.scene, ctx.picked);
+      const absent = scope === 'slide' && !ctx.picked ? this.absentNamed(Object.assign({}, ctx, { request: run.request, scope: 'slide' })) : [];   // ("translate point 7" on a slide with two points: said, the other texts stay)
+      if (absent.length) { say(ui('ai.noSuchText', { name: absent.map(aiAbsentName).join(', ') })); return; }
       if (scope === 'slide' && !ctx.picked) rows = this.namedRows(rows, ctx, run.request);   // (round 250: "Zet de titel in het Frans": the title only)
-      if (scope !== 'selection') rows = rows.filter(row => /^(missing|outdated)$/.test(translationMarks.status(row.element, target)));   // (what is translated, and unchanged since, stays)
+      if (scope !== 'selection') rows = rows.filter(row => /^(missing|outdated)$/.test(translationMarks.status(row.element, listed)));   // (what is translated, and unchanged since, stays)
       if (!rows.length) { say(ui('ai.translateNothing', { language: name })); return; }
       const known = new Map();
       const translateText = async text => {
@@ -108,8 +111,8 @@
         if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
         say(ui('ai.translating', { number: done + failed + 1, count: rows.length, language: name }));
         try {
-          const words = deckLanguages.readUnit(row.element), path = aiPathIn(row.scene, row.element), old = deckLanguages.translationOf(row.element, target);   // (the words as they are when the translation starts: Apply checks they are still these; round 243: the translation it replaces, shown struck through)
-          const value = await machineTranslation.part(row, translateText, target);
+          const words = deckLanguages.readUnit(row.element), path = aiPathIn(row.scene, row.element), old = deckLanguages.translationOf(row.element, listed);   // (the words as they are when the translation starts: Apply checks they are still these; round 243: the translation it replaces, shown struck through)
+          const value = await machineTranslation.part(row, translateText, listed);
           if (!value) continue;
           if (!slides.has(row.scene)) slides.set(row.scene, []);
           slides.get(row.scene).push({ path, kind: row.kind, value, words, old: old === null ? '' : old });
@@ -123,7 +126,7 @@
       if (signal.aborted) throw new DOMException('Stopped', 'AbortError');   // (Stop or a newer question during the last text: no proposal)
       if (!done && firstError) { say(aiFailedText(firstError)); return; }   // (nothing came back: the first reason, not "nothing to do")
       const what = scope === 'selection' && ctx.scene ? Array.from(new Set(rows.map(row => aiTargetName(aiTargetFacts(row.element, ctx.scene, this.textsOf(ctx.scene)))).filter(Boolean))) : [];   // (round 244: a selected text is named, "Point 1", not the chapter)
-      const actions = Array.from(slides.entries()).map(([scene, items]) => Object.assign({ type: 'translateSlide', language: target, name, slide: scene.getAttribute('data-name'), title: editorLanguages.headingOf(scene) || scene.getAttribute('data-name'), items }, what.length && what.length <= 2 ? { what: what.join(', ') } : {}));   // (the slide by its own heading: the slides of a chapter share a title)
+      const actions = Array.from(slides.entries()).map(([scene, items]) => Object.assign({ type: 'translateSlide', language: listed, name, slide: scene.getAttribute('data-name'), title: editorLanguages.headingOf(scene) || scene.getAttribute('data-name'), items }, what.length && what.length <= 2 ? { what: what.join(', ') } : {}));   // (the slide by its own heading: the slides of a chapter share a title)
       this.result = { actions, rejected: [], message: '', ctx, source };
       say(done ? countText(done, 'ai.translateDoneOne', 'ai.translateDone', { language: name }) + (failed ? ' ' + countText(failed, 'ai.translateFailedOne', 'ai.translateFailed') : '') : ui('ai.assistantNothing'));
       this.drawActions();
@@ -154,7 +157,7 @@
       if (!total || times.length < 2) return actions;
       const current = ctx.scene ? ctx.scene.getAttribute('data-name') : '', named = [];
       times.forEach(action => { const slide = action.slide || current; if (!named.some(item => item.slide === slide)) named.push({ slide, seconds: action.seconds }); });   // (the current slide named and unnamed is one slide)
-      const live = editor.presentedScenes().map(scene => scene.getAttribute('data-name'));
+      const live = aiSlideOfRequest(request, []) ? [] : editor.presentedScenes().map(scene => scene.getAttribute('data-name'));   // (slides named by number: the total is theirs alone)
       live.filter(name => !named.some(item => item.slide === name)).forEach(name => { const scene = this.sceneNamed(name); named.push({ slide: name, seconds: Number(scene && scene.getAttribute('data-estimate')) || 30 }); });   // (a slide the plan left out keeps its share)
       const fitted = aiScaleTimes(named, total);
       return actions.filter(action => action.type !== 'setTime').concat(fitted.map(item => ({ type: 'setTime', slide: item.slide, seconds: item.seconds })));

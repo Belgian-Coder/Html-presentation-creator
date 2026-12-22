@@ -1,6 +1,6 @@
 //@ Section 16c (part 1b): phoneView's ⋯ sheet (toggleMenu to closeMenu) and the answer strip of a screen lying down (paintStrip to turn).
 //@ inside: const phoneView = { ... } (from 16c-phone-view-words)
-//@ uses: phoneView, slideHeadingOf, deck, stage, state, sync, scenes, byId, ui, uiIcon, escapeHtml, markInterface, dropToasts, showToast, hasEditor, hasPresenterView, audienceNotebook, slideJump, viewerKeys, phoneSlideView, chapterBarButtons, currentScene, isTouchScreen, answerStripApplies, narratedLesson, cueAccess, readingText, colorSettings, themeLibrary, isDarkColor, storage, clamp, glide, root, announce, CONFIG, phoneTextScaleAfter, comfortTheme, speech, readAloud, viewerPlace, windowSize (from 16c-phone-view and earlier parts, 16c-phone-view, 02-state, 05-sync, 04-texts, 03b-icons, 03-helpers, 03c-interface, 16c-notebook, 09-controls-modal, 21b-viewer-keys, 16c-phone-slide-view, 09-controls-bar, 16-lesson-paths, 06-behaviours, 16c-reading-text, 13-themes, 03-helpers, 03c-interface, 01-config, 16c-read-aloud)
+//@ uses: phoneView, slideHeadingOf, deck, stage, state, sync, scenes, byId, ui, uiIcon, escapeHtml, markInterface, dropToasts, showToast, hasEditor, hasPresenterView, audienceNotebook, slideJump, viewerKeys, phoneSlideView, chapterBarButtons, currentScene, isTouchScreen, answerStripApplies, narratedLesson, cueAccess, readingText, colorSettings, themeLibrary, isDarkColor, storage, clamp, glide, root, announce, CONFIG, phoneTextScaleAfter, comfortTheme, speech, readAloud, viewerPlace, windowSize, talkRoutes (from 16c-phone-view and earlier parts, 16c-phone-view, 02-state, 05-sync, 04-texts, 03b-icons, 03-helpers, 03c-interface, 16c-notebook, 09-controls-modal, 21b-viewer-keys, 16c-phone-slide-view, 09-controls-bar, 16-lesson-paths, 06-behaviours, 16c-reading-text, 13-themes, 03-helpers, 03c-interface, 01-config, 16c-read-aloud)
 //@ where: shared
     /** The ⋯ button: opens or closes a sheet with Settings, All slides, Edit (with the editor) and the presenter view (the bar's buttons it hides); `opener` 'btnComfort' (a phone lying down, round 250) opens only the colour choices. */
     toggleMenu(opener) {
@@ -158,10 +158,10 @@
       else if (name === 'forgetPlace') { byId('btnPhoneMore').focus({ preventScroll: true }); viewerPlace.forget(); }
       else if (name === 'gestures') { byId('btnPhoneMore').focus({ preventScroll: true }); viewerKeys.open(false); }   // (closing the sheet gives the focus back to ⋯)
     },
-    /** The address of a slide of this page: the page's own web address with #name (and the language), or, from a file, its file name only. */
+    /** The address of a slide of this page: the page's own web address with #name (and the language and talk version), or, from a file, its file name only. */
     slideLink(name) {
       const webBase = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
-      return phoneSlideAddress(webBase, new URLSearchParams(location.search).get('lang'), webBase ? '' : audienceNotebook.pageFile(), name);   // (a file's link is its file name only: never a local folder or a user name)
+      return phoneSlideAddress(webBase, new URLSearchParams(location.search).get('lang'), webBase ? '' : audienceNotebook.pageFile(), name, talkRoutes.activeId());   // (a file's link is its file name only: never a local folder or a user name)
     },
     /** Share this slide: the slide's title, its #link and (when the notebook holds one) the viewer's own note go to the share sheet of the phone, else the clipboard, else a small sheet with the text selected. */
     shareSlide() {

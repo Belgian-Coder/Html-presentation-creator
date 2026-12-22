@@ -37,6 +37,7 @@
       if (field === 'talkMinutes') {   // Check my slides: the talk length the planned times are checked against (data-talk-minutes)
         const deckElement = editor.model.getElementById('deck'), minutes = clamp(Math.round(parseFloat(input.value) || 0), 0, 600);
         if (deckElement) editor.edit(() => { if (minutes) deckElement.setAttribute('data-talk-minutes', String(minutes)); else deckElement.removeAttribute('data-talk-minutes'); }, { render: false });
+        storage.write(CONFIG.storageKeys.talkMinutes, null);   // (an older length kept by Settings must not come back after a reload)
         editor.renderPanel();
         return true;
       }

@@ -40,8 +40,9 @@
       this.render();
     },
     /** The deck id the transcripts are kept under: a Record a take tab keeps them under the deck it came from (`deck=` of its address). */
+    startHash: String((typeof location === 'object' && location.hash) || ''),   // (read before the first slide changes the address)
     owner() {
-      const hash = String(location.hash || ''), match = /[?&]take=/.test(hash) && /[?&]deck=([\w-]+)/.exec(hash);
+      const hash = this.startHash, match = /[?&]take=/.test(hash) && /[?&]deck=([\w-]+)/.exec(hash);
       return match ? match[1] : DECK_ID;
     },
     /** The clock time of the talk's start: now less the presenter's clock when it runs. */
@@ -65,8 +66,11 @@
       this.line = null;
       const last = (await this.stored()).filter(note => note.partial && note.lang === lang && Date.now() - note.updated < this.RESUME_MS).pop();
       if (this.session !== session) return;
-      const kept = last && !session.seq ? await this.linesOf(last) : null;
-      if (this.session !== session) return;   // (the captions stopped meanwhile)
+      let release = last && !session.seq ? await this.claim(last.id) : null;   // (another window still writing it keeps it)
+      const kept = release ? await this.linesOf(last, true) : null;   // (lines that cannot be read: the old one stays as it is)
+      if (this.session === session && !(kept && !session.seq)) { if (release) release(); release = await this.claim(session.id); }
+      if (this.session !== session) { if (release) release(); return; }   // (the captions stopped meanwhile)
+      session.release = release;
       if (kept && !session.seq) {   // (a line kept meanwhile is under the new id: then the new transcript goes on)
         const seq = kept.length ? kept[kept.length - 1].seq + 1 : 0;   // (a line still being heard when the page was left counts too)
         Object.assign(session, { id: last.id, at: last.at, seq, ms: Math.max(last.ms, ...kept.map(line => line.end)), marks: last.marks.slice(), title: last.title || session.title });
@@ -92,6 +96,7 @@
       this.session = null;
       if (session.seq) this.journal(session, true);   // (also when stopped before the start was done: its lines are a finished transcript)
       else if (session.ready) session.writes.then(() => this.forget(session));   // (nothing was said: no empty transcript is kept)
+      session.writes.then(() => { if (session.release) session.release(); });
       this.render();
     },
     /** The slide and click on show now. */
@@ -160,6 +165,8 @@
     },
     /** Reads a stored line, lets `change` alter it and writes it back; a line that is not there is written from `missing` (never into a deleted transcript), else left out. */
     async rewrite(id, seq, change, missing) {
+      const held = this.memory.line(id, seq);
+      if (held) { change(held); return; }
       const got = await this.ask('readonly', store => store.get([id, seq]), 'lines');
       let line = got && got.value;
       if (!line && missing) { const note = await this.ask('readonly', store => store.get(id)); if (!note || note.value) line = missing; }
@@ -180,15 +187,43 @@
     /** Writes a line (in order with the other writes of its transcript). */
     write(session, record) {
       const copy = Object.assign({}, record, { tr: Object.assign({}, record.tr) });
-      session.writes = session.writes.then(() => this.ask('readwrite', store => store.put(copy), 'lines'));
+      session.writes = session.writes.then(async () => { if (await this.ask('readwrite', store => store.put(copy), 'lines')) this.memory.stored(copy.id, copy.seq); else this.lose(session, this.memory.keepLine(copy)); });
     },
     /** Writes the note of a transcript: its start, language, length, number of lines and slide marks; partial until it ends (or the talk ended). */
     journal(session, finished) {
       const note = { id: session.id, at: session.at, lang: session.lang, title: session.title, count: session.seq, ms: session.ms, marks: session.marks.slice(), partial: !(finished || session.ended), updated: Date.now() };
-      session.writes = session.writes.then(() => this.ask('readwrite', store => store.put(note)));
+      session.writes = session.writes.then(async () => { if (await this.ask('readwrite', store => store.put(note))) this.memory.stored(note.id); else this.lose(session, this.memory.keepNote(note)); });
+    },
+    /** A write failed (storage blocked or full): the words stay in memory for export until the page closes; said once. */
+    lose(session) {
+      if (session.lost) return;
+      session.lost = true;
+      showToast(ui('subs.notKept'));
+      this.render();
     },
 
     /* ---- This browser's store ---- */
+    /** Claims a transcript for this window until the function it gives is called (Web Locks); null while another window holds it; without Web Locks always given. */
+    claim(name) {
+      const locks = typeof navigator !== 'undefined' && navigator.locks;
+      if (!locks) return Promise.resolve(() => {});
+      return new Promise(done => {
+        locks.request('deck-transcript-' + name, { ifAvailable: true }, lock => (lock ? new Promise(release => done(release)) : done(null))).catch(() => done(() => {}));
+      });
+    },
+    /** The notes and lines this browser could not store: in memory until the page closes, laid over what the store gives. */
+    memory: {
+      notes: new Map(),   // id -> note
+      lines: new Map(),   // id -> Map(seq -> line)
+      keepNote(note) { this.notes.set(note.id, note); },
+      keepLine(line) { if (!this.lines.has(line.id)) this.lines.set(line.id, new Map()); this.lines.get(line.id).set(line.seq, line); },
+      /** A write that did reach the store: the copy in memory (the note's without `seq`) goes. */
+      stored(id, seq) { if (seq === undefined) this.notes.delete(id); else if (this.lines.has(id)) this.lines.get(id).delete(seq); },
+      line(id, seq) { return this.lines.has(id) ? this.lines.get(id).get(seq) : undefined; },
+      notesOver(list) { return Array.from(new Map(list.concat(Array.from(this.notes.values())).map(note => [note && note.id, note])).values()); },
+      linesOver(id, list) { return Array.from(new Map(list.concat(Array.from((this.lines.get(id) || new Map()).values())).map(line => [line.seq, line])).values()); },
+      forget(id) { this.notes.delete(id); this.lines.delete(id); },
+    },
     /** The database: a promise of it, or of null where the browser has none. */
     open() {
       if (!this.dbPromise) this.dbPromise = openIdb('deck-transcripts', 1, { sessions: { keyPath: 'id' }, lines: { keyPath: ['id', 'seq'] } }, this.owner()).catch(() => null);
@@ -208,7 +243,7 @@
     /** The transcripts of this browser, oldest first. */
     async stored() {
       const got = await this.ask('readonly', store => store.getAll());
-      return (got && Array.isArray(got.value) ? got.value : []).filter(note => note && typeof note.id === 'string').map(note => Object.assign(this.cleanNote(note), { browser: true })).sort((first, second) => first.at - second.at);
+      return this.memory.notesOver(got && Array.isArray(got.value) ? got.value : []).filter(note => note && typeof note.id === 'string').map(note => Object.assign(this.cleanNote(note), { browser: true })).sort((first, second) => first.at - second.at);
     },
     /** The transcripts kept in the file (data-transcripts on #deck; the editor's work while it is open): [{ …note, lines, file: true }]. */
     kept() {
@@ -223,21 +258,23 @@
       return Array.from(byId.values()).sort((first, second) => first.at - second.at);
     },
     /** The lines of a transcript, by start: this browser's (with the line being heard when it is the one being kept), else the file's. */
-    async linesOf(item) {
+    async linesOf(item, strict) {
       await this.amending;   // (an edit just typed is in the export)
       if (item.browser) {
         if (this.session && this.session.id === item.id) await this.session.writes;
         const got = await this.ask('readonly', store => store.getAll(IDBKeyRange.bound([item.id, 0], [item.id, Number.MAX_SAFE_INTEGER])), 'lines');
-        return (got && Array.isArray(got.value) ? got.value : []).sort((first, second) => first.seq - second.seq);
+        if (strict && !got) return null;
+        return this.memory.linesOver(item.id, got && Array.isArray(got.value) ? got.value : []).sort((first, second) => first.seq - second.seq);
       }
       return (item.lines || []).map((line, seq) => Object.assign({ seq, tr: {} }, line));
     },
     /** Copies a transcript of the file into this browser (to edit it here). */
     async adopt(item, lines) {
       const note = { id: item.id, at: item.at, lang: item.lang, title: item.title, count: lines.length, ms: item.ms, marks: item.marks, partial: false, updated: Date.now() };
-      await this.ask('readwrite', store => store.put(note));
-      for (const line of lines) await this.ask('readwrite', store => store.put(Object.assign({}, line, { id: item.id })), 'lines');
-      item.browser = true;
+      let ok = !!(await this.ask('readwrite', store => store.put(note)));
+      for (const line of lines) ok = ok && !!(await this.ask('readwrite', store => store.put(Object.assign({}, line, { id: item.id })), 'lines'));
+      if (ok) item.browser = true;   // (else the file's lines stay the ones shown)
+      return ok;
     },
     /** Changes the words of one line in a language (`code`, '' the spoken one); kept at once. */
     editLine(item, lines, seq, code, text) {
@@ -255,7 +292,7 @@
       change(line);
       const written = this.session && this.session.id === item.id ? this.session.writes : null;
       const done = this.amend(async () => {
-        if (!item.browser) await this.adopt(item, lines);
+        if (!item.browser && !(await this.adopt(item, lines))) { showToast(ui('subs.editNotKept')); return; }
         await written;
         await this.rewrite(item.id, seq, change, line);   // (only the words changed: translations made since the window opened stay)
       });
@@ -279,6 +316,7 @@
     async forget(item) {
       const session = this.session && this.session.id === item.id ? this.session : null;
       if (session) this.end();
+      this.memory.forget(item.id);
       const written = session ? session.writes : null;
       await this.amend(async () => {
         await written;
@@ -331,89 +369,6 @@
       if (item) this.exportAll(item); else showToast(ui('subs.empty'));
     },
 
-    /* ---- Re-use: a take's subtitles ---- */
-    /** After Record a take saved its video (`stem`: the video's file name without extension): when transcripts were kept while it recorded, a message offers their subtitles timed to the video. */
-    async offerForTake(segments, stem) {
-      await this.cut();   // (the words said last are in it too, translated)
-      const start = Math.min(...segments.map(segment => Number(segment.at) || 0)), stop = Math.max(...segments.map(segment => (Number(segment.at) || 0) + (Number(segment.ms) || 0)));
-      const lines = [];
-      let lang = '';
-      for (const item of await this.stored()) {
-        if (item.at > stop || item.at + item.ms < start) continue;
-        lang = lang || item.lang;
-        if (item.lang === lang) lines.push(...transcriptForTake(await this.linesOf(item), item.at, segments));
-      }
-      if (!lines.length) return;
-      const codes = transcriptLanguages(lines, lang), files = codes.map(code => ({ name: stem + '.' + code + '.vtt', text: subtitleVtt(subtitleCues(lines, code, lang), code) }));
-      showToast(ui('subs.takeFound', { languages: codes.map(code => code.toUpperCase()).join(', ') }), null, { label: ui('subs.takeSave'), run: () => {
-        if (files.length === 1) downloadFile(files[0].name, files[0].text, 'text/vtt');
-        else downloadFile(outputStem(stem, 'subtitles') + '.zip', zipTextFiles(files), 'application/zip');
-      } });
-    },
-
-    /* ---- The talk's end and the presenter view ---- */
-    /** The closing grid opened: with a transcript kept, a message offers Export subtitles… (in the presenting window, never the audience's). */
-    talkEnded() {
-      const session = this.session;
-      if (sync.isAudience || !session) return;
-      this.tick();
-      this.cut();
-      if (!session.seq) return;
-      const count = session.seq;
-      session.ended = true;   // (the talk is over: the transcript is no longer unfinished, until new words are heard)
-      if (session.ready) this.journal(session);
-      this.render();
-      showToast(ui(count === 1 ? 'subs.endedOne' : 'subs.ended', { count }), null, { label: ui('subs.export'), run: () => this.exportLatest() });
-    },
-    /** The presenter view's transcript row (after the captions row): the microphone mark, the lines kept, Transcripts… and Export subtitles…. */
-    setUpPanel(panel) {
-      const captions = panel.querySelector('.presenter-captions-row');
-      if (!captions || panel.querySelector('.presenter-transcript-row')) return;
-      const row = document.createElement('div');
-      row.className = 'presenter-stage-row presenter-transcript-row';
-      row.hidden = true;
-      row.innerHTML = '<span class="presenter-prompter-label"></span><span class="transcript-mic" role="status"><i aria-hidden="true"></i><span></span></span><button type="button" class="transcript-open"></button><button type="button" class="transcript-export"></button>';
-      row.querySelector('.presenter-prompter-label').textContent = ui('subs.rowLabel');
-      row.querySelector('.transcript-open').textContent = ui('subs.open');
-      row.querySelector('.transcript-export').textContent = ui('subs.export');
-      row.querySelector('.transcript-open').addEventListener('click', event => { event.currentTarget.blur(); this.openList(); });
-      row.querySelector('.transcript-export').addEventListener('click', event => { event.currentTarget.blur(); this.exportLatest(); });
-      captions.after(row);
-      this.rendered = '';
-      this.render();
-    },
-    /** Draws the presenter view's row and the Settings switches in their state. */
-    render() {
-      if (settingsPanel.isOpen()) this.renderSettings();
-      const row = presenter.panel && presenter.panel.querySelector('.presenter-transcript-row');
-      if (!row) return;
-      const count = this.session ? this.session.seq + (this.line ? 1 : 0) : 0, listening = liveCaptions.on && (!!this.session || !this.shown());
-      const key = [listening, this.shown(), count, !!talkEnd.element].join('|');
-      if (key === this.rendered) return;
-      this.rendered = key;
-      row.hidden = !listening && !(talkEnd.element && count);
-      const mic = row.querySelector('.transcript-mic');
-      mic.classList.toggle('is-on', liveCaptions.on);
-      mic.lastChild.textContent = [liveCaptions.on ? ui(this.shown() ? 'subs.listeningShown' : 'subs.listening') : '', this.session ? ui(count === 1 ? 'subs.linesOne' : 'subs.lines', { count }) : ''].filter(Boolean).join(' · ');
-      row.querySelector('.transcript-export').hidden = !count;
-    },
-
-    /* ---- Settings › Live captions ---- */
-    /** Wires the two switches and Transcripts… (once). */
-    wireSettings() {
-      byId('captionsShow').addEventListener('change', event => this.setShown(event.target.checked));
-      byId('transcriptKeep').addEventListener('change', event => this.setWanted(event.target.checked));
-      byId('btnTranscripts').addEventListener('click', () => this.openList());
-    },
-    /** Shows the switches as chosen. */
-    renderSettings() {
-      const show = byId('captionsShow'), keep = byId('transcriptKeep');
-      if (!show || !keep) return;
-      show.checked = this.shown();
-      keep.checked = this.wanted();
-      show.disabled = keep.disabled = !liveCaptions.isSupported();
-    },
-
     /* ---- The Transcripts window ---- */
     /** Opens the Transcripts window (the one being kept, else the latest, chosen). */
     async openList() {
@@ -459,7 +414,9 @@
       dialog.querySelector('.tx-save-one').addEventListener('click', () => { if (this.item) this.exportOne(this.item, this.view.code || this.item.lang, this.view.format); });
       dialog.querySelector('.tx-delete').addEventListener('click', async () => {
         if (!this.item || !askToConfirm(ui('subs.confirmDelete'))) return;
+        const running = !!this.session && this.session.id === this.item.id;
         await this.forget(this.item);
+        if (running && liveCaptions.on) this.begin();   // (the rest of the talk is kept in a new one)
         this.view.id = '';
         this.fill();
       });
@@ -490,6 +447,7 @@
       langs.value = this.view.code;
       dialog.querySelector('.tx-format').value = this.view.format;
       ['.tx-session', '.tx-lang', '.tx-search', '.tx-export', '.tx-save-one', '.tx-format', '.tx-delete'].forEach(selector => { dialog.querySelector(selector).disabled = !item; });
+      dialog.querySelector('.tx-delete').disabled = !item || !item.browser;   // (one only in the file: the editor removes it)
       dialog.classList.toggle('is-empty', !item);   // (nothing kept yet: only the line that says how to get one)
       dialog.querySelector('.tx-setting').hidden = !!item || this.wanted() || !liveCaptions.isSupported();   // (straight to the switch the line names)
       const tools = dialog.querySelector('.tx-editor');
@@ -512,4 +470,3 @@
       }).join('');
       status.textContent = this.lines.length ? ui(this.lines.length === 1 ? 'subs.statusOne' : 'subs.status', { shown: shown.length, count: this.lines.length }) : ui('subs.nothing');
     },
-  };

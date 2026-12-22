@@ -1,6 +1,6 @@
 //@ editor methods for saving continued: choosing where to save (pick, replace, save into, write, reload, Save as).
 //@ inside: const editor = { ... } (from 17-editor-save)
-//@ uses: outputScope, dropUnusedEffectCss, dataBlocks, deckLanguages, copyThemeOnly, keepActiveThemeOnly, packedTextsOf, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, saveFileName, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore, markInterface, editorShare, editorTalkView (from 01b-data-blocks, 17-editor-file-shrink, 17-editor-core-editor, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2, 20e-editor-share, 04-texts, 01-config, 17-editor-storage, 17-editor-routes-view)
+//@ uses: outputScope, dropUnusedEffectCss, dataBlocks, deckLanguages, copyThemeOnly, keepActiveThemeOnly, packedTextsOf, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, saveFileName, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore, markInterface, editorShare, editorTalkView, editorNarration, fileLineage (from 01b-data-blocks, 17-editor-file-shrink, 17-editor-core-editor, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2, 20e-editor-share, 04-texts, 01-config, 17-editor-storage, 17-editor-routes-view)
 //@ where: editor-only
     /** The save window, then Save into the chosen file. Another name: a new, empty file gets the work as a separate
         presentation; one with something in it is replaced only when you say so. The same name is not enough (another
@@ -19,7 +19,8 @@
       }
       const intoFile = async inSave => {
         const file = await this.readHandle(handle);
-        if (!file || !file.size) { await this.saveCopyInto(handle, inSave); return; }
+        if (!file) { this.askToReplace(handle, ui('editor.pickedOtherContent', { file: handle.name })); return; }   // (cannot be read: it may hold work)
+        if (!file.size) { await this.saveCopyInto(handle, inSave); return; }
         // replacing a file is explicit, also when it holds the same text (it can be another copy): only the file Save already writes into goes without asking
         const identical = await this.isThisPage(file);   // (the same text: nothing to lose, the system already asked to replace it)
         if (!identical) { this.askToReplace(handle, ui('editor.pickedOtherContent', { file: handle.name })); return; }
@@ -29,6 +30,7 @@
     },
     /** The chosen file holds something else than this page (`question` says what): nothing is written until you choose Replace it with my work (a save of its own) or Cancel. */
     askToReplace(handle, question) {
+      const seen = this.stampOf(handle);   // (what you agree to replace)
       const dialog = this.openDialog(ui('editor.fileChangedTitle'), { icon: 'alert' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
@@ -39,7 +41,7 @@
       const buttons = document.createElement('div');
       buttons.className = 'editor-buttons';
       buttons.style.gridColumn = '1 / -1';
-      [['cancel', 'editor.cancel', () => {}], ['overwrite', 'editor.fileChangedOverwrite', () => this.runSave(() => this.saveInto(handle))]].forEach(([choice, key, action]) => {
+      [['cancel', 'editor.cancel', () => {}], ['overwrite', 'editor.fileChangedOverwrite', () => this.runSave(async () => this.saveInto(handle, null, { stamp: await seen, ask: () => this.askToReplace(handle, question) }))]].forEach(([choice, key, action]) => {
         const button = document.createElement('button');
         button.dataset.fileChoice = choice;
         button.classList.toggle('is-primary', choice === 'cancel');   // (the safe choice: nothing is replaced)
@@ -69,6 +71,7 @@
     /** The remembered file holds something else than this page (changed outside the editor, or another copy with the
         same name): nothing is written until you choose: pick the file, replace it anyway, or save a new file. */
     askWhereToSave(handle, unconfirmed) {
+      const seen = this.stampOf(handle);   // (what you agree to replace)
       const dialog = this.openDialog(ui(unconfirmed ? 'editor.fileUnconfirmedTitle' : 'editor.fileChangedTitle'), { icon: 'alert' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
@@ -79,7 +82,7 @@
       const buttons = document.createElement('div');
       buttons.className = 'editor-buttons';
       buttons.style.gridColumn = '1 / -1';
-      [['pick', 'editor.fileChangedPick', () => this.runSave(() => this.pickAndSave())], ['overwrite', unconfirmed ? 'editor.fileSaveIntoIt' : 'editor.fileChangedOverwrite', () => this.runSave(() => this.saveInto(handle))],
+      [['pick', 'editor.fileChangedPick', () => this.runSave(() => this.pickAndSave())], ['overwrite', unconfirmed ? 'editor.fileSaveIntoIt' : 'editor.fileChangedOverwrite', () => this.runSave(async () => this.saveInto(handle, null, { stamp: await seen, ask: () => this.askWhereToSave(handle, unconfirmed) }))],
         ['save-as', 'editor.fileChangedSaveAs', () => this.saveAs()]].forEach(([choice, key, action]) => {
         const button = document.createElement('button');
         button.dataset.fileChoice = choice;
@@ -92,13 +95,19 @@
       grid.append(note, buttons);
     },
     /** Writes the work into `handle` as part of `save` (one is made here when the caller has none: locked for this file); this file: the page then opens it again (reloadAfterSave). */
-    async saveInto(handle, save) {
-      if (save) await this.writeInto(handle, save);
-      else await saveTransaction(inSave => this.writeInto(handle, inSave), handle.name === currentFileName());
+    async saveInto(handle, save, seen) {
+      if (save) await this.writeInto(handle, save, seen);
+      else await saveTransaction(inSave => this.writeInto(handle, inSave, seen), handle.name === currentFileName());
+    },
+    /** A file's size and time now ('' when it cannot be read): tells whether it changed while a question waited. */
+    async stampOf(handle) {
+      const file = await this.readHandle(handle);
+      return file ? file.size + ':' + file.lastModified : '';
     },
     /** The write itself, inside `save`: nothing is reloaded unless the write is confirmed. */
-    async writeInto(handle, save) {
+    async writeInto(handle, save, seen) {
       if (!(await this.allowWriting(handle))) { showToast(ui('editor.notAllowed')); return; }
+      if (seen && (await this.stampOf(handle)) !== seen.stamp) { seen.ask(); return; }   // (saved again meanwhile, by another tab: asked anew)
       const savedAt = new Date().toISOString();
       const fresh = this.ownsFreshFile(handle);   // (a fresh talk's own file: its first save, or a later one into it)
       let savedHtml = '';
@@ -129,7 +138,7 @@
     async bindFreshFile(handle, savedHtml, savedAt, savedRevision) {
       const written = await this.readHandle(handle);
       const record = { savedAt, print: textFingerprint(savedHtml), size: written && written.size, modified: written && written.lastModified };
-      const first = !boundFreshFile();
+      const bound = boundFreshFile(), first = !bound;
       const savedId = (this.model.getElementById('deck').getAttribute('data-deck-id') || 'deck').replace(/[^\w-]/g, '') || 'deck';
       this.freshFile = { handle, name: handle.name, record, deckId: this.model.getElementById('deck').getAttribute('data-deck-id') };
       this.fileHandle = handle;
@@ -148,7 +157,7 @@
       if (first) showToast(ui('editor.savedFreshFile', { file: handle.name, current: currentFileName() }));
       else announce(ui('editor.saved', { file: handle.name }), true);
       runSafely('first steps', () => { editorFirstRun.savedSeen = true; editorFirstRun.update(); });   // (no reload tells it: the step is ticked here)
-      editorVersions.keepSaved(savedHtml, savedAt);
+      editorVersions.keepSaved(savedHtml, savedAt, { deck: savedId, file: handle.name, parent: bound ? bound.record.savedAt : fileLineage() });   // (the talk's own history)
     },
     /** The page opens the saved file again (the editor comes back on the same slide). Only when the reloaded
         page carries this save's stamp are the browser's own copies of settings and the draft cleared
@@ -209,6 +218,7 @@
     /** Save as new file: a separate presentation with its own deck id; `scoped` (Share and export's colleague card, round 304): only the outputs' slides (outputScope). */
     async saveAs(scoped) {
       editorCanvas.finishTyping();
+      editorNarration.keepTypedWords();
       const picked = scoped === true ? outputScope.current() : null;
       const name = (editor.sharedName ? editor.sharedName.replace(/\.html?$/i, '') : exportStem()) + (picked && picked.route ? '-' + fileSlug(picked.route.name) : '') + '-copy.html';
       editor.sharedName = null;

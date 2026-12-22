@@ -50,7 +50,7 @@ export async function r277a({ call, evaluate, waitFor, sleep, check, problems, s
   await key('F6', 'F6', 117); const before = await evaluate(`document.activeElement.tagName + '.' + document.activeElement.className`);
   await key('s', 'KeyS', 83, 2); await sleep(1500);
   const after = await evaluate(`document.activeElement.tagName + '.' + document.activeElement.className`);
-  check(!/^BODY/.test(after) || /^BODY/.test(before), 'r277a P9: the keyboard was lost to the page after Ctrl+S (' + before + ' -> ' + after + ')');
+  check(!/^BODY/.test(before) && !/^BODY/.test(after), 'r277a P9: the keyboard was lost to the page after Ctrl+S (' + before + ' -> ' + after + ')');
 
   // ---- P10: Ctrl+Z in the Slide tab's notes box: typing is undone by the box; after Tab the change is an editor step that Ctrl+Z takes back and the box shows ----
   await evaluate(`[...document.querySelectorAll('.editor-tabs button')].find(b => b.dataset.tab === 'slide').click(); 1`); await sleep(500);

@@ -47,7 +47,7 @@
       const changed = this.overrides();
       if (hasOwn(changed, key) && typeof changed[key] === 'string') return changed[key];
       const table = this.file();
-      if (hasOwn(table, key)) return table[key];
+      if (hasOwn(table, key) && typeof table[key] === 'string') return table[key];   // (a damaged value counts as missing)
       if (!this.warnedKeys.has(key)) {
         this.warnedKeys.add(key);
         console.warn('Interface text missing in interface-texts.json: ' + key);

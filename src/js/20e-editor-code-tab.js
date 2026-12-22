@@ -30,7 +30,7 @@
         if (now !== null && now !== field.value) { field.value = now; this.htmlBase[field.dataset.html] = now; this.syncGutter(field); }
       });
       body.addEventListener('mousedown', event => { if (event.target.matches('textarea')) codeHints.close(); });   // a click moves the caret
-      body.addEventListener('focusout', event => { if (event.target.matches('textarea')) setTimeout(() => { if (!codeHints.field || document.activeElement !== codeHints.field) codeHints.close(); }, 0); });
+      body.addEventListener('focusout', event => { if (event.target.matches('textarea[data-code]') && event.target.value === event.target.defaultValue) this.onUnchanged(event.target); if (event.target.matches('textarea')) setTimeout(() => { if (!codeHints.field || document.activeElement !== codeHints.field) codeHints.close(); }, 0); });
       body.addEventListener('scroll', event => { if (event.target.matches('.code-field textarea')) this.syncGutter(event.target); }, true);
       body.addEventListener('toggle', event => { if (event.target.matches('details[data-html-open]')) this.htmlOpen[event.target.dataset.htmlOpen] = event.target.open; }, true);
       body.addEventListener('keydown', event => {

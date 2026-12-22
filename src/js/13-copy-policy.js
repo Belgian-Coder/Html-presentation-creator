@@ -79,13 +79,14 @@
     ['view slidesOnly noPresenter preview new', 'attr', 'data-rehearsal-audio'],   // (the author's own voice recordings)
     ['view slidesOnly noPresenter preview new', 'attr', 'data-transcripts'],   // (the talk's kept transcripts: the speaker's words, like the notes)
     ['view slidesOnly noPresenter new slideCopy', 'attr', 'data-cues data-speaker-roles'],   // (production cues are private like the speaker notes)
-    ['new', 'attr', 'data-talk-minutes'],   // (the talk's length belongs to the old slides)
+    ['new noNarration', 'attr', 'data-talk-minutes'],   // (the talk's length belongs to the old slides, and it is the speaker's plan like data-estimate)
     ['new', 'attr', 'data-languages'],   // (the old slides' translations: a new deck starts in one language)
     ['new slidesOnly', 'attr', 'data-routes'],   // (talk versions: the old slides', and planning, not for a reviewer, a learner or an audience copy without notes (round 249: slidesOnly also covers review and narrated))
     ['new slidesOnly', 'attr', 'data-optional-chapters'],   // (what may be left out when late: the presenter's planning)
     ['noNarration', 'attr', 'data-estimate', 'section.scene'],   // (round 295: planned seconds are the speaker's plan: not for an audience (slides only) or a reviewer; a narrated copy keeps them, a slide without narration waits that long)
     ['view slidesOnly noPresenter', 'attr', 'data-spotlight'],   // (round 295: the author's own pointer and spotlight settings of this browser: not in an audience, review or narrated copy; round 303: nor in any copy that goes to someone else (with notes, without the presenter view, a print copy): only Save, Save as and Play from here keep them)
     ['view new slideCopy', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'],
+    ['view', 'attr', 'data-editor-name'],   // (layer names are the author's own words; a slide copied inside the deck keeps them)
     ['view new slideCopy', 'attr', 'data-trans-state'],   // (which translations a machine made and what original they belong to: for the editor's review)
     ['view new', 'attr', 'data-glossary'],   // (the translation glossary: words never translated, word pairs, je or u)   // (notes and comments for the editor)
     ['share new slideCopy', 'attr', 'data-rid data-rid-next'],   // (the ids that tie a review comment to its element: only a copy for review carries them)
@@ -141,6 +142,11 @@
     const custom = customCss === undefined ? block('deckCustomCss') : customCss;
     const named = fontNamesIn(['--font-display', '--font-numbers', '--font-body', '--font-mono'].map(token => theme.getPropertyValue(token)).join(',') + ',' + block('deck') + ',' + block('deckTextStyles') + ',' + block('deckThemes') + ',' + ['deckBlocks', 'deckCustomJs', 'deckAnimations'].map(block).join(',') + ',' + custom);
     ['Red Hat Display', 'Red Hat Text', 'Red Hat Mono'].forEach(name => named.add(name));   // (Settings › Look can still switch to any theme the copy keeps; Easy reading's fonts always stay)
+    const baseFonts = ['Bricolage Grotesque', 'Instrument Sans', 'JetBrains Mono', 'KeyArrows'];   // (css/base.css: a kept theme that names no font of its own shows these)
+    try {
+      const themes = Object.values(JSON.parse(copy.getElementById('deckThemes').textContent).themes);
+      if (themes.some(theme => ['--font-display', '--font-body', '--font-mono'].some(token => !theme[token]))) baseFonts.forEach(name => named.add(name));
+    } catch (error) { /* no themes block, or one that cannot be read */ }
     return cssText.replace(/@font-face\s*\{[^}]*\}\s*/g, rule => { const family = (rule.match(/font-family:\s*'([^']+)'/) || [])[1]; return !family || named.has(family) ? rule : ''; });
   }
 

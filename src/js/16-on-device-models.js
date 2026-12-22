@@ -28,6 +28,7 @@
     askedAt: 0,
     sizes: {},         // row id -> bytes, when a download said its size
     running: new Set(),// ids whose download runs now (the browser downloads one model at a time)
+    tries: new Map(),  // id -> the watch of its download that counts (a cancelled one no longer)
     queue: [],         // ids waiting for it, in order
     details: false,    // the browser's own words (API names, raw answers) shown: off until Details is pressed
     allLanguages: false, // every caption language shown (off: nl, fr, en and the deck's own)
@@ -133,6 +134,9 @@
     cancel(id) {
       if (this.queue.includes(id)) { this.queue = this.queue.filter(item => item !== id); this.draw(); return; }
       downloadWatch.forget('model ' + id);
+      this.tries.delete(id);   // (a browser that ignores the signal settles late or never: the line goes on now)
+      this.running.delete(id);
+      this.startNext();
       this.draw();
     },
     /** The look of one row now: its view (modelStateView), the words and the button. */
@@ -195,6 +199,7 @@
       }
       this.running.add(id);
       const watch = downloadWatch.begin('model ' + id, () => this.draw());
+      this.tries.set(id, watch);
       row.outcome = '';
       let asked;
       try { asked = row.start(watch); } catch (error) { asked = Promise.reject(error); }   // (now, inside the click)
@@ -214,8 +219,7 @@
         watch.fail(error);
         live().outcome = ui('models.outcomeFailed', { reason: modelAnswerText(error) || String(error) });
       }).finally(() => {
-        this.running.delete(id);
-        this.startNext();
+        if (this.tries.get(id) === watch) { this.tries.delete(id); this.running.delete(id); this.startNext(); }   // (not a cancelled try)
         if (modelIsGemini(row.api)) this.rows.filter(other => other !== row && other.ask && modelIsGemini(other.api) && other.state !== 'available').forEach(other => this.askRow(other).then(() => this.draw()));   // (every Gemini row shares this model: all ask again)
         this.draw();
         if (row.api === 'speech') liveCaptions.checkLocal();   // (the captions' own state follows)

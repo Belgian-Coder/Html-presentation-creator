@@ -81,7 +81,7 @@ test('video export: a share stopped while the stage settled starts no recording'
 test('a retake with a new share mixes that share, not the old one', async () => {
   const made = [], closed = [];
   class Context { createMediaStreamDestination() { return { stream: { getAudioTracks: () => ['mixed'] } }; } createMediaStreamSource(stream) { made.push(stream); return { connect() {} }; } }
-  const { takeRecorder } = load(['takeRecorder'], { audioContextClass: () => Context, videoIsTab: () => true, videoRecorder: { narrow: async () => 'element' }, canRecordSound: () => false,
+  const { takeRecorder } = load(['takeRecorder', 'wakeSound'], { audioContextClass: () => Context, videoIsTab: () => true, videoRecorder: { narrow: async () => 'element' }, canRecordSound: () => false,
     videoMimeChoice: () => null, MediaRecorder: {} });
   const stream = () => ({ getVideoTracks: () => [{ addEventListener() {} }], getAudioTracks: () => ['a'] });
   const display = stream();
@@ -95,7 +95,7 @@ test('joining a take whose first part had no sound asks for a type with a sound 
   let asked;
   class Context { createMediaStreamDestination() { return { stream: { getAudioTracks: () => [{ stop() {} }] } }; } createMediaElementSource() { return { connect() {} }; } async close() {} }
   class MediaRecorder { static isTypeSupported() { return true; } constructor(stream, options) { asked = options.mimeType; throw new Error('enough'); } }
-  const { takeRecorder } = load(['takeRecorder'], { VIDEO_SIZES: { 1080: [1920, 1080] }, audioContextClass: () => Context, MediaRecorder, MediaStream: class {}, videoBitrate: () => 1, VIDEO_AUDIO_BITS: 1,
+  const { takeRecorder } = load(['takeRecorder', 'wakeSound'], { VIDEO_SIZES: { 1080: [1920, 1080] }, audioContextClass: () => Context, MediaRecorder, MediaStream: class {}, videoBitrate: () => 1, VIDEO_AUDIO_BITS: 1,
     videoMimeChoice: (can, kind, withAudio) => ({ type: kind + (withAudio ? ';codecs=vp9,opus' : ';codecs=vp9'), extension: kind }),
     document: { createElement: () => ({ getContext: () => ({}), captureStream: () => ({ getVideoTracks: () => [{ stop() {} }] }), pause() {} }) }, showToast() {}, ui: key => key });
   takeRecorder.options = { height: 1080 };

@@ -244,6 +244,7 @@
         writeAssetsOf(editor.model, assets);
         media.setAttribute('data-asset', name);
         media.setAttribute('src', dataUrl);
+        if (isPicture) dropPictureCredit(media);   // (the old picture's author is not the new one's)
         if (isPicture && !ownAlt) media.setAttribute('alt', '');   // (round 306: never the file's name; the message after it asks for a description, and so does Check my slides)
         if (isPicture && fresh && !media.hasAttribute('data-popout')) media.setAttribute('data-popout', 'off');   // (round 306: a new picture does not open full screen until the person ticks it)
         if (isPicture && !sameShape) {   // the old picture's crop, zoom and shape do not fit a new one of another shape
@@ -254,6 +255,7 @@
         }
         media.removeAttribute('data-asset-poster');   // the old video's still picture would not match
         media.removeAttribute('poster');
+        ['data-trim-start', 'data-trim-end'].forEach(name => media.removeAttribute(name));   // (the old file's cut points)
         if (captions && captions.mode === 'clear') media.querySelectorAll(':scope > track').forEach(old => old.remove());
         if (captions && captions.mode === 'replace' && Array.isArray(captions.cues)) editorCaptions.setTrack(media, captions.fileName || 'captions.vtt', captions.cues);
         const frame = isPicture && media.closest('.image-frame');
@@ -299,7 +301,7 @@
         const name = addAsset(assets, dataUrl, 'logo');
         writeAssetsOf(editor.model, assets);
         const logo = editor.modelStage().querySelector(':scope > .logo img');
-        if (logo) { logo.setAttribute('data-asset', name); logo.removeAttribute('src'); if (company) logo.setAttribute('alt', company); }
+        if (logo) { dropPictureCredit(logo); logo.setAttribute('data-asset', name); logo.removeAttribute('src'); if (company) logo.setAttribute('alt', company); }
       }, { node: editor.modelStage().querySelector(':scope > .logo') });
     },
 

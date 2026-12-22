@@ -29,10 +29,11 @@
     (String(cssText).match(/@font-face\s*\{[^}]*\}/g) || []).forEach(rule => { const family = (rule.match(/font-family:\s*'([^']+)'/) || [])[1]; if (family) sizes[family] = (sizes[family] || 0) + rule.length; });
     return sizes;
   }
-  /** The font families the theme on screen names (its display, numbers, body and code fonts). */
+  /** The font families the theme on screen names (its display, numbers, body and code fonts), and with "Match the system" those of both its themes. */
   function themeFontNames() {
-    const theme = getComputedStyle(root);
-    return ['--font-display', '--font-numbers', '--font-body', '--font-mono'].flatMap(token => theme.getPropertyValue(token).split(',')).map(name => name.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean);
+    const theme = getComputedStyle(root), auto = colorSettings.auto();
+    const others = auto ? [auto.light, auto.dark].map(name => themeLibrary.colorsOf(name) || {}) : [];
+    return ['--font-display', '--font-numbers', '--font-body', '--font-mono'].flatMap(token => [theme.getPropertyValue(token), ...others.map(colors => colors[token] || '')].join(',').split(',')).map(name => name.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean);
   }
 
   /** Round 293: the fonts block of `model` with only the fonts this file names (the theme on screen, the slides, the text styles, the custom code, Easy reading's): { css, before, after } in characters (pure on the model and the theme on screen). */

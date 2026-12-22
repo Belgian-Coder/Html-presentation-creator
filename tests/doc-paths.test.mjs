@@ -45,11 +45,14 @@ function menuTree() {
     }
     return null;
   };
+  const shortAt = table.indexOf("'insert-image': 'menu.rowImage'");   // (the shorter words a row shows in its menu)
+  const short = Object.fromEntries([...table.slice(table.lastIndexOf('{', shortAt), table.indexOf('};', shortAt)).matchAll(/'?([\w-]+)'?: '(menu\.\w+)'/g)].map(match => [match[1], EN[match[2]]]));
+  assert.equal(short['delete-slide'], 'Delete');
   const rows = list => list.flatMap(row => {
     if (row === '-' || row.heading) return [];
     if (Array.isArray(row)) return [node(EN[row[0]], rows(row[1]))];
     const text = label(row);
-    return text ? [node(text, [], true)] : [];
+    return [text, short[row]].filter(Boolean).map(name => node(name, [], true));
   });
   return MENUS.map(menu => node(EN[menu[1]], rows(menu[2])));
 }

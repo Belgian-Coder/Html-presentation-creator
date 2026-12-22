@@ -1,19 +1,20 @@
 // ui_flows part r270a (round 270, fixer A): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r270a node tests/ui_flows.mjs).
 //   S1 a mouse window much taller than wide (1080x1920): the slide fills the width, nothing is clipped, the deck has a backdrop; 1366x768 is unchanged.
 //   S5 the small print of Share it is at least 12 px as shown. S6 at 1024x768 the presenter's tool buttons keep a tooltip. (S2, S3: tests/race-names.test.mjs.)
+import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
 export async function r270a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, send, page }) {
   const url = pathToFileURL(page).href;
-  const open = async (width, height, hash) => {
+  const open = opened(problems, 'ui_r270a open', async (width, height, hash) => {
     await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     await touchScreen(false);
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'pointer', value: 'fine' }, { name: 'hover', value: 'hover' }] });
     await leavePage(url + hash);
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
     await sleep(1200); return true;
-  };
+  });
   const rect = `(r => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: innerWidth, height: innerHeight, tall: document.querySelector('.deck').classList.contains('is-tall-screen'), back: getComputedStyle(document.querySelector('.deck')).backgroundImage !== 'none' }))(document.getElementById('stage').getBoundingClientRect())`;
   if (await open(1080, 1920, '#title')) {
     const tall = await evaluate(rect);

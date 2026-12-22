@@ -54,7 +54,7 @@ test('slides: the cover tagline wraps inside the hero padding; High contrast has
 test('start-up: the main script loads from a blob URL (compiled off the main thread), in place when a blob cannot load; the hold goes in the script\'s own task', () => {
   const unpack = read('src/shell/unpack.js');
   assert.match(unpack, /url = URL\.createObjectURL\(new Blob\(\[head\]\.concat\(blobs, \[tail\]\), \{ type: 'text\/javascript' \}\)\)/);   // (round 256: the pieces' Blobs as they are, no string in between)
-  assert.match(unpack, /Promise\.all\(\[unpackAll\(jsPieces, true\), unpackAll\(blocks\), styled\]\)/);
+  assert.match(unpack, /Promise\.all\(\[unpackAll\(jsPieces, true\), texts, styled\]\)/);
   assert.match(unpack, /script\.onerror = function \(\) \{ done = true; window\.removeEventListener\('error', listen\); URL\.revokeObjectURL\(url\); script\.remove\(\); run\(blobs, unpacked, last, true\); \}/);
   assert.match(unpack, /script\.deckRun = function \(\) \{ begun = true; hold\.remove\(\); \}/);
   assert.match(unpack, /setTimeout\(function \(\) \{ if \(!done\) fail\(new Error\('The main script did not load within 15 s\.'\), 'slow'\); \}, 15000\);/);   // (review 244: a load that never ends gets the message; round 246: "Still starting…", which a late start takes away)

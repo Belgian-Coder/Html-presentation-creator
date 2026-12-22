@@ -180,7 +180,9 @@
     chartHtml(figure) {
       const allRows = chartRowsOf(figure), allSeries = chartSeriesOf(figure, allRows), many = allSeries.length > 1 && figure.getAttribute('data-chart') !== 'pie';
       const storyAt = many && this.cx.hidden && figure.hasAttribute('data-story') ? parseInt(figure.getAttribute('data-story-at'), 10) : NaN;   // (the live slide's story chart: only the columns its clicks have shown)
-      const cut = storyAt >= 0 && storyAt < allSeries.length - 1 ? storyAt + 1 : 0;
+      const at = this.cx.hidden ? chartStepNow(figure) : Infinity, first = figure.hasAttribute('data-reveal-series') ? revealStepOf(figure) : -1;   // (the live slide: the click it is at)
+      const shownCount = storyAt >= 0 ? storyAt + 1 : many && this.cx.hidden && first >= 0 ? Math.max(1, at - first + 1) : allSeries.length;
+      const cut = shownCount < allSeries.length ? shownCount : 0;
       const series = cut ? allSeries.slice(0, cut) : allSeries, rows = cut ? allRows.map(row => Object.assign({}, row, { values: row.values.slice(0, cut) })) : allRows;
       const unit = chartUnitOf(figure, allRows);
       const kind = figure.getAttribute('data-chart') || 'bar';
@@ -197,7 +199,7 @@
       if (setup && setup.target !== null) notes.push(chartTargetWords(figure, setup));
       if (setup && setup.compare >= 0 && setup.compare !== setup.lead) notes.push(ui('reading.chartCompare', { name: series[setup.lead].name, other: series[setup.compare].name, changes: rows.map((row, i) => row.label + ' ' + (setup.delta(i) || { text: '' }).text).join(', ') }));
       if (many && !cut && figure.hasAttribute('data-story') && !slidesNotEnglish()) notes.push(ui('reading.chartStory', { names: series.map(item => item.name).join(', ') }));   // (every column is one state: the table lists all of them)
-      chartNotesOf(rows).filter(item => item.s < series.length).forEach(item => notes.push(ui('reading.chartNote', { where: rows[item.i].label + (many ? ', ' + series[item.s].name : ''), text: item.text })));
+      chartNotesOf(rows).filter(item => item.s < series.length && (figure.hasAttribute('data-story') || (item.step || (first < 0 ? 0 : first + item.s)) <= at)).forEach(item => notes.push(ui('reading.chartNote', { where: rows[item.i].label + (many ? ', ' + series[item.s].name : ''), text: item.text })));
       return '<p class="effect">' + englishHtml(ui('reading.effectLabel', { name: kindName })) + '</p>\n' +
         this.dataTableHtml(caption, columns, rows.map(row => [row.label + (!many && row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(many ? row.values.map(value => bare(chartShown(value, unit))) : [row.valueText]).concat(kind === 'pie' ? [row.value < 0 ? slideText('chart.negativeNotShown') : this.shareText(row.value, total)] : []).concat(totals ? [bare(totals[rows.indexOf(row)])] : [])).concat(cut ? [[interfaceWords(ui('reading.chartMore'))].concat(columns.slice(1).map(() => '\u2026'))] : [])) +
         notes.map(note => '<p>' + escapeHtml(note) + '</p>\n').join('');

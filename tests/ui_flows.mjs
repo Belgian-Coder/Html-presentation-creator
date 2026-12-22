@@ -75,6 +75,7 @@
 //  32z9. Round 316 (r316, tests/ui_flows_r316.mjs): words and buttons that were cut off or covered: the presenter view on a phone and in a tall window, the + in a phone's slide list, the buttons of Share and export.
 //  32za. Round 318 (r318, tests/ui_flows_r318.mjs): a language in the address gives way to the choice in Settings, the line under Slides to output, Redo after a click on a handle.
 //  32zb. Round 319 (r319, tests/ui_flows_r319.mjs): Find over a line break, Duplicate with an element's own rules, a cancelled drag of a number.
+//  32ze. (r336b, tests/ui_flows_r336b.mjs): the audience, review and narrated copies the editor writes are opened and work; Update all changes the block's other use.
 //  32zd. Round 336 (r336, tests/ui_flows_r336.mjs): unsaved work comes back after a reload, review comments come in once, a PowerPoint file becomes slides.
 //  32zc. Round 320 (r320, tests/ui_flows_r320.mjs): a theme that is only tried out, Talk versions, a marked Share card.
 //  32z. Round 306 A (r306a, tests/ui_flows_r306a.mjs): the editor daily-use review: a new slide's title without the text bar over its eyebrow, a list's real text size and Points appear pills, Rotation under Layout, Insert › Picture asks for the file first, alt and full screen of a new picture, Esc and messages, Save's tooltip and the fresh file name.
@@ -217,6 +218,7 @@ import { r318 } from './ui_flows_r318.mjs';
 import { r319 } from './ui_flows_r319.mjs';
 import { r320 } from './ui_flows_r320.mjs';
 import { r336 } from './ui_flows_r336.mjs';
+import { r336b } from './ui_flows_r336b.mjs';
 import { r287a } from './ui_flows_r287a.mjs';
 import { r287b } from './ui_flows_r287b.mjs';
 import { r288b } from './ui_flows_r288b.mjs';
@@ -276,8 +278,16 @@ const KEYS = { Escape: 27, ArrowDown: 40, End: 35, Home: 36, PageDown: 34, Enter
 const worker = process.argv.includes('--worker');   // (test.py's work pool: parts by name on stdin, see tests/flow_runner.mjs)
 const { call: browserCall, evaluate, waitFor, errors, close, send } = await launch({ width: 1366, height: 768, minutes: worker ? 180 : 10 });   // (a worker lives the whole browser phase: test.py stops a part that takes too long)
 const problems = [];
-const runner = flowRunner({ label: 'ui_flows', onlyEnv: 'UI_FLOWS_ONLY', problems, errors, browser: browserCall, evaluate, freshStart: () => freshPage() });   // (freshPage is defined below; it runs only once the parts run)
+const runner = flowRunner({ label: 'ui_flows', onlyEnv: 'UI_FLOWS_ONLY', problems, errors, browser: browserCall, evaluate, freshStart: () => freshPage(), beforePart: resetBrowser });   // (freshPage is defined below; it runs only once the parts run)
 const call = runner.call;
+/** Before each part: what a part before it may have left switched in the browser (scripts off, offline, another browser's name) is put back, also when it stopped half way. */
+let firstUserAgent;
+async function resetBrowser() {
+  firstUserAgent ??= await evaluate('navigator.userAgent').catch(() => undefined);
+  await browserCall('Emulation.setScriptExecutionDisabled', { value: false }).catch(() => {});
+  await browserCall('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }).catch(() => {});
+  if (firstUserAgent) await browserCall('Emulation.setUserAgentOverride', { userAgent: firstUserAgent }).catch(() => {});
+}
 /** A touch screen with five touch points (true) or none (false). Never { enabled: false, maxTouchPoints: 0 }: Chrome refuses a count of 0, and the touch screen stayed on for the parts after (round 250). */
 const touchScreen = on => call('Emulation.setTouchEmulationEnabled', on ? { enabled: true, maxTouchPoints: 5 } : { enabled: false }).then(r => { if (r && r.error) throw new Error('touch emulation: ' + r.error.message); return r; });
 /** Emulates a desktop screen of width x height (one device pixel a CSS pixel, no touch). */
@@ -301,7 +311,7 @@ async function drag(x1, y1, x2, y2, steps = 20) {
 /** Sets the emulated colour scheme ('' = the device's) and keeps animations on: setEmulatedMedia replaces the whole feature list, and dropping reduced-motion lets the machine's own setting leak into the parts after. */
 const emulateMedia = (scheme, motion) => call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }, { name: 'prefers-reduced-motion', value: motion }] });
 const emulateScheme = value => emulateMedia(value, 'no-preference');
-const check = (ok, text) => { if (!ok) problems.push(text); };
+const check = (ok, text) => { if (!ok) problems.push(text); return !!ok; };
 const part = runner.part;   // (part(name, group, body): tests/flow_runner.mjs runs them: in order, one shard (--shard i/n: group g goes to shard g % n), UI_FLOWS_ONLY=a,b, or as a worker of test.py; each part ends with its own page state: parts do not lean on each other)
 const slideIndex = name => evaluate(`[...document.querySelectorAll('#stage > section.scene')].findIndex(s => s.dataset.name === '${name}')`);
 /** Deletes the editor's drafts in the browser database (`<deck id>-deck-editor`); true when none is left (a draft makes the editor ask "Go on with your draft?"). */
@@ -319,7 +329,7 @@ async function leavePage(url = 'about:blank') {
 }
 /** One fresh start for a part (round 250, LEAK1 and LEAK2): clears this page's storage, also what it writes as it goes (talkResume keeps the place, the presenter view open, on pagehide), opens `url` and deletes the editor's drafts, so no part meets what a part before it left. False when the page did not start or a draft stayed. */
 async function freshPage(url = pathToFileURL(page).href) {
-  if (!await timed('loads', async () => { await leavePage(url); return waitFor(PAGE_STARTED, 60000); })) return false;
+  if (!await timed('loads', async () => { await leavePage(url); return waitFor(PAGE_STARTED, 60000); })) { problems.push('fresh page: the presentation did not start at ' + url.split('/').pop()); return false; }
   const drafts = await dropDrafts(), kept = await evaluate(`Object.keys(sessionStorage).filter(key => !/\\.talkPlace$/.test(key))`), clean = drafts && !kept.length;
   if (!clean) problems.push('fresh page: a draft or a kept place of the part before is still there ' + JSON.stringify({ draftLeft: !drafts, session: kept }));
   return clean;
@@ -543,6 +553,7 @@ try {
     await part('r319', 20, () => r319({ call, evaluate, waitFor, check, startEditor, page }));   // (round 319, Find over a line break, Duplicate with own rules, a cancelled drag of a number; tests/ui_flows_r319.mjs)
     await part('r320', 20, () => r320({ call, evaluate, waitFor, check, freshPage, startEditor, page }));   // (round 320, a theme tried out writes nothing, Talk versions' keyboard and arrows, a marked Share card; tests/ui_flows_r320.mjs)
     await part('r336', 20, () => r336({ evaluate, waitFor, check, startEditor, page }));   // (round 336, unsaved work comes back, review comments come in once, a PowerPoint file becomes slides; tests/ui_flows_r336.mjs)
+    await part('r336b', 20, () => r336b(ctx));   // (round 336, the copies the editor writes are opened and work; Update all of a reusable block; tests/ui_flows_r336b.mjs)
     await part('r287a', 8, () => r287a({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 287, fixer A: Share and export opens with three cards and More formats..., Ctrl+K finds it for the folded copies; tests/ui_flows_r287a.mjs)
     await part('r287b', 2, () => r287b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 287, fixer B: the Simple menus for a new browser, View › Show all menus, the All menus chip in Ctrl+K, a used feature's row, no tip toast over the AI assistant; tests/ui_flows_r287b.mjs)
     await part('r288b', 12, () => r288b({ call, evaluate, waitFor, sleep, check, problems, startEditor, leavePage, page, folder, press, click }));   // (round 288, fixer B: the Code layout lights its lines per click, First steps as actions, "code" finds Code first, no false Text does not fit for code, code parts named in the Animations tab, Theme and settings on Look, Share and export button weights; tests/ui_flows_r288b.mjs)

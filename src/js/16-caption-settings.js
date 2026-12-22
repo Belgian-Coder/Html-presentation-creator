@@ -1,6 +1,6 @@
 //@ Section 16: liveCaptions methods for the settings, the shown line and the caption box (second half of 16-live-captions).
 //@ inside: const liveCaptions = { ... } (from 16-live-captions; the object ends here)
-//@ uses: CONFIG, stage, deck, storage, showToast, ui, sync, sendToPeer, readingView, captionBase, captionView, captionSpot, mergeCaptionWords, captionTranslation, microphone, transcriptKeeper, captionSizeOf, captionSizeStep
+//@ uses: CONFIG, stage, deck, storage, showToast, ui, sync, sendToPeer, readingView, captionBase, captionView, captionSpot, mergeCaptionWords, captionTranslation, microphone, transcriptKeeper, captionSizeOf, captionSizeStep, applyCaptionScale
 //@ where: shared
     /** The silence (ms) after which the next words start a new line: chosen in Settings, else CONFIG.captions.newLineAfterMs. */
     pauseMs() { const saved = Number(this.saved().pauseMs); return saved >= 500 ? saved : CONFIG.captions.newLineAfterMs; },
@@ -50,6 +50,7 @@
       this.CHOICES.forEach(key => { delete kept[key]; });
       Object.assign(kept, values);
       storage.write(CONFIG.storageKeys.captions, Object.keys(kept).length ? kept : null);
+      applyCaptionScale(this.sizeChoice()); this.paintSizeLabel();   // (the size on screen follows Reset and its Undo)
       if (this.language() !== language) {
         const was = this.on;
         if (was) this.stop();

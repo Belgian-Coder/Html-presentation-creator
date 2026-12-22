@@ -4,13 +4,14 @@
 //   missing key; S5 Go to…: the page behind is inert, the slides come first while presenting, a result shows its matched word, Esc frees the page; S6 Settings ›
 //   Quick: no chips over the tiles (Look has them), Easy reading a switch on and off, the switch's track in forced colours; S7 the progress line's target is
 //   24 px or more high while the line stays thin; S8 the presenter view quotes the next speaker's opening line once.
+import { opened } from './helpers.mjs';
 import { quiet } from './quiet.mjs';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
 export async function slides255({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page }) {
   const url = pathToFileURL(page).href;
-  const openAt = async (address, width = 1366, height = 768) => {
+  const openAt = opened(problems, 'ui_slides255 openAt', async (address, width = 1366, height = 768) => {
     await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     await touchScreen(false);
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
@@ -18,7 +19,7 @@ export async function slides255({ call, evaluate, waitFor, sleep, press, check, 
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
     await sleep(1200); await evaluate(`document.body.focus(); 1`);
     return true;
-  };
+  });
   const active = () => evaluate(`document.querySelector('#stage > section.scene.is-active')?.dataset.name`);
   const goTo = async name => { await evaluate(`location.hash = ${JSON.stringify(name)}; 1`); await waitFor(`document.querySelector('#stage > section.scene.is-active')?.dataset.name === ${JSON.stringify(name)}`, 8000); await sleep(1800); };
   const key = async (name, code, keyCode, modifiers = 0, text) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: name, code, windowsVirtualKeyCode: keyCode, modifiers }); if (text) await call('Input.dispatchKeyEvent', { type: 'char', key: name, text }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: name, code, windowsVirtualKeyCode: keyCode, modifiers }); await sleep(120); };

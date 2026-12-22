@@ -1,19 +1,20 @@
 // ui_flows part r290a (round 290, fixer A): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r290a node tests/ui_flows.mjs).
 //   T1 the operator window stays dark on every theme (the presenter background token on a dark one) and its colours pass contrast.  T2 the reading view's controls use the deck font and the focus token.
 //   T3 popovers take the shadow tokens.  T4 the agenda, myth-fact, in-the-room and compare slides fit at 1366x768 in en, nl and fr; compare shows its "Now" outline before the click.
+import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
 export async function r290a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page }) {
   const url = pathToFileURL(page).href;
   const started = `document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`;
-  const open = async (w, h, query) => {
+  const open = opened(problems, 'ui_r290a open', async (w, h, query) => {
     await call('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
     await leavePage(url + query);
     if (!await waitFor(started, 60000)) { problems.push('r290a: the page did not start at ' + w + 'x' + h + ' ' + query); return false; }
     await sleep(1500); await evaluate(`document.body.focus(); 1`);
     return true;
-  };
+  });
 
   // ---- T1: the operator window stays dark on every theme (a broadcast desk): on a dark theme it is the presenter background token, on a light one nearly black;
   //      its words pass 4.5:1 and its amber, green and red marks 3:1 on the window, its cards and the glow at its top ----

@@ -2,13 +2,14 @@
 //   B1 the editor's interface grows with --ui-size (1 at 1366, 1.25 at 2560 x 1440, 1.6 at 3840 x 2160): words, docks and the Welcome card; the slide keeps its own sizes.
 //   B2 the presenter view at 3840 x 2160: the labelled amber Next, as large with a mouse as with a finger, a larger time and right column; a message sits off the live slide.
 //   B3 Settings › Quick: every tile has a line under its name, All settings is a plain row; at 3840 x 2160 the card grows and leaves no empty third under the tiles.
+import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
 export async function r301a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page, startEditor }) {
   const url = pathToFileURL(page).href;
   const started = `document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`;
-  const open = async (w, h, touch = false) => {
+  const open = opened(problems, 'ui_r301a open', async (w, h, touch = false) => {
     await touchScreen(touch);
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: touch ? 'coarse' : 'fine' }, { name: 'hover', value: touch ? 'none' : 'hover' }] });
     await call('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
@@ -16,12 +17,12 @@ export async function r301a({ call, evaluate, waitFor, sleep, press, check, prob
     if (!await waitFor(started, 60000)) { problems.push('r301a: the page did not start at ' + w + 'x' + h); return false; }
     await sleep(1200);
     return true;
-  };
-  const presenter = async (w, h, touch) => {
+  });
+  const presenter = opened(problems, 'ui_r301a presenter', async (w, h, touch) => {
     if (!await open(w, h, touch)) return false;
     await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1800);
     return !!await evaluate(`!!document.querySelector('.presenter-view')`);
-  };
+  });
   const EDITOR = `(() => { const e = document.querySelector('.editor'), box = s => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? Math.round(r.width) : 0; };
     const card = document.createElement('div'); card.className = 'editor-tour-card editor-welcome-card'; card.style.position = 'absolute'; e.appendChild(card); const welcome = Math.round(card.getBoundingClientRect().width); card.remove();
     const scene = document.querySelector('.editor-stage .scene');

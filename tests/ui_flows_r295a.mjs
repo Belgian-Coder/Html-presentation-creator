@@ -3,13 +3,14 @@
 //   T3 every Quick tile is a Tab stop in the order the eye meets them, the same on every lap.  T4 the Quick grid has no lone half tile and no empty place in its last row at 390, 683 and 844 px.
 //   T5 the phone deck: "Swipe left to start" for a finger, "Up next" at 14 px, a message never covers it.  T6 the phone's tab strip shows an arrow while more pages wait.
 //   T7 Close is 40 px for a mouse; the search field's ring is a real outline.  T8 the chapter strip keeps clear of a low window's edge.  T9 less motion: Settings and the Quick tiles run no animation.
+import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
 export async function r295a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page }) {
   const url = pathToFileURL(page).href;
   const started = `document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`;
-  const open = async (w, h, { touch = false, query = '', motion = 'no-preference' } = {}) => {
+  const open = opened(problems, 'ui_r295a open', async (w, h, { touch = false, query = '', motion = 'no-preference' } = {}) => {
     await touchScreen(touch);
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: touch ? 'coarse' : 'fine' }, { name: 'hover', value: touch ? 'none' : 'hover' }, { name: 'prefers-reduced-motion', value: motion }] });
     await call('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: touch });
@@ -17,7 +18,7 @@ export async function r295a({ call, evaluate, waitFor, sleep, press, check, prob
     if (!await waitFor(started, 60000)) { problems.push('r295a: the page did not start at ' + w + 'x' + h); return false; }
     await sleep(1800); await evaluate(`document.body.focus(); 1`);
     return true;
-  };
+  });
   const openSettings = async () => { await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900); };
   const tab = async shift => { for (const type of ['rawKeyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, modifiers: shift ? 8 : 0 }); await sleep(60); };
   const focusName = () => evaluate(`(e => e ? (e.dataset.quick || e.id || e.textContent.trim().slice(0, 20)) : '')(document.activeElement)`);
@@ -70,7 +71,7 @@ export async function r295a({ call, evaluate, waitFor, sleep, press, check, prob
   }
 
   // T4b: a deck without languages (its Language tile left out): All settings is the last item, so the tile before it fills the row above
-  const noLanguages = (await call('Page.addScriptToEvaluateOnNewDocument', { source: `document.addEventListener('DOMContentLoaded', () => { const d = document.getElementById('deck'); if (d) d.removeAttribute('data-languages'); document.querySelectorAll('[data-tr-nl],[data-tr-fr]').forEach(e => [...e.attributes].filter(x => /^data-tr-/.test(x.name)).forEach(x => e.removeAttribute(x.name))); }, true);` })).identifier;
+  const noLanguages = (await call('Page.addScriptToEvaluateOnNewDocument', { source: `document.addEventListener('DOMContentLoaded', () => { const d = document.getElementById('deck'); if (d) d.removeAttribute('data-languages'); document.querySelectorAll('[data-tr-nl],[data-tr-fr]').forEach(e => [...e.attributes].filter(x => /^data-tr-/.test(x.name)).forEach(x => e.removeAttribute(x.name))); }, true);` })).result.identifier;
   for (const [w, h, touch, name] of [[390, 844, true, '390'], [1366, 768, false, '1366'], [683, 384, false, '683']]) {
     if (!await open(w, h, { touch })) continue;
     await openSettings();

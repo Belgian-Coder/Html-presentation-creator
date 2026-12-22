@@ -36,7 +36,7 @@
   /** Round 301: the icon words to try for search words that no icon names (ICON_SYNONYMS, only those `has` finds), at most four. Pure. */
   function iconTries(words, has) {
     const tries = [];
-    words.forEach(word => (ICON_SYNONYMS[word] || []).forEach(other => { if (!tries.includes(other) && has(other)) tries.push(other); }));
+    words.forEach(word => (hasOwn(ICON_SYNONYMS, word) ? ICON_SYNONYMS[word] : []).forEach(other => { if (!tries.includes(other) && has(other)) tries.push(other); }));
     return tries.slice(0, 4);
   }
   const editorIcons = {

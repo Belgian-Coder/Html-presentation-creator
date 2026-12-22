@@ -220,6 +220,7 @@
     goToSlide(step) {
       const slides = editor.modelScenes(), target = this.state === 'idle' && slides[slides.indexOf(this.sceneNow()) + step];
       if (!target) return;
+      this.keepTypedWords();
       this.stopPlayer();
       if (speech.speaking(this.ttsTest)) speech.stop();
       this.name = target.getAttribute('data-name');
@@ -245,13 +246,14 @@
       else if (what === 'tts-translate') this.translateSpoken();
       else if (what === 'tts-save') this.saveSpoken(this.box.querySelector('.narr-tts-text').value);
       else if (what === 'tts-notes') this.spokenFromNotes();
-      else if (what === 'tts-all') this.spokenForAll();
+      else if (what === 'tts-all') { this.keepTypedWords(); this.spokenForAll(); }
       else if (what === 'tts-remove') this.saveSpoken('');
     },
 
     /** The language switch: the window works on another language of the slides (the take, captions and words of that language). */
     setLanguage(code) {
       if (this.state !== 'idle') return;
+      this.keepTypedWords();
       this.stopPlayer();
       if (speech.speaking(this.ttsTest)) speech.stop();
       this.lang = code;
@@ -304,7 +306,7 @@
       this.draw();
     },
     /** Keeps the words (and the chosen voice) on the slide; empty words remove the spoken narration. One undo step. */
-    saveSpoken(words) {
+    saveSpoken(words, now) {
       const text = String(words || '').split('\n').map(line => line.trim()).filter(Boolean).join('\n');
       const voice = this.box ? this.box.querySelector('[data-narr-voice]').value : '';
       const slide = this.sceneNow();
@@ -313,11 +315,21 @@
         if (target.name === this.name && target.lang === this.lang) this.ttsFor = '';
         this.said(ui(text ? 'editor.ttsSaved' : 'editor.ttsRemoved'));
       };
-      this.change(text ? 'editor.ttsHistorySave' : 'editor.ttsHistoryRemove', (assets, scene) => {
+      const label = text ? 'editor.ttsHistorySave' : 'editor.ttsHistoryRemove', work = (assets, scene) => {
         if (!text) { scene.removeAttribute(this.at('data-narration-tts')); scene.removeAttribute(this.at('data-narration-voice')); return; }
         scene.setAttribute(this.at('data-narration-tts'), text);
         if (voice) scene.setAttribute(this.at('data-narration-voice'), voice); else scene.removeAttribute(this.at('data-narration-voice'));
-      }, target, done);
+      };
+      if (!now) this.change(label, work, target, done);
+      else if (this.changeNow(label, work, true)) done();   // (at once: the window goes on, or the file is saved)
+    },
+    /** Words typed in the box and not kept yet are kept: the window leaves this slide or language, closes, or the file is saved. */
+    keepTypedWords() {
+      const scene = this.box && editor.model && !editor.saving && this.state === 'idle' && this.ttsFor === this.name && this.sceneNow();
+      if (!scene) return;
+      const tidy = words => String(words || '').split('\n').map(line => line.trim()).filter(Boolean).join('\n');
+      const words = this.box.querySelector('.narr-tts-text').value;
+      if (tidy(words) !== tidy(scene.getAttribute(this.at('data-narration-tts')))) this.saveSpoken(words, true);
     },
     /** A run of Translate the script belongs to the slide and language it began on: it is dropped. */
     stopTranslating() { this.translateRun++; this.translating = false; },
@@ -394,6 +406,7 @@
     /** The window closed (replaced: another window took its place): a take in progress is thrown away, as with Esc; the preview stops. */
     finish(replaced) {
       if (this.watcher) { this.watcher.disconnect(); this.watcher = null; }
+      this.keepTypedWords();
       if (this.state !== 'idle') { const recording = this.state === 'recording'; this.discard(); if (recording && !replaced) showToast(ui('editor.narrationDiscarded')); }
       if (speech.speaking(this.ttsTest)) speech.stop();
       this.stopPlayer();

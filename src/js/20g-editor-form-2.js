@@ -285,7 +285,7 @@
     /** The points of a list on the canvas. */
     pointsOf(list) { return Array.from(list.children).filter(child => child.matches('li')); },
     /** When each place in the list appears (its click step, its order): a point that moves takes the place's. */
-    placesOf(list) { return this.pointsOf(list).map(item => ({ step: item.getAttribute('data-reveal-step'), order: item.style.getPropertyValue('--order') })); },
+    placesOf(list) { return this.pointsOf(list).map(item => ({ step: item.getAttribute('data-reveal-step'), order: item.style.getPropertyValue('--order'), reveal: item.classList.contains('reveal') })); },
     /** Gives the points of a list the click step and order of `places`, by position (a moved point keeps the place of its row). */
     givePlaces(list, places) {
       this.pointsOf(list).forEach((item, index) => {
@@ -294,6 +294,8 @@
         if (place.step === null) item.removeAttribute('data-reveal-step'); else item.setAttribute('data-reveal-step', place.step);
         if (place.order === '') item.style.removeProperty('--order'); else item.style.setProperty('--order', place.order);
         if (item.getAttribute('style') === '') item.removeAttribute('style');
+        item.classList.toggle('reveal', place.step === null && !!place.reveal);   // (never both reveal and a click step)
+        if (item.getAttribute('class') === '') item.removeAttribute('class');
       });
     },
     /** The blank text before a node (its line break and indent), or null. */
@@ -329,6 +331,7 @@
         const words = ui('editor.newPoint', { number: points.indexOf(after) + 2 });
         const first = copy.matches('[contenteditable="true"]') ? copy : copy.querySelector('[contenteditable="true"]');
         if (first) first.textContent = words;   // (its small print or bold words go: a new point starts plain)
+        editorCanvas.dropPointExtras(copy, first || copy);
         const step = parseInt(last.step, 10), order = parseFloat(last.order);
         places.push({ step: Number.isFinite(step) ? String(together ? step : step + 1) : null, order: Number.isFinite(order) ? String(order + 1) : '' });
         this.givePlaces(list, places);

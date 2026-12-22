@@ -293,6 +293,7 @@
       const track = stream.getVideoTracks()[0];
       if (!videoIsTab(track)) { this.release(); this.phase = 'idle'; this.showCard('wrongSurface'); return; }
       this.mode = await this.narrow(track);
+      if (this.mode === 'other') { this.release(); this.phase = 'idle'; this.showCard('wrongSurface'); return; }
       try { await track.applyConstraints({ width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: 30, max: 30 } }); } catch (e) { /* the browser keeps its own size */ }
       if (this.cancelled) { this.release(); this.phase = 'done'; this.showCard('cancelled'); return; }   // (Esc while the picture was set up)
       const can = type => MediaRecorder.isTypeSupported(type);
@@ -322,10 +323,12 @@
       this.timeline = videoTimeline(order, videoPace(this.options.pace, this.narrated));
       this.showBar();
       this.played = false;
+      this.plan = null;   // (the last recording's is done: it must not end this one before it plays)
       this.timer = setInterval(() => runSafely('video export', () => this.tick()), 50);
       this.next = setTimeout(() => runSafely('video export', () => this.play()), this.LEAD_MS);
     },
     /** Cuts the shared tab to the stage: Region Capture (the pixels under the stage: the glows behind it too), else Element Capture, else nothing ('tab').
+        'other': the browser can cut its own tab and could not cut this one, so another tab was chosen.
         elementFirst (Record a take): Element Capture first, so what lies over the stage outside it (the status bar, messages) stays out. */
     async narrow(track, elementFirst) {
       const region = async () => {
@@ -342,7 +345,8 @@
         } catch (e) { deck.classList.remove('is-video-element'); }
         return '';
       };
-      return (elementFirst ? (await element()) || (await region()) : (await region()) || (await element())) || 'tab';
+      const cuts = !!((window.CropTarget && track.cropTo) || (window.RestrictionTarget && track.restrictTo));
+      return (elementFirst ? (await element()) || (await region()) : (await region()) || (await element())) || (cuts ? 'other' : 'tab');
     },
     /** The talk starts: the narration plays it, or the slides' own plan. */
     play() {

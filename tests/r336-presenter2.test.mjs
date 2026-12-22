@@ -46,10 +46,10 @@ test('the storage probe of another tab does not draw Settings again', () => {
 
 test('the note to the speaker reaches the confidence monitor only', () => {
   const got = {};
-  const { send } = load([['send', '12c-extra-windows.js']]);
+  const { send, keepsBack } = load([['send', '12c-extra-windows.js'], ['keepsBack', '12c-extra-windows.js']], { SYNC_ORIGIN: '*', WINDOW_KINDS: { confidence: { receive: { confidence() {} } }, prompter: { receive: { confidence() {} } }, second: {} } });
   const item = view => ({ view, win: { postMessage: message => { got[view] = message.payload.message; } } });
-  send.call({ list: [1], alive: () => [item('confidence'), item('second')] }, { type: 'confidence', payload: { message: 'wrap up' } });
-  assert.deepEqual(got, { confidence: 'wrap up', second: '' });
+  send.call({ list: [1], keepsBack, alive: () => [item('confidence'), item('prompter'), item('second')] }, { type: 'confidence', payload: { message: 'wrap up' } });
+  assert.deepEqual(got, { confidence: 'wrap up', prompter: '' });
 });
 
 test('a reloaded presenter can turn the audience spotlight off again', () => {

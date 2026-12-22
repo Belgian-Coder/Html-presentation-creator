@@ -88,7 +88,7 @@
       media.querySelectorAll(':scope > track').forEach(old => old.remove());
       const track = document.createElement('track');
       track.setAttribute('kind', 'captions');
-      track.setAttribute('srclang', (document.documentElement.getAttribute('lang') || 'en').slice(0, 2).toLowerCase());
+      track.setAttribute('srclang', (editor.model.documentElement.getAttribute('lang') || 'en').slice(0, 2).toLowerCase());
       track.setAttribute('label', ui('editor.captionsLabel'));
       track.setAttribute('data-asset', name);
       track.setAttribute('src', dataUrl);

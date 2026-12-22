@@ -110,7 +110,7 @@
     },
     /** A copy of a slide (Duplicate, Paste) leaves behind what belongs to the original: review notes and ids, and its narration recording with its transcript (round 314; the copy policy's slideCopy rows name the same attributes). */
     dropOwnMarks(scene) {
-      ['data-editor-note', 'data-editor-note-done', 'data-review-ids'].forEach(name => { scene.removeAttribute(name); scene.querySelectorAll('[' + name + ']').forEach(element => element.removeAttribute(name)); });
+      ['data-rid', 'data-editor-note', 'data-editor-note-done', 'data-review-ids'].forEach(name => { scene.removeAttribute(name); scene.querySelectorAll('[' + name + ']').forEach(element => element.removeAttribute(name)); });
       const bases = ['data-narration', 'data-transcript'];
       const isOwn = name => bases.some(base => name.startsWith(base));
       if (scene.attributes) Array.from(scene.attributes).map(attribute => attribute.name).filter(isOwn).forEach(name => scene.removeAttribute(name));
@@ -175,7 +175,7 @@
       if (!this.selected) return;
       const scenesBefore = this.modelScenes();
       // several slides picked (Ctrl or Shift+click): they all go, in one step; at least one slide stays
-      const going = this.pickedSlides() || [this.selected];
+      const going = (options && options.going) || this.pickedSlides() || [this.selected];
       if (going.length >= scenesBefore.length) { showToast(ui('editor.lastSlideStays')); return; }   // (a slide show keeps at least one slide: said, not silent)
       const index = scenesBefore.indexOf(going[0]);
       const title = editorLanguages.headingOf(this.selected);   // (what the slide list shows: its own heading)
@@ -184,10 +184,27 @@
       this.nextLabel = label || (going.length > 1 ? ui('editor.historyDeleteSlides', { count: going.length }) : ui('editor.historyDeleteSlide'));   // (a cut names itself: copySlides)   // (History and Undo say a slide went, never "Change")
       if (going.length > 1) this.nextWhere = '';
       const goneNames = going.map(scene => scene.getAttribute('data-name'));
-      try { this.edit(() => { going.forEach(scene => this.detachSlide(scene)); editorRoutes.dropMissing(goneNames); }, { render: false }); }   // (their names leave the talk versions in the same step)
+      try { this.edit(() => { const handOver = this.chapterMarks(going); going.forEach(scene => this.detachSlide(scene)); handOver(); editorRoutes.dropMissing(goneNames); }, { render: false }); }   // (their names leave the talk versions in the same step)
       finally { this.nextLabel = label; this.nextWhere = where; }
       this.select(this.modelScenes()[Math.min(index, this.modelScenes().length - 1)]);
       if (!(options && options.quiet)) this.undoToast(going.length > 1 ? ui('editor.slidesDeleted', { count: going.length }) : ui('editor.slideDeleted', { title }));   // (no question first, as an element's Delete: the message says what went, with Undo)
+    },
+    /** A chapter's speaker and "can be left out" mark are on its first slide. Called before `leaving` slides are deleted or moved;
+        gives the work for after: when such a first slide left its chapter, the next slide of the chapter takes the marks. */
+    chapterMarks(leaving) {
+      const scenes = this.modelScenes(), title = scene => scene.getAttribute('data-title') || '', runs = [];
+      scenes.forEach((first, at) => {
+        if (!leaving.includes(first) || (at && title(scenes[at - 1]) === title(first))) return;
+        for (let next = at + 1; next < scenes.length && title(scenes[next]) === title(first); next++) if (!leaving.includes(scenes[next])) { runs.push({ first, heir: scenes[next] }); return; }
+      });
+      return () => runs.forEach(({ first, heir }) => {
+        const now = this.modelScenes(), deck = this.model.getElementById('deck');
+        for (let at = now.indexOf(heir) - 1; at >= 0 && title(now[at]) === title(heir); at--) if (now[at] === first) return;   // (still in front of its chapter)
+        const speaker = first.getAttribute('data-speaker'), list = parseJsonOr(deck.getAttribute('data-optional-chapters'), []), name = first.getAttribute('data-name');
+        if (speaker) { if (!heir.getAttribute('data-speaker')) heir.setAttribute('data-speaker', speaker); first.removeAttribute('data-speaker'); }
+        if (Array.isArray(list) && list.includes(name)) deck.setAttribute('data-optional-chapters', JSON.stringify(list.map(other => (other === name ? heir.getAttribute('data-name') : other))));
+        this.changedNodes.add(heir); this.changedNodes.add(first);
+      });
     },
     /** Takes a slide out of the stage with its banner and the blank lines before them; returns the banner. */
     detachSlide(scene) {
@@ -213,14 +230,14 @@
       if (named) this.nextLabel = ui('editor.historyMoveSlide');
       const tops = this.slideListTops();
       try {
-        this.edit(() => moving.forEach(each => {
+        this.edit(() => { const handOver = this.chapterMarks(moving); moving.forEach(each => {
           const banner = this.detachSlide(each);
           const anchorNode = target ? (slideBannerOf(target) || target) : this.endOfSlidesMarker();
           // the slide goes before the blank lines that lead to the anchor, so the layout stays tidy
           let anchor = anchorNode;
           while (anchor && anchor.previousSibling && anchor.previousSibling.nodeType === Node.TEXT_NODE && !anchor.previousSibling.textContent.trim()) anchor = anchor.previousSibling;
           placeSlide(this.modelStage(), each, anchor, banner);
-        }), { node: moving[0] });
+        }); handOver(); }, { node: moving[0] });
         this.glideSlideList(tops);
       } finally { if (named) this.nextLabel = null; }   // (also when the move failed: the next change must not carry this name)
     },

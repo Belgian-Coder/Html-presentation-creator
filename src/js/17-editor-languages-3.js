@@ -99,7 +99,7 @@
       else if (name === 'copy-empty') this.copyEmpty();
       else if (name === 'csv') this.exportFile('csv');
       else if (name === 'xliff') this.exportFile('xliff');
-      else if (name === 'import') editorCanvas.pickFile('.csv,.xlf,.xliff,.txt,text/csv,application/xml,text/xml', file => file.text().then(text => this.importText(text, file.name)).catch(() => showToast(ui('editor.transImportBad'))));
+      else if (name === 'import') editorCanvas.pickFile('.csv,.xlf,.xliff,.txt,text/csv,application/xml,text/xml', file => file.arrayBuffer().then(bytes => this.importText(this.textOfFile(bytes), file.name)).catch(() => showToast(ui('editor.transImportBad'))));
       else translationReview.onClick(button, name, event);
     },
     /** A field in the Translations window changed: the "only missing" filter, or a translation. */
@@ -117,11 +117,11 @@
       if (this.target.split('-')[0] === 'fr' && !copied) text = row.kind === 'text' ? frenchTypographyHtml(text) : frenchTypography(text);   // (French spacing and apostrophes, as on the slide)
       const was = this.shownTranslation(row), twins = this.withTwins(row).slice(1).filter(twin => twin.element.isConnected && this.shownTranslation(twin) === was);   // (the same words elsewhere: the same translation)
       const words = kind => kind !== 'text' && twins.length && this.INLINE_TAG_TEST.test(text) ? translateDecode(text.replace(/<br\b[^>]*>/gi, ' ').replace(new RegExp(this.INLINE_TAG_TEST.source, 'gi'), '')) : text;   // (a title twin of a formatted heading: the words, no tags)
-      const value = !notes ? this.fromText(row.kind, words(row.kind)) : copied ? deckLanguages.readUnit(row.element) : this.notesValue(before, text);   // (notes keep their formatting)
+      const value = copied ? deckLanguages.readUnit(row.element) : !notes ? this.fromText(row.kind, words(row.kind)) : this.notesValue(before, text);   // (a copy is the original as stored: a literal "<b>" stays one; notes keep their formatting)
       if (before === value || (value && this.sameHtml(before, value))) return;
       editor.nextLabel = ui(copied ? 'editor.historyTranslationCopy' : 'editor.historyTranslation');
       try {
-        editor.edit(() => { this.store(row.element, this.target, value); twins.forEach(twin => { if (this.store(twin.element, this.target, this.fromText(twin.kind, words(twin.kind)))) editor.changedNodes.add(twin.scene); }); }, { node: row.element });
+        editor.edit(() => { this.store(row.element, this.target, value); twins.forEach(twin => { if (this.store(twin.element, this.target, copied && twin.kind === row.kind ? value : this.fromText(twin.kind, words(twin.kind)))) editor.changedNodes.add(twin.scene); }); }, { node: row.element });
       } finally { editor.nextLabel = null; }
     },
     /** Every text without a translation gets the original as its translation (names, numbers, words that stay): one undo step. */
@@ -210,7 +210,7 @@
       let at = codes.findIndex((cell, index) => spare(index) && known.includes(cell));
       if (at < 0) at = column('translation');
       if (at < 0) at = codes.findIndex((cell, index) => spare(index) && deckLanguages.PATTERN.test(cell) && hasOwn(LANGUAGE_NAMES, cell.split('-')[0]));   // (a language this deck lacks, with a column after it)
-      if (at < 0) at = header.length - 1;
+      if (at < 0 && spare(header.length - 1)) at = header.length - 1;   // (never the originals or the ids as the translation)
       if (at < 0 || (idColumn < 0 && originalColumn < 0)) return null;
       // the language a column names, even when this deck does not have it (the code of an export; not the words id or translation)
       const named = known.includes(codes[at]) ? codes[at] : (at > 0 && at !== idColumn && deckLanguages.PATTERN.test(codes[at]) ? codes[at] : '');
@@ -218,6 +218,11 @@
         const id = idColumn >= 0 ? (line[idColumn] || '').trim() : '';
         return { id, slide: slideColumn >= 0 ? (line[slideColumn] || '').trim() : id.split('#')[0], original: originalColumn >= 0 ? line[originalColumn] : undefined, text: line[at] || '' };
       }) };
+    },
+    /** The text of a translation file: UTF-16 by its mark, else UTF-8, else the Windows code page (Excel's plain "CSV"). */
+    textOfFile(bytes) {
+      const mark = new Uint8Array(bytes, 0, Math.min(2, bytes.byteLength));
+      return mark[0] === 0xFF && mark[1] === 0xFE ? new TextDecoder('utf-16le').decode(bytes) : mark[0] === 0xFE && mark[1] === 0xFF ? new TextDecoder('utf-16be').decode(bytes) : dataDecode(bytes);
     },
     /** A file read: each entry goes to the text it names (its id, when the original is still the same, else the same original on that slide). One undo step. */
     importText(text, fileName) {

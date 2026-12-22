@@ -258,6 +258,9 @@
         const away = this.emptyGoneOf(target);
         if (away) gone.add(away); else left++;
       });
+      new Set(Array.from(gone).filter(element => element.matches('tbody > tr')).map(row => row.parentElement)).forEach(body => {   // (all rows empty: the first one stays)
+        if (Array.from(body.children).every(row => gone.has(row))) { const first = body.children[0]; gone.delete(first); left += targets.filter(target => first.contains(target)).length; }
+      });
       const removed = Array.from(gone).filter(element => !Array.from(gone).some(other => other !== element && other.contains(element)));
       if (!removed.length) return { removed: 0, texts: 0, left };
       if (editorLayers.refusesRemoval(removed)) return null;

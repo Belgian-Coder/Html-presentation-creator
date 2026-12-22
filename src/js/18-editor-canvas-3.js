@@ -3,21 +3,10 @@
 //@ uses: editor, editorLanguages, runSafely, motion, countUpText, cueAccess, unsplitText, effects, listColumns, fitHeroTitle, WORD_HEADS, typographyWhileTyping, editorFxDrawings, editorTools, editorCode, editorLayoutChip (from 17-editor-core-editor, 17-editor-languages, 03-helpers, 05-sync, 05c-count-ups, 06-behaviours, 07-components-motion, 07-effects-registry, 07-cover-title, 17-editor-typography, 18-editor-canvas-fx, 19-tools-animations-2, 20e-editor-code-tab, 20e-editor-layout-chip)
 //@ where: editor-only
     /* ---- Writing the canvas back into the model ---- */
-    /** The canvas copy without the editor's own marks and the drawings the script makes when it runs. */
-    cleanCopy() {
-      const copy = this.scene.cloneNode(true);
-      copy.classList.remove('is-active');
-      copy.removeAttribute('inert');
-      cueAccess.strip(copy);   // (click items out of the accessibility tree while presenting: not part of the slide)
-      copy.querySelectorAll('[data-editor-wrap]').forEach(wrap => wrap.replaceWith(...wrap.childNodes));   // canvas-only spans
-      copy.querySelectorAll(':scope > .slide-footer').forEach(footer => footer.remove());   // the footer is written when the page opens
-      // an emptied text keeps a mark in the file (data-empty-text), so it stays editable after an undo, a save or a reload; typed in: the mark goes
-      copy.querySelectorAll('[contenteditable="true"]:not([data-editor-wrap]), [data-empty-text]').forEach(element => { if (element.textContent.trim()) element.removeAttribute('data-empty-text'); else element.setAttribute('data-empty-text', ''); });
-      copy.querySelectorAll('[contenteditable]').forEach(element => { element.removeAttribute('contenteditable'); element.removeAttribute('spellcheck'); });
+    /** Takes off `copy` what only the canvas or a running effect added (marks, drawings, split words). */
+    stripRuntime(copy) {
       copy.querySelectorAll('[data-editor-empty]').forEach(element => element.removeAttribute('data-editor-empty'));   // (canvas-only: "Type here")
       copy.querySelectorAll('.is-sample-text, [data-editor-sample]').forEach(element => { element.classList.remove('is-sample-text'); element.removeAttribute('data-editor-sample'); if (!element.getAttribute('class')) element.removeAttribute('class'); });   // (canvas-only marks)
-      copy.querySelectorAll('br').forEach(lineBreak => { if (!lineBreak.parentElement.textContent.trim()) lineBreak.remove(); });   // left by an emptied text
-      copy.querySelectorAll(':is(h1, h2, h3, h4, h5, h6) :is(span, b, strong, em, mark):is(:not([class]), .highlight):empty').forEach(word => word.remove());   // a word of a heading typed over (its highlight box would stay)
       copy.classList.remove('is-visible');   // play-through classes (section 19), in case they are still there
       copy.querySelectorAll('.is-editor-selected, .is-editor-dragged, .is-revealed, .is-previewing, .is-dimmed, .is-focus-now, .is-notes-step-hint').forEach(element => element.classList.remove('is-editor-selected', 'is-editor-dragged', 'is-revealed', 'is-previewing', 'is-dimmed', 'is-focus-now', 'is-notes-step-hint'));   // also a running ▶ Preview, Dim the rest
       copy.classList.remove('has-focus', 'is-step-zoomed');
@@ -32,6 +21,21 @@
       copy.querySelectorAll('.count-up').forEach(number => { const end = parseFloat(number.dataset.to); if (Number.isFinite(end)) number.textContent = countUpText(number, end); });
       copy.querySelectorAll('[data-split]').forEach(element => unsplitText(element));   // text by word: the plain text (section 7)
       copy.querySelectorAll('[data-draw] [style*="--draw-length"]').forEach(part => { part.style.removeProperty('--draw-length'); if (part.getAttribute('style') === '') part.removeAttribute('style'); });   // (a shape that draws itself: its measured line lengths are run-time only, section 7)
+    },
+    /** The canvas copy without the editor's own marks and the drawings the script makes when it runs. */
+    cleanCopy() {
+      const copy = this.scene.cloneNode(true);
+      copy.classList.remove('is-active');
+      copy.removeAttribute('inert');
+      cueAccess.strip(copy);   // (click items out of the accessibility tree while presenting: not part of the slide)
+      copy.querySelectorAll('[data-editor-wrap]').forEach(wrap => wrap.replaceWith(...wrap.childNodes));   // canvas-only spans
+      copy.querySelectorAll(':scope > .slide-footer').forEach(footer => footer.remove());   // the footer is written when the page opens
+      // an emptied text keeps a mark in the file (data-empty-text), so it stays editable after an undo, a save or a reload; typed in: the mark goes
+      copy.querySelectorAll('[contenteditable="true"]:not([data-editor-wrap]), [data-empty-text]').forEach(element => { if (element.textContent.trim()) element.removeAttribute('data-empty-text'); else element.setAttribute('data-empty-text', ''); });
+      copy.querySelectorAll('[contenteditable]').forEach(element => { element.removeAttribute('contenteditable'); element.removeAttribute('spellcheck'); });
+      this.stripRuntime(copy);
+      copy.querySelectorAll('br').forEach(lineBreak => { if (!lineBreak.parentElement.textContent.trim()) lineBreak.remove(); });   // left by an emptied text
+      copy.querySelectorAll(':is(h1, h2, h3, h4, h5, h6) :is(span, b, strong, em, mark):is(:not([class]), .highlight):empty').forEach(word => word.remove());   // a word of a heading typed over (its highlight box would stay)
       copy.querySelectorAll('.qr-code').forEach(element => { element.innerHTML = ''; });
       copy.querySelectorAll(':scope > style[data-element-css]').forEach(block => { if (!copy.querySelector('[data-css="' + CSS.escape(block.getAttribute('data-element-css')) + '"]')) block.remove(); });   // its element is gone (section 20e)
       copy.querySelectorAll('[data-asset]').forEach(element => element.removeAttribute('src'));

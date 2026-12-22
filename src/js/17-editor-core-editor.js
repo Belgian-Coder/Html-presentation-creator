@@ -1,5 +1,5 @@
 //@ Section 17: the start of `editor`: the picker answer, model, open and close, browser settings and talk times (undo, redo and drafts: 17-editor-undo).
-//@ uses: draftStrip, settingsPanel, addEditorStyles, fitStageToWindow, phoneView, dataBlocks, readPackedJson, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, imageSwaps, editorCode, editorInk, outputStem, translationMarks, editorLanguages, slideComponents, applyInterfaceTexts, whenIdle, editorRoutes, talkRoutes, timePlan, editorForm (from 17-editor-draft-strip, 13-settings-panel-2, 21-audience-window, 16c-phone-view, 01b-data-blocks, 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 15-images, 20e-editor-code, 17-editor-ink, 03-helpers, 17-editor-translate-run, 17-editor-languages, 07-cover-title, 04-texts, 03-helpers-data, 17-editor-routes, 10-talk-routes, 10-timer, 20g-editor-form)
+//@ uses: draftStrip, settingsPanel, addEditorStyles, fitStageToWindow, phoneView, dataBlocks, readPackedJson, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, imageSwaps, editorCode, editorInk, outputStem, translationMarks, editorLanguages, slideComponents, applyInterfaceTexts, whenIdle, editorRoutes, talkRoutes, timePlan, editorForm, editorStore (from 17-editor-draft-strip, 13-settings-panel-2, 21-audience-window, 16c-phone-view, 01b-data-blocks, 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 15-images, 20e-editor-code, 17-editor-ink, 03-helpers, 17-editor-translate-run, 17-editor-languages, 07-cover-title, 04-texts, 03-helpers-data, 17-editor-routes, 10-talk-routes, 10-timer, 20g-editor-form)
 //@ where: editor-only
   /** What editor.pickFile answers when the browser would not open its save window (the caller saves a download instead). */
   const PICKER_FAILED = { pickerFailed: true };
@@ -202,7 +202,7 @@
       clearTimeout(this.draftTimer);
       this.draftPending = false;
       const writing = this.draftWrites > 0 ? this.lastDraftWrite : null;
-      Object.assign(this, { model: null, selected: null, dirty: false, history: [], future: [], wroteDraft: false, draftFailed: false, cleanHtml: undefined, cleanPrint: undefined, draftTheme: undefined, themeAtOpen: undefined, applied: null, htmlCache: new WeakMap() });   // (first: an E press during the waits below opens the file, not the work)
+      Object.assign(this, { model: null, selected: null, dirty: false, history: [], future: [], wroteDraft: false, draftFailed: false, cleanHtml: undefined, cleanPrint: undefined, draftTheme: undefined, themeAtOpen: undefined, applied: null, fileHandle: null, freshFile: null, freshDeckId: null, freshNameSlide: null, htmlCache: new WeakMap() });   // (first: an E press during the waits below opens the file, not the work)
       if (writing) await writing;
       await editorDrafts.remove(draftKey());
       draftStrip.hide();
@@ -210,7 +210,7 @@
     },
     /** The file as it was opened, or a draft kept from before (only a draft of this same file version). One question about
         the newest draft (older ones, of another tab or an earlier visit, are only counted): continue with it, keep it
-        for later, or discard them all. Drafts kept for later go when this page writes a newer one (flushDraft). */
+        for later, or discard them all. The older ones may be another tab's own work: they stay until discarded or too old. */
     async loadModel() {
       this.model = await (this.preparedModel || parseOriginalInSteps()).catch(() => new DOMParser().parseFromString(originalHtml(), 'text/html'));
       this.preparedModel = null;
@@ -239,9 +239,21 @@
       if (typeof draft.clean === 'string') this.cleanPrint = draft.clean;
       // this draft is this page's own now (under its key: it goes when the work is back to the file or saved)
       if (key !== draftKey() && await editorDrafts.set(draftKey(), Object.assign({}, draft, { rev: 0 })) !== undefined) await editorDrafts.remove(key);
+      await this.takeFreshTalk(draft.fresh);
       this.wroteDraft = true;
       livePages.start();
-      this.declinedDrafts = drafts.slice(1).map(old => ({ key: old.key, at: old.draft.at }));   // (older than the draft taken: they go with the next draft this page writes, unless their tab wrote again)
+    },
+    /** A restored draft of a new talk made from the example: its name rule and, when it was saved, its own file again (freshTalkDraft). */
+    async takeFreshTalk(fresh) {
+      if (!fresh || !fresh.id) return;
+      this.freshDeckId = fresh.id;
+      this.freshNameSlide = fresh.slide;
+      if (!fresh.file) return;
+      const there = editorStore('files', fresh.file.replace(/[^\w-]/g, '') || 'deck');
+      const handle = await there.get('file'), record = await there.get('fileSaved');
+      if (!handle || !record) return;
+      this.freshFile = { handle, name: handle.name, record, deckId: fresh.file };
+      this.fileHandle = handle;
     },
     /** A file opened for editing loses data-open-language (a copy's mark: the author's own file never keeps it). */
     dropOpenLanguage(model) { const element = model && model.getElementById('deck'); if (element) element.removeAttribute('data-open-language'); },
@@ -269,6 +281,7 @@
           const scene = this.modelScenes().find(candidate => candidate.getAttribute('data-name') === name);
           if (scene && Number.isFinite(times[name])) scene.setAttribute('data-estimate', times[name]);
         });
+        if (this.putTimesBack) this.putTimesBack(applied, times, this.modelScenes(), this.model);
         const routes = editorRoutes.routes(), takenRoutes = applied.routes;   // (round 252: a version's times kept in this browser (a rehearsal used as its times) go into its "times", once)
         const takeRoute = route => { const kept = talkRoutes.cleanTimes(storage.read(timePlan.routeKey(route.id))), mark = kept && JSON.stringify(kept); if (!kept || takenRoutes[route.id] === mark) return false; takenRoutes[route.id] = mark; route.times = Object.assign({}, route.times, kept); return true; };
         if (routes.map(takeRoute).some(Boolean)) editorRoutes.write(routes);
@@ -290,12 +303,29 @@
         try { this.record(before); } finally { this.nextLabel = null; }
       }
     },
+    /** Times and a talk length taken in earlier and reset since (with the editor closed): the file's go back, unless edited here since. */
+    putTimesBack(applied, times, sceneList, doc) {
+      sceneList.forEach(scene => {
+        const name = scene.getAttribute('data-name');
+        if (!timePlan.putBack || !timePlan.putBack.has(name) || hasOwn(times, name) || !hasOwn(applied.estimates, name) || scene.getAttribute('data-estimate') !== String(applied.estimates[name])) return;
+        const index = scenes.findIndex(one => one.dataset.name === name), own = index < 0 ? undefined : scenes[index].dataset.estimate;
+        if (own === undefined) scene.removeAttribute('data-estimate'); else scene.setAttribute('data-estimate', own);
+        delete applied.estimates[name];
+      });
+      const deckElement = doc.getElementById('deck');
+      if (timePlan.talkPutBack && storage.read(CONFIG.storageKeys.talkMinutes) === null && Number.isFinite(applied.talk) && (parseInt(deckElement.getAttribute('data-talk-minutes'), 10) || 0) === applied.talk) {
+        this.setTalkAttribute(parseInt(deck.dataset.talkMinutes, 10) || 0, doc);
+        delete applied.talk;
+      }
+    },
     /** Round 319: what takeBrowserSettings would take now, written into `copy` (a copy to share, before Save took it; the model and its undo steps stay as they are).
         Returns the files of the copy when a picture was swapped, else null. */
     browserSettingsInto(copy) {
       const applied = Object.assign({ estimates: {}, texts: {}, swaps: {}, routes: {} }, this.applied), copyDeck = copy.getElementById('deck'), copyStage = copy.getElementById('stage');
       if (!copyDeck || !copyStage) return null;
       const times = storage.read(CONFIG.storageKeys.estimates) || {};
+      applied.estimates = Object.assign({}, applied.estimates);
+      if (this.putTimesBack) this.putTimesBack(applied, times, Array.from(copyStage.querySelectorAll('section.scene[data-name]')), copy);
       copyStage.querySelectorAll('section.scene[data-name]').forEach(scene => {
         const name = scene.getAttribute('data-name');
         if (hasOwn(times, name) && Number.isFinite(times[name]) && applied.estimates[name] !== times[name]) scene.setAttribute('data-estimate', times[name]);

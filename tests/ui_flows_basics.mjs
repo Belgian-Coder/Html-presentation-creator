@@ -30,10 +30,12 @@ export async function captions(ctx) {
     await press('s'); await sleep(500); await tick('captionsOn', false); await sleep(1000);
     await evaluate(`document.getElementById('btnTranscripts').click(); 1`);
     await waitFor(`document.querySelectorAll('.transcripts-dialog[open] .tx-lines li').length >= 2`, 5000);
-    await evaluate(`window.__blobs = []; const make = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { window.__blobs.push(b); return make(b); }; 1`);   // (the zip's bytes are read from the page: a download that Chrome writes late under load is not the check)
+    await evaluate(`window.__blobs = []; window.__downloads = []; const press = HTMLAnchorElement.prototype.click; window.__anchorClick = press; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__downloads.push({ name: this.download, href: this.href }); return press.call(this); }; const make = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { window.__blobs.push(b); return make(b); }; 1`);   // (the zip's bytes are read from the page: a download that Chrome writes late under load is not the check)
     check(await click(`document.querySelector('.transcripts-dialog .tx-export')`), 'subtitles: no Export subtitles… button in the Transcripts window');
     await waitFor(`window.__blobs.length > 0`, 20000);
     const bytes = await evaluate(`(async () => { const b = window.__blobs.find(x => x.size > 0); return b ? Array.from(new Uint8Array(await b.arrayBuffer())).map(n => n.toString(16).padStart(2, '0')).join('') : ''; })()`);
+    const saved = await evaluate(`(() => { HTMLAnchorElement.prototype.click = window.__anchorClick; return window.__downloads; })()`);   // (the bytes below are read from the page: that the download was started is checked here)
+    check(saved.some(d => /\.zip$/.test(d.name) && /^blob:/.test(d.href)), 'subtitles: Export subtitles did not start a download of a .zip ' + JSON.stringify(saved));
     let zip = '';
     if (bytes) { zip = 'from-page.zip'; writeFileSync(join(folder, zip), Buffer.from(bytes, 'hex')); }
     else for (let i = 0; i < 360 && !zip; i++) { await sleep(250); zip = readdirSync(folder).find(name => name.endsWith('.zip')) || ''; }   // (no Blob seen: wait up to 90 s for the file)
@@ -62,10 +64,12 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const captionNow = () => evaluate(`(b => b ? { shown: b.classList.contains('is-shown'), lines: [...b.querySelectorAll('.cap-line')].map(l => l.lang + ' ' + l.textContent) } : null)(document.querySelector('#stage .live-captions'))`);
     const complete = (got, probe) => !!got && got.shown && ['en', 'nl', 'fr'].every(lang => got.lines.some(text => text.startsWith(lang) && text.includes(probe)));
     let word = 0;
-    const lost = [];
+    const lost = [], stuck = [];
+    const at = () => evaluate(`(s => [...document.querySelectorAll('#stage > section.scene')].indexOf(s) + ':' + s.querySelectorAll('.is-revealed').length)(document.querySelector('#stage > section.scene.is-active'))`);
     for (let i = 0; i < 50; i++) {
       let line = '';
       for (let w = 0; w < 5; w++) { line += (line ? ' ' : '') + 'w' + (++word); await evaluate(`window.__send(${JSON.stringify(line)}, ${w === 4}); 1`); await sleep(50); }
+      const from = await at();
       await move(MOVES[i % MOVES.length]);
       if (i % 9 === 4) await evaluate(`window.__endNow(); 1`);
       if (i % 10 === 7) {   // the presenter clicks in the audience window: this window is away and the browser stops its recognition, again and again
@@ -74,6 +78,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         await evaluate(`window.__goAway(false); 1`);
       }
       await sleep(250);
+      if (i % 10 !== 7 && await at() === from) stuck.push(i + ' ' + MOVES[i % MOVES.length][0] + ' at ' + from);
       const probe = 'probe' + i;
       let got = null;
       for (let k = 0; k < 12 && !complete(got, probe); k++) {
@@ -83,6 +88,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       }
       if (!complete(got, probe)) lost.push(i + ': ' + JSON.stringify(got));
     }
+    check(stuck.length <= 3, `captions: the keys did not move the talk (${stuck.length} of 45), so those captions were not tested after a slide change: ` + stuck.slice(0, 6).join(', '));
     check(!lost.length, `captions: after a slide change the words or a translation stopped coming (${lost.length} of 50): ` + lost.slice(0, 3).join(' | '));
     await press('s'); await sleep(500); await tick('captionsOn', false); await press('Escape'); await sleep(300);
 }

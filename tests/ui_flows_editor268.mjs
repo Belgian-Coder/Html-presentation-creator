@@ -24,7 +24,7 @@ export async function editor268({ call, evaluate, sleep, check, problems, startE
     if (request.method === 'OPTIONS') { response.end(); return; }
     if (request.method === 'GET') { response.end(disk); return; }
     const chunks = []; request.on('data', chunk => chunks.push(chunk)); request.on('end', () => { disk = Buffer.concat(chunks); saves.push(disk.toString('utf8')); response.end('ok'); });
-  }).listen(0);
+  }).listen(0, '127.0.0.1');   // (this computer only: the answer holds the whole presentation)
   const port = server.address().port;
   const stub = (await call('Page.addScriptToEvaluateOnNewDocument', { source: `window.showSaveFilePicker = async () => ({ kind: 'file', name: 'Presentation.html', queryPermission: async () => 'granted', requestPermission: async () => 'granted',
     getFile: async () => new File([await (await fetch('http://127.0.0.1:${port}/')).blob()], 'Presentation.html', { lastModified: 1 }),

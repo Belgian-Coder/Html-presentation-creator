@@ -449,6 +449,9 @@
       const holder = editor.model.createElement('template');
       holder.innerHTML = html;
       if (holder.content.children.length !== 1 || holder.content.firstElementChild.matches('section, script, style')) { showToast(ui('block.masterOne')); return; }
+      const clean = editor.cleanForeignMaster(html);   // (typed or pasted HTML: no scripts, frames or outside files)
+      if (!clean) { showToast(ui('block.masterOne')); return; }
+      holder.innerHTML = clean;
       const element = holder.content.firstElementChild;
       element.setAttribute('data-block', name);
       const own = {};

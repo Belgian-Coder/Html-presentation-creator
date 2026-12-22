@@ -4,7 +4,6 @@
 //   N1 A number changed by dragging its name goes back when the browser takes the pointer (pointercancel).
 //   P1 The private "→" lines of the notes stay out of the reading version and the show pack, whatever their tag; the other lines are all there.
 import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const SLIDE = `<section class="scene" data-name="r319" data-title="Round 319" data-estimate="30"><div class="content">
@@ -18,8 +17,8 @@ const SLIDE = `<section class="scene" data-name="r319" data-title="Round 319" da
 `;
 
 /** The part, with the helpers of ui_flows.mjs. */
-export async function r319({ call, evaluate, waitFor, check, startEditor, page }) {
-  const file = join(tmpdir(), 'r319.html');   // (the shipped file with the slide above in front)
+export async function r319({ call, evaluate, waitFor, check, startEditor, page, folder }) {
+  const file = join(folder, 'r319.html');   // (the shipped file with the slide above in front)
   const text = readFileSync(page, 'utf8'), first = text.indexOf('<section class="scene', text.indexOf('id="deck"'));
   writeFileSync(file, text.slice(0, first) + SLIDE + text.slice(first));
   try {

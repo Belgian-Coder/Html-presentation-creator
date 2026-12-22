@@ -29,8 +29,9 @@ export async function r286a({ call, evaluate, waitFor, sleep, check, problems, s
   await command('New presentation'); await sleep(600);
   await evaluate(`(t => { const r = t.getBoundingClientRect(); t.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, clientX: r.x + 5, clientY: r.y + 5 })); })([...document.querySelectorAll('.editor-dialog:not([hidden]) .starter-tile[data-action="new-start"]')].pop()); 1`); await sleep(2000);
   const started = await evaluate(`document.querySelectorAll('.editor-slide-list > li').length`);
+  const closed = await evaluate(`![...document.querySelectorAll('.editor-dialog:not([hidden]) .starter-tile[data-action="new-start"]')].some(t => t.getClientRects().length)`);
   await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`); await key('z', 'KeyZ', 90, 2); await sleep(1200);
-  check(started > 0 && await evaluate(`document.querySelectorAll('.editor-slide-list > li').length`) === fileSlides, 'r286a G1: a double click on a starter after reopening New presentation did not make one undo step back to the file (' + started + ' slides, then ' + await evaluate(`document.querySelectorAll('.editor-slide-list > li').length`) + ', file ' + fileSlides + ')');
+  check(closed && started > 0 && started !== fileSlides && await evaluate(`document.querySelectorAll('.editor-slide-list > li').length`) === fileSlides, 'r286a G1: a double click on a starter after reopening New presentation did not make one undo step back to the file (' + started + ' slides, then ' + await evaluate(`document.querySelectorAll('.editor-slide-list > li').length`) + ', file ' + fileSlides + ')');
   // G5: Ctrl+Shift+D while typing in the Outline view keeps the typed words in the duplicate
   await viewOutline(); await sleep(1200);
   const outlineOk = await evaluate(`(e => { if (!e) return false; e.focus(); return true; })(document.querySelector('.editor-oview .oview-text'))`);

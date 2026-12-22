@@ -529,12 +529,17 @@ def slugify(text):
     return re.sub(r'-+', '-', re.sub(r'[\W_]+', '-', plain.lower())).strip('-') or 'slide'
 
 
+def closes_itself(text, node):
+    """True when the section ends with its own </section> (not with the file, or with the tag of an element around it)."""
+    return node.close_start is not None and text[node.close_start:node.close_start + 9].lower() == '</section'
+
+
 def parse_section(fragment):
     """A fragment that must be exactly one <section class="scene">…</section>; returns its Node and text."""
     fragment = fragment.strip()
     tree = Locator(fragment)
     tops = [n for n in tree.root.children]
-    if len(tops) != 1 or tops[0].tag != 'section' or 'scene' not in tops[0].classes():
+    if len(tops) != 1 or tops[0].tag != 'section' or 'scene' not in tops[0].classes() or not closes_itself(fragment, tops[0]):
         raise SystemExit('The file must hold exactly one <section class="scene" …>…</section>.')
     return tops[0], fragment
 
@@ -636,7 +641,7 @@ def check_click_steps(deck, slide, where, warnings):
         value = node.get('data-reveal-step')
         if value is None:
             continue
-        if not value.strip().isdigit() or int(value) < 1:
+        if not value.strip().isdecimal() or int(value) < 1:
             warnings.append(where + ': data-reveal-step="%s" must be a whole number from 1' % value)
         else:
             steps.add(int(value))
@@ -646,7 +651,7 @@ def check_click_steps(deck, slide, where, warnings):
     for node in walk(slide):
         value = node.get('data-note-step')
         if value is not None and 'speaker-notes' in [c for a in ancestors(node) for c in a.classes()]:
-            if not value.strip().isdigit() or int(value) < 1:
+            if not value.strip().isdecimal() or int(value) < 1:
                 warnings.append(where + ': data-note-step="%s" must be a whole number from 1' % value)
             elif int(value) > clicks:
                 warnings.append(where + ': data-note-step="%s" but the slide has only %d click(s) (the note never lights up)' % (value, clicks))
@@ -703,7 +708,7 @@ def check_slides(deck, slides, errors, warnings):
                 warnings.append(where + ': narration in "%s" but "%s" is not in data-languages on #deck (it is never played)' % (code, code))
         for suffix in [''] + ['-' + code for code in codes]:
             check_narration(slide, suffix, where, narration_assets, errors, warnings)
-        if slide.end == len(deck.text) and not deck.text[slide.start:].rstrip().endswith('</section>'):
+        if not closes_itself(deck.text, slide):
             errors.append(where + ': the <section> is never closed')
         for node in walk(slide):
             if node.tag == 'script' and node.get('type') != 'text/plain':
@@ -776,6 +781,13 @@ def check_slide_links(deck, slides, errors, warnings):
         if href and href.startswith('#') and len(href) > 1 and href[1:] not in names and href[1:] not in ids:
             slide = deck.slide_of(node)
             errors.append('%s: <a href="%s"> points to no slide' % ((slide.get('data-name') if slide else 'deck'), href))
+    for node in deck.nodes:
+        for attribute, value in node.attrs.items():
+            if attribute.startswith('data-tr-') and value and not node.in_template:
+                for target in re.findall(r'href="#([^"]+)"', value):
+                    if target not in names and target not in ids:
+                        slide = deck.slide_of(node)
+                        warnings.append('%s: %s links to #%s, which is no slide' % ((slide.get('data-name') if slide else 'deck'), attribute, target))
 
 
 QR_LINK = re.compile(r'^(?:wifi:.+|[a-z][a-z0-9+.-]*:\S+|[^\s@]+@[^\s@]+\.[a-z]{2,}|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/:?#]\S*)?)$', re.I)
@@ -1079,12 +1091,26 @@ def check_tables_and_blocks(deck, slides, errors, warnings):
             errors.append('%s: data-block="%s" names no reusable block (the deckBlocks block has: %s)' % (where, block_name, ', '.join(block_names) or 'none'))
 
 
+FONT_DATA = ('data:font/', 'data:application/font', 'data:application/x-font')
+
+
+def is_font(value):
+    """An embedded font (by its type, never by its name): kept though no attribute names it."""
+    return str(value).startswith(FONT_DATA)
+
+
+def media_value(value):
+    """True for a data: URL of a kind the page shows whose base64 body is whole (a cut one holds other characters)."""
+    found = ALLOWED_MEDIA.match(value) if isinstance(value, str) else None
+    return bool(found) and re.compile(r'[A-Za-z0-9+/\s]*={0,2}\s*').fullmatch(value, found.end()) is not None
+
+
 def check_assets(deck, slides, errors, warnings):
     """Every asset is a media data URL, every used asset is there, unused ones are noted."""
     # assets
     assets = deck.assets()
     for name, value in assets.items():
-        if not isinstance(value, str) or not ALLOWED_MEDIA.match(value):
+        if not media_value(value):
             errors.append('asset "%s": not a base64 data: URL of an image, video, sound, captions file (.vtt) or font' % name)
         elif len(value) * 3 / 4 > 8 * 1024 * 1024:
             warnings.append('asset "%s" is %.0f MB: the file opens and saves slowly (make it smaller)' % (name, len(value) * 3 / 4 / 1048576))
@@ -1093,7 +1119,7 @@ def check_assets(deck, slides, errors, warnings):
         if assets_read and name not in assets and not name.startswith(('data:', 'blob:')):
             errors.append('asset "%s" is used (%s) but not in the assets block' % (name, ', '.join(sorted(set(where)))))
     for name in assets:
-        if name not in uses and not name.startswith('font') and blocks_read:
+        if name not in uses and not is_font(assets[name]) and blocks_read:
             warnings.append('asset "%s" is not used by any slide (it only makes the file bigger)' % name)
 
 
@@ -1123,6 +1149,15 @@ def packed_css_texts(text, name='css'):
     return pieces
 
 
+def check_packed(deck, slides, errors, warnings):
+    """Every packed piece of the style sheet and main script unpacks (a damaged one means the file cannot start)."""
+    for kind in ('css', 'js'):
+        found = len(re.findall(r'<script type="application/x-gzip-base85" data-pack="%s"' % kind, deck.text))
+        lost = found - len(packed_css_texts(deck.text, kind))
+        if lost:
+            errors.append('%d packed %s piece(s) are damaged: the file cannot start properly (restore it from a backup)' % (lost, kind))
+
+
 def without_brackets(selector):
     """A selector list with what its brackets hold taken out (":is(.a, .b) i" as ":is() i"), so its commas part only the selectors."""
     while True:
@@ -1146,7 +1181,7 @@ def check_lean_effects(deck, slides, errors, warnings):
     kept = {n.get('data-fx') for n in deck.nodes if n.tag == 'script' and n.get('data-pack') == 'css' and n.get('data-fx')}
     for slide in slides:
         names = sorted({token for node in walk(slide) for token in node.classes() if token.startswith('fx-')})
-        missing = [name for name in names if name in registered and name not in styled and not any(name == fx or name.startswith(fx + '-') for fx in kept)]
+        missing = [name for name in names if name in registered and name not in styled and not any(name == fx or (name.startswith(fx + '-') and name not in registered) for fx in kept)]
         if missing:
             warnings.append('slide %s: names %s, but this file has no style for it (a copy that left out the style of the effects it did not use); paste the slide into the full file instead' % (slide.get('data-name') or '?', ', '.join(missing)))
 
@@ -1219,6 +1254,7 @@ VALIDATE_CHECKS = (   # the checks of validate, in the order their messages are 
     check_assets,
     check_offline,
     check_lean_effects,
+    check_packed,
     check_slide_motion,
     check_chart_tables,
 )
@@ -1268,11 +1304,31 @@ def cue_problems(line, clicks):
     return problems
 
 
+def step_number(value):
+    """A click number as the page reads it (parseInt: the digits it starts with, else 0)."""
+    found = re.match(r'\s*\+?([0-9]+)', value or '')
+    return int(found.group(1)) if found else 0
+
+
+def chart_last_step(figure):
+    """A chart's last click: one more per series when it shows them one by one (or tells a story), and its callouts' and focus clicks (as chartSeriesLastStep)."""
+    inside = list(walk(figure))[1:]
+    notes = [step_number(n.get('data-note-step') or n.get('data-focus-step')) for n in inside if 'data-note-step' in n.attrs or 'data-focus-step' in n.attrs]
+    if not notes and 'data-reveal-series' not in figure.attrs and 'data-story' not in figure.attrs:
+        return 0
+    cells = max([sum(c.tag in ('td', 'th') for c in row.children) for row in inside if row.tag == 'tr'] or [0])
+    grows = 'data-reveal-series' in figure.attrs or 'data-story' in figure.attrs
+    return max([step_number(figure.get('data-reveal-step')) + (max(0, cells - 2) if grows else 0)] + notes)
+
+
 def clicks_of(deck, slide):
-    """How many clicks a slide takes: its data-steps, or its highest data-reveal-step if that is more (as the page counts)."""
-    steps = [int(v) for v in (n.get('data-reveal-step') for n in walk(slide)) if v and v.strip().isdecimal()]
-    declared = slide.get('data-steps')
-    return max([int(declared) if declared and declared.isdigit() else 0] + steps)
+    """How many clicks a slide takes, as the page counts (stepsOf): data-steps, reveal and video steps, and a chart's clicks."""
+    steps = [step_number(slide.get('data-steps'))]
+    for node in walk(slide):
+        steps += [step_number(node.get('data-reveal-step')), step_number(node.get('data-play-step'))]
+        if 'chart' in node.classes():
+            steps.append(chart_last_step(node))
+    return max(steps)
 
 
 def slide_row(deck, index, slide):
@@ -1318,10 +1374,19 @@ def parse_args(argv):
     return positional, options
 
 
+OPTIONS = set('--after --all --before --column --count --data --dry-run --file --first --force --json --keep-morph --kind --last --missing --name --out --remove --replace --slide --slides --table --template --text --theme --title --type --unit'.split())
+
+
 def read_input(options):
     if '--file' in options:
-        with open(options['--file'], encoding='utf-8-sig') as handle:   # (Windows PowerShell starts a UTF-8 file with a BOM: never part of the slide)
-            return handle.read()
+        with open(options['--file'], 'rb') as handle:
+            data = handle.read()
+        # (Windows PowerShell starts a UTF-8 file with a BOM, and its ">" writes UTF-16: neither mark is part of the slide)
+        try:
+            text = data.decode('utf-16' if data[:2] in (b'\xff\xfe', b'\xfe\xff') else 'utf-8-sig')
+        except UnicodeDecodeError:
+            raise SystemExit('%s: not UTF-8 text. Save it as UTF-8.' % options['--file'])
+        return text.replace('\r\n', '\n').replace('\r', '\n')
     if '--text' in options:
         return options['--text']
     raise SystemExit('Give --file F or --text "…".')
@@ -1467,7 +1532,7 @@ def cmd_block(deck, command, rest, options):
     if BLOCKS.get(short, (None, None))[1] == 'json' and short != 'assets':
         print(json.dumps(deck.block_json(short), indent=2, ensure_ascii=False))
     elif short == 'assets':
-        print(json.dumps({k: str(v)[:60] + '…' for k, v in deck.block_json('assets').items()}, indent=1))
+        print(json.dumps(deck.block_json('assets'), indent=1, ensure_ascii=False))   # (whole: what is read here may be written back with set-block; "assets" lists them short)
     else:
         print(deck.block_text(short))
     return 0
@@ -1502,6 +1567,11 @@ def cmd_extract_asset(deck, command, rest, options):
         data = b''
     if not data:   # (never an empty or half file over one that is there)
         raise SystemExit('Asset "%s" is damaged: it holds no file.' % rest[0])
+    if same_file(rest[1], deck.path):
+        raise SystemExit('Give another file than the presentation itself: it stays as it is.')
+    if options.get('--dry-run'):
+        print('dry run: nothing written (%d bytes would go to %s)' % (len(data), rest[1]))
+        return 0
     write_atomic(rest[1], data)
     print('wrote ' + rest[1])
     return 0
@@ -1574,11 +1644,14 @@ def update_deck_slide_lists(deck, edit, rename=None, remove=None):
 def follow_rename(deck, edit, old_name, new_name, skip):
     """Links, slide references and the lists on #deck follow a slide's new name (nodes whose id() is in `skip` are rewritten elsewhere)."""
     for node in deck.nodes:
-        if id(node) in skip:
+        if node.in_template or id(node) in skip:   # (the + Slide layouts stay as they are)
             continue
         node_changes = {attribute: new_name for attribute in SLIDE_REFS if node.get(attribute) == old_name}
         if node.tag == 'a' and node.get('href') == '#' + old_name:   # a link in the text follows too
             node_changes['href'] = '#' + new_name
+        for attribute, value in node.attrs.items():   # (and the links inside its translations)
+            if attribute.startswith('data-tr-') and value and 'href="#%s"' % old_name in value:
+                node_changes[attribute] = value.replace('href="#%s"' % old_name, 'href="#%s"' % new_name)
         if node_changes:
             edit.replace(node.start, node.open_end, start_tag_with(deck, node, node_changes))
     update_deck_slide_lists(deck, edit, rename=(old_name, new_name))
@@ -1616,7 +1689,7 @@ def check_deck_setting(name, value):
     """Refuse a value outside the list of an attribute with a list (and a talk length outside 1-600); say so for a name the page does not read."""
     if name in DECK_ENUMS and value is not None and value not in DECK_ENUMS[name]:
         raise SystemExit('%s="%s": use one of %s (file-format.md 3).' % (name, value, ', '.join(DECK_ENUMS[name])))
-    if name == 'data-talk-minutes' and value is not None and not (value.isdigit() and 1 <= int(value) <= 600):
+    if name == 'data-talk-minutes' and value is not None and not (value.isdecimal() and 1 <= int(value) <= 600):
         raise SystemExit('data-talk-minutes="%s": whole minutes, 1 to 600.' % value)
     if name not in DECK_ATTRIBUTES and not name.startswith('data-tr-'):
         print('warning: "%s" is not a deck setting the page reads (file-format.md 3: %s)' % (name, ', '.join(sorted(DECK_ATTRIBUTES))))
@@ -1672,7 +1745,7 @@ def cmd_add_or_duplicate_slide(deck, command, rest, options):
     if command == 'duplicate-slide':
         if not rest:
             raise SystemExit('Name the slide(s) to duplicate.')
-        count = int(options.get('--count', 1)) if str(options.get('--count', 1)).isdigit() else 0
+        count = int(options.get('--count', 1)) if str(options.get('--count', 1)).isdecimal() else 0
         if not 1 <= count <= 500:
             raise SystemExit('--count: a number from 1 to 500.')
         sources = [deck.slide(name) for name in rest]   # (a missing name is told first)
@@ -1704,9 +1777,72 @@ def cmd_add_or_duplicate_slide(deck, command, rest, options):
         base = options.get('--name') or source.get('data-name') or slugify(options.get('--title') or 'slide')
     name, fragment = new_slide_fragment(deck, command, fragment, base, options, taken)
     at, side = insert_point(deck, options)
+    if '--template' in options:
+        fragment = from_layout(fragment, [s.get('data-name') for s in deck.slides() if s.start >= at])
     edit.replace(at, at, placed(new_unit(fragment, name, deck.nl), side, deck.nl))
     edit.commit('slide "%s" added' % name)
     return 0
+
+
+def from_layout(fragment, following):
+    """A slide made from a layout, as the editor makes it: no example notes, no pair marks; buttons that point to layouts point to the slides `following` it."""
+    for node in reversed(list(walk(Locator(fragment).root))):
+        if 'speaker-notes' in node.classes() and node.close_start is not None:
+            fragment = fragment[:node.open_end] + fragment[node.close_start:]
+    following = iter(following)
+    edits = []
+    for node in walk(Locator(fragment).root):
+        changes, removals = {}, [name for name in ('data-then', 'data-pair-of') if name in node.attrs]
+        for attribute in SLIDE_REFS:
+            if (node.get(attribute) or '').startswith('template-'):
+                target = next(following, None) if attribute == 'data-goto' else None
+                if target:
+                    changes[attribute] = target
+                else:
+                    removals.append(attribute)
+        if changes or removals:
+            edits.append((node, changes, removals))
+    for node, changes, removals in reversed(edits):
+        fragment = fragment[:node.start] + start_tag_with_text(fragment[node.start:node.open_end], changes, removals) + fragment[node.open_end:]
+    return fragment
+
+
+ID_LISTS = ('aria-labelledby', 'aria-describedby', 'aria-controls', 'for')   # (attributes that name ids)
+
+
+def own_ids(deck, fragment):
+    """The ids a new slide keeps: those its own drawing or labels point to (renamed, with the pointers, when the file has them); the others go."""
+    if not hasattr(deck, 'new_ids'):
+        deck.new_ids = {n.get('id') for n in deck.nodes if n.get('id') and not n.in_template}
+    nodes = list(walk(Locator(fragment).root))
+    pointed = set(re.findall(r'(?:url\(\s*(?:&quot;|["\'])?|href=["\'])#([\w.:-]+)', fragment))
+    pointed |= {word for node in nodes for name in ID_LISTS for word in (node.get(name) or '').split()}
+    renamed = {}
+    for node in nodes:
+        old = node.get('id')
+        if old and old in pointed:
+            new, number = old, 2
+            while new in deck.new_ids:
+                new, number = '%s-%d' % (old, number), number + 1
+            renamed[old] = new
+            deck.new_ids.add(new)
+    for node in reversed(nodes):
+        changes, removals = {}, []
+        if 'id' in node.attrs:
+            if node.get('id') in renamed:
+                changes['id'] = renamed[node.get('id')]
+            else:
+                removals.append('id')
+        for name in ID_LISTS:
+            words = (node.get(name) or '').split()
+            if any(renamed.get(word, word) != word for word in words):
+                changes[name] = ' '.join(renamed.get(word, word) for word in words)
+        if any(node.get(key) != value for key, value in changes.items()) or removals:
+            fragment = fragment[:node.start] + start_tag_with_text(fragment[node.start:node.open_end], changes, removals) + fragment[node.open_end:]
+    for old, new in renamed.items():
+        if old != new:
+            fragment = re.sub(r'((?:url\(\s*(?:&quot;|["\'])?|href=["\'])#)%s(?![\w.:-])' % re.escape(old), lambda found: found.group(1) + new, fragment)
+    return fragment
 
 
 def new_slide_fragment(deck, command, fragment, base, options, taken):
@@ -1729,10 +1865,10 @@ def new_slide_fragment(deck, command, fragment, base, options, taken):
     fragment = start_tag_with_text(fragment[:tag_end], changes) + fragment[tag_end:]
     if '--template' in options:
         fragment = mark_samples(fragment)   # (the layout's example texts: examples until typed over, as the editor marks them)
-    gone = ['id', 'data-category', 'data-keywords']   # (ids must stay unique, as in the editor; category and search words belong to the layouts in + Slide)
+    gone = ['data-category', 'data-keywords']   # (category and search words belong to the layouts in + Slide)
     if command == 'duplicate-slide' and '--keep-morph' not in options:
         gone.append('data-morph')
-    return name, without_attributes(fragment, gone)
+    return name, own_ids(deck, without_attributes(fragment, gone))
 
 
 def without_attributes(fragment, names):
@@ -1802,7 +1938,7 @@ def cmd_set_notes(deck, command, rest, options):
         edit.replace(start, aside.end, '')
     elif aside:
         edit.replace(aside.open_end, aside.close_start, value)
-    else:
+    elif value.strip():
         edit.replace(slide.close_start, slide.close_start, '  <aside class="speaker-notes">%s</aside>\n  ' % value)
     edit.commit('speaker notes of "%s" set' % rest[0])
     return 0
@@ -1873,6 +2009,17 @@ def cmd_replace_text(deck, command, rest, options):
     return 0
 
 
+MEDIA_TYPES = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.avif': 'image/avif',
+               '.mp4': 'video/mp4', '.webm': 'video/webm', '.ogv': 'video/ogg', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.aac': 'audio/aac',
+               '.opus': 'audio/ogg', '.vtt': 'text/vtt', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.otf': 'font/otf'}
+
+
+def sound_only_webm(data):
+    """True for a .webm that names a sound codec and no picture codec (a recorded narration)."""
+    head = data[:65536]
+    return (b'A_OPUS' in head or b'A_VORBIS' in head) and not (b'V_VP8' in head or b'V_VP9' in head or b'V_AV1' in head)
+
+
 def cmd_add_or_remove_asset(deck, command, rest, options):
     """add-asset and remove-asset: embed a file or take one out."""
     edit = Edit(deck, options)
@@ -1882,15 +2029,13 @@ def cmd_add_or_remove_asset(deck, command, rest, options):
     if command == 'add-asset':
         if name in assets and not options.get('--replace'):
             raise SystemExit('Asset "%s" exists: add --replace to replace it.' % name)
-        mime = mimetypes.guess_type(rest[1])[0] or ''
-        if rest[1].lower().endswith('.webm'):
-            mime = 'video/webm'
-        if rest[1].lower().endswith('.m4a'):
-            mime = 'audio/mp4'
-        if rest[1].lower().endswith('.vtt'):
-            mime = 'text/vtt'   # (a captions file for <track data-asset>)
+        # (a fixed table first: what Python guesses differs between systems, e.g. audio/x-wav, or no .webp at all)
+        mime = MEDIA_TYPES.get(os.path.splitext(rest[1])[1].lower()) or mimetypes.guess_type(rest[1])[0] or ''
         with open(rest[1], 'rb') as handle:
-            data = 'data:%s;base64,%s' % (mime, base64.b64encode(handle.read()).decode('ascii'))
+            raw = handle.read()
+        if mime == 'video/webm' and sound_only_webm(raw):
+            mime = 'audio/webm'
+        data = 'data:%s;base64,%s' % (mime, base64.b64encode(raw).decode('ascii'))
         if not ALLOWED_MEDIA.match(data):
             raise SystemExit('"%s" (%s) is not an image, video, sound, captions file (.vtt) or font the presentation can show.' % (rest[1], mime or 'unknown type'))
         assets[name] = data
@@ -1920,6 +2065,14 @@ def cmd_set_block(deck, command, rest, options):
             value = (script_json if node.tag == 'script' else json.dumps)(json.loads(value), indent=2, ensure_ascii=False)
         except ValueError as error:
             raise SystemExit('Not valid JSON: %s' % error)
+    if short == 'assets':
+        try:
+            old = deck.block_json('assets')
+        except SystemExit:
+            old = {}
+        damaged = [name for name, data in json.loads(value).items() if data != old.get(name) and not media_value(data)]
+        if damaged:
+            raise SystemExit('Not written: %s not a whole file (use add-asset to add or replace a file).' % ', '.join('"%s"' % name for name in damaged[:8]))
     if '</script' in value.lower() or '</style' in value.lower():
         raise SystemExit('The block may not contain "</script" or "</style".')
     value = '\n' + value.strip('\n') + '\n'
@@ -1928,7 +2081,7 @@ def cmd_set_block(deck, command, rest, options):
     return 0
 
 
-OPTIONAL_THEME_KEYS = ('--color-accent-text', '--font-display', '--font-body', '--font-mono', '--radius-scale', '--title-tracking', '--display-stretch', '--title-scale')   # (file-format.md 7.1: the keys a theme may add)
+OPTIONAL_THEME_KEYS = ('--color-accent-text', '--font-display', '--font-numbers', '--font-body', '--font-mono', '--radius-scale', '--title-tracking', '--display-stretch', '--title-scale')   # (file-format.md 7.1: the keys a theme may add)
 
 
 def write_backdrop(deck, edit, color):
@@ -2097,6 +2250,8 @@ def translation_units(deck, slide):
 
 def unit_value(deck, node, kind):
     """What a unit shows in the original language (the editor's readUnit)."""
+    if node.tag == 'title':
+        return html.unescape(deck.text[node.open_end:node.close_start]).strip()
     if kind == 'title':
         return node.get('data-title') or ''
     if kind == 'alt':
@@ -2108,7 +2263,13 @@ def unit_value(deck, node, kind):
 
 def translation_rows(deck, code, names):
     rows = []
-    for slide in [deck.slide(n) for n in names] if names else deck.slides():
+    if not names or 'deck-title' in names:   # (the deck's title, the browser tab: first, as the editor lists it)
+        title = next((n for n in deck.nodes if n.tag == 'title' and not n.in_template and not any(a.tag == 'svg' for a in ancestors(n))), None)
+        if title is not None and title.close_start is not None and (unit_value(deck, title, 'title') or has_translations(title)):
+            rows.append({'id': 'deck-title', 'kind': 'title', 'original': unit_value(deck, title, 'title'), code: title.get('data-tr-' + code) or '', '_node': title})
+    only_title = bool(names) and all(n == 'deck-title' for n in names)
+    names = [n for n in names if n != 'deck-title']
+    for slide in [] if only_title else [deck.slide(n) for n in names] if names else deck.slides():
         for at, (node, kind) in enumerate(translation_units(deck, slide), 1):
             if any('data-sample' in a.attrs for a in ancestors(node)):
                 continue   # (round 252: a layout's example words are not translated; the ids of the other texts stay as they were)
@@ -2343,13 +2504,14 @@ COPY_POLICY = [
     ('view slidesOnly noPresenter preview new', 'attr', 'data-rehearsal-audio'),
     ('view slidesOnly noPresenter preview new', 'attr', 'data-transcripts'),
     ('view slidesOnly noPresenter new slideCopy', 'attr', 'data-cues data-speaker-roles'),
-    ('new', 'attr', 'data-talk-minutes'),
+    ('new noNarration', 'attr', 'data-talk-minutes'),
     ('new', 'attr', 'data-languages'),
     ('new slidesOnly', 'attr', 'data-routes'),
     ('new slidesOnly', 'attr', 'data-optional-chapters'),
     ('noNarration', 'attr', 'data-estimate', 'section.scene'),
     ('view slidesOnly noPresenter', 'attr', 'data-spotlight'),
     ('view new slideCopy', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'),
+    ('view', 'attr', 'data-editor-name'),
     ('view new slideCopy', 'attr', 'data-trans-state'),
     ('view new', 'attr', 'data-glossary'),
     ('share new slideCopy', 'attr', 'data-rid data-rid-next'),
@@ -2543,15 +2705,15 @@ def only_used_fonts(text, path):
             splices.append((themes_node.open_end, themes_node.close_start, '\n' + themes_text + '\n'))
             active = data['themes'][data['active']] if isinstance(data['themes'][data['active']], dict) else {}
             tokens = ','.join(str(active.get(token, '')) for token in THEME_FONT_TOKENS)
-            if not all(active.get(token) for token in THEME_FONT_TOKENS):
-                tokens += ',' + default_font_tokens(text)   # (a theme without its own fonts shows the style sheet's)
+            if any(not theme.get(token) for theme in kept.values() if isinstance(theme, dict) for token in ('--font-display', '--font-body', '--font-mono')):
+                tokens += ',' + default_font_tokens(text)   # (a kept theme without its own fonts shows the style sheet's, as the app's themeWithBaseFonts)
         else:
             themes_text = text[themes_node.open_end:themes_node.close_start]
     if not tokens:
         tokens = default_font_tokens(text)   # (no readable THEMES, or its active theme is not listed: the style sheet's fonts show)
     if fonts_node is not None:
         outer = lambda n: text[n.start:n.end] if n is not None else ''
-        named = font_names_in(tokens + ',' + outer(deck_node) + ',' + outer(styles_node) + ',' + themes_text + ',' + outer(custom_css_node)) | set(EASY_READING_FONTS)
+        named = font_names_in(tokens + ',' + outer(deck_node) + ',' + outer(styles_node) + ',' + themes_text + ',' + outer(custom_css_node) + ',' + ','.join(outer(node(extra)) for extra in ('deckBlocks', 'deckCustomJs', 'deckAnimations'))) | set(EASY_READING_FONTS)
         faces = text[fonts_node.open_end:fonts_node.close_start]
         kept = re.sub(r'@font-face\s*\{[^}]*\}\s*', lambda rule: rule.group(0) if (lambda family: not family or family.group(1) in named)(re.search(r"font-family:\s*'([^']+)'", rule.group(0))) else '', faces)
         splices.append((fonts_node.open_end, fonts_node.close_start, kept))
@@ -2589,7 +2751,9 @@ def drop_unused_effect_css(text, path):
     named = effect_names_in(texts)
     if named is None:
         return text, 0, 0
-    used = lambda fx: fx in named or any(token.startswith(fx + '-') for token in named)
+    names = [node.get('data-fx') for node in pieces]
+    own = lambda fx, token: not any(len(other) > len(fx) and other.startswith(fx + '-') and (token == other or token.startswith(other + '-')) for other in names)   # (fx-code-diff is the code diff's, not fx-code's)
+    used = lambda fx: fx in named or any(token.startswith(fx + '-') and own(fx, token) for token in named)
     gone = [node for node in pieces if not used(node.get('data-fx'))]
     for node in sorted(gone, key=lambda n: n.start, reverse=True):
         text = text[:node.start] + text[node.end:]
@@ -2604,6 +2768,8 @@ def without_unused_assets(text, path, source=None):
     copy.path, copy.text = path, text
     copy.parse()
     node = next((n for n in copy.nodes if n.get('id') == 'deckAssets' and n.tag == 'script' and not n.in_template), None)
+    if node is not None and copy.unreadable('assets'):   # (what it holds cannot be told: a copy for others gets none of it, as the app's withoutUnusedFiles)
+        return text[:node.open_end] + '\n{}\n' + text[node.close_start:]
     assets = copy.assets() if node is not None else {}
     if not assets:
         return text
@@ -2612,9 +2778,9 @@ def without_unused_assets(text, path, source=None):
         words = ''.join(copy.text[n.open_end:n.close_start] for n in copy.nodes if n.get('id') == 'deckBlocks' and n.tag == 'script' and n.close_start is not None)
         named = lambda name: any(form in words for form in (name, html.escape(name), json.dumps(name)[1:-1], json.dumps(name, ensure_ascii=False)[1:-1]))
         before = source.asset_uses() if source is not None else {}
-        kept = {name: value for name, value in assets.items() if name in uses or name not in before or name.startswith('font') or named(name)}
+        kept = {name: value for name, value in assets.items() if name in uses or name not in before or is_font(value) or named(name)}
     else:
-        kept = {name: value for name, value in assets.items() if name in uses or name.startswith('font')}
+        kept = {name: value for name, value in assets.items() if name in uses or is_font(value)}
     if len(kept) == len(assets):
         return text
     return text[:node.open_end] + '\n' + assets_body(kept) + '\n' + text[node.close_start:]
@@ -2638,11 +2804,17 @@ def cmd_export(deck, command, rest, options):
     candidate.parse()
     errors, had = validate(candidate)[0], validate(deck)[0]
     made = [error for error in errors if error not in had]
+    if deck.unreadable('assets'):   # (the copy holds no files at all: said, not a reason to refuse it)
+        made = [error for error in made if not error.startswith('asset "')]
+        print('The assets block cannot be read, so the copy holds no pictures, sounds or videos.')
     if made:   # (round 255: a copy the export itself broke is not written; the errors are listed)
         print('Not written: the %s copy would have %d validation error(s) the original does not have:' % (kind, len(made)), file=sys.stderr)
         for error in made:
             print('  ' + str(error), file=sys.stderr)
         return 1
+    if options.get('--dry-run'):
+        print('dry run: nothing written (the %s copy would hold %d slides)' % (kind, len(candidate.slides())))
+        return 0
     write_atomic(out, text.encode('utf-8'))
     print('%s copy written: %s (%d slides)' % (kind, os.path.basename(out), len(candidate.slides())))
     if errors:   # (the original's own errors stay in its copy: said, one a line)
@@ -2717,6 +2889,9 @@ def main(argv):
     if command not in COMMANDS:
         raise SystemExit('Unknown command "%s". Commands: %s (python deck.py help).' % (command, ', '.join(COMMANDS)))
     positional, options = parse_args(argv[1:])
+    unknown = sorted(set(options) - OPTIONS)
+    if unknown and command != 'set-theme-color':   # (a mistyped option would otherwise change more than asked)
+        raise SystemExit('Unknown option %s (python deck.py help). Nothing was written.' % ', '.join(unknown))
     if not positional:
         raise SystemExit('Give the presentation file: python deck.py %s <file.html> …' % command)
     deck = Deck(positional[0])

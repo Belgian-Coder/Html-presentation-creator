@@ -49,7 +49,7 @@
     const text = String(request || '').trim(), list = slides || [];
     if (!text || /\?\s*$/.test(text)) return null;
     const lead = '^[^\\p{L}\\p{N}]*(?:(?:please|pls|graag|svp|can\\s+you|could\\s+you|kun\\s+je|kan\\s+je|wil\\s+je|peux-tu|pouvez-vous)\\s+)?', the = '(?:(?:the|my|de|het|mijn|le|la|les|mon|ma)\\s+|l[\'’]\\s*)?';
-    const slideAt = (words, extra) => { const found = aiSlideRef(String(words || '').replace(/^\s*(?:of|on|for|van|voor|de|du|pour|d['’])\s*/iu, ''), list, current); return found ? Object.assign({ slide: found.number, missing: !!found.missing, missingName: found.name || '' }, extra) : null; };
+    const slideAt = (words, extra) => { const found = aiSlideRef(String(words || '').replace(/^\s*(?:of|on|for|van|voor|de|du|pour|d['’])\s*/iu, ''), list, current); return found ? Object.assign({ slide: found.number, missing: !!found.missing, missingName: found.same ? '' : found.name || '' }, found.same ? { same: found.same, sameName: found.name } : {}, extra) : null; };
     const sized = aiTextSizeAsked(text);   // (round 289: Bigger text / Smaller text, 10% a time, on the selected text or the slide)
     if (sized) { const made = slideAt(sized.slideWords || 'this slide', { kind: 'textSize', up: sized.up, factor: (sized.strong ? 1.25 : 1.1) ** (sized.up ? 1 : -1), percent: sized.strong ? 25 : 10, named: !!sized.slideWords, picked: !sized.slideWords && !!(side && side.selection), say: '' }); if (made) return made; }
     const subject = '((?:[^"“«]*?["“«][^"”»]*["”»])|.+?)';   // (a quoted slide name stays whole, even with "to" or a colon inside)
@@ -124,6 +124,7 @@
         const label = editor.nextLabel;
         editor.nextLabel = ui('ai.cmdTimeLabel');
         try { editor.edit(() => { aiPutAttribute(scene, 'data-estimate', String(command.seconds)); editor.changedNodes.add(scene); }, { node: scene }); } finally { editor.nextLabel = label; }
+        editor.forgetBrowserTimes([scene.getAttribute('data-name')]);
         commands.done(run, ui('ai.cmdTimed', { number, seconds: command.seconds, title }), before);
       } else if (command.kind === 'textSize') {
         this.textSize(command, scene, number, run, before, commands);

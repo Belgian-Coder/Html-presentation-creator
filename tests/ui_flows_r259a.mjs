@@ -1,6 +1,7 @@
 // ui_flows part r259a (round 259, fixer A): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r259a node tests/ui_flows.mjs).
 //   S1 the time-recovery card comes and goes without changing the size of the notes, the speaker box or the next cue at 1366x768, 1280x720 and 768x1024 (mouse and touch);
 //   S2 the Chapters drawer opened with C gives the keyboard back to where it was on Esc; S3 the edge tabs name their drawer with aria-controls.
+import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
 const BOXES = `JSON.stringify(['.presenter-main', '.presenter-room', '.presenter-head', '.presenter-next-row', '.presenter-preview-box', '.presenter-top', '.presenter-setup-slot', '.presenter-speaker', '.presenter-controls', '.presenter-nav', '.presenter-nav-next', '.presenter-tools', '.presenter-notes-pane', '.presenter-notes']
@@ -12,7 +13,7 @@ export async function r259a({ call, evaluate, waitFor, sleep, press, check, prob
   const url = pathToFileURL(page).href;
   const own = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
   const closeOthers = async () => { for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !own.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); };
-  const open = async (width, height, touch) => {
+  const open = opened(problems, 'ui_r259a open', async (width, height, touch) => {
     await closeOthers();
     await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: !!touch });
     await touchScreen(!!touch);
@@ -22,7 +23,7 @@ export async function r259a({ call, evaluate, waitFor, sleep, press, check, prob
     await sleep(1200); await evaluate(`document.body.focus(); 1`);
     await press('p'); await sleep(2000);
     return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
-  };
+  });
   for (const [width, height, touch] of [[1366, 768, false], [1280, 720, false], [768, 1024, false], [768, 1024, true], [375, 812, true]]) {
     const name = width + 'x' + height + (touch ? ' touch' : '');
     if (!await open(width, height, touch)) { problems.push('r259a: the presenter view did not open at ' + name); continue; }

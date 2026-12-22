@@ -69,10 +69,10 @@ test('one question: an answer that ends after a newer question shows no answer c
 test('translate: Stop during the last text lists no proposal', async () => {
   const run = runOf(1, { scope: 'slide', point: '' });
   const row = { kind: 'text', element: {}, scene: { getAttribute: () => 's' } };
-  const { translate } = load([['translate', '17-editor-ai-assistant-answer.js']], { ui, AI_LANGUAGE_ENGLISH: {}, LANGUAGE_NAMES: {}, countText: ui, DOMException, editorLanguages: { originalCode: () => 'en', rows: () => [row], headingOf: () => 'H' },
+  const { translate } = load([['translate', '17-editor-ai-assistant-answer.js']], { ui, AI_LANGUAGE_ENGLISH: {}, LANGUAGE_NAMES: {}, countText: ui, DOMException, editorLanguages: { originalCode: () => 'en', rows: () => [row], headingOf: () => 'H', nearCode: code => code },
     onDeviceAI: { usingLocal: () => false, has: () => true }, aiPickRows: rows => rows, translationMarks: { status: () => 'missing' }, deckLanguages: { readUnit: () => 'words', translationOf: () => null },
     aiPathIn: () => [], machineTranslation: { part: async () => { run.controller.abort(); return 'mots'; } } });
-  const assistant = { result: 'newer', async readModel() { return {}; }, context: () => ({}), namedRows: rows => rows, textsOf: () => [], drawActions() {} };
+  const assistant = { result: 'newer', async readModel() { return {}; }, context: () => ({}), namedRows: rows => rows, absentNamed: () => [], textsOf: () => [], drawActions() {} };
   await assert.rejects(translate.call(assistant, 'fr', 'slide', run), { name: 'AbortError' });
   assert.equal(assistant.result, 'newer');
 });
@@ -123,7 +123,7 @@ test('Make an outline clicked twice asks the model once', async () => {
 
 test('a finished translation run leaves the newer run its Stop', async () => {
   const newer = new AbortController();
-  const stubs = { ui, DOMException, AbortController, onDeviceAI: { usingLocal: () => true }, editorLanguages: { rows: () => [], originalCode: () => 'en', list: () => [] }, deckLanguages: {}, translationMarks: {}, editor: { model: null } };
+  const stubs = { ui, DOMException, AbortController, onDeviceAI: { usingLocal: () => true }, editorLanguages: { rows: () => [], originalCode: () => 'en', list: () => [], nearCode: code => code }, deckLanguages: {}, translationMarks: {}, editor: { model: null } };
   const { translateDeck } = load(['translateDeck'], stubs);
   const deck = { controller: null, plan: () => ({ batches: [] }), errorText: String };
   stubs.onDeviceAI.translatorFor = async () => { deck.controller = newer; return null; };
@@ -189,7 +189,7 @@ test('Try again: Stop during the check keeps the old words', async () => {
   const scene = {};
   const result = { actions: [old], failing: new Map([[old, 'too long']]), ctx: { scene, elements: [], texts: [] } };
   const assistant = {
-    askId: 0, panel, result, rows: [{ retry: true, picks: [0], type: 'setNotes', name: 'Notes' }], drawPoint() {}, drawActions() {}, endAsk() {},
+    askId: 0, panel, result, rows: [{ retry: true, picks: [0], type: 'setNotes', name: 'Notes' }], drawPoint() {}, drawActions() {}, drawApplyState() {}, endAsk() {},
     async languageOf() { return {}; }, async readySession() { return { layouts: [] }; }, retryPrompt: () => '',
     schemaFor: () => ({ properties: { actions: {} } }), modelAsker: () => ({ ask: async () => ({ ok: [fresh] }) }),
     async selfCheck() { this.controller.abort(); return []; },

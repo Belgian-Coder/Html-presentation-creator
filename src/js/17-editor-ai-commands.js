@@ -25,6 +25,12 @@
     const ref = new RegExp('^(?:(?:the|this|that|de|deze|die|het|la|le|cette|cet|ce)\\s+|l[\'’]\\s*)?(?:' + place + ')?' + AI_SLIDE_WORD + '(?:' + AI_SLIDE_NUMBER + ')?(?:\\s+(?:actuelle|courante))?$', 'iu');
     if (!ref.test(head)) return null;
     const named = aiSlideOfRequest(text, slides);
+    if (named && called && !named.missing) {   // (a command takes a slide by its whole title only: "Pricing 2027" is not the slide Pricing)
+      const bare = value => String(value || '').toLowerCase().replace(/\s+/g, ' ').replace(/^[\s"“”‘’'«»]+|[\s"“”‘’'«».!?]+$/gu, ''), asked = bare(text.slice(called.index + called[0].length)), slide = (slides || [])[named.number - 1] || {};
+      if (asked !== bare(slide.title) && asked !== bare(slide.name)) return { number: 0, missing: true, name: asked };
+      const same = slides.map((each, at) => (bare(each.title) === asked || bare(each.name) === asked ? at + 1 : 0)).filter(Boolean);
+      if (same.length > 1) return Object.assign({}, named, { same, name: asked });   // (two slides of one title: a command that changes one asks which)
+    }
     return named ? (named.range || named.list ? null : named) : { number: current || 0, missing: false };   // (no number: the open slide)
   }
   /** The place words of a move ("after slide 7", "to the end", "naar plaats 2", "avant la diapositive 1"): { after | before (a slide number), end, start, position }, or null. */
@@ -117,7 +123,7 @@
     const everyHidden = new RegExp(lead + '(?:(?:show|toon|affiche[rz]?|montre[rz]?|put)\\s+(?:me\\s+)?(?:all|every|alle|toutes?|tous)\\s+(?:the\\s+|de\\s+|les\\s+)?(?:(?:hidden|skipped|verborgen|overgeslagen|masquée?s|cachée?s)\\s+(?:slides|dia[\'’]?s|diapositives|diapos)|(?:slides|dia[\'’]?s|diapositives|diapos)\\s+(?:hidden|skipped|verborgen|overgeslagen|masquée?s|cachée?s))|(?:unhide|unskip|réaffiche[rz]?|reaffiche[rz]?)\\s+(?:all|every|alle|toutes?|tous)(?:\\s+(?:the|de|les))?(?:\\s+(?:hidden|skipped|verborgen|masquées|cachées))?(?:\\s+(?:slides|dia[\'’]?s|diapositives|diapos))?)' + tail, 'iu').test(text);
     if (everyHidden) return { kind: 'show', slide: 0, missing: false, missingName: '', all: true };   // (round 260: "Show all hidden slides": the slides the talk skips, found when it runs)
     const ref = words => aiSlideRef(words, list, current);
-    const made = (kind, found, extra) => (found ? Object.assign({ kind, slide: found.number, missing: !!found.missing, missingName: found.name || '' }, extra || {}) : null);
+    const made = (kind, found, extra) => (found ? Object.assign({ kind, slide: found.number, missing: !!found.missing, missingName: found.same ? '' : found.name || '' }, found.same ? { same: found.same, sameName: found.name } : {}, extra || {}) : null);
     /* several slides ("slides 3 to 5", "slides 3 and 7", "dia 4 tot en met 6"): { number, missing, numbers }, or null */
     const many = words => {
       const clean = String(words || '').replace(/[\s.!?]+$/u, '').trim();
@@ -130,7 +136,7 @@
     /* a slide by its title: "the pricing slide" (the lookup of "the slide called Pricing") */
     const titled = words => {
       const found = /^(?:(?:the|de|het|la|le|l['’])\s*)?(.+?)\s+(?:slide|dia|diapositive|diapo|folie)[\s.!?]*$/iu.exec(String(words || '').trim());
-      const called = found && aiSlideOfRequest('the slide called ' + found[1], list);
+      const called = found && aiSlideRef('the slide called ' + found[1], list, current);
       return called && !called.missing && called.number ? called : null;
     };
     const again = new RegExp(lead + '(?:show|toon|affiche[rz]?|montre[rz]?|put)\\s+(.+?)\\s+(?:again|back(?:\\s+in)?|weer|opnieuw|terug|à\\s+nouveau|de\\s+nouveau)' + tail, 'iu').exec(text);
@@ -141,7 +147,7 @@
     const swap = new RegExp(lead + '(?:swap|switch|exchange|wissel|verwissel|ruil|échange[rz]?|echange[rz]?|permute[rz]?|inverse[rz]?)\\s+(.+?)\\s+(?:and|with|en|met|et|avec|&)\\s+(.+?)(?:\\s+(?:around|om|round|about))?' + tail, 'iu').exec(text);
     if (swap) {
       const first = ref(swap[1]) || ref('slide ' + swap[1].replace(/^(?:(?:the|de|les)\s+)?(?:slides?|diapositives?|diapos?|dia['’]?s|dia)\s*/iu, '')), second = ref(swap[2]) || (/^#?\d{1,3}$/.test(swap[2].trim()) ? ref('slide ' + swap[2].trim().replace('#', '')) : null);
-      if (first && second && !first.missing === !second.missing && first.number !== second.number) return made('swap', first, { second: second.number });
+      if (first && second && !first.missing === !second.missing && first.number !== second.number) return made('swap', first, Object.assign({ second: second.number }, second.same ? { same: second.same, sameName: second.name } : {}));
       if (first && second && (first.missing || second.missing)) { const gone = first.missing ? first : second; return made('swap', gone, { second: 0 }); }
     }
     const move = new RegExp(lead + '(?:move|put|verplaats|zet|déplace[rz]?|deplace[rz]?|mets|mettre)\\s+(.+?)\\s+(after|behind|below|before|above|(?:to\\s+(?:the\\s+)?|naar\\s+(?:het\\s+)?)(?:end|bottom|start|beginning|front|top|back|einde|eind|begin)|to\\s+(?:position|place|spot|number)|(?:(?:helemaal|allemaal)\\s+)?(?:vooraan|achteraan|voorop)|en\\s+(?:tête|queue|premier|dernier)|to|na|achter|onder|voor|boven|naar\\s+(?:plaats|positie)|naar|après|apres|derrière|derriere|avant|à\\s+la\\s+fin|a\\s+la\\s+fin|au\\s+(?:début|debut)|en\\s+(?:position|place)|à\\s+la\\s+(?:position|place)|à|a)(?:\\s+(.+?))?' + tail, 'iu').exec(text);

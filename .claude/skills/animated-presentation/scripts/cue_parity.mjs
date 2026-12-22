@@ -92,8 +92,10 @@ try {
     report.slides++;
   }
   // phase B: the picture export (Save slides as pictures) needs the editor open
-  await key('e', 'KeyE', 69);
-  if (!await waitFor(`!!document.querySelector('.editor:not([hidden]) .editor-stage .scene') && typeof window.__deckCuePicture === 'function'`, 10000)) report.notes.push('the editor did not open: the picture export was not compared');
+  const lean = await evaluate(`!!document.getElementById('deck')?.hasAttribute('data-no-editor')`);   // (a copy without the editor has no picture export to compare)
+  if (!lean) await key('e', 'KeyE', 69);
+  if (lean) console.log('A copy without the editor: the picture export is not compared.');
+  else if (!await waitFor(`!!document.querySelector('.editor:not([hidden]) .editor-stage .scene') && typeof window.__deckCuePicture === 'function'`, 10000)) report.notes.push('the editor did not open: the picture export was not compared');
   else for (const [name, { total, states }] of live) {
     for (const step of Object.keys(states).map(Number)) {
       const picture = JSON.parse(await evaluate(`JSON.stringify(window.__deckCuePicture(${JSON.stringify(name)}, ${step}))`));

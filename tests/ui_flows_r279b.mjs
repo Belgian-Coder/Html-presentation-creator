@@ -2,6 +2,7 @@
 //   A3: a text edited while the answer waits: the row is marked stale, Apply goes off.   A5: a reply of six words or more in another language than the slide's is flagged and stays ticked.
 //   A6: closing the panel while a question runs lets it finish; a toast with Show says so.
 
+import { opened } from './helpers.mjs';
 /** A stand-in Prompt API with a model that is set up; window.__mode = { reply, delay }. */
 const FAKE_279 = `(() => {
   window.__deckTestHooks = true; window.__mode = {};
@@ -18,11 +19,11 @@ export async function r279b({ call, evaluate, waitFor, sleep, check, problems, s
   const type = text => evaluate(`(t => { t.focus(); t.value = ${JSON.stringify(text)}; t.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('.editor-assistant textarea')); 1`);
   const send = () => evaluate(`document.querySelector('.editor-assistant [data-ai="ask"]').click(); 1`);
   const mode = value => evaluate(`window.__mode = ${JSON.stringify(value)}; 1`);
-  const open = async () => {
+  const open = opened(problems, 'ui_r279b open', async () => {
     if (!await startEditor(1366, 900, false, page, 'title')) { problems.push('r279b: the editor did not open'); return false; }
     if (!await openPanel()) { problems.push('r279b: the AI assistant did not open'); return false; }
     return true;
-  };
+  });
 
   // ---- A5: six words of another language are flagged and stay ticked ----
   if (!await open()) return;

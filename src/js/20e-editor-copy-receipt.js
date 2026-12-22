@@ -9,7 +9,7 @@
   const COPY_RECEIPT_KEYS = {
     'data-rehearsal-audio': 'copy.receipt.recordings', 'data-transcripts': 'copy.receipt.transcripts', 'data-cues': 'copy.receipt.cues',
     'data-talk-minutes': 'copy.receipt.talkMinutes', 'data-languages': 'copy.receipt.languageList', 'data-routes': 'copy.receipt.routes', 'data-optional-chapters': 'copy.receipt.optional', 'data-estimate': 'copy.receipt.estimates', 'data-spotlight': 'copy.receipt.spotlight',
-    'data-editor-note': 'copy.receipt.comments', 'data-trans-state': 'copy.receipt.transState', 'data-glossary': 'copy.receipt.glossary', 'data-rid': 'copy.receipt.reviewIds',
+    'data-editor-note': 'copy.receipt.comments', 'data-trans-state': 'copy.receipt.transState', 'data-glossary': 'copy.receipt.glossary', 'data-editor-name': 'copy.receipt.layerNames', 'data-rid': 'copy.receipt.reviewIds',
     'data-from-table': 'copy.receipt.links', '.speaker-notes [data-sample]': 'copy.receipt.sampleTips', 'data-sample': 'copy.receipt.sampleMarks', 'data-speaker': 'copy.receipt.speakers',
     'data-narration-tts': 'copy.receipt.narrationWords', 'data-narration': 'copy.receipt.narration', deckTables: 'copy.receipt.tables', deckAnimations: 'copy.receipt.animations',
     deckCustomJs: 'copy.receipt.customJs', 'template#slideTemplates': 'copy.receipt.layouts', '[data-needs="editor"]': 'copy.receipt.editorHints', '[data-needs="both"]': 'copy.receipt.editorHints', '[data-needs="presenter"]': 'copy.receipt.presenterHints',

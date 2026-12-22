@@ -290,14 +290,26 @@
       });
       showToast(ui('media.removed' + (removed === 1 ? 'One' : ''), { count: removed }));
     },
+    /** A chosen media file's type: the browser's, else (none, or not a media type) from its name. */
+    typeOfFile(file) {
+      const type = String(file.type).toLowerCase();
+      if (/^(image|video|audio)\//.test(type)) return type;
+      const ending = (/\.([a-z0-9]+)$/i.exec(file.name || '') || [])[1];
+      const types = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', svg: 'image/svg+xml', mp4: 'video/mp4', webm: 'video/webm', ogv: 'video/ogg', mov: 'video/quicktime',
+        mp3: 'audio/mpeg', m4a: 'audio/x-m4a', ogg: 'audio/ogg', opus: 'audio/ogg', wav: 'audio/wav', aac: 'audio/aac' };
+      return types[String(ending).toLowerCase()] || type;
+    },
+    /** `dataUrl` read from a file the browser gave no media type, with `type` in its place. */
+    withType(dataUrl, type) { return type ? String(dataUrl).replace(/^data:(?:application\/octet-stream)?(?=[;,])/, 'data:' + type) : dataUrl; },
     /** Replace everywhere…: a file of the same kind is chosen; every place that uses this file shows it (one undo step). */
     pickReplacement(name) {
       if (/^data:text\/vtt/i.test(String(editor.modelAssets()[name]))) return;   // (captions are replaced with Captions… on their video, not as a picture)
       const { kind } = this.kindOf(editor.modelAssets()[name]);
       const accept = kind === 'other' ? '' : kind + '/*';
       editorCanvas.pickFile(accept, file => {
-        if (accept && !String(file.type).startsWith(kind + '/')) { showToast(ui('media.wrongKind', { kind: ui('media.kind_' + kind) })); return; }
-        editorCanvas.readFile(file, dataUrl => this.replaceEverywhere(name, dataUrl), { kind: 'replace-everywhere', name });
+        const type = this.typeOfFile(file);
+        if (accept && !type.startsWith(kind + '/')) { showToast(ui('media.wrongKind', { kind: ui('media.kind_' + kind) })); return; }
+        editorCanvas.readFile(file, dataUrl => this.replaceEverywhere(name, this.withType(dataUrl, type)), { kind: 'replace-everywhere', name });
       });
     },
     /** Relink…: a file is chosen for a name the slides use that has no file; every place that names it shows the file (one undo step). */
@@ -306,8 +318,9 @@
       const kind = kinds.length === 1 ? kinds[0] : '';   // (a name used as picture and as video: any file)
       const accept = kind ? kind + '/*' : 'image/*,video/*,audio/*';
       editorCanvas.pickFile(accept, file => {
-        if (kind && !String(file.type).startsWith(kind + '/')) { showToast(ui('media.wrongKind', { kind: ui('media.kind_' + kind) })); return; }
-        editorCanvas.readFile(file, dataUrl => this.relink(name, dataUrl), { kind: 'relink', name });
+        const type = this.typeOfFile(file);
+        if (kind && !type.startsWith(kind + '/')) { showToast(ui('media.wrongKind', { kind: ui('media.kind_' + kind) })); return; }
+        editorCanvas.readFile(file, dataUrl => this.relink(name, this.withType(dataUrl, type)), { kind: 'relink', name });
       });
     },
     /** The file is kept under the missing name itself, so every reference (slides, logo, layouts of + New slide) is whole again with no markup changed. */

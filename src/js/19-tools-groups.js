@@ -211,7 +211,7 @@
     /** Renumbers the clicks of a slide 1, 2, 3, ... without empty clicks in between (not on a slide whose script
         counts its own steps, data-steps); speaker-note lines keep pointing at the same moment. */
     closeClickGaps(scene) {
-      if (ownStepsOf(scene)) return false;
+      if (ownStepsOf(scene) || Array.from(scene.querySelectorAll('.chart[data-reveal-series], .chart[data-story], .chart [data-note-step], .chart [data-focus-step]')).some(node => node.closest('.chart'))) return false;   // (a chart's series and callouts take clicks too)
       const items = Array.from(scene.querySelectorAll('[data-reveal-step], [data-play-step]')).filter(node => !node.closest('.speaker-notes'));
       // a video or sound can have both: the click it appears on and the click it plays on
       const marks = items.flatMap(node => ['data-reveal-step', 'data-play-step'].map(attribute => ({ node, attribute, step: parseInt(node.getAttribute(attribute), 10) || 0 }))).filter(mark => mark.step > 0);

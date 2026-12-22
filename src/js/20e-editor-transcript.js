@@ -26,13 +26,20 @@
       const button = (key, run) => { const element = document.createElement('button'); element.type = 'button'; element.textContent = ui(key); element.addEventListener('click', run); box.appendChild(element); };
       const inFile = this.list().some(entry => entry && entry.id === item.id);
       if (inFile) button('editor.subsUnkeep', () => this.unkeep(item).then(redraw));
+      if (inFile && this.changed(item, lines)) button('editor.subsUpdate', () => this.keep(item, lines).then(redraw));   // (edited since it was kept: the file still has the old words)
       else button('editor.subsKeep', () => this.keep(item, lines).then(redraw));
       button('editor.subsNarration', () => this.narration(item, lines));
     },
+    /** The lines of a transcript as the file keeps them. */
+    linesToKeep(lines) { return mergeTranscriptLines(lines, { minMs: 0, mergeWords: 0, mergeGapMs: -1 }).map(line => ({ start: line.start, end: line.end, name: line.name, step: line.step, text: line.text, tr: line.tr })); },
+    /** True when the file's copy of this transcript has other words than the one shown. */
+    changed(item, lines) {
+      const kept = this.list().find(entry => entry && entry.id === item.id);
+      return !!kept && JSON.stringify(kept.lines) !== JSON.stringify(this.linesToKeep(lines));
+    },
     /** Keep in the file: the transcript (as this browser has it now) into data-transcripts (one undo step). */
     async keep(item, lines) {
-      const entry = { id: item.id, at: item.at, lang: item.lang, title: item.title, ms: item.ms, marks: item.marks,
-        lines: mergeTranscriptLines(lines, { minMs: 0, mergeWords: 0, mergeGapMs: -1 }).map(line => ({ start: line.start, end: line.end, name: line.name, step: line.step, text: line.text, tr: line.tr })) };
+      const entry = { id: item.id, at: item.at, lang: item.lang, title: item.title, ms: item.ms, marks: item.marks, lines: this.linesToKeep(lines) };
       const done = await this.change('editor.subsHistoryKeep', () => this.holder().setAttribute('data-transcripts', JSON.stringify(this.list().filter(other => other && other.id !== item.id).concat(entry))));
       if (done) showToast(ui('editor.subsKept'));
     },
@@ -61,7 +68,7 @@
       if (!plan.length) { showToast(ui('editor.subsNarrationNone')); return; }
       const done = await this.change('editor.subsHistoryNarration', () => {
         const assets = editor.modelAssets();
-        plan.forEach(entry => entry.scene.setAttribute(entry.captions, addAsset(assets, mediaCaptions.dataUrlOf(mediaCaptions.toVtt(entry.cues)), entry.hint)));
+        plan.forEach(entry => { entry.scene.setAttribute(entry.captions, addAsset(assets, mediaCaptions.dataUrlOf(mediaCaptions.toVtt(entry.cues)), entry.hint)); editor.changedNodes.add(entry.scene); });   // (slides not on the canvas: Undo reads them again)
         writeAssetsOf(editor.model, assets);
       });
       if (done) showToast(ui('editor.subsNarrationDone', { count: new Set(plan.map(entry => entry.scene)).size }));

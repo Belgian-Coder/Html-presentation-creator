@@ -82,6 +82,7 @@
       box.addEventListener('paste', event => {
         const { text, table } = this.clip(event), input = event.target.closest('[data-r][data-c]');
         if (input && !/[\t\n]/.test(text.replace(/\n+$/, ''))) return;   // (one value: the cell takes it as usual)
+        if (!input && event.target.closest('input, textarea')) return;   // (the unit, a callout's words: their own field)
         event.preventDefault();
         if (!input) { this.replaceAll(state, text, table); return; }
         const parsed = dataParse(text, table), at = state.sel ? { row: state.sel.r0, column: state.sel.c0 } : { row: Number(input.dataset.r), column: Number(input.dataset.c) };

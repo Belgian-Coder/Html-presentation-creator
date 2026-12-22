@@ -20,7 +20,7 @@ export async function r303b({ evaluate, waitFor, sleep, check, problems, startEd
       const name = new TextDecoder().decode(bytes.slice(at + 46, at + 46 + nameLength)), start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
       let data = bytes.slice(start, start + packed);
       if (/\\.(xml|rels|html|txt)$/.test(name)) { if (method === 8) data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); out.push({ name, method, text: new TextDecoder().decode(data) }); }
-      else out.push({ name, method, text: '' });
+      else out.push({ name, method, text: '', size: data.length });
       at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
     }
     return out; }`;
@@ -62,9 +62,11 @@ export async function r303b({ evaluate, waitFor, sleep, check, problems, startEd
         return { count: parts.filter(p => /^ppt\\/slides\\/slide\\d+\\.xml$/.test(p.name)).length, notes: parts.filter(p => /notesSlides\\/notesSlide/.test(p.name)).length, app: !!parts.find(p => p.name === 'docProps/app.xml'),
           stored: xml.filter(p => p.method !== 8).map(p => p.name), media: parts.filter(p => /^ppt\\/media\\//.test(p.name) && p.method !== 0).length, bad,
           textBoxes: parts.filter(p => /^ppt\\/slides\\/slide\\d+\\.xml$/.test(p.name) && /txBox="1"/.test(p.text)).length, behind: slide(numbers).indexOf('txBox') < slide(numbers).indexOf('<p:pic>'),
-          numbersWords: words(numbers).length, numbersDescr: descr(numbers), numbersTitle: words(numbers)[0] }; })()`);
+          numbersWords: words(numbers).length, numbersDescr: descr(numbers), numbersTitle: words(numbers)[0],
+          noPicture: parts.filter(p => /^ppt\\/slides\\/slide\\d+\\.xml$/.test(p.name)).filter(p => { const rels = (parts.find(r => r.name === p.name.replace('slides/', 'slides/_rels/') + '.rels') || {}).text || '', targets = [...rels.matchAll(/Target="\\.\\.\\/(media\\/[^"]+)"/g)].map(m => 'ppt/' + m[1]); return !targets.length || !targets.every(t => parts.some(m => m.name === t && m.size > 100)); }).map(p => p.name) }; })()`);
       check(pptx && pptx.count === 27 && pptx.notes === 0 && pptx.app && !pptx.bad.length && !pptx.media, 'r303b O1: the .pptx parts are not sound (27 slides, no notes parts without notes, app.xml, valid XML, pictures stored): ' + JSON.stringify(pptx));
       check(pptx && pptx.textBoxes >= 20 && pptx.behind && pptx.numbersWords >= 4 && pptx.numbersDescr.length > pptx.numbersTitle.length + 20 && pptx.numbersDescr.length <= 250, 'r303b O1: the .pptx slides do not carry their words as text behind the picture, or the description is only the title: ' + JSON.stringify(pptx));
+      check(pptx && !pptx.noPicture.length, 'r303b O1: these .pptx slides have no picture in the file: ' + JSON.stringify(pptx && pptx.noPicture));
       check(pptx && pptx.stored.filter(name => !/\[Content_Types\]|\.rels$/.test(name)).length <= 2, 'r303b O1 (zips deflate): the .pptx XML parts are stored, not deflated: ' + JSON.stringify(pptx && pptx.stored));
     } else problems.push('r303b O1: no .pptx was made');
   } else problems.push('r303b O1: the PowerPoint window did not open');

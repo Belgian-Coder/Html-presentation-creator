@@ -8,9 +8,9 @@
 // The browser is closed at the end, also when the script is force-stopped (a watchdog process closes it) or runs longer
 // than `minutes`; browsers left by earlier runs are swept; every browser call answers within 30 s.
 import { spawn, execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, readFileSync, writeFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { tmpdir, homedir, platform } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const pause = ms => new Promise(r => setTimeout(r, ms));
@@ -92,6 +92,14 @@ function seedPasswordCheck(profile, browser) {
 // Test browsers left behind by runs that were force-stopped: each profile folder (deck-test-*, deck-render-*) holds
 // owner.pid, the test script that started it. A browser whose script is gone (or whose profile has no owner and is
 // older than 20 minutes) is closed and its folder removed. Windows only (elsewhere the process group kill suffices).
+// A folder the sweep may delete: one launch() made itself (its marker is in it), directly inside the temp folder; never a kept or a person's own profile.
+export const MARKER = 'deck-throwaway.marker';
+export function sweepable(dir, root = tmpdir()) {
+  try {
+    return /^deck-(test|render)-/.test(basename(dir)) && existsSync(join(dir, MARKER)) && realpathSync.native(dirname(resolve(dir))) === realpathSync.native(root);
+  } catch { return false; }
+}
+
 function sweepStaleBrowsers() {
   if (platform() !== 'win32') return;
   const stamp = join(tmpdir(), 'deck-test-sweep.stamp');   // (one sweep a minute: twenty browsers of one test run start side by side, and twenty process lists at once slowed their start)
@@ -110,6 +118,7 @@ function sweepStaleBrowsers() {
     const found = /--user-data-dir="?([^"]*?deck-(?:test|render)-[A-Za-z0-9-]+)/.exec(item.CommandLine || '');
     if (!found) continue;
     const dir = found[1];
+    if (!sweepable(dir)) continue;
     let owner = 0, old = true;
     try { owner = Number(readFileSync(join(dir, 'owner.pid'), 'utf8')); } catch { /* none */ }
     try { old = Date.now() - statSync(dir).mtimeMs > 20 * 60000; } catch { /* folder gone */ }
@@ -135,6 +144,7 @@ export async function launch({ width = 1600, height = 900, minutes = 15, args = 
   sweepStaleBrowsers();
   const profile = kept ? resolve(kept) : mkdtempSync(join(tmpdir(), 'deck-render-'));
   if (kept) { mkdirSync(profile, { recursive: true }); rmSync(join(profile, 'DevToolsActivePort'), { force: true }); }   // (a kept profile: the port of its last run is stale)
+  if (!kept) writeFileSync(join(profile, MARKER), '');   // (sweepable: ours to delete)
   writeFileSync(join(profile, 'owner.pid'), String(process.pid));   // (sweepStaleBrowsers: whose browser this is)
   if (!kept || !existsSync(join(profile, 'Local State'))) seedPasswordCheck(profile, browserPath);
   const child = spawn(browserPath, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',

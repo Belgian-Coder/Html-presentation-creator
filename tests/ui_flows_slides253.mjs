@@ -5,6 +5,7 @@
 //   S5 the entrance of a slide is about 1.2 s (the highlight's shine), the cockpit's frame by 1.9 s; S2 the Studio title tagline on one line (en, fr);
 //   S4 the quiz badge 1.5rem; S7 the odometer's "+" at the digits' cap height; S6 the zoom spot "Growth" frames all eight bars, its caption below;
 //   S8 the benchmark takeaway just above the end of its bar; S1 the phone words of a Dutch slide carry no English device line, chart table header or story line.
+import { opened } from './helpers.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -23,7 +24,7 @@ function fixtureOf(page, folder) {
 /** The part (round 253, slides), with the helpers of ui_flows.mjs. */
 export async function slides253({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, folder, page }) {
   const media = reduced => call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: reduced ? 'reduce' : 'no-preference' }] });
-  const openAt = async (url, width = 1600, height = 900, { reduced = false } = {}) => {
+  const openAt = opened(problems, 'ui_slides253 openAt', async (url, width = 1600, height = 900, { reduced = false } = {}) => {
     await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     await touchScreen(false);
     await media(reduced);
@@ -31,7 +32,7 @@ export async function slides253({ call, evaluate, waitFor, sleep, press, check, 
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
     await sleep(1200); await evaluate(`document.body.focus(); 1`);
     return true;
-  };
+  });
   const goTo = async name => { await evaluate(`location.hash = ${JSON.stringify(name)}; 1`); await waitFor(`document.querySelector('#stage > section.scene.is-active')?.dataset.name === ${JSON.stringify(name)}`, 8000); await sleep(2200); };
   /** Next (or Back), then what came: the slide, the stage's transition, its glided parts, when its last entrance ends (ms after the key; the endless loops left out) and, after it settled, its heading's place. */
   const step = async (key = 'ArrowRight') => {

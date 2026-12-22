@@ -13,7 +13,7 @@
     link.click();
     link.remove();
     document.dispatchEvent(new CustomEvent('deck-file-made', { detail: { size: blob.size, download: true } }));   // (handed to the browser's downloads: the editor's Share and export notes what was made, and how big)
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);   // (a slow confirmation, iPhone: the address still works)
   }
 
   /** The start of a saved file's name without the editor: this file's own name ("Talk-Q4.html" -> "Talk-Q4"; a preview tab: the stem it was given), '' for a default name or none. */

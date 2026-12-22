@@ -1,5 +1,5 @@
 //@ Section 20h: brandKit, the Theme from a brand window (a logo or a PowerPoint theme: three themes to choose from, used as one undo step) and Make it mine (your logo: its theme, the logo in the corner, your name and today's date on the title slide, one undo step, a calm reveal).
-//@ uses: editor, editorCanvas, editorLanguages, themeLibrary, colorSettings, cleanThemeName, inkOnFills, brandColours, brandLookOf, brandNameOf, brandOfColours, brandThemes, officeThemeOf, brandOfOffice, brandFontStack, zipEntriesOf, officeThemePath, zipEntryText, addAsset, writeAssetsOf, scaleThumbnails, fitHeroTitles, storage, motion, glide, showToast, escapeHtml, uiIcon, runSafely, countText, ui (from 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 17-editor-languages, 13-themes, 20h-brand-kit, 15-images, 17-editor-layouts, 07-cover-title, 03-helpers, 05-sync, 03c-interface, 03b-icons, 04-texts)
+//@ uses: CONFIG, askToConfirm, pictureOptimiser, editor, editorCanvas, editorLanguages, themeLibrary, colorSettings, cleanThemeName, inkOnFills, brandColours, brandLookOf, brandNameOf, brandOfColours, brandThemes, officeThemeOf, brandOfOffice, brandFontStack, zipEntriesOf, officeThemePath, zipEntryText, addAsset, writeAssetsOf, scaleThumbnails, fitHeroTitles, storage, motion, glide, showToast, escapeHtml, uiIcon, runSafely, countText, ui (from 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 17-editor-languages, 13-themes, 20h-brand-kit, 15-images, 17-editor-layouts, 07-cover-title, 03-helpers, 05-sync, 03c-interface, 03b-icons, 04-texts)
 //@ where: editor-only
   /** The three themes a brand gives, in the order shown: [kind, interface text of its name]. */
   const BRAND_KINDS = [['light', 'brand.kindLight'], ['dark', 'brand.kindDark'], ['bold', 'brand.kindBold']];
@@ -90,6 +90,7 @@
       const office = /\.(potx|pptx|thmx)$/i.test(file.name || '');
       if (this.mine && office) { this.say(ui('brand.mineNeedsLogo')); return; }
       if (!office && !editorCanvas.isPictureFile(file)) { this.say(ui('brand.unknownFile', { file: file.name })); return; }
+      if (!office && file.size > 0 && file.size > CONFIG.editor.largeFileBytes && !askToConfirm(ui('editor.largeFile', { size: Math.round(file.size / 1048576) }))) return;
       const seq = ++this.readSeq, say = text => { if (seq === this.readSeq) this.say(text); };
       say(ui('brand.reading', { file: file.name }));
       (office ? this.fromOffice(file, say) : this.fromPicture(file, say)).then(found => {
@@ -117,8 +118,9 @@
             const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data, colours = brandColours(pixels, 4);
             if (!colours.length) { say(ui('brand.noColours', { file: file.name })); resolve(null); return; }
             const brand = brandOfColours(colours), themes = brandThemes(brand);
-            resolve({ name: brandNameOf(editorCanvas.logoNameOf(file.name)) || ui('brand.defaultName'), themes, brand, picked: brandLookOf(pixels, colours), logo: { dataUrl: reader.result, fileName: file.name }, notes: [], colours,
-              summary: countText(colours.length, 'brand.foundColoursOne', 'brand.foundColours', { file: file.name }) });
+            // the logo is kept as Insert picture keeps it: small (a logo is shown small), an SVG cleaned
+            pictureOptimiser.shrink(reader.result, { displayLong: 400 }).then(result => result.dataUrl, () => reader.result).then(dataUrl => resolve({ name: brandNameOf(editorCanvas.logoNameOf(file.name)) || ui('brand.defaultName'), themes, brand, picked: brandLookOf(pixels, colours), logo: { dataUrl, fileName: file.name }, notes: [], colours,
+              summary: countText(colours.length, 'brand.foundColoursOne', 'brand.foundColours', { file: file.name }) }));
           };
           picture.onerror = () => { say(ui('editor.pictureCannotShow')); resolve(null); };
           picture.src = reader.result;
@@ -165,8 +167,11 @@
     /** The name a theme of this brand gets: "Acme light"; never the name of a theme there is already (built in, in the file or kept in this browser): then "Acme light 2". */
     themeName(kind) {
       const taken = themeLibrary.names().map(name => name.toLowerCase());
-      let name = cleanThemeName(this.found.name + ' ' + ui('brand.kindSuffix_' + kind), ui('brand.defaultName'));
-      for (let n = 2; taken.includes(name.toLowerCase()) && n < 100; n++) name = cleanThemeName(this.found.name + ' ' + ui('brand.kindSuffix_' + kind) + ' ' + n, ui('brand.defaultName'));
+      const suffix = ' ' + ui('brand.kindSuffix_' + kind);
+      // a long brand name gives way, never the look or the number (a name is at most 40 characters)
+      const named = tail => cleanThemeName(String(this.found.name).slice(0, Math.max(0, 40 - suffix.length - tail.length)).trim() + suffix + tail, ui('brand.defaultName'));
+      let name = named('');
+      for (let n = 2; taken.includes(name.toLowerCase()) && n < 1000; n++) name = named(' ' + n);
       return name;
     },
     /** The three themes as tiles: the title slide in each theme's colours and fonts (the logo in its corner), the chosen one marked. */
@@ -287,6 +292,8 @@
         holder.appendChild(line);
       }
       line.textContent = text;
+      line.removeAttribute('data-sample');
+      Array.from(line.attributes).map(attribute => attribute.name).filter(name => /^data-tr-|^data-trans-state$/.test(name)).forEach(name => line.removeAttribute(name));   // (the old name and date in other languages)
       editor.changed(scene);
     },
     /** The calm reveal: the canvas glows once (not with reduced motion) and a message says what changed. */

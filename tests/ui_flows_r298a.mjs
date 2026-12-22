@@ -4,20 +4,21 @@
 //   A4 a click on the what-if slide says a short line (preset, input, the chart's number), never the whole group; A5 the click dots: unlit dots 3:1, no stale words after a jump.
 //   A6 the editor's slide area shows its focus frame after the Welcome screen closes by key; A7 the stage is no main landmark inside the presenter region (and is again after);
 //   A8 Settings at 320 px: the arrow keys on the tab strip keep the focused tab inside the strip.
+import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
 export async function r298a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page, startEditor }) {
   const url = pathToFileURL(page).href;
   const started = `document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`;
-  const open = async (w, h, hash = '') => {
+  const open = opened(problems, 'ui_r298a open', async (w, h, hash = '') => {
     await touchScreen(false);
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: 'fine' }, { name: 'hover', value: 'hover' }, { name: 'prefers-reduced-motion', value: 'no-preference' }] });
     await call('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
     await leavePage(url + hash);
     if (!await waitFor(started, 60000)) { problems.push('r298a: the page did not start at ' + w + 'x' + h + ' ' + hash); return false; }
     return true;
-  };
+  });
   const presenter = async hash => {
     if (!await open(1366, 768, hash)) return false;
     await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1800);

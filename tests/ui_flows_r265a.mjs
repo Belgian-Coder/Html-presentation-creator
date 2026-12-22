@@ -1,20 +1,21 @@
 // ui_flows part r265a (round 265, fixer A): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r265a node tests/ui_flows.mjs).
 //   P8 the chapter bar is one target of 24 px or more; P9 the Quick group says how the arrows work;
 //   A13 a review copy says "saved" (nothing is sent) and Download is the main button once there is a comment; A15 the show pack lists the first names and "+N more", its button stays in sight.
+import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
 export async function r265a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page, startEditor }) {
   const { readFileSync, writeFileSync, mkdtempSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os'), { join } = await import('node:path');
   const key = async (name, code, vk, modifiers = 0) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, key: name, code, windowsVirtualKeyCode: vk }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, key: name, code, windowsVirtualKeyCode: vk }); await sleep(250); };
-  const open = async (url, width, height) => {
+  const open = opened(problems, 'ui_r265a open', async (url, width, height) => {
     await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     await touchScreen(false);
     await leavePage(url);
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
     await sleep(1200); await evaluate(`document.body.focus(); 1`);
     return true;
-  };
+  });
   const folder = mkdtempSync(join(tmpdir(), 'deck-r265a-ui-'));
   try {
     // ---- P9: Settings on a desktop ----

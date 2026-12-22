@@ -10,7 +10,7 @@
       if (roots.length !== 1 || roots[0].nodeType !== Node.ELEMENT_NODE) return { error: ui('editor.htmlOneRoot') };
       const root = roots[0];
       if (place === 'slide' && !root.matches('section.scene')) return { error: ui('editor.htmlNeedsSection') };
-      if (place === 'element' && root.matches('section, script, style')) return { error: ui('editor.htmlNotHere') };
+      if (place === 'element' && root.matches('section, script, style, iframe, frame, object, embed, meta, base, link, noscript')) return { error: ui('editor.htmlNotHere') };
       let removed = 0;
       // scripts, and what reaches past the slide: other pages in a frame, the page's address, base or refresh, outside files
       root.querySelectorAll('script, iframe, frame, object, embed, meta, base, link, noscript').forEach(node => {
@@ -93,7 +93,7 @@
       const count = editor.element.querySelector('[data-code-count="' + place + '"]');
       if (place === 'element') {
         const element = editorCanvas.selected;
-        if (!element) return;
+        if (!element || editorLayers.isLocked(element)) return;
         if (this.styleBefore === undefined || this.previewing !== element) { this.styleBefore = element.getAttribute('style'); this.previewing = element; }
         element.style.cssText = this.declarations(text, element);
         if (count) count.textContent = ui('editor.codeDeclarations', { count: text.split(/[;\n]/).filter(part => part.includes(':')).length });   // (as typed: a shorthand counts once)
@@ -118,6 +118,14 @@
         this.live().textContent = '\n' + text + '\n';
         if (count) count.textContent = ui('editor.codeRules', { count: text.trim() ? this.ruleCount(text) : 0 });
       }
+    },
+    /** A field left as it was (no change event comes): what typing showed goes back and is forgotten. */
+    onUnchanged(field) {
+      const place = field.dataset.code, element = this.previewing;
+      if (place === 'element' && element && this.styleBefore !== undefined) {
+        if (this.styleBefore === null) element.removeAttribute('style'); else element.setAttribute('style', this.styleBefore);
+        this.styleBefore = undefined;
+      } else if (place === 'rules' && editorCanvas.scene) this.restoreRules(editorCanvas.scene);
     },
     /** Leaving the field (or Ctrl+Enter, or a snippet): written, one undo step. */
     onChange(input) {

@@ -122,7 +122,8 @@
     },
     /** Insert: the slides after the selected one, as one undo step; the first one is selected. */
     insert(slides) {
-      if (this.start) { const start = this.start; this.start = null; this.text = ''; editor.closeDialog(); notesStart.insertNew(slides, start); return; }   // (round 256: a new talk from notes)
+      const parsed = this.parse(this.text), rest = parsed.capped ? this.text.split('\n').slice(parsed.end).join('\n') : '';   // (the slides past MAX stay in the box for a next Insert)
+      if (this.start) { const start = this.start; this.start = null; this.text = rest; editor.closeDialog(); notesStart.insertNew(slides, start); return; }   // (round 256: a new talk from notes)
       let first = null;
       const inserted = [], cover = notesStart.coverToFill(slides);   // (round 256: a title slide of example words is replaced)
       slides = cover.slides;
@@ -140,14 +141,15 @@
             if (!first) first = scene;
           }));
           if (cover.scene && inserted.length) { editor.detachSlide(cover.scene); editorRoutes.dropMissing([cover.scene.getAttribute('data-name')]); }
+          editorTalkView.joinActive(inserted);
           runSafely('outline agenda', () => outlineLayouts.linkAgenda(inserted));   // (agenda lines go to the chapters of the same name)
           runSafely('outline tables', () => pastedTables.keepPending(inserted));   // (round 252: the rows of a chart become a data table of the file, linked to it)
         }, { render: false });
       } finally { editor.nextLabel = null; pastedTables.pending = null; }
-      this.text = '';
+      this.text = rest;
       if (first) editor.select(first); else editor.renderAll();
       editor.saySamplesGone(samplesGone);
-      showToast(countText(slides.length, 'editor.outlineInsertedOne', 'editor.outlineInserted'));
+      showToast(countText(inserted.length, 'editor.outlineInsertedOne', 'editor.outlineInserted') + (rest ? ' ' + ui('editor.outlineRestKept') : ''));
       notesStart.showNotes();
     },
   };

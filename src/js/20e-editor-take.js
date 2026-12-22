@@ -1,5 +1,5 @@
 //@ Section 20e: takeRecorder, Record a take (its window and its pure helpers: 20e-editor-take-window): you present the talk yourself in a new tab (keys, clicker, voice, a round camera bubble) and it becomes a video; Retake from a slide records on from there and the runs are joined.
-//@ uses: takeDeckOf, takeJoinPlan, takeRetakeCut, takeIsWhole, outputScope, cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, titleOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui (from 20e-editor-take-window, 20e-editor-output-scope, 07-fx-live-camera, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts, 03-helpers-data)
+//@ uses: takeDeckOf, wakeSound, takeLetGo, takeJoinPlan, takeRetakeCut, takeIsWhole, outputScope, cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, titleOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui (from 20e-editor-take-window, 20e-editor-output-scope, 07-fx-live-camera, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts, 03-helpers-data)
 //@ where: editor-only
   /* ---- Record a take ----
      The editor's window (takeExport.open) picks the size, the file type and the corner of the camera bubble, then opens a preview copy of the
@@ -114,6 +114,7 @@
         if (this.display && this.display.getTracks) this.display.getTracks().forEach(item => item.stop());
         this.display = display;
         this.mode = await videoRecorder.narrow(track, true);
+        if (this.mode === 'other') { this.display = null; display.getTracks().forEach(item => item.stop()); return this.notStarted('take.wrongSurface', '', cut); }
         track.addEventListener('ended', () => { if (this.phase === 'recording') this.stop(); });   // (Stop sharing in the browser's bar: what is recorded is kept)
       }
       if (!this.mic && canRecordSound()) {
@@ -129,17 +130,19 @@
         recorder = new MediaRecorder(new MediaStream([track].concat(sound ? [sound] : [])), { mimeType: choice.type, videoBitsPerSecond: videoBitrate(height), audioBitsPerSecond: VIDEO_AUDIO_BITS });
       } catch (error) { this.notStarted('take.failed', error && error.message, cut); return; }
       const segment = { id: 'take-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), ms: 0, cut: null, cues: [], mime: choice.type, partial: true };
-      if (cut) segment.retakes = { keep: cut.keep.map(kept => [kept.id, kept.cut]), drop: cut.drop };   // (the old end goes only once the new one is there; kept with it, for a tab closed meanwhile)
+      if (cut) segment.retakes = { keep: cut.keep.map(kept => [kept.id, kept.cut]), drop: cut.drop };   // (the old end goes once the new one is there, also after a closed tab)
       const current = this.current = { segment, recorder, cut, chunks: [], seq: 0, writes: Promise.resolve(), started: performance.now() };
       recorder.addEventListener('start', () => { current.started = performance.now(); segment.at = Date.now(); segment.cues = segment.cues.slice(-1).map(([name, step]) => [name, step, 0]); });   // (the video's first moment: a kept transcript is timed from it, and the slide then shown is its first one)
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) this.saveChunk(current, event.data); });
       recorder.addEventListener('stop', () => runSafely('take', () => this.finish(current)));
       recorder.addEventListener('error', () => { if (this.current === current) this.stop(true); });   // (the browser's own stop follows with the last data)
-      goToSlide(index);
+      goToSlide(index); if (state.step) goToStep(0);
       deck.classList.add('is-take-recording');
       try { recorder.start(1000); } catch (error) { deck.classList.remove('is-take-recording'); this.current = null; this.notStarted('take.failed', error && error.message, cut); return; }   // (the share ended just now)
       this.phase = 'recording';
-      transcriptKeeper.talkStarted();   // (Keep a transcript: the captions listen while the take records)
+      const heard = liveCaptions.on;
+      transcriptKeeper.talkStarted();
+      if (!heard && liveCaptions.on) this.startedCaptions = true;   // (Keep a transcript: the captions listen while the take records)
       this.mark();
       this.showBar();
       this.timer = setInterval(() => runSafely('take', () => this.tick()), this.TICK_MS);
@@ -154,6 +157,7 @@
         inputs.forEach(stream => context.createMediaStreamSource(stream).connect(destination));
         this.mixer = { context, destination };
       }
+      wakeSound(this.mixer.context);
       return this.mixer.destination.stream.getAudioTracks()[0];
     },
     /** Every tenth of a second: a cue when the slide or click changed, and the time in the bar and the title. */
@@ -179,7 +183,7 @@
       this.mark();
       const current = this.current, end = () => runSafely('take', () => this.finish(current));
       current.segment.ms = Math.round(performance.now() - current.started);
-      setTimeout(() => { if (this.current === current) end(); }, failed ? 2500 : 15000);   // (finish runs once: a stop event that came is enough; a slow computer gets time for its last data)
+      setTimeout(() => { if (this.current === current) end(); }, failed ? 2500 : 15000);   // (finish runs once; a slow computer gets time for its last data)
       try { if (current.recorder.state !== 'inactive') current.recorder.stop(); } catch (error) { end(); }
     },
     /** The recorder has stopped (by Stop, or by itself after an error): the segment joins the take (in this tab and the store) and the list shows. A retake takes the place of the old end only now that it holds something. */
@@ -191,6 +195,7 @@
       deck.classList.remove('is-take-recording');
       if (this.bar) { this.bar.remove(); this.bar = null; }
       document.title = this.title;
+      this.stopCaptions();
       const segment = current.segment, blob = new Blob(current.chunks, { type: segment.mime.split(';')[0] });
       segment.partial = false;
       segment.ms = segment.ms || Math.round(performance.now() - current.started);
@@ -198,7 +203,7 @@
         this.blobs.set(segment.id, blob);
         await current.writes;
         const noted = current.unkept ? null : await this.ask('readwrite', store => store.put(segment));   // (pieces are missing: never a note of the whole length)
-        if (current.cut && this.stores && (current.unkept || !noted || this.storeIsOld)) {   // (the browser's storage is full, now or at an earlier retake: the store keeps the old take whole, this tab has the new end)
+        if (current.cut && this.stores && (current.unkept || !noted || this.storeIsOld)) {   // (storage full, now or earlier: the store keeps the old take, this tab the new end)
           const pieces = current.cut.drop;
           this.leftInStore.push(...pieces);
           this.storeIsOld = true;
@@ -210,7 +215,7 @@
           await this.drop(current.cut);
           delete segment.retakes;
           await this.ask('readwrite', store => store.put(segment));
-        } else if (this.stores && (current.unkept || !noted)) {   // (storage full at a first recording: the pieces up to the first that did not fit stay, their note says only that much)
+        } else if (this.stores && (current.unkept || !noted)) {   // (storage full at a first recording: the pieces that fit stay)
           this.storeIsOld = true;
           const part = Object.assign({}, segment, { partial: true, ms: Math.min(segment.ms, (current.kept || 0) * 1000) });
           if (!current.kept || (!(await this.ask('readwrite', store => store.put(part))) && !current.noted)) {   // (nothing the list could show stays in the store: this tab keeps its copy)
@@ -244,7 +249,7 @@
       await this.forget(drop);
       if (keep.length) await this.ask('readwrite', store => store.put(keep[keep.length - 1]));   // (its new end)
     },
-    /** Save video: the take as one file (joined in real time when it has several parts), downloaded; then the store is emptied. */
+    /** Save video: the take as one file (joined in real time when it has several parts), downloaded (the store stays until New take or Close tab). */
     async save() {
       if (this.phase !== 'list' || !this.segments.length) return;
       const mime = this.segments[0].mime;
@@ -259,18 +264,15 @@
         if (this.phase === 'saving') this.showList();   // (something failed: the list works again)
       }
     },
-    /** The take's file is made: downloaded, the store emptied, the saved card. */
+    /** The take's file is made: downloaded, then the saved card. */
     async saved(blob, mime) {
       const name = exportFileName('take', /mp4/.test(blob.type || mime) ? 'mp4' : 'webm', exportStem()), length = formatMinutesSeconds(takeJoinPlan(this.segments).total / 1000);
       downloadFile(name, blob, blob.type);
       transcriptKeeper.offerForTake(this.segments.slice(), name.replace(/\.[^.]+$/, ''));   // (a transcript kept while it recorded: its subtitles, timed to the video)
-      await this.forget(this.segments.map(segment => segment.id).concat(this.leftInStore.splice(0)));
-      this.storeIsOld = false;
-      this.segments = [];
       this.release();
       this.phase = 'idle';
       this.showCard(ui('take.savedTitle'), ui('take.saved', { name, mb: (blob.size / 1e6).toFixed(1), length }), null,
-        [['take.again', () => downloadFile(name, blob, blob.type), false, 'download'], ['take.newTake', () => this.showStart(), true], ['take.closeTab', () => window.close(), true]]);
+        [['take.again', () => downloadFile(name, blob, blob.type), false, 'download'], ['take.newTake', () => takeLetGo(this, () => this.showStart()), true], ['take.closeTab', () => takeLetGo(this, () => window.close()), true]]);
     },
     /** Discard the take (after a question): the store is emptied, the Start card comes back. */
     async discard() {
@@ -308,6 +310,7 @@
       video.playsInline = true;
       const tracks = canvas.captureStream(30).getVideoTracks(), Context = audioContextClass(), context = Context ? new Context() : null;
       if (context) {
+        wakeSound(context);
         const out = context.createMediaStreamDestination();
         context.createMediaElementSource(video).connect(out);   // (to the recording only: nothing is heard)
         tracks.push(out.stream.getAudioTracks()[0]);
@@ -361,8 +364,15 @@
       if (broken && !job.cancelled) throw broken;
       return job.cancelled ? null : new Blob(chunks, { type: picked.split(';')[0] });
     },
+    /** Captions this take switched on go off with it. */
+    stopCaptions() {
+      if (!this.startedCaptions) return;
+      this.startedCaptions = false;
+      if (liveCaptions.on) liveCaptions.stop();
+    },
     /** Ends the share, the microphone and the camera (the take stays in the store). */
     release() {
+      this.stopCaptions();
       if (this.current && this.current.recorder.state !== 'inactive') this.stop();
       if (this.display) this.display.getTracks().forEach(track => track.stop());
       if (this.mic) microphone.close(this.mic);
@@ -436,7 +446,7 @@
       this.bar.querySelector('.take-camera-move').hidden = !this.camera;
     },
 
-    /** Keys: Esc never leaves the tab (a preview tab closes on Esc); while recording it stops (the take is kept) and E (the editor) is held back, the rest presents as usual.
+    /** Keys: Esc never closes the tab; while recording it stops and E is held back.
         While asking, stopping or joining every key is held back (Esc stops a join). */
     onKey(event) {
       const busy = this.phase === 'asking' || this.phase === 'stopping' || this.phase === 'joining';
@@ -500,7 +510,7 @@
       const got = await this.ask('readonly', store => store.getAll());
       let notes = (got && Array.isArray(got.value) ? got.value : []).filter(note => note && typeof note.id === 'string' && note.ms > 0)
         .sort((first, second) => first.at - second.at).map(note => Object.assign(note, { cues: Array.isArray(note.cues) ? note.cues : [] }));
-      for (const note of notes.filter(note => note.retakes)) {   // (the tab closed during a retake: it takes the place of the old end when it holds video, else it is left out)
+      for (const note of notes.filter(note => note.retakes)) {   // (closed during a retake: it replaces the old end if it holds video)
         const { keep, drop } = note.retakes;
         if (!(await this.blobOf(note)).size) {
           notes = notes.filter(other => other !== note);

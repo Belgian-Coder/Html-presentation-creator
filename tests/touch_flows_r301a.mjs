@@ -2,15 +2,16 @@
 //   D1 a tablet lying down (1024 x 768): the editor's Properties button says its name next to the menu bar; D2 upright (768 x 1024): the speaker notes fill the band under the slide,
 //   the slide sits at the top, and the open properties sheet takes the band again (the slide in view above it); D3 the presenter's Set up row and the Welcome card's close are 44 px.
 
+import { opened } from './helpers.mjs';
 /** The part, with the helpers of touch_flows.mjs. */
 export async function r301a({ evaluate, waitFor, sleep, check, problems, device }) {
-  const openEditor = async (w, h, notes) => {
+  const openEditor = opened(problems, 'touch_r301a openEditor', async (w, h, notes) => {
     if (!await device(w, h)) { problems.push('r301a: the ' + w + ' x ' + h + ' tablet did not start'); return false; }
     await evaluate(`try { localStorage.removeItem('presentation-editor.strip'); ${notes ? `localStorage.removeItem('presentation-editor.notes-pane');` : ''} } catch (e) {} document.getElementById('btnEditor').click(); 1`);
     if (!await waitFor(`!!document.querySelector('.editor-canvas')`, 10000)) { problems.push('r301a: the editor did not open at ' + w + ' x ' + h); return false; }
     await sleep(1500);
     return true;
-  };
+  });
   // ---- D3 (Welcome) and D1 ----
   if (await openEditor(1024, 768, false)) {
     const close = await evaluate(`(b => b && b.getClientRects().length ? [Math.round(b.getBoundingClientRect().width), Math.round(b.getBoundingClientRect().height)] : null)(document.querySelector('.welcome-close'))`);

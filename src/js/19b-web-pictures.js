@@ -105,16 +105,18 @@
     wire(box) {
       const input = box.querySelector('[data-web-search]'), go = box.querySelector('[data-web-go]'), results = box.querySelector('.web-results');
       const message = box.querySelector('.web-message'), info = box.querySelector('.web-info');
+      let searched = '';   // (the words this window has sent: only those go to another source by itself)
       const run = () => {
         if (!this.allowed) { this.allowed = true; go.textContent = ui('web.go'); }
-        this.search(input.value.trim(), results, message);
+        searched = input.value.trim();
+        this.search(searched, results, message);
       };
       go.addEventListener('click', () => { input.focus(); run(); });   // (the keyboard stays in the field: type again, or ↓ into the pictures)
       input.addEventListener('keydown', event => {
         if (event.key === 'Enter') { event.preventDefault(); if (this.allowed) run(); else go.focus(); }   // (the first search needs the button: it says what is sent)
         if (event.key === 'ArrowDown' && results.firstElementChild && results.firstElementChild.matches('button')) { event.preventDefault(); results.firstElementChild.focus(); }
       });
-      box.querySelector('[data-web-source]').addEventListener('change', event => { this.source = event.target.value; if (this.allowed && input.value.trim()) run(); });
+      box.querySelector('[data-web-source]').addEventListener('change', event => { this.source = event.target.value; if (searched && input.value.trim() === searched) run(); });
       box.querySelector('[data-web-caption]').addEventListener('change', event => { this.withCaption = event.target.checked; });
       results.innerHTML = '<div class="web-examples"><p class="editor-note">' + escapeHtml(ui('web.examplesTitle')) + '</p><div class="editor-buttons">' + ui('web.examples').split(',').map(word => '<button type="button" data-web-example>' + escapeHtml(word.trim()) + '</button>').join('') + '</div></div>';   // (before the first search: words to start from)
       results.addEventListener('click', event => { const example = event.target.closest('[data-web-example]'); if (example) { input.value = example.textContent; input.focus(); run(); } });
@@ -186,7 +188,8 @@
         let blob = null;
         try { const answer = await fetchOnline(url, 'blob'); blob = answer.ok ? answer.data : null; } catch (error) { blob = null; }
         if (!blob || !/^image\/(jpeg|png|webp|gif)$/.test(blob.type) || blob.size > 30 * 1048576) continue;   // (only pictures a slide can show; nothing huge)
-        const original = await blobToDataUrl(blob);
+        let original;
+        try { original = await blobToDataUrl(blob); } catch (error) { continue; }   // (unreadable: the next rendition)
         const smaller = await pictureOptimiser.shrink(original, { maxLong: this.WIDTH }).catch(() => ({ dataUrl: original, changed: false }));
         if (smaller.changed && smaller.to) return { dataUrl: smaller.dataUrl, width: smaller.to.w, height: smaller.to.h };
         return { dataUrl: original, width: smaller.from ? smaller.from.w : item.width, height: smaller.from ? smaller.from.h : item.height };   // (already small, animated, or a format this browser cannot write)

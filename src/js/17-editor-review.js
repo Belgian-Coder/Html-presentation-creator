@@ -15,7 +15,7 @@
     async exportCopy(withInk) {
       editorCanvas.finishTyping();
       const picked = outputScope.current();   // (round 304: the slides of Share and export's bar, else the version the editor works in; a comment finds its slide by name and id)
-      editor.asOneStep(ui('cmd.reviewCopy').replace(/…$/, ''), () => this.ensureIds());   // (the ids it writes are one undo step: Undo takes them off again)
+      this.ensureIds();   // (the ids belong to the file, not to an edit: see there)
       const name = exportStem(picked.route) + '-review.html';
       if (!(await editor.writeNewFile(name, editor.serialize({ review: true, withInk: !!withInk, scope: outputScope.serializeScope(picked) }), true))) return;
       if (editor.dirty) showToast(ui('editor.reviewCopySaveFile'), null, { label: ui('editor.reviewCopySaveNow'), run: () => editor.save() });   // (the button's click lets the browser ask where to save, when it must)
@@ -34,8 +34,8 @@
       let next = Math.max(0, parseInt(modelDeck && modelDeck.getAttribute('data-rid-next'), 10) || 0);   // (the counter only goes up: the id of a deleted element is never given again)
       scenes.forEach(scene => scene.querySelectorAll('[data-rid]').forEach(element => { const n = parseInt(element.getAttribute('data-rid').slice(1), 36); if (n >= next) next = n + 1; }));
       let touched = 0;
+      const used = new Set();   // (over the whole deck: a copied slide must not share ids with its original)
       scenes.forEach(scene => {
-        const used = new Set();
         scene.querySelectorAll('*').forEach(element => {
           if (element.closest('aside, style, script, [data-fx-runtime]') || !reviewMode.textOf(element)) return;
           const have = element.getAttribute('data-rid');
@@ -101,10 +101,10 @@
         (the slide was renamed: the comment is placed as usual); else, moved, the slide with its chapter title, else the first slide. */
     sceneFor(scenes, comment) {
       const own = scenes.find(scene => scene.getAttribute('data-name') === comment.slide);
-      if (own) return { scene: own, moved: false };
       const rid = comment.target && typeof comment.target.rid === 'string' && /^[\w-]{1,20}$/.test(comment.target.rid) ? comment.target.rid : '';
-      const holder = rid && scenes.find(scene => scene.querySelector('[data-rid="' + rid + '"]'));
-      if (holder) return { scene: holder, moved: false };
+      const holds = scene => !!(rid && scene.querySelector('[data-rid="' + rid + '"]'));
+      const holder = own && holds(own) ? own : scenes.find(holds);   // (the element may have been moved to another slide)
+      if (holder || own) return { scene: holder || own, moved: false };
       const title = typeof comment.title === 'string' ? comment.title.trim() : '';
       const titled = title && scenes.find(scene => (scene.getAttribute('data-title') || '').trim() === title);
       return scenes.length ? { scene: titled || scenes[0], moved: true } : null;
@@ -113,12 +113,13 @@
     importText(text) {
       const data = parseJsonOr(text, null);
       if (!data || data.type !== 'deck-review-comments' || !Array.isArray(data.comments)) { showToast(ui('editor.reviewUnreadable')); return null; }
-      if (data.deck && data.deck !== DECK_ID.replace(/-copy-[a-z0-9]+$/, '') && !askToConfirm(ui('editor.reviewOtherDeck', { title: String(data.title || '').slice(0, 80) }))) return null;
+      if (data.deck && data.deck !== editor.ownDeckId().replace(/-copy-[a-z0-9]+$/, '') && !askToConfirm(ui('editor.reviewOtherDeck', { title: String(data.title || '').slice(0, 80) }))) return null;
       const name = this.nameOf(null, data), scenes = editor.modelScenes();
       const seen = new Set();
       editor.model.querySelectorAll('[data-review-ids]').forEach(element => element.getAttribute('data-review-ids').split(' ').forEach(id => seen.add(id)));
       const fresh = [];
-      data.comments.slice(0, 500).forEach(comment => {
+      data.comments.forEach(comment => {
+        if (fresh.length >= 500) return;   // (the next import of the file takes the next ones)
         const text = comment && typeof comment.text === 'string' ? reviewMode.cleanText(comment.text) : '';
         const where = text && typeof comment.slide === 'string' ? this.sceneFor(scenes, comment) : null;
         if (!where) return;

@@ -1,5 +1,6 @@
 // ui_flows parts final227, editor227, settings228, editor228, editor229, presenter228, slides229, presenter229, final229 (rounds 227 to 229): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=final227 node tests/ui_flows.mjs).
 //   Moved out of ui_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of ui_flows.mjs.
+import { opened } from './helpers.mjs';
 import { quiet } from './quiet.mjs';
 import { pathToFileURL } from 'node:url';
 import { openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
@@ -9,7 +10,7 @@ export async function final227(ctx) {
   const { page, PAGE_STARTED, call, evaluate, waitFor, problems, viewport, press, check } = ctx;
     // ---- round 227 final: the pace tick and the chapter fill agree with the pace words (a talk 4 minutes in on the first slide of chapter 2 is behind: the tick is past the fill),
     //      Coming up fills the strip at large sizes (no wide empty band, nothing past the right edge, captions inside) and Hold moves nothing
-    const presenterAt = async (width, height) => {
+    const presenterAt = opened(problems, 'ui_r227_229 presenterAt', async (width, height) => {
       await viewport(width, height);
       await call('Page.navigate', { url: pathToFileURL(page).href });
       if (!await waitFor(PAGE_STARTED, 60000)) return false;
@@ -18,7 +19,7 @@ export async function final227(ctx) {
       if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1200);
       return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
-    };
+    });
     if (!await presenterAt(1920, 1080)) { problems.push('final 227: the presenter view did not open'); return; }
     await evaluate(`window.__off = 0; const real = Date.now.bind(Date); Date.now = () => real() + window.__off; document.querySelector('.presenter-pause').click(); 1`); await sleep(400);
     for (let i = 0; i < 6; i++) { await press('ArrowRight'); await sleep(250); }
@@ -50,7 +51,7 @@ export async function editor227(ctx) {
     const { result: { identifier: aiStub } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: `window.Summarizer = { availability: async () => 'downloadable', create: async () => ({ summarize: async t => t }) }; window.Rewriter = window.Summarizer;` });
     let stubOn = true;
     try {
-    const openEditor = async () => {
+    const openEditor = opened(problems, 'ui_r227_229 openEditor', async () => {
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
       if (!await openDeck({ call, waitFor }, page)) return false;
       await sleep(1000); await evaluate(`document.body.focus(); 1`); await press('e');
@@ -58,7 +59,7 @@ export async function editor227(ctx) {
       if (!await waitFor(`!!document.querySelector('.editor-menubar [data-menu-id]')`, 30000)) return false;
       await sleep(1500); if (await evaluate(`!!document.querySelector('.welcome-tile')`)) { await press('Escape'); await sleep(600); }
       return true;
-    };
+    });
     if (!await openEditor()) { problems.push('editor 227: the editor did not open'); return; }
     const share = await evaluate(`document.querySelector('.editor-canvas').getBoundingClientRect().width / innerWidth`);
     check(share >= 0.68, `editor 227: at 1366x768 the slide area takes ${Math.round(share * 100)} percent of the width (68 or more expected: a thin slide list and a 300 px panel since round 253)`);
@@ -246,7 +247,7 @@ export async function presenter228(ctx) {
   const { page, PAGE_STARTED, call, evaluate, waitFor, problems, press, check } = ctx;
     // ---- round 228 presenter: a change of slide moves nothing in the presenter view (speakers, a production cue, Next lines with and without clicks), at a laptop and a phone size;
     //      Start moves nothing; a talk an hour over at 2560x1440 (fake clock) shows whole minutes, raises no script error, and the solo hint covers no control
-    const open = async (width, height, mobile) => {
+    const open = opened(problems, 'ui_r227_229 open', async (width, height, mobile) => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: !!mobile });
       await call('Page.navigate', { url: pathToFileURL(page).href });
       if (!await waitFor(PAGE_STARTED, 60000)) return false;
@@ -257,7 +258,7 @@ export async function presenter228(ctx) {
       await evaluate(`[...document.querySelectorAll('#stage > section.scene')].forEach((scene, i) => { if (i % 6 === 0) scene.setAttribute('data-speaker', ['Anna', 'Ben', 'Cleo'][(i / 6) % 3 | 0]); if (i === 20) scene.setAttribute('data-cues', 'Sound: music | at start'); }); document.body.focus(); 1`);
       await press('p'); await sleep(1200);
       return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
-    };
+    });
     const frame = () => evaluate(`JSON.stringify(['.presenter-speaker', '.presenter-upnext', '.presenter-notes', '.presenter-time-bar', '.presenter-controls', '.presenter-preview', '.presenter-cue-light', '.presenter-next-head', '.presenter-top'].map(selector => { const e = document.querySelector(selector); if (!e || !e.getClientRects().length) return selector + ':-'; const r = e.getBoundingClientRect(); return selector + ':' + Math.round(r.y) + '/' + Math.round(r.height); }))`);
     for (const [width, height, mobile] of [[1366, 768, false], [390, 844, true], [844, 390, true]]) {
       if (!await open(width, height, mobile)) { problems.push(`presenter 228: the presenter view did not open at ${width}x${height}`); continue; }
@@ -379,7 +380,7 @@ export async function presenter229(ctx) {
     else {
       check(sheet.partial, 'presenter 229: a rehearsal of 3 slides out of 26 does not say it is short');
       check(/report|rapport/i.test(sheet.primary) && sheet.focus === sheet.primary, 'presenter 229: after a short rehearsal the report is not the main button with the focus: ' + sheet.primary + ' / ' + sheet.focus);
-      check(!/slowest/i.test(sheet.title) && sheet.lines.every(line => /[+\u2212]\d/.test(line)), 'presenter 229: the sheet lists slides without their difference from the plan: ' + JSON.stringify([sheet.title, sheet.lines]));
+      check(!/slowest/i.test(sheet.title) && sheet.lines.length > 0 && sheet.lines.every(line => /[+\u2212]\d/.test(line)), 'presenter 229: the sheet lists slides without their difference from the plan: ' + JSON.stringify([sheet.title, sheet.lines]));
     }
 }
 

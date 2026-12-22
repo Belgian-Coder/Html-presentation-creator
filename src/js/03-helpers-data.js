@@ -117,9 +117,14 @@
     const Context = audioContextClass();
     if (!Context) return () => {};
     let frame = 0;
-    const context = new Context(), analyser = context.createAnalyser(), data = new Uint8Array(1024);
-    context.resume().catch(() => {});
-    context.createMediaStreamSource(stream).connect(analyser);
+    let context, analyser;
+    const data = new Uint8Array(1024);
+    try {
+      context = new Context();
+      analyser = context.createAnalyser();
+      context.resume().catch(() => {});
+      context.createMediaStreamSource(stream).connect(analyser);
+    } catch (error) { if (context) context.close().catch(() => {}); return () => {}; }   // (no meter; what records goes on)
     const tick = () => {
       analyser.getByteTimeDomainData(data);
       onLevel(Math.min(1, Math.max(...data.map(value => Math.abs(value - 128))) / 90));

@@ -77,10 +77,10 @@
       candidates.forEach(candidate => { if (candidate && candidate.size > 0 && candidate.size < originalSize && (!best || candidate.size < best.size)) best = candidate; });
       return best;
     },
-    /** An SVG's text without its XML line, comments, metadata and the leftovers of editors (Inkscape, Sodipodi); a file with a script is left as it is. */
+    /** An SVG's text without its XML line, comments, metadata and the leftovers of editors (Inkscape, Sodipodi); a file with a script or its own entities is left as it is. */
     svgCleaned(text) {
       let out = String(text);
-      if (/<script[\s>]/i.test(out)) return out;
+      if (/<script[\s>]|<!ENTITY/i.test(out)) return out;   // (entities are defined in the DOCTYPE, which would be taken out)
       out = out.replace(/<\?xml[\s\S]*?\?>/g, '').replace(/<!DOCTYPE[^>[]*(?:\[[\s\S]*?\])?\s*>/gi, '').replace(/<!--[\s\S]*?-->/g, '')
         .replace(/<metadata[\s\S]*?<\/metadata>/gi, '').replace(/<sodipodi:namedview\b[^>]*?(?:\/>|>[\s\S]*?<\/sodipodi:namedview>)/gi, '')
         .replace(/\s(?:inkscape|sodipodi):[\w-]+\s*=\s*"[^"]*"/g, '');

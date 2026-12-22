@@ -76,7 +76,7 @@
       write(host, data) {
         let table = host.querySelector('table');
         if (!table) { table = host.ownerDocument.createElement('table'); host.appendChild(table); }
-        let rows = Array.from(table.querySelectorAll('tr'));
+        let rows = Array.from(table.querySelectorAll('tr')).filter(row => !chartHeaderRow(row));
         if (!rows.length) { const row = host.ownerDocument.createElement('tr'); row.innerHTML = '<th></th><td></td>'; table.appendChild(row); rows = [row]; }
         const before = rows.length, label = dataLabelWriter(rows.map(row => row.querySelector('th')), data.rows.map(entry => entry.label));
         fxWriteItems(rows, data.rows, (row, entry, index) => {
@@ -196,6 +196,7 @@
       const table = tables.find(other => other.name === name);
       if (!table) return { problem: ui('data.missingTable', { name }) };
       const wanted = (host.getAttribute('data-from-column') || '').split('|').map(part => part.trim()).filter(Boolean);
+      if (kind.id === 'chart' && chartSeriesOf(host, chartRowsOf(host)).length > 1) return { problem: ui('data.chartSeries') };   // (a table column fills one series: the others would keep old numbers)
       const columns = kind.many ? (wanted.length ? wanted : table.columns.slice(1)) : wanted.slice(0, 1);
       if (!columns.length) return { problem: ui('data.noColumn') };
       const indexes = columns.map(column => table.columns.indexOf(column, 1));

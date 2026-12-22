@@ -5,6 +5,7 @@
 //   browser key (estimates:v-5min), never the full talk's plan (S1 and the feature); the kept run names the version; Settings › Talk versions has the bar with the run as a ghost,
 //   Settings › Rehearsals lists only the version's 7 slides; the full talk's cue sheet keeps its plan. In the editor, Rehearsals… › Use my average times writes the version's
 //   times in data-routes (ONE undo step) and leaves every data-estimate alone. Also S2: the French process slide fits on a touch screen and no step title breaks inside a word.
+import { opened } from './helpers.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -29,7 +30,7 @@ export async function present252({ call, evaluate, waitFor, sleep, press, check,
   const file = fixtureOf(page, folder);
   if (!file) { problems.push('present252: the sample deck has no "5 min" version to give times'); return; }
   const url = pathToFileURL(file).href;
-  const openAt = async (width, height, query = '', hash = '', touch = false) => {
+  const openAt = opened(problems, 'ui_present252 openAt', async (width, height, query = '', hash = '', touch = false) => {
     await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: touch && width < 800 });
     await touchScreen(touch);
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: touch ? 'coarse' : 'fine' }, { name: 'hover', value: touch ? 'none' : 'hover' }, { name: 'prefers-reduced-motion', value: 'no-preference' }] });
@@ -37,7 +38,7 @@ export async function present252({ call, evaluate, waitFor, sleep, press, check,
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
     await quiet(evaluate, 1500); await evaluate(`document.body.focus(); 1`);
     return true;
-  };
+  });
   const own = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
   const closeOthers = async () => { for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !own.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); };
   /** The cue sheet's summary line and its time column, through Settings › Print a cue sheet (the print dialog stubbed); Settings closes again. */

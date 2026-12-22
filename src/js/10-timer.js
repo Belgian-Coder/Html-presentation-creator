@@ -199,6 +199,7 @@
     },
     /** The times of the file again (with the editor open: in its slides too); the versions' times kept in this browser go too. */
     reset() {
+      if (!editorIsOpen()) this.putBack = new Set(scenes.map(scene => scene.dataset.name));   // (the editor may have taken them: its next opening puts the file's back)
       if (editorIsOpen()) {   // (a slide that had no time and has none keeps none)
         const written = editor.writtenTimes();
         editor.writeEstimates(Object.fromEntries(scenes.map((scene, index) => [scene.dataset.name, this.defaultSeconds[index]]).filter(([name], index) => hasOwn(written, name) || scenes[index].dataset.estimate !== undefined)));

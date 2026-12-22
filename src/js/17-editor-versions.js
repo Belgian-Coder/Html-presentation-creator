@@ -1,5 +1,5 @@
 //@ Section 17: editorVersions (File > Earlier versions: keep, pin, restore, download).
-//@ uses: currentFileStem, editor, stage, showToast, deck, scenes, idbRun, runSafely, editorCanvas, formatDay, fileFingerprintSoon, pauseTask (from 17-editor-core-editor, 17-editor-core, 02-state, 03c-interface, 03-helpers, 18-editor-canvas, 03-helpers-data)
+//@ uses: currentFileStem, editor, stage, showToast, deck, scenes, idbRun, runSafely, editorCanvas, formatDay, fileFingerprintSoon, pauseTask, boundFreshFile, DECK_ID (from 17-editor-core-editor, 17-editor-core, 02-state, 03c-interface, 03-helpers, 18-editor-canvas, 03-helpers-data)
 //@ where: editor-only
   /* ---- Earlier versions: every Save also keeps a copy of the saved file in this browser (IndexedDB, per deck id) ----
      The last 15 saves, plus one copy of the file as it was when the editor first opened in this browser session
@@ -17,10 +17,11 @@
   const editorVersions = {
     keepSaves: 15,
     /** Opens (or makes) the versions database: a small "meta" store (time, slides, title) and a "data" store (the bytes). */
-    openDatabase() {
+    openDatabase(owner) {
       let timer, late = false;
       const giveUp = new Promise((resolve, reject) => { timer = setTimeout(() => { late = true; reject(new Error('no answer')); }, CONFIG.editor.storageWaitMs); });   // (a database that never answers)
-      const opening = openIdb('deck-versions', 1, { meta: { keyPath: 'id' }, data: undefined });
+      const bound = typeof boundFreshFile === 'function' && boundFreshFile();   // (a new talk with a file of its own has its own history)
+      const opening = openIdb('deck-versions', 1, { meta: { keyPath: 'id' }, data: undefined }, owner || (bound && bound.deckId.replace(/[^\w-]/g, '')) || undefined);
       opening.then(database => { if (late) database.close(); }, () => {});   // (it answered after all: not left open)
       return Promise.race([opening, giveUp]).finally(() => clearTimeout(timer));
     },
@@ -50,18 +51,24 @@
       return gunzipText(blob);
     },
     /** Keeps `html` (the file as saved, with its stamp `savedAt`, or as opened) as a version. Never throws; true when it is kept. */
-    async keepNow(html, kind, savedAt, parent = fileLineage()) {
+    async keepNow(html, kind, savedAt, parent = fileLineage(), as = null) {
       let database = null;
       try {
-        database = await this.openDatabase();
+        database = await this.openDatabase(kind === 'opened' ? DECK_ID : as && as.deck);
         const packed = await this.pack(html);
         const written = new DOMParser().parseFromString(html, 'text/html');   // (the slides of the text that is kept, not of the work as it is by now)
         const scenes = Array.from(written.querySelectorAll('#stage > section.scene'));
         const now = Date.now();
         // its place in the file's line of saves (ofThisFile): a save is the file it wrote (its stamp), made from this one
         const line = kind === 'save' && savedAt ? { self: savedAt, parent } : { self: fileLineage(), parent: null };
-        const meta = { id: kind === 'opened' ? 'opened:' + line.self : now, kind, at: now, self: line.self, parent: line.parent, file: currentFileName(), slides: scenes.length, title: scenes[0] ? (scenes[0].getAttribute('data-title') || scenes[0].getAttribute('data-name') || '') : '', gzip: packed.gzip,
+        const meta = { id: kind === 'opened' ? 'opened:' + line.self : now, kind, at: now, self: line.self, parent: line.parent, file: as ? as.file : currentFileName(), slides: scenes.length, title: scenes[0] ? (scenes[0].getAttribute('data-title') || scenes[0].getAttribute('data-name') || '') : '', gzip: packed.gzip,
           marks: scenes.map(scene => [scene.getAttribute('data-name') || '', scene.getAttribute('data-title') || '', this.hashOf(scene.outerHTML)]) };   // (what changed since the version before: changeText)
+        if (kind === 'opened') {   // (a kept copy is never written over: what was kept stays what it was)
+          meta.print = this.hashOf(html);
+          const same = ((await idbRun(database, ['meta', 'data'], 'readonly', metaStore => metaStore.getAll())) || []).filter(old => old.kind === 'opened' && old.self === line.self);
+          if (same.some(old => old.pin && old.print === meta.print)) return true;
+          if (same.some(old => old.pin && old.id === meta.id)) meta.id = (same.find(old => !old.pin) || { id: meta.id + ':' + now }).id;
+        }
         const write = drop => idbRun(database, ['meta', 'data'], 'readwrite', (metaStore, dataStore) => {
           drop.forEach(old => this.forget(old, metaStore, dataStore));
           dataStore.put(packed.bytes, meta.id);
@@ -166,15 +173,16 @@
       await idbRun(database, ['meta', 'data'], 'readwrite', (metaStore, dataStore) => surplus.forEach(meta => this.forget(meta, metaStore, dataStore)));
     },
     /** After a Save: keeps the saved file, but gives up after a few seconds (the page reloads right after). */
-    keepSaved(html, savedAt) {
-      return Promise.race([this.keep(html, 'save', savedAt), new Promise(resolve => setTimeout(resolve, 4000))]);
+    keepSaved(html, savedAt, as) {
+      return Promise.race([this.keep(html, 'save', savedAt, as ? as.parent : undefined, as), new Promise(resolve => setTimeout(resolve, 4000))]);
     },
     /** The stamps of this file's line: the file itself and every save that led to it (each names the file it was made from;
         a save that was dropped left a mark of its place, so a kept version further back is still found). */
     lineOf(entries) {
       const bySelf = new Map(entries.filter(meta => (meta.kind === 'save' || meta.kind === 'gone') && meta.self).map(meta => [meta.self, meta]));
       const line = new Set();
-      for (let at = fileLineage(); at && !line.has(at); at = bySelf.has(at) ? bySelf.get(at).parent : null) line.add(at);
+      const bound = typeof boundFreshFile === 'function' && boundFreshFile();
+      for (let at = bound ? bound.record.savedAt : fileLineage(); at && !line.has(at); at = bySelf.has(at) ? bySelf.get(at).parent : null) line.add(at);
       return line;
     },
     /** The versions in this file's line: the saves that led to it and the copies kept when one of those was opened, the kept

@@ -261,7 +261,9 @@
           const question = (parts.length > 1 ? 'Notes, part ' + (at + 1) + ' of ' + parts.length + ':\n\n' : 'Notes:\n\n') + parts[at];
           let answer = '';
           if (turn.promptStreaming) {
-            for await (const chunk of turn.promptStreaming(question, { responseConstraint: this.SCHEMA, signal })) {
+            const reader = turn.promptStreaming(question, { responseConstraint: this.SCHEMA, signal }).getReader();   // (not for await: Safari has no async iterator on a stream)
+            for (let step = await reader.read(); !step.done; step = await reader.read()) {
+              const chunk = step.value;
               answer = aiJoinChunk(answer, chunk);
               if (!view.alive()) controller.abort();
               view.say(ui('editor.aiSlidesSoFar', { part: at + 1, parts: parts.length, count: slides.length + this.countSoFar(answer) }), (at + Math.min(0.95, this.countSoFar(answer) / 12)) / parts.length);
@@ -311,9 +313,11 @@
       const original = editorLanguages.originalCode().split('-')[0];
       const fill = (select, codes, chosen) => { select.replaceChildren(...codes.map(code => new Option(this.nameOf(code), code, false, code === chosen))); };
       const sources = Array.from(new Set([original].concat(this.TARGETS)));
-      const fillTargets = () => { const keep = to.value; const codes = this.TARGETS.filter(code => code !== from.value); fill(to, codes, codes.includes(keep) ? keep : codes[0]); };
+      const fillTargets = () => { const keep = to.value; const codes = this.TARGETS.filter(code => code !== from.value && code !== original); fill(to, codes, codes.includes(keep) ? keep : codes[0]); };   // (the slides' own language is no translation)
+      const wanted = options && options.target ? options.target.split('-')[0] : '';   // (asked for by the assistant)
       fill(from, sources, original);
       fillTargets();
+      if (wanted && Array.from(to.options).some(option => option.value === wanted)) to.value = wanted;
       from.addEventListener('change', fillTargets);
       const view = this.view(box);
       box.querySelector('.ai-deck-go').addEventListener('click', () => runSafely('ai translate', () => this.translateDeck(from.value, to.value, box.querySelector('.ai-deck-keep').checked, view, box)));
@@ -329,6 +333,7 @@
       if (onDeviceAI.usingLocal()) localAI.init().then(() => { if (box.isConnected && !this.controller) this.gateTranslate(box, view); });   // (the kept files are read once: then the window says it again)
       const named = () => { if (!box.isConnected) document.removeEventListener('ai-model-state', named); else box.querySelector('.is-tip').textContent = this.introText(); };
       document.addEventListener('ai-model-state', named);   // (round 247: the model's own name, once read from its file, in the intro)
+      grid.whenClosed = () => { if (this.controller) this.controller.abort(); document.removeEventListener('ai-model-state', named); };
       if (options && options.back === true) Promise.resolve(onDeviceAI.usingLocal() ? localAI.init() : null).then(() => requestAnimationFrame(() => {   // (round 247: back from Set up…: Translate when it can run, else Set up… again)
         const go = box.querySelector('.ai-deck-go');
         if (box.isConnected) (!go.disabled ? go : !setup.hidden ? setup : go).focus();
@@ -357,6 +362,7 @@
     async translateDeck(source, target, keep, view, box) {
       if (!source || !target || source === target) { view.say(ui('editor.aiSameLanguage')); return; }
       const pair = { sourceLanguage: source, targetLanguage: target };
+      const listed = editorLanguages.nearCode(target);   // (a deck with nl-be takes its Dutch there)
       if (view.starting) return;
       let ready = true;
       view.starting = true;   // (a second click while the translator is looked up does nothing)
@@ -364,7 +370,7 @@
       if (!ready) { view.say(ui('editor.aiPairUnavailable', { from: this.nameOf(source), to: this.nameOf(target) })); return; }
       if (!view.alive()) return;   // (the window closed while the translator was looked up)
       const rows = editorLanguages.rows();
-      const work = this.plan(rows.map(row => ({ slide: row.scene, text: deckLanguages.readUnit(row.element), done: !/^(missing|outdated)$/.test(translationMarks.status(row.element, target)) })), keep);   // (kept: translated and its original unchanged since)
+      const work = this.plan(rows.map(row => ({ slide: row.scene, text: deckLanguages.readUnit(row.element), done: !/^(missing|outdated)$/.test(translationMarks.status(row.element, listed)) })), keep);   // (kept: translated and its original unchanged since)
       const controller = this.controller = new AbortController(), signal = controller.signal, results = [], known = new Map();
       let translator = null, failed = 0, stopped = false;   // (a part the translator fails on stays as it is; the rest is kept)
       view.busy(true);
@@ -392,14 +398,14 @@
         if (this.controller === controller) this.controller = null;   // (a newer run keeps its own Stop)
       }
       if (!editor.model) return;   // (the editor closed and its work was thrown away meanwhile)
-      const name = editorLanguages.list().some(entry => entry.code === target) ? editorLanguages.nameOf(target) : this.nameOf(target);
+      const name = editorLanguages.list().some(entry => entry.code === listed) ? editorLanguages.nameOf(listed) : this.nameOf(listed);
       let count = 0;
       editor.listPictures = null;
       editor.nextLabel = ui('editor.aiTranslateHistory', { name });
       try {
         editor.edit(() => {
-          if (target !== editorLanguages.originalCode() && !editorLanguages.list().some(entry => entry.code === target)) editorLanguages.writeList(editorLanguages.list().concat([{ code: target, name }]));
-          results.forEach(([row, value]) => { if (editor.model.contains(row.element) && editorLanguages.store(row.element, target, value, 'machine')) { count++; editor.changedNodes.add(row.scene); } });
+          if (listed !== editorLanguages.originalCode() && !editorLanguages.list().some(entry => entry.code === listed)) editorLanguages.writeList(editorLanguages.list().concat([{ code: listed, name }]));
+          results.forEach(([row, value]) => { if (editor.model.contains(row.element) && editorLanguages.store(row.element, listed, value, 'machine')) { count++; editor.changedNodes.add(row.scene); } });
         });
       } finally { editor.nextLabel = null; }
       if (!editor.isOpen() && editor.dirty) draftStrip.show();   // (closed during the run: the page offers the work back, as for any other)

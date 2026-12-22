@@ -55,7 +55,7 @@
       const missing = Array.from(panel.querySelectorAll('.presenter-upnext-tile')).find(tile => !tile.firstElementChild.firstElementChild);
       if (!missing) return;
       this.pending = true;
-      const idle = window.requestIdleCallback || (work => setTimeout(() => work({ timeRemaining: () => 8 }), 60));
+      const idle = window.requestIdleCallback || (work => setTimeout(() => { const end = performance.now() + 8; work({ timeRemaining: () => Math.max(0, end - performance.now()) }); }, 60));
       idle(deadline => {
         this.pending = false;
         if (presenter.panel !== panel || !this.room) return;

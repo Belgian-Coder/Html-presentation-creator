@@ -109,7 +109,9 @@
       const api = this.apiFor(id);
       if (!api) { showToast(ui('ai.toolMissing')); return; }
       if (tool.needs === 'text') {
-        const target = this.textTarget();
+        let target = this.textTarget();
+        const empty = editorCanvas.selected;
+        if (!target && id === 'ai-write' && empty && empty.isContentEditable) target = { host: empty, path: editorCanvas.pathOf(empty), start: 0, end: 0, text: '' };   // (a draft goes into the selected empty text)
         if (!target && id !== 'ai-write') { showToast(ui('ai.needText')); return; }
         if (id === 'ai-write' && !(editorCanvas.selected && (target || editorCanvas.selected.isContentEditable))) { showToast(ui('ai.needText')); return; }
         this.openText(id, tool, api, target);
@@ -186,7 +188,7 @@
     /** Makes Proofread's corrections each in its own place (one undo step): bold, links and other formatting stay. */
     correctText(target, items, label) {
       const found = this.findTarget(target);
-      if (!found) return;
+      if (!found || editorLayers.refuses([found.host])) return;
       editor.nextLabel = ui('ai.history', { tool: label });
       try { editorCanvas.change(() => aiFixRanges(found.host, items.map(item => Object.assign({}, item, { start: item.start + found.start, end: item.end + found.start })))); } finally { editor.nextLabel = null; }
     },
@@ -194,7 +196,7 @@
     replaceText(target, text, label) {
       if (!target) return;
       const found = this.findTarget(target);
-      if (!found) return;
+      if (!found || editorLayers.refuses([found.host])) return;   // (a locked text stays as it is)
       const { host, start, end } = found;
       const words = host.matches('li, h1, h2, h3, h4, h5, h6, td, th, .label') ? text.replace(/\s*\n\s*/g, ' ') : text;
       editor.nextLabel = ui('ai.history', { tool: label });
@@ -230,6 +232,7 @@
         accept: text => {
           const target = image.isConnected ? image : editorCanvas.elementAtPath(path);
           if (!target) { showToast(ui('ai.textGone')); return; }
+          if (editorLayers.refuses([target])) return;
           editor.nextLabel = ui('ai.history', { tool: name });
           try { editorCanvas.change(() => target.setAttribute('alt', text.replace(/\s+/g, ' ').trim())); } finally { editor.nextLabel = null; }
         },
@@ -418,6 +421,9 @@
       if (!proof || proof.running) return;
       const chosen = indexes.map(at => proof.items[at]).filter(item => item && item.node.isConnected && item.node.data === item.nodeText && item.node.data.slice(item.start, item.end) === item.from);
       if (!chosen.length) { showToast(ui('ai.textGone')); return; }
+      const free = chosen.filter(item => !editorLayers.isLocked(item.node.parentElement));
+      if (!free.length) { editorLayers.refuses([chosen[0].node.parentElement]); return; }   // (locked texts keep their words)
+      chosen.length = 0; chosen.push(...free);
       editor.nextLabel = ui('ai.history', { tool: ui('ai.checkHeading') });
       try {
         editor.edit(() => {

@@ -2,6 +2,7 @@
 //   S1 the speaker card at Talk ended has no empty rows. S2 the chapter report card is as tall as its rows (one chapter is not a 370 px card).
 //   Feature Curtain call: when the talk ends the audience window shows a short summary card (minutes, slides shown) for about 2 s, then the closing grid
 //   is all that is left; with less motion no fade and a shorter stay; the presenting window never shows it; the grid's tiles do not move under it.
+import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
@@ -10,7 +11,7 @@ export async function r266a({ call, evaluate, waitFor, sleep, press, check, prob
   const own = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
   const closeOthers = async () => { for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !own.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); };
   const media = (motion, sessionId) => { const params = { features: [{ name: 'prefers-reduced-motion', value: motion }, { name: 'pointer', value: 'fine' }, { name: 'hover', value: 'hover' }] }; return sessionId ? send('Emulation.setEmulatedMedia', params, sessionId) : call('Emulation.setEmulatedMedia', params); };
-  const openPresenter = async (hash = '', before = '') => {
+  const openPresenter = opened(problems, 'ui_r266a openPresenter', async (hash = '', before = '') => {
     await closeOthers();
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
     await touchScreen(false); await media('no-preference');
@@ -20,7 +21,7 @@ export async function r266a({ call, evaluate, waitFor, sleep, press, check, prob
     if (before) await evaluate(before);
     await press('p'); await sleep(2000);
     return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
-  };
+  });
   const connectAudience = async () => {
     const known = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
     await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"]').click(); 1`); await waitFor(`!!document.querySelector('#presenterMorePanel button')`, 8000);

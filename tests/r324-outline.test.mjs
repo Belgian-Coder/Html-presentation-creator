@@ -15,7 +15,7 @@ const Node = { ELEMENT_NODE: 1, TEXT_NODE: 3 };
 test('Outline view: waiting words go in with finishTyping, before a change and before an action; one step, the next step keeps its name', () => {
   const calls = [];
   const editorOutline = { flush: () => calls.push('flush') };
-  const { finishTyping } = load([['finishTyping', '18-editor-canvas-4.js']], { editorOutline, editor: {}, editorTools: {} });
+  const { finishTyping } = load([['finishTyping', '18-editor-canvas-4.js']], { videoTrim: {}, editorOutline, editor: {}, editorTools: {} });
   finishTyping.call({});
   const { record } = load([['record', '17-editor-undo.js']], { editorOutline });
   record.call({ oneStep: { recorded: true } });

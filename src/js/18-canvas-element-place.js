@@ -191,7 +191,8 @@
       const said = () => { if (gone) setTimeout(() => editor.undoToast(ui('editor.chartSeriesGone', { names: gone }))); };   // (round 252: fewer series takes columns of numbers out: said, with Undo, never silently; final review: only once the rows were written (the change's undo step is made), and Undo takes back only that step)
       if (count === 1) { this.writeChartRows(figure, rows.map(row => (row.highlight ? '*' : '') + row.label + ': ' + chartCellText(row.values[0])).join('\n')); said(); return; }
       const head = Array.from(figure.querySelectorAll('table tr')).find(chartHeaderRow);
-      const names = series.map(item => (item.highlight ? '*' : '') + item.name).slice(0, count);
+      const written = series.length > 1 ? chartRowsText(figure).split('\n')[0].split('|').slice(1).map(part => part.trim()) : series.map(item => (item.highlight ? '*' : '') + item.name);   // (with their story highlights)
+      const names = written.slice(0, count);
       while (names.length < count) names.push(ui('chart.seriesName', { n: names.length + 1 }));
       const lines = rows.map(row => {
         const cells = row.values.map(chartCellText).slice(0, count);

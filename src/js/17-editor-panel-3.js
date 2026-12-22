@@ -52,7 +52,8 @@
       if (!words && !speakerNotesOf(scene)) return;
       const notes = ensureSpeakerNotes(scene, created => { if (editorLanguages.code()) created.setAttribute('data-tr-orig', ''); });   // (the canvas in another language: the notes made now are its translation)
       mergeSpeakerNotes(notes, lines);
-      if (!words && !notes.textContent.trim() && !notes.querySelector('img, svg, video, audio, canvas, iframe')) removeSpeakerNotes(scene);   // (round 252: never while words the lines did not show are in them)
+      const translated = Array.from(notes.attributes).some(attribute => /^data-tr-(?!orig$)/.test(attribute.name) && attribute.value);
+      if (!words && !translated && !notes.textContent.trim() && !notes.querySelector('img, svg, video, audio, canvas, iframe')) removeSpeakerNotes(scene);   // (round 252: never while words the lines did not show, or a translation, are in them)
     },
     /** A panel field changed: a number is kept within its limits, and the undo step is named after the field. */
     onPanelChange(event) {
@@ -98,7 +99,18 @@
       const field = input.dataset.slideField;
       const targets = !each && this.manySlideFields.includes(field) ? this.slideTargets(scene) : [scene];
       if (field === 'estimate' && targets.length > 1 && parseMinutesSeconds(input.value) === null) { showToast(ui('editor.badTime')); this.renderPanel(); return; }   // (a bad time says so once, not once per picked slide)
-      if (targets.length > 1) { this.asOneStep(ui('editor.historyPickedField', { count: targets.length }), () => targets.forEach(one => this.onSlideFieldChange(input, one, true))); this.renderPanel(); return; }   // (round 284: several picked slides, one undo step)
+      if (targets.length > 1) {   // (round 284: several picked slides, one undo step; time, logo and footer draw the editor once, not once a slide)
+        this.asOneStep(ui('editor.historyPickedField', { count: targets.length }), () => {
+          if (field === 'speaker') { targets.forEach(one => this.onSlideFieldChange(input, one, true)); return; }
+          this.edit(() => targets.forEach(one => {
+            if (field === 'estimate') one.setAttribute('data-estimate', parseMinutesSeconds(input.value)); else one.toggleAttribute(field === 'hideLogo' ? 'data-hide-logo' : 'data-no-footer', input.checked);
+            this.changedNodes.add(one);
+          }));
+          if (field === 'estimate') this.forgetBrowserTimes(targets.map(one => one.getAttribute('data-name')));
+        });
+        this.renderPanel();
+        return;
+      }
       const value = input.type === 'checkbox' ? input.checked : input.value;
       if (field === 'name') {
         const name = String(value).trim().toLowerCase();

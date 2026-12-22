@@ -155,6 +155,7 @@
           this.files[kind] = { blob: file, name: file.name, size: file.size };
           if (kind === 'runtime') this.forgetRuntime();
           if (db) await idbRun(db, AI_LOCAL.store, 'readwrite', store => store.put(this.files[kind], kind)).then(() => { delete this.replaced[kind]; }, () => { unsaved.push(file.name); if (!(kind in this.replaced)) this.replaced[kind] = before; });   // (replaced: the last file that IS stored)
+          else { unsaved.push(file.name); if (!(kind in this.replaced)) this.replaced[kind] = before; }   // (storage is blocked: the file is gone after a reload, and that is said)
           kept.push(kind);
         }
         if (kept.length && db && !unsaved.length) { try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (error) { /* the browser may still clear it when space is short */ } }

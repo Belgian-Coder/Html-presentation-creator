@@ -44,7 +44,7 @@ def problems_in(line, is_js):
         if holds_var(value):
             found.append('%s: %s' % (name, value.strip()))
     if is_js:
-        for name, value in re.findall(r'setProperty\(\s*[\'"](' + SHORTHANDS + r')[\'"]\s*,\s*(.*)\)', line):
+        for name, value in re.findall(r'setProperty\(\s*[\'"](' + SHORTHANDS + r')[\'"]\s*,\s*((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)', line):   # (up to setProperty's own ")")
             if holds_var(value.strip().rstrip(';').strip().strip('\'"`')):
                 found.append('%s: %s' % (name, value.strip()))
         pairs = [(name, value) for name, _, value in STYLE_ASSIGN.findall(line)]

@@ -28,7 +28,7 @@ test('A renamed slide stays picked and its folded chapter folded; a pick of one 
   });
   const slides = [slide('welcome'), slide('agenda'), slide('end')], gone = [];
   const editor = { selected: slides[0], slidePicks: new Set(['intro', 'agenda']), model: {}, changedNodes: new Set(), modelScenes: () => slides.filter(one => !gone.includes(one)),
-    edit: run => run(), detachSlide: scene => gone.push(scene), select() {}, undoToast() {}, pickedSlides: context.pickedSlides };
+    edit: run => run(), detachSlide: scene => gone.push(scene), select() {}, undoToast() {}, pickedSlides: context.pickedSlides, chapterMarks: () => () => {} };
   context.renameLinks.call(editor, 'intro', 'welcome');
   assert.deepEqual([...editor.slidePicks].sort(), ['agenda', 'welcome']);
   assert.deepEqual([...folds], ['welcome']);
@@ -79,8 +79,8 @@ test('Example points go before the slides of an outline or a PowerPoint file com
     const editor = { selected: open, history: [], modelAssets: () => ({}), modelScenes: () => [open], whenModelFree: async () => true, closeDialog() {}, clearSamplesFirst() { steps.push('examples'); return 1; }, saySamplesGone(gone) { steps.push('said ' + gone); },
       edit(change) { steps.push('new slides'); change(); }, insertSlide: () => slide('new'), select() {}, undoToast() {} };
     const { insert } = load([[name, part]], { editor, ui: key => key, runSafely: (what, run) => run(), countText: () => '', showToast() {}, CONFIG: { editor: {} }, writeAssetsOf() {}, editorCanvas: { finishTyping() {} }, editorRoutes: { dropMissing() {} },
-      notesStart: { coverToFill: slides => ({ scene: null, slides }), showNotes() {} }, pastedTables: { keepPending() {} }, outlineLayouts: { linkAgenda() {} } });
-    await insert.call({ build: () => slide('new'), keepTables() {} }, [{}], { box: { isConnected: false } }, null, 'x.pptx');
+      notesStart: { coverToFill: slides => ({ scene: null, slides }), showNotes() {} }, pastedTables: { keepPending() {} }, outlineLayouts: { linkAgenda() {} }, editorTalkView: { joinActive() {} } });
+    await insert.call({ build: () => slide('new'), keepTables() {}, parse: () => ({}) }, [{}], { box: { isConnected: false } }, null, 'x.pptx');
     assert.deepEqual(steps, ['examples', 'new slides', 'said 1'], part);
   }
 });
@@ -90,7 +90,7 @@ test('An example changed while the pictures of an import load is not replaced by
     const detached = [], open = slide('open');
     const editor = { selected: open, history: ['first'], modelAssets: () => ({}), modelScenes: () => [open], whenModelFree: async () => { if (changed) editor.history.push('typed'); return true; }, closeDialog() {}, clearSamplesFirst: () => 0, saySamplesGone() {},
       edit: change => change(), insertSlide: () => slide('new'), detachSlide: scene => detached.push(scene), select() {}, undoToast() {} };
-    const { insert } = load([['insert', '17-editor-office-import.js']], { editor, ui: key => key, runSafely: (what, run) => run(), countText: () => '', showToast() {}, CONFIG: { editor: {} }, writeAssetsOf() {}, editorCanvas: { finishTyping() {} }, editorRoutes: { dropMissing() {} } });
+    const { insert } = load([['insert', '17-editor-office-import.js']], { editor, ui: key => key, runSafely: (what, run) => run(), countText: () => '', showToast() {}, CONFIG: { editor: {} }, writeAssetsOf() {}, editorCanvas: { finishTyping() {} }, editorRoutes: { dropMissing() {} }, editorTalkView: { joinActive() {} } });
     await insert.call({ build: () => slide('new'), keepTables() {} }, [{}], { box: { isConnected: false } }, null, 'x.pptx', true);
     assert.equal(detached.length, changed ? 0 : 1);
   }
@@ -139,7 +139,7 @@ test('Extra points never go into a map, a line chart, an equation or the notes; 
 test('Change layout keeps the slide\'s own transition, also the usual one, and a Backup layout still makes a backup slide', () => {
   const context = load(['remakeSlide'], { editorTools: { isSampleElement: () => false, closeClickGaps() {} }, editorLanguages: {}, editorCanvas: {}, designIdeas: {} });
   const remake = (old, made) => context.remakeSlide.call({ layoutContent: () => contentOf(), layoutPieces: () => [], layoutGroups: () => [], isSampleHeading: () => false, insertSlide: () => made,
-    carryClicks() {}, pointList: () => null, carryPictures: () => 0, carryNotes() {}, homelessNotes: () => [] }, Object.assign(old, { querySelector: () => null, querySelectorAll: () => [], classList: [] }), {});
+    carryClicks() {}, pointList: () => null, layoutLeftovers: () => [], carryPictures: () => 0, carryNotes() {}, homelessNotes: () => [], templateScenes: () => [] }, Object.assign(old, { querySelector: () => null, querySelectorAll: () => [], classList: [] }), {});
   const made = () => Object.assign(slide('x', { 'data-transition': 'fade', 'data-backup': '' }), { querySelector: () => null, querySelectorAll: () => [] });
   const usual = remake(slide('one'), made()).made;
   assert.deepEqual([usual.getAttribute('data-transition'), usual.hasAttribute('data-backup')], [null, true]);

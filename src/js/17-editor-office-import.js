@@ -59,6 +59,8 @@
       const warnings = [];
       if (capped) warnings.push(ui('officeImport.capped', { max: this.MAX, count: slides.length }));
       if (dropped) warnings.push(countText(dropped, 'officeImport.droppedOne', 'officeImport.dropped'));
+      const graphics = result.slides.reduce((sum, record) => sum + (record.graphics || 0), 0);
+      if (graphics) warnings.push(countText(graphics, 'officeImport.chartsOne', 'officeImport.charts'));
       if (list.some(slide => slide.hidden)) warnings.push(ui('officeImport.hiddenNote'));
       if (result.empty) warnings.push(countText(result.empty, 'officeImport.emptyLeftOne', 'officeImport.emptyLeft'));
       const split = result.split || [];
@@ -143,6 +145,7 @@
           }));
           if (inserted.length) gone.forEach(scene => editor.detachSlide(scene));
           else gone.length = 0;
+          editorTalkView.joinActive(inserted);
           writeAssetsOf(editor.model, assets);
           this.keepTables(slides, fileName);
           if (gone.length) editorRoutes.dropMissing(gone.map(scene => scene.getAttribute('data-name')));
@@ -242,7 +245,6 @@
         const image = doc.createElement('img');
         image.setAttribute('alt', slide.picture.alt || '');
         image.setAttribute('data-asset', name);
-        image.setAttribute('src', dataUrl);
         frame.appendChild(image);
         holder.replaceWith(frame);
         const columns = frame.parentElement;

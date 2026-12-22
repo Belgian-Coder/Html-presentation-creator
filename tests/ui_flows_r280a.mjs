@@ -1,19 +1,20 @@
 // ui_flows part r280a (round 280, fixer A): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r280a node tests/ui_flows.mjs).
 //   S1/S2/S4 after a click the poll bars, the slope chart's line and the constellation's lines run on the chart / ease tokens' durations and curves;
 //   S6 with reduced motion the emoji rain shows its emoji standing still (no running animation).
+import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
 export async function r280a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page }) {
   const url = pathToFileURL(page).href;
-  const open = async (motion, hash) => {
+  const open = opened(problems, 'ui_r280a open', async (motion, hash) => {
     await call('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
     await touchScreen(false);
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: motion }] });
     await leavePage(url + '?templates=1' + hash);
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
     await sleep(2500); return true;
-  };
+  });
   /** In the page: the running animations under the open slide that match `selector` (property, duration in ms, curve), and the token's duration and curve. */
   const probe = (selector, token) => `(() => { const s = document.querySelector('#stage > section.scene.is-active'), p = document.createElement('i');
     p.style.cssText = 'transition-duration: var(--' + ${JSON.stringify(token.time)} + '); transition-timing-function: var(--' + ${JSON.stringify(token.ease)} + ')'; s.appendChild(p);

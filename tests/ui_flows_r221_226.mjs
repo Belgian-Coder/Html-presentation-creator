@@ -1,5 +1,6 @@
 // ui_flows parts final221, rows223, repeat223, settings222, presenter, presenter226, present227, presenterReduced235, settings224, editor225, focus225, wow225, editor226, check226, final226 (rounds 221 to 226): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=final221 node tests/ui_flows.mjs).
 //   Moved out of ui_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of ui_flows.mjs.
+import { opened } from './helpers.mjs';
 import { quiet } from './quiet.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -244,13 +245,13 @@ export async function settings222(ctx) {
 export async function presenter(ctx) {
   const { page, PAGE_STARTED, call, evaluate, waitFor, errors, problems, viewport, press, middle, click, check, rect } = ctx;
     // ---- 9. The presenter view (round 210)
-    const presenterAt = async (width, height, query) => {
+    const presenterAt = opened(problems, 'ui_r221_226 presenterAt', async (width, height, query) => {
       await viewport(width, height);
       await call('Page.navigate', { url: pathToFileURL(page).href + (query || '') });
       if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1200);
       return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
-    };
+    });
     const geometry = selector => evaluate(`(e => { if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; })(document.querySelector(${JSON.stringify(selector)}))`);
     if (!await presenterAt(1366, 768, '?lang=nl')) problems.push('presenter nl: the presenter view did not open');
     else {
@@ -305,7 +306,7 @@ export async function presenter(ctx) {
     if (!await presenterAt(1366, 768, '')) problems.push('presenter: the presenter view did not open');
     else {
       // round 225 final: Full screen sits next to Exit in the corner (two auto margins had put it in the middle of the bar); the button is added by hand when this browser has no full screen
-      check(await evaluate(`(() => { const exit = document.querySelector('.presenter-exit'); let full = document.querySelector('.presenter-nav-fullscreen'); if (!full) { full = document.createElement('button'); full.className = 'presenter-nav-fullscreen'; full.textContent = 'F'; exit.before(full); } return exit.getBoundingClientRect().left - full.getBoundingClientRect().right < 12; })()`), 'presenter 1366x768: Full screen is not next to Exit in the top bar');
+      check(await evaluate(`(() => { const exit = document.querySelector('.presenter-exit'); let full = document.querySelector('.presenter-nav-fullscreen'); if (!full && !document.fullscreenEnabled) { full = document.createElement('button'); full.className = 'presenter-nav-fullscreen'; full.textContent = 'F'; exit.before(full); } return !!full && exit.getBoundingClientRect().left - full.getBoundingClientRect().right < 12; })()`), 'presenter 1366x768: Full screen is not next to Exit in the top bar');
       const names = ['.presenter-preview-box', '.presenter-top', '.presenter-controls', '.presenter-nav'];
       const before = await Promise.all(names.map(geometry));
       await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(1200);
@@ -382,7 +383,7 @@ export async function presenter(ctx) {
 export async function presenter226(ctx) {
   const { page, PAGE_STARTED, call, evaluate, waitFor, problems, viewport, press, check } = ctx;
     // ---- round 226: presenter view fixes (Set up box fits and Esc closes only it, Hold label centred, next picture never under the time card at 960x540, More above toasts, Settings above the lesson bars, notes show the line of this screen)
-    const presenterAt = async (width, height) => {
+    const presenterAt = opened(problems, 'ui_r221_226 presenterAt', async (width, height) => {
       await viewport(width, height);
       await call('Page.navigate', { url: pathToFileURL(page).href });
       if (!await waitFor(PAGE_STARTED, 60000)) return false;
@@ -391,7 +392,7 @@ export async function presenter226(ctx) {
       if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1200);
       return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
-    };
+    });
     if (!await presenterAt(1366, 768)) problems.push('presenter 226: the presenter view did not open');
     else {
       await evaluate(`document.querySelector('.presenter-setup-open').click(); 1`); await sleep(500);
@@ -431,7 +432,7 @@ export async function present227(ctx) {
     };
     if (!await open227(1920, 1080)) problems.push('present 227: the presenter view did not open at 1920x1080');
     else {
-      const band = await evaluate(`(() => { const sp = document.querySelector('.presenter-speaker'), up = document.querySelector('.presenter-upnext > *:not([hidden])'); if (!sp || !up) return 0; return Math.round(up.getBoundingClientRect().top - sp.getBoundingClientRect().bottom); })()`);
+      const band = await evaluate(`(() => { const sp = document.querySelector('.presenter-speaker'), up = document.querySelector('.presenter-upnext > *:not([hidden])'); if (!sp || !up) return 9999; return Math.round(up.getBoundingClientRect().top - sp.getBoundingClientRect().bottom); })()`);
       check(band <= 40, 'present 227: a ' + band + ' px dead band between the Speaker row and Coming up at 1920x1080');
       await press('b'); await sleep(500);
       const label = await evaluate(`(c => { if (!c || c.hidden) return null; const r = c.getBoundingClientRect(), main = document.querySelector('.presenter-main').getBoundingClientRect(); return { words: c.textContent, inStrip: !!c.closest('.presenter-room'), above: r.bottom <= main.top + 1, oneLine: r.height <= 30, badge: getComputedStyle(document.querySelector('.presenter-main'), '::after').content }; })(document.querySelector('.presenter-state[data-state="blank"]'))`);
@@ -451,7 +452,7 @@ export async function presenterReduced235(ctx) {
   const { page, PAGE_STARTED, call, evaluate, waitFor, problems, viewport, press, emulateMedia, check } = ctx;
     // ---- round 235: the presenter view's layout with the system's "reduce motion" on (it changes how things move, never where they end up): the controls inside the window at 960x540, no dead band under the Speaker row at 1920x1080
     await emulateMedia('', 'reduce');
-    const openAt = async (width, height) => {
+    const openAt = opened(problems, 'ui_r221_226 openAt', async (width, height) => {
       await viewport(width, height);
       await call('Page.navigate', { url: pathToFileURL(page).href });
       if (!await waitFor(PAGE_STARTED, 60000)) return false;
@@ -460,7 +461,7 @@ export async function presenterReduced235(ctx) {
       if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
       return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
-    };
+    });
     if (await openAt(960, 540)) {
       check(await evaluate(`matchMedia('(prefers-reduced-motion: reduce)').matches`), 'presenter reduced 235: the page does not see reduced motion');
       const over = await evaluate(`(() => { const p = document.querySelector('.presenter-preview-box'), t = document.querySelector('.presenter-top'); if (!p.getClientRects().length) return 0; return Math.max(0, p.getBoundingClientRect().bottom - t.getBoundingClientRect().top); })()`);
@@ -469,7 +470,7 @@ export async function presenterReduced235(ctx) {
       check(off <= 1, 'presenter reduced 235 at 960x540: the controls are ' + Math.round(off) + ' px off the bottom of the window');
     } else problems.push('presenter reduced 235: the presenter view did not open at 960x540');
     if (await openAt(1920, 1080)) {
-      const band = await evaluate(`(() => { const sp = document.querySelector('.presenter-speaker'), ck = document.querySelector('.presenter-checks'), up = document.querySelector('.presenter-upnext > *:not([hidden])'); if (!sp || !up) return 0; const above = ck && ck.getClientRects().length && !ck.closest('.presenter-setup-slot') ? ck : sp; return Math.round(up.getBoundingClientRect().top - above.getBoundingClientRect().bottom); })()`);   /* (the "Animations off" row is a real row: the band is the room between Coming up and what is above it) */
+      const band = await evaluate(`(() => { const sp = document.querySelector('.presenter-speaker'), ck = document.querySelector('.presenter-checks'), up = document.querySelector('.presenter-upnext > *:not([hidden])'); if (!sp || !up) return 9999; const above = ck && ck.getClientRects().length && !ck.closest('.presenter-setup-slot') ? ck : sp; return Math.round(up.getBoundingClientRect().top - above.getBoundingClientRect().bottom); })()`);   /* (the "Animations off" row is a real row: the band is the room between Coming up and what is above it) */
       check(band <= 40, 'presenter reduced 235: a ' + band + ' px dead band between the Speaker row and Coming up at 1920x1080');
     } else problems.push('presenter reduced 235: the presenter view did not open at 1920x1080');
     await emulateMedia('', 'no-preference');
@@ -480,11 +481,11 @@ export async function presenterReduced235(ctx) {
 export async function settings224(ctx) {
   const { page, evaluate, problems, viewport, press, check, freshPage } = ctx;
     // ---- round 224: a low presenter window (More panel inside the window, every tool in view, no tab of a closed drawer showing) and Settings ("/" and the empty search's shortcuts, a steady scrollbar gutter)
-    const open = async (width, height) => {
+    const open = opened(problems, 'ui_r221_226 open', async (width, height) => {
       await viewport(width, height);
       if (!await freshPage()) return false;
       await sleep(1500); return true;
-    };
+    });
     if (await open(1366, 520)) {
       await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1200);
       await evaluate(`document.querySelector('.presenter-more').click(); 1`); await sleep(500);
@@ -622,9 +623,18 @@ export async function wow225(ctx) {
 
 /** The part editor226. */
 export async function editor226(ctx) {
-  const { page, viewport } = ctx;
-    // ---- round 226 editor: the editor speaks English whatever the slides' language; a tour and a window never stack; Tab and Esc work with the keyboard on the page; ▶ Play ends with the editor
+  const { page, viewport, evaluate, waitFor, check, startEditor, press } = ctx;
+    // ---- round 226 editor: ▶ Play on the canvas ends with the editor
     await viewport(1366, 768);
+    if (!await startEditor(1366, 768, false, page, 'numbers')) { check(false, 'editor226: the editor did not open'); return; }
+    const STOP = `!!document.querySelector('.editor [data-action="play-stop"]')`;
+    await evaluate(`(b => { b.dataset.action = 'play-slide'; document.querySelector('.editor').appendChild(b); b.click(); b.remove(); })(document.createElement('button'))`);
+    check(await waitFor(STOP, 4000), 'editor226: Play slide did not start playing on the canvas');
+    await evaluate(`document.querySelector('.editor-bar [data-action="close"]').click(); 1`);
+    check(await waitFor(`!document.getElementById('deck').classList.contains('is-editing')`, 6000), 'editor226: the editor did not close while the slide played');
+    await evaluate(`document.body.focus(); 1`); await press('e');
+    await waitFor(`!!document.querySelector('.editor-canvas section.scene')`, 10000);
+    check(!await waitFor(STOP, 600), 'editor226: the slide still plays after the editor was closed and opened again');
 }
 
 /** The part check226. */

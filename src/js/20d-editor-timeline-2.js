@@ -10,7 +10,7 @@
       if (!part || !rowBox) return;
       const row = this.rowOf(rowBox.dataset.path);
       event.preventDefault();
-      if (!row || !row.own) { showToast(ui(row && row.definition ? 'editor.tlShared' : 'editor.tlKeyNeedsOwn')); return; }
+      if (!row || !row.definition) { showToast(ui('editor.tlKeyNeedsOwn')); return; }   // (a shared animation is copied first, by changeOwn)
       const count = sortedKeyframes(row.definition).length;
       const segmentOf = index => Math.min(index, count - 2);   // the last ◆: the segment into it
       let targets;
@@ -30,8 +30,7 @@
         const element = editorCanvas.selected;
         const name = element && element.getAttribute('data-animation');
         const definition = name && editor.animations()[name];
-        const shared = definition && editor.model.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length > 1;
-        if (!definition || shared) { showToast(ui(shared ? 'editor.tlShared' : 'editor.tlEaseNothing')); return; }   // (shown in this part or not)
+        if (!definition) { showToast(ui('editor.tlEaseNothing')); return; }   // (shown in this part or not)
         targets = [{ row: { name, definition }, indexes: Array.from({ length: sortedKeyframes(definition).length - 1 }, (unused, index) => index) }];
       }
       const box = button.getBoundingClientRect();
@@ -237,12 +236,12 @@
           result = { delay: pulled.ms };
           bar.style.left = (pulled.ms * px) + 'px';
           this.readout(moveEvent, ui('editor.tlStartsAt', { s: (pulled.ms / 1000).toFixed(2) }) + (pulled.text ? ' = ' + pulled.text : ''));
-        } else if (mode === 'start') {   // its left end: the start moves, the end of (the first run) stays
+        } else if (mode === 'start') {   // its left end: the start moves, the end of the last run stays
           const pulled = this.pull(start + ms, row.path, moveEvent.altKey);
-          const from = Math.max(0, Math.min(pulled.ms, start + Math.max(0, oneRun - 50)));   // (a run under 50 ms: it starts no earlier than the slide)
-          result = { delay: from, duration: oneRun - (from - start) };
+          const end = start + oneRun * repeat, from = Math.max(0, Math.min(pulled.ms, Math.max(start, end - 50 * repeat)));   // (no run under 50 ms: it starts no earlier than the slide)
+          result = { delay: from, duration: (end - from) / repeat };
           bar.style.left = (from * px) + 'px';
-          bar.style.width = ((oneRun - (from - start)) * repeat * px) + 'px';
+          bar.style.width = ((end - from) * px) + 'px';
           this.readout(moveEvent, ui('editor.tlStartsAt', { s: (from / 1000).toFixed(2) }) + (pulled.text ? ' = ' + pulled.text : ''));
         } else {   // its right end: how long it takes (an animation of its own: its duration; otherwise its speed)
           const pulled = this.pull(start + (length || 0) + ms, row.path, moveEvent.altKey);

@@ -10,6 +10,7 @@
 //   P8 the Chapters and Texts drawers leave the clock and the next cue in view; the Texts labels are in the presenter's type, not mono.
 //   P9 the talk-end screen: "Reopen the clock", no cue Go row and no audience warnings.
 //   P10 the operator window: Sans caps labels and a live picture of 40 % of the width or more.
+import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
 const box = selector => `(e => e && e.getClientRects().length ? (r => ({ l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }))(e.getBoundingClientRect()) : null)(document.querySelector(${JSON.stringify(selector)}))`;
@@ -22,7 +23,7 @@ export async function r303a({ call, evaluate, waitFor, sleep, press, check, prob
   const url = pathToFileURL(page).href;
   const own = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
   const closeOthers = async () => { for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !own.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); };
-  const openPresenter = async (hash = '') => {
+  const openPresenter = opened(problems, 'ui_r303a openPresenter', async (hash = '') => {
     await closeOthers();
     await call('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }, { name: 'pointer', value: 'fine' }, { name: 'hover', value: 'hover' }] });
@@ -31,7 +32,7 @@ export async function r303a({ call, evaluate, waitFor, sleep, press, check, prob
     await sleep(1200); await evaluate(`document.body.focus(); 1`);
     await press('p'); await sleep(2000);
     return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
-  };
+  });
   /** Opens a window from More › Connect (`kind`: audience, operator); its target id, or ''. */
   const connect = async kind => {
     const known = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));

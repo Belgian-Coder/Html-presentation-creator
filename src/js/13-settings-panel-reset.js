@@ -40,7 +40,7 @@
       this.undoToast(ui('settings.printReset'), () => this.putExtras('files', before));
     },
     /** The talk length in the file the editor holds (which the editor reads it from), when it is another one. */
-    fileLength(length) { if (editorIsOpen() && timePlan.talkMinutes() !== length) editor.writeTalkMinutes(length); },
+    fileLength(length) { if (editorIsOpen()) { if (timePlan.talkMinutes() !== length) editor.writeTalkMinutes(length); } else timePlan.talkPutBack = true; },
     /** Reset of the Talk page: the slide times and the talk length go back to the file's, with Undo in the message. */
     resetTalk() {
       if (!this.talkChanged()) return;
@@ -78,6 +78,7 @@
       spotlightSettings.reset();
       pointerTools.applySpotlightSettings();
       chapterMorph.reset();
+      imageSwaps.resetAll();
       calmMotion.set(false);
       storage.write(CONFIG.storageKeys.easyReading, null);
       if (viewerPlace.kept()) viewerPlace.forget(true);   // (round 255: the place to go on at and the slides seen go too)

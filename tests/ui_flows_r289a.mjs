@@ -4,6 +4,7 @@
 //   N3 Settings > Quick at 1366x768: the tiles fill more of the card (taller tiles, the grid is not under a third of the card).
 //   G4 a copy without the presenter view starts without "Interface text missing" warnings, and opens Settings and its search the same way.
 //   N4 Share and export: the x alone beside the title (round 293: no Done), the card keeps its scrollbar room, the Print card names what stays private.
+import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
@@ -15,13 +16,13 @@ export async function r289a({ call, evaluate, waitFor, sleep, press, check, prob
   await g4({ call, evaluate, waitFor, sleep, check, problems, leavePage, page });
   const url = pathToFileURL(page).href;
   const started = `document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`;
-  const open = async (w, h, hash) => {
+  const open = opened(problems, 'ui_r289a open', async (w, h, hash) => {
     await call('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
     await leavePage(url + hash);
     if (!await waitFor(started, 60000)) { problems.push('r289a: the page did not start at ' + w + 'x' + h); return false; }
     await sleep(1500); await evaluate(`document.body.focus(); 1`);
     return true;
-  };
+  });
   const key = async (name, code, vk, modifiers = 0) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, key: name, code, windowsVirtualKeyCode: vk }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, key: name, code, windowsVirtualKeyCode: vk }); };
 
   // ---- N1 + N2 + N3 on the ordinary page ----

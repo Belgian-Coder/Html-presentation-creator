@@ -1,6 +1,18 @@
 //@ Section 20e: takeExport, the editor's Record a take window (size, file type, camera corner), and the pure helpers of a take: takeJoinPlan, takeRetakeCut, takeIsWhole, takeDeckOf. The recording itself: takeRecorder in 20e-editor-take.
 //@ uses: outputScope, editor, editorCanvas, videoMimeChoice, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, DECK_ID, showToast, ui (from 20e-editor-output-scope, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 02-state, 03-helpers, 04-texts)
 //@ where: editor-only
+  /** A sound mixer made after a wait may start asleep in some browsers, and the track would be silent: woken. */
+  function wakeSound(context) { if (context.state === 'suspended') context.resume().catch(() => {}); }
+  /** The saved card's New take and Close tab: only they let the take go (a cancelled download or a full disk loses nothing), then `then`. */
+  async function takeLetGo(recorder, then) {
+    if (recorder.phase !== 'idle') return;
+    recorder.phase = 'saving';
+    await recorder.forget(recorder.segments.map(segment => segment.id).concat(recorder.leftInStore.splice(0)));
+    recorder.storeIsOld = false;
+    recorder.segments = [];
+    recorder.phase = 'idle';
+    then();
+  }
   /** The deck id a take is kept under: the `deck=` of the take tab's address (the deck it was opened from), else `own`. */
   function takeDeckOf(hash, own) {
     const match = /[?&]deck=([\w-]+)/.exec(String(hash || ''));

@@ -6,13 +6,13 @@ import { load, plain } from './helpers.mjs';
 
 test('extraWindows.onAnswer: a missed hold or release is sent again, also seen through the translation inside', () => {
   const sent = [], hold = { on: true, payload: () => ({ on: true }) };
-  const { onAnswer } = load([['onAnswer', '12c-extra-windows.js']], {
+  const self = load([['onAnswer', '12c-extra-windows.js'], ['keepsBack', '12c-extra-windows.js'], ['snapshotTo', '12c-extra-windows.js']], {
     performance: { now: () => 0 }, state: { currentIndex: 2, step: 0 }, isBlank: () => false, audienceHold: hold, CONFIG: { checks: { outOfSyncAfterAnswers: 3 } },
     WINDOW_KINDS: { second: { audience: true }, split: { audience: true }, confidence: { audience: false } },
     postToWindow: (win, type) => sent.push(win + ' ' + type), sendSnapshot: win => sent.push(win + ' snapshot'),
   });
   const at = { slideIndex: 2, step: 0, blank: false, waiting: false };
-  const answer = (view, payload) => { const item = { view, win: view, out: 0 }; onAnswer(item, payload); return item; };
+  const answer = (view, payload) => { const item = { view, win: view, out: 0 }; self.onAnswer(item, payload); return item; };
   assert.equal(answer('second', { ...at, held: false }).out, 1);
   assert.equal(answer('second', { ...at, held: true, slideIndex: 0 }).out, 0, 'a held window waits on its slide');
   assert.equal(answer('confidence', { ...at, held: false }).out, 0, 'the confidence monitor is never held');

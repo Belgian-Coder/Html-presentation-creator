@@ -51,16 +51,19 @@
     const picture = new Image();
     picture.onload = () => {
       const [top, right, bottom, left] = sides, w = picture.naturalWidth, h = picture.naturalHeight;
+      if (!(w > 0 && h > 0)) return;   // (an SVG without a size: the whole picture stays)
       const canvas = document.createElement('canvas');
       canvas.width = Math.max(1, Math.round(w * (100 - left - right) / 100));
       canvas.height = Math.max(1, Math.round(h * (100 - top - bottom) / 100));
-      canvas.getContext('2d').drawImage(picture, -w * left / 100, -h * top / 100, w, h);
-      canvas.toBlob(blob => {
-        if (!blob) return;
-        const made = { whole, cut: URL.createObjectURL(blob), w, h };
-        viewBoxCutCache.set(key, made);
-        use(made);
-      });
+      try {   // (a picture the canvas may not read, such as a file:// one in Firefox: the whole picture stays)
+        canvas.getContext('2d').drawImage(picture, -w * left / 100, -h * top / 100, w, h);
+        canvas.toBlob(blob => {
+          if (!blob) return;
+          const made = { whole, cut: URL.createObjectURL(blob), w, h };
+          viewBoxCutCache.set(key, made);
+          use(made);
+        });
+      } catch (error) { /* tainted canvas */ }
     };
     picture.src = whole;
   }

@@ -18,7 +18,7 @@ test('words dropped into a slide text come in as plain words, never as HTML', ()
 
 test('a number being typed over is saved by finishTyping and dropped by a redraw', () => {
   const asked = [];
-  const { finishTyping } = load([['finishTyping', '18-editor-canvas-4.js']], { runSafely: (name, work) => work(), editorOutline: { flush() {} }, editor: { selected: null }, editorTools: {} });
+  const { finishTyping } = load([['finishTyping', '18-editor-canvas-4.js']], { runSafely: (name, work) => work(), editorOutline: { flush() {} }, editor: { selected: null }, editorTools: {}, videoTrim: {} });
   try { finishTyping.call({ numberEdit: keep => asked.push(keep), typingRecorded: false }); } catch (error) { /* the rest of finishTyping needs a page */ }
   assert.deepEqual(asked, [true]);
   assert.match(sourceOf('render', '18-editor-canvas-show.js'), /if \(this\.numberEdit\) this\.numberEdit\(false\);[\s\S]*innerHTML = ''/);
@@ -39,7 +39,7 @@ test('Add point in Form view makes room for its click; points that share a click
     const copy = { matches: () => true, querySelectorAll: () => [], attributes: [], removeAttribute() {}, before() {} };
     const after = { after() {} };
     let given = null;
-    const { addPoint } = load([['addPoint', '20g-editor-form-2.js']], { ui: key => key, editorLayers: { refuses: () => false }, editorLanguages: { restoreFromCanvas() {} }, editorCanvas: { makeRoomForClick: click => room.push(click), freshCopyWithRules: () => copy, scene: null } });
+    const { addPoint } = load([['addPoint', '20g-editor-form-2.js']], { ui: key => key, editorLayers: { refuses: () => false }, editorLanguages: { restoreFromCanvas() {} }, editorCanvas: { dropPointExtras() {}, makeRoomForClick: click => room.push(click), freshCopyWithRules: () => copy, scene: null } });
     addPoint.call({ atPath: path => (path === 'list' ? {} : after), pointsOf: () => [after], placesOf: () => points.map(({ step }) => ({ step, order: '1' })), pointChange: (name, work) => work(), gapBefore: () => null, givePlaces: (list, places) => { given = places; }, pathText: () => '' }, 'list', 'point');
     return { room, step: given[given.length - 1].step };
   };

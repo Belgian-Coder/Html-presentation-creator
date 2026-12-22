@@ -20,7 +20,7 @@
       this.refresh();
       this.drawModel();
       this.warmUp();
-      if (this.result) this.drawActions(); else this.drawChanges();
+      if (!this.result) this.drawChanges(); else if (!panel.querySelector('.ai-actions [data-ai-pick]')) this.drawActions();   // (the same proposal keeps the ticks and "Keep mine" the person set)
       this.listen(true);
       editorCanvas.refitIfResized();
       panel.querySelector('textarea').focus({ preventScroll: true });

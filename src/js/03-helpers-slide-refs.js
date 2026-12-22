@@ -56,6 +56,17 @@
 
   /** Points every reference on `roots` to `rename(target)`: another name, or '' for a slide that is not there (the reference goes; a data-rejoin becomes empty). Returns the references changed. */
   function remapSlideRefs(roots, rename) {
+    const translated = [];
+    roots.forEach(root => [root, ...root.querySelectorAll('*')].forEach(node => Array.from(node.attributes || []).forEach(({ name, value }) => {
+      if (!name.startsWith('data-tr-') || !value.includes('href="#')) return;   // (a translation is HTML in an attribute: its links follow too)
+      const next = value.replace(/ href="#([^"]+)"/g, (whole, written) => {
+        const target = node.ownerDocument.getElementById(written) ? '' : slideNameOf(written), other = target ? rename(target) : target;
+        if (other === target) return whole;
+        translated.push({ node, attribute: name, target });
+        return other ? ' href="#' + other + '"' : '';
+      });
+      if (next !== value) node.setAttribute(name, next);
+    })));
     return slideRefs(roots).filter(ref => {
       const name = rename(ref.target);
       if (name === ref.target) return false;
@@ -63,7 +74,7 @@
       else if (ref.attribute === 'data-rejoin') ref.node.setAttribute(ref.attribute, '');
       else ref.node.removeAttribute(ref.attribute);
       return true;
-    });
+    }).concat(translated);
   }
 
   /** True for a bridge line of the notes ("→ Now the numbers", "-> ..."): what the presenter says to lead into the next slide, the presenter's private cue. */

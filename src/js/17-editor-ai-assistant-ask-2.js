@@ -16,7 +16,7 @@
       const language = await this.languageOf();
       const base = await this.readySession(language, run);
       if (!base) { if (this.askId === run.mine) { this.panel.querySelectorAll('.ai-log :is(.ai-understood, .ai-asked)').forEach(line => line.remove()); this.panel.classList.remove('is-model-wanted'); } return; }   // (round 291: a newer question that took the card away keeps its own lines)   // (round 267: Not now: no stale "Understood as Rewrite", and the model card folds back to one line)
-      if (run.point && !(run.pick && run.pick.scene === editor.selected)) { say(ui('ai.pointGone')); return; }   // (point and ask works on the text selected then: another slide now is never asked about instead)
+      if ((run.point || (scope === 'selection' && run.pick)) && !(run.pick && run.pick.scene === editor.selected)) { say(ui('ai.pointGone')); return; }   // (point and ask, or a request about the selection, works on the text selected then: another slide now is never asked about instead)
       const proofread = !run.point && !!(run.route && run.route.proofread);   // (round 255: proofreading: only mistakes change, no change is a fine answer)
       const ctx = Object.assign(this.context(scope, request, run.pick), { request, scope, point: run.point || '', shorter: !proofread && (aiWantsShorter(request) || run.point === 'shorter'), keepLength: aiKeepsLength(request), proofread });
       if (proofread) ctx.text += '\nProofread: fix only spelling, grammar and typing mistakes. Give a rewrite only for a text with a mistake, every other word kept. No mistakes: no actions.';   // (read after the download question: the slide may have changed while it waited)
@@ -54,6 +54,7 @@
       answer.ok = this.fitLayouts(answer.ok, ctx);   // (a layout with more or fewer places than the texts: one of the offered layouts that fits them, before any fix round)
       const checked = await this.checkAndFix(answer, askAgain, { ctx, language, signal, say, note, provider: base.provider });
       if (this.askId !== run.mine) return;   // (replaced: its answer never goes over the newer question's)
+      if (signal.aborted && !asker.timedOut()) { say(ui('ai.stopped')); return; }   // (Stop during the check: no proposal)
       answer = this.finishAnswer(checked.answer, kinds, ctx, typed);
       if (proofread) answer.ok = answer.ok.filter(action => !(action.type === 'rewrite' && action.text === String(ctx.texts[Number(action.target.slice(1))] || '').replace(/\s+/g, ' ').trim()) && !(action.type === 'rewrite' && !aiSmallFix(String(ctx.texts[Number(action.target.slice(1))] || ''), action.text)));   // (round 255: a text given back as it was is no change; one rewritten more than its mistakes is no fix)
       if (checked.fixed.length) note(countText(new Set(checked.fixed).size, 'ai.assistantFixedOne', 'ai.assistantFixed'));   // (how many, never the check's own words to the model)

@@ -105,7 +105,7 @@
       const scene = this.sceneNamed(change.slide);
       if (!scene) { showToast(ui('ai.textGone')); return; }
       const element = change.path ? aiElementOf(change, scene) : null;
-      editorTools.goToFinding(scene, element);
+      editorTools.goToFinding(scene, element && scene.contains(element) ? element : null);   // (the deck title is not on the slide)
       if (editorCanvas.selected) runSafely('ai show', () => editorCanvas.scrollToSelection());
     },
     /** Runs `work` with `label` as the name of the undo step it makes. */
@@ -182,7 +182,7 @@
       this.appliedSkipped = run.skipped;
       this.appliedLocked = run.locked;
       this.sayApplied();
-      if (translate) runSafely('ai translate', () => aiDeck.openTranslate(translate.language));
+      if (translate) runSafely('ai translate', () => aiDeck.openTranslate({ target: translate.language }));
     },
   };
 

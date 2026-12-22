@@ -189,7 +189,10 @@
       if (!members.length || !members.every(item => editorCanvas.isFree(item))) return;
       if (!names.length) { showToast(ui('editor.copyToNone')); return; }
       const assets = editor.modelAssets();
-      const html = members.map(member => this.copyHtml(member, assets, {})).join('');
+      const holder = editor.model.createElement('div');
+      holder.innerHTML = members.map(member => this.copyHtml(member, assets, {})).join('');
+      editorCanvas.stripRuntime(holder);   // (these go straight into the file: no canvas marks or running effect's parts)
+      const html = holder.innerHTML;
       const scenes = editor.modelScenes().filter(scene => names.includes(scene.getAttribute('data-name')));
       editor.nextLabel = ui('editor.copyToSlides');
       editor.edit(() => scenes.forEach(scene => {

@@ -71,6 +71,29 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - Previews, handouts and saved pictures show chat, ranking, applause, org chart, pyramid and flow charts as the slide does.
 - In a booth on a phone or tablet, visitors can no longer open the editor, the settings or the presenter view.
 - The skill's scripts: translations of a slide that changed are refused, notes with a "<" stay whole, and big files are written faster.
+- **Unsaved work:** continuing with one draft no longer deletes the drafts of other tabs, and a storage problem never deletes one. A "replace this file?" question no longer overwrites a newer save. Saving waits for a narration recording.
+- **New talk from the example:** it keeps its own earlier versions and its own file, also after a draft is restored.
+- **Save a copy** in Settings is hidden while you edit: it gave the presentation as it was when you opened it. Copies without the editor no longer hold your layer names, and copies without notes no longer hold the talk length.
+- **PowerPoint import** leaves the notes of hidden slides out, says when charts or diagrams stay behind and stores each picture once. An outline of more than 60 slides keeps the rest for the next Insert.
+- **Slides from another file** that carry CSS this browser cannot check come without that CSS, and the window says so.
+- **Change layout** also keeps numbers (in your notes), QR codes and headings you typed. A chapter keeps its speaker when its first slide is deleted or moved.
+- **Charts and tables:** highlights and notes stay with their series. All eight series stay in the grid. "2M" beside "500k" gets one scale. You are told when rows, columns or files are left out.
+- **On the slide:** Cut takes the whole card, Esc cancels a drag, Bold switches off again, and Backspace in a list keeps every word, in every slide language.
+- **Video export and Record a take** refuse another browser tab when the browser can tell. A replaced video starts without the old trim.
+- **AI assistant:** it finds a slide by its whole title and asks when two slides share it. It keeps your ticks and corrected translations, warns about changed numbers, and translates the talk's title too. The AI menu appears as soon as you choose the local model.
+- **Translations:** importing a file without a translation column changes nothing. CSV files saved by Excel keep their accents. Dutch or French uses your regional version, such as nl-BE. Removing a language removes its recordings too, after saying so.
+- **Transcripts:** you are told when the browser cannot keep one, and you can still export it. Two tabs no longer write over each other's. An edited one can be updated in the file.
+- **Narrated copies:** a looping clip no longer stops the narration. A quiz answer stays when you switch the language. A copy in which nothing would play is refused.
+- **Notebook, kiosk and reading view:** an open but unused notebook no longer erases a note. The next visitor no longer sees earlier quiz answers. During Hold the reading view and the stream overlay wait too.
+- **Pictures:** replacing a picture twice saves the last one, without the old credit. A file the browser cannot show no longer replaces a picture. Another web picture source no longer searches by itself.
+- **Second window, live demo and confidence monitor:** the live demo shows in every slide window, and the confidence monitor shows the next click. On a web site, the windows only talk to pages of the same site.
+- **Focus mode** works from Form and Outline view. On a touch screen a folded chapter moves as a whole. Keyboard shortcuts no longer act behind an open window. Undo covers Save as layout.
+- **Reset:** a slide time or talk length you reset no longer comes back when you save. Reset everything kept in this browser also puts replaced pictures back.
+- **Review comments** follow an element you moved to another slide, and a file with more than 500 comments comes in by 500 at a time.
+- **New presentation in a new file** keeps the talk length you chose.
+- **Record a take:** its transcript stays with the presentation, and the sound also starts in browsers that wait for a press.
+- **Damaged interface texts** no longer stop a presentation from starting.
+- **For developers:** `build.py` stops before it overwrites a presentation saved in the editor, and says how to keep that work. The skill's scripts refuse mistyped options, write nothing in a dry run and keep embedded files whole.
 
 ## 1.0.4 (22 December 2026)
 

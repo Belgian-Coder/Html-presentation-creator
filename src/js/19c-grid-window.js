@@ -96,7 +96,7 @@
       if (replace) {   // (a table of series takes as many series as the paste has; two columns are one series)
         state.rows = []; row = 0; column = 0;
         if (spec.series && spec.chart && width < 3) { this.toSingle(state); spec = state.spec; if (figure) state.compare = null; }   // (one series has nothing to compare with)
-        else if (spec.series) { state.columns = clamp(width, 3, 8); state.heads = Array.from({ length: state.columns }, (x, c) => (c ? String.fromCharCode(65 + c) : state.heads[0])); }
+        else if (spec.series) { state.columns = clamp(width, 3, 9); state.heads = Array.from({ length: state.columns }, (x, c) => (c ? String.fromCharCode(65 + c) : state.heads[0])); }
       }
       const highlight = spec.flag && column + width > 2 && this.isFlagColumn(matrix, 2 - column, header, spec.chart);   // (a third column is the highlight column only when it looks like one)
       if (spec.chart && !spec.series && column + width > (highlight ? 3 : 2)) { this.toSeries(state); spec = state.spec; }   // (more than one column of numbers: a chart with series)
@@ -107,13 +107,15 @@
       if (names) state.heads = state.heads.map((head, c) => (c && names[c - 1]) || head);
       if (spec.header && (names || replace)) state.paste = { names: names ? names.filter(Boolean) : null, replace: !!replace };
       if (header && !(spec.series && row === 0)) { matrix = matrix.slice(1); notes.push(ui('grid.usedHeader')); }
-      const wanted = spec.series ? clamp(column + width, 3, 8) : state.columns;
+      const wanted = spec.series ? clamp(column + width, 3, 9) : state.columns;
       if (wanted > state.columns) this.growColumns(state, wanted);
       const numbers = [];
       matrix.forEach((line, offset) => line.forEach((value, step) => { if (this.isNumber(state, row + offset, column + step)) numbers.push(value); }));
       const comma = force && force.comma ? force.comma === ',' : dataDecimalMark(numbers, parsed.mark === ';' ? ',' : documentDecimalMark()) === ',';   // (one decision for the whole paste)
       const lone = numbers.find(dataLoneMark), units = new Set();   // (units: the short units read after the numbers, "ms")
       const max = spec.max || 99;
+      const scale = figure && dataSameScale(numbers, comma);
+      if (scale) matrix = matrix.map((line, offset) => line.map((value, step) => (this.isNumber(state, row + offset, column + step) ? scale(value) : value)));   // ("2M" beside "500k": one scale, "2000k")
       const { cutRows, cutColumns } = this.writeCells(state, spec, matrix, { row, column }, comma, units);
       if (kept && kept.size) state.rows.forEach((each, r) => each.cells.forEach((x, c) => { const note = c && (r || !state.spec.series) && kept.get(this.noteKey(state, r, c)); if (note) (each.notes = each.notes || [])[c] = note; }));   // (callouts stay with their row and series)
       if (replace && spec.series) this.keepSeriesMarks(state, figure, oldNames, oldLead, oldCompare);

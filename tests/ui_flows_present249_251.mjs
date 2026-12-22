@@ -1,5 +1,6 @@
 // ui_flows parts present249, present250, present251 (presenting, rounds 249 to 251): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=present249 node tests/ui_flows.mjs).
 //   Moved out of ui_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of ui_flows.mjs.
+import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 import { sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 import { quiet } from './quiet.mjs';
@@ -8,15 +9,15 @@ import { quiet } from './quiet.mjs';
 /** Round 249 slides and presenting, in two halves (`half` 1: the hard rule at five sizes with the phone's thumb bar (S1); 2: S2 to S8 and the phone view's words (S3)). */
 export async function present249(ctx, half) {
   const { page, call, evaluate, waitFor, send, problems, touchScreen, viewport, press, middle, mouse, click, check, leavePage } = ctx;
-    const openAt = async (width, height, query = '', touch = false) => {
+    const openAt = opened(problems, 'ui_present249_251 openAt', async (width, height, query = '', touch = false) => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: Math.max(width, 1920), screenHeight: Math.max(height, 1080), deviceScaleFactor: 1, mobile: touch });
       await touchScreen(touch);
       await leavePage(pathToFileURL(page).href + query);
       if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
       await quiet(evaluate, 1500); await evaluate(`document.body.focus(); 1`);
       return true;
-    };
-    const openPresenter = async (width, height) => { if (!await openAt(width, height)) return false; await press('p'); await waitFor(`!!document.querySelector('.presenter-tools')`, 8000); await quiet(evaluate, 1500); await sleep(300); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
+    });
+    const openPresenter = opened(problems, 'ui_present249_251 openPresenter', async (width, height) => { if (!await openAt(width, height)) return false; await press('p'); await waitFor(`!!document.querySelector('.presenter-tools')`, 8000); await quiet(evaluate, 1500); await sleep(300); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
     const rects = () => evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-view *')].filter(e => e.getClientRects().length && !(e.closest('.scene') && !e.matches('.scene')) && !(e.closest('.presenter-room') && !e.matches('.presenter-room')) && !(e.closest('.presenter-time-sub') && !e.matches('.presenter-time-sub')) && !e.closest('.presenter-solo-hint, .presenter-tool-chip, .toast, .presenter-countdown, .presenter-clock, .presenter-time-bar, .presenter-live-frame, .presenter-upnext-tile, .qa-layer, .ink-layer, .presenter-state-tip')).map(e => { const r = e.getBoundingClientRect(); return [e.tagName + '.' + e.className.toString().split(' ')[0], Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }))`).then(JSON.parse);
     const changes = (a, b) => a.filter(line => !b.includes(line)).map(line => 'GONE ' + line).concat(b.filter(line => !a.includes(line)).map(line => 'NEW ' + line));
     const frame = `JSON.stringify([...document.querySelectorAll('.presenter-room, .presenter-main, .presenter-side > *, .presenter-notes-pane, .presenter-next-words, .presenter-preview-box, .presenter-tools > button, .presenter-next-head .presenter-label, .presenter-phone-nav > *, .presenter-phone-hold')].filter(e => e.getClientRects().length).map(e => (r => e.className.toString().split(' ')[0] + ' ' + [r.x, r.y, r.width, r.height].map(Math.round).join(','))(e.getBoundingClientRect())))`;
@@ -164,15 +165,15 @@ export async function present249(ctx, half) {
     a phone's side column without scrolling (S9), the Run of show strip (press, leave out, put back; hidden at 768 and 390). */
 export async function present250(ctx) {
   const { page, PAGE_STARTED, call, evaluate, waitFor, send, problems, touchScreen, viewport, press, mouse, click, check, leavePage } = ctx;
-      const openAt = async (width, height, query = '', touch = false) => {
+      const openAt = opened(problems, 'ui_present249_251 openAt', async (width, height, query = '', touch = false) => {
         await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: Math.max(width, 1920), screenHeight: Math.max(height, 1080), deviceScaleFactor: 1, mobile: touch });
         await touchScreen(touch);
         await leavePage(pathToFileURL(page).href + query);
         if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
         await quiet(evaluate, 1500); await evaluate(`document.body.focus(); 1`);
         return true;
-      };
-      const presenterAt = async (width, height, query = '', touch = false) => { if (!await openAt(width, height, query, touch)) return false; await press('p'); await sleep(2000); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
+      });
+      const presenterAt = opened(problems, 'ui_present249_251 presenterAt', async (width, height, query = '', touch = false) => { if (!await openAt(width, height, query, touch)) return false; await press('p'); await sleep(2000); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
       const closeOthers = async () => { for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !own.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); };
       const own = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
       const box = selector => `(e => e && e.getClientRects().length ? (r => [r.left, r.top, r.width, r.height].map(Math.round).join(','))(e.getBoundingClientRect()) : '')(document.querySelector(${JSON.stringify(selector)}))`;
@@ -292,15 +293,15 @@ export async function present250(ctx) {
     chapters at 3:1 (S3, both looks), the no-audience hint over Set up (S4), Coming up's two-line captions at 1280 x 720 (S6), and the ahead/behind band without motion when less motion is asked. */
 export async function present251(ctx) {
   const { page, PAGE_STARTED, call, evaluate, waitFor, send, problems, touchScreen, viewport, press, mouse, click, emulateMedia, check, leavePage } = ctx;
-      const openAt = async (width, height, query = '', screen = null) => {
+      const openAt = opened(problems, 'ui_present249_251 openAt', async (width, height, query = '', screen = null) => {
         await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: screen ? screen[0] : Math.max(width, 1920), screenHeight: screen ? screen[1] : Math.max(height, 1080), deviceScaleFactor: 1, mobile: false });
         await touchScreen(false);
         await leavePage(pathToFileURL(page).href + query);
         if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
         await quiet(evaluate, 1500); await evaluate(`document.body.focus(); 1`);
         return true;
-      };
-      const presenterAt = async (width, height, query = '', screen = null) => { if (!await openAt(width, height, query, screen)) return false; await press('p'); await sleep(2000); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
+      });
+      const presenterAt = opened(problems, 'ui_present249_251 presenterAt', async (width, height, query = '', screen = null) => { if (!await openAt(width, height, query, screen)) return false; await press('p'); await sleep(2000); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
       const own = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
       const closeOthers = async () => { for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !own.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); };
       // a colour's contrast against the first solid background behind `element` (colour-mix and color() values read through a canvas)

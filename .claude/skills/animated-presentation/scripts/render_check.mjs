@@ -36,7 +36,7 @@ const page = resolve(file);
 const out = resolve(outArg || join(tmpdir(), 'deck-render-check-' + createHash('sha1').update(page).digest('hex').slice(0, 8) + (shard ? '-' + shard.i : '')));
 mkdirSync(out, { recursive: true });
 
-const { call, evaluate, waitFor, key, errors, close } = await launch({ width, height });
+const { call, evaluate, waitFor, key, errors, close } = await launch({ width, height, minutes: fast ? 30 : 90 });
 
 /** Page script: the selectors of slide rules whose cssText Chrome empties (a var() shorthand mixed with a longhand), editor and presenter rules left out. */
 const EMPTIED_RULES = `(() => {
@@ -55,6 +55,7 @@ const EMPTIED_RULES = `(() => {
 const report = { file: page, size: { width, height }, slides: [], errors: [], editor: null, problems: [] };
 try {
   if (!await openDeck({ call, waitFor }, page, { templates: withTemplates })) report.problems.push(`the presentation did not start (no active slide after ${START_MS / 1000} s)`);
+  if (errors.length) report.problems.push('script errors at start-up: ' + errors.join(' | '));
   // (fresh browser storage: no remembered theme, draft or settings play a part)
   const slides = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].map(s => ({ name: s.dataset.name, title: s.dataset.title || '', steps: Math.max(Number(s.dataset.steps || 0), ...[...s.querySelectorAll('[data-reveal-step]')].map(e => Number(e.dataset.revealStep) || 0)), skip: s.hasAttribute('data-skip'), backup: s.hasAttribute('data-backup') }))`) || [];
   report.slideCount = slides.length;
@@ -118,11 +119,11 @@ try {
   if (!onlySlide && !shard && !fast && slides.length) {
     await evaluate(`location.hash = ${JSON.stringify(slides[0].name)}; true`); await sleep(1200);
     // (some slides hold Next while they play, so a press that changes nothing is tried again after a pause; the walk
-    //  ends when ten presses in a row change nothing, i.e. at the end of the talk, or after 3 minutes)
+    //  ends when ten presses in a row change nothing, i.e. at the end of the talk, or at a time limit that grows with the talk)
     const seen = [];
     const stateNow = () => evaluate(`(() => { const s = document.querySelector('#stage > section.scene.is-active'); return s ? s.dataset.name + '|' + document.querySelectorAll('#stage > section.scene.is-active [data-reveal-step].is-revealed, #stage > section.scene.is-active .is-revealed').length + '|' + (s.className || '') : ''; })()`);
     let still = 0;
-    const end = Date.now() + 180000;
+    const end = Date.now() + Math.max(180000, slides.reduce((sum, slide) => sum + slide.steps + 1, 0) * 2000);
     while (still < 10 && Date.now() < end) {
       const before = await stateNow();
       const name = before.split('|')[0];
@@ -131,6 +132,7 @@ try {
       still = (await stateNow()) === before ? still + 1 : 0;
     }
     report.presentingOrder = seen;
+    if (still < 10) report.problems.push('the walk with Next did not finish in time: the slides after it were not checked');
     const skipped = slides.filter(slide => !seen.includes(slide.name) && !slide.name.startsWith('template-')).map(slide => slide.name);   // (layouts are not part of the talk: --templates checks them one by one above)
     report.notShownWhenPresenting = skipped;
   }
@@ -159,4 +161,4 @@ try {
 console.log(`${report.slides.length} slides checked, ${report.errors.length} script errors, ${report.problems.length} problems. Screenshots and report.json: ${out}`);
 if (report.presentingOrder) console.log('Presenting with Next: ' + report.presentingOrder.join(' → ') + (report.notShownWhenPresenting.length ? '   (passed over: ' + report.notShownWhenPresenting.join(', ') + ')' : ''));
 report.problems.forEach(problem => console.log('  - ' + problem));
-process.exit(report.problems.length ? 1 : 0);
+process.exit(report.problems.length || report.errors.length ? 1 : 0);

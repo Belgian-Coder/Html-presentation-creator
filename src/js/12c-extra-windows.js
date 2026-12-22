@@ -1,5 +1,5 @@
 //@ Section 12c: extraWindows (open, follow and answer the extra windows) and splitHost.
-//@ uses: deckLanguages, sync, WINDOW_KINDS, isOwnAudienceWindow, postToWindow, state, isBlank, sendSnapshot, CONFIG, ui (from 04b-languages, 05-sync, 02-state, 09-controls-bar, 01-config, 04-texts)
+//@ uses: deckLanguages, sync, SYNC_ORIGIN, audienceHold, hasOwn, WINDOW_KINDS, isOwnAudienceWindow, postToWindow, state, isBlank, sendSnapshot, CONFIG, ui (from 04b-languages, 05-sync, 02-state, 09-controls-bar, 01-config, 04-texts)
 //@ where: presenter-only
   /* ===========================================================================
      12c. EXTRA WINDOWS: SECOND LANGUAGE, SIDE BY SIDE, CONFIDENCE MONITOR
@@ -47,12 +47,22 @@
       return entry ? entry.name : code;
     },
 
+    /** True when a message stays here: the window has not answered the last questions (it may show another page now; its next answer brings it up to date),
+        its kind does not take it, or the audience is on hold (the reading view and the stream overlay keep what they show, until the release). */
+    keepsBack(item, type) {
+      if (type === 'ping') return false;
+      if ((item.unanswered || 0) > 5) return true;
+      if (type === 'confidence') return !(WINDOW_KINDS[item.view].receive || {}).confidence;
+      return audienceHold.on && (item.view === 'reading' || item.view === 'overlay') && type !== 'hold' && type !== 'overlay';
+    },
+    /** The snapshot for one extra window, unless it is kept back. */
+    snapshotTo(item) { if (!this.keepsBack(item, 'snapshot')) sendSnapshot(item.win); },
     /** Presenter window: a copy of the presenter's message for every extra window (not the Tech check, not the move to the projector). */
     send(message) {
       if (!this.list.length || message.type === 'techcheck' || message.type === 'move') return;
       const done = new Set();   // (one copy for each window, even when the list holds a window twice)
       const plain = message.type === 'confidence' ? Object.assign({}, message, { payload: Object.assign({}, message.payload, { message: '' }) }) : message;   // (the note to the speaker is for the confidence monitor only)
-      this.alive().forEach(item => { if (done.has(item.win)) return; done.add(item.win); try { item.win.postMessage(item.view === 'confidence' ? message : plain, '*'); } catch (e) { /* window just closed */ } });
+      this.alive().forEach(item => { if (done.has(item.win) || this.keepsBack(item, message.type)) return; done.add(item.win); try { item.win.postMessage(item.view === 'confidence' ? message : plain, SYNC_ORIGIN); } catch (e) { /* window just closed */ } });
     },
     /** A message from an extra window (presenter side) or from the translation inside this side-by-side window: true when it was taken. */
     onMessage(event, message) {
@@ -60,8 +70,10 @@
       if (sync.isAudience) return false;
       const payload = message.payload || {};
       if (!payload.view) return false;   // the audience window: the usual way
+      if (typeof payload.view !== 'string' || !hasOwn(WINDOW_KINDS, payload.view)) return true;   // (no window of this presentation)
       let item = this.find(event.source);
-      const reply = item && WINDOW_KINDS[item.view].reply && WINDOW_KINDS[item.view].reply[message.type];
+      if (item) { const wasGone = item.unanswered > 5; item.unanswered = 0; if (wasGone && message.type !== 'hello') this.greet(item); }
+      const replies = item && WINDOW_KINDS[item.view].reply, reply = replies && hasOwn(replies, message.type) && replies[message.type];
       if (reply) reply(item, payload);   // (what the window's kind does with its reply: the teleprompter paused or resumed, the operator answered a stand by or a go, a lower third came up or went)
       if (item && message.type === 'pong') this.onAnswer(item, payload);   // (an answer to "are you there?" is the window's acknowledgement)
       if (item && message.type !== 'hello') {   // (a hidden presenter window is slowed to one timer tick a minute, but its messages are not: every sign of life from the monitor gets the state at once)
@@ -90,7 +102,7 @@
     },
     /** Presenter window: asks every extra window "are you there?" (each answer carries the number back, and where the window is). */
     pingAll() {
-      this.alive().forEach(item => postToWindow(item.win, 'ping', { seq: ++this.seq }));
+      this.alive().forEach(item => { item.unanswered = (item.unanswered || 0) + 1; postToWindow(item.win, 'ping', { seq: ++this.seq }); });
     },
     /** An extra window answered: a missed hold or release is sent again at once; another slide, click or black screen than here (or in its
         translation) for a few answers in a row, or still waiting for its snapshot: the snapshot again; its state is kept for the checks. */
@@ -102,11 +114,11 @@
       const wrongHold = answer => WINDOW_KINDS[item.view].audience && !!answer && typeof answer.held === 'boolean' && answer.held !== audienceHold.on;
       const same = answer => !answer || (!wrongHold(answer) && (answer.held === true || (answer.slideIndex === state.currentIndex && (typeof answer.step !== 'number' || answer.step === state.step) &&
         (typeof answer.blank !== 'boolean' || answer.blank === isBlank()) && !answer.waiting)));   // (a held window waits on its slide on purpose)
-      const fine = same(payload) && (!payload.frame || same(payload.frame));
+      const fine = this.keepsBack(item, 'snapshot') || (same(payload) && (!payload.frame || same(payload.frame)));
       item.out = fine ? 0 : (item.out || 0) + 1;
-      if (payload.waiting) sendSnapshot(item.win);
-      else if (wrongHold(payload) || wrongHold(payload.frame)) { if (audienceHold.on) postToWindow(item.win, 'hold', audienceHold.payload()); else sendSnapshot(item.win); }
-      else if (item.out && item.out % CONFIG.checks.outOfSyncAfterAnswers === 0) sendSnapshot(item.win);
+      if (payload.waiting) this.snapshotTo(item);
+      else if (wrongHold(payload) || wrongHold(payload.frame)) { if (audienceHold.on) postToWindow(item.win, 'hold', audienceHold.payload()); else this.snapshotTo(item); }
+      else if (item.out && item.out % CONFIG.checks.outOfSyncAfterAnswers === 0) this.snapshotTo(item);
     },
     /** 'connecting', 'lost' (no answer for a while), 'out' (another slide than here) or 'ok'. */
     status(item) {
@@ -129,11 +141,11 @@
     },
     /** Presenter window: every extra window gets the snapshot again (Resync in the check row). */
     resyncAll() {
-      this.alive().forEach(item => { item.out = 0; sendSnapshot(item.win); if (WINDOW_KINDS[item.view].state) WINDOW_KINDS[item.view].state(item); });
+      this.alive().forEach(item => { item.out = 0; this.snapshotTo(item); if (WINDOW_KINDS[item.view].state) WINDOW_KINDS[item.view].state(item); });
     },
     /** A window said hello: it goes to the slide and click the talk is at, and gets what its kind needs (its state, its set-up). */
     greet(item) {
-      sendSnapshot(item.win);
+      this.snapshotTo(item);
       if (WINDOW_KINDS[item.view].state) WINDOW_KINDS[item.view].state(item);
       if (WINDOW_KINDS[item.view].greet) WINDOW_KINDS[item.view].greet(item);
     },

@@ -159,7 +159,7 @@
     printOf(scene) {
       const quiz = this.quizOf(scene);
       if (!quiz) return '';
-      const text = quiz.cards.map(card => this.answerText(card)).join('|') + '#' + quiz.rightIndex;
+      const text = quiz.cards.map(card => this.answerText(card.untranslated || card)).join('|') + '#' + quiz.rightIndex;
       return djb2(text).toString(36);
     },
 

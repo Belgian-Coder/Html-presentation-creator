@@ -1,6 +1,6 @@
 //@ Section 17: editor continued: changes, undo and redo (snapshots of the slides, #deck and the data blocks) and drafts (written when the editor is idle).
 //@ inside: const editor = { ... } (from 17-editor-core-editor)
-//@ uses: stepMessageText, settingsPanel, runSafely, CONFIG, editorCanvas, editorForm, editorDrafts, deck, showToast, draftKey, editorCode, editorInk, UNDO_DECK_ATTRIBUTES, UNDO_BLOCKS, changedRange, fileFingerprint, machineTranslation, translationReview, typingStartIn, placeTextCaret, textCaretOffset, pinFreshName, editorOutline (from 17-editor-outline-view, 01-config, 18-editor-canvas, 20g-editor-form, 17-editor-storage, 02-state, 03c-interface, 20e-editor-code, 17-editor-ink, 17-editor-core, 17-editor-translate-run, 17-editor-translate-review, 17-editor-keys)
+//@ uses: stepMessageText, settingsPanel, runSafely, CONFIG, editorCanvas, editorForm, editorDrafts, deck, showToast, draftKey, editorCode, editorInk, UNDO_DECK_ATTRIBUTES, UNDO_BLOCKS, undoBlockText, changedRange, fileFingerprint, machineTranslation, translationReview, typingStartIn, placeTextCaret, textCaretOffset, pinFreshName, editorOutline (from 17-editor-outline-view, 01-config, 18-editor-canvas, 20g-editor-form, 17-editor-storage, 02-state, 03c-interface, 20e-editor-code, 17-editor-ink, 17-editor-core, 17-editor-translate-run, 17-editor-translate-review, 17-editor-keys)
 //@ where: editor-only
     /* ---- Changes, undo and redo ---- */
     htmlOf(node) {
@@ -21,7 +21,7 @@
         titleTranslations: (this.model.querySelector('title') || this.model.createElement('title')).getAttributeNames().map(name => [name, this.model.querySelector('title').getAttribute(name)]),   // (data-tr-<code> of the deck's title)
         lang: this.model.documentElement.getAttribute('lang'),   // the language of the slides
         deckAttributes: UNDO_DECK_ATTRIBUTES.map(name => deckElement.getAttribute(name)),
-        blocks: UNDO_BLOCKS.map(([id]) => this.model.getElementById(id) ? this.model.getElementById(id).textContent : null),
+        blocks: UNDO_BLOCKS.map(([id]) => this.model.getElementById(id) ? undoBlockText(this.model.getElementById(id)) : null),
         selectedName: this.selected ? this.selected.getAttribute('data-name') : null,
         selectedPath: editorCanvas.selectedPath ? editorCanvas.selectedPath.slice() : null,   // the element selected at that moment
         groupPaths: editorTools.group.filter(item => editorCanvas.scene && editorCanvas.scene.contains(item)).map(item => editorCanvas.pathOf(item)),   // the others of a Shift+click selection
@@ -66,7 +66,7 @@
       }
       UNDO_BLOCKS.forEach(([id, empty, put], at) => {   // (a block made after that step goes back to empty)
         const now = this.model.getElementById(id), want = snapshot.blocks[at] !== null ? snapshot.blocks[at] : now ? empty : null;
-        if (want !== null && (!now || now.textContent !== want)) put(want);   // (a block the step did not change is not written back: the fonts and pictures can be megabytes)
+        if (want !== null && (!now || undoBlockText(now) !== want)) put(want);   // (a block the step did not change is not written back: the fonts and pictures can be megabytes)
       });
       editorCode.afterRestore();
       editorInk.afterRestore(snapshot);   // (Undo or Redo of Keep drawings: the talk's lines back, or gone again)
@@ -129,6 +129,7 @@
     },
     /** Runs `work` as ONE undo step named `label` (none: the name of its first change), however many changes it makes (Check my slides: one Fix for a slide). */
     asOneStep(label, work) {
+      if (this.oneStep) { work(); return; }   // (inside a longer step already: part of that one)
       this.oneStep = { recorded: false };
       try {
         work();
@@ -284,7 +285,7 @@
       livePages.start();   // (from the first draft on, other pages see that this one is open)
       this.draftWrites = (this.draftWrites || 0) + 1;   // (a write still running: leaving the page now asks first)
       const write = draft => editorDrafts.set(draftKey(), draft), draft = { html: new Blob([html]), at: Date.now(), base: fileFingerprint(), clean: this.cleanPrint, rev: this.revision || 0, theme: this.workTheme(), themeBefore: this.themeAtOpen };
-      return this.lastDraftWrite = (this.draftRemoval ? this.draftRemoval.then(() => write(draft)) : write(draft)).then(result => { this.draftWrites--; this.draftCostMs = performance.now() - started; this.draftWritten(result !== undefined); if (result !== undefined && this.wroteDraft) this.dropDeclinedDrafts(); });   // (undone back to the file meanwhile: this page keeps no draft, so the older ones stay)
+      return this.lastDraftWrite = (this.draftRemoval ? this.draftRemoval.then(() => write(draft)) : write(draft)).then(result => { this.draftWrites--; this.draftCostMs = performance.now() - started; this.draftWritten(result !== undefined); });
     },
     /** Removes the draft this page wrote (its work is in the file): after a write still running, which would bring the draft back; a newer draft stays. */
     removeOwnDraft() {
@@ -298,18 +299,6 @@
       if (!this.dirty || !this.model || !this.wroteDraft || this.draftFailed || this.draftPending || this.draftWrites > 0 || editorStorage.stalledAt) return;
       const kept = await editorDrafts.get(draftKey());
       if (kept === undefined && this.dirty && !this.draftPending && !(this.draftWrites > 0) && !editorStorage.stalledAt) this.flushDraft();
-    },
-    /** The older drafts that were only counted when this page took the newest one are older than the work it keeps now: removed,
-        except one whose tab is open or has written it again since (its own time differs from the one seen). */
-    async dropDeclinedDrafts() {
-      const list = this.declinedDrafts;
-      this.declinedDrafts = null;
-      if (!list) return;
-      for (const { key, at } of list) {
-        if (key === draftKey()) continue;
-        const draft = await editorDrafts.get(key);
-        if (draft && draft.at === at && !livePages.ownerOpen(key, draft)) await editorDrafts.remove(key);
-      }
     },
     /** After a draft write: a failure (blocked or full browser storage) shows in the status line and once as a message. */
     draftWritten(ok) {

@@ -1,5 +1,6 @@
 // ui_flows parts present244, present245, present246, present247 (presenting, rounds 244 to 247): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=present244 node tests/ui_flows.mjs).
 //   Moved out of ui_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of ui_flows.mjs.
+import { opened, dropExpected } from './helpers.mjs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
@@ -10,7 +11,7 @@ export async function present244(ctx) {
   const { page, call, evaluate, waitFor, errors, send, problems, touchScreen, viewport, press, mouse, check } = ctx;
     // ---- Round 244 slides and presenting: the French Editorial cover, the hold chip at 768, the private search for screen readers, Esc with an audience,
     //      High contrast punchline, the HELD frame's words, the presenter's next words, and the main script loaded from a blob (compiled off the main thread)
-    const openAt = async (width, height, query = '', before = '') => {
+    const openAt = opened(problems, 'ui_present244_247 openAt', async (width, height, query = '', before = '') => {
       await viewport(width, height);
       await touchScreen(false);
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); ${before} } catch (e) {} 1`);
@@ -18,8 +19,8 @@ export async function present244(ctx) {
       if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
       await quiet(evaluate, 1500); await evaluate(`document.body.focus(); 1`);
       return true;
-    };
-    const openPresenter = async (width, height, query = '') => { if (!await openAt(width, height, query)) return false; await press('p'); await waitFor(`!!document.querySelector('.presenter-tools')`, 8000); await quiet(evaluate, 1500); await sleep(300); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
+    });
+    const openPresenter = opened(problems, 'ui_present244_247 openPresenter', async (width, height, query = '') => { if (!await openAt(width, height, query)) return false; await press('p'); await waitFor(`!!document.querySelector('.presenter-tools')`, 8000); await quiet(evaluate, 1500); await sleep(300); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
     const clickTool = word => evaluate(`(b => { if (b) b.click(); return !!b; })([...document.querySelectorAll('.presenter-tools button')].find(b => b.textContent.trim() === ${JSON.stringify(word)}))`);
     // A8: the main script runs from a blob URL (the browser compiles it off the main thread); a browser that cannot make one runs it in place
     if (await openAt(1366, 768)) {
@@ -27,6 +28,7 @@ export async function present244(ctx) {
       check(loaded, 'present 244 A8 / 245 S11: the main script did not run from a blob URL, or its element still holds the whole code');
     } else problems.push('present 244 A8: the presentation did not start');
     for (const [label, broken] of [['no blob URL', `URL.createObjectURL = () => { throw new Error('test: no blob'); };`], ['a blob that cannot load', `URL.createObjectURL = () => 'blob:null/00000000-0000-0000-0000-000000000000';`]]) {
+      const from = errors.length;
       const added = await call('Page.addScriptToEvaluateOnNewDocument', { source: broken });
       await call('Page.navigate', { url: pathToFileURL(page).href });
       const started = await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy') && !document.querySelector('p[data-deck-unpacked]')`, 30000);
@@ -34,7 +36,7 @@ export async function present244(ctx) {
       const inline = await evaluate(`[...document.querySelectorAll('script[data-deck-unpacked]')].map(s => s.hasAttribute('src') ? 'src' : 'inline').join(',')`);
       const kept = await evaluate(`[...document.querySelectorAll('script[data-deck-unpacked]')].map(s => s.text.length)`);
       check(started && inline === 'inline' && kept.length === 1 && kept[0] < 200, 'present 244 A8 / 245 S11: with ' + label + ' the main script did not start in place, or its element still holds the code (' + inline + ' ' + JSON.stringify(kept) + ')');
-      errors.length = 0;   // (a blob that cannot load is reported by the browser on purpose)
+      dropExpected(errors, from, /blob|test: no/i);   // (only the errors this broken case makes on purpose; any other stays)
     }
     // S1: the French cover in the Editorial theme: the tagline wraps inside the text column, never over the theme's rule (slide x 1272)
     if (await openAt(1366, 768, '?lang=fr', `localStorage.setItem('presentation-deck.theme', JSON.stringify('Editorial'));`)) {
@@ -103,7 +105,7 @@ export async function present245(ctx) {
   const { here, page, call, evaluate, waitFor, send, problems, touchScreen, viewport, press, check, rect } = ctx;
     // ---- Round 245 slides and presenting: the one status strip for the room above the slide (S1, S2: its room always kept; Hold, Release, Start, Black, White and the first Next move nothing at four sizes;
     //      readable at 768 x 1024 and 683 x 384), no HELD without an audience window (S3), "After this slide" (S6), the private search's notes outside its listbox and its English labels (S8, S9), the rehearsal ghost
-    const openAt = async (width, height, query = '', before = '') => {
+    const openAt = opened(problems, 'ui_present244_247 openAt', async (width, height, query = '', before = '') => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: Math.max(width, 1920), screenHeight: Math.max(height, 1080), deviceScaleFactor: 1, mobile: false });   // (a desktop screen: no mirrored phone)
       await touchScreen(false);
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); ${before} } catch (e) {} 1`);
@@ -111,8 +113,8 @@ export async function present245(ctx) {
       if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
       await quiet(evaluate, 1500); await evaluate(`document.body.focus(); 1`);
       return true;
-    };
-    const openPresenter = async (width, height, query = '', before = '') => { if (!await openAt(width, height, query, before)) return false; await press('p'); await waitFor(`!!document.querySelector('.presenter-tools')`, 8000); await quiet(evaluate, 1500); await sleep(300); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
+    });
+    const openPresenter = opened(problems, 'ui_present244_247 openPresenter', async (width, height, query = '', before = '') => { if (!await openAt(width, height, query, before)) return false; await press('p'); await waitFor(`!!document.querySelector('.presenter-tools')`, 8000); await quiet(evaluate, 1500); await sleep(300); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
     const clickTool = word => evaluate(`(b => { if (b) b.click(); return !!b; })([...document.querySelectorAll('.presenter-tools button')].find(b => b.textContent.trim() === ${JSON.stringify(word)}))`);
     /** Every visible element of the presenter view as "tag.class x y w h" (the slide's own parts, the running numbers and the chips inside the strip left out: they may change; the strip itself is measured). */
     const rects = () => evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-view *')].filter(e => e.getClientRects().length && !(e.closest('.scene') && !e.matches('.scene')) && !(e.closest('.presenter-room') && !e.matches('.presenter-room')) && !(e.closest('.presenter-time-sub') && !e.matches('.presenter-time-sub')) && !e.closest('.presenter-solo-hint, .presenter-tool-chip, .toast, .presenter-countdown, .presenter-clock, .presenter-time-bar, .presenter-live-frame, .presenter-upnext-tile, .qa-layer, .ink-layer')).map(e => { const r = e.getBoundingClientRect(); return [e.tagName + '.' + e.className.toString().split(' ')[0], Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }))`).then(JSON.parse);
@@ -222,15 +224,15 @@ export async function present246(ctx) {
   const { page, call, evaluate, waitFor, send, problems, touchScreen, viewport, press, click, check, leavePage, rect } = ctx;
     // ---- Round 246 slides and presenting: short words before the dot (S1, S2), the hard rule at 683 x 384, the audience picture in the strip (S5),
     //      the strip watched again after a reopen (S7), the notes' room at 768 x 1024 (S9), the bridge line lit at the last click
-    const openAt = async (width, height, query = '', before = '') => {
+    const openAt = opened(problems, 'ui_present244_247 openAt', async (width, height, query = '', before = '') => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: Math.max(width, 1920), screenHeight: Math.max(height, 1080), deviceScaleFactor: 1, mobile: false });   // (a desktop screen: no mirrored phone)
       await touchScreen(false);
       await leavePage(pathToFileURL(page).href + query);
       if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
       await sleep(1500); if (before) await evaluate(before + '; 1'); await evaluate(`document.body.focus(); 1`);
       return true;
-    };
-    const openPresenter = async (width, height, query = '', before = '') => { if (!await openAt(width, height, query, before)) return false; await press('p'); await waitFor(`!!document.querySelector('.presenter-tools')`, 8000); await quiet(evaluate, 1500); await sleep(300); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
+    });
+    const openPresenter = opened(problems, 'ui_present244_247 openPresenter', async (width, height, query = '', before = '') => { if (!await openAt(width, height, query, before)) return false; await press('p'); await waitFor(`!!document.querySelector('.presenter-tools')`, 8000); await quiet(evaluate, 1500); await sleep(300); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
     const rects = () => evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-view *')].filter(e => e.getClientRects().length && !(e.closest('.scene') && !e.matches('.scene')) && !(e.closest('.presenter-room') && !e.matches('.presenter-room')) && !(e.closest('.presenter-time-sub') && !e.matches('.presenter-time-sub')) && !e.closest('.presenter-solo-hint, .presenter-tool-chip, .toast, .presenter-countdown, .presenter-clock, .presenter-time-bar, .presenter-live-frame, .presenter-upnext-tile, .qa-layer, .ink-layer')).map(e => { const r = e.getBoundingClientRect(); return [e.tagName + '.' + e.className.toString().split(' ')[0], Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }))`).then(JSON.parse);
     const changes = (a, b) => a.filter(line => !b.includes(line)).map(line => 'GONE ' + line).concat(b.filter(line => !a.includes(line)).map(line => 'NEW ' + line));
     const frame = `JSON.stringify([...document.querySelectorAll('.presenter-room, .presenter-main, .presenter-side > *, .presenter-notes-pane, .presenter-next-words, .presenter-preview-box, .presenter-tools > button')].filter(e => e.getClientRects().length).map(e => (r => e.className.toString().split(' ')[0] + ' ' + [r.x, r.y, r.width, r.height].map(Math.round).join(','))(e.getBoundingClientRect())))`;
@@ -319,15 +321,15 @@ export async function present247(ctx, half) {
     // ---- Round 247 slides and presenting: the hard rule at five sizes with Pause, Resume and Next too; one way to join a slide's words (S1); the Next label's fixed room (S3);
     //      the hold chip's short words (S4), a folded chip's words on focus (S5), the Paused and Over chips (S6), the buttons at the chip's size (S7), "After this slide:" whole (S8),
     //      the rehearsal legend (S9) and the bridge coach
-    const openAt = async (width, height, query = '', before = '') => {
+    const openAt = opened(problems, 'ui_present244_247 openAt', async (width, height, query = '', before = '') => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: Math.max(width, 1920), screenHeight: Math.max(height, 1080), deviceScaleFactor: 1, mobile: false });   // (a desktop screen: no mirrored phone)
       await touchScreen(false);
       await leavePage(pathToFileURL(page).href + query);
       if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
       await sleep(1500); if (before) await evaluate(before + '; 1'); await evaluate(`document.body.focus(); 1`);
       return true;
-    };
-    const openPresenter = async (width, height, query = '', before = '') => { if (!await openAt(width, height, query, before)) return false; await press('p'); await waitFor(`!!document.querySelector('.presenter-tools')`, 8000); await quiet(evaluate, 1500); await sleep(300); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
+    });
+    const openPresenter = opened(problems, 'ui_present244_247 openPresenter', async (width, height, query = '', before = '') => { if (!await openAt(width, height, query, before)) return false; await press('p'); await waitFor(`!!document.querySelector('.presenter-tools')`, 8000); await quiet(evaluate, 1500); await sleep(300); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
     const rects = () => evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-view *')].filter(e => e.getClientRects().length && !(e.closest('.scene') && !e.matches('.scene')) && !(e.closest('.presenter-room') && !e.matches('.presenter-room')) && !(e.closest('.presenter-time-sub') && !e.matches('.presenter-time-sub')) && !e.closest('.presenter-solo-hint, .presenter-tool-chip, .toast, .presenter-countdown, .presenter-clock, .presenter-time-bar, .presenter-live-frame, .presenter-upnext-tile, .qa-layer, .ink-layer, .presenter-state-tip')).map(e => { const r = e.getBoundingClientRect(); return [e.tagName + '.' + e.className.toString().split(' ')[0], Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }))`).then(JSON.parse);
     const changes = (a, b) => a.filter(line => !b.includes(line)).map(line => 'GONE ' + line).concat(b.filter(line => !a.includes(line)).map(line => 'NEW ' + line));
     const frame = `JSON.stringify([...document.querySelectorAll('.presenter-room, .presenter-main, .presenter-side > *, .presenter-notes-pane, .presenter-next-words, .presenter-preview-box, .presenter-tools > button, .presenter-next-head .presenter-label')].filter(e => e.getClientRects().length).map(e => (r => e.className.toString().split(' ')[0] + ' ' + [r.x, r.y, r.width, r.height].map(Math.round).join(','))(e.getBoundingClientRect())))`;

@@ -114,7 +114,7 @@ test('video export: a talk that opens on a break slide starts filming on the sli
 
 test('make a colour transparent: a picture the browser may not read is said, not thrown', async () => {
   const canvas = { getContext: () => ({ drawImage() {}, getImageData() { throw new Error('SecurityError'); } }) }, said = [];
-  const { apply } = load([['apply', '19d-picture-tools.js']], { document: { createElement: () => canvas }, showToast: text => said.push(text), ui: key => key });
+  const { apply } = load([['apply', '19d-picture-tools.js']], { wholePictureOf: () => ({}), document: { createElement: () => canvas }, showToast: text => said.push(text), ui: key => key });
   await apply.call({ cutoutSize: () => ({ width: 4, height: 4 }) }, { naturalWidth: 4, naturalHeight: 4 }, {});
   assert.deepEqual(said, ['editor.cutoutBlocked']);
   assert.equal(canvas.width, 0);

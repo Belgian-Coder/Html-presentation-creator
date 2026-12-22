@@ -154,7 +154,12 @@
         badge.textContent = ui(clicksBadgeOf(stepsToCome, false).key, { clicks: stepsToCome });
       });
       const next = agenda.nextIndex() >= 0 ? agenda.nextIndex() : nextSlideIndex(index);
-      this.put('preview', index + '|' + next + '|' + box.clientWidth, () => this.drawPreview(next));
+      const click = stepsToCome ? state.step + 1 : 0;   // the presenter view's rule: the next click while the slide has one, else the next slide
+      this.put('preview', index + '|' + next + '|' + click + '|' + box.clientWidth, () => {
+        const label = box.querySelector('.conf-next-text .conf-label [data-ui]'), key = click ? 'presenter.nextClickLabel' : 'presenter.nextLabel';
+        if (label) { label.setAttribute('data-ui', key); label.textContent = ui(key); }
+        this.drawPreview(next, click);
+      });
       // the notes, only when the presenter ticked "Show notes on the confidence monitor"
       const showNotes = !!(this.data && this.data.showNotes);
       if (this.put('notes', showNotes + '|' + index + '|' + (showNotes ? notesOf(scene) : ''), () => this.drawNotes(showNotes, scene))) this.shown.title = null;
@@ -170,11 +175,11 @@
         title.style.fontSize = size + 'px';
       }
     },
-    /** The next slide as a still copy in its box (or the end of the talk). */
-    drawPreview(next) {
+    /** The next click or the next slide as a still copy in its box (or the end of the talk). */
+    drawPreview(next, click) {
       const box = this.box.querySelector('.conf-next-thumb');
       box.replaceChildren();
-      if (next < 0) {
+      if (next < 0 && !click) {
         const end = document.createElement('div');
         end.className = 'conf-next-end';
         end.textContent = ui(isBackupSlide(state.currentIndex) ? 'presenter.lastBackupSlide' : 'presenter.endOfPresentation');
@@ -183,7 +188,7 @@
       }
       const previewStage = document.createElement('div');
       previewStage.className = 'conf-next-stage';
-      previewStage.appendChild(makeStillCopy(next, 0));   // (as it opens: no answers or later clicks)
+      previewStage.appendChild(click ? makeStillCopy(state.currentIndex, click) : makeStillCopy(next, 0));   // (the next slide as it opens: no answers or later clicks)
       box.appendChild(previewStage);
       previewStage.style.transform = 'scale(' + box.clientWidth / CONFIG.stage.width + ')';
     },

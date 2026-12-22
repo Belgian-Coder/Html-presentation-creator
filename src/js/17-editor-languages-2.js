@@ -41,10 +41,17 @@
       if (!this.isOpen()) showToast(ui('editor.langAdded', { name }));   // (the Translations window shows the new language itself)
       return true;
     },
+    /** The code to translate into for `target`: itself, else the one listed language of the same base ("nl" finds "nl-be"). */
+    nearCode(target) {
+      const codes = this.list().map(entry => entry.code), near = codes.filter(code => code.split('-')[0] === target.split('-')[0]);
+      return codes.includes(target) || near.length !== 1 ? target : near[0];
+    },
     /** Removes a language and all its translations, after asking (one undo step). */
     removeLanguage(code) {
       const entry = this.list().find(item => item.code === code);
-      if (!entry || !askToConfirm(ui('editor.transRemoveAsk', { name: entry.name }))) return;
+      const own = ['data-narration', 'data-transcript', ...deckLanguages.NARRATION.slice(1)].map(name => name + '-' + code);
+      const spoken = !!entry && editor.modelScenes().some(scene => own.some(name => scene.hasAttribute(name)));   // (its narration goes too: said in the question)
+      if (!entry || !askToConfirm(ui(spoken ? 'editor.transRemoveAskSound' : 'editor.transRemoveAsk', { name: entry.name }))) return;
       if (machineTranslation.job && machineTranslation.job.code === code) machineTranslation.stop();   // (its texts would come back without the language)
       editorCanvas.finishTyping();
       if (this.code() === code) this.chosen = '';
@@ -55,6 +62,16 @@
           this.writeList(this.list().filter(item => item.code !== code));
           editor.model.querySelectorAll('[data-tr-' + code + ']').forEach(element => { element.removeAttribute('data-tr-' + code); editor.changedNodes.add(element.closest('section.scene') || element); });
           translationMarks.dropLanguage(editor.model, code);
+          if (!spoken) return;
+          const assets = editor.modelAssets(), files = [];
+          editor.modelScenes().forEach(scene => {
+            if (!own.some(name => scene.hasAttribute(name))) return;
+            files.push(scene.getAttribute('data-narration-' + code), scene.getAttribute('data-narration-captions-' + code));
+            own.forEach(name => scene.removeAttribute(name));
+            editor.changedNodes.add(scene);
+          });
+          files.forEach(file => { if (file && hasOwn(assets, file) && !assetRefsOf(editor.model).some(ref => ref.name === file) && dataBlocks.readable('deckBlocks', editor.model)) delete assets[file]; });
+          writeAssetsOf(editor.model, assets);
         });
       } finally { editor.nextLabel = null; }
     },

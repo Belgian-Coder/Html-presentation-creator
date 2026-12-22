@@ -2,6 +2,7 @@
 //   S1 the Curtain call card sits on an opaque scrim. S2 a presenter message at Talk ended stays clear of the window controls.
 //   Feature: the presenter's Talk ended summary names the chapter that finished furthest ahead of plan; the audience card does not (planned times are private).
 //   G1: on a 375 px phone the presenter's message at Talk ended is at least 200 px wide.
+import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
@@ -10,7 +11,7 @@ export async function r268a({ call, evaluate, waitFor, sleep, press, check, prob
   const own = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
   const closeOthers = async () => { for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !own.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); };
   const media = (motion, sessionId) => { const params = { features: [{ name: 'prefers-reduced-motion', value: motion }, { name: 'pointer', value: 'fine' }, { name: 'hover', value: 'hover' }] }; return sessionId ? send('Emulation.setEmulatedMedia', params, sessionId) : call('Emulation.setEmulatedMedia', params); };
-  const openPresenter = async (hash = '', before = '') => {
+  const openPresenter = opened(problems, 'ui_r268a openPresenter', async (hash = '', before = '') => {
     await closeOthers();
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
     await touchScreen(false); await media('no-preference');
@@ -20,7 +21,7 @@ export async function r268a({ call, evaluate, waitFor, sleep, press, check, prob
     if (before) await evaluate(before);
     await press('p'); await sleep(2000);
     return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
-  };
+  });
   const connectAudience = async () => {
     const known = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
     await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"]').click(); 1`); await waitFor(`!!document.querySelector('#presenterMorePanel button')`, 8000);
@@ -43,13 +44,13 @@ export async function r268a({ call, evaluate, waitFor, sleep, press, check, prob
       for (const name of ['three-in-one', 'agenda', 'numbers']) { await evaluate(`location.hash = '#${name}'; 1`); await sleep(1300); }
       await evaluate(`window.__late = 125000; 1`); await sleep(600);
       await press('End'); await sleep(1500);
-      // (made and measured in one step: the app's own showToast drops every .toast of the deck, so a message made in an earlier step could be gone)
-      const toast = await evaluate(`(async () => { const t = document.createElement('div'); t.className = 'toast'; t.id = 'r268Toast'; t.textContent = 'Rehearsal started'; document.querySelector('.deck').appendChild(t); await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); const r = t.getBoundingClientRect(); const out = { left: r.left, right: r.right, top: r.top, width: innerWidth }; t.remove(); return out; })()`);
-      check(toast && toast.right < toast.width - 220, 'r268a S2: the message at Talk ended reaches the window controls at the top right ' + JSON.stringify(toast));
       await press('ArrowRight');
       let seen = null;
       for (let k = 0; k < 20 && !seen; k++) { seen = await audience.run(`(c => c && c.textContent)(document.querySelector('.curtain-call'))`); if (!seen) await sleep(100); }
       check(!!seen && /presented|shown/.test(seen) && !/Best chapter/.test(seen), 'r268a G4: the audience card shows only minutes and slides ' + JSON.stringify(seen));
+      // (made and measured in one step: the app's own showToast drops every .toast of the deck, so a message made in an earlier step could be gone)
+      const toast = await evaluate(`(async () => { const t = document.createElement('div'); t.className = 'toast'; t.id = 'r268Toast'; t.textContent = 'Rehearsal started'; document.querySelector('.deck').appendChild(t); await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); const r = t.getBoundingClientRect(); const out = { left: r.left, right: r.right, top: r.top, width: innerWidth, talkEnd: document.querySelector('.deck').classList.contains('is-talk-end') }; t.remove(); return out; })()`);
+      check(toast && toast.talkEnd && toast.right < toast.width - 220, 'r268a S2: the message at Talk ended reaches the window controls at the top right ' + JSON.stringify(toast));
       const best = await evaluate(`(e => e && e.textContent)(document.querySelector('.presenter-summary-best'))`);
       check(!!best && /Best chapter: .+ (min|less than a minute) ahead of plan/.test(best), 'r268a G4: the presenter summary names no best chapter ' + JSON.stringify(best));
       const look = await audience.run(`(c => { const s = getComputedStyle(c); const m = s.backgroundColor.match(/[\\d.]+/g) || []; return { alpha: m.length > 3 ? Number(m[3]) : 1, blur: s.backdropFilter }; })(document.querySelector('.curtain-call'))`);
@@ -58,9 +59,10 @@ export async function r268a({ call, evaluate, waitFor, sleep, press, check, prob
   } else problems.push('r268a: the presenter view did not open');
   if (await openPresenter('#title')) {
     await call('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 1, mobile: false }); await sleep(600);
-    await press('End'); await sleep(1500);
+    await press('End'); await sleep(1500); await press('ArrowRight');
+    check(await waitFor(`document.querySelector('.deck').classList.contains('is-talk-end')`, 4000), 'r268a G1: Next after the last slide did not end the talk on the phone');
     const phone = await evaluate(`(async () => { const t = document.createElement('div'); t.className = 'toast'; t.id = 'r268Toast'; t.textContent = 'Rehearsal started and saved'; document.querySelector('.deck').appendChild(t); await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); const r = t.getBoundingClientRect(); const out = { width: r.width, talkEnd: document.querySelector('.deck').classList.contains('is-talk-end') }; t.remove(); return out; })()`);
-    check(phone && (!phone.talkEnd || phone.width >= 200), 'r268a G1: the message at Talk ended on a 375 px phone is too narrow ' + JSON.stringify(phone));
+    check(phone && phone.talkEnd && phone.width >= 200, 'r268a G1: the message at Talk ended on a 375 px phone is too narrow ' + JSON.stringify(phone));
   } else problems.push('r268a: the presenter view did not open (phone)');
   await closeOthers();
   await leavePage('about:blank');

@@ -198,7 +198,7 @@
     },
     /** The shape of a chart's Rows field (`colours`: the colour of each series column, shown as a chip in its header): label and value per line, or with several series a table (header line, no highlight mark) whose series columns can be added and taken away. */
     chartSpec(figure) {
-      return chartSeriesOf(figure, chartRowsOf(figure)).length > 1 ? { mode: 'pipes', min: 2, max: 13, series: true, chart: true, notes: true, story: figure.hasAttribute('data-story'), heads: ['grid.label'], numbers: [1, 2, 3, 4, 5, 6, 7], colours: figure.hasAttribute('data-story') ? [] : chartSeriesShown(figure) } : this.pairSpec();
+      return chartSeriesOf(figure, chartRowsOf(figure)).length > 1 ? { mode: 'pipes', min: 2, max: 13, series: true, chart: true, notes: true, story: figure.hasAttribute('data-story'), heads: ['grid.label'], numbers: [1, 2, 3, 4, 5, 6, 7, 8], colours: figure.hasAttribute('data-story') ? [] : chartSeriesShown(figure) } : this.pairSpec();
     },
     /** The shape of a chart with one series: label and value per line, a highlight mark. */
     pairSpec() { return { mode: 'pair', flag: '*', min: 1, max: 12, notes: true, chart: true, numbers: [1] }; },
@@ -217,13 +217,18 @@
       else { const parts = fxParts(text), [label, value] = spec.chart ? editorCanvas.chartLineSplit(parts[0]) : fxPair(parts[0]); cells = spec.note ? [label, value, parts.slice(1).join(' | ')] : [label, value]; }
       if (!spec.notes) return { flag, cells };
       const split = cells.map((cell, c) => (c ? chartNoteSplit(cell) : { value: cell, note: '', step: 0 }));   // (a callout of a value cell: "34 [v2 launch @2]")
-      return { flag, cells: split.map(part => part.value), notes: split.map(part => (part.note ? { text: part.note, step: part.step } : null)) };
+      return { flag, cells: split.map(part => part.value), notes: split.map((part, c) => { const at = c > 0 && /@\s*\d+\s*\]\s*$/.test(cells[c]); return part.note || at ? { text: part.note, step: part.step, at } : null; }) };
     },
     /** How many cells a row of this shape has (`lengths`: the cells of each line of the field). */
-    columnsOf(spec, lengths) { return spec.digits ? 7 : spec.mode === 'values' ? Math.max(2, spec.headTexts.length, ...lengths) : spec.mode === 'pipes' ? Math.min(8, Math.max(2, spec.heads ? spec.heads.length : 0, ...lengths)) : (spec.note ? 3 : 2); },
+    columnsOf(spec, lengths) { return spec.digits ? 7 : spec.mode === 'values' ? Math.max(2, spec.headTexts.length, ...lengths) : spec.mode === 'pipes' ? Math.min(9, Math.max(2, spec.heads ? spec.heads.length : 0, ...lengths)) : (spec.note ? 3 : 2); },
     /** The cells of one row as a line of the field. */
     join(row, spec) {
-      const cells = row.cells.map((cell, c) => (spec.notes ? chartCellText({ valueText: cell.trim(), note: ((row.notes || [])[c] || {}).text || '', noteStep: ((row.notes || [])[c] || {}).step || 0 }) : cell.trim()));
+      const cells = row.cells.map((cell, c) => {
+        if (!spec.notes) return cell.trim();
+        const note = (row.notes || [])[c] || {};
+        if (note.at && (!note.text || !note.step)) return cell.trim() + ' [' + note.text.replace(/[[\]|]/g, ' ') + ' @' + note.step + ']';   // (a click without words, or click 0: a series' story highlight stays)
+        return chartCellText({ valueText: cell.trim(), note: note.text || '', noteStep: note.step || 0 });
+      });
       if (!spec.chart) (spec.numbers || []).forEach(c => { if (cells[c]) cells[c] = dataRealMinus(cells[c]); });   // (an effect writes a minus as the real sign: its list is the words on the slide)
       while (cells.length > 1 && !cells[cells.length - 1]) cells.pop();
       if (spec.digits) return cells.some(Boolean) ? row.cells.map(cell => (/[0-4]/.exec(cell) || ['0'])[0]).join('') : '';

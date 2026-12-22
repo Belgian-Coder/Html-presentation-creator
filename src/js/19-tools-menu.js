@@ -41,7 +41,7 @@
         (this.group.length > 1 ? item('group-make', 'editor.groupMake') + editorCommands.menuRowHtml(['menu.subAlign', ['line-up-left', 'line-up-centre', 'line-up-right', 'line-up-top', 'line-up-middle', 'line-up-bottom']]) + '<hr>' : '') +
         (block.closest('[data-group]') ? item('group-break', 'cmd.ungroup') + '<hr>' : '') +
         (block.closest('table.data-table') ? item('table-add-row', 'editor.tableAddRow') + item('table-add-column', 'editor.tableAddColumn') + item('table-remove-row', 'editor.tableRemoveRow') + item('table-remove-column', 'editor.tableRemoveColumn') + '<hr>' : '') +
-        item('select-like', 'editor.menuSelectLike', editorCanvas.isFree(block) && !block.parentElement.closest('.is-free')) + item('parent', 'editor.menuParent', block.parentElement !== editorCanvas.scene) + item('free', this.group.length > 1 && editorCanvas.groupLayoutMembers().length ? 'editor.menuFreeAll' : free ? 'editor.menuFixed' : 'editor.menuFree', !locked) +
+        item('select-like', 'editor.menuSelectLike', editorCanvas.isFree(block) && !block.parentElement.closest('.is-free')) + item('parent', 'editor.menuParent', block.parentElement !== editorCanvas.scene) + item('free', this.group.length > 1 && editorCanvas.groupLayoutMembers().length ? 'editor.menuFreeAll' : free ? 'editor.menuFixed' : 'editor.menuFree', !locked && !(free && this.group.length < 2 && block.closest('[data-group]'))) +
         (free ? item('front', 'editor.menuFront') + item('back', 'editor.menuBack') : '') + '<hr>' +
         item('copy-style', 'editor.menuCopyStyle') + item('paste-style', 'editor.menuPasteStyle', !!editorLayers.copiedStyle) + item('lock', locked ? 'editor.menuUnlock' : 'editor.menuLock') + '<hr>' +
         (dataHost ? item('edit-data', 'editor.menuEditData') : '') + item('animations', 'editor.menuAnimations') + item('layers', 'editor.menuLayers') + '<hr>' + item('comment', 'editor.menuComment') +
@@ -123,7 +123,7 @@
         delete: () => (this.group.length > 1 ? this.deleteGroup() : editorCanvas.runAction('delete')),
         parent: () => editorCanvas.runAction('parent'),
         'select-all': () => this.selectAll(), 'select-like': () => { if (element) this.selectAll(element); },
-        free: () => { if (this.group.length > 1) { this.freeSelection(); return; } if (element && !editorLayers.refuses([element])) { const freeing = !editorCanvas.isFree(element); editorCanvas.change(() => editorCanvas.setFree(element, freeing), { rerender: true }); if (freeing && element.parentElement !== editorCanvas.scene) showToast(ui('editor.freeLeavesLayout')); } },
+        free: () => { if (this.group.length > 1) { this.freeSelection(); return; } if (element && !editorLayers.refuses([element])) { const freeing = !editorCanvas.isFree(element); if (!freeing && element.closest('[data-group]')) return; editorCanvas.change(() => editorCanvas.setFree(element, freeing), { rerender: true }); if (freeing && element.parentElement !== editorCanvas.scene) showToast(ui('editor.freeLeavesLayout')); } },
         front: () => this.runAction('to-front'), back: () => this.runAction('to-back'),
         'edit-data': () => { if (this.menuData) editorCanvas.openNumbers(this.menuData); },
         animations: () => { editor.panelTab = 'animations'; editor.renderPanel(); },

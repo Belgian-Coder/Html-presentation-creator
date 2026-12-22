@@ -22,8 +22,11 @@
   function phoneChoiceLine(letter, words) { return letter && words ? letter + '. ' + words : phoneChoiceText(letter, words); }
   /** The result line of a quiz answer: Correct when the picked card is the right one, Not right when the right one is not known yet, else which one is right (`rightText` is its words). */
   function phoneQuizResultText(pickedIsRight, rightKnown, rightText) { return pickedIsRight ? ui('phone.quizCorrect') : !rightKnown ? ui('phone.quizNot') : ui('phone.takeRightIs', { answer: rightText }); }
-  /** The address of a slide: `webBase` (origin and path) with ?lang= on a web page, `fileAddress` from a file (webBase empty), then #name. */
-  function phoneSlideAddress(webBase, lang, fileAddress, name) { return (webBase ? webBase + (lang ? '?lang=' + encodeURIComponent(lang) : '') : fileAddress) + '#' + encodeURIComponent(name); }
+  /** The address of a slide: `webBase` (origin and path) with ?lang= and ?route= (the talk version) on a web page, `fileAddress` from a file (webBase empty), then #name. */
+  function phoneSlideAddress(webBase, lang, fileAddress, name, route) {
+    const query = [lang && 'lang=' + encodeURIComponent(lang), route && 'route=' + encodeURIComponent(route)].filter(Boolean).join('&');
+    return (webBase ? webBase + (query ? '?' + query : '') : fileAddress) + '#' + encodeURIComponent(name);
+  }
   /** The text a viewer shares for a slide: its title, its link and, when there is one, the viewer's own note under `noteLabel`. */
   function phoneShareText(title, link, note, noteLabel) { return title + '\n' + link + (note ? '\n\n' + noteLabel + ' ' + note : ''); }
   /** The size of the words under the slide after one A− (way -1) or A+ (way 1) from `scale`, kept within `limits` ({ minScale, maxScale, scaleStep }) and rounded to 0.01. */

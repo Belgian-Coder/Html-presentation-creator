@@ -162,10 +162,9 @@
         Array.from(copy.querySelector('title').attributes).forEach(({ name }) => copy.querySelector('title').removeAttribute(name));   // (the old title's translations)
         copy.getElementById('deck').removeAttribute('data-saved-at');   // (never saved yet)
         this.useStarterLang(copy);
-        this.setTalkAttribute(minutes, copy);
         copy.getElementById('deck').setAttribute('data-smart-transitions', '');   // (a new deck picks its transitions: section 8)
       };
-      await this.writeNewFile('new-presentation.html', this.serialize({ newDeck: true, reshape, theme: themeName || '' }));   // this presentation and its edits stay as they are
+      await this.writeNewFile('new-presentation.html', this.serialize({ newDeck: true, reshape, theme: themeName || '', talkMinutes: minutes }));   // this presentation and its edits stay as they are
     },
     /** Opens a preview copy of the work as it is now in a new tab at `hash` (`options`: more serialize options, such as a print copy without the editor); its address is freed after a minute. Returns the tab (null when blocked). */
     openPreviewTab(hash, options) {

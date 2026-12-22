@@ -81,10 +81,14 @@ def known(name):
 def css_declaration_names(text):
     """[(name, line number)] of the declarations in CSS text (comments dropped; a chunk that ends in `{` is a selector or at-rule head)."""
     text = re.sub(r'/\*.*?\*/', lambda m: re.sub(r'[^\n]', ' ', m.group(0)), text, flags=re.S)
-    names, start, parens, quote = [], 0, 0, ''
+    names, start, parens, quote, escaped = [], 0, 0, '', False
     for i, ch in enumerate(text):
         if quote:
-            if ch == quote:
+            if escaped:
+                escaped = False
+            elif ch == '\\':
+                escaped = True
+            elif ch == quote:
                 quote = ''
             continue
         if ch in '"\'':

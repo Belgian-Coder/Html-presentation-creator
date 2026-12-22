@@ -13,7 +13,7 @@ from collections import Counter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIMIT_MS = 300
-SLEEP = re.compile(r'(?<![\w.])sleep\(\s*(\d+)\s*\)')
+SLEEP = re.compile(r'(?<![\w.])sleep\(\s*(\d+)\s*(?:,[^()]*)?\)')   # (also sleep(ms, true))
 FIXED = re.compile(r'//.*\(fixed: [^)]+\)')
 TESTS = ('tests/',)
 

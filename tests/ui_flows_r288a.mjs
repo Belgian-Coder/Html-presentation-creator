@@ -1,19 +1,20 @@
 // ui_flows part r288a (round 288, fixer A): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r288a node tests/ui_flows.mjs).
 //   F1 the presenter view is visible at 910x512 and 853x480.  F4 Start moves nothing in the time card.  F5 the presenter controls are larger at 2560x1440.
 //   F8 the poll's count sits next to its percent.
+import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
 export async function r288a({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, page }) {
   const url = pathToFileURL(page).href;
   const started = `document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`;
-  const open = async (w, h, hash) => {
+  const open = opened(problems, 'ui_r288a open', async (w, h, hash) => {
     await call('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
     await leavePage(url + hash);
     if (!await waitFor(started, 60000)) { problems.push('r288a: the page did not start at ' + w + 'x' + h); return false; }
     await sleep(1500); await evaluate(`document.body.focus(); 1`);
     return true;
-  };
+  });
 
   // ---- F1: the presenter view is visible on a short, wide window ----
   for (const [w, h] of [[910, 512], [853, 480]]) {

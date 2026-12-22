@@ -7,6 +7,7 @@
     /** Keys for this section (called first by the editor's keys). True when handled. */
     onKey(event, typing) {
       if (this.palette) return this.onPaletteKey(event);
+      if (!editor.element.querySelector('.editor-dialog').hidden) return false;   // (an open window keeps its work: no command opens over it)
       const key = event.key.toLowerCase();
       if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && (key === 'h' || key === 'f')) {   // Find and replace (as in Word, PowerPoint; Ctrl+F too, the first key people try)
         event.preventDefault();

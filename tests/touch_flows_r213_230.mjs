@@ -1,5 +1,6 @@
 // touch_flows parts round-213, round-222, phone-aria, poll-vote-mark, phone-words-224, editor225, swipe-hint, editor226, keys226, title-one-hint, editor228, editor229, presenter229, final229, presenter230 (rounds 213 to 230): run by tests/touch_flows.mjs (TOUCH_FLOWS_ONLY=NAME node tests/touch_flows.mjs runs one).
 //   Moved out of touch_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of touch_flows.mjs.
+import { opened } from './helpers.mjs';
 import { quiet } from './quiet.mjs';
 import { sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 
@@ -248,14 +249,14 @@ export async function phoneWords224(ctx) {
 export async function editor225(ctx) {
   const { evaluate, waitFor, problems, check, device, tap, tapOn } = ctx;
     // ---- 18. Round 225: a tablet lying down starts with no strip (the slide gets the room) and an open slide list never shows the strip beside it; a tap on the lower line of a two-line heading selects it
-    const openEditor = async (w, h) => {
+    const openEditor = opened(problems, 'touch_r213_230 openEditor', async (w, h) => {
       if (!await device(w, h)) { problems.push(`editor 225 ${w}: the presentation did not start`); return false; }
       await evaluate(`try { localStorage.removeItem('presentation-editor.strip'); } catch (e) {} document.getElementById('btnEditor').click(); 1`);
       if (!await waitFor(`!!document.querySelector('.editor-canvas')`, 10000)) { problems.push(`editor 225 ${w}: the editor did not open`); return false; }
       await sleep(1500);
       await evaluate(`document.querySelector('[class*=welcome] [aria-label*=lose]')?.click(); document.querySelector('.coach-hide')?.click(); 1`); await sleep(800);
       return true;
-    };
+    });
     if (await openEditor(1024, 768)) {
       const room = await evaluate(`({ strip: !!document.querySelector('.editor.has-bottom'), can: !!document.querySelector('.editor.can-bottom') })`);
       check(room.can && !room.strip, 'editor 225: a tablet lying down starts with the slide strip on: ' + JSON.stringify(room));
@@ -310,7 +311,7 @@ export async function keys226(ctx) {
     // ---- 20. Round 226: on a phone, Enter or Space on a focused control acts on it and never moves the slide; the ⋯ menu takes ArrowUp and ArrowDown; a quiz question held back for a click stays hidden
     if (!await device(390, 844)) { problems.push('keys 226: the phone did not start'); return; }
     await goTo('title', 300);
-    const where226 = () => evaluate(`JSON.stringify([...document.querySelectorAll('#stage > section.scene')].indexOf(document.querySelector('#stage > section.scene.is-active')), document.querySelectorAll('#stage > section.scene.is-active .is-revealed').length)`);
+    const where226 = () => evaluate(`JSON.stringify([[...document.querySelectorAll('#stage > section.scene')].indexOf(document.querySelector('#stage > section.scene.is-active')), document.querySelectorAll('#stage > section.scene.is-active .is-revealed').length])`);
     const before = await where226();
     await evaluate(`document.getElementById('btnPhoneMore').click(); 1`); await sleep(500);
     check(await evaluate(`!!document.querySelector('.phone-menu') && !document.querySelector('.phone-menu').hidden && document.activeElement.closest('.phone-menu') !== null`), 'keys 226: the ⋯ menu did not open with its first item focused');
@@ -354,14 +355,14 @@ export async function titleOneHint(ctx) {
 export async function editor228(ctx) {
   const { evaluate, waitFor, problems, check, device, touch, tap, middle, tapOn } = ctx;
     // ---- round 228 editor on tablets: the slide number is never cut by the warning, a side drawer ends above the status bar and its tabs show no half letters, the move grip of a card in a grid covers no words, a finger's free drop stays on the slide
-    const openEditor = async (w, h) => {
+    const openEditor = opened(problems, 'touch_r213_230 openEditor', async (w, h) => {
       if (!await device(w, h)) { problems.push(`editor 228 ${w}: the presentation did not start`); return false; }
       await evaluate(`try { localStorage.removeItem('presentation-editor.strip'); } catch (e) {} document.getElementById('btnEditor').click(); 1`);
       if (!await waitFor(`!!document.querySelector('.editor-canvas')`, 10000)) { problems.push(`editor 228 ${w}: the editor did not open`); return false; }
       await sleep(1500);
       await evaluate(`document.querySelector('[class*=welcome] [aria-label*=lose]')?.click(); document.querySelector('.coach-hide')?.click(); 1`); await sleep(800);
       return true;
-    };
+    });
     if (await openEditor(1024, 768)) {
       await tapOn('.editor-compact-panel'); await sleep(900);
       const dock = await evaluate(`(() => { const d = document.querySelector('.editor-panel'), b = document.querySelector('.editor-statusbar'); const clipped = [...document.querySelectorAll('.editor-tabs button')].filter(x => x.getClientRects().length).filter(x => { const l = x.querySelector('.tab-label'); return l && parseFloat(getComputedStyle(l).opacity) > 0.5 && (x.scrollWidth > x.clientWidth + 1 || l.scrollWidth > l.clientWidth + 1 || x.getBoundingClientRect().width < l.scrollWidth + 20); }).map(x => x.textContent.trim()); return { open: d.classList.contains('is-open'), gap: Math.round(b.getBoundingClientRect().top - d.getBoundingClientRect().bottom), clipped }; })()`);

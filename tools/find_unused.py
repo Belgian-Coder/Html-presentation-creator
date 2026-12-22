@@ -143,7 +143,7 @@ def ui_call_keys(script):
         while depth and end < len(script):
             depth += {'(': 1, ')': -1}.get(script[end], 0)
             end += 1
-        found += re.findall(r"""['"]([a-z]\w*\.\w*[A-Za-z0-9])['"](?!\s*\+)""", script[call.end():end])
+        found += re.findall(r"""['"]([a-z]\w*(?:\.[\w-]*[A-Za-z0-9])+)['"](?!\s*\+)""", script[call.end():end])
     return found
 
 
@@ -163,7 +163,9 @@ def check_ui(_unused=False):
         elif not any(word.lower() in lowered for word in piece_candidates(key, prefixes, suffixes)):
             likely.append(key)
     keys = set(ui_keys())
-    missing = sorted({key for _, part in parts('.js') for key in ui_call_keys(strip_comments(part)) if key not in keys})
+    named = {key for _, part in parts('.js') for key in ui_call_keys(strip_comments(part))}
+    named |= {key for _, part in parts('.html') for key in re.findall(r'\bdata-ui(?:-(?:title|aria-label|placeholder|viewer))?="([a-z]\w*(?:\.[\w-]+)+)"', part)}
+    missing = sorted(named - keys)
     return dead + ['missing from the texts: ' + key for key in missing], likely
 
 
@@ -295,13 +297,15 @@ def check_css(fix=False):
         if fix and edits:
             for start, end, prelude, keep in reversed(edits):
                 first = rule_head(text, start)
+                line = text.rfind('\n', 0, first) + 1
+                alone = not text[line:first].strip()   # (another rule on the same line stays)
                 if not keep:
-                    cut_from = text.rfind('\n', 0, first) + 1
-                    cut_to = end + 1 if text[end:end + 1] == '\n' else end
+                    cut_from = line if alone else first
+                    cut_to = end + 1 if alone and text[end:end + 1] == '\n' else end
                     text = text[:cut_from] + text[cut_to:]
                 else:
                     brace = text.index('{', start)
-                    head_start = text.rfind('\n', 0, first) + 1
+                    head_start = line if alone else first
                     text = text[:head_start] + (',\n' if '\n' in prelude else ', ').join(a.strip() for a in keep) + ' ' + text[brace:]
                 removed += 1
             with open(os.path.join(SRC, path), 'w', encoding='utf-8', newline='') as handle:

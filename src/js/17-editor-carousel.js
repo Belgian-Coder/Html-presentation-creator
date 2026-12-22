@@ -78,7 +78,9 @@
         const canvas = await this.page(scene, options.numbers ? (at + 1) + '/' + scenes.length : '', layout, scale, picked.route, options.zoom);
         if (options.pdf) pages.push({ width: width * 0.75, height: height * 0.75, pixelWidth: canvas.width, pixelHeight: canvas.height, data: await canvasToBlob(canvas, 'image/jpeg', 0.92) });   // (a CSS pixel is 0.75 point)
         if (options.png) {
-          const png = await canvasToBlob(scale === 1 ? canvas : this.smaller(canvas, width, height), 'image/png');
+          const small = scale === 1 ? canvas : this.smaller(canvas, width, height);
+          const png = await canvasToBlob(small, 'image/png');
+          if (small !== canvas) small.width = small.height = 0;   // (its memory back at once: a phone allows only so much canvas)
           const name = numberedPictureName(at, scenes.length, exportScope.slugOf(scene.getAttribute('data-name')));
           if (job.stopped) return false;   // (round 319: a window closed while the page was drawn downloads nothing)
           if (!zip) downloadFile(base + '-' + name, png, 'image/png');
@@ -88,6 +90,7 @@
       });
       if (!drawn || job.stopped) return false;
       if (zip) downloadFile(base + '.zip', zipWriter.finish(zip), 'application/zip');
+      if (zip && options.pdf) await new Promise(resolve => setTimeout(resolve, 350));   // (two downloads at once: some browsers drop the second)
       if (options.pdf) downloadFile(base + '.pdf', new Blob(carouselPdf(pages, editorTitle()), { type: 'application/pdf' }), 'application/pdf');
       return true;
     },

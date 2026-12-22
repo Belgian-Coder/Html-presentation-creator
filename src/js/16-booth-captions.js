@@ -179,6 +179,7 @@
         if (pointerTools.isPinned() || pointerTools.isOn()) pointerTools.turnOff();
         if (liveCamera.on) liveCamera.set(false, liveCamera.look());
         talkEnd.close(true);
+        if (phoneView.quizPicks) phoneView.quizPicks.clear();   // (the last visitor's quiz answers)
         if (viewerKeys.isOpen()) viewerKeys.close();
         if (audienceNotebook.isOpen()) audienceNotebook.close();
         if (slideJump.isOpen()) slideJump.close();

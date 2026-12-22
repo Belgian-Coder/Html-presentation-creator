@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds Presentation.html from src/ (Python standard library only).
 
-  python build.py                 write Presentation.html
+  python build.py                 write Presentation.html (stops when the editor saved that file; --force writes over it)
   python build.py --check         exit 1 when Presentation.html is not what a fresh build gives
   python build.py --extract FILE [PREFIX ...]
                                   take a Presentation.html saved by the editor back into src/
@@ -86,17 +86,23 @@ def cached(kind, text, make):
 
 
 def write(path, data):
-    """Write bytes to a file, making its folder when needed (a few tries: on Windows another program may hold it for a moment)."""
+    """Write bytes to a file through a temporary file beside it, so a failed write leaves the old file whole (a few tries: on Windows another program may hold it for a moment)."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    for attempt in range(5):
-        try:
-            with open(path, 'wb') as handle:
-                handle.write(data)
-            return
-        except OSError:
-            if attempt == 4:
-                raise
-            time.sleep(0.3 * (attempt + 1))
+    temporary = '%s.%d.tmp' % (path, os.getpid())
+    try:
+        for attempt in range(5):
+            try:
+                with open(temporary, 'wb') as handle:
+                    handle.write(data)
+                os.replace(temporary, path)
+                return
+            except OSError:
+                if attempt == 4:
+                    raise
+                time.sleep(0.3 * (attempt + 1))
+    finally:
+        if os.path.exists(temporary):
+            os.remove(temporary)
 
 
 def split_header(data):
@@ -632,6 +638,18 @@ SKILL_HEAD = ('<!--@ AI SKILL: the animated-presentation skill (its SKILL.md, re
               '<!--@ where: editor-only -->\n')
 
 
+def in_checkout(folder):
+    """True when `folder` or a folder above it is a git checkout, as git looks for it (never past a folder of GIT_CEILING_DIRECTORIES)."""
+    ceilings = [os.path.normcase(os.path.realpath(path)) for path in os.environ.get('GIT_CEILING_DIRECTORIES', '').split(os.pathsep) if path]
+    folder = os.path.realpath(folder)
+    while not os.path.exists(os.path.join(folder, '.git')):
+        above = os.path.dirname(folder)
+        if above == folder or os.path.normcase(above) in ceilings:
+            return False
+        folder = above
+    return True
+
+
 def skill_paths():
     """The skill's files, relative with /: the ones git tracks (so a stray or untracked file never goes in), or every file when there is no git."""
     try:
@@ -640,7 +658,9 @@ def skill_paths():
         listed = subprocess.run(['git', 'ls-files', '-z', '--', '.'], cwd=SKILL_DIR, capture_output=True, check=True, stdin=subprocess.DEVNULL, timeout=60,
                                 env=dict(os.environ, GIT_TERMINAL_PROMPT='0', GIT_OPTIONAL_LOCKS='0')).stdout   # (round 253: git never waits for a terminal or a lock)
         paths = [path for path in listed.decode('utf-8').split('\0') if path and os.path.isfile(os.path.join(SKILL_DIR, path))]
-    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+        if os.path.isdir(SKILL_DIR) and in_checkout(SKILL_DIR):   # (in a checkout an untracked note must never go into the product)
+            raise SystemExit('build: git cannot list the skill files (%s). Try again.' % error)
         paths = []
         for folder, subfolders, names in os.walk(SKILL_DIR):
             subfolders[:] = [name for name in subfolders if name not in SKILL_SKIP]
@@ -716,7 +736,9 @@ def join_parts():
 # ---- extract: a file saved by the editor back into src/ ----
 
 VOID = 'area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr'
-SLIDE_START = re.compile(r'^  (?:<!-- =+ (?:TEMPLATE )?SLIDE \d+ · |<section class="scene[ "])')
+SCENE = r'''<section(?:\s+[^\s<>"'=/]+(?:="[^"]*"|='[^']*')?)*?\s+class="scene[ "]'''   # (a slide's opening tag, its attributes in any order)
+SLIDE_START = re.compile(r'^  (?:<!-- =+ (?:TEMPLATE )?SLIDE \d+ · |' + SCENE + ')')
+DECK_TAG = re.compile(r'''<div class="deck" id="deck"(?:[^>"']|"[^"]*"|'[^']*')*>''')
 
 
 def canon(text):
@@ -756,6 +778,34 @@ def find_part(lines, first, at):
     raise SystemExit('extract: the part that starts with "%s" is not in the file' % first[0].strip()[:60])
 
 
+def saved_by_editor(kept, fresh):
+    """True when the file `kept` was written by the editor (its save stamp, or the sample's mark gone), so that building `fresh` over it loses work."""
+    old, new = DECK_TAG.search(kept), DECK_TAG.search(fresh)
+    if not old:
+        return False
+    return ' data-saved-at=' in old.group(0) or bool(new and ' data-sample-deck' in new.group(0) and ' data-sample-deck' not in old.group(0))
+
+
+def machine_marks(text):
+    """How many translations the text marks as made by a machine and not yet checked."""
+    return sum(entry.endswith(':mt') for value in re.findall(r'data-trans-state="([^"]*)"', text) for entry in value.split())
+
+
+def check_slide_names(sections):
+    """The file names of the slides' sections; stops before anything is written when two would share a file or a name cannot be one."""
+    names, seen = [], set()
+    for section in sections:
+        found = re.search(r'data-name="([^"]*)"', section)
+        name = found.group(1) if found else ''
+        if len(re.findall(SCENE, section)) != 1 or not re.fullmatch(r'(?!(?:con|prn|aux|nul|com\d|lpt\d)$)[\w-]+', name, re.I):
+            raise SystemExit('extract: nothing written. A slide has no usable data-name ("%s"): use letters, numbers and -' % name)
+        if name.lower() in seen:
+            raise SystemExit('extract: nothing written. Two slides are named "%s": give one another data-name' % name)
+        seen.add(name.lower())
+        names.append(name + '.html')
+    return names
+
+
 def extract(saved_path, prefixes):
     """Write what a file saved by the editor changed back into src/ (only the folders in prefixes, when given)."""
     saved = clean_saved(read(saved_path).decode('utf-8').replace('\r\n', '\n'))   # (a file that went through a tool with Windows line ends)
@@ -775,17 +825,18 @@ def extract(saved_path, prefixes):
             first = read_part(os.path.join(SRC, item)).decode('utf-8').split('\n')
             at = find_part(lines, first, at + 1)
         starts.append((item, at))
-    changed = []
+    changed, pending, gone_slides, slide_paths = [], [], [], []
+    prefixes = [re.sub(r'^(?:\./)?(?:src/)?', '', prefix.replace('\\', '/')) for prefix in prefixes]
     wanted = lambda path: not prefixes or any(path.startswith(prefix) for prefix in prefixes)
 
     def keep(path, new_text):
-        """Writes `new_text` into part `path` (its header kept), unless only the editor's own way of writing differs."""
+        """Notes `new_text` for part `path` (its header kept), unless only the editor's own way of writing differs."""
         old_path = os.path.join(SRC, path)
         header, old_body = split_header(read(old_path)) if os.path.exists(old_path) else (b'', None)
         old_text = old_body.decode('utf-8') if old_body is not None else None
-        if old_text is not None and (old_text == new_text or canon(old_text) == canon(new_text)):
+        if old_text is not None and (old_text == new_text or canon(old_text) == canon(new_text) and machine_marks(new_text) >= machine_marks(old_text)):
             return
-        write(old_path, header + new_text.encode('utf-8'))
+        pending.append((old_path, header + new_text.encode('utf-8')))
         changed.append(path)
 
     for index, (item, first) in enumerate(starts):
@@ -795,19 +846,36 @@ def extract(saved_path, prefixes):
             if wanted(item):
                 keep(item, text)
             continue
-        if not wanted('slides/'):
-            continue
         text = re.sub(r'(?m)^  <!-- =+ (?:TEMPLATE )?SLIDE .*-->\n', '', text)
-        sections = [part.rstrip() + '\n' for part in re.split(r'(?m)^(?=  <section class="scene[ "])', text) if part.strip()]
-        names = []
-        for section in sections:
-            names.append(slide_name(section) + '.html')
-            keep('slides/' + names[-1], section)
-        removed = set(slide_files()) - set(names)
-        keep('slides/order.txt', '\n'.join(names) + '\n')   # (first the order: it never names a file that is gone)
-        for gone in removed:
-            os.remove(os.path.join(SRC, 'slides', gone))
-            changed.append('slides/' + gone + ' (removed)')
+        sections = [part.rstrip() + '\n' for part in re.split(r'(?m)^(?=  ' + SCENE + ')', text) if part.strip()]
+        names, old_names = check_slide_names(sections), slide_files()
+        slide_paths = ['slides/' + name for name in names + old_names] + ['slides/order.txt']
+        ordered = wanted('slides/order.txt')
+        for name, section in zip(names, sections):
+            if wanted('slides/' + name):
+                if not ordered and name not in old_names:
+                    raise SystemExit('extract: nothing written. %s is a new slide: extract "slides", so the order takes it too' % name)
+                keep('slides/' + name, section)
+        if ordered:
+            keep('slides/order.txt', '\n'.join(names) + '\n')
+            gone_slides = sorted(set(old_names) - set(names))
+    known = [item for item in items if item != '@slides'] + slide_paths
+    unknown = [prefix for prefix in prefixes if not any(path.startswith(prefix) for path in known)]
+    if unknown:
+        raise SystemExit('extract: nothing written. No part of src/ starts with %s' % ', '.join(unknown))
+    for path, data in pending:   # (in order: order.txt is written before a slide file goes, so it never names a file that is gone)
+        write(path, data)
+    for gone in gone_slides:
+        os.remove(os.path.join(SRC, 'slides', gone))
+        changed.append('slides/' + gone + ' (removed)')
+    if not prefixes and os.path.isfile(OUTPUT) and os.path.samefile(saved_path, OUTPUT):   # (all of it is in src/ now: the next build may write over it)
+        data = read(OUTPUT).decode('utf-8')
+        tag = DECK_TAG.search(data)
+        if tag:
+            plain = re.sub(r' data-saved-at="[^"]*"', '', tag.group(0))
+            if ' data-sample-deck' not in plain:
+                plain = plain.replace('id="deck"', 'id="deck" data-sample-deck', 1)
+            write(OUTPUT, (data[:tag.start()] + plain + data[tag.end():]).encode('utf-8'))
     print('extract: %d part(s) changed%s' % (len(changed), ''.join('\n  ' + path for path in changed)))
 
 
@@ -1054,15 +1122,21 @@ def main(args):
             print('src/%s does not hold the skill as it is now. Run: python %s' % (SKILL_PART, os.path.join(ROOT, 'build.py')))
             return 1
         built, kept = build(), read(OUTPUT)
-        same = built == kept or unpack_page(built.decode('utf-8')) == unpack_page(kept.decode('utf-8', 'replace'))   # (another zlib may pack the same text in other bytes)
+        new, old = built.decode('utf-8'), kept.decode('utf-8', 'replace')
+        same = built == kept or (UNPACK_SCRIPT.findall(new) == UNPACK_SCRIPT.findall(old) and unpack_page(new) == unpack_page(old))   # (another zlib may pack the same text in other bytes; unpacking takes the start-up script out, so it is compared by itself)
         if not same:
             print('Presentation.html is not what build.py makes from src/. Run: python %s' % os.path.join(ROOT, 'build.py'))
             return 1
         print('Presentation.html matches src/')
-    elif not args:
+    elif args in ([], ['--force']):
         if refresh_skill_part():
             print('wrote src/%s (the AI skill changed)' % SKILL_PART)
         data = build()
+        if not args and os.path.isfile(OUTPUT) and saved_by_editor(read(OUTPUT).decode('utf-8', 'replace'), data.decode('utf-8')):
+            print('build: stopped, nothing written. %s was saved by the editor and building would lose that work.\n'
+                  'Keep the changes: python %s --extract %s (then build again).\nThrow them away: python %s --force'
+                  % (OUTPUT, os.path.join(ROOT, 'build.py'), OUTPUT, os.path.join(ROOT, 'build.py')))
+            return 1
         write(OUTPUT, data)
         print('wrote %s (%d bytes)' % (OUTPUT, len(data)))
         write_index(part_info())

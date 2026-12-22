@@ -36,9 +36,9 @@
       return list;
     },
     /** The picks this phone kept (round 279): { poll: {slide: answer}, quiz: {slide: index}, row: {slide: the voted poll row}, lang: {slide: the slide language of that vote}, of: {slide: how many answers there were} }, kept in this browser only (memory when storage is blocked), never in the file. */
-    picks() { const kept = storage.read(CONFIG.storageKeys.phonePicks); return { poll: Object.assign({}, kept && kept.poll), quiz: Object.assign({}, kept && kept.quiz), row: Object.assign({}, kept && kept.row), lang: Object.assign({}, kept && kept.lang), of: Object.assign({}, kept && kept.of) }; },
+    picks() { const kept = typeof boothMode !== 'undefined' && boothMode.kiosk ? null : storage.read(CONFIG.storageKeys.phonePicks); return { poll: Object.assign({}, kept && kept.poll), quiz: Object.assign({}, kept && kept.quiz), row: Object.assign({}, kept && kept.row), lang: Object.assign({}, kept && kept.lang), of: Object.assign({}, kept && kept.of) }; },
     /** Keeps one pick of this phone: kind 'poll' or 'quiz', the slide's name, the answer. */
-    keepPick(kind, name, value) { const kept = this.picks(); kept[kind][name] = value; storage.write(CONFIG.storageKeys.phonePicks, kept); },
+    keepPick(kind, name, value) { if (typeof boothMode !== 'undefined' && boothMode.kiosk) return; const kept = this.picks(); kept[kind][name] = value; storage.write(CONFIG.storageKeys.phonePicks, kept); },
     /** Gives the slide's vote back from an earlier visit once (the answer goes into the slide's own count again, as when it was given). */
     restoreVote(scene) {
       this.votes = this.votes || new Map();   // (slide name -> the answer this device voted for)

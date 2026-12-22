@@ -2,6 +2,7 @@
 //   A font that never loads (its request stays open on a local test server) holds the first slide unseen at most CONFIG.fontWaitMs (1.5 s),
 //   then the slide shows with the fallback font and Next works at once; a font that comes late (3 s, while another never comes) fits the cover title again,
 //   to the size a page whose font came at once has; a copy opened for printing (#print-pdf) still prints, CONFIG.printFontWaitMs (5 s) at most after it started.
+import { opened } from './helpers.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -40,14 +41,14 @@ export async function r300({ call, evaluate, waitFor, sleep, press, check, probl
       if (on && !w.set) w.set = performance.now(); if (!on && w.set && !w.gone) w.gone = performance.now(); }).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-fonts'] });`;
   const TITLE = `(t => t ? { size: parseFloat(getComputedStyle(t).fontSize), fits: t.scrollWidth <= t.clientWidth + 1, font: getComputedStyle(t).fontFamily } : null)(document.querySelector('#stage > section.scene.is-active .hero h1'))`;
   const FACE = `[...document.fonts].filter(f => f.family.replace(/["']/g, '') === 'TestFont').map(f => f.status).join()`;
-  const open = async (path, hash = '#title') => {
+  const open = opened(problems, 'r300 open', async (path, hash = '#title') => {
     await leavePage('about:blank'); await sleep(200);
     const added = await call('Page.addScriptToEvaluateOnNewDocument', { source: WATCH + (hash === '#print-pdf' ? ` window.print = () => { window.__r300.printed = performance.now(); };` : '') });
     await call('Page.navigate', { url: deckWith(path, hash === '#print-pdf') + hash });
     const started = await waitFor(`document.readyState !== 'loading' && !!document.querySelector('#stage > section.scene.is-active') && !!window.__r300 && !!window.__r300.gone`, 20000);
     await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: added.result.identifier });
     return started;
-  };
+  });
   try {
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
 

@@ -46,9 +46,12 @@
       sheet.querySelector('[data-sheet="none"]').textContent = ui('ai.sheetUntickAll');
       sheet.querySelector('[data-sheet="apply"]').textContent = ui('ai.assistantApply');
       sheet.querySelectorAll('.ai-sheet-chapter-head label span').forEach((span, g) => { span.textContent = groups[g].title; });
+      const keepBox = key => Array.from(aiAssistant.panel.querySelectorAll('[data-ai-keep]')).find(box => box.dataset.aiKeep === key);
+      sheet.querySelectorAll('[data-ai-keep]').forEach(input => { const box = keepBox(input.dataset.aiKeep); if (box) input.checked = box.checked; });
       sheet.addEventListener('change', event => {
         const input = event.target;
-        if (input.dataset.sheetRow !== undefined) this.tick([input], input.checked);
+        if (input.dataset.aiKeep !== undefined) { const box = keepBox(input.dataset.aiKeep); if (box) box.checked = input.checked; }   // (Apply reads the panel's "Keep mine")
+        else if (input.dataset.sheetRow !== undefined) this.tick([input], input.checked);
         else if (input.dataset.sheetChapter !== undefined) this.tick(Array.from(input.closest('.ai-sheet-chapter').querySelectorAll('[data-sheet-row]')), input.checked);
         this.count(sheet);
       });

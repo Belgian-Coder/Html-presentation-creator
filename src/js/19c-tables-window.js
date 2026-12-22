@@ -201,6 +201,7 @@
       const paste = editorGrid.pasted(event);
       if (!paste) return;
       const { lines, row: row0, column: column0 } = paste;
+      this.sayCut(row0 + lines.length, column0 + Math.max(...lines.map(line => line.length)));
       this.edit(this.selected, 'data.historyPaste', { name: this.selected }, current => {
         const old = JSON.parse(JSON.stringify(current));
         const width = Math.min(this.MAX_COLUMNS, column0 + Math.max(...lines.map(line => line.length)));

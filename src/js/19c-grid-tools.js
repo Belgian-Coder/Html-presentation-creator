@@ -208,7 +208,7 @@
     },
     /** A chart of one series becomes a chart with series: a first row holds the names, the rows keep their label and value. */
     toSeries(state) {
-      state.spec = Object.assign({}, state.spec, { mode: 'pipes', series: true, flag: '', min: 2, max: 13, heads: ['grid.label'], numbers: [1, 2, 3, 4, 5, 6, 7] });
+      state.spec = Object.assign({}, state.spec, { mode: 'pipes', series: true, flag: '', min: 2, max: 13, heads: ['grid.label'], numbers: [1, 2, 3, 4, 5, 6, 7, 8] });
       state.rows.forEach(row => { row.cells.length = 2; });
       state.rows.unshift({ flag: false, cells: ['', ui('chart.seriesName', { n: 1 })] });
       state.columns = 2;
@@ -278,9 +278,9 @@
       this.say(state, ui('grid.rowInserted', { n: at + (state.spec.series ? 0 : 1) }));
       this.later(state);
     },
-    /** An empty series put in at column `at` of a table of series (up to 7); the typing goes to its name. */
+    /** An empty series put in at column `at` of a table of series (up to 8); the typing goes to its name. */
     insertColumn(state, at, row) {
-      if (state.columns >= 8) { this.say(state, ui('grid.seriesMax')); return; }
+      if (state.columns >= 9) { this.say(state, ui('grid.seriesMax')); return; }
       this.snap(state);
       const name = this.freeSeriesName(state);
       state.rows.forEach((each, r) => { each.cells.splice(at, 0, r ? '' : name); if (each.notes) each.notes.splice(at, 0, null); });
@@ -330,7 +330,7 @@
         shift = 1;   // (the names row comes on top)
         if (this.tabRun && this.tabRun.home === state.box) this.tabRun.row++;
       }
-      const columns = clamp(state.columns + step, 3, 8);
+      const columns = clamp(state.columns + step, 3, 9);
       if (columns === state.columns) { if (step > 0) this.say(state, ui('grid.seriesMax')); return; }
       if (!shift) this.snap(state);
       if (step > 0) this.growColumns(state, columns);
@@ -345,6 +345,8 @@
       if (column < 1 || to < 1 || to >= state.columns) return;
       this.snap(state);
       const colours = state.spec.colours;
+      if (colours && colours.length) while (colours.length < state.columns - 1) colours.push('');
+      state.rows.forEach(each => { if (each.notes) while (each.notes.length < state.columns) each.notes.push(null); });   // (a short list would put the moved callout back where it was)
       if (colours && colours.length) colours.splice(to - 1, 0, colours.splice(column - 1, 1)[0]);   // (the colour chip moves with its column)
       state.rows.forEach(each => { each.cells.splice(to, 0, each.cells.splice(column, 1)[0]); if (each.notes) each.notes.splice(to, 0, each.notes.splice(column, 1)[0]); });   // (a callout moves with its value)
       this.render(state, { row: row || 0, column: to });

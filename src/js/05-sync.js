@@ -97,6 +97,8 @@
      presenter tells them from the audience window. They only follow: they send nothing about their own slide.
      A window that applies a message does not send it back (applyingRemoteMessage). */
   const MESSAGE_SOURCE = 'presentation-deck';
+  /** Who may read this page's messages: on a web site only pages of that site (a window that went to another address gets nothing); a file has no address of its own ('*'). */
+  const SYNC_ORIGIN = /^https?:/.test(window.origin) ? window.origin : '*';
   /* The kinds of window: ONE row each ('' is the audience window or the presenter); everything that treats windows differently reads its row.
      audience: an output the audience sees, so it goes on hold · follows: only follows the presenter (no keys but full screen, no swipes, always quiet) ·
      keepsLanguage · single: one window of the kind at a time · code: the address parameter of what it was opened for · title: the interface text of its name ·
@@ -159,13 +161,13 @@
     if (sync.isAudience && (isGreeting(type) || isReply(type))) payload = Object.assign({ view: sync.view, code: EXTRA_CODE }, payload);   // (the presenter tells the audience window from the extra windows)
     const message = { source: MESSAGE_SOURCE, type, payload };
     const other = peerWindow();
-    if (other) { try { other.postMessage(message, '*'); } catch (e) { /* window just closed */ } }
+    if (other) { try { other.postMessage(message, SYNC_ORIGIN); } catch (e) { /* window just closed */ } }
     if (!sync.isAudience) sendToExtraWindows(message);   // (the second language window, the side-by-side window and the confidence monitor get the same, section 12c)
   }
 
   /** One message to one window (an extra window that just said hello, the translation inside a side-by-side window). */
   function postToWindow(target, type, payload) {
-    try { target.postMessage({ source: MESSAGE_SOURCE, type, payload }, '*'); } catch (e) { /* window just closed */ }
+    try { target.postMessage({ source: MESSAGE_SOURCE, type, payload }, SYNC_ORIGIN); } catch (e) { /* window just closed */ }
   }
 
   // the scale both panes of a side-by-side window use (0: each window fits its own room); the host works it out from the panes' real inner sizes and tells the translation

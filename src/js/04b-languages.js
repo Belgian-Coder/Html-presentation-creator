@@ -148,6 +148,7 @@
       document.querySelectorAll('.controls, #settingsPanel').forEach(element => element.setAttribute('lang', 'en'));   // (the interface is English whatever language the slides show: a screen reader speaks it so)
       if (!code) return;
       slideTexts.rememberOriginals(scenes);   // (the Texts drawer's keys of texts without a translation, section 14)
+      stage.querySelectorAll('.quiz-answers').forEach(list => Array.from(list.children).forEach(card => { card.untranslated = card.cloneNode(true); }));   // (a saved quiz answer fits the answers in every language: narratedLesson.printOf)
       this.showIn(stage, code, true);
       const title = this.titleElement();
       if (title) this.showIn(title, code);   // (the deck's title in the browser tab: only the title itself, the slides are done)

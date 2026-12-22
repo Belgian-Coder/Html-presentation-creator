@@ -102,10 +102,13 @@
       const mail = this.talkAddress();
       if (mail) scene.querySelectorAll('.contact-mail').forEach(node => { if (isExample(node, 'hello@yourteam.com')) node.textContent = mail; });
     },
-    /** The first e-mail address written on a slide of the talk (not the layouts' example one), or ''. */
+    /** The first e-mail address the audience sees on a slide of the talk (not the layouts' example one), or ''. */
     talkAddress() {
       for (const scene of this.modelScenes()) {
-        const found = (scene.textContent.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) || []).find(address => !/@yourteam\./i.test(address));
+        if (scene.hasAttribute('data-skip')) continue;
+        const shown = scene.querySelector?.('.speaker-notes, script, style, template') ? scene.cloneNode(true) : scene;
+        if (shown !== scene) shown.querySelectorAll('.speaker-notes, script, style, template').forEach(node => node.remove());   // (an address in the notes is private: it never goes onto a slide)
+        const found = (shown.textContent.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) || []).find(address => !/@yourteam\./i.test(address));
         if (found) return found;
       }
       return '';
@@ -153,6 +156,19 @@
       return editorLanguages.unitsOf(scene).filter(unit => unit.kind === 'text').map(unit => unit.element)
         .filter(node => content.contains(node) && node !== heading && !node.closest('.eyebrow, table, figure.chart, .image-placeholder, .video-frame, .sound-badge') && node.textContent.trim());   // ("Your image here" and a media label are no texts)
     },
+    /** Change layout: the words and numbers of the old slide that are no text for a place (a number without letters, a counted number, a sentence with one): they go into the speaker notes. */
+    layoutLeftovers(scene, sample) {
+      const content = this.layoutContent(scene), placed = new Set([content.querySelector('h1, h2'), ...this.layoutPieces(scene)]);
+      const elsewhere = '.eyebrow, table, figure.chart, .image-placeholder, .video-frame, .sound-badge, .is-free, .qr-code, .speaker-notes, svg, style, script, template, [data-no-edit], [data-edit-attr], .break-timer, [data-fx-runtime], .slide-footer, [aria-hidden="true"]';
+      const left = [];
+      Array.from(content.querySelectorAll('*')).forEach(node => {
+        const own = node.matches('.count-up') ? node.textContent : node.matches('.section-number') ? '' : Array.from(node.childNodes).filter(child => child.nodeType === Node.TEXT_NODE).map(child => child.textContent).join('');
+        if (!/[\p{L}\p{N}]/u.test(own) || node.closest(elsewhere) || sample(node)) return;
+        for (let holder = node; holder && holder !== content; holder = holder.parentElement) if (placed.has(holder) || left.includes(holder)) return;
+        left.push(node);
+      });
+      return left;
+    },
     /** Texts grouped by point: the parts of one list item, card or agenda item together, any other text alone ({ key, parts }). */
     layoutGroups(list) {
       return list.reduce((all, node) => { const key = node.closest('li, .card, .agenda-item') || node; const last = all[all.length - 1]; if (last && last.key === key && key !== node) last.parts.push(node); else all.push({ key, parts: [node] }); return all; }, []);
@@ -162,7 +178,7 @@
     remakeSlide(old, source, finish) {
       const content = scene => this.layoutContent(scene);
       const heading = scene => content(scene).querySelector('h1, h2');
-      const sample = node => editorTools.isSampleElement(node) || this.isSampleHeading(node);   // (a layout's example words are no author text: they stay behind with the old layout)
+      const sample = node => editorTools.isSampleElement(node) || (!old.hasAttribute('data-samples') && this.isSampleHeading(node));   // (a layout's example words are no author text: they stay behind with the old layout; only a slide without marks is matched by the words)
       const pieces = scene => this.layoutPieces(scene).filter(node => scene !== old || !sample(node));
       let titleAsText = null;
       const unplaced = [];   // words of the old slide with no place in the new layout: they go into its speaker notes
@@ -193,15 +209,22 @@
         const own = this.clickOfPoint(old, group), last = room.lastElementChild.getAttribute('data-reveal-step'); if (own) this.takeClick(point, own); else if (last) point.setAttribute('data-reveal-step', String((parseInt(last, 10) || 0) + 1)); room.appendChild(point); });   // (its own click, else one click on: the order of the points stays)
       else extra.forEach(group => unplaced.push(...group.parts));
       if ((list || room) && from.length) to.map(group => group.key).filter(item => item.matches('li') && [list, room].some(each => each && each.contains(item)) && !to.find(group => group.key === item).parts.some(place => used.has(place))).forEach(item => item.remove());   // (a point none of whose words got a text)
+      unplaced.push(...this.layoutLeftovers(old, sample));
       const pictured = this.carryPictures(old, made, content(made));
       // what no layout has a place for stays whole: freely placed boxes go on the slide, tables, charts, videos and sounds into its content
       if (old.querySelector('.video-frame')) content(made).querySelectorAll('.video-frame').forEach(empty => empty.remove());   // (the old slide's own video takes the place of the layout's empty one)
-      Array.from(old.querySelectorAll(':scope > .is-free, table, figure.chart, .video-frame, .sound-badge')).filter(node => !node.parentElement.closest('.is-free, table, figure.chart, .video-frame, .sound-badge'))
-        .forEach(node => (node.matches('.is-free') ? made : content(made)).append(node.cloneNode(true)));
+      if (old.querySelector('.qr-code')) content(made).querySelectorAll('.qr-code').forEach(empty => empty.remove());
+      Array.from(old.querySelectorAll(':scope > .is-free, table, figure.chart, .video-frame, .sound-badge, .qr-code')).filter(node => !node.parentElement.closest('.is-free, table, figure.chart, .video-frame, .sound-badge, .qr-code'))
+        .forEach(node => {
+          let whole = node;   // (an effect's block that holds only this goes along whole)
+          while (whole.parentElement !== old && /(^| )fx-/.test(whole.parentElement.getAttribute('class') || '') && whole.parentElement.textContent.trim() === node.textContent.trim()) whole = whole.parentElement;
+          (node.matches('.is-free') ? made : content(made)).append(whole.cloneNode(true));
+        });
       // what belongs to the slide itself: its name (links keep working), title, time, transition, background, notes
       ['data-transition', 'data-transition-speed'].forEach(name => made.removeAttribute(name));   // (the slide keeps its own transition, also the usual one)
-      Array.from(old.attributes).forEach(attribute => { if (attribute.name !== 'class') made.setAttribute(attribute.name, attribute.value); });
-      old.classList.forEach(name => { if (!name.startsWith('is-')) made.classList.add(name); });   // (its own classes too, e.g. a look of its own)
+      const layoutClasses = new Set(this.templateScenes().flatMap(scene => Array.from(scene.classList)));   // (hero-art, has-photo...: the old layout's look, not the slide's own)
+      Array.from(old.attributes).forEach(attribute => { if (attribute.name !== 'class' && attribute.name !== 'data-steps') made.setAttribute(attribute.name, attribute.value); });   // (data-steps: the old layout's clicks)
+      old.classList.forEach(name => { if (!name.startsWith('is-') && !layoutClasses.has(name)) made.classList.add(name); });   // (its own classes too, e.g. a look of its own)
       this.carryNotes(old, made, unplaced);
       // comments that found no new place (on a card or list that is gone, on words that went to the notes) join the new title
       const noted = scene => Array.from(scene.querySelectorAll('[data-editor-note]')).filter(node => !node.closest('.speaker-notes'));

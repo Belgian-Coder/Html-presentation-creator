@@ -49,7 +49,7 @@ test('Edit data in Form view writes into the card it was opened in, not the firs
 test('Edit data in Form view reads and changes its own chart, not the selected one', () => {
   const chart = attributes => ({ matches: () => true, getAttribute: key => attributes[key] ?? null });
   const own = chart({ 'data-unit': 'ms', 'data-compare': 'B' }), other = chart({ 'data-unit': '%', 'data-compare': 'A' });
-  const editorCanvas = { selected: other };
+  const editorCanvas = { dropPointExtras() {}, selected: other };
   const { state } = openOn(formPage(), 'chart-two', { editorCanvas, editorForm: { chartOf: field => (field.dataset.formChart === '1' ? own : null) } });
   state.spec = { chart: true };
   const { unitOf, comparedWith } = load([['unitOf', '19c-grid-window-cells.js'], ['comparedWith', '19c-grid-window-cells.js']], { editorCanvas });
@@ -101,7 +101,7 @@ test('Form view: a point added after a locked one is not locked', () => {
   const list = parseDocument('<ul><li data-editor-locked=""><b data-editor-locked="">Old</b></li></ul>').querySelector('ul');
   const { addPoint } = load([['addPoint', '20g-editor-form-2.js']], {
     editorLayers: { refuses: () => false }, ui: key => key, document: list.doc, editorLanguages: { restoreFromCanvas() {} },
-    editorCanvas: { freshCopyWithRules: node => node.cloneNode() },
+    editorCanvas: { dropPointExtras() {}, freshCopyWithRules: node => node.cloneNode() },
   });
   addPoint.call({ atPath: () => list, pointsOf: () => list.children.slice(), pointChange: (label, work) => work(), placesOf: () => [{ step: null, order: '' }], gapBefore: () => null, givePlaces() {} }, '0', null);
   const added = list.children[1];

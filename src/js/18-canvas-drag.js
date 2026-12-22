@@ -60,13 +60,20 @@
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         window.removeEventListener('pointercancel', onCancel);
+        window.removeEventListener('keydown', onKey, true);
         end.call(this, drag);
+      };
+      const onKey = keyEvent => {   // (Esc: the drag is taken back; no other key, such as Delete or Ctrl+Z, works on what is being dragged)
+        keyEvent.preventDefault();
+        keyEvent.stopPropagation();
+        if (keyEvent.key === 'Escape') finish(this.dragCancel);
       };
       const onUp = () => finish(this.dragEnd);
       const onCancel = () => finish(this.dragCancel);
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
       window.addEventListener('pointercancel', onCancel);   // touch: the browser may take the gesture over; nothing of the drag stays
+      window.addEventListener('keydown', onKey, true);
       return true;
     },
     /** The "+" badge beside the pointer while a drag leaves a copy (Ctrl or Alt at its start): placed at `event`'s pointer; null takes it away. */
@@ -104,7 +111,7 @@
       if (start.scalesText) {
         start.fontPx = parseFloat(getComputedStyle(element).fontSize) || 16;
         start.parentFontPx = parseFloat(getComputedStyle(element.parentElement).fontSize) || 16;
-        start.inline = { font: element.style.fontSize, fontPriority: element.style.getPropertyPriority('font-size'), w: element.style.getPropertyValue('--w'), h: element.style.getPropertyValue('--h') };
+        start.inline = { textSize: element.getAttribute('data-text-size'), font: element.style.fontSize, fontPriority: element.style.getPropertyPriority('font-size'), w: element.style.getPropertyValue('--w'), h: element.style.getPropertyValue('--h') };
         const styleAttribute = element.getAttribute('style');
         // only when all of its text follows its size: a card or stat whose parts have sizes of their own (rem) would not scale
         const parts = Array.from(element.querySelectorAll('*')).filter(part => Array.from(part.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim()));
@@ -136,6 +143,7 @@
     restoreDragText(drag) {
       const { element, start } = drag;
       element.style.setProperty('font-size', start.inline.font, start.inline.fontPriority);
+      if (start.inline.textSize !== null && start.inline.textSize !== undefined) element.setAttribute('data-text-size', start.inline.textSize);
       if (start.inline.w) element.style.setProperty('--w', start.inline.w); else element.style.removeProperty('--w');
       if (start.inline.h) element.style.setProperty('--h', start.inline.h); else element.style.removeProperty('--h');
     },

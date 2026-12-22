@@ -1,5 +1,6 @@
 // touch_flows parts phone, landscape, editor-bar, editor-tablet, editor-menus, lying-bar, steppers, effect-words, settings-683, lying-presenter, hash, first-load, myth, steps, presenter-phone, reading, lying-rows (the first touch flows: phone, landscape, the editor on a tablet, lying down, steppers, effect words, Settings, hash, first load, steps, the phone presenter, reading): run by tests/touch_flows.mjs (TOUCH_FLOWS_ONLY=NAME node tests/touch_flows.mjs runs one).
 //   Moved out of touch_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of touch_flows.mjs.
+import { opened } from './helpers.mjs';
 import { quiet } from './quiet.mjs';
 import { pathToFileURL } from 'node:url';
 import { openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
@@ -135,7 +136,7 @@ export async function landscape(ctx) {
         const capSmall = await tooSmall('.live-captions .cap-tools button');
         capSmall.forEach(b => problems.push(`landscape: caption button ${b.id || 'button'} is ${b.w}x${b.h} px, under 44x44`));
         check(await evaluate(`document.querySelectorAll('.live-captions .cap-tools button').length`) === 2, 'landscape: the caption box has no A- / A+ buttons');
-      }
+      } else problems.push('landscape: the captions did not start, their buttons were not measured');
       // the end of the talk lying down: a list of slides with a Back button, not the grid of tiny tiles
       await evaluate(`(() => { const last = document.querySelectorAll('#stage > section.scene:not([data-backup])'); location.hash = '#' + last[last.length - 1].dataset.name; return 1; })()`); await sleep(1200);
       await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); 1`); await sleep(1500);
@@ -465,11 +466,15 @@ export async function hash(ctx) {
   else {
     const before = await evaluate(`history.length`), at = await index();
     await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, bubbles: true })); 1`); await settle(300);
-    const moved = await index();
+    const moved = await index(), NAME = `document.querySelector('#stage > section.scene.is-active').dataset.name`, POS = `[...document.querySelectorAll('#stage > section.scene')].indexOf(document.querySelector('#stage > section.scene.is-active'))`;
+    check(at === await evaluate(`[...document.querySelectorAll('#stage > section.scene')].findIndex(s => s.dataset.name === 'numbers')`), 'phone hash: #numbers did not open the slide numbers');
     check(moved !== at && await evaluate(`history.length`) > before, 'phone hash: Next after a load at #name did not add a history entry (' + before + ' to ' + await evaluate(`history.length`) + ')');
+    await evaluate(`history.back(); 1`);
+    check(await waitFor(`${POS} === ${at}`, 6000), 'phone hash: the browser Back did not return to #numbers (at ' + await evaluate(NAME) + ')');
+    await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, bubbles: true })); 1`); await settle(300);
     await tap(10, 100);
-    await waitFor(`${JSON.stringify(moved)} !== [...document.querySelectorAll('#stage > section.scene')].indexOf(document.querySelector('#stage > section.scene.is-active'))`, 6000);   // (a tap under load needs a moment; the full run's four parallel browsers can take more than 3 s)
-    check(await index() !== moved, 'phone edge: a tap within 24 px of the left edge did not go back ' + await evaluate(`JSON.stringify({ deck: document.getElementById('deck').className.slice(0, 160), at: document.elementFromPoint(10, 100) && document.elementFromPoint(10, 100).className, w: innerWidth, view: !!document.querySelector('.psv-layer:not([hidden])'), leaving: document.querySelectorAll('.scene.is-leaving').length })`));
+    await waitFor(`${POS} === ${at}`, 6000);   // (a tap under load needs a moment; the full run's four parallel browsers can take more than 3 s)
+    check(await index() === at, 'phone edge: a tap within 24 px of the left edge did not go back ' + await evaluate(`JSON.stringify({ deck: document.getElementById('deck').className.slice(0, 160), at: document.elementFromPoint(10, 100) && document.elementFromPoint(10, 100).className, w: innerWidth, view: !!document.querySelector('.psv-layer:not([hidden])'), leaving: document.querySelectorAll('.scene.is-leaving').length })`));
   }
 }
 
@@ -572,11 +577,11 @@ export async function presenterPhone(ctx) {
   const { evaluate, waitFor, key, problems, CLOSE, check, device, touch, tap, hold, tapOn } = ctx;
   // ---- 12. Round 210: the presenter view on a phone: the captions row sits above the tools, the preview shows one caption line and no size chips; the More sheet's last row ends above the Back / Next bar
   //          (390x844 and 683x384); lying down (844x390) Back / Next and the tools share one row, every tool has its frame, and the More list holds Find, White screen and Zoom without key hints
-  const openPresenter = async (w, h) => {
+  const openPresenter = opened(problems, 'touch_phone_basics openPresenter', async (w, h) => {
     if (!await device(w, h)) return false;
     await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
     return await evaluate(`!!document.querySelector('.presenter-tools') && document.querySelector('.presenter-tools').getClientRects().length > 0`);
-  };
+  });
   const lastMoreRow = () => evaluate(`(p => { if (!p || p.hidden) return null; p.scrollTop = p.scrollHeight; const rows = [...p.querySelectorAll('button')].filter(b => b.getClientRects().length && !b.classList.contains('presenter-more-close')), last = rows[rows.length - 1].getBoundingClientRect(), nav = document.querySelector('.presenter-phone-nav'), n = nav && nav.getClientRects().length ? nav.getBoundingClientRect() : null; return { bottom: last.bottom, navTop: n ? n.top : null, kbd: [...p.querySelectorAll('kbd')].filter(k => k.getClientRects().length).length, names: rows.map(b => b.textContent.trim()) }; })(document.getElementById('presenterMorePanel'))`);
   if (!await device(390, 844)) problems.push('phone presenter captions: the presentation did not start');
   else {

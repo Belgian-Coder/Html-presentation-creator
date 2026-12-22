@@ -4,7 +4,7 @@
   /* ---- Messages from the other window: apply exactly what happened there ---- */
   function handlePeerMessage(event) {
     const message = event.data;
-    if (!message || message.source !== MESSAGE_SOURCE) return;
+    if (!message || message.source !== MESSAGE_SOURCE || (SYNC_ORIGIN !== '*' && event.origin !== SYNC_ORIGIN)) return;
     if (message.type === 'present-from-preview') {   // the preview tab of Present from this slide asks this tab (the file's own) for the presenter view
       if (!sync.isAudience && hasPresenterView() && hasEditor() && event.source && event.source === editor.lastPreview) presentFromPreviewMessage(String(message.slide || ''), event.source);
       return;
@@ -213,7 +213,7 @@
         if (sync.kind.onCaption) sync.kind.onCaption(payload);   // (the broadcast overlay has its own caption line)
         break;
       default: {
-        const take = sync.kind.receive && sync.kind.receive[type];   // what only some kinds of window take (their row in WINDOW_KINDS): the confidence monitor's timer, the teleprompter's command, the operator's cues, the overlay's lower third
+        const take = sync.kind.receive && hasOwn(sync.kind.receive, type) && sync.kind.receive[type];   // what only some kinds of window take (their row in WINDOW_KINDS): the confidence monitor's timer, the teleprompter's command, the operator's cues, the overlay's lower third
         if (take) take(payload);
       }
     }

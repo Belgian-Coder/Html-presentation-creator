@@ -450,9 +450,10 @@ export async function editor250(ctx) {
       await keyDown('Backspace', 'Backspace', 8); await sleep(1600);
       const unchipped = await evaluate(`[...document.querySelectorAll('.editor-notes-pane .notes-line')].map(l => l.dataset.step)`);
       check(unchipped[1] === '0', 'editor250: Backspace at the start of a line did not take its chip away ' + JSON.stringify(unchipped));
+      const beforeUndo = await steps();
       await keyDown('z', 'KeyZ', 90, 2); await sleep(700);
       const afterUndo = { steps: await steps(), lines: await evaluate(`[...document.querySelectorAll('.editor-notes-pane .notes-line')].map(l => l.dataset.step)`) };
-      check(afterUndo.steps < (await steps()) + 1 && afterUndo.steps >= start && afterUndo.lines[1] === '3', 'editor250: one Ctrl+Z in the notes did not take back the last pause of typing ' + JSON.stringify({ start, afterUndo }));
+      check(afterUndo.steps === beforeUndo - 1 && afterUndo.steps >= start && afterUndo.lines[1] === '3', 'editor250: one Ctrl+Z in the notes did not take back the last pause of typing ' + JSON.stringify({ start, afterUndo }));
       await keyDown('F6', 'F6', 117); await sleep(400);
       const f6 = await evaluate(`document.activeElement.closest('.editor-slides') ? 'list' : document.activeElement.closest('.editor-notes-pane') ? 'notes' : document.activeElement.className`);
       await keyDown('F6', 'F6', 117, 8); await sleep(400);

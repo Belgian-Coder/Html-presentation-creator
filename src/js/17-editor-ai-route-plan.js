@@ -29,8 +29,10 @@
     (keys || []).map(key => String(key).trim()).filter(Boolean).forEach(key => { if (!has(key) && !lost.includes(key)) lost.push(key); });
     const isKey = word => /^\p{Lu}$/u.test(word) || /^[^\s\p{L}\p{N}]$/u.test(word) || /^\d$/.test(word) || /^F(?:[1-9]|1[0-2])$/i.test(word) || AI_KEY_NAMES.includes(word.toLowerCase());
     for (const found of old.matchAll(/(?<![\p{L}])(?:press|hit|type|druk(?:\s+op)?|toets|appu(?:ie|y)\p{L}*(?:\s+sur)?|tape[sz]?)\s+(?:the\s+|de\s+|la\s+|sur\s+)?([\p{L}\p{N}]{1,12}|[^\s\p{L}\p{N}])(?![\p{L}\p{N}])/giu)) if (isKey(found[1]) && !has(found[1]) && !lost.includes(found[1])) lost.push(found[1]);
-    const digits = value => value.replace(/[.,\u00a0\u202f']/g, ''), freshNumbers = (fresh.match(/\d+(?:[.,\u00a0\u202f']\d{3})*(?:[.,]\d+)?/gu) || []).map(digits);
-    for (const found of old.matchAll(/(?<![\p{L}\p{N}.,])\d+(?:[.,\u00a0\u202f']\d+)*(?![\p{L}\p{N}])/gu)) if (!fresh.includes(found[0]) && !freshNumbers.includes(digits(found[0])) && !lost.includes(found[0])) lost.push(found[0]);
+    // a number by its value: thousands marks go, the decimal mark stays ("1,000" is "1000", "1,5" is "1.5", never "15"; "12" is not "120")
+    const value = text => text.replace(/[\u00a0\u202f']/g, '').replace(/^[1-9]\d{0,2}([.,])\d{3}(?:\1\d{3})*(?!\d)/, group => group.replace(/[.,]/g, '')).replace(',', '.').replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+    const freshNumbers = (fresh.match(/\d+(?:[.,\u00a0\u202f']\d+)*/gu) || []).map(value);
+    for (const found of old.matchAll(/(?<![\p{L}\p{N}.,])\d+(?:[.,\u00a0\u202f']\d+)*(?![\p{L}\p{N}])/gu)) if (!freshNumbers.includes(value(found[0])) && !lost.includes(found[0])) lost.push(found[0]);
     return lost;
   }
   /** The words of notes for a slide planned `seconds` long, as a speaker says about 130 words a minute (40 to 180; 60 when it has no planned time). */

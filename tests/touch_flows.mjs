@@ -73,7 +73,7 @@ const CLOSE = '#btnCloseSettings';
 const FAKE_SPEECH = `(() => { class R { constructor() { this.started = false; this.results = []; } start() { if (this.started) throw new DOMException('started', 'InvalidStateError'); this.started = true; window.__recognition = this; } stop() { this.started = false; setTimeout(() => this.onend && this.onend(), 5); } abort() { this.stop(); } }
   window.SpeechRecognition = window.webkitSpeechRecognition = R;
   window.__say = text => { const r = window.__recognition; if (!r || !r.started || !r.onresult) return false; const result = [{ transcript: text }]; result.isFinal = true; r.results.push(result); r.onresult({ resultIndex: r.results.length - 1, results: r.results }); return true; }; })();`;
-const check = (ok, text) => { if (!ok) problems.push(text); };
+const check = (ok, text) => { if (!ok) problems.push(text); return !!ok; };
 const part = runner.part;   // (part(name, group, body): tests/flow_runner.mjs runs them: in order, one shard (--shard i/n: group g goes to shard g % n), TOUCH_FLOWS_ONLY=a,b, or as a worker of test.py; parts are independent: each opens its own page)
 /** The editor's buttons and cards that look like the keyboard's focus ring (an outline, or an accent border all round on an unfilled control) and are not a selected item: none may stay after a finger used them (round 208). */
 const RINGS = `(() => { const probe = document.createElement('i'); probe.style.color = 'var(--color-accent)'; document.querySelector('.editor').appendChild(probe); const accent = getComputedStyle(probe).color; probe.remove();
@@ -191,7 +191,7 @@ try {
     check(await stepped() && await evaluate(`document.querySelector('.phone-choice[data-index="1"]').classList.contains('is-right')`), 'quiz 224: Next did not show the right answer on the slide and in the words');
     check(await evaluate(`!!document.querySelector('.phone-quiz .phone-quiz-question')?.textContent.trim()`), 'quiz 225: the question is not the first line of the words');
     check(await evaluate(`document.querySelector('.phone-quiz .phone-quiz-question')?.getAttribute('aria-hidden') === 'true'`), 'quiz 225 final: the screen reader hears the question twice (the visible line is not aria-hidden next to the slide heading)');
-    check(await evaluate(`getComputedStyle(document.querySelector('.phone-quiz .phone-vote-hint')).display !== 'none' || !!document.querySelector('.phone-choice.is-picked')`), 'quiz 225: the hint stays');
+    check(await evaluate(`(h => !!h && getComputedStyle(h).display !== 'none' && /^Not quite\\. The right answer is marked/.test(h.textContent))(document.querySelector('.phone-quiz .phone-vote-hint'))`), 'quiz 225: the hint stays');
     if (await device(390, 844, '?templates=1')) { await evaluate(`location.hash = 'template-plans'; 1`); await sleep(1500); await evaluate(`document.getElementById('btnNext').click(); 1`); check(await waitFor(`/Team, best choice/.test(document.querySelector('.phone-text')?.textContent || '')`, Math.max(3 * 1200, 2000)),  'plans 225: the ribbon is not joined to the plan name ' + JSON.stringify(await evaluate(`(document.querySelector('.phone-text')||{textContent:''}).textContent.slice(0,400)`))); await quiet(evaluate, 1200); }
     if (!await device(390, 844, '#quiz')) { problems.push('quiz 225: the phone did not restart'); return; }
     // a quiz whose right answer carries no .quiz-correct mark: the words give nothing away until the click that shows it

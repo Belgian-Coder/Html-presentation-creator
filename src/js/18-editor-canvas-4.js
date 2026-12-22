@@ -81,6 +81,7 @@
       this.stripTranslations(copy);   // (round 271: the new point has other words; the old point's translations stay with the old one)
       const text = inside >= 0 ? copy.querySelectorAll('*')[inside] : tag === 'LI' ? copy : copy.querySelector(':scope > ' + tag) || copy;
       [text, ...copy.querySelectorAll('[contenteditable="true"]')].forEach(part => { part.textContent = ''; part.setAttribute('data-editor-empty', ui('editor.typeHere')); });   // (a step's description too)
+      this.dropPointExtras(copy, text);
       const step = revealStepOf(point), alone = Array.from(point.parentElement.children).filter(item => revealStepOf(item) === step).length <= 2;   // (points that come together on one click: the new one comes with them)
       if (step && alone && revealStepOf(copy) === step) { this.makeRoomForClick(step + 1); copy.setAttribute('data-reveal-step', step + 1); }   // (it comes on the next click, not with the point above)
       if (tail.trim()) { text.innerHTML = tail.replace(/^\s+/, ''); text.removeAttribute('data-editor-empty'); }
@@ -91,6 +92,15 @@
       if (this.selected !== copy && copy.isConnected) this.selectElement(copy);   // (round 261: the frame, breadcrumb and text bar follow the new point)
       text.focus();
       if (tail.trim()) placeTextCaret(text, 0);
+    },
+    /** A new point copied from one that shows a counting number: the number, and a sign beside it, stay with the old one. `text`: the part typed in. */
+    dropPointExtras(copy, text) {
+      if (!copy.querySelector('.count-up')) return;
+      Array.from(copy.childNodes).forEach(node => {
+        const element = node.nodeType === Node.ELEMENT_NODE;
+        if (node === text || (element && (node.contains(text) || node.matches('img, svg, [contenteditable]')) && !node.matches('.count-up'))) return;
+        if (text !== copy || element) node.remove();
+      });
     },
     /** The words of `text` after the first `offset` letters, cut out of it and given back as HTML (what Enter in the middle of a point moves down). */
     takeTail(text, offset) {
@@ -111,13 +121,20 @@
       if (parts[0] !== event.target || !point.textContent.trim() || parts.some(part => part.matches('[data-sample], .is-sample-text'))) return false;
       if (point.getAttribute('data-level') === '2') return this.indentPoint({ target: event.target, shiftKey: true, preventDefault: () => event.preventDefault() });
       const above = point.previousElementSibling, aboveText = above && above.matches('li') && !above.querySelector('li') && [above, ...above.querySelectorAll('[contenteditable="true"]')].find(part => part.isContentEditable);
-      if (!aboveText || !above.matches(this.simpleList) || above.matches('[data-sample], .is-sample-text') || above.querySelector('[data-sample], .is-sample-text')) return false;
+      if (editorLanguages.code() || !aboveText || !above.matches(this.simpleList) || above.matches('[data-sample], .is-sample-text') || above.querySelector('[data-sample], .is-sample-text')) return false;
       event.preventDefault();
       this.finishTyping();
-      const path = this.pathOf(above), offset = aboveText.textContent.length, moving = event.target;
+      const path = this.pathOf(above), offset = aboveText.textContent.length;
       this.selectElement(point);
       editor.nextLabel = ui('editor.historyJoinPoint');
-      try { this.change(() => { while (moving.firstChild) aboveText.appendChild(moving.firstChild); point.remove(); }, { rerender: true }); } finally { editor.nextLabel = null; }
+      try { this.change(() => {   // (all of the point goes up: its words, a counting number, a sign after it)
+        const texts = Array.from(point.children).filter(node => node.hasAttribute('contenteditable'));
+        const joined = [aboveText, ...(texts.length ? texts : [point])];   // (in every language too; a part without one adds its own words)
+        new Set(joined.flatMap(node => Array.from(node.attributes, a => a.name).filter(name => /^data-tr-(?!orig$)/.test(name)))).forEach(name => aboveText.setAttribute(name, joined.map(node => (node.getAttribute(name) || node.innerHTML).trim()).join(' ')));
+        editorLanguages.joinNotes(aboveText, joined);
+        Array.from(point.childNodes).forEach(node => { if (node.nodeType === Node.ELEMENT_NODE && node.hasAttribute('contenteditable')) aboveText.append(...node.childNodes); else aboveText.append(node); });
+        point.remove();
+      }, { rerender: true }); } finally { editor.nextLabel = null; }
       const again = this.elementAtPath(path), text = again && (again.matches('[contenteditable="true"]') ? again : again.querySelector('[contenteditable="true"]'));
       if (again) this.selectElement(again);
       if (text) placeTextCaret(text, offset);
@@ -154,6 +171,7 @@
             this.stripTranslations(copy);
             [part, ...copy.querySelectorAll('[contenteditable="true"]')].forEach(node => { node.textContent = ''; });
             part.textContent = item.words;
+            this.dropPointExtras(copy, part);
             this.markShownLanguage(part);
             if (item.sub) copy.setAttribute('data-level', '2'); else copy.removeAttribute('data-level');
             if (step && !shared) { step = Math.max(step, revealStepOf(previous)) + 1; this.makeRoomForClick(step); copy.setAttribute('data-reveal-step', step); }
@@ -209,6 +227,7 @@
     /** Ends typing in a text: writes it back and records one undo step for it. */
     finishTyping() {
       if (this.numberEdit) runSafely('number', () => this.numberEdit(true));   // (a number being typed over on the slide)
+      if (videoTrim.commitTimer && videoTrim.state) runSafely('video trim', () => videoTrim.commit(videoTrim.state));   // (a trim set with the keys, still waiting)
       runSafely('outline view', () => editorOutline.flush());   // (words waiting in the Outline view are written too)
       if (this.typingRecorded) {
         this.writeBack();

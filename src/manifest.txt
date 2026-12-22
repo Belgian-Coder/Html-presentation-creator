@@ -261,6 +261,7 @@ js/16-caption-controls.js
 js/16-on-device-models.js
 js/16-transcript-helpers.js
 js/16-transcript-keeper.js
+js/16-transcript-rows.js
 js/16-voice-follow.js
 js/16b-custom-code.js
 js/16c-reading-text.js

@@ -6,6 +6,7 @@
 //   White and Pause move nothing with the light on; L4 the time-recovery card moves nothing and leaves Coming up in view (round 303); L8 the counter keeps the file's numbers and says what this run leaves out ("8 / 27 · 5 left out");
 //   L2 a reload of the presenting window keeps them, in the audience window too; L5 the Run of show's band time is 10 px, under the bars and over them;
 //   L7 the end of the talk: no empty band under "Talk ended", the closing grid's hint inside the live picture; L6 the tablet's caption follows the Next label.
+import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
 const DIGIT = d => ({ key: d, code: 'Digit' + d, windowsVirtualKeyCode: 48 + Number(d), text: d });
@@ -25,7 +26,7 @@ export async function present256({ call, evaluate, waitFor, sleep, press, check,
   const closeOthers = async () => { for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !own.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); };
   const media = (motion, sessionId) => { const params = { features: [{ name: 'prefers-reduced-motion', value: motion }, { name: 'pointer', value: 'fine' }, { name: 'hover', value: 'hover' }] }; return sessionId ? send('Emulation.setEmulatedMedia', params, sessionId) : call('Emulation.setEmulatedMedia', params); };   // (this page, or the audience window's session)
   /** The page at width x height (a #slide), the presenter view opened with P; false when it did not open. */
-  const openPresenter = async (width, height, hash = '', query = '') => {
+  const openPresenter = opened(problems, 'ui_present256 openPresenter', async (width, height, hash = '', query = '') => {
     await closeOthers();
     await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     await touchScreen(false); await media('no-preference');
@@ -34,7 +35,7 @@ export async function present256({ call, evaluate, waitFor, sleep, press, check,
     await sleep(1200); await evaluate(`document.body.focus(); 1`);
     await press('p'); await sleep(2000);
     return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
-  };
+  });
   /** Opens the audience window through More › Connect; its session's evaluate, or null. */
   const connectAudience = async () => {
     const known = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));

@@ -4,6 +4,7 @@
 //   half-faded card and no morph marks, S4 the card icons are not drawn a second time; S5 the sample deck's cockpit → cockpit-timer glides and grows the
 //   timer card; S6 the Run of show's band time stands beside the band, never inside it; S7 at 1366x768 the Next picture is larger and the clock large, and
 //   Black, White, Hold, Start and Pause move nothing.
+import { opened } from './helpers.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -25,7 +26,7 @@ window.__sample = (ms, fn) => new Promise(done => { const out = [], t0 = perform
 
 /** The part (round 254, slides), with the helpers of ui_flows.mjs. */
 export async function slides254({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, folder, page }) {
-  const openAt = async (url, width = 1600, height = 900) => {
+  const openAt = opened(problems, 'ui_slides254 openAt', async (url, width = 1600, height = 900) => {
     await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     await touchScreen(false);
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
@@ -33,7 +34,7 @@ export async function slides254({ call, evaluate, waitFor, sleep, press, check, 
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
     await sleep(1200); await evaluate(`document.body.focus(); 1`);
     return true;
-  };
+  });
   const goTo = async name => { await evaluate(`location.hash = ${JSON.stringify(name)}; 1`); await waitFor(`document.querySelector('#stage > section.scene.is-active')?.dataset.name === ${JSON.stringify(name)}`, 8000); await sleep(2600); await evaluate(SAMPLER); };
   /** Next from `from` to `to`, sampled each frame for 900 ms: card `k` of both slides (.card or .stat), seen opacity of the pair (as one: 1 - (1 - a)(1 - b)), the new card's own opacity, its number, its transform. */
   const glide = async (from, to, k) => {

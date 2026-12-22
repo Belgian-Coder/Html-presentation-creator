@@ -1,5 +1,6 @@
 // ui_flows parts ai241, phone242, ai242, ai243, ai244 (the AI assistant, rounds 241 to 244, and phone242): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=ai241 node tests/ui_flows.mjs).
 //   Moved out of ui_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of ui_flows.mjs.
+import { opened } from './helpers.mjs';
 import { quiet } from './quiet.mjs';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -107,13 +108,13 @@ export async function ai241(ctx) {
 export async function phone242(ctx) {
   const { waitFor, page, call, evaluate, problems, press, check, freshPage } = ctx;
     // ---- Round 242 Settings on a phone: the tab list says its direction and drops the panel roles while searching, the compact header keeps a small title, a tab's focus ring is not cut off, Esc from the phone menu's Settings goes back to the ⋯ button
-    const openAt = async (width, height, touch) => {
+    const openAt = opened(problems, 'ui_ai241_244 openAt', async (width, height, touch) => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: touch });
       await call('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: 5 });
       if (!await freshPage()) return false;
       await sleep(1500); await evaluate(`document.body.focus(); 1`);
       return true;
-    };
+    });
     // a phone upright: Settings from the ⋯ menu; Esc returns to ⋯
     if (await openAt(390, 844, true)) {
       await evaluate(`document.getElementById('btnPhoneMore').click(); 1`); await sleep(400);

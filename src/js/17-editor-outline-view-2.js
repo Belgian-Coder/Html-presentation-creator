@@ -30,9 +30,11 @@
     apply(plan, rows) {
       const touched = new Set(), lists = new Set(), nested = new Set();   // (nested: the lists that hold sub-lists, before anything moves)
       plan.slides.forEach(slide => { if (slide.ref) slide.ref.querySelectorAll('li').forEach(item => { if (this.nestedOf(item)) nested.add(item.parentElement); }); });
+      const made = [];
       plan.slides.forEach(slide => {
         if (slide.ref) { if (slide.titleChanged) { this.writeTitle(slide.ref, slide.title); touched.add(slide.ref); } return; }
         slide.ref = editor.insertSlide(outlineSlides.build({ kind: 'points', title: this.plain(slide.title), chapter: '', points: [], numbers: [], notes: [] }), null);
+        made.push(slide.ref);
         if (slide.at >= 0) this.refs.set(rows[slide.at].row, slide.ref);
       });
       plan.slides.forEach(slide => { if (slide.pointsChanged) { this.writePoints(slide.ref, slide.points, rows, touched, lists, nested); touched.add(slide.ref); } });
@@ -44,6 +46,7 @@
       });
       lists.forEach(list => { if (list.isConnected && !list.querySelector(':scope > li')) this.removeNode(list); });   // (a list left empty goes)
       if (plan.moved) this.reorder(plan.slides.map(slide => slide.ref));
+      editorTalkView.joinActive(made);
       touched.forEach(scene => editor.changedNodes.add(scene));
       const keptBefore = new Map(this.before.map(slide => [slide.ref, slide]));
       this.before = plan.slides.map(slide => (slide.kept ? keptBefore.get(slide.ref) : { ref: slide.ref, title: slide.title, points: slide.points.map(point => ({ ref: point.ref, text: point.text, level: point.level })) }));

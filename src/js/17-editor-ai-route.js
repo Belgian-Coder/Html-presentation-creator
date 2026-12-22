@@ -28,6 +28,13 @@
   function aiSlideOfRequest(request, slides) {
     const text = String(request || ''), list = slides || [], found = number => ({ number, missing: number > list.length });
     if (aiAsksNewSlide(text)) return null;   // (the place of a new slide is aiNewSlidePlace's)
+    const called = new RegExp('(?<![\\p{L}])' + AI_SLIDE_WORD + '\\s+(?:called|named|titled|with the title|met de (?:naam|titel)|genaamd|getiteld|die heet|intitulée|appelée|nommée|qui s[\'’]appelle)\\s+["“‘\'«]?\\s*', 'iu').exec(text);
+    if (called) {   // (a slide asked for by its title is found before any number in that title, "the slide called About slide 1")
+      const flat = value => String(value || '').toLowerCase().replace(/\s+/g, ' ').trim(), rest = flat(text.slice(called.index + called[0].length));
+      const fits = value => !!flat(value) && rest.startsWith(flat(value)) && !/^[\p{L}\p{N}]/u.test(rest.slice(flat(value).length));   // (the title, then the end of a word: "Pricing punchier", "« Pricing » plus claire")
+      const best = list.map((slide, at) => ({ at, size: Math.max(fits(slide.title) ? flat(slide.title).length : 0, fits(slide.name) ? flat(slide.name).length : 0) })).filter(item => item.size).sort((x, y) => y.size - x.size)[0];
+      return best ? { number: best.at + 1, missing: false } : { number: 0, missing: true, name: (/^[^\s"”’'»,.;:!?]+/u.exec(rest) || [''])[0] };
+    }
     const comma = new RegExp('(?<![\\p{L}])(?:slides?|dia[\'’]s|dia|diapositives?|diapos?|folien|folie)\\s+#?(\\d{1,3}(?:\\s*,\\s*#?\\d{1,3})*)\\s*(?:,|and|&|en|et|und)\\s*#?(\\d{1,3})(?![\\p{N}])' + AI_NOT_A_DURATION + AI_NOT_A_LIST_COUNT, 'iu').exec(text);   // (round 265: "slides 3, 4 and 5" is a list of three)
     const commaNumbers = comma && /,/.test(comma[0]) ? Array.from(new Set((comma[1] + ',' + comma[2]).split(',').map(each => Number(each.replace('#', '').trim())))).filter(each => each > 0) : [];
     if (commaNumbers.length > 1) return Object.assign(found(commaNumbers[0]), { missing: commaNumbers.some(each => each > list.length), list: commaNumbers });
@@ -44,12 +51,7 @@
     if (ordinal && (ordinal[1] ? Number(ordinal[1]) > 0 : true)) return found(ordinal[1] ? Number(ordinal[1]) : AI_ORDINAL_WORDS[ordinal[2].toLowerCase()]);
     const end = new RegExp(AI_SLIDE_END, 'iu').exec(text);   // (round 254: "the last slide" is the last slide of the talk, before the backup slides)
     if (end && list.length) { const talk = list.map((slide, at) => (slide && slide.backup ? 0 : at + 1)).filter(Boolean); return Object.assign(found(talk.length ? talk[talk.length - 1] : list.length), { last: true }); }
-    const called = new RegExp('(?<![\\p{L}])' + AI_SLIDE_WORD + '\\s+(?:called|named|titled|with the title|met de (?:naam|titel)|genaamd|getiteld|die heet|intitulée|appelée|nommée|qui s[\'’]appelle)\\s+["“‘\'«]?\\s*', 'iu').exec(text);
-    if (!called) return null;
-    const flat = value => String(value || '').toLowerCase().replace(/\s+/g, ' ').trim(), rest = flat(text.slice(called.index + called[0].length));
-    const fits = value => !!flat(value) && rest.startsWith(flat(value)) && !/^[\p{L}\p{N}]/u.test(rest.slice(flat(value).length));   // (the title, then the end of a word: "Pricing punchier", "« Pricing » plus claire")
-    const best = list.map((slide, at) => ({ at, size: Math.max(fits(slide.title) ? flat(slide.title).length : 0, fits(slide.name) ? flat(slide.name).length : 0) })).filter(item => item.size).sort((x, y) => y.size - x.size)[0];
-    return best ? { number: best.at + 1, missing: false } : { number: 0, missing: true, name: (/^[^\s"”’'»,.;:!?]+/u.exec(rest) || [''])[0] };
+    return null;
   }
   /** The one-word layout nouns of AI_LAYOUT_NOUNS (5 letters or more, their optional endings left off), for the typo match of aiLayoutAsked (round 254). */
   function aiLayoutWords() { return Array.from(new Set(AI_LAYOUT_NOUNS.split('|').map(entry => entry.replace(/\(\?:[^)]*\)\??/g, '').replace(/(\p{L})\?/gu, '')).filter(word => /^\p{L}{5,}$/u.test(word)))); }

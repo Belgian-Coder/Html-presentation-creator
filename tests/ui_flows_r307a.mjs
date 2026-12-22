@@ -8,6 +8,7 @@
 //   P6 Rehearse: its words are the Rehearsing chip's for a few seconds, no message over the notes or the slide.
 //   P7 1024 x 768: Black and Hold keep their words (12 px or more).   P8 3840 x 2160: the tool words grow (20 px or more, about 0.7 of the icon).
 //   P9 the operator window opened on its own: the clock in the display type, the line in a card.   P10 at every window size the tools stay off Back and Next.
+import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
 const box = selector => `(e => e && e.getClientRects().length ? (r => ({ l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }))(e.getBoundingClientRect()) : null)(document.querySelector(${JSON.stringify(selector)}))`;
@@ -21,7 +22,7 @@ export async function r307a({ call, evaluate, waitFor, sleep, press, check, prob
   const own = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
   const closeOthers = async () => { for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !own.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); };
   const key = async (name, code, vk, modifiers = 0) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, key: name, code, windowsVirtualKeyCode: vk }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, key: name, code, windowsVirtualKeyCode: vk }); await sleep(200); };
-  const openPresenter = async (width, height, hash = '') => {
+  const openPresenter = opened(problems, 'ui_r307a openPresenter', async (width, height, hash = '') => {
     await closeOthers();
     await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }, { name: 'pointer', value: 'fine' }, { name: 'hover', value: 'hover' }] });
@@ -30,7 +31,7 @@ export async function r307a({ call, evaluate, waitFor, sleep, press, check, prob
     await sleep(1200); await evaluate(`document.body.focus(); 1`);
     await press('p'); await sleep(2000);
     return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
-  };
+  });
   const connectAudience = async () => {
     await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"]').click(); 1`); await waitFor(`!!document.querySelector('#presenterMorePanel button')`, 8000);
     await evaluate(`[...document.querySelectorAll('#presenterMorePanel button')].find(b => /Connect/.test(b.textContent))?.click(); 1`); await sleep(900);

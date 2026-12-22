@@ -113,6 +113,7 @@ async function recording(full, stop = true, retakes) {
       return answer;
     },
     showList() {},
+    stopCaptions() {},
   };
   const current = { segment: Object.assign({ id: 's', ms: 0, cues: [], mime: 'video/webm', partial: true }, retakes ? { retakes } : {}), cut: null, chunks: [], seq: 0, writes: Promise.resolve(), started: performance.now() - 3000 };
   for (let n = 0; n < 3; n++) recorder.saveChunk(current, new Blob(['x']));

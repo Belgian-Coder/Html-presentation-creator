@@ -120,7 +120,7 @@
     /** Whether a text node of a slide (the file's copy or the canvas's) is looked in. */
     isLookedIn(node) {
       const parent = node.parentElement;
-      return !!parent && !parent.closest(this.SKIP + ', .is-untranslated') && (this.notes || !parent.closest('.speaker-notes'))
+      return !!parent && !parent.closest(this.SKIP + ', .is-untranslated') && (this.notes || !parent.closest('.speaker-notes')) && !editorTables.writtenBy(parent)
         && !(editorLanguages.code() && parent.closest('.editor-canvas') && !parent.closest('[data-tr-orig]'));   // (a translation shown: only its translated parts are lit, as the count finds them)
     },
     /** True when two text nodes of `block` do not read on: a line break, a block or a part that is never looked in (a counted number, a drawing) stands between them (round 319). */

@@ -1,6 +1,12 @@
 //@ Section 17: aiFillNotes, aiPutAttribute and AI_CHANGE_KINDS, the table of change kinds (apply and undo of each).
 //@ uses: aiDeck, editor, editorCanvas, editorTools, editorLanguages, editorRoutes, translationMarks, deckLanguages, noteLinesOf (from 17-editor-ai-requests, 17-editor-ai, 17-editor-ai-writing, 17-editor-ai-deck, 17-editor-outline-pictures, 13-themes, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03-helpers, 04-texts, 03c-interface, 04b-languages, 20c-commands-menu-table, 16-model-helpers, 17-editor-ai-text, 17-editor-languages, 17-editor-routes, 17-editor-translate-run, 05-sync, 03b-icons, 17-editor-ai-local, 20c-commands-menus, 17-editor-ai-assistant, 01-config)
 //@ where: editor-only
+  /** Undo of a translation: the state of that one language goes back (`before`: the whole attribute as it was); the other languages keep theirs. */
+  function aiPutState(element, code, before) {
+    const states = translationMarks.of(element), old = translationStates(before)[code];
+    if (old) states[code] = old; else delete states[code];
+    translationMarks.write(element, states);
+  }
   /** Speaker notes made of lines of text, as paragraphs of `aside` (its words before go); notes that start with all the words the aside has keep its parts as they are (a list, a line with its click step, a keys-only line) and get the new lines after them.
       A line is read as the notes pane writes it (noteLinesOf): "2: words" is a line at click 2 (data-note-step), "\2: words" the words "2: words". */
   function aiFillNotes(aside, text) {
@@ -26,6 +32,7 @@
         if (!target) { run.skipped++; return; }
         const before = target.getAttribute('data-estimate');
         target.setAttribute('data-estimate', String(action.seconds));
+        if (editor.forgetBrowserTimes) editor.forgetBrowserTimes([target.getAttribute('data-name')]);   // (an older time of this browser must not come back)
         editor.changedNodes.add(target);   // (a slide other than the current one: Undo and Redo read it again)
         run.record('time', action, target, { before, after: String(action.seconds) });
       },
@@ -78,6 +85,7 @@
           extra.after = element.getAttribute(attribute);
         } else {
           extra.before = element.innerHTML;
+          extra.sample = element.getAttribute('data-sample');   // (Undo gives the example words their mark back)
           aiRewriteIn(element, action.text);
           element.removeAttribute('data-sample');
           extra.after = element.innerHTML;
@@ -88,11 +96,11 @@
         const element = aiElementOf(change, scene);
         if (change.language) {
           if (!element || element.getAttribute('data-tr-' + change.language) !== change.after) return 'ai.cannotUndo';
-          this.withLabel(label, () => editor.edit(() => { aiPutAttribute(element, 'data-tr-' + change.language, change.before); aiPutAttribute(element, translationMarks.ATTRIBUTE, change.stateBefore); }, { node: scene }));
+          this.withLabel(label, () => editor.edit(() => { aiPutAttribute(element, 'data-tr-' + change.language, change.before); aiPutState(element, change.language, change.stateBefore); }, { node: scene }));
           return '';
         }
         if (!element || element.innerHTML !== change.after) return 'ai.cannotUndo';
-        this.withLabel(label, () => editor.edit(() => { element.innerHTML = change.before; }, { node: scene }));
+        this.withLabel(label, () => editor.edit(() => { element.innerHTML = change.before; aiPutAttribute(element, 'data-sample', change.sample); }, { node: scene }));
         return '';
       },
     },
@@ -183,7 +191,7 @@
       apply(action, run) {
         const target = this.sceneNamed(action.slide);
         if (!target) return;
-        const items = [], fresh = action.items.filter(item => { const element = aiAtPath(target, item.path); return element && deckLanguages.readUnit(element) === item.words; });   // (a text edited since the translation began is not given the old words' translation)
+        const items = [], fresh = action.items.filter(item => { const element = aiAtPath(target, item.path); return element && deckLanguages.readUnit(element) === item.words && (deckLanguages.translationOf(element, action.language) || '') === (item.old || ''); });   // (a text or its translation edited since the translation began stays as it is)
         run.skipped += action.items.length - fresh.length;
         if (!fresh.length) return;
         editor.edit(() => {
@@ -204,7 +212,7 @@
           mine.forEach(item => {
             const element = aiAtPath(scene, item.path);
             aiPutAttribute(element, 'data-tr-' + change.language, item.before);
-            aiPutAttribute(element, translationMarks.ATTRIBUTE, item.stateBefore);
+            aiPutState(element, change.language, item.stateBefore);
           });
           if (last && !editor.model.querySelector('[data-tr-' + change.language + ']')) editorLanguages.writeList(editorLanguages.list().filter(entry => entry.code !== change.language));
         }, { node: scene }));
