@@ -144,6 +144,7 @@
       if (!this.element) return;
       editorTour.end();
       editorWelcome.onClose();
+      if (aiWriting.proof && aiWriting.proof.controller) aiWriting.proof.controller.abort();   // (the proofreading of Check my slides stops)
       editorTools.stopPlaying();   // (a ▶ Play on the canvas ends: no media keeps sounding, the run-time animation style goes)
       editorEffects.endPreview();   // (so does an effect's preview box)
       this.escapeAt = 0;

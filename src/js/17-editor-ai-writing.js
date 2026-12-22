@@ -388,8 +388,10 @@
       } catch (error) {
         if (!proof.controller.signal.aborted) proof.error = aiFailedText(error);
       }
+      const halfWay = proof.controller.signal.aborted && proof.done < proof.total && !proof.items.length;   // (round 318: stopped with nothing found yet: never "No mistakes found", the check is offered again)
       proof.running = false;
       proof.controller = null;
+      if (halfWay && this.proof === proof) { this.proof = null; editor.renderPanel(); return; }
       if (this.proof === proof) editor.renderPanel();
     },
     /** Finding `item` after the corrections `done` in its text node: its place moved by what they changed before it; null when one of them touched its words. */

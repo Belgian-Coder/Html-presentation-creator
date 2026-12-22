@@ -109,6 +109,7 @@
             '<button data-action="redo" data-ui-title="editor.redoTooltip">' + uiIcon('redo') + '<span class="bar-label" data-ui="editor.redo"></span></button>' +
             '<button class="editor-history-button" data-action="history" data-ui-title="editor.historyTooltip" data-ui-aria-label="editor.historyTooltip">' + uiIcon('chevron', 'is-down') + '</button>' +   // (after Redo: the list of steps, never between the two arrows)
           '</span><span class="editor-bar-group">' +
+            '<button class="editor-bar-slide" data-action="bar-new-slide" data-ui-title="editor.addSlideTooltip">' + uiIcon('plus') + '<span class="bar-label" data-ui="editor.addSlideNew"></span></button>' +   // (round 318: only while the slide list, with its own New slide, is folded to its tab)
             '<button class="editor-insert-button" data-action="insert-menu" data-ui-title="editor.insertMenuTooltip">' + uiIcon('shapes') + '<span class="bar-label" data-ui="editor.insertMenu"></span></button>' +
             '<button class="editor-find-button" data-action="command-palette" data-ui-title="editor.findButtonTooltip">' + uiIcon('search') + '<span class="bar-label" data-ui="editor.findButton"></span></button>' +
           '</span><span class="editor-bar-group editor-lang-group"><button class="editor-lang-button" data-action="language-menu" aria-haspopup="menu"><i class="lang-chip" aria-hidden="true"></i><span class="lang-name"></span></button></span>' +   // the language of the slides

@@ -300,7 +300,7 @@
       if (this.tts && !this.ttsDone) { if (this.paused) speech.stop(); else this.speakFrom(this.ttsAt); }   // (a voice cannot pause everywhere: the sentence starts again)
       if (this.audio) {
         if (this.paused) this.audio.pause();
-        else if (!this.waiting) { const again = this.audio.play(); if (again && again.catch) again.catch(() => {}); }   // (Voice waits: it plays when the wait ends)
+        else if (!this.waiting && !this.audioDone) { const again = this.audio.play(); if (again && again.catch) again.catch(() => {}); }   // (Voice waits: it plays when the wait ends)
       }
       dropToasts();   // ("Playing with narration. Space pauses" never stays up after the state changed)
       this.showStatus(this.paused ? ui(this.keyForDevice('narrated.paused')) : '');
@@ -393,17 +393,21 @@
         if (event.key === 'Escape') { event.preventDefault(); this.closeStart(); narratedLesson.begin(); showToast(ui(this.stoppedKey())); }
         return true;
       }
+      if (settingsPanel.isOpen()) return false;   // (its own keys: Esc closes it, Space presses its buttons)
       if (narratedTranscript.onKey(event) || narratedLesson.onKey(event)) return true;   // (the transcript panel, a quiz's answers)
       if (event.ctrlKey || event.altKey || event.metaKey || textEditor.isTyping() || (document.activeElement && document.activeElement.matches('input, textarea, select, [contenteditable]'))) return false;   // (a field, also of the presenter view, keeps Space and C)
       if (!this.on) {   // (a narrated copy stopped with Esc: Space plays again from here)
         if (event.key === ' ' && deck.hasAttribute('data-narrated') && !sync.isAudience && !(document.activeElement && document.activeElement.closest('button, a, [role=button]'))) { event.preventDefault(); if (!event.repeat) this.start(); return true; }
         return false;
       }
+      if (event.key === ' ' && document.activeElement && document.activeElement.matches(':is(button, summary):focus-visible')) return true;   // (the button the keyboard is on is pressed; Space presses no link, and a picture would only miss the pause)
       if (event.key === ' ') { event.preventDefault(); if (!event.repeat) this.togglePause(); return true; }
       if (event.key === 'Escape') { event.preventDefault(); this.stop(this.stoppedKey()); return true; }
       if ((event.key === 'c' || event.key === 'C') && (this.cues.length || this.tts)) { event.preventDefault(); this.toggleCaptions(); return true; }
       return false;
     },
+    /** The voice reads the sentence it was in again (a new rate, or the page back from the browser's back-forward cache, where its voice was stopped). */
+    speakAgain() { if (this.on && !this.paused && this.tts && !this.ttsDone) this.speakFrom(this.ttsAt); },
     /** Shows or hides the narration's captions (C, or the mini player's CC). */
     toggleCaptions() {
       this.captionsHidden = !this.captionsHidden;
@@ -415,7 +419,7 @@
     nextSpeed() {
       this.speed = this.SPEEDS[(this.SPEEDS.indexOf(this.speed) + 1) % this.SPEEDS.length];
       if (this.audio) this.audio.playbackRate = this.speed;
-      if (this.on && !this.paused && this.tts && !this.ttsDone) this.speakFrom(this.ttsAt);   // (a voice takes a new rate from its next sentence: this one again)
+      this.speakAgain();   // (a voice takes a new rate from its next sentence: this one again)
       this.renderPlayer();
     },
     /** The mini player of a narrated copy: the controls bar (it shows on a mouse move or a tap) gets CC and a speed button beside ▶. */

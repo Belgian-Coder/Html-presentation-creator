@@ -167,6 +167,7 @@
       try {   // the address keeps it, so a reload (and a new audience window) has the same language
         const url = new URL(location.href);
         if (code) url.searchParams.set('lang', code); else url.searchParams.delete('lang');
+        url.hash = url.hash.replace(/([?&])lang=[A-Za-z_-]{2,12}(?=&|$)/g, '$1').replace(/([?&])&+/g, '$1').replace(/[?&]$/, '');   // (#numbers?lang=nl: the choice wins)
         history.replaceState(null, '', url.href);
       } catch (e) { /* the address cannot be changed here */ }
       if (!fromPeer && typeof settingsPanel !== 'undefined' && settingsPanel.isOpen()) { try { sessionStorage.setItem(SESSION_KEYS.settingsAfterLanguage, settingsPanel.page); } catch (e) { /* no session storage */ } }   // (Settings comes back after the reload)

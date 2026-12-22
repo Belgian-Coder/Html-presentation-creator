@@ -141,6 +141,7 @@
       this.armed = true;
       const run = event => {
         if (event.type === 'keydown' && /^(Shift|Control|Alt|Meta|AltGraph|CapsLock|Escape)$/.test(event.key)) return;   // (these keys let the browser start nothing)
+        if (event.target && event.target.closest && event.target.closest('.captions-target, #btnResetVoice')) return;   // (perhaps to take this language away: no download from that press)
         this.armed = false;
         ['pointerdown', 'keydown'].forEach(type => document.removeEventListener(type, run, true));
         const next = this.targets().find(code => this.item(code).waiting);

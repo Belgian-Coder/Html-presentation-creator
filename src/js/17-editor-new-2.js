@@ -93,7 +93,7 @@
       grid.addEventListener('dblclick', grid.newDblclick);   // (a double click on a starter: started the main way)
     },
     /** A starter tile pressed in New presentation: it is the one chosen (Blank at first); the talk length and the note of Start fresh follow it. */
-    pickStarter(tile) {
+    pickStarter(tile, chosen) {
       const grid = tile.closest('.editor-template-grid'), id = tile.dataset.starter || '', count = this.modelScenes().length;
       this.newStarter = id;
       grid.querySelectorAll('.starter-tile[data-action="new-start"]').forEach(other => other.setAttribute('aria-pressed', String(other === tile)));
@@ -101,6 +101,8 @@
       if (field) field.value = String(this.starterMinutes(id) || 10);
       if (field && field.getAttribute('aria-describedby')) document.getElementById(field.getAttribute('aria-describedby')).textContent = ui(id ? 'editor.newTalkMinutesNote' : 'editor.newTalkMinutesBlankNote');
       if (note) note.textContent = this.newIsDemo ? ui('editor.newHowIntroDemo') : ui('editor.newHowIntro' + (id ? '' : 'Blank') + (count === 1 ? 'One' : ''), { count });
+      const row = grid.querySelector('.new-how');
+      if (chosen && row && editorTouch.compact) row.scrollIntoView({ block: 'nearest', behavior: motion.reduced ? 'auto' : 'smooth' });   // (round 318: a phone or tablet: the talk length and Create my talk were below the starters, out of sight)
     },
     /** Start fresh in this file: every slide is replaced by the starter's (and the theme chosen is used); one undo step. `made` (round 256, a talk from notes): { fill() puts the
         new slides in and returns the first, title, label, done } instead of the starter's slides. */

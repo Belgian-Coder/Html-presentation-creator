@@ -62,6 +62,8 @@
       spotlightSettings.reset();
       pointerTools.applySpotlightSettings();
       chapterMorph.reset();
+      calmMotion.set(false);
+      storage.write(CONFIG.storageKeys.easyReading, null);
       if (viewerPlace.kept()) viewerPlace.forget(true);   // (round 255: the place to go on at and the slides seen go too)
       ['talk', 'look', 'voice', 'files', 'advanced'].forEach(page => this.putExtras(page));   // (round 273: the switches and choices of the pages, one-key shortcuts too)
       if (slideTexts.changeCount() + Object.keys(interfaceTexts.overrides()).length) textEditor.resetAll();

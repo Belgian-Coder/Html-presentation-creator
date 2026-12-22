@@ -13,14 +13,30 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **What-if slider:** a preset's name no longer stays on screen when the slide changes, and a change of nothing no longer says "+0%".
 - **Line chart:** a click while the line still draws shows the whole area at once.
 - **Share a screen on a slide:** an interrupted drag of the crop frame no longer crops later on.
-- **Charts in Dutch and French:** interval, sankey and small charts write `2,5`, not `2.5`. A corrected waterfall total keeps its € or %.
+- **Charts in Dutch and French:** interval, sankey and small charts write `2,5`, not `2.5`. A corrected waterfall total keeps its €, k€ or %.
+- **Narrated copy:** Space, Esc and C work in Settings while the talk plays. Space presses the button the keyboard is on. A sound that has ended no longer starts again after a pause.
+- **Language in the address** (`#slide?lang=nl`): choosing the original language again in Settings now works.
+- **Read aloud** stops when you close the window.
+- **Live captions** stay off when you turn them off while their language is being checked. Unticking a caption language no longer starts its download.
+- **Reset everything kept in this browser** also turns Calm motion off.
+- **Phone and zoomed view:** Enter on a link opens the link, not the next slide.
 
 **In the editor**
 
 - **Slide list on a phone:** the round + stands between the slides again, not on top of a title.
+- **New slide in a tall window:** the button is in the top bar while the slide list is folded.
+- **New presentation on a phone:** a tap on a starter shows the button that makes the talk.
+- **A talk from one line of notes** is one title slide, no longer two slides with the same words.
 - **Share and export:** the words stand in the middle of the buttons.
 - **Undo right after a change:** no old draft comes back the next time you open the editor.
-- **Earlier versions:** restoring a version of another copy no longer mixes up the settings of the two files.
+- **Earlier versions:** restoring a version of another copy no longer mixes up the settings of the two files, and Save never writes it over a new talk's file.
+- **Translations:** a language you remove while it is being translated stays gone. Changing the language during a run no longer mixes up the counts. **Ctrl+Enter** marks every copy of the same text as checked. **Alt+↓** goes to the next row again.
+- **Edit data:** a number with a decimal comma (`12,5`) counts right in the total, the small chart and the order. Undo in the window also brings back the series you compare with.
+- **Redo** stays after a click on a handle that moves nothing.
+- **On a touch screen:** a drag the browser breaks off no longer deletes a guide or shifts the focus of a picture.
+- **Paste into a table:** new rows no longer take the translations and comments of the last row.
+- **Slides to output:** the line under the choice shows only when the backup slides make a difference.
+- **AI windows and Check my slides:** closing them stops the work that still runs.
 - **New presentation as a new file:** it no longer keeps the translated title of the old talk.
 - **Make smaller:** a picture that a layout also uses is no longer offered. Making it smaller made the file bigger.
 - **Copies to share:** an interface text with `</script>` in it no longer breaks the copy.

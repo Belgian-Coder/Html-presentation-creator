@@ -97,6 +97,16 @@ class Round317(DeckFile):
         self.assertEqual(code, 0, said)
         self.assertIn('data-title="T"%s data-estimate="9">' % note, self.read())
 
+    def test_4_attributes_without_a_space_between_them(self):
+        node = lambda raw: type('Node', (), {'start': 0, 'open_end': len(raw)})()
+        tag = lambda raw, changes, removals=(): deckpy.start_tag_with(type('Deck', (), {'text': raw})(), node(raw), changes, removals)
+        self.assertEqual(tag('<section data-skip=""class="scene">', {}, ['data-skip']), '<section class="scene">')
+        self.assertEqual(tag('<section data-skip="1"class="scene">', {'data-skip': None}), '<section data-skip class="scene">')
+        self.assertEqual(tag('<a href=/a/ id="x">', {}, ['id']), '<a href=/a/>')
+        self.assertEqual(tag('<a id=x href=/a/>', {}, ['href']), '<a id=x>')   # (the last "/" belongs to the address)
+        self.assertEqual(tag('<a href=/a/b id="x">', {}, ['id']), '<a href=/a/b>')
+        self.assertEqual(tag('<p hidden id="x" class="a">', {}, ['id']), '<p hidden class="a">')
+
     def test_5_a_copy_loses_real_attributes_only(self):
         kept = ('<script type="text/plain" data-slide-js>var a = \'<i id="x" data-morph="m">\';</script>'
                 '<!-- <i id="y" data-category="c"> --><p title=\'say data-keywords="k"\'>t</p>')

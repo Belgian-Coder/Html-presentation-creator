@@ -140,6 +140,7 @@ test('A10: a lone "#" is the title slide, two "#" are chapters', () => {
   const own = made('title: Our talk\n# Part one\n## Why\n- a');
   assert.deepEqual(own.map(slide => slide.kind + ':' + slide.title), ['title:Our talk', 'chapter:Part one', 'points:Why']);
   assert.deepEqual(made('## Just a slide\n- a\n- b').map(slide => slide.kind), ['title', 'points']);
+  assert.deepEqual(plain(outline.notesStart.withTitle.call(outline.notesStart, [{ kind: 'statement', title: 'Sales update', points: [], numbers: [], notes: [] }])).map(slide => slide.kind + ':' + slide.title), ['title:Sales update']);   // (round 318: one line of notes is one slide)
 });
 test('A11: Dutch and French notes lines are notes; thanks lines of three languages close the talk', () => {
   const run = text => plain(outline.parse(outline.notesPrepass(text.split('\n')).join('\n'))).slides;

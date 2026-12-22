@@ -85,7 +85,7 @@
         if (!image) return;
         event.preventDefault();
         pad.setPointerCapture(event.pointerId);
-        const before = image.style.objectPosition, place = pad.getBoundingClientRect();
+        const before = image.style.objectPosition, place = pad.getBoundingClientRect(), dotBefore = [dot.style.left, dot.style.top];
         let value = before;
         const move = pointer => {
           const x = Math.round(clamp((pointer.clientX - place.left) / place.width * 100, 0, 100)), y = Math.round(clamp((pointer.clientY - place.top) / place.height * 100, 0, 100));
@@ -96,6 +96,7 @@
         const stop = () => {
           pad.removeEventListener('pointermove', move);
           pad.removeEventListener('pointerup', stop);
+          pad.removeEventListener('pointercancel', cancel);
           image.style.objectPosition = before;   // (the Focus field makes the change, so undo knows the old one)
           if (value === before) return;
           if (!Array.from(select.options).some(option => option.value === value)) select.add(new Option(value, value));
@@ -103,7 +104,9 @@
           select.dispatchEvent(new Event('change', { bubbles: true }));
         };
         pad.addEventListener('pointermove', move);
+        const cancel = () => { value = before; [dot.style.left, dot.style.top] = dotBefore; stop(); };   // (the browser took the gesture: as it was)
         pad.addEventListener('pointerup', stop);
+        pad.addEventListener('pointercancel', cancel);
         move(event);
       });
     },
@@ -238,6 +241,7 @@
         if (done) { editor.sliderRun = key && !pointer && step.recorded ? { key, target: editorCanvas.selected, scene: editorCanvas.scene, at: Date.now(), step, last: last() } : null; step = null; pointer = false; }
       };
       range.addEventListener('pointerdown', () => { pointer = true; });
+      range.addEventListener('pointercancel', () => setTimeout(() => { if (pointer) { step = null; pointer = false; } }, 0));   // (no change event may follow: the next drag is an undo step of its own)
       range.addEventListener('input', () => apply(false));
       range.addEventListener('change', event => { event.stopPropagation(); apply(true); });
     },

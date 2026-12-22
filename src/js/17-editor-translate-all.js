@@ -68,7 +68,7 @@
           : !all && !count && job.same && !result.stopped && !result.failed.length ? ui('editor.transMachineSame')   // (round 247: Try again got the same words back: said, no undo step)
           : countText(count, result.stopped ? 'editor.transMachineStoppedOne' : 'editor.transMachineDoneOne', result.stopped ? 'editor.transMachineStopped' : 'editor.transMachineDone', { name });
         if (result.failed.length) words += ' ' + countText(result.failed.length, 'editor.transMachineFailedOne', 'editor.transMachineFailed', { slides: Array.from(new Set(result.failed.map(row => titleOf(row.scene)))).slice(0, 4).join(', ') });
-        const looks = all && count ? this.lookRows(editorLanguages.once(rows.filter(row => row.element.isConnected))).length : 0;   // (round 246: the translations that seem off come first; round 247: counted as Show lists them)
+        const looks = all && count && this.target() === code ? this.lookRows(editorLanguages.once(rows.filter(row => row.element.isConnected))).length : 0;   // (round 246: the translations that seem off come first, when the window still shows this language; round 247: counted as Show lists them)
         if (looks) { words += ' ' + countText(looks, 'editor.transLookFirstOne', 'editor.transLookFirst'); editorLanguages.filter = 'look'; box.querySelector('.trans-filter').value = 'look'; }
       }
       this.tell(words);

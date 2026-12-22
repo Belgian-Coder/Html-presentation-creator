@@ -96,8 +96,9 @@
     renderModel(button, need) {
       const chip = this.box.querySelector('.trans-model');
       if (!button) { chip.hidden = !need; chip.textContent = need ? ui('editor.transLocalNotSetUp', { reason: need }) : ''; chip.title = ''; return; }
-      const source = aiBaseLanguage(editorLanguages.originalCode()), target = aiBaseLanguage(this.target()), want = { source, target }, local = onDeviceAI.usingLocal();
-      const pair = ui('editor.transPair', { from: this.languageWord(editorLanguages.originalCode()), to: this.languageWord(this.target()) });
+      const run = this.run && machineTranslation.job && this.run.live ? this.run.live : null, code = run ? machineTranslation.job.code : this.target();   // (round 318: during a run its own language, also while another one is on show)
+      const source = aiBaseLanguage(editorLanguages.originalCode()), target = aiBaseLanguage(code), want = { source, target }, local = onDeviceAI.usingLocal();
+      const pair = ui('editor.transPair', { from: this.languageWord(editorLanguages.originalCode()), to: this.languageWord(code) });
       let model = '', tip = '';
       if (local) model = ui('editor.transModelLocal', { pair, name: (onDeviceAI.modelInfo().name || ui('ai.theLocalModel')).replace(/ /g, '\u00a0') });   // (round 244: the local model chosen translates; round 246: its name on one line)
       else {
@@ -108,11 +109,11 @@
         model = ui('editor.transModel', { pair, state: words });
         tip = state ? modelSaysText(onDeviceAI.browser().name || ui('models.theBrowser'), [{ subject: '', raw: onDeviceAI.raws[onDeviceAI.keyOf('translator', source, want)] }]) : '';
       }
-      const run = this.run && machineTranslation.job && this.run.live ? this.run.live : null, left = !run && editorLanguages.rowList.length ? editorLanguages.once(this.openRows()).length : 0;   // (while a run goes, not every row is asked at each text; round 247: counted as the cards count)
+      const left = !run && editorLanguages.rowList.length ? editorLanguages.once(this.openRows()).length : 0;   // (while a run goes, not every row is asked at each text; round 247: counted as the cards count)
       const each = translatePaceOf(run, Date.now(), CONFIG.models[local ? 'translateLocalMs' : 'translateBrowserMs']);   // (a run measures its own pace after a few texts, from the first text done)
       const eta = translateEtaOf(run ? run.total - run.done : left, each);
-      const counted = run ? editorLanguages.progress(this.target(), editorLanguages.once(editorLanguages.rowList)) : null;   // (round 246: the same count as the language's card)
-      if (run) editorLanguages.renderCard();   // (round 247: the card says it at the same moment)
+      const counted = run ? editorLanguages.progress(code, editorLanguages.countedRows(code, editorLanguages.rowList)) : null;   // (round 246: the same count as the language's card)
+      if (run) editorLanguages.renderCard(code);   // (round 247: the card says it at the same moment)
       const lead = run ? ui('editor.transRunLeft', { done: counted.done, total: counted.total, eta: ui(eta[0], eta[1]) }) : left ? countText(left, 'editor.transLeftOne', 'editor.transLeft', { eta: ui(eta[0], eta[1]) }) : ui('editor.transNoneToDo');
       chip.hidden = false;
       chip.textContent = run || left ? lead + ' \u00b7 ' + model : lead;   // (round 266: nothing left: no download note beside it)
@@ -260,7 +261,7 @@
         if (!row) return;
         const fields = this.shownFields(), next = fields[fields.indexOf(field) + 1];
         editorLanguages.commit(row, field.value, false);
-        if (/^(machine|outdated)$/.test(this.statusOf(row))) this.approve([row], line);
+        if (/^(machine|outdated)$/.test(this.statusOf(row))) this.approve(editorLanguages.withTwins(row), line);
         if (next && next.isConnected) this.focusField(next);
       }
     },

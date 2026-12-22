@@ -208,6 +208,7 @@
       grid.innerHTML = '<div class="reading-box ai-deck"><p class="editor-note is-tip"></p><textarea class="outline-text" rows="12" spellcheck="true"></textarea>' +
         '<p class="editor-note ai-deck-lang" hidden></p><p class="editor-note ai-deck-status" role="status" aria-live="polite"></p><progress max="1" hidden></progress>' +
         '<div class="editor-buttons"><button type="button" class="is-primary ai-deck-go"></button><button type="button" class="ai-deck-plain"></button><button type="button" class="ai-deck-stop" hidden></button></div></div>';
+      grid.whenClosed = () => { if (this.controller) this.controller.abort(); };   // (a download or an answer under way stops too)
       const box = grid.querySelector('.ai-deck'), textarea = box.querySelector('textarea'), go = box.querySelector('.ai-deck-go'), lang = box.querySelector('.ai-deck-lang');
       box.querySelector('.is-tip').textContent = ui('editor.aiNotesIntro');
       textarea.placeholder = ui('editor.aiNotesPlaceholder');
@@ -241,6 +242,7 @@
       let options = this.promptOptions(code);
       if ((await aiDeckEngine.available('prompt', options)) === 'unavailable' && code !== 'en') options = this.promptOptions('en');   // (a language the model does not list: it is asked in English and told the language)
       if (!(await this.ready('prompt', options, view))) { if (!view.alive()) return; view.say(ui('editor.aiUnavailable')); return; }
+      if (!view.alive()) return;   // (the window closed while the model was looked up)
       const controller = this.controller = new AbortController(), signal = controller.signal;
       const parts = aiChunks(text, this.CHUNK), slides = [];
       let session = null;
@@ -292,6 +294,7 @@
         '<label class="editor-check"><input type="checkbox" class="ai-deck-keep" checked><span data-t="keep"></span></label>' +
         '<p class="editor-note ai-deck-lang" hidden></p><p class="editor-note ai-deck-status" role="status" aria-live="polite"></p><progress max="1" hidden></progress>' +
         '<div class="editor-buttons"><button type="button" class="is-primary ai-deck-go"></button><button type="button" class="ai-deck-stop" hidden></button><button type="button" class="ai-deck-show" hidden></button><button type="button" class="ai-deck-setup" hidden></button></div></div>';
+      grid.whenClosed = () => { if (this.controller) this.controller.abort(); };   // (what is translated already is kept)
       const box = grid.querySelector('.ai-deck'), from = box.querySelector('.ai-deck-from'), to = box.querySelector('.ai-deck-to');
       const setup = box.querySelector('.ai-deck-setup');
       setup.textContent = ui('editor.aiSetUpLocal');
@@ -352,6 +355,7 @@
       if (!source || !target || source === target) { view.say(ui('editor.aiSameLanguage')); return; }
       const pair = { sourceLanguage: source, targetLanguage: target };
       if (!onDeviceAI.usingLocal() && !(await this.ready('translator', pair, view))) { view.say(ui('editor.aiPairUnavailable', { from: this.nameOf(source), to: this.nameOf(target) })); return; }
+      if (!view.alive()) return;   // (the window closed while the translator was looked up)
       const rows = editorLanguages.rows();
       const work = this.plan(rows.map(row => ({ slide: row.scene, text: deckLanguages.readUnit(row.element), done: !/^(missing|outdated)$/.test(translationMarks.status(row.element, target)) })), keep);   // (kept: translated and its original unchanged since)
       const controller = this.controller = new AbortController(), signal = controller.signal, results = [], known = new Map();
@@ -380,6 +384,7 @@
         if (translator && translator.destroy) translator.destroy();
         this.controller = null;
       }
+      if (!editor.model) return;   // (the editor closed and its work was thrown away meanwhile)
       const name = editorLanguages.list().some(entry => entry.code === target) ? editorLanguages.nameOf(target) : this.nameOf(target);
       let count = 0;
       editor.listPictures = null;
@@ -390,6 +395,7 @@
           results.forEach(([row, value]) => { if (editor.model.contains(row.element) && editorLanguages.store(row.element, target, value, 'machine')) { count++; editor.changedNodes.add(row.scene); } });
         });
       } finally { editor.nextLabel = null; }
+      if (!editor.isOpen() && editor.dirty) draftStrip.show();   // (closed during the run: the page offers the work back, as for any other)
       if (!view.alive()) return;
       view.busy(false);
       view.say(countText(count, stopped ? 'editor.aiTranslateStoppedOne' : 'editor.aiTranslateDoneOne', stopped ? 'editor.aiTranslateStopped' : 'editor.aiTranslateDone', { name, skipped: work.skipped + work.kept }) + (failed ? ' ' + countText(failed, 'editor.aiTranslateFailedOne', 'editor.aiTranslateFailed') : ''), 1);

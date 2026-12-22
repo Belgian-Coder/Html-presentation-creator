@@ -412,7 +412,9 @@
       const sceneNames = Array.from(other.querySelectorAll('#stage > section.scene'), scene => scene.getAttribute('data-name'));
       step.selectedName = sceneNames.includes(here) ? here : sceneNames[0];
       step.selectedPath = null;
-      step.deckAttributes[UNDO_DECK_ATTRIBUTES.indexOf('data-deck-id')] = own.getElementById('deck').getAttribute('data-deck-id');   // (the file stays this one: its settings, drafts and place to save go by its id)
+      // the id that settings, drafts and the place to save go by: a new talk's own when the version is of that talk, else the opened file's (never the new talk's: Save would write this version over its file)
+      const itsId = other.getElementById('deck').getAttribute('data-deck-id');
+      step.deckAttributes[UNDO_DECK_ATTRIBUTES.indexOf('data-deck-id')] = itsId && [editor.freshDeckId, editor.freshFile && editor.freshFile.deckId].includes(itsId) ? itsId : deck.getAttribute('data-deck-id');
       editor.closeDialog();
       editor.nextLabel = ui('editor.historyRestoreVersion');
       try {

@@ -3,6 +3,9 @@
 //   P2 The presenter view in a tall window (1080 x 1920): where the next click goes, the first warning with its button and every row of More are whole.
 //   E1 A phone's slide list: the + after the open slide lies at the gap once the list is open, and leaves the next slide's title in view.
 //   S1 Share and export: the words stand in the middle of the buttons.
+import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
@@ -71,8 +74,11 @@ export async function r316({ call, evaluate, waitFor, press, check, freshPage, t
   }
 
   // ---- S1: Share and export ----
-  if (await startEditor(1080, 1920)) {
+  const saved = join(tmpdir(), 'r316-saved-before.html');   // (a file saved before: it carries the time of that save)
+  writeFileSync(saved, readFileSync(page, 'utf8').replace(/(<div class="deck" id="deck")/, '$1 data-saved-at="2026-01-01T00:00:00.000Z"'));
+  if (await startEditor(1080, 1920, false, saved)) {
     // (round 317) New presentation › Save as a new file: the end mark of the slides stays, the old file's save stamp and title translations do not
+    check(await evaluate(`document.getElementById('deck').hasAttribute('data-saved-at')`), 'r316 S1: the test file carries no time of a save');
     await evaluate(`window.showSaveFilePicker = undefined; window.__blobs = {}; const mk = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { const u = mk(b); window.__blobs[u] = b; return u; };
       const ac = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__file = window.__blobs[this.href]; else ac.call(this); };
       document.querySelector('.editor-menubar [data-menu-id="file"]').click(); 1`);
@@ -94,5 +100,6 @@ export async function r316({ call, evaluate, waitFor, press, check, freshPage, t
       check(inMiddle(off), 'r316 S1: the words are not in the middle of ' + selector + ' ' + JSON.stringify(off));
     }
   } else check(false, 'r316 S1: the editor did not open');
+  unlinkSync(saved);
   await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
 }

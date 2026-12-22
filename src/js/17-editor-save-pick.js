@@ -140,7 +140,7 @@
         this.cleanHtml = this.serialize();
         this.cleanPrint = undefined;
         this.dirty = false;
-        if (this.wroteDraft) { this.wroteDraft = false; await editorDrafts.remove(draftKey()); }   // (the draft is in the file now)
+        await this.removeOwnDraft();   // (the draft is in the file now)
       }
       this.downloadedRevision = undefined;
       this.renderStatus();

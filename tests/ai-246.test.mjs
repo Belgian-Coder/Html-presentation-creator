@@ -83,7 +83,7 @@ test('A2: a run split into several undo steps by a change during it says so and 
   const editor = { history: [], changedNodes: new Set(), model: { contains: () => true }, edit(change) { this.history.push({ id: this.history.length + 1 }); change(); }, changed() {} };
   const translations = new Map();
   const c = load([['storeLive', '17-editor-translate-run.js']], { editor, deckLanguages: { readUnit: element => element.words, translationOf: element => translations.get(element) ?? null },
-    editorLanguages: { store: (element, code, value) => { translations.set(element, value); return true; } } });
+    editorLanguages: { list: () => [{ code: 'nl' }, { code: 'de' }, { code: 'fr' }], store: (element, code, value) => { translations.set(element, value); return true; } } });
   const rows = [1, 2, 3, 4, 5].map(n => ({ element: { words: 'w' + n }, scene: {} }));
   const job = { code: 'fr', stepId: 0, steps: [], before: new Map(rows.map(row => [row.element, null])) };
   rows.slice(0, 3).forEach((row, at) => c.storeLive(job, row, 'fr' + at, row.element.words, 'label'));
@@ -122,7 +122,7 @@ test('A6: after a run\'s end line, an Undo or Redo makes the status line count t
 test('A7, A9, A10: one count of texts; the status line quiet while a run goes; the slide named in the original language', () => {
   assert.equal(textOf('editor.transMachineProgress'), 'Slide {slide} of {slides}: {title}', 'no second count in the status line');
   const review = (read('src/js/17-editor-translate-review.js') + read('src/js/17-editor-translate-all.js')), three = read('src/js/17-editor-languages-3.js');
-  assert.match(review, /const counted = run \? editorLanguages\.progress\(this\.target\(\), editorLanguages\.once\(editorLanguages\.rowList\)\) : null;/, 'the chip counts as the language card does');
+  assert.match(review, /const counted = run \? editorLanguages\.progress\(code, editorLanguages\.countedRows\(code, editorLanguages\.rowList\)\) : null;/, 'the chip counts the language that is being translated, as its card does');
   assert.match(three, /if \(machineTranslation\.job\) quiet = true;/);
   assert.match(three, /this\.say\(translationReview\.message \|\| ui\('editor\.transShown'/, 'a message alone, without "N texts shown"');
   assert.match(review, /const titleOf = scene => scene\.getAttribute\('data-title'\) \|\| scene\.getAttribute\('data-name'\);/);

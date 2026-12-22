@@ -432,7 +432,7 @@ def renumber_banners(text):
 
 
 TAG_NAME = re.compile(r'<[^\s/>]+')
-TAG_ATTRIBUTE = re.compile(r'[\s/]*([^\s/>][^\s/=>]*)(?:\s*=+\s*(?:"[^"]*"|\'[^\']*\'|(?![\'"])[^\s>]*))?')   # (as HTMLParser reads them)
+TAG_ATTRIBUTE = re.compile(r'[\s/]*([^\s/>][^\s/=>]*)(?:\s*=+\s*(?:"[^"]*"|\'[^\']*\'|(?![\'"])[^\s>]*))?')   # (as HTMLParser and browsers read them: a "/" before ">" is part of a value without quotes)
 
 
 def attribute_span(raw, wanted):
@@ -454,12 +454,14 @@ def start_tag_with(deck, node, changes, removals=()):
         span = attribute_span(raw, name)
         if span:
             start, end = span
-            raw = raw[:start - 1 if raw[start - 1].isspace() else start] + raw[end:]
+            alone = raw[start - 1].isspace() and (raw[end].isspace() or raw[end] in '/>')   # (a="1"b="2" is allowed: the space before stays then)
+            raw = raw[:start - 1 if alone else start] + raw[end:]
     for name, value in changes.items():
         piece = name if value is None else '%s="%s"' % (name, html.escape(value, quote=True))
         span = attribute_span(raw, name)
         if span:
-            raw = raw[:span[0]] + piece + raw[span[1]:]
+            gap = '' if value is not None or raw[span[1]].isspace() or raw[span[1]] in '/>' else ' '
+            raw = raw[:span[0]] + piece + gap + raw[span[1]:]
         else:
             raw = re.sub(r'\s*(/?>)$', lambda m: ' ' + piece + m.group(1), raw, count=1)
     return raw

@@ -167,9 +167,13 @@
     for (let k = 0; k < count; k++) out.push(cells[k % cells.length]);
     return out;
   }
+  /** A cell's text with its numbers in plain digits and a point: "1,200.5", "12,5" (a decimal comma still being typed) and "1.234,5" too. */
+  function dataPlainText(cell) {
+    return String(cell || '').replace(/\d{1,3}(?:\.\d{3})+,\d+/g, number => number.replace(/\./g, '').replace(',', '.')).replace(/(?<![\d.,])[1-9]\d{0,2}(?:,\d{3})+(?![\d,])/g, number => number.replace(/,/g, '')).replace(/(\d),(?=\d)/g, '$1.');
+  }
   /** The number a cell holds as written in the grid ("12.5%", "€1,200", "−3", "Q4" is 4), or NaN. */
   function dataPlainNumber(cell) {
-    const match = /[-−]?\d+(?:\.\d+)?/.exec(String(cell || '').replace(/(\d),(?=\d{3}(?!\d))/g, '$1'));
+    const match = /[-−]?\d+(?:\.\d+)?/.exec(dataPlainText(cell));
     return match ? Number(match[0].replace('−', '-')) : NaN;
   }
   /** The order of `values` (their places) sorted `how`: 'az', 'za' (words, numbers in them in number order) or 'asc', 'desc' (numbers); empty cells (and cells without a number for 'asc' and 'desc') go last, ties keep their order. */
@@ -199,7 +203,7 @@
       const value = dataPlainNumber(cell);
       if (Number.isNaN(value)) return;
       found++; sum += value;
-      decimals = Math.max(decimals, ((/\d\.(\d+)/.exec(String(cell)) || ['', ''])[1]).length);
+      decimals = Math.max(decimals, ((/\d\.(\d+)/.exec(dataPlainText(cell)) || ['', ''])[1]).length);
     });
     return found ? sum.toFixed(Math.min(decimals, 6)) : '';
   }

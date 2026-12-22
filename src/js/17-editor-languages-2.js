@@ -45,6 +45,7 @@
     removeLanguage(code) {
       const entry = this.list().find(item => item.code === code);
       if (!entry || !askToConfirm(ui('editor.transRemoveAsk', { name: entry.name }))) return;
+      if (machineTranslation.job && machineTranslation.job.code === code) machineTranslation.stop();   // (its texts would come back without the language)
       editorCanvas.finishTyping();
       if (this.code() === code) this.chosen = '';
       editor.listPictures = null;
@@ -176,7 +177,7 @@
       box.addEventListener('keydown', event => {
         const menu = box.querySelector('.trans-io-menu');
         if (event.key === 'Escape' && menu && !menu.hidden) { event.preventDefault(); event.stopPropagation(); this.closeIoMenu(); const opener = box.querySelector('[data-trans="io-menu"]'); if (opener) opener.focus(); return; }   // (Esc in the More list closes only the list)
-        if (event.key === 'ArrowDown' && event.altKey && !event.ctrlKey && !event.metaKey) { event.preventDefault(); this.nextTodo(); return; }   // (Alt+Down: the next text still to do)
+        if (event.key === 'ArrowDown' && event.altKey && !event.ctrlKey && !event.metaKey && !event.target.matches('.trans-row .trans-field')) { event.preventDefault(); this.nextTodo(); return; }   // (Alt+Down: the next text still to do; in a row's text: the next row, translationReview.onKey)
         if (event.key === 'Enter' && event.target.matches('.trans-code, .trans-name, .trans-choice')) { event.preventDefault(); this.onClick({ target: box.querySelector('[data-trans="add-ok"]') }); }
       });
       new MutationObserver((records, observer) => { if (dialog.hidden) { observer.disconnect(); this.box = null; this.building = null; grid.replaceChildren(); translationReview.closed(); } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });

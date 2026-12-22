@@ -119,6 +119,7 @@
       if (list) list.classList.toggle('hides-off-version', !!route && this.hide);
       if (!group) return;
       group.hidden = !routes.length;
+      group.closest('.editor-bar').classList.toggle('has-versions', !!routes.length);   // (round 318: less room for the words beside it)
       const button = group.querySelector('.editor-version-button'), name = route ? route.name : ui('route.allSlides');
       if (button.querySelector('.version-name').textContent !== name) button.querySelector('.version-name').textContent = name;
       button.classList.toggle('is-version', !!route);

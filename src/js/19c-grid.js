@@ -168,16 +168,19 @@
       const lines = editorTables.parseText(text), rows = Array.from(cell.closest('table').rows), row0 = rows.indexOf(cell.parentElement);
       let cut = false;
       editorCanvas.change(() => {
-        const body = cell.closest('table').tBodies[0];   // (more lines than rows: rows are added like the last one, empty)
+        const body = cell.closest('table').tBodies[0], made = new Set();   // (more lines than rows: rows are added like the last one, empty)
         while (body && rows.length < row0 + lines.length && body.rows.length) {
           const copy = body.rows[body.rows.length - 1].cloneNode(true);
           copy.removeAttribute('data-reveal-step'); copy.classList.remove('is-highlight');
+          editorCanvas.stripTranslations(copy); editorReview.stripIds(copy);   // (a new row: not the last one's translations and comments)
+          copy.querySelectorAll('[data-sample], [data-empty-text]').forEach(each => { each.removeAttribute('data-sample'); each.removeAttribute('data-empty-text'); });
           Array.from(copy.cells).forEach(each => { each.textContent = ''; });
-          body.appendChild(copy); rows.push(copy);
+          body.appendChild(copy); rows.push(copy); made.add(copy);
         }
         lines.forEach((line, offset) => line.forEach((value, step) => {
         const target = rows[row0 + offset] && rows[row0 + offset].cells[cell.cellIndex + step];
         if (target) target.textContent = value; else cut = true;
+        if (target && made.has(target.parentElement) && !editorLanguages.sameInEveryLanguage(value)) editorCanvas.markShownLanguage(target);   // (round 318: another language shown: the words of a new row are that language's; its numbers are everyone's)
       }));
       });
       if (cut) showToast(ui('grid.cut'));

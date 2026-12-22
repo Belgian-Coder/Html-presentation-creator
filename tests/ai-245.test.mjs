@@ -99,7 +99,7 @@ test('A6: storeLive makes the run ONE undo step while it is the last step, a new
   const translations = new Map();
   const c = load([['storeLive', '17-editor-translate-run.js']], { editor,
     deckLanguages: { readUnit: element => element.words, translationOf: (element, code) => translations.get(element) ?? null },
-    editorLanguages: { store: (element, code, value) => { translations.set(element, value); stored.push(value); return true; } } });
+    editorLanguages: { list: () => [{ code: 'nl' }, { code: 'de' }, { code: 'fr' }], store: (element, code, value) => { translations.set(element, value); stored.push(value); return true; } } });
   const rows = [1, 2, 3, 4].map(n => ({ element: { words: 'w' + n }, scene: {} }));
   const job = { code: 'fr', stepId: 0, before: new Map(rows.map(row => [row.element, null])) };
   assert.equal(c.storeLive(job, rows[0], 'fr1', 'w1', 'label'), true);

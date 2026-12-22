@@ -17,6 +17,7 @@
       if (connected) this.selected.removeAttribute('data-connect');
       this.finishTyping();
       const copying = mode === 'move' && (event.ctrlKey || event.metaKey || event.altKey) && !editorMotion.records(mode);   // (Ctrl or Alt at the start: the drag leaves a copy, and the step says so)
+      const future = editor.future;   // (record() empties the redo list: kept for a drag that changes nothing)
       editor.nextLabel = copying ? ui('editor.historyDragCopy') : ui({ move: 'editor.historyMove', resize: 'editor.historyResize', rotate: 'editor.historyTurn' }[mode]);
       editor.record();
       editor.nextLabel = null;
@@ -27,7 +28,7 @@
       const altCopy = mode === 'move' && event.altKey && !editorMotion.records(mode);   // (Alt pressed at the start copies; Alt held then does not also turn snapping off)
       const copies = mode === 'move' && (event.ctrlKey || event.metaKey || altCopy) && !editorMotion.records(mode) ? editorLayers.leaveCopies([element].concat(editorTools.group.filter(other => other !== element && this.isFree(other) && !editorLayers.isLocked(other)))) : [];
       // everything the drag needs from its start to its end (moved and heightTouched change on the way)
-      const drag = { mode, dir, element, together, freeFirst, connected, copies, altCopy, moved: false, touch: event.pointerType === 'touch' };
+      const drag = { future, mode, dir, element, together, freeFirst, connected, copies, altCopy, moved: false, touch: event.pointerType === 'touch' };
       drag.start = this.dragStartOf(event, element, mode);
       const turned = (parseFloat(element.style.rotate) || 0) * Math.PI / 180;
       drag.turn = { cos: Math.cos(turned), sin: Math.sin(turned) };   // a resize follows the element's own (turned) sides
@@ -290,13 +291,13 @@
       if (!moved || stayed) copies.forEach(copy => copy.remove());   // the copies and their line breaks
       if (!moved && connected) element.setAttribute('data-connect', connected);
       if (moved && connected) showToast(ui('editor.connectUnlinked'));
-      if (!moved && (together.length || freeFirst)) { editor.history.pop(); editor.renderAll(); return; }   // pressed and let go: they stay in the layout
+      if (!moved && (together.length || freeFirst)) { editor.history.pop(); editor.future = drag.future; editor.renderAll(); return; }   // pressed and let go: they stay in the layout
       if (moved && together.length) showToast(ui('editor.groupFreedToMove'));
       // a click on a handle, or back where it started with nothing else changed (no copies, no blocks placed freely, no arrow
       // unlinked): no empty undo step
       const othersUnchanged = drag.alsoChanged.every((other, index) => (other.getAttribute('style') || '') === drag.othersBefore[index]);
       const copiesKept = copies.some(copy => copy.isConnected);
-      if ((element.getAttribute('style') || '') === drag.styleBefore && othersUnchanged && (!moved || (!copiesKept && !together.length && !connected))) { editor.history.pop(); this.drawSelection(); return; }
+      if ((element.getAttribute('style') || '') === drag.styleBefore && othersUnchanged && (!moved || (!copiesKept && !together.length && !connected))) { editor.history.pop(); editor.future = drag.future; this.drawSelection(); return; }
       this.selectedPath = this.pathOf(element);   // a copy in front of it changes its place in the file
       if (copiesKept && !drag.followers.length) { this.lastDuplicate = { slide: editor.selected && editor.selected.getAttribute('data-name'), path: String(this.selectedPath), x: start.left, y: start.top }; this.drawDuplicateGhost(); }   // (smart duplicate: Ctrl+D goes as far again, and the ghost shows where)
       if (mode === 'resize') editorTools.refit(element);   // Keep fitting: its text fills the new size

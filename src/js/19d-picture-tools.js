@@ -194,6 +194,7 @@
       const fresh = new Image();
       fresh.src = dataUrl;
       await fresh.decode().catch(() => {});   // (decoded first: the canvas shows the new picture at its size at once, and the selection frame fits it)
+      if (!editor.element || !editorCanvas.scene || !editorCanvas.scene.contains(image)) return;   // (another slide opened meanwhile, or the editor closed: nothing changes there)
       editorCanvas.change(() => {
         const assets = editor.modelAssets();
         image.setAttribute('data-asset', addAsset(assets, dataUrl, old + '-transparent'));

@@ -12,12 +12,15 @@
       state.typedFrom = null;
     },
     /** The grid's data as a copy that nothing else changes. */
-    copyOf(state) { return JSON.parse(JSON.stringify({ spec: state.spec, rows: state.rows, columns: state.columns, heads: state.heads, unitWas: this.unitOf(state), targetWas: null })); },
+    copyOf(state) { return JSON.parse(JSON.stringify({ spec: state.spec, rows: state.rows, columns: state.columns, heads: state.heads, unitWas: this.unitOf(state), targetWas: null, compareWas: this.comparedWith(state) })); },
+    /** The series the selected chart is compared with (data-compare; null: none), or undefined when the grid is not a chart's. */
+    comparedWith(state) { const figure = state.spec.chart && editorCanvas.selected; return figure && figure.matches('.chart') ? figure.getAttribute('data-compare') : undefined; },
     /** Takes a snapshot back into the grid: its data, and the chart's unit (written again, so a pasted unit goes with the paste) and the target line a paste dropped (written back). */
     apply(state, snapshot) {
-      const { unitWas, targetWas } = snapshot;
+      const { unitWas, targetWas, compareWas } = snapshot, figure = editorCanvas.selected;
+      if (compareWas !== undefined && figure && figure.matches('.chart')) { if (compareWas === null) figure.removeAttribute('data-compare'); else figure.setAttribute('data-compare', compareWas); }   // (a paste may have moved the comparison)
       Object.assign(state, JSON.parse(JSON.stringify(snapshot)), { typing: null });
-      delete state.unitWas; delete state.targetWas;
+      delete state.unitWas; delete state.targetWas; delete state.compareWas;
       if (typeof unitWas === 'string') { state.unit = unitWas; state.dirtyUnit = true; }
       state.dropTarget = false;
       state.restoreTarget = targetWas && targetWas.undo ? targetWas : null;

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const ctx = load(['dataNameLists', 'dataSeries', 'dataPlainNumber', 'dataSortOrder', 'dataSparkPoints', 'dataTotal']);
+const ctx = load(['dataNameLists', 'dataSeries', 'dataPlainText', 'dataPlainNumber', 'dataSortOrder', 'dataSparkPoints', 'dataTotal']);
 const series = (seeds, count, lang) => plain(ctx.dataSeries(seeds, count, ctx.dataNameLists(lang)));
 
 test('one seed is copied, no pattern repeats', () => {

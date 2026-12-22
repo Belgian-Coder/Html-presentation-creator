@@ -22,9 +22,9 @@
       const actions = {
         undo: () => this.undo(), redo: () => this.redo(), play: () => this.playFromHere(), 'export-pdf': () => this.exportPdf(), 'print-handout': () => this.exportPdf(true), 'print-lines': () => this.exportPdf('lines'),
         settings: () => { settingsPanel.page = 'look'; settingsPanel.open(); },   // (File › Settings…: the themes first, on Look)
-        'theme-settings': () => this.openLook(), save: () => this.save(), 'save-as': () => this.saveAs(), new: () => this.openNewDialog(), 'new-start': () => this.pickStarter(button),
+        'theme-settings': () => this.openLook(), save: () => this.save(), 'save-as': () => this.saveAs(), new: () => this.openNewDialog(), 'new-start': () => this.pickStarter(button, true),
         'new-notes': () => notesStart.open({ theme: this.starterTheme, lang: this.starterLang, langChosen: this.starterLangChosen }),   // (round 256: New presentation › From my notes)
-        close: () => this.askToClose(), 'add-slide': () => this.openTemplateDialog(), 'duplicate-slide': () => this.duplicateSlide(), 'duplicate-glide': () => this.duplicateSlide(true),
+        close: () => this.askToClose(), 'add-slide': () => this.openTemplateDialog(), 'bar-new-slide': () => this.openTemplateDialog(), 'duplicate-slide': () => this.duplicateSlide(), 'duplicate-glide': () => this.duplicateSlide(true),
         'delete-slide': () => this.deleteSlide(), 'slide-up': () => this.moveSelectedBy(-1), 'slide-down': () => this.moveSelectedBy(1),
         'close-dialog': () => this.closeDialog(),
         'data-tables': () => editorTables.open(), 'data-unlink': () => editorTables.unlink(), 'block-make': () => editorBlocks.make(), 'block-update': () => editorBlocks.updateAll(), 'block-detach': () => editorBlocks.detach(), 'reusable-blocks': () => editorBlocks.open(),

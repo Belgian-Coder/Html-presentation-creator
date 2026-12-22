@@ -50,12 +50,12 @@ test('mediaShrink.candidates: a picture that a layout or a recording also names 
 test('flushDraft: Undo back to the file while a draft is being written: the draft goes after that write, and the older drafts stay', async () => {
   const log = [];
   let written;
-  const { flushDraft } = load(['flushDraft'], {
+  const { flushDraft, removeOwnDraft } = load(['flushDraft', 'removeOwnDraft'], {
     clearTimeout() {}, cancelIdleCallback() {}, performance, Blob, draftKey: () => 'mine', fileFingerprint: () => 'f', livePages: { start() {} }, textFingerprint: text => text,
     editorDrafts: { set: () => { log.push('set'); return new Promise(done => { written = () => { log.push('written'); done('mine'); }; }); }, remove: async () => { log.push('remove'); } },
   });
   let html = 'changed';
-  const editor = { dirty: true, model: {}, cleanHtml: 'file', serialize: () => html, workTheme: () => '', renderStatus() {}, draftWritten() {}, dropDeclinedDrafts: () => log.push('dropped'), flushDraft };
+  const editor = { dirty: true, model: {}, cleanHtml: 'file', serialize: () => html, workTheme: () => '', renderStatus() {}, draftWritten() {}, dropDeclinedDrafts: () => log.push('dropped'), flushDraft, removeOwnDraft };
   editor.flushDraft();
   html = 'file';
   const back = editor.flushDraft();
@@ -66,17 +66,24 @@ test('flushDraft: Undo back to the file while a draft is being written: the draf
   assert.deepEqual(log, ['set', 'written', 'remove']);
 });
 
-test('Earlier versions: a restored version of another copy leaves this file its own id', async () => {
-  const own = parseDocument('<div id="deck" data-deck-id="mine"></div>');
-  const other = parseDocument('<div id="deck" data-deck-id="theirs"><div id="stage"><section class="scene" data-name="a"></section></div></div>');
+test('Earlier versions: a restored version gets the id of the opened file, never that of a new talk with a file of its own', async () => {
+  const restoredId = async (bound, versionId, now = bound || 'opened', started = bound) => {
+  const own = parseDocument('<div id="deck" data-deck-id="' + now + '"></div>'), deck = { getAttribute: () => 'opened' };
+  const other = parseDocument('<div id="deck" data-deck-id="' + versionId + '"><div id="stage"><section class="scene" data-name="a"></section></div></div>');
   const query = other.querySelector.bind(other), queryAll = other.querySelectorAll.bind(other), plainly = selector => selector.replace(' > ', ' ');
   other.querySelector = selector => query(plainly(selector));
   other.querySelectorAll = selector => queryAll(plainly(selector));
   let restored = null;
-  const editor = { model: own, selected: null, closeDialog() {}, record() {}, restore: step => { restored = step; }, snapshot() { return { deckAttributes: ['x', this.model.getElementById('deck').getAttribute('data-deck-id')] }; } };
-  const { restore } = load([['restore', '17-editor-versions.js']], { editor, UNDO_DECK_ATTRIBUTES: ['style', 'data-deck-id'], DOMParser: class { parseFromString() { return other; } }, editorCanvas: { finishTyping() {} }, showToast() {}, ui: key => key });
+  const editor = { model: own, freshDeckId: started, freshFile: bound && { deckId: bound }, selected: null, closeDialog() {}, record() {}, restore: step => { restored = step; }, snapshot() { return { deckAttributes: ['x', this.model.getElementById('deck').getAttribute('data-deck-id')] }; } };
+  const { restore } = load([['restore', '17-editor-versions.js']], { editor, deck, UNDO_DECK_ATTRIBUTES: ['style', 'data-deck-id'], DOMParser: class { parseFromString() { return other; } }, editorCanvas: { finishTyping() {} }, showToast() {}, ui: key => key });
   await restore.call({ load: async () => '<html>', labelOf: () => '' }, {});
-  assert.deepEqual(plain(restored.deckAttributes), ['x', 'mine']);
+  return restored.deckAttributes[1];
+  };
+  assert.equal(await restoredId(null, 'theirs'), 'opened');
+  assert.equal(await restoredId('new-talk', 'opened'), 'opened');   // (New presentation saved in a file of its own, then the version from before: Save asks for a place, it never writes over that file)
+  assert.equal(await restoredId('new-talk', 'new-talk'), 'new-talk');
+  assert.equal(await restoredId('new-talk', 'new-talk', 'opened'), 'new-talk');   // (the version from before restored first, then the new talk's own again)
+  assert.equal(await restoredId(null, 'new-talk', 'new-talk', 'new-talk'), 'new-talk');   // (a new talk saved as a download: no file is bound to it)
 });
 
 test('poll: a vote added while the percents count up changes the number they end on', () => {

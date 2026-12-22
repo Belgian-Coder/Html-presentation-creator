@@ -72,6 +72,7 @@
     },
     /** Takes the translations (data-tr-*) and their state off an element and everything in it: a new point with other words does not keep the old point's translations. */
     stripTranslations(root) {
+      [root, ...root.querySelectorAll('[data-tr-marked]')].forEach(node => { if (node.hasAttribute('data-tr-marked')) node.removeAttribute('lang'); });   // (round 318: the canvas-only language mark goes with its sign, or it would be saved)
       [root, ...root.querySelectorAll('*')].forEach(node => Array.from(node.attributes).forEach(attribute => { if (/^data-tr-|^data-trans-state$/.test(attribute.name)) node.removeAttribute(attribute.name); }));
     },
     /** Marks a new point's text as typed in the language shown (canvas only): its words are saved as that language's translation, not as the original. */

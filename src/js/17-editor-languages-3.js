@@ -39,7 +39,7 @@
     withTwins(row) { const group = this.twinGroups && this.twinGroups.get(row.element); return group ? [row].concat(this.rowList.filter(item => group.includes(item.element))) : [row]; },
     /** A language card's words ("42 of 60 texts (70%), 12 to check") and its share of done, for `rows` (counted once). */
     cardOf(code, rows) {
-      const shown = this.once(rows), { done, total } = this.progress(code, shown), percent = total ? Math.round(100 * done / total) : 100;
+      const shown = this.countedRows(code, rows), { done, total } = this.progress(code, shown), percent = total ? Math.round(100 * done / total) : 100;
       const machine = shown.filter(row => !row.wordless && translationMarks.status(row.element, code) === 'machine').length;
       const look = machine && code === this.target ? translationReview.lookRows(shown).length : 0;   // (round 246: the translations that seem off, before the rest to check)
       const same = shown.filter(row => this.same(row, code)).length;   // (round 298: copies of the original, said apart)
@@ -60,10 +60,10 @@
       });
     },
     /** Round 247: the card of the language being translated drawn again (while a run goes, with the note beside Translate everything: both say the same count). */
-    renderCard() {
-      const button = this.box && this.box.querySelector('[data-trans="pick"][aria-pressed="true"]');
+    renderCard(code) {
+      const button = this.box && this.box.querySelector('[data-trans="pick"][data-code="' + CSS.escape(code) + '"]');
       if (!button) return;
-      const card = this.cardOf(this.target, this.rowList);
+      const card = this.cardOf(code, this.rowList);
       button.querySelector('.trans-meter').style.setProperty('--p', card.percent + '%');
       if (button.querySelector('span').textContent !== card.words) button.querySelector('span').textContent = card.words;
     },

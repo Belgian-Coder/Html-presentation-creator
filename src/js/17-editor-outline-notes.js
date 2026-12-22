@@ -295,6 +295,8 @@
         const first = slides[0];
         return [{ kind: 'title', title: first.title, subtitle: '', chapter: '', points: [], numbers: [], notes: first.notes || [] }].concat(slides.slice(1));
       }
+      const only = slides.length === 1 && slides[0], plain = list => !(list || []).length;
+      if (only && only.kind === 'statement' && only.title && !only.subtitle && !only.table && plain(only.points) && plain(only.numbers)) return [Object.assign({}, only, { kind: 'title' })];   // (round 318: one line of notes is the title slide, not a title slide and a statement of the same words)
       const lead = slides.find(slide => slide.kind === 'chapter') || slides[0];
       return [{ kind: 'title', title: outlineSlides.titleOf(lead), subtitle: '', chapter: '', points: [], numbers: [], notes: [] }].concat(slides);
     },
@@ -306,7 +308,7 @@
       pastedTables.pending = [];
       try {
         editor.newHere('', start.theme, start.minutes, {
-          label: ui('notesStart.history'), done: ui('notesStart.done', { count: made.length, minutes: start.minutes }), title: lead ? outlineSlides.titleOf(lead) : '',
+          label: ui('notesStart.history'), done: countText(made.length, 'notesStart.doneOne', 'notesStart.done', { minutes: start.minutes }), title: lead ? outlineSlides.titleOf(lead) : '',
           fill: () => {
             let after = null;
             made.forEach((slide, at) => runSafely('notes slide', () => { after = editor.insertSlide(outlineSlides.build(slide), after); after.setAttribute('data-estimate', String(seconds[at])); inserted.push(after); }));

@@ -183,7 +183,7 @@
         translation was typed since the run began, is left out. */
     storeLive(job, row, value, original, label) {
       const element = row.element;
-      if ((job.controller && job.controller.signal.aborted) || !editor.model || !editor.model.contains(element) || deckLanguages.readUnit(element) !== original) return false;   // (round 245: Undo or Redo stops the run, editor.restore; a text that came back just then is not stored)
+      if ((job.controller && job.controller.signal.aborted) || !editor.model || !editor.model.contains(element) || deckLanguages.readUnit(element) !== original || !editorLanguages.list().some(entry => entry.code === job.code)) return false;   // (round 245: Undo or Redo stops the run, editor.restore; a text that came back just then is not stored)
       if (job.before.has(element) && deckLanguages.translationOf(element, job.code) !== job.before.get(element)) return false;
       const now = deckLanguages.translationOf(element, job.code);
       if (now !== null && this.plainOf(now) === this.plainOf(value) && translationMarks.status(element, job.code) === 'machine') { job.same = (job.same || 0) + 1; return false; }   // (round 247: Try again got the same words back: nothing to store, no undo step)

@@ -42,7 +42,7 @@ test('A1, A9: a flagged row offers Keep, Edit, Use the original and Try again; T
   const editor = { history: [], changedNodes: new Set(), model: { contains: () => true }, edit(change) { this.history.push({ id: this.history.length + 1 }); change(); }, changed() {} };
   const element = { words: 'Hello there', de: 'Hallo  da' };
   const c = load(['machineTranslation'], { editor, deckLanguages: { readUnit: el => el.words, translationOf: el => el.de ?? null },
-    translationMarks: { status: () => 'machine' }, translateDecode: text => text, editorLanguages: { store: () => { throw new Error('nothing to store'); } } });
+    translationMarks: { status: () => 'machine' }, translateDecode: text => text, editorLanguages: { list: () => [{ code: 'nl' }, { code: 'de' }, { code: 'fr' }], store: () => { throw new Error('nothing to store'); } } });
   const job = { code: 'de', stepId: 0, steps: [], before: new Map([[element, 'Hallo  da']]) };
   assert.equal(c.machineTranslation.storeLive(job, { element, scene: {} }, 'Hallo da', 'Hello there', 'label'), false);
   assert.equal(job.same, 1);
@@ -61,10 +61,10 @@ test('A2, A4, A5: one count everywhere: a group of the same words counts once, f
   assert.ok(alone.length === 1 && alone[0] === d);
   assert.equal(c.once.call({}, self.rowList).length, 3, 'no window drawn yet: every row');
   const three = read('src/js/17-editor-languages-3.js'), review = (read('src/js/17-editor-translate-review.js') + read('src/js/17-editor-translate-all.js')), run = read('src/js/17-editor-translate-run.js');
-  assert.match(three, /const shown = this\.once\(rows\), \{ done, total \} = this\.progress\(code, shown\)/, 'the cards count once');
+  assert.match(three, /const shown = this\.countedRows\(code, rows\), \{ done, total \} = this\.progress\(code, shown\)/, 'the cards count once');
   assert.match(three, /translationReview\.lookRows\(shown\)\.length/, 'A2: Look at N counts the rows Show lists');
   assert.match(review, /editorLanguages\.once\(this\.openRows\(\)\)\.length/, 'A4: the texts to translate count once');
-  assert.match(review, /if \(run\) editorLanguages\.renderCard\(\);/, 'A5: the card redraws with the note');
+  assert.match(review, /if \(run\) editorLanguages\.renderCard\(code\);/, 'A5: the card redraws with the note');
   assert.match(run, /!\(editorLanguages\.twinFollowers && editorLanguages\.twinFollowers\.has\(element\)\); \}\)\.length;/, 'the end line counts once');
   assert.doesNotMatch(review + three, /twins\.get\(row\)/, 'no twin lookup by a row object that a refresh replaced');
 });

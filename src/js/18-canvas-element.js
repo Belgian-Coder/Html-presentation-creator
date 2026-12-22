@@ -53,17 +53,21 @@
         line.style[guide.axis === 'x' ? 'left' : 'top'] = at + 'px';
         line.classList.toggle('is-leaving', at < 0 || at > size);
       };
-      const end = () => {
+      const letGo = () => {
         window.removeEventListener('pointermove', place);
         window.removeEventListener('pointerup', end);
-        window.removeEventListener('pointercancel', end);
+        window.removeEventListener('pointercancel', cancel);
+      };
+      const cancel = () => { letGo(); line.style[guide.axis === 'x' ? 'left' : 'top'] = guide.at + 'px'; line.classList.remove('is-leaving'); };   // (a second finger, or the browser took the gesture: the guide stays where it was)
+      const end = () => {
+        letGo();
         if (Math.round(at) === Math.round(guide.at)) return;   // a click, no move
         if (at < 0 || at > size) this.setUserGuides(guides.filter((other, n) => n !== index), 'editor.historyGuideRemove');
         else this.setUserGuides(guides.map((other, n) => (n === index ? { axis: other.axis, at } : other)), 'editor.historyGuide');
       };
       window.addEventListener('pointermove', place);
       window.addEventListener('pointerup', end);
-      window.addEventListener('pointercancel', end);
+      window.addEventListener('pointercancel', cancel);
     },
     /** Shows the snap lines at x and y and the equal-gap marks while an element is dragged (null hides a line). */
     showGuides(x, y, gaps) {

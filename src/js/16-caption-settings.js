@@ -53,8 +53,9 @@
       if (this.language() !== language) {
         const was = this.on;
         if (was) this.stop();
+        const token = this.startToken;
         await this.checkLocal();
-        if (was) this.start();
+        if (was && token === this.startToken) this.start();
       }
       captionTranslation.check();
       this.resend();

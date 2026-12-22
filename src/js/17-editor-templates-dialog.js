@@ -153,6 +153,7 @@
       editorTour.end();   // (the tour ends when a window opens: two backdrops never stack)
       editorHelp.closeNew();   // (so does the What's new card)
       editorNarration.replaced();   // (a recording in the Narration window ends when another window takes its place)
+      if (aiDeck.controller) aiDeck.controller.abort();   // (so does an answer or a translation under way in the window it replaces)
       layoutPreview.stop();   // (a layout's live preview ends with the window's old content)
       const dialog = this.element.querySelector('.editor-dialog');
       dialog.querySelectorAll('.editor-dialog-back').forEach(back => back.remove());   // (the back step of a Share and export window is for that window only)

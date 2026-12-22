@@ -82,7 +82,11 @@
       const bar = box.querySelector('.share-scope');
       if (!bar) return;
       const backups = bar.querySelector('.share-scope-backups-box'), value = () => (bar.querySelector('.share-scope-radio:checked') || { value: '' }).value;
-      const count = () => { bar.querySelector('.share-scope-count').textContent = this.countText(this.current()); };
+      const count = () => {
+        const line = bar.querySelector('.share-scope-count'), picked = this.current(), onPill = picked.route ? editorRoutes.playedOf(picked.route).length : editorRoutes.talkScenes().filter(scene => !scene.hasAttribute('data-skip')).length;
+        line.textContent = this.countText(picked);
+        line.classList.toggle('sr-only', picked.scenes.length === onPill);   // (round 318: the chosen pill already says it: the line shows only when backup or hidden slides make a difference)
+      };
       const keep = () => { this.bar = { choice: value(), backups: backups ? backups.checked : false, active: this.activeId() }; count(); changed(); };
       bar.querySelectorAll('.share-scope-radio').forEach(radio => radio.addEventListener('change', () => { if (backups) backups.checked = value() === ''; keep(); }));   // (a version: its own slides; the backups are one tick away)
       if (backups) backups.addEventListener('change', keep);

@@ -133,9 +133,10 @@
       this.save({ language: code });
       const was = this.on;
       if (was) this.stop();
+      const token = this.startToken;
       await this.checkLocal();
       captionTranslation.check();
-      if (was) this.start();
+      if (was && token === this.startToken) this.start();   // (not when they were turned off or another language was picked meanwhile)
     },
 
     /** Asks the browser whether the language can run on this computer: available (downloaded), downloadable, downloading or unavailable (a start waits for a check still running: checking). */
@@ -220,7 +221,7 @@
       if (!this.isSupported()) { showToast(ui('toast.captionsUnsupported')); return; }
       const token = ++this.startToken;
       this.micBlocked = false;
-      if (this.checkedFor !== this.language()) await this.checkLocal();   // (first, while off: a check fed while on but not yet listening would turn the captions off)
+      if (this.checkedFor !== this.language()) { do await this.checkLocal(); while (this.checkedFor !== this.language() && token === this.startToken); }   // (first, while off: a check fed while on but not yet listening would turn the captions off)
       else if (this.checking) await this.checking;   // (a check still running, e.g. Settings just opened: its answer says whether this computer can listen)
       if (this.on || token !== this.startToken) return;   // (Off was pressed meanwhile, or another start runs)
       this.on = true;
