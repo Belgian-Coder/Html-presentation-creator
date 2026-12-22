@@ -23,6 +23,7 @@
       const picked = String(window.getSelection() || '').trim();
       if (picked && picked.length < 80 && !/\n/.test(picked)) this.text = picked;
       const wasOpen = this.isOpen();
+      editorCanvas.finishTyping();   // (words typed just now are looked in too)
       editorHelp.closeNew();   // (the What's new card would lie over the matches)
       this.element.hidden = false;
       if (!wasOpen) playAgain(this.element, 'is-entering');
@@ -133,7 +134,7 @@
         const node = walker.currentNode;
         if (!this.isLookedIn(node)) continue;
         let block = node.parentElement;
-        while (block.parentElement && /^(SPAN|B|I|U|S|EM|STRONG|A|MARK|SUB|SUP|CODE|SMALL|ABBR)$/.test(block.tagName)) block = block.parentElement;
+        while (block.parentElement && /^(SPAN|B|I|U|S|EM|STRONG|A|MARK|SUB|SUP|CODE|SMALL|ABBR|BDI|BDO|CITE|DEL|DFN|INS|KBD|Q|SAMP|VAR)$/.test(block.tagName)) block = block.parentElement;
         const runs = blocks.get(block), last = runs && runs[runs.length - 1];
         if (!runs) blocks.set(block, [[node]]);
         else if (this.isApart(block, last[last.length - 1], node)) runs.push([node]);
@@ -211,6 +212,7 @@
     refresh() { if (!this.isOpen()) return; this.scan(false); this.paint(); },
     /** Goes to the next (1) or previous (-1) match, round past the ends. */
     step(by) {
+      if (this.foundAgain()) { this.show(); return; }   // (typed on a slide meanwhile: the matches are other nodes now)
       if (!this.matches.length) return;
       if (this.shown) this.current = (this.current + by + this.matches.length) % this.matches.length;   // (the first match, from typing, is only shown: no step yet)
       this.show();
@@ -308,7 +310,8 @@
     },
     /** Every match on every slide: one undo step. */
     replaceAll() {
-      this.foundAgain();
+      editorCanvas.finishTyping();
+      this.scan(false);   // (always: words typed on a slide that had no match count too)
       if (!this.matches.length) { this.paint(); return; }
       const pattern = this.pattern(), scenes = new Set(this.matches.map(match => match.spot.scene)), found = { count: this.matches.length, slides: scenes.size };
       editor.nextLabel = ui('editor.findHistory');

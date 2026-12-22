@@ -249,7 +249,7 @@
       if (!this.box || state.currentIndex < 0) return;
       stage.querySelectorAll('video, audio').forEach(media => { media.muted = true; });   // (this window reads: the slide's own sound stays in the talk's window)
       if (this.pinned < 0) this.pinned = state.currentIndex;
-      const key = [this.shownIndex(), this.onLive(this.shownIndex()) ? state.step : 'p', deckLanguages.code, sync.snapshotApplied ? 's' : 'w'].join(':');
+      const key = [this.shownIndex(), this.onLive(this.shownIndex()) ? state.step : 'p', deckLanguages.code, sync.snapshotApplied ? 's' : 'w', talkPosition(this.shownIndex()), talkLength()].join(':');   // (another talk version, or a chapter left out: the count and the bar change)
       this.updateStatus();
       if (key === this.renderedKey) return;
       this.renderedKey = key;

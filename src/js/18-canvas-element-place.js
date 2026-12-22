@@ -51,7 +51,7 @@
         until: () => { if (value) element.setAttribute('data-until', value); else element.removeAttribute('data-until'); },
         appear: () => this.setAppear(element, value),
         order: () => element.style.setProperty('--order', clamp(parseInt(value, 10) || 0, 0, 40)),
-        step: () => element.setAttribute('data-reveal-step', clamp(parseInt(value, 10) || 1, 1, 40)),
+        step: () => { element.setAttribute('data-reveal-step', clamp(parseInt(value, 10) || 1, 1, 40)); element.removeAttribute('data-editor-step-added'); },   // (a click a person chose is theirs: Animation › None leaves it)
         effect: () => { if (value) element.setAttribute('data-reveal-effect', value); else element.removeAttribute('data-reveal-effect'); this.dropHidingEffect(element); },
         speed: () => editorLayers.setSpeed(element, value),
         ease: () => editorLayers.setEase(element, value),
@@ -90,6 +90,7 @@
     /** How the element appears: always, with the slide (in the slide's order) or on a click; its speed and easing stay. */
     setAppear(element, mode) {
       const speed = editorLayers.speedOf(element), ease = editorLayers.easeOf(element);
+      element.removeAttribute('data-editor-step-added');   // (chosen by a person from now on)
       element.classList.toggle('reveal', mode === 'slide');
       if (mode === 'slide' && !element.style.getPropertyValue('--order')) element.style.setProperty('--order', this.nextOrder());
       if (mode !== 'slide') element.style.removeProperty('--order');
@@ -111,6 +112,7 @@
     setClickNumber(element, number) {
       const appears = revealStepOf(element), plays = element.matches(':is(video, audio)[data-play-step]') ? playStepOf(element) : 0;
       if (appears || !plays) element.setAttribute('data-reveal-step', number);
+      element.removeAttribute('data-editor-step-added');
       if (plays) element.setAttribute('data-play-step', appears ? clamp(number + Math.max(0, plays - appears), 1, 40) : number);
     },
     /** An attribute set to `value`, or taken away when the value is empty. */

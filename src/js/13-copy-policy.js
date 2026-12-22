@@ -84,7 +84,7 @@
     ['new slidesOnly', 'attr', 'data-optional-chapters'],   // (what may be left out when late: the presenter's planning)
     ['noNarration', 'attr', 'data-estimate', 'section.scene'],   // (round 295: planned seconds are the speaker's plan: not for an audience (slides only) or a reviewer; a narrated copy keeps them, a slide without narration waits that long)
     ['view slidesOnly noPresenter', 'attr', 'data-spotlight'],   // (round 295: the author's own pointer and spotlight settings of this browser: not in an audience, review or narrated copy; round 303: nor in any copy that goes to someone else (with notes, without the presenter view, a print copy): only Save, Save as and Play from here keep them)
-    ['view slideCopy', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'],
+    ['view slideCopy', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides data-editor-step-added'],
     ['view new slideCopy', 'attr', 'data-trans-state'],   // (which translations a machine made and what original they belong to: for the editor's review)
     ['view', 'attr', 'data-glossary'],   // (the translation glossary: words never translated, word pairs, je or u)   // (notes and comments for the editor)
     ['share slideCopy', 'attr', 'data-rid data-rid-next'],   // (the ids that tie a review comment to its element: only a copy for review carries them)

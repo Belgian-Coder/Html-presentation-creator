@@ -95,6 +95,12 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Edit data:** the comparison only changes when you keep the rows. Removing a note can be undone, and Redo drops the target line again.
 - **Reusable blocks** follow a merged or replaced picture whose name has a special character, such as `&`.
 - **Record a take:** Retake keeps the old end until the new recording holds something. With a full browser storage it says so, and nothing recorded is deleted. A video that breaks off while it is put together is not saved, and your take stays.
+- **Record a take:** on a busy computer the list shows every slide, and Retake cuts at the right moment.
+- **Record a take:** a first recording that holds nothing brings you back to Start, not to an empty list.
+- **Find and replace:** Next and Replace all also count the words you just typed.
+- **Animation › None** keeps a click number you chose yourself.
+- **Translations:** a sentence with a key name or an abbreviation in it (`<kbd>`, `<abbr>`) is one text, in the window and in `deck.py`.
+- **Talk versions with an order of their own:** the plan and the pace stay right when you leave out a chapter during the talk. The reading view shows the new number of slides at once.
 - **Edit data:** pasting series in another order keeps the comparison and the highlight on the same series. Undo also brings back a target line you dropped after Keep.
 - **Comments and Find and replace** work right after you typed on the slide. **Next** in Find and **Go to** in Find an action no longer bring back the words from before. Before, a reply or a replacement could get lost.
 - **Translations:** approving, editing, copying or importing speaker notes keeps their bold words, links and lists. Esc keeps what you were typing. Keys, abbreviations and quotes keep their formatting.

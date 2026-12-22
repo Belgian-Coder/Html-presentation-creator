@@ -129,7 +129,7 @@
       const segment = { id: 'take-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), ms: 0, cut: null, cues: [], mime: choice.type, partial: true };
       if (cut) segment.retakes = { keep: cut.keep.map(kept => [kept.id, kept.cut]), drop: cut.drop };   // (the old end goes only once the new one is there; kept with it, for a tab closed meanwhile)
       const current = this.current = { segment, recorder, cut, chunks: [], seq: 0, writes: Promise.resolve(), started: performance.now() };
-      recorder.addEventListener('start', () => { current.started = performance.now(); segment.at = Date.now(); });   // (the video's first moment: a kept transcript is timed from it)
+      recorder.addEventListener('start', () => { current.started = performance.now(); segment.at = Date.now(); segment.cues = segment.cues.slice(-1).map(([name, step]) => [name, step, 0]); });   // (the video's first moment: a kept transcript is timed from it, and the slide then shown is its first one)
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) this.saveChunk(current, event.data); });
       recorder.addEventListener('stop', () => runSafely('take', () => this.finish(current)));
       goToSlide(index);
@@ -212,7 +212,9 @@
         if (current.cut) showToast(ui('take.retakeEmpty'));
       }
       this.current = null;
-      this.showList();
+      if (this.segments.length) { this.showList(); return; }
+      this.phase = 'idle';   // (a first take that holds nothing: back to Start, not an empty list)
+      this.showStart('take.empty');
     },
 
     /* ---- Retake, save, discard ---- */
@@ -288,7 +290,7 @@
       tidy.push(() => { if (recorder.state !== 'inactive') recorder.stop(); });
       const chunks = [], job = this.joining = { cancelled: false, done: 0, total: plan.total };
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) chunks.push(event.data); });
-      let broken = null;   // (the recorder gave up: what it made so far is no whole video)
+      let started = false, broken = null;   // (the recorder gave up: what it made so far is no whole video)
       recorder.addEventListener('error', event => { broken = event.error || unread(); });
       let frame = 0;
       const draw = () => { if (video.readyState >= 2) paint.drawImage(video, 0, 0, width, height); frame = requestAnimationFrame(draw); };
@@ -303,8 +305,9 @@
         tidy.push(() => URL.revokeObjectURL(url));   // (again after the piece: harmless)
         video.src = url;
         await new Promise(resolve => { video.onloadeddata = resolve; video.onerror = resolve; });
-        if (video.error || (chunks.length && recorder.state === 'inactive')) throw unread();   // (never a video with a hole: the parts are deleted after the save)
-        if (recorder.state === 'inactive') recorder.start(1000); else recorder.resume();
+        if (video.error || broken || (started && recorder.state === 'inactive')) throw broken || unread();   // (never a video with a hole: the parts are deleted after the save)
+        if (!started) recorder.start(1000); else recorder.resume();
+        started = true;
         await video.play();
         await new Promise(resolve => {
           const check = () => {

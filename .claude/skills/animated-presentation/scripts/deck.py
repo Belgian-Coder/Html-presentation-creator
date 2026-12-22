@@ -837,7 +837,7 @@ def check_deck_lists(deck, slides, errors, warnings):
                 errors.append('data-rehearsal-audio on #deck: must be a list of {"id": "...", "asset": "audio file in the assets block"}')
             else:
                 assets_now = deck.assets()
-                for r in listed:
+                for r in listed if not deck.unreadable('assets') else []:   # (a damaged block has its own error)
                     if r['asset'] not in assets_now or not str(assets_now[r['asset']]).startswith('data:audio/'):
                         errors.append('data-rehearsal-audio on #deck: "%s" is not a sound (audio) in the assets block' % r['asset'])
         except ValueError as error:
@@ -1493,7 +1493,11 @@ def cmd_extract_asset(deck, command, rest, options):
     value = deck.block_json('assets').get(rest[0])
     if not value:
         raise SystemExit('No asset "%s".' % rest[0])
-    write_atomic(rest[1], base64.b64decode(value.split(',', 1)[1]))
+    try:
+        data = base64.b64decode(value.split(',', 1)[1])
+    except (AttributeError, IndexError, ValueError):
+        raise SystemExit('Asset "%s" is damaged: it holds no file.' % rest[0])
+    write_atomic(rest[1], data)
     print('wrote ' + rest[1])
     return 0
 
@@ -1940,6 +1944,8 @@ def cmd_set_theme_color(deck, command, rest, options):
     if not variable.startswith('--'):
         variable = '--' + variable
     known = themes['themes'][name]
+    if not isinstance(known, dict):
+        raise SystemExit('Theme "%s" is damaged: it is not a list of colours.' % name)
     if variable.startswith('--color-') and not re.fullmatch(r'#[0-9a-fA-F]{6}', str(value)):
         raise SystemExit('"%s" is not a colour: write it as #rrggbb, like #e86a92.' % value)
     if variable not in known and variable not in OPTIONAL_THEME_KEYS:
@@ -1962,6 +1968,8 @@ def cmd_activate_theme(deck, command, rest, options):
     name = rest[0] if rest else ''
     if name not in themes_of(themes):
         raise SystemExit('No theme "%s". Themes: %s' % (name, ', '.join(themes_of(themes))))
+    if not isinstance(themes['themes'][name], dict):
+        raise SystemExit('Theme "%s" is damaged: it is not a list of colours.' % name)
     themes['active'] = name
     edit.replace(node.open_end, node.close_start, '\n' + script_json(themes, indent=2, ensure_ascii=False) + '\n')
     write_backdrop(deck, edit, themes['themes'][name].get('--color-background'))
@@ -2022,7 +2030,8 @@ def cmd_add_chart(deck, command, rest, options):
 TRANSLATE_SKIP_TAGS = ('svg', 'style', 'script', 'template')
 TRANSLATE_SKIP_CLASSES = ('count-up', 'qr-code', 'slide-footer')
 TRANSLATE_SKIP_ATTRS = ('data-no-edit', 'data-edit-attr', 'data-fx-runtime', 'data-editor-wrap')
-INLINE_TAGS = ('span', 'b', 'i', 'em', 'strong', 'small', 'br', 'sup', 'sub', 'mark', 'code', 'a', 's', 'u')
+INLINE_TAGS = ('span', 'b', 'i', 'em', 'strong', 'small', 'br', 'sup', 'sub', 'mark', 'code', 'a', 's', 'u',
+               'abbr', 'bdi', 'bdo', 'cite', 'del', 'dfn', 'ins', 'kbd', 'q', 'samp', 'var', 'wbr')   # (not time and data: in the agenda layouts they are cells of their own)
 LANGUAGE_NAMES = {'en': 'English', 'nl': 'Nederlands', 'fr': 'Français', 'de': 'Deutsch', 'es': 'Español', 'it': 'Italiano', 'pt': 'Português',
                   'pt-br': 'Português (Brasil)', 'da': 'Dansk', 'sv': 'Svenska', 'nb': 'Norsk bokmål', 'fi': 'Suomi', 'pl': 'Polski', 'cs': 'Čeština'}
 
@@ -2326,7 +2335,7 @@ COPY_POLICY = [
     ('new slidesOnly', 'attr', 'data-optional-chapters'),
     ('noNarration', 'attr', 'data-estimate', 'section.scene'),
     ('view slidesOnly noPresenter', 'attr', 'data-spotlight'),
-    ('view slideCopy', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'),
+    ('view slideCopy', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides data-editor-step-added'),
     ('view new slideCopy', 'attr', 'data-trans-state'),
     ('view', 'attr', 'data-glossary'),
     ('share slideCopy', 'attr', 'data-rid data-rid-next'),

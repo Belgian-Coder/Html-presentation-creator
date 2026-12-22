@@ -241,6 +241,8 @@
     if (!sequence || index < 0) return index;
     if (index >= mainSlideCount) return sequence.length + index - mainSlideCount;
     if (talkRoutes.positions.has(index)) return talkRoutes.positions.get(index);
+    const route = talkRoutes.active, place = route && route.order ? route.slides.indexOf(scenes[index].dataset.name) : -1;
+    if (place >= 0) return sequence.filter(other => route.slides.indexOf(scenes[other].dataset.name) < place).length - .5;   // (left out for this run, in a version with an order of its own: its place there)
     let before = -1;   // the route's slide that comes last in the file before it
     sequence.forEach((other, at) => { if (other < index && (before < 0 || other > sequence[before])) before = at; });
     return before + .5;
