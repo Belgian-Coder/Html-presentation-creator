@@ -207,7 +207,7 @@
     },
     /** How many points a layout has room for, and whether its list takes more (measured once per layout). */
     roomOf(template) {
-      if (!this.room.has(template)) this.room.set(template, { slots: editor.layoutGroups(editor.layoutPieces(template)).length, extendable: !!editor.layoutContent(template).querySelector('ul, ol') });
+      if (!this.room.has(template)) this.room.set(template, { slots: editor.layoutGroups(editor.layoutPieces(template)).length, extendable: !!editor.pointList(template) });
       return this.room.get(template);
     },
     /** What designShapeOf reads from a model slide: its heading, its points (their texts in parts), pictures, clicks and present layout. */

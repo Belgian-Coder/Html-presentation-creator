@@ -23,10 +23,21 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Applause meter and Share a screen on a slide:** leaving the slide while the browser asks for permission no longer breaks them or shares twice.
 - **Booth mode** starts each round after an opening break slide.
 - **Clicker with a laser (Logitech Spotlight):** a button the presentation does not know does nothing. Before, it went back a slide.
+- **Slide list on a phone or tablet:** the tap that closes it no longer presses a link or quiz answer under it.
+- **Stream Deck:** the Preview key shows the next slide before its clicks. Changing a small deck keeps the keys of a larger one.
+- **Audience window:** it reaches the projector also when it loads very quickly.
+- **Teleprompter and operator window:** they no longer say "Connection lost" when the presenter window is only busy.
 - **Presenter view in a square or tall window:** the tools no longer lie over Back and Next, so a press on Next never makes the screen black. Their names are whole.
 
 **In the editor**
 
+- **Slide list:** renaming a slide while several are picked no longer makes Delete or Copy act on another slide. Slides you cannot see are never picked. After a click on a slide, Ctrl+A, Shift+arrows and the menu key work on the list.
+- **Undo** after adding, duplicating, pasting or importing slides takes back the new slides first. Ctrl+Z no longer changes the talk behind a window without Done.
+- **Change layout:** the slide keeps its own transition. Points that do not fit go into your notes, never on top of a map or chart.
+- **Shorter versions:** a talk version keeps its hidden and backup slides when Fit my talk or the assistant updates it.
+- **Texts drawer:** words you change while another slide language is on are kept in saved copies and in the editor. Reset removes them too.
+- **Language of the slides:** you can go back to the original in a presentation that opens in a translation.
+- **Colours:** the Undo of a colour no longer takes back a theme you chose right after it.
 - **Earlier versions:** with a full browser storage, a new save makes room for itself, and the editor tells you when it cannot. A version you keep stays kept, also when you open the file again.
 - **Locked elements** can no longer be changed from the timeline, the Animations tab, the picture tools or the colour buttons. Update all of a reusable block no longer starts from a locked one.
 - **Animations:** changing a ready-made or shared animation on the timeline changes only your element.

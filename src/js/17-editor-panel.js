@@ -144,6 +144,7 @@
         animations come along; a name that is taken here by another file or animation gets a new one. `themeName`: their theme, used in the same undo step. */
     insertForeignSlides(picked, foreignAssets, foreignAnimations, foreignDocument, replacing = [], themeName = '') {
       if (!picked.length) return;
+      const gone = replacing.includes(this.selected) ? 0 : this.clearSamplesFirst();
       let first = null;
       this.nextLabel = ui('editor.historyImport', { count: picked.length });
       this.nextThemeChange = !!themeName;   // (Undo takes the theme back with the slides)
@@ -171,5 +172,6 @@
       }, { render: false }); } finally { this.nextLabel = null; this.nextThemeChange = false; }
       this.stepAt(first);
       this.select(first);
+      this.saySamplesGone(gone);
       showToast(ui(picked.length === 1 ? 'editor.importedOne' : 'editor.imported', { count: picked.length }));
     },

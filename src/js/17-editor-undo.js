@@ -225,6 +225,9 @@
       if (!oldName || oldName === name) return;
       remapSlideRefs([this.model.documentElement], target => target === oldName ? name : target).forEach(ref => this.changedNodes.add(ref.node.closest('section.scene') || ref.node));
       editorRoutes.renameSlide(oldName, name);   // and the talk versions
+      if (this.slidePicks && this.slidePicks.delete(oldName)) this.slidePicks.add(name);   // and the picked slides
+      const folds = slideChapters.folds();
+      if (folds.delete(oldName)) { folds.add(name); slideChapters.remember(); }   // and a folded chapter
       if (this.freshNameSlide && this.freshNameSlide.name === oldName) this.freshNameSlide.name = name;   // (round 306: the slide that names a fresh talk keeps naming it)
     },
     /** Marks a node (and its slide) as changed, keeps a draft, shows "not saved". */

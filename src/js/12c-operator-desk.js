@@ -27,7 +27,7 @@
     primed: false,
     settings: { beep: false },
     KEY: DECK_ID + '-deck.operator',
-    STALE_MS: 5000,
+    STALE_MS: 90000,   // as the confidence monitor: a busy presenter window may answer late
     LOG_MAX: 300,    // the log keeps its last 300 lines
 
     /** True when a slide of the talk has cues (looked up each time: the slides can change while the talk is open). */

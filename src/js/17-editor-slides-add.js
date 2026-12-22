@@ -2,8 +2,21 @@
 //@ inside: const editor = { ... } (from 17-editor-slides)
 //@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, placeSlide, designIdeas, editorTalkView (from 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 13-copy-policy, 17-editor-design-ideas, 03-helpers-slide-refs, 17-editor-routes-view)
 //@ where: editor-only
+    /** Before slides are made: the open slide's leftover example points go as a step of their own, so the new step stays the last one (its Undo). Returns how many went. */
+    clearSamplesFirst() {
+      if (!this.selected || this.passing || !this.selected.isConnected) return 0;
+      editorCanvas.finishTyping();
+      const label = this.nextLabel;
+      let gone = 0;
+      runSafely('example lines', () => { gone = this.dropLeftoverSamples(this.selected, true); });
+      this.nextLabel = label;
+      return gone;
+    },
+    /** Says that `gone` example points went from the slide before (no button: the step after it is the last one). */
+    saySamplesGone(gone) { if (gone) showToast(ui(gone === 1 ? 'editor.examplesGoneOne' : 'editor.examplesGone', { count: gone })); },
     /** Adds a slide made from `source` after the open one, or in the gap the + between slides chose (`addGap`: after its slide, or first; round 253) (one undo step named New slide; `then`: the second slide of a pair of layouts, after it) and opens it. */
     addSlide(source, then) {
+      const gone = this.clearSamplesFirst();
       let added = null;
       const gap = this.addGap, after = gap ? gap.after : this.selected, label = this.nextLabel;
       this.addGap = null;
@@ -14,6 +27,7 @@
       this.stepAt(added);
       this.select(added);
       this.closeDialog();
+      this.saySamplesGone(gone);
       announce(ui('editor.statusSlide', { number: this.selectedIndex() + 1, count: this.modelScenes().length }), true);
       if (ownChapter) showToast(ui('editor.newChapterStarted'));   // (round 254: Shift+click on a +)
       setTimeout(() => this.welcomeNewSlide(added), 80);   // (once the window has given the keyboard back)
@@ -62,6 +76,8 @@
       if (!this.selected) return;
       let added = null, named = 0;
       const sources = (!glide && this.pickedSlides()) || [this.selected];   // (slides picked in the list are all copied, in their order)
+      const open = this.selected, asTyped = glide ? null : open.cloneNode(true);   // (the copy keeps the example points the original loses on leaving)
+      const gone = this.clearSamplesFirst();
       const label = this.nextLabel;
       if (!glide) this.nextLabel = sources.length > 1 ? ui('editor.historyDuplicateSlides', { count: sources.length }) : ui('editor.historyDuplicateSlide');   // (History and Undo name the copy, never "Change")
       try { this.edit(() => {
@@ -82,12 +98,13 @@
         }
         let after = sources[sources.length - 1];
         const pairs = [];
-        sources.forEach(source => { after = this.insertSlide(source, after); this.dropOwnMarks(after); added = added || after; pairs.push([source, after]); });   // (each copy after the one before it)
+        sources.forEach(source => { after = this.insertSlide(source === open && asTyped ? asTyped : source, after); this.dropOwnMarks(after); added = added || after; pairs.push([source, after]); });   // (each copy after the one before it)
         editorTalkView.joinCopies(pairs);   // (round 304: each copy joins every talk version of its original, right after it, and the version you work in: the same undo step)
       }, { render: false }); } finally { this.nextLabel = label; }
       this.stepAt(added);
       this.slidePicks = null;
       this.select(added);
+      this.saySamplesGone(gone);
       this.undoToast(glide ? ui('editor.duplicateGlideDone', { count: named }) : ui(sources.length > 1 ? 'editor.slidesDuplicated' : 'editor.slideDuplicated', { count: sources.length }), 'copy');   // (the copy is the slide you see now)
     },
     /** A copy of a slide (Duplicate, Paste) leaves behind what belongs to the original: review notes and ids, and its narration recording with its transcript (round 314; the copy policy's slideCopy rows name the same attributes). */
@@ -113,6 +130,7 @@
     /** Ctrl+V in the slide list: the slides kept by Ctrl+C or Ctrl+X go in after the open slide (one undo step), and the first one opens; a cut slide whose name is still free is the move itself (marks and talk versions kept), any other paste is a copy. */
     pasteSlides() {
       if (!this.slideClipboard || !this.slideClipboard.length) { showToast(ui('editor.slidesNothingToPaste')); return; }
+      const gone = this.clearSamplesFirst();
       let added = null, after = (this.pickedSlides() || [this.selected]).slice(-1)[0];
       const label = this.nextLabel;
       this.nextLabel = ui('editor.historyPasteSlides', { count: this.slideClipboard.length });
@@ -138,6 +156,7 @@
       this.stepAt(added);
       this.slidePicks = null;
       this.select(added);
+      this.saySamplesGone(gone);
       this.undoToast(ui('editor.slidesPasted', { count: this.slideClipboard.length }), 'clipboard');
     },
     /** Ctrl+A in the slide list: every slide is picked (Delete, Ctrl+C, the Slide tab's "selected slides" buttons then act on all). */
@@ -155,7 +174,7 @@
       if (!this.selected) return;
       const scenesBefore = this.modelScenes();
       // several slides picked (Ctrl or Shift+click): they all go, in one step; at least one slide stays
-      const going = this.slidePicks && this.slidePicks.size > 1 ? scenesBefore.filter(scene => this.slidePicks.has(scene.getAttribute('data-name'))) : [this.selected];
+      const going = this.pickedSlides() || [this.selected];
       if (going.length >= scenesBefore.length) { showToast(ui('editor.lastSlideStays')); return; }   // (a slide show keeps at least one slide: said, not silent)
       const index = scenesBefore.indexOf(going[0]);
       const title = editorLanguages.headingOf(this.selected);   // (what the slide list shows: its own heading)

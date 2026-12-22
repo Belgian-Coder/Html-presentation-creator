@@ -165,7 +165,7 @@
       if (onSlide && this.selected && ((event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey && ['ArrowUp', 'ArrowDown'].includes(event.key)) || ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key === ' '))) {
         event.preventDefault();   // (round 254: the list is multi-select: Shift+↑/↓ picks from the open slide to the next line, Ctrl+Space picks or drops the focused one)
         event.stopPropagation();
-        const to = event.key === ' ' ? at : slideChapters.shownStep(at, event.key === 'ArrowUp' ? -1 : 1), scene = this.modelScenes()[to];
+        const to = event.key === ' ' ? at : this.lineStep(at, event.key === 'ArrowUp' ? -1 : 1), scene = this.modelScenes()[to];
         if (!scene) return;
         this.pickSlide(scene, event.key !== ' ');
         const line = list.children[to];
@@ -202,7 +202,7 @@
       }
       if (event.ctrlKey || event.metaKey || event.altKey || !event.target.matches('li[data-index]')) return;
       const scenes = this.modelScenes(), index = at >= 0 ? at : scenes.indexOf(this.selected);   // (from the focused line: after Shift+↑/↓ it may be another than the open one)
-      const next = { ArrowDown: slideChapters.shownStep(index, 1), ArrowUp: slideChapters.shownStep(index, -1), Home: 0, End: slideChapters.shownStep(scenes.length, -1) }[event.key];   // (folded-away slides are passed)
+      const next = { ArrowDown: this.lineStep(index, 1), ArrowUp: this.lineStep(index, -1), Home: this.lineStep(-1, 1), End: this.lineStep(scenes.length, -1) }[event.key];   // (folded-away and hidden slides are passed)
       if (next !== undefined) {
         event.preventDefault();
         event.stopPropagation();   // (not also: move the selected element)
@@ -212,6 +212,13 @@
         event.stopPropagation();
         this.focusRegion(0);
       }
+    },
+    /** The next line of the slide list on show from `index` one step along (folded-away and hidden left-out slides are passed); -1 when there is none. */
+    lineStep(index, step) {
+      const list = this.element.querySelector('.editor-slide-list'), hides = list.classList.contains('hides-off-version');
+      let at = slideChapters.shownStep(index, step);
+      while (at >= 0 && hides && list.children[at].classList.contains('is-off-version') && !list.children[at].classList.contains('is-selected')) at = slideChapters.shownStep(at, step);
+      return at;
     },
     /** Ctrl+click (or Shift+click, `range`) on a slide in the list: picks it with the open one, for "Use on the selected slides" and Delete. */
     pickSlide(scene, range) {

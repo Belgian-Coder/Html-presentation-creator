@@ -5,7 +5,8 @@
     /** The slides picked with Ctrl/Shift+click in the slide list (two or more, with the open one), or null. */
     pickedSlides() {
       if (!this.slidePicks || this.slidePicks.size < 2) return null;
-      return this.modelScenes().filter(scene => this.slidePicks.has(scene.getAttribute('data-name')));
+      const picked = this.modelScenes().filter(scene => this.slidePicks.has(scene.getAttribute('data-name')));
+      return picked.length > 1 ? picked : null;
     },
     /** The slides a setting of the Slide tab changes: the picked slides when `scene` is one of them (one undo step), else `scene`. */
     slideTargets(scene) {

@@ -175,6 +175,7 @@
         const at = this.targetOf('');
         if (at < 0 || at === this.currentIndex()) return;
         this.placeOnHello = at;
+        if (sync.helloReceived) this.onAudienceHello();   // (it said hello while the screens were still being read)
         return;
       }
       if (this.hinted) return;
@@ -284,8 +285,6 @@
     /** Opens the audience window as the window for screen sharing on this screen, or moves the one that is open. */
     openShare() {
       const region = this.shareTarget();
-      this.shareOnHello = true;
-      delete this.placed.audience;
       if (peerWindow()) {
         this.sendShare();
       } else {
@@ -297,6 +296,8 @@
         audienceConnection.onOpened();
         if (!sync.audienceWindow) { showToast(ui('toast.popupBlocked')); return; }
       }
+      this.shareOnHello = true;   // (only with a window: a blocked one must not size a window that connects later)
+      delete this.placed.audience;
       showPresenterView();
       showToast(ui('share.opened', { title: ui('share.windowTitle') }));
     },

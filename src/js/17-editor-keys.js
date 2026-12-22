@@ -15,6 +15,11 @@
       if (!active.matches('textarea, input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="url"], input[type="email"]')) return false;
       return this.fieldsTyped.has(active) || !this.element || !this.element.contains(active);
     },
+    /** True when Ctrl+Z / Ctrl+Y may change the talk: no window open, one that applies as you go (it has Done), or the Translate window, which says so. */
+    windowAllowsUndo() {
+      const dialog = this.element.querySelector('.editor-dialog');
+      return dialog.hidden || !dialog.querySelector('.editor-dialog-x').hidden || !!dialog.querySelector('.ai-deck');
+    },
     /* ---- Keys while the editor is open (section 9 sends every key here) ---- */
     /** A key while the editor is open: the settings panel, the windows and menus that have the keyboard, the app keys (save, undo), then Esc or the slide's own keys. */
     onKeyDown(event) {
@@ -55,6 +60,7 @@
       }
       if (withModifier && !event.altKey && (key === 'z' || key === 'y') && !this.fieldUndoesItself(active, typing)) {
         event.preventDefault();
+        if (!this.windowAllowsUndo()) return;
         const formPlace = typing && !!active.closest('.editor-form') && !!active.dataset.formKey ? { form: active.dataset.formKey, offset: (editorForm.caretOf(active) || [0])[0] } : null;   // (round 247: a Form view field, as a slide text)
         const onSlide = typing && !!active.closest('.editor-canvas') && editorCanvas.scene && editorCanvas.scene.contains(active);   // (asked first: the undo draws the slide again, and the old text box leaves the page)
         const place = onSlide ? { slide: this.selected && this.selected.getAttribute('data-name'), path: editorCanvas.pathOf(active), offset: textCaretOffset(active) } : null;
@@ -142,6 +148,7 @@
     onCanvasKey(event, active, withModifier, key) {
       if (editorTools.playStep >= 0 && !['Shift', 'Control', 'Alt', 'Meta', 'PageUp', 'PageDown', '?'].includes(event.key) && !(event.key === ' ' && editorLayers.canPan()) && !(key === 'g' && !withModifier && !event.altKey && !event.shiftKey) && !((event.key === 'Enter' || event.key === ' ') && active && active.matches('button'))) editorTools.stopPlaying();   // see runAction (Space: pans; G: the grid)
       const onSlide = !active || active === document.body || active === this.element || this.element.querySelector('.editor-canvas').contains(active);
+      if (onSlide && this.picksInHand && ['a', 'A', 'F10', 'ContextMenu'].includes(event.key) && this.listKeyAfterClick(event)) return;   // (a slide just clicked: Ctrl+A and the menu key are the list's)
       // Shift+F10 or the menu key: the right-click menu of the selected element (nothing selected: of the slide), at its middle
       if ((event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey && !withModifier)) && editorCanvas.scene) {
         event.preventDefault();
@@ -171,15 +178,19 @@
       }
     },
     /** Round 255: a slide just clicked in the list (no element selected): ↑ ↓ Home End go to another slide, ← → fold and open its chapter, F2 renames the chapter, Ctrl+D copies the slide, as with the
-        keyboard in the list, which gets it now. True when the key was one of them. */
+        keyboard in the list, which gets it now; so do Ctrl+A, Shift+↑/↓, Alt+Shift+↑/↓ and the menu key. True when the key was one of them. */
     listKeyAfterClick(event) {
-      const moves = event.altKey && !event.shiftKey && ['ArrowUp', 'ArrowDown'].includes(event.key);   // (Alt+↑ / Alt+↓ right after a click moves the slide)
-      const copies = !!(event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'd';
-      if (editorCanvas.selected || ((event.ctrlKey || event.metaKey) && !copies) || (event.altKey && !moves) || event.shiftKey || !copies && !['ArrowUp', 'ArrowDown', 'Home', 'End', 'ArrowLeft', 'ArrowRight', 'F2'].includes(event.key)) return false;
+      const ctrl = !!(event.ctrlKey || event.metaKey), arrow = ['ArrowUp', 'ArrowDown'].includes(event.key);
+      const moves = event.altKey && arrow;   // (Alt+↑ / Alt+↓ right after a click moves the slide, with Shift its chapter)
+      const copies = ctrl && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'd';
+      const all = ctrl && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'a';
+      const picks = event.shiftKey && !ctrl && arrow, menu = !ctrl && !event.altKey && (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey));
+      const plain = !ctrl && !event.altKey && !event.shiftKey && ['ArrowUp', 'ArrowDown', 'Home', 'End', 'ArrowLeft', 'ArrowRight', 'F2'].includes(event.key);
+      if (editorCanvas.selected || !(plain || moves && !ctrl || copies || all || picks || menu)) return false;
       const list = this.element.querySelector('.editor-slide-list'), line = list && list.querySelector(':scope > li[tabindex="0"]');
       if (!line || !line.getClientRects().length) return false;
       line.focus({ preventScroll: true });
-      this.onSlideListKey({ key: event.key, target: line, shiftKey: false, ctrlKey: copies, metaKey: false, altKey: moves, preventDefault: () => event.preventDefault(), stopPropagation: () => event.stopPropagation() }, list);
+      this.onSlideListKey({ key: event.key, target: line, shiftKey: !!(picks || (moves && event.shiftKey) || (menu && event.shiftKey)), ctrlKey: copies || all, metaKey: false, altKey: !!moves, preventDefault: () => event.preventDefault(), stopPropagation: () => event.stopPropagation() }, list);
       event.preventDefault();
       return true;
     },

@@ -132,8 +132,9 @@
     },
     /** The talk version of `plan` (made, or the one of that length updated: round 255, its own slides kept when the plan was made from it) with the planned times of its slides as ONE undo step; the slides' own times and the other versions stay; no slide is deleted. Gives the version. */
     applyPlan(plan, history = 'ai.shorterHistory') {
-      const routes = editorRoutes.routes(), minutes = Math.round(plan.target / 60 * 100) / 100, names = plan.kept.map(item => item.name);
+      const routes = editorRoutes.routes(), minutes = Math.round(plan.target / 60 * 100) / 100, planned = plan.kept.map(item => item.name);
       let target = routes.find(route => route.minutes && Math.abs(route.minutes * 60 - plan.target) < 1) || null;
+      const names = editorRoutes.withUnplanned(target, planned);   // (hidden and backup slides of the version are no part of the plan: they stay)
       if (target && plan.version === target.id) Object.assign(target, { minutes });   // (round 255: a plan made from the version itself: its own slides stay, only their times change)
       else if (target && target.order) {   // (a version with an order of its own keeps it; slides it did not have go where they fall in the file)
         const kept = new Set(names), list = target.slides.filter((name, at) => kept.has(name) && target.slides.indexOf(name) === at);

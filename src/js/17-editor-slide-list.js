@@ -16,6 +16,7 @@
       const folds = slideChapters.statesOf(scenesNow, chapters, openAt);   // (round 254: '' shown, 'folded' the first slide of a folded chapter, 'hidden' folded away)
       const marks = editorTalkView.marks(scenesNow);   // (round 304: each slide's talk versions and its place in the version you work in; part of the line's key, so a change renumbers the line, its picture stays)
       let waiting = false;
+      const pruned = this.dropUnseenPicks(scenesNow, folds, marks);
       scenesNow.forEach((scene, index) => {
         const selected = scene === this.selected, picked = !!this.slidePicks && this.slidePicks.has(scene.getAttribute('data-name'));
         // (kept by the slide's name, not the slide's element: Undo and Redo make every slide a new element, and no picture has to be built again for them)
@@ -55,6 +56,16 @@
       scaleSlideList(list, freshStages);
       this.showOpenLine(list, hadKeyboard);
       if (waiting) this.fillListPictures(list);
+      if (pruned) this.renderPanel();   // (the panel counts the picked slides)
+    },
+    /** Lets go of picked slides the list does not show (folded away, or left out of the version and hidden), so no action reaches them; true when some went. */
+    dropUnseenPicks(scenes, folds, marks) {
+      if (!this.slidePicks) return false;
+      const before = this.slidePicks.size;
+      scenes.forEach((scene, index) => {
+        if (scene !== this.selected && (folds[index] === 'hidden' || (editorTalkView.hide && marks[index] && marks[index].off))) this.slidePicks.delete(scene.getAttribute('data-name'));
+      });
+      return this.slidePicks.size < before;
     },
     /** Keeps the slide-list pictures while the files and logo stay the same; a new logo or file makes every picture again. */
     keepListPictures(assets) {
@@ -169,12 +180,14 @@
         setTimeout(() => this.unclipFirstLine(list, selectedItem), behavior === 'smooth' ? 450 : 0);
       };
       clearTimeout(this.openLineLater || 0);
+      if (this.openLineCleanup) { this.openLineCleanup(); this.openLineCleanup = null; }   // (the look that was cancelled leaves no listeners)
       if (selectedItem) {
         this.openLineFrame = requestAnimationFrame(() => { this.openLineFrame = 0; reveal(motion.reduced ? 'auto' : 'smooth'); });   // (in the next frame, when the page is laid out anyway)
         let moved = false;   // (the person scrolled the list since: the second look leaves it where they put it)
         const userMoved = () => { moved = true; };
         ['wheel', 'touchmove', 'pointerdown', 'keydown'].forEach(type => list.addEventListener(type, userMoved, { once: true, passive: true }));
-        this.openLineLater = setTimeout(() => { ['wheel', 'touchmove', 'pointerdown', 'keydown'].forEach(type => list.removeEventListener(type, userMoved)); if (!moved) reveal('auto'); }, 400);   // (the pictures got their sizes since: the lines moved, the open one may be out of view again)
+        const forget = this.openLineCleanup = () => ['wheel', 'touchmove', 'pointerdown', 'keydown'].forEach(type => list.removeEventListener(type, userMoved));
+        this.openLineLater = setTimeout(() => { forget(); if (!moved) reveal('auto'); }, 400);   // (the pictures got their sizes since: the lines moved, the open one may be out of view again)
       }
       const tab = this.element.querySelector('.editor-edge-tab.is-left'), at = this.selected ? this.modelScenes().indexOf(this.selected) + 1 : 0;
       if (tab) tab.dataset.at = at > 0 ? String(at) : '';   // (a folded list's tab names the open slide's number, so the list is easy to find)

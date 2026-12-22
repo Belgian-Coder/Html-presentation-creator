@@ -256,7 +256,7 @@
           label(ui('devices.action.timer'), '#aaa', size * 0.85, 0.13);
         } else if (action === 'preview') {
           const next = this.nextCue();
-          if (next.index >= 0) await picture(next.index, next.step || undefined, false);
+          if (next.index >= 0) await picture(next.index, next.step, false);
           label(ui('devices.action.preview'), '#fff', size * 0.12, 0.13);
         } else {
           const on = (action === 'blank' && isBlank()) || ((action === 'spotlight' || action === 'zoom') && pointerTools[action]);
@@ -280,7 +280,7 @@
     /** A small picture (192 x 108) of slide `index` at click `step` (none: the end), from its still copy; null while it cannot be drawn. */
     async thumb(index, step) {
       if (index < 0 || !scenes[index]) return null;
-      const id = index + ':' + (step || '');
+      const id = index + ':' + (step === undefined ? 'end' : step);
       if (this.thumbs.has(id)) return this.thumbs.get(id);
       let canvas = null;
       const host = offscreenBox();

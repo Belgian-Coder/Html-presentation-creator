@@ -1,5 +1,5 @@
 //@ Section 4b: deckLanguages, the language of the slides (data-tr-CODE written into the slides at start).
-//@ uses: root, storage, CONFIG, stage, byId, parseJsonOr, deck, showToast, ui, sync, sendToPeer, dataBlocks, hasOwn, escapeHtml (from 02-state, 03-helpers, 01-config, 03c-interface, 04-texts, 05-sync, 01b-data-blocks)
+//@ uses: root, storage, CONFIG, stage, byId, parseJsonOr, deck, showToast, ui, sync, sendToPeer, dataBlocks, hasOwn, escapeHtml, slideTexts, scenes (from 02-state, 03-helpers, 01-config, 03c-interface, 04-texts, 05-sync, 01b-data-blocks)
 //@ where: shared
   /* ===========================================================================
      4b. LANGUAGES OF THE SLIDES (the editor's side is editorLanguages, section 17)
@@ -147,6 +147,7 @@
       this.code = code;
       document.querySelectorAll('.controls, #settingsPanel').forEach(element => element.setAttribute('lang', 'en'));   // (the interface is English whatever language the slides show: a screen reader speaks it so)
       if (!code) return;
+      slideTexts.rememberOriginals(scenes);   // (the Texts drawer's keys of texts without a translation, section 14)
       this.showIn(stage, code, true);
       const title = this.titleElement();
       if (title) this.showIn(title, code);   // (the deck's title in the browser tab: only the title itself, the slides are done)
@@ -162,7 +163,7 @@
       if (fromPeer && sync.kind.keepsLanguage) return false;   // (a second language window and the translation in a side-by-side window keep their language)
       const code = this.find(wanted);
       if (code === this.code) return false;
-      storage.write(CONFIG.storageKeys.language, code || null);
+      storage.write(CONFIG.storageKeys.language, code);   // ('' is a choice too: the original wins over data-open-language)
       if (!fromPeer) sendToPeer('lang', { code });
       try {   // the address keeps it, so a reload (and a new audience window) has the same language
         const url = new URL(location.href);

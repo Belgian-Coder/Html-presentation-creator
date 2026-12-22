@@ -26,7 +26,6 @@
       // buttons of their own beside it, over the picture's corners, each with its own name (layoutFinder, layoutPreview).
       // All tiles are one HTML text, read once (a parse per tile cost ~1 ms each on a big deck)
       const picked = changing && this.selected ? this.slideTargets(this.selected).length : 1;   // (G5: several picked slides all get the layout: the window says so)
-      dialog.querySelectorAll('[data-picked-note]').forEach(note => note.remove());   // (the window is reused: the note of an earlier opening goes)
       if (picked > 1) grid.insertAdjacentHTML('beforebegin', '<p class="editor-note is-tip" data-picked-note>' + escapeHtml(ui('editor.layoutAppliesToPicked', { count: picked })) + '</p>');
       const pill = '<i class="layout-add-pill" aria-hidden="true">' + escapeHtml(picked > 1 ? ui('editor.layoutUseMany', { count: picked }) : ui(changing ? 'editor.layoutUse' : 'editor.layoutAdd')) + '</i>';   // (every screen: the tile says what a click does)
       const play = uiIcon('play', 'is-play') + uiIcon('stop', 'is-stop') + '<em>' + escapeHtml(ui('editor.layoutPreview')) + '</em><em>' + escapeHtml(ui('editor.layoutPreviewStop')) + '</em>';
@@ -156,7 +155,7 @@
       if (aiDeck.controller) aiDeck.controller.abort();   // (so does an answer or a translation under way in the window it replaces)
       layoutPreview.stop();   // (a layout's live preview ends with the window's old content)
       const dialog = this.element.querySelector('.editor-dialog');
-      dialog.querySelectorAll('.editor-dialog-back').forEach(back => back.remove());   // (the back step of a Share and export window is for that window only)
+      dialog.querySelectorAll('.editor-dialog-back, [data-picked-note]').forEach(part => part.remove());   // (the back step of Share and export and the picked-slides note are for their window only)
       dialog.classList.remove('is-from-share');
       const grid = dialog.querySelector('.editor-template-grid');
       grid.whenClosed = null;   // (a window that takes the place of the grid window does not write the grid back)

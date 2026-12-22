@@ -24,7 +24,7 @@
     start(event) {
       const touches = event.touches;
       if (event.target.closest('.controls, .slide-jump')) { showControlsBriefly(true); this.gesture = null; return; }   // (a finger on the controls scrubs the chapter bar: no swipe)
-      if (slideJump.isOpen()) { slideJump.close(); this.gesture = null; return; }   // (a touch outside the slide list closes it and does nothing else)
+      if (slideJump.isOpen()) { slideJump.close(); this.gesture = { kind: 'dismiss', x: touches[0].clientX, y: touches[0].clientY }; return; }   // (a touch outside the slide list closes it and does nothing else: see end)
       if (this.busy()) { this.gesture = null; return; }
       const onSlide = this.onSlide(event.target);
       if (touches.length === 2 && onSlide) this.beginPinch(touches);
@@ -74,6 +74,7 @@
       this.gesture = null;
       if (g.kind === 'spot' || g.kind === 'spotpinch') { event.preventDefault(); return; }   // (lifting leaves the spotlight where it is; no click follows)
       const point = event.changedTouches[0], dx = point.clientX - g.x, dy = point.clientY - g.y;
+      if (g.kind === 'dismiss') { if (event.type === 'touchend' && Math.hypot(dx, dy) <= 10) event.preventDefault(); return; }   // (the tap that closed the list makes no click; a swipe or scroll is left alone)
       if (g.kind === 'pinch') { if (this.zoom < 1.08) this.fit(); }
       else if (g.kind === 'swipe') {
         this.glide(() => this.paint(0, 0, 1));

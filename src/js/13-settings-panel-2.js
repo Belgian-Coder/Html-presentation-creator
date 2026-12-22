@@ -102,7 +102,8 @@
             colorSettings.set({ [token]: value });
             this.renderLook();
             clearTimeout(this.colourUndoTimer);   // (one message when the picking rests, not one per move)
-            this.colourUndoTimer = setTimeout(() => this.undoToast(ui('settings.undoChanged', { name: ui(labelKey), value }), () => this.putThemeState(before)), 500);
+            const picked = JSON.stringify(this.themeState());   // (a theme, palette or reset chosen since: no message, its Undo would take that away)
+            this.colourUndoTimer = setTimeout(() => { if (JSON.stringify(this.themeState()) === picked) this.undoToast(ui('settings.undoChanged', { name: ui(labelKey), value }), () => this.putThemeState(before)); }, 500);
           });
         });
         detail.append(hex, badge);

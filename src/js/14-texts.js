@@ -1,5 +1,5 @@
 //@ Section 14: the Texts drawer, change wording without touching the HTML.
-//@ uses: CONFIG, byId, scenes, state, runSafely, titleOf, storage, escapeHtml, askToConfirm, interfaceTexts, ui, applyInterfaceTexts, sync, countUpText, stopCountUp, splitHost, updatePresenterView, downloadFile, downloadJson, importFile, buildPresentationCopy, settingsPanel, imageSwaps, parseWrittenNumber, documentDecimalMark (from 05b-numbers, 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 10-timer-rehearsals, 12c-extra-windows, 13-files-import, 13-copy-policy, 13-settings-panel, 15-images, 03c-interface, 05c-count-ups, 10-presenter-bridges)
+//@ uses: CONFIG, byId, scenes, state, runSafely, titleOf, storage, escapeHtml, askToConfirm, interfaceTexts, ui, applyInterfaceTexts, sync, countUpText, stopCountUp, splitHost, updatePresenterView, downloadFile, downloadJson, importFile, buildPresentationCopy, settingsPanel, imageSwaps, parseWrittenNumber, documentDecimalMark, deckLanguages, asLanguage (from 05b-numbers, 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 10-timer-rehearsals, 12c-extra-windows, 13-files-import, 13-copy-policy, 13-settings-panel, 15-images, 03c-interface, 05c-count-ups, 10-presenter-bridges)
 //@ where: shared
   /* ===========================================================================
      14. TEXTS: CHANGE THE WORDING WITHOUT TOUCHING THE HTML
@@ -19,7 +19,9 @@
      edited through its attribute x (a QR code's link); svg and elements
      with data-no-edit are skipped. A saved change remembers the text it
      replaced: when the HTML of that text was changed since, the old change is
-     ignored instead of landing on the wrong text.
+     ignored instead of landing on the wrong text. In another slide language a
+     change of a translated text is kept as "<slide name>#<number>@<code>" (its
+     number in that language) and is written into the copy's data-tr-<code>.
      =========================================================================== */
 
   /** The role of a text on its slide, in words: "Eyebrow", "Title", "Highlight", "Card 2 · Title" (a card: its number among its like siblings). */
@@ -65,6 +67,22 @@
       scene.childNodes.forEach(visit);
     });
     return items;
+  }
+
+  /** The translated part of a slide that a text belongs to in language `code`, or null (a slide's own data-tr is its title, a cell's or a picture's is not its words). */
+  function translatedUnit(element, code) {
+    const unit = element.closest('[data-tr-' + code + ']');
+    return unit && !unit.matches('section.scene, td[data-note], img') ? unit : null;
+  }
+  /** The items of slides that show language `code`; `before`: the items of the same slides before it was put in. Each gets its place (name#n as shown) and its storage key:
+      name#n@code for a translated text, else the original's; `legacy` is the plain key a released version used for a translated one. */
+  function itemsShownIn(sceneElements, code, before) {
+    const same = new Map(before.map(item => [item.node || item.element, item.key])), originals = new Map(before.map(item => [item.key, item.original]));
+    return collectTextItems(sceneElements).map(item => {
+      const translated = item.kind === 'title' ? item.element.hasAttribute('data-tr-' + code) : !!translatedUnit(item.element, code);
+      const key = translated ? item.key + '@' + code : same.get(item.node || item.element) || item.key;
+      return Object.assign(item, { place: item.key, key, legacy: translated ? item.key : '', legacyNot: originals.get(item.key) });
+    });
   }
 
   /** The text as it shows in the editor: a text without the spaces around it. */
@@ -127,8 +145,12 @@
   /* ---- Slide texts: the items of this page and the changes saved in this browser ---- */
   const slideTexts = {
     items: [],
+    before: [],   // the items in the original language, when the page shows another one
 
-    collect() { this.items = collectTextItems(scenes); },
+    /** Before the slides get another language (section 4b): the items as the file has them. */
+    rememberOriginals(sceneElements) { this.before = collectTextItems(sceneElements); },
+    /** At start-up: the items of this page, in the language shown. */
+    collect() { this.items = deckLanguages.code ? itemsShownIn(scenes, deckLanguages.code, this.before) : collectTextItems(scenes); },
     /** Saved changes: { key: { original, text } }. */
     saved() {
       const saved = storage.read(CONFIG.storageKeys.slideTexts);
@@ -136,15 +158,18 @@
     },
     /** The saved change of an item, when it still belongs to the same original text. */
     changeOf(item, saved) {
-      const change = (saved || this.saved())[item.key];
-      return change && change.original === item.original && typeof change.text === 'string' ? change.text : null;
+      const all = saved || this.saved(), key = this.changeKeyOf(item, all);
+      return key ? all[key].text : null;
+    },
+    /** The key under which `saved` holds the change of an item, or ''. */
+    changeKeyOf(item, saved) {
+      const fits = change => !!change && change.original === item.original && typeof change.text === 'string';
+      if (fits(saved[item.key])) return item.key;
+      return item.legacy && item.legacyNot !== item.original && fits(saved[item.legacy]) ? item.legacy : '';   // (a translation edited with a released version)
     },
     hasChanges() { return this.changeCount() > 0; },
-    /** How many slide texts were changed in this browser. */
-    changeCount() {
-      const saved = this.saved();
-      return this.items.filter(item => this.changeOf(item, saved) !== null).length;
-    },
+    /** How many slide texts this browser keeps a change of, in every language. */
+    changeCount() { return Object.values(this.saved()).filter(change => !!change && typeof change.text === 'string').length; },
     /** At start-up: puts the saved changes into the slides. */
     applySaved() {
       const saved = this.saved();
@@ -171,6 +196,7 @@
     /** Saves and shows a new text for one item; its original text removes the change. */
     set(item, value) {
       const saved = this.saved();
+      delete saved[this.changeKeyOf(item, saved) || item.key];
       if (value === originalValueOf(item)) delete saved[item.key];
       else saved[item.key] = { original: item.original, text: value };
       storage.write(CONFIG.storageKeys.slideTexts, Object.keys(saved).length ? saved : null);
@@ -188,10 +214,30 @@
       const saved = this.saved();
       const copyStage = copyDocument.getElementById('stage');
       if (!copyStage) return;
-      collectTextItems(Array.from(copyStage.querySelectorAll('section.scene'))).forEach(item => {
-        if (onlyKeys && !onlyKeys.includes(item.key)) return;
-        const text = this.changeOf(item, saved);
-        if (text !== null) writeTextItem(item, text);
+      const sceneList = Array.from(copyStage.querySelectorAll('section.scene'));
+      const wanted = key => !!key && (!onlyKeys || onlyKeys.includes(key));
+      const items = collectTextItems(sceneList);
+      if (Object.keys(saved).length) this.writeTranslations(copyDocument, sceneList, saved, wanted);
+      items.forEach(item => { const key = this.changeKeyOf(item, saved); if (wanted(key)) writeTextItem(item, saved[key].text); });
+    },
+    /** The changes of translated texts, written into data-tr-<code>: each slide is shown in that language on a clone, changed there and read back. */
+    writeTranslations(copyDocument, sceneList, saved, wanted) {
+      deckLanguages.parse(copyDocument.getElementById('deck')).filter(entry => entry.code !== deckLanguages.originalCode).forEach(({ code }) => {
+        const attribute = 'data-tr-' + code, selector = '[' + attribute + ']';
+        const units = scene => (scene.matches(selector) ? [scene] : []).concat(Array.from(scene.querySelectorAll(selector)));
+        sceneList.forEach(scene => {
+          const real = units(scene);
+          if (!real.length || !Object.keys(saved).some(key => key.startsWith(scene.getAttribute('data-name') + '#'))) return;
+          const shown = scene.cloneNode(true), copies = units(shown), before = collectTextItems([shown]), changed = new Set();
+          deckLanguages.showIn(shown, code);
+          itemsShownIn([shown], code, before).forEach(item => {
+            const key = item.legacy ? this.changeKeyOf(item, saved) : '';   // (a text without a translation is the original's: written there)
+            if (!wanted(key)) return;
+            changed.add(item.kind === 'title' ? shown : translatedUnit(item.element, code));   // (before the write: it may replace the node)
+            asLanguage(code, () => writeTextItem(item, saved[key].text));
+          });
+          copies.forEach((unit, index) => { if (changed.has(unit)) real[index].setAttribute(attribute, deckLanguages.readUnit(unit)); });
+        });
       });
     },
     /** Every text in one file: the slide texts (with their original) and the interface texts. */
@@ -201,7 +247,7 @@
         version: 1,
         presentation: DEFAULT_TITLE,
         exportedAt: new Date().toISOString(),
-        slides: this.items.map(item => ({ key: item.key, slide: item.slideName, kind: item.kind, original: originalValueOf(item), text: editableValueOf(item) })),
+        slides: this.items.map(item => ({ key: item.place || item.key, slide: item.slideName, kind: item.kind, original: originalValueOf(item), text: editableValueOf(item) })),
         interface: interfaceTexts.merged(),
       };
     },
@@ -213,7 +259,7 @@
     if (Array.isArray(data.slides)) {
       data.slides.forEach(entry => {
         if (!entry || typeof entry.key !== 'string' || typeof entry.text !== 'string') return;
-        const item = slideTexts.items.find(candidate => candidate.key === entry.key);
+        const item = slideTexts.items.find(candidate => (candidate.place || candidate.key) === entry.key);
         if (!item || entry.original !== originalValueOf(item) || (item.kind === 'number' && parseCountUpValue(entry.text) === null)) { skipped++; return; }
         if (entry.text !== editableValueOf(item)) { slideTexts.set(item, item.kind === 'number' ? parseCountUpValue(entry.text) : entry.text); changed++; }
       });

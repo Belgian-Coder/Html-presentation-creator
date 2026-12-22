@@ -124,7 +124,7 @@ test('A cut and pasted slide keeps its name, title and ids, so links to it and i
   const slides = () => model.querySelectorAll('section'), { pasteSlides } = load(['pasteSlides'], { editorTalkView: { joinCut() {} }, ui: key => key, placeSlide: (parent, scene, anchor) => parent.insertBefore(scene, anchor) });
   pasteSlides.call({
     model, slideClipboard: [cut], slideClipboardMemberships: [{ routes: [], optional: false }], selected: slides()[1],
-    modelScenes: slides, pickedSlides: () => null, edit: run => run(), dropOwnMarks() {}, stepAt() {}, select() {}, undoToast() {}, insertSlide() { throw new Error('a copy'); },
+    modelScenes: slides, pickedSlides: () => null, edit: run => run(), dropOwnMarks() {}, stepAt() {}, select() {}, undoToast() {}, clearSamplesFirst: () => 0, saySamplesGone() {}, insertSlide() { throw new Error('a copy'); },
   });
   const pasted = slides()[2];
   assert.deepEqual([pasted.getAttribute('data-name'), pasted.getAttribute('data-title')], ['pricing-3', 'iPhone']);

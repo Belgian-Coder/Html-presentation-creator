@@ -1,5 +1,5 @@
 //@ Section 13: projectorCheck (Settings › Projector check) and handleStorageChange (a setting changed in another window).
-//@ uses: CONFIG, deck, stage, scenes, runSafely, clamp, titleOf, storage, escapeHtml, hasEditor, editorIsOpen, interfaceTexts, ui, mediaCaptions, pointerTools, modalWindow, clicker, timePlan, slideNumberText, makeStillCopy, updatePresenterView, colorSettings, settingsPanel, slideTexts, refreshInterfaceTexts, editorTools (from 01-config, 02-state, 03-helpers, 04-texts, 07-components-media, 09-controls-modal, 09-controls-input, 10-timer, 10-stills-print, 10-presenter-bridges, 13-themes, 13-settings-panel, 14-texts, 19-tools-animations-2, 09-controls-pointer)
+//@ uses: CONFIG, deck, stage, scenes, runSafely, clamp, titleOf, storage, escapeHtml, hasEditor, editorIsOpen, interfaceTexts, ui, mediaCaptions, pointerTools, modalWindow, clicker, timePlan, slideNumberText, makeStillCopy, updatePresenterView, colorSettings, settingsPanel, slideTexts, refreshInterfaceTexts, editorTools, calmMotion, emptyDeck (from 01-config, 02-state, 03-helpers, 04-texts, 07-components-media, 09-controls-modal, 09-controls-input, 10-timer, 10-stills-print, 10-presenter-bridges, 13-themes, 13-settings-panel, 14-texts, 19-tools-animations-2, 09-controls-pointer)
 //@ where: shared
   /* ---- Projector check (Settings › Projector check): the slides as a washed-out projector shows them ----
      Lower contrast and raised blacks (a CSS filter on a still copy), a slight blur as seen from the back of the room,
@@ -16,6 +16,7 @@
     isOpen() { return !!this.element && !this.element.hidden; },
     /** Opens the check on the current slide (in the editor: its selected slide). */
     open() {
+      if (!scenes.length) { emptyDeck.say(); return; }   // (a file without slides: nothing to check)
       if (!this.element) this.build();
       let index = state.currentIndex;
       if (hasEditor() && editorIsOpen() && editor.selected) {
@@ -179,20 +180,23 @@
     },
   };
 
-  /** A setting changed in the other window (or another tab with this file). */
+  /** A setting changed in the other window (or another tab with this file); no key: everything was cleared there. */
   function handleStorageChange(event) {
-    if (event.key) storage.forget(event.key);
-    if (event.key === clicker.STORE) clicker.load();   // the other window set up its clicker
-    if (event.key === CONFIG.storageKeys.mediaCaptions) mediaCaptions.load();   // the other window switched the captions on or off
+    const all = event.key === null, changed = key => all || event.key === key;
+    if (all) Array.from(storage.memory.keys()).forEach(key => storage.forget(key));
+    else storage.forget(event.key);
+    if (changed(clicker.STORE)) clicker.load();   // the other window set up its clicker
+    if (changed(CONFIG.storageKeys.mediaCaptions)) mediaCaptions.load();   // the other window switched the captions on or off
+    if (changed(CONFIG.storageKeys.calmMotion)) calmMotion.init();
     const colorKeys = [CONFIG.storageKeys.colors, CONFIG.storageKeys.theme, CONFIG.storageKeys.themes, CONFIG.storageKeys.themeAuto];   // (Match the system on or off, or its two themes, in the other window)
-    if (colorKeys.includes(event.key)) colorSettings.apply();
-    if (event.key === CONFIG.storageKeys.spotlight) pointerTools.applySpotlightSettings();
-    if (event.key === CONFIG.storageKeys.estimates || String(event.key).startsWith(CONFIG.storageKeys.estimates + ':')) {   // (round 252: a talk version's own times too)
+    if (all || colorKeys.includes(event.key)) colorSettings.apply();
+    if (changed(CONFIG.storageKeys.spotlight)) pointerTools.applySpotlightSettings();
+    if (changed(CONFIG.storageKeys.estimates) || String(event.key).startsWith(CONFIG.storageKeys.estimates + ':')) {   // (round 252: a talk version's own times too)
       timePlan.load();
       updatePresenterView();
     }
-    if (event.key === CONFIG.storageKeys.slideTexts) slideTexts.reload();
-    if (event.key === CONFIG.storageKeys.interfaceTexts) {
+    if (changed(CONFIG.storageKeys.slideTexts)) slideTexts.reload();
+    if (changed(CONFIG.storageKeys.interfaceTexts)) {
       interfaceTexts.reload();
       refreshInterfaceTexts();
     }

@@ -319,6 +319,12 @@
       this.render();
       return true;
     },
+    /** The planned slide names and the hidden and backup slides `target` (a version, or null) already has: those are no part of a plan, so they stay in it. */
+    withUnplanned(target, names) {
+      if (!target) return names;
+      const unplanned = new Set(editor.modelScenes().filter(scene => scene.hasAttribute('data-skip') || scene.hasAttribute('data-backup')).map(scene => scene.getAttribute('data-name')));
+      return names.concat(target.slides.filter((name, at) => unplanned.has(name) && !names.includes(name) && target.slides.indexOf(name) === at));
+    },
     /** Apply: the proposed slides into the chosen talk version, or a new one named after the minutes (ONE undo step). */
     applyFit() {
       const { route } = this.current();
@@ -329,7 +335,7 @@
       let target = routes.find(other => other.id === this.fitTarget(route)) || null;
       const plan = this.fitPlan(minutes, this.fit.rehearsed && this.talkScenes().some(scene => hasOwn(averages, scene.getAttribute('data-name'))), this.fitScope(target));
       if (!plan.kept.length) return;
-      const names = plan.kept.map(scene => scene.getAttribute('data-name'));
+      const names = this.withUnplanned(target, plan.kept.map(scene => scene.getAttribute('data-name')));
       if (target && target.order) {   // a version with an order of its own keeps it: its slides stay in their places, new ones go where they fall in the file
         const kept = new Set(names), list = target.slides.filter((name, at) => kept.has(name) && target.slides.indexOf(name) === at);
         names.filter(name => !list.includes(name)).forEach(name => list.splice(this.placeFor({ order: true, slides: list }, name), 0, name));
@@ -345,6 +351,6 @@
       this.fit.target = target.id;
       this.fit.shown = false;
       this.save(routes, 'fit.historyApply');
-      showToast(ui('fit.applied', { name: target.name, count: names.length, time: formatMinutesSeconds(plan.after) }));
+      showToast(ui('fit.applied', { name: target.name, count: plan.kept.length, time: formatMinutesSeconds(plan.after) }));
     },
 

@@ -111,6 +111,7 @@
     },
     /** A message with Undo: `undo` puts the change back (it may wait for something), then the panel is drawn again. */
     undoToast(message, undo) {
+      clearTimeout(this.colourUndoTimer);   // (a colour message still waiting is older than this one)
       showToast(message, undefined, { label: ui('toast.themeUndo'), run: () => { this.undoing = true; Promise.resolve(runSafely('settings undo', undo)).finally(() => { this.undoing = false; this.redraw(); }); } });
       this.markUndoToast();
     },

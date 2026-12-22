@@ -1,5 +1,5 @@
 //@ Section 12e: hidDevices (connect, remember and forget WebHID devices, Settings › Screens and devices › Stream Deck and Logitech Spotlight, the device actions, the Tech check step) and deviceLog (Device diagnostics). Closes the PRESENTER-ONLY block.
-//@ uses: byId, storage, ui, escapeHtml, showToast, sync, deck, settingsPanel, techCheck, CONFIG, isBlank, setBlank, goNext, goBack, pointerTools, ink, presenterTimer, editorIsOpen, audienceIsHeld, updatePresenterView, streamDeck, streamDeckModel, spotlightRemote, devicePointer, hapticSchedule, LOGITECH_PRODUCTS (from 02-state, 03-helpers, 04-texts, 03c-interface, 05-sync, 13-settings-panel, 09-controls-bar, 10-timer, 12e-stream-deck, 12e-spotlight, 12-tech-check, 01-config, 08-navigation-2, 09-controls-pointer, 09-controls-ink, 10-presenter-bridges)
+//@ uses: byId, storage, ui, escapeHtml, showToast, sync, deck, settingsPanel, techCheck, CONFIG, isBlank, setBlank, goNext, goBack, pointerTools, ink, presenterTimer, editorIsOpen, audienceIsHeld, updatePresenterView, streamDeck, streamDeckModel, spotlightRemote, devicePointer, hapticSchedule, LOGITECH_PRODUCTS, STREAM_DECK_DEFAULT_KEYS (from 02-state, 03-helpers, 04-texts, 03c-interface, 05-sync, 13-settings-panel, 09-controls-bar, 10-timer, 12e-stream-deck, 12e-spotlight, 12-tech-check, 01-config, 08-navigation-2, 09-controls-pointer, 09-controls-ink, 10-presenter-bridges)
 //@ where: presenter-only
   /* ---- Devices: Stream Deck and Logitech Spotlight over WebHID (section 12e) ----
      Only in the presenting window of Chrome or Edge on a computer. Connect asks the browser's permission per device
@@ -247,7 +247,8 @@
       const name = target.dataset.set;
       if (name === 'deckBrightness') { this.save({ deckBrightness: Number(target.value) }); this.entries.filter(item => item.kind === 'streamdeck').forEach(item => streamDeck.brightness(item, Number(target.value))); }
       else if (name === 'deckKey') {
-        const keys = Array.from(row.querySelectorAll('select[data-set="deckKey"]'), select => select.value);
+        const shown = Array.from(row.querySelectorAll('select[data-set="deckKey"]'), select => select.value);
+        const keys = Object.assign([], this.settings().deckKeys || STREAM_DECK_DEFAULT_KEYS[32], shown);   // (a smaller Stream Deck keeps the keys of a larger one)
         this.save({ deckKeys: keys });
         streamDeck.refresh(entry, true);
         this.render();

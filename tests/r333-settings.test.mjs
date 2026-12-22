@@ -1,0 +1,139 @@
+// Round 17 (r333): texts changed in another slide language reach the copies and Reset; a chosen language, a waiting colour message,
+// another window's changes and the projector check of an empty talk.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { load, plain } from './helpers.mjs';
+import { parseDocument } from './minidom.mjs';
+
+// what collectTextItems reads and the tiny DOM lacks: nodeValue and parentElement of a text, classList of an element
+const probe = parseDocument('<p>x</p>').children[0];
+Object.defineProperty(Object.getPrototypeOf(probe.children[0]), 'nodeValue', { get() { return this.text; }, set(value) { this.text = value; } });
+Object.defineProperty(Object.getPrototypeOf(probe.children[0]), 'parentElement', { get() { return this.parent; } });
+Object.defineProperty(Object.getPrototypeOf(probe), 'classList', { get() { return { contains: name => this.className.split(' ').includes(name) }; } });
+
+// (the tiny DOM knows no :not: the one closest() that asks it, for a label that follows its words, finds none here)
+const proto = Object.getPrototypeOf(probe), closest = proto.closest;
+proto.closest = function (selector) { return selector.includes(':not(') ? null : closest.call(this, selector); };
+
+/** A deck in English with Dutch; the Dutch heading is one text where the English one is two, so the numbers of the later texts differ. */
+const HTML = '<div id="deck" data-languages=\'[{"code":"nl","name":"Nederlands"}]\'><div id="stage">' +
+  '<section class="scene" data-name="a" data-title="Start" data-tr-nl="Begin"><h1 data-tr-nl="Hallo wereld">Hello <b>world</b></h1><p>Same brand</p></section></div></div>';
+
+/** The page as it starts in `lang` (deckLanguages.init, then slideTexts.collect), with `kept` in the browser's storage. */
+function page(lang, kept = {}) {
+  const doc = parseDocument(HTML), stage = doc.getElementById('stage');
+  const scenes = stage.querySelectorAll('section.scene'), store = new Map(Object.entries(kept));
+  const context = load(['deckLanguages', 'collectTextItems', 'editableValueOf', 'originalValueOf', 'writeTextItem', 'slideTexts']
+    .concat(sources()), {
+    Node: { TEXT_NODE: 3, ELEMENT_NODE: 1 }, LANGUAGE_NAMES: {}, root: { getAttribute: () => 'en', setAttribute() {} }, deck: doc.getElementById('deck'), stage, scenes,
+    document: { getElementById: () => doc.getElementById('deck'), querySelectorAll: () => [], querySelector: () => null },
+    location: { search: lang ? '?lang=' + lang : '', hash: '' }, parseJsonOr: (text, other) => (text ? JSON.parse(text) : other),
+    storage: { read: key => store.get(key) ?? null, write: (key, value) => (value === null ? store.delete(key) : store.set(key, value)) },
+    CONFIG: { storageKeys: { slideTexts: 'texts', language: 'language' } }, showToast() {}, ui: key => key,
+    asLanguage: (code, work) => work(), afterTextsChanged() {},
+  });
+  context.deckLanguages.init();
+  context.slideTexts.collect();
+  context.slideTexts.applySaved();
+  const item = original => context.slideTexts.items.find(candidate => candidate.original === original);
+  return { context, store, scenes, item, texts: context.slideTexts };
+}
+/** The helpers of section 14 that exist (the old code lacks the new ones). */
+function sources() { return ['translatedUnit', 'itemsShownIn'].filter(name => { try { load([name]); return true; } catch (e) { return false; } }); }
+
+/** The file as a copy starts from it, with the browser's texts written in. */
+function copyOf(texts, onlyKeys) {
+  const copy = parseDocument(HTML);
+  texts.writeInto(copy, onlyKeys);
+  const scene = copy.getElementById('stage').querySelector('section.scene'), heading = scene.querySelector('h1');
+  return { scene, heading, brand: scene.querySelector('p').textContent };
+}
+
+test('a translated text and title changed in Dutch are written into data-tr-nl of a copy', () => {
+  const { texts, item, store } = page('nl');
+  texts.set(item('Hallo wereld'), 'Dag wereld');
+  texts.set(texts.items[0], 'Aanvang');
+  const copy = copyOf(texts);
+  assert.equal(copy.heading.getAttribute('data-tr-nl'), 'Dag wereld');
+  assert.equal(copy.scene.getAttribute('data-tr-nl'), 'Aanvang');
+  assert.equal(copy.heading.innerHTML, 'Hello <b>world</b>');
+  assert.equal(copy.scene.getAttribute('data-title'), 'Start');
+  // the editor takes each stored key once
+  assert.equal(copyOf(texts, Object.keys(plain(store.get('texts')))).heading.getAttribute('data-tr-nl'), 'Dag wereld');
+});
+
+test('a Dutch change kept by the released version (plain key) still shows and reaches the copy', () => {
+  const { texts, scenes } = page('nl', { texts: { 'a#1': { original: 'Hallo wereld', text: 'Dag wereld' } } });
+  assert.equal(scenes[0].querySelector('h1').textContent, 'Dag wereld');
+  assert.equal(copyOf(texts).heading.getAttribute('data-tr-nl'), 'Dag wereld');
+});
+
+test('a text without a translation, changed while Dutch shows, changes the original', () => {
+  const { texts, item } = page('nl');
+  texts.set(item('Same brand'), 'New brand');
+  assert.equal(copyOf(texts).brand, 'New brand');
+});
+
+test('Settings counts the changes of another language, so Reset everything finds them', () => {
+  const { texts } = page('', { texts: { 'a#1@nl': { original: 'Hallo wereld', text: 'Dag' } } });
+  assert.equal(texts.changeCount(), 1);
+  assert.equal(copyOf(texts).heading.getAttribute('data-tr-nl'), 'Dag');
+});
+
+test('choosing the original language wins over data-open-language', () => {
+  const store = new Map(), deck = parseDocument('<div id="deck" data-open-language="nl" data-languages=\'[{"code":"nl"}]\'></div>').getElementById('deck');
+  const { deckLanguages } = load(['deckLanguages'], {
+    LANGUAGE_NAMES: {}, root: { getAttribute: () => 'en' }, deck, document: { getElementById: () => deck }, parseJsonOr: (text, other) => (text ? JSON.parse(text) : other),
+    storage: { read: key => store.get(key) ?? null, write: (key, value) => (value === null ? store.delete(key) : store.set(key, value)) },
+    CONFIG: { storageKeys: { language: 'language' } }, location: { search: '', hash: '', href: 'file:///t.html', reload() {} }, history: { replaceState() {} }, URL, sync: { kind: {} }, sendToPeer() {},
+  });
+  assert.equal(deckLanguages.asked(), 'nl');
+  deckLanguages.code = 'nl';
+  deckLanguages.choose('');
+  assert.equal(deckLanguages.asked(), '');
+});
+
+test('a colour message still waiting does not come after a theme chosen since', () => {
+  let theme = 'one', timer = null, pick = null, open = null;
+  const toasts = [];
+  const element = () => ({ dataset: {}, setAttribute() {}, append() {}, appendChild() {}, prepend() {}, addEventListener(type, run) { if (this.className === 'swatch-chip') open = run; } });
+  const { buildColorPickers } = load(['buildColorPickers'], {
+    byId: () => Object.assign(element(), { parentElement: element() }), document: { createElement: element }, ui: key => key, COLOR_SETTINGS: [{ token: '--a', labelKey: 'a' }],
+    colorPicker: { open: (chip, value, changed) => { pick = changed; } }, colorSettings: { valueOf: () => '#000', set() {} }, clearTimeout: () => {}, setTimeout: run => { timer = run; },
+  });
+  const panel = { colorRows: [], themeState: () => [theme], renderLook() {}, undoToast: message => toasts.push(message), putThemeState() {} };
+  buildColorPickers.call(panel);
+  open();
+  pick('#111');
+  timer();
+  assert.equal(toasts.length, 1);
+  pick('#222');
+  theme = 'two';
+  timer();
+  assert.equal(toasts.length, 1);
+});
+
+test('another window: Calm motion and cleared storage are followed', () => {
+  const done = [], memory = new Map([['calm', '1'], ['other', '2']]);
+  const note = name => () => done.push(name);
+  const { handleStorageChange } = load(['handleStorageChange'], {
+    storage: { memory, forget: key => memory.delete(key) }, clicker: { STORE: 'clicker', load: note('clicker') }, mediaCaptions: { load: note('captions') }, calmMotion: { init: note('calm') },
+    CONFIG: { storageKeys: { calmMotion: 'calm', mediaCaptions: 'mc', colors: 'c', theme: 't', themes: 'ts', themeAuto: 'ta', spotlight: 's', estimates: 'e', slideTexts: 'st', interfaceTexts: 'it' } },
+    colorSettings: { apply: note('colours') }, pointerTools: { applySpotlightSettings: note('spotlight') }, timePlan: { load: note('times') }, updatePresenterView() {},
+    slideTexts: { reload: note('texts') }, interfaceTexts: { reload: note('interface') }, refreshInterfaceTexts() {}, settingsPanel: { isOpen: () => false },
+  });
+  handleStorageChange({ key: 'calm' });
+  assert.deepEqual(done, ['calm']);
+  done.length = 0;
+  memory.set('other', '2');
+  handleStorageChange({ key: null });
+  assert.equal(memory.size, 0);
+  assert.deepEqual(done, ['clicker', 'captions', 'calm', 'colours', 'spotlight', 'times', 'texts', 'interface']);
+});
+
+test('the projector check of a talk without slides says so instead of failing', () => {
+  let said = 0;
+  const { projectorCheck } = load(['projectorCheck'], { scenes: [], emptyDeck: { say: () => said++ } });
+  projectorCheck.open();
+  assert.equal(said, 1);
+});

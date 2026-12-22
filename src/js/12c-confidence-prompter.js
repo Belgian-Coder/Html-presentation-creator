@@ -229,7 +229,7 @@
     lastFrame: 0,
     voice: null,         // where the presenter's voice is: { key: 'slide|click', ratio, at } (the slides follow your voice, 16-voice-follow)
     settings: { scale: 1, margin: 6, mirror: false, auto: true, level: 5 },
-    STALE_MS: 3500,
+    STALE_MS: 90000,   // as the confidence monitor: a busy presenter window may answer late
     KEY: DECK_ID + '-deck.prompter',
 
     /** The settings kept in this browser, each one checked. */
@@ -279,8 +279,8 @@
       this.data = payload;
       this.receivedAt = performance.now();
     },
-    /** True when the last data from the presenter is older than STALE_MS. */
-    stale() { return !!this.data && performance.now() - this.receivedAt > this.STALE_MS; },
+    /** True when the presenter's window is closed, or has said nothing for a long while. */
+    stale() { return !!this.data && (!peerWindow() || performance.now() - this.receivedAt > this.STALE_MS); },
     /** The presenter's live captions placed the voice at a line: the text follows it (instead of the clock) for a while. */
     follow(payload) { this.voice = { key: payload.index + '|' + payload.step, ratio: Number(payload.ratio) || 0, at: performance.now() }; },
     /** The place the voice asks for in pixels, or -1 when the voice was not heard on this passage lately. */

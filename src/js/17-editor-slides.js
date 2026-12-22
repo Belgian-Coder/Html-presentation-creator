@@ -20,8 +20,8 @@
         editorCanvas.scene.animate([{ opacity: 0, translate: Math.sign(this.selectedIndex() - from) * 28 + 'px 0' }, { opacity: 1, translate: '0 0' }], { duration: 240, easing: 'cubic-bezier(.2,.75,.2,1)' });
       }
     },
-    /** Leaving a slide: example points of a layout ("Takes days") left in a list whose other points were typed go, as one undo step with Undo in a message. Returns how many went. */
-    dropLeftoverSamples(scene) {
+    /** Leaving a slide: example points of a layout ("Takes days") left in a list whose other points were typed go, as one undo step with Undo in a message (`quiet`: the caller says it). Returns how many went. */
+    dropLeftoverSamples(scene, quiet) {
       const isExample = point => point.matches('[data-sample]') || (!!point.textContent.trim() && Array.from(point.querySelectorAll('[data-sample]')).map(node => node.textContent).join('').replace(/\s+/g, '') === point.textContent.replace(/\s+/g, ''));
       const going = [];
       scene.querySelectorAll('ul, ol').forEach(list => {
@@ -36,7 +36,7 @@
       going.forEach(point => point.remove());
       editorTools.closeClickGaps(scene);
       this.changed(scene);
-      this.undoToast(ui(going.length === 1 ? 'editor.examplesGoneOne' : 'editor.examplesGone', { count: going.length }));
+      if (!quiet) this.undoToast(ui(going.length === 1 ? 'editor.examplesGoneOne' : 'editor.examplesGone', { count: going.length }));
       return going.length;
     },
     /** The place of the open slide in the list. */
@@ -142,6 +142,11 @@
     },
     /** The layout column of a slide (the slide itself when it has none). */
     layoutContent(scene) { return scene.querySelector(':scope > .content') || scene; },
+    /** The list of a slide's layout that can take extra points: not one of the notes, a table, a chart, or an effect that places or counts its own rows. */
+    pointList(scene) {
+      return Array.from(this.layoutContent(scene).querySelectorAll('ul, ol')).find(list => !list.closest('.chart, table, nav, .agenda, .speaker-notes') &&
+        (!list.closest('[class*="fx-"], [data-fx]') || !!list.closest('.fx-checklist, .fx-pyramid, .fx-cycle, .fx-mind-map'))) || null;
+    },
     /** The texts of a slide's content in order, its heading and small label left out: the translation list's own discovery (points, paragraphs, card fields such as b and span, buttons). */
     layoutPieces(scene) {
       const content = this.layoutContent(scene), heading = content.querySelector('h1, h2');
@@ -183,9 +188,9 @@
       });
       this.carryClicks(old, from, to);
       const list = content(made).querySelector('ul, ol');
-      const extra = from.slice(to.length);
-      if (extra.length && list && list.lastElementChild) extra.forEach(group => { const text = group.parts.map(node => node.innerHTML.trim()).join(' '); const point = editorCanvas.freshCopy(list.lastElementChild), wrap = point.children.length === 1 && point.firstElementChild.matches('span') && !/^\s*<span/.test(text) ? point.firstElementChild : point; editorLanguages.join(wrap, group.parts, group.parts.includes(group.key) ? null : group.key); editorTools.unmarkSample(point);   // (the layout's wrapper around a point's words stays)
-        const own = this.clickOfPoint(old, group), last = list.lastElementChild.getAttribute('data-reveal-step'); if (own) this.takeClick(point, own); else if (last) point.setAttribute('data-reveal-step', String((parseInt(last, 10) || 0) + 1)); list.appendChild(point); });   // (its own click, else one click on: the order of the points stays)
+      const extra = from.slice(to.length), room = this.pointList(made);
+      if (extra.length && room && room.lastElementChild) extra.forEach(group => { const text = group.parts.map(node => node.innerHTML.trim()).join(' '); const point = editorCanvas.freshCopy(room.lastElementChild), wrap = point.children.length === 1 && point.firstElementChild.matches('span') && !/^\s*<span/.test(text) ? point.firstElementChild : point; editorLanguages.join(wrap, group.parts, group.parts.includes(group.key) ? null : group.key); editorTools.unmarkSample(point);   // (the layout's wrapper around a point's words stays)
+        const own = this.clickOfPoint(old, group), last = room.lastElementChild.getAttribute('data-reveal-step'); if (own) this.takeClick(point, own); else if (last) point.setAttribute('data-reveal-step', String((parseInt(last, 10) || 0) + 1)); room.appendChild(point); });   // (its own click, else one click on: the order of the points stays)
       else extra.forEach(group => unplaced.push(...group.parts));
       if (list && from.length) to.map(group => group.key).filter(item => item.matches('li') && list.contains(item) && !to.find(group => group.key === item).parts.some(place => used.has(place))).forEach(item => item.remove());   // (a point none of whose words got a text)
       const pictured = this.carryPictures(old, made, content(made));
@@ -194,6 +199,7 @@
       Array.from(old.querySelectorAll(':scope > .is-free, table, figure.chart, .video-frame, .sound-badge')).filter(node => !node.parentElement.closest('.is-free, table, figure.chart, .video-frame, .sound-badge'))
         .forEach(node => (node.matches('.is-free') ? made : content(made)).append(node.cloneNode(true)));
       // what belongs to the slide itself: its name (links keep working), title, time, transition, background, notes
+      ['data-transition', 'data-transition-speed'].forEach(name => made.removeAttribute(name));   // (the slide keeps its own transition, also the usual one)
       Array.from(old.attributes).forEach(attribute => { if (attribute.name !== 'class') made.setAttribute(attribute.name, attribute.value); });
       old.classList.forEach(name => { if (!name.startsWith('is-')) made.classList.add(name); });   // (its own classes too, e.g. a look of its own)
       this.carryNotes(old, made, unplaced);

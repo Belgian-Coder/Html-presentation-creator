@@ -376,7 +376,7 @@ Open each one from *More › Connect… › More windows*, or with its address. 
 **Confidence monitor.** *More › Connect… › More windows › Confidence monitor*, or `?view=confidence`. A stage screen in large type: the slide title, the next cue with a picture of the next slide, time left and elapsed, the speaker of the chapter and a **message to the speaker**. You type that message in the field in your presenter view.
 - **Notes** show only if you tick **Show notes on the confidence monitor**.
 - **Flags.** It says so when the audience is on hold or sees black or white. The teleprompter and the operator window show the same small flag.
-- **Connection lost** shows when it hears nothing for a few seconds.
+- **Connection lost** shows at once when the presenter window closes, or after 90 seconds without a sign from it.
 
 ![The confidence monitor](confidence-monitor.png)
 
