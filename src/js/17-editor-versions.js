@@ -50,7 +50,7 @@
       return gunzipText(blob);
     },
     /** Keeps `html` (the file as saved, with its stamp `savedAt`, or as opened) as a version. Never throws; true when it is kept. */
-    async keep(html, kind, savedAt, parent = fileLineage()) {
+    async keepNow(html, kind, savedAt, parent = fileLineage()) {
       let database = null;
       try {
         database = await this.openDatabase();
@@ -79,6 +79,14 @@
         if (database) database.close();
       }
     },
+    /** keepNow, remembered while it runs: a save waits for it before the page reloads (idle). */
+    keep(...copy) { return (this.running = this.keepNow(...copy)); },
+    /** Waits until no copy is being written, 4 s at most. */
+    idle() { return Promise.race([this.running, new Promise(resolve => setTimeout(resolve, 4000))]); },
+    /** True when the browser says that `size` bytes fit once `freed` bytes are gone (not known: false). */
+    async roomAfter(freed, size) {
+      try { const { usage, quota } = await navigator.storage.estimate(); return usage - freed + size <= quota; } catch (error) { return false; }
+    },
     /** Writes the new copy. Full storage only: as many unpinned copies go, oldest first, as the new one needs. First in the transaction that
         writes it (it fails: nothing is lost); Chrome counts the room only once they are gone (measured, round 16), so then apart, and they are
         put back when the new one still does not fit. The newest save goes only in the same transaction. An opened copy never costs a save. */
@@ -99,10 +107,11 @@
       const older = out.map(([old]) => old);
       if (freed >= size) {
         if (await fits(older)) return;
+        if (!(await this.roomAfter(freed, size))) throw new Error('full');   // (a disk filled by something else: nothing goes for nothing)
         await run('readwrite', (metaStore, dataStore) => older.forEach(old => this.forget(old, metaStore, dataStore)));
         let kept = false;
         try { kept = await fits([]); } finally {
-          if (!kept) await run('readwrite', (metaStore, dataStore) => out.forEach(([old, bytes]) => { metaStore.put(old); dataStore.put(bytes, old.id); })).catch(() => {});
+          if (!kept) for (const [old, bytes] of out.slice().reverse()) await run('readwrite', (metaStore, dataStore) => { metaStore.put(old); dataStore.put(bytes, old.id); }).catch(() => {});   // (one by one, the newest first)
         }
         if (kept) return;
       }

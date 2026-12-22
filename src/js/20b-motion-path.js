@@ -261,7 +261,7 @@
       const frames = sortedKeyframes(definition);
       if (!frames[state.index]) return;
       if ((frames[state.index].ease || '') === value) { this.showEase(value); return; }
-      if (editorLayers.refuses([state.element])) { this.showEase(state.value); return; }
+      if (editorLayers.refuses([state.element])) { this.showEase(frames[state.index].ease || ''); return; }   // (the curve it has, not the one just dragged)
       if (value) frames[state.index].ease = value; else delete frames[state.index].ease;
       const element = this.changeOwn(ui('editor.historyEase'), [{ element: state.element, edit: own => { own.keyframes = frames; } }])[0];
       state.element = element;

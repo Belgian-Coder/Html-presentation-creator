@@ -175,6 +175,7 @@
       } catch (e) { /* no session storage */ }
       this.savedPulse();   // ("Saved" shows at once; the reloaded page shows it again, so the blink has a face)
       await new Promise(resolve => setTimeout(resolve, 120));
+      await editorVersions.idle();   // (a copy of the save before still being written)
       location.reload();
     },
     /** A short "Saved" pill at the bottom of the page (before the reload and after it); it fades by itself. */

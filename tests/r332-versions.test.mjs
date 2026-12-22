@@ -38,6 +38,7 @@ const page = names => '<div id="stage">' + names.map(name => '<section class="sc
 function versions(db, more = {}) {
   const toasts = [], session = new Map();
   const context = load(['idbRun', 'editorVersions'], {
+    navigator: { storage: { estimate: async () => ({ usage: [...db.held.data.values()].reduce((sum, bytes) => sum + bytes.byteLength, 0), quota: db.room }) } }, setTimeout,
     DECK_ID: 'd', fileLineage: () => 'line', currentFileName: () => 'a.html', editor: { model: {}, modelScenes: () => [] }, ui: uiStub(), showToast: text => toasts.push(text),
     DOMParser: class { parseFromString(text) { const parsed = parseDocument(text); return { querySelectorAll: () => parsed.querySelectorAll('section.scene') }; } },   // (minidom has no child selector)
     sessionStorage: { getItem: key => session.get(key) ?? null, setItem: (key, value) => session.set(key, value) }, ...more,
@@ -106,6 +107,27 @@ test('a full store that reports it at the request (Firefox, Safari), or counts r
   editorVersions.pack = async () => ({ gzip: false, bytes: new ArrayBuffer(21) });
   assert.equal(await editorVersions.keep(page(['x']), 'save', 'stamp'), true, 'a grown file takes the place of both');
   assert.equal(liveIds(db).length, 1);
+});
+
+test('a store over its limit (a full disk) loses nothing', async () => {
+  const db = memoryDatabase(15);
+  filled(db, [['a', 'save'], ['b', 'save'], ['c', 'save']]);
+  assert.equal(await versions(db).editorVersions.keep(page(['x']), 'save', 'stamp'), false);
+  assert.deepEqual(liveIds(db), ['a', 'b', 'c']);
+});
+
+test('a save waits for the copy that is still being written', async () => {
+  const { editorVersions } = versions(memoryDatabase());
+  await editorVersions.idle();
+  let ready;
+  editorVersions.pack = () => new Promise(resolve => { ready = () => resolve({ gzip: false, bytes: new ArrayBuffer(10) }); });
+  const kept = editorVersions.keep(page(['x']), 'save', 'stamp'), order = [];
+  const waited = editorVersions.idle().then(() => order.push('reload'));
+  kept.then(() => order.push('kept'));
+  await until(() => ready, 1000);
+  ready();
+  await waited;
+  assert.deepEqual(order, ['kept', 'reload']);
 });
 
 test('the same file opened again keeps the pin of its copy', async () => {
