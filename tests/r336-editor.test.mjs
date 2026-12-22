@@ -67,7 +67,7 @@ test('Undo keeps the review ids: they go back on the same texts of an older slid
 test('A copy is never saved over the file that is open', async () => {
   // the browser empties a file when it is picked: the open one gets the whole presentation back, never the copy
   const save = async (picked, own, answer) => {
-    const written = [], toasts = [], asked = [], shared = { ui, askChoice: async (text, choices, onEscape) => { asked.push(text); assert.equal(onEscape, 'copy'); return answer; }, showToast: words => toasts.push(words), PICKER_FAILED: {}, editorShare: {}, currentFileName: () => 'talk.html', editorFiles: { get: async () => own }, packedTextsOf: async html => html,
+    const written = [], toasts = [], asked = [], shared = { ui, askChoice: async (text, choices, onEscape) => { asked.push(text); assert.equal(onEscape, 'stop'); assert.equal(choices[0][0], 'stop'); return answer; }, showToast: words => toasts.push(words), PICKER_FAILED: {}, editorShare: {}, currentFileName: () => 'talk.html', editorFiles: { get: async () => own }, packedTextsOf: async html => html,
       saveTransaction: async work => work({ write: async (handle, html) => { written.push([handle.name, html]); } }), document: { dispatchEvent() {} }, CustomEvent: class {}, Blob, fileSizeText: String, downloadFile() {} };
     const parts = load([['writeNewFile', '17-editor-save-pick.js'], ['putBackOpenFile', '17-editor-save-pick.js'], ['isOpenFile', '17-editor-save.js']], shared);
     const editor = { fileHandle: null, ...parts, canWriteFiles: () => true, pickFile: async () => picked, handleBound: () => false, isThisPage: async () => false, serialize: () => 'WHOLE' };
@@ -80,7 +80,9 @@ test('A copy is never saved over the file that is open', async () => {
   assert.deepEqual(await save(own, own), [false, [['talk.html', 'WHOLE']], 'editor.copyOverSource']);
   assert.deepEqual(await save(own, null, 'open'), [false, [['talk.html', 'WHOLE']], 'editor.copyOverSource'], 'no remembered file: an emptied file with this name');
   assert.deepEqual((await save(other, null, 'copy')).slice(0, 2), [true, [['talk.html', 'COPY']]], 'a new file with this name elsewhere never gets the whole presentation unasked');
-  assert.deepEqual((await save(other, own)).slice(0, 2), [true, [['talk.html', 'COPY']]], 'the same name in another folder');
+  assert.deepEqual((await save(other, own, 'copy')).slice(0, 2), [true, [['talk.html', 'COPY']]], 'the same name in another folder');
+  assert.deepEqual((await save(other, own, 'open')).slice(0, 2), [false, [['talk.html', 'WHOLE']]], 'the file remembered is one of another folder');
+  assert.deepEqual(await save(other, null, 'stop'), [false, [], 'editor.sameNameStopped'], 'Esc writes neither');
   assert.deepEqual((await save(copy, own)).slice(0, 2), [true, [['talk-copy.html', 'COPY']]]);
 });
 

@@ -39,16 +39,21 @@ export async function r336b({ evaluate, waitFor, check, startEditor, call, error
     await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`);
     for (const type of ['rawKeyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 });
     await waitFor(`document.activeElement?.tagName === 'INPUT'`, 4000);
-    await call('Input.insertText', { text: words }); await waitFor(`!!document.querySelector('[role="option"]')`, 4000); await press('Enter');
+    await call('Input.insertText', { text: words });
+    const OPTION = `[...document.querySelectorAll('[role="option"]')].find(o => o.textContent.includes(${JSON.stringify(words)}))`;   // (the command itself: Share and export may stand above it)
+    if (await waitFor(`!!${OPTION}`, 4000)) await evaluate(`${OPTION}.click(); 1`); else check(false, 'r336b A1: Ctrl+K does not find "' + words + '"');
   };
   const made = suffix => `Object.keys(window.__r336).find(name => name.endsWith(${JSON.stringify(suffix)}))`;
   const copies = {};
   for (const [kind, words, suffix] of [['audience', 'Save a copy for the audience', null], ['review', 'Save a copy for review', '-review.html'], ['narrated', 'Save a narrated lesson', '-narrated.html']]) {
     const known = await evaluate(`Object.keys(window.__r336)`);
-    if (kind === 'audience') await act('export-slides-only'); else await palette(words);
+    if (kind === 'audience') {   // (its window asks which slides first: all of them)
+      await act('export-slides-only');
+      if (await waitFor(`!!document.querySelector('.editor-dialog:not([hidden]) .is-primary')`, 6000)) await evaluate(`document.querySelector('.editor-dialog:not([hidden]) .is-primary').click(); 1`);
+    } else await palette(words);
     const fresh = `Object.keys(window.__r336).find(name => !${JSON.stringify(known)}.includes(name)${suffix ? ` && name.endsWith(${JSON.stringify(suffix)})` : ''})`;
     if (kind === 'narrated' && await waitFor(`!!(${fresh}) || !!document.querySelector('.editor-dialog:not([hidden]) [data-answer="no"]')`, 15000)) await evaluate(`document.querySelector('.editor-dialog:not([hidden]) [data-answer="no"]')?.click(); 1`);
-    if (!await waitFor(`!!(${fresh})`, 20000)) { check(false, 'r336b A1: no ' + kind + ' copy was written'); continue; }
+    if (!await waitFor(`!!(${fresh})`, 20000)) { check(false, 'r336b A1: no ' + kind + ' copy was written; on screen: ' + await evaluate(`[...document.querySelectorAll('.toast, .draft-ask-card, .editor-dialog:not([hidden]), [role="option"][aria-selected="true"]')].map(e => e.className + ': ' + e.textContent.slice(0, 90)).join(' | ')`) + ' ' + await evaluate(`JSON.stringify(Object.keys(window.__r336))`)); continue; }
     copies[kind] = join(folder, 'r336b-' + kind + '.html');
     writeFileSync(copies[kind], await evaluate(`window.__r336[${fresh}]`));
   }

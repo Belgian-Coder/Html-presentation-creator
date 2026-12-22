@@ -29,14 +29,19 @@ test('a video paused before it began is not taken for a blocked one', async () =
   const video = { muted: false, tagName: 'VIDEO', playRequested: true, play: () => Promise.reject(Object.assign(new Error('x'), { name: 'AbortError' })) };
   mediaSync.play(video);
   await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual([video.muted, video.playRequested], [false, false]);
+  assert.deepEqual([video.muted, video.playRequested], [false, true], 'the pause holds: the next click does not start it again');
 });
 
 test('an address elsewhere written with an escaped letter goes from imported CSS', () => {
-  const { foreignCss } = load(['foreignCss']);
+  const { foreignCss } = load(['foreignCss'], { editorCode: { safeInStyle: text => text.replace(/<\/(style)/gi, '<\\/$1') } });
   assert.equal(foreignCss('background: u\\rl(https://a/b.png)'), 'background: none');
   assert.equal(foreignCss('@\\import "https://a/b.css"; color: red').trim(), 'color: red');
   assert.equal(foreignCss('content: "a\\"b"'), 'content: "a\\"b"');
+  // what stays keeps its other escapes, also beside an address that goes: no </style>, no brace that ends a block, no broken class name
+  const rest = '.md\\:flex{content:"<\\/style><script>"} .a{content:"\\7d \\"x"}';
+  assert.equal(foreignCss('.b{background:url(https://a/b.png)}' + rest), '.b{background:none}' + rest);
+  assert.ok(!/<\/style/i.test(foreignCss('.b{background:url(https://a/b.png)} .c{content:"</\\73tyle><script>"}')));
+  assert.equal(foreignCss('a{background:image-set("https:\\2f\\2f a/b.png" 1x)}'), '', 'an address hidden in a text: none of it');
 });
 
 test('ids of texts go back by words first: a text that went leaves its id out, the others keep theirs', () => {

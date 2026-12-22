@@ -120,15 +120,17 @@
         return PICKER_FAILED;
       }
     },
-    /** Whether `handle`, just picked in the save window, is the file that is open here: the one Save writes into, or one with this file's name that holds this page. An empty one with that name may be the open file (the browser empties a file as soon as it is picked) or a new one for somebody else: the person says which. */
+    /** Whether `handle`, just picked in the save window, is the file that is open here: the one Save writes into, or one with this file's name that holds this page. An empty one with that name may be the open file (the browser empties a file as soon as it is picked) or a new one for somebody else: the person says which ('stop': neither, nothing is written). */
     async isOpenFile(handle) {
       try {
         const own = this.fileHandle || await editorFiles.get('file');
-        if (own && (this.handleBound(own) || own.name === currentFileName())) return await own.isSameEntry(handle);
+        if (own && this.handleBound(own)) return await own.isSameEntry(handle);
+        if (own && own.name === currentFileName() && await own.isSameEntry(handle)) return true;   // (not the same one: it may be remembered from another folder)
         if (handle.name !== currentFileName()) return false;
         const file = await handle.getFile();
         if (file.size) return await this.isThisPage(file);
-        return await askChoice(ui('editor.sameNameAsk', { file: handle.name }), [['copy', 'editor.sameNameCopy'], ['open', 'editor.sameNameOpen']], 'copy') === 'open';
+        const answer = await askChoice(ui('editor.sameNameAsk', { file: handle.name }), [['stop', 'editor.sameNameStop'], ['open', 'editor.sameNameOpen'], ['copy', 'editor.sameNameCopy']], 'stop');
+        return answer === 'stop' ? 'stop' : answer === 'open';
       } catch (error) { return false; }
     },
     /** Whether a remembered file is this page's file, by what is in it now: 'same' (the version this page shows),

@@ -627,7 +627,7 @@ export async function editor226(ctx) {
     // ---- round 226 editor: ▶ Play on the canvas ends with the editor
     await viewport(1366, 768);
     if (!await startEditor(1366, 768, false, page, 'numbers')) { check(false, 'editor226: the editor did not open'); return; }
-    const STOP = `!!document.querySelector('.editor [data-action="play-stop"]')`;
+    const STOP = `!!document.querySelector('.is-playing-preview')`;
     await evaluate(`(b => { b.dataset.action = 'play-slide'; document.querySelector('.editor').appendChild(b); b.click(); b.remove(); })(document.createElement('button'))`);
     check(await waitFor(STOP, 4000), 'editor226: Play slide did not start playing on the canvas');
     await evaluate(`document.querySelector('.editor-bar [data-action="close"]').click(); 1`);

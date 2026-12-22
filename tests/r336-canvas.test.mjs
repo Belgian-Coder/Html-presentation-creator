@@ -65,7 +65,7 @@ test('a saved take can be downloaded again, and the joining waits while the tab 
 });
 
 test('what comes from another file: no HTML with handlers in a translation, no address elsewhere, no rule that reaches past its element', () => {
-  const { foreignCss } = load(['foreignCss']);
+  const { foreignCss } = load(['foreignCss'], { editorCode: { safeInStyle: text => text } });
   assert.equal(foreignCss('background: url(https://a/b.png) no-repeat; color: red'), 'background: none no-repeat; color: red');
   assert.equal(foreignCss('mask: url("data:image/png;base64,A=="); fill: url(#g)'), 'mask: url("data:image/png;base64,A=="); fill: url(#g)');
   assert.equal(foreignCss('background: u\\72l(https://a/b.png)'), 'background: none');

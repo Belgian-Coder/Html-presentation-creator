@@ -160,6 +160,7 @@
       let redrawn = false;
       try { box.innerHTML = lines.map((line, index) => this.lineHtml(line, index)).join(''); redrawn = true; } catch (error) { if (error && error.name === 'NotFoundError') return; throw error; } finally { if (!redrawn && at) { const drawn = box.querySelectorAll('.notes-text'); if (drawn.length) placeTextCaret(drawn[clamp(at.line, 0, drawn.length - 1)], at.offset); } }   // (round 255: the blur of the line it replaced ended the typing, which drew the lines already; round 270: the keyboard goes back into the line)
       this.shownFor = scene;
+      this.syncField();   // (again: the row holds the file's words now)
       if (at) { const texts = box.querySelectorAll('.notes-text'); placeTextCaret(texts[clamp(at.line, 0, texts.length - 1)], at.offset); }
       this.showTime();
       this.light();

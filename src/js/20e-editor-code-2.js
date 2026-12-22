@@ -345,6 +345,13 @@
   /** CSS from another file without what it asks the internet for: url(…), src(…) and image-set(…) of an address elsewhere become none, @import goes; files written in it (data:) and #ids stay. */
   function foreignCss(text) {
     const strip = css => css.replace(/@import[^;]*;?/gi, '').replace(/(?<![\w-])(?:url|src)\(\s*(?!\s*["']?\s*(?:data:|#))(?:"[^"]*"|'[^']*'|[^)]*)\s*\)/gi, 'none').replace(/image-set\((?=[^;{}]*["']\s*(?:https?:)?\/\/)[^;{}]*\)/gi, 'none');
-    const plain = String(text).replace(/\\(?:([0-9a-f]{1,6})\s?|([^\n]))/gi, (all, code, letter) => { if (letter) return letter; const at = parseInt(code, 16); return at >= 32 && at < 127 ? String.fromCharCode(at) : all; });   // ("u\72l(" and "u\rl(" are url( to a browser)
-    return strip(plain) === plain ? strip(String(text)) : strip(plain);
+// an escaped letter reads as the letter to a browser: "u\72l(" and "u\rl(" are url(. Only letters are written out in what stays: "\:", "\}" and "<\/style>" keep their backslash.
+    const read = (css, lettersOnly) => css.replace(/\\(?:([0-9a-f]{1,6})\s?|\r?\n|([^]))/gi, (all, code, sign) => {
+      const at = code ? parseInt(code, 16) : 0, letter = code ? (at >= 32 && at < 127 ? String.fromCharCode(at) : '') : sign || '';
+      return lettersOnly ? (/^[a-z]$/i.test(letter) ? letter : all) : letter || (code ? all : '');
+    });
+    const clean = css => strip(read(css)) === read(css);
+    if (clean(String(text))) return strip(String(text));
+    const kept = editorCode.safeInStyle(strip(read(String(text), true)));
+    return clean(kept) ? kept : '';   // (an address hidden another way: none of it)
   }

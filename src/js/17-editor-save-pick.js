@@ -248,7 +248,9 @@
       }
       const handle = await this.pickFile(suggestedName);
       if (!handle) return false;
-      if (handle !== PICKER_FAILED && await this.isOpenFile(handle)) return this.putBackOpenFile(handle);
+      const open = handle !== PICKER_FAILED && await this.isOpenFile(handle);
+      if (open === 'stop') { editorShare.pending = null; showToast(ui('editor.sameNameStopped', { file: handle.name })); return false; }
+      if (open) return this.putBackOpenFile(handle);
       html = await packedTextsOf(html);   // (after the save window: it needs the click behind it)
       if (handle === PICKER_FAILED) {   // (the browser would not open its save window: the copy goes to the Downloads folder)
         downloadFile(suggestedName, html, 'text/html');
