@@ -11,6 +11,8 @@ function objectNames(parts) {
   for (const [file, lines] of parts) lines.forEach((line, at) => {
     const start = /^ {2}const (\w+) = \{$/.exec(line);
     if (start) { open = objects[start[1]] = { names: new Map(), twice: [], sets: [] }; return; }
+    const more = /^ {2}Object\.assign\((\w+), \{$/.exec(line);   // (a later part adds to the object)
+    if (more) { open = objects[more[1]] = objects[more[1]] || { names: new Map(), twice: [], sets: [] }; return; }
     if (/^ {2}\S/.test(line) && !/^ {2}(\/\/|\/\*|\*)/.test(line)) { open = null; return; }   // (the end of the object: "  };", or the next thing at that level)
     if (!open) return;
     const own = /^ {4}(?:(?:async|get|set) )?(\w+)(\(|:)/.exec(line), accessor = /^ {4}(?:get|set) /.test(line);
@@ -38,4 +40,6 @@ test('the check finds a name used twice and a method written over', () => {
   const { box } = objectNames([['a.js', ['  const box = {', "    wanted: '',", '    wanted() { return 1; },', '    play() { this.wanted = 2; },', '  };']]]);
   assert.equal(box.twice.length, 1);
   assert.deepEqual(box.sets, [['wanted', 'a.js:4']]);
+  const { grid } = objectNames([['a.js', ['  const grid = {', '    draw() {},', '  };']], ['b.js', ['  Object.assign(grid, {', '    draw() {},', '  });']]]);
+  assert.equal(grid.twice.length, 1, 'also in a part that adds to the object');
 });

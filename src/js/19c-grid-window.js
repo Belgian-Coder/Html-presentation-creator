@@ -1,5 +1,5 @@
 //@ Section 19c: the "Edit data" window of editorGrid, first part: opening it, filling cells from a paste or a file, the notes on kept and dropped values.
-//@ uses: editorGrid, ui, parseWrittenNumber, dataHasHeader, editor, editorTouch, editorCanvas, clamp, dataDecimalMark, documentDecimalMark, dataLoneMark, dataUnitText, deck, dataNumber, dataBlankCorner, dataTargetRatio (from 19c-grid, 04-texts, 05b-numbers, 19c-grid-data, 17-editor-core-editor, 20f-editor-touch-start, 18-editor-canvas, 03-helpers, 02-state)
+//@ uses: editorGrid, ui, dataNumberText, dataHasHeader, editor, editorTouch, editorCanvas, clamp, dataDecimalMark, documentDecimalMark, dataLoneMark, dataUnitText, deck, dataNumber, dataBlankCorner, dataTargetRatio (from 19c-grid, 04-texts, 05b-numbers, 19c-grid-data, 17-editor-core-editor, 20f-editor-touch-start, 18-editor-canvas, 03-helpers, 02-state)
 //@ where: editor-only
   /* ===========================================================================
      19c. THE GRID WINDOW
@@ -24,7 +24,7 @@
     /** True when cell (row, column) of the grid holds a number (the header line of a table of series does not). */
     isNumber(state, row, column) { return (state.spec.numbers || []).includes(column) && !(state.spec.series && row === 0); },
     /** The highest number in the number cells (-Infinity when there is none). */
-    highest(state) { return Math.max(-Infinity, ...state.rows.flatMap((row, r) => row.cells.map((cell, c) => (cell && this.isNumber(state, r, c) ? parseWrittenNumber(cell).value : NaN)).filter(Number.isFinite))); },
+    highest(state) { return Math.max(-Infinity, ...state.rows.flatMap((row, r) => row.cells.map((cell, c) => (cell && this.isNumber(state, r, c) ? Number(dataNumberText(cell)) : NaN)).filter(Number.isFinite))); },
     /** What is wrong with a cell, as words ('' when it is fine): a number cell that holds no digit. */
     problem(state, row, column) {
       const text = state.rows[row].cells[column];
@@ -161,7 +161,7 @@
     /** What the status line says after Keep: the target line is back; a target far off the numbers (10 times the largest or more) is said, with a button to drop it again (`before`: the paste's undo step, which then writes the line back). */
     keptNote(state, kept, before) {
       const values = [];
-      state.rows.forEach((row, r) => row.cells.forEach((cell, c) => { if (this.isNumber(state, r, c) && cell) values.push(parseWrittenNumber(cell).value); }));
+      state.rows.forEach((row, r) => row.cells.forEach((cell, c) => { if (this.isNumber(state, r, c) && cell) values.push(Number(dataNumberText(cell))); }));
       const ratio = dataTargetRatio(values, kept.value), back = ui('grid.targetKept', { target: kept.text });
       if (!ratio) { this.say(state, back); return; }
       this.say(state, back + ' ' + ui('grid.targetFar', { ratio }), [[ui('grid.dropTarget'), () => { state.dropTarget = true; before.targetWas = Object.assign({ undo: true }, kept); this.commit(state, false); this.say(state, ui('grid.targetDropped', { target: kept.value })); }]]);
@@ -173,7 +173,7 @@
       const names = [];
       state.rows.forEach((row, r) => row.cells.forEach((cell, c) => {
         if (!cell || !this.isNumber(state, r, c)) return;
-        const wrong = kind === 'levels' ? !/^[0-4]$/.test(cell.trim()) : parseWrittenNumber(cell).value < 0;
+        const wrong = kind === 'levels' ? !/^[0-4]$/.test(cell.trim()) : Number(dataNumberText(cell)) < 0;
         if (wrong) names.push(kind === 'levels' ? cell.trim() : (row.cells[0] ? row.cells[0] + ': ' : '') + cell.trim());
       }));
       if (!names.length) return '';

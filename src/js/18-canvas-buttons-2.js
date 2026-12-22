@@ -58,13 +58,13 @@
       editor.nextLabel = null;
     },
     /** A copy of an element that is a new one: no selection mark, ids, layer marks, comments or review ids, and no glide
-        name the slide already has (one per slide). Used by Duplicate, Repeat, group Duplicate and Paste. */
-    freshCopy(element) {
+        name the slide already has (one per slide; `scope`: where the copy goes, the slide on the canvas without it). Used by Duplicate, Repeat, group Duplicate and Paste. */
+    freshCopy(element, scope = this.scene) {
       const copy = element.cloneNode(true);
       copy.classList.remove('is-editor-selected');
       [copy, ...copy.querySelectorAll('[id], [data-morph]')].forEach(node => {
         node.removeAttribute('id');
-        if (node.hasAttribute('data-morph') && this.scene.querySelector('[data-morph="' + CSS.escape(node.getAttribute('data-morph')) + '"]')) node.removeAttribute('data-morph');
+        if (node.hasAttribute('data-morph') && scope && scope.querySelector('[data-morph="' + CSS.escape(node.getAttribute('data-morph')) + '"]')) node.removeAttribute('data-morph');
       });
       editorReview.stripIds(copy);
       editorLayers.unmark(copy);

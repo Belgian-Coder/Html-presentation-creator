@@ -2031,7 +2031,7 @@ TRANSLATE_SKIP_TAGS = ('svg', 'style', 'script', 'template')
 TRANSLATE_SKIP_CLASSES = ('count-up', 'qr-code', 'slide-footer')
 TRANSLATE_SKIP_ATTRS = ('data-no-edit', 'data-edit-attr', 'data-fx-runtime', 'data-editor-wrap')
 INLINE_TAGS = ('span', 'b', 'i', 'em', 'strong', 'small', 'br', 'sup', 'sub', 'mark', 'code', 'a', 's', 'u',
-               'abbr', 'bdi', 'bdo', 'cite', 'del', 'dfn', 'ins', 'kbd', 'q', 'samp', 'var', 'wbr')   # (not time and data: in the agenda layouts they are cells of their own)
+               'abbr', 'bdi', 'bdo', 'cite', 'del', 'dfn', 'ins', 'kbd', 'q', 'samp', 'var')   # (not time and data: in the agenda layouts they are cells of their own; not wbr: it stands in web addresses)
 LANGUAGE_NAMES = {'en': 'English', 'nl': 'Nederlands', 'fr': 'Français', 'de': 'Deutsch', 'es': 'Español', 'it': 'Italiano', 'pt': 'Português',
                   'pt-br': 'Português (Brasil)', 'da': 'Dansk', 'sv': 'Svenska', 'nb': 'Norsk bokmål', 'fi': 'Suomi', 'pl': 'Polski', 'cs': 'Čeština'}
 
@@ -2337,13 +2337,13 @@ COPY_POLICY = [
     ('new slidesOnly', 'attr', 'data-optional-chapters'),
     ('noNarration', 'attr', 'data-estimate', 'section.scene'),
     ('view slidesOnly noPresenter', 'attr', 'data-spotlight'),
-    ('view slideCopy', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides data-editor-step-added'),
+    ('view slideCopy', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'),
     ('view new slideCopy', 'attr', 'data-trans-state'),
     ('view', 'attr', 'data-glossary'),
     ('share slideCopy', 'attr', 'data-rid data-rid-next'),
     ('view new', 'attr', 'data-from-table data-from-column data-from-row data-block'),
     ('view preview', 'remove', '.speaker-notes [data-sample]'),
-    ('view slidesOnly preview', 'attr', 'data-sample data-samples'),
+    ('view slidesOnly preview', 'attr', 'data-sample data-samples data-editor-step-added'),
     ('slidesOnly slideCopy', 'attr', 'data-note-step data-speaker'),
     ('narrated', 'attr', 'data-narration-tts', '[data-narration]'),
     ('noNarration slideCopy', 'attrs', 'data-narration data-transcript', 'section.scene'),

@@ -90,6 +90,13 @@ test('a line without a time plays the recording of an answered quiz from the beg
   assert.deepEqual([played, play.audio.currentTime], [1, 4]);
 });
 
+test('a line of a spoken narration that had ended is spoken again after a pause', () => {
+  const scene = {}, play = { on: true, paused: true, scene, tts: [{ text: 'One.' }, { text: 'Two.' }], ttsAt: 2, ttsDone: true, finished: true };
+  const { jump } = load([['jump', PANEL]], { state: { currentIndex: 0, step: 0 }, narratedLesson: { holdsAnswer: () => false }, narratedPlay: play });
+  jump.call({ setCurrent() {}, fullScreen: () => false }, { scene, index: 0 }, { start: null, step: 0, text: 'Two.' });
+  assert.deepEqual([play.ttsAt, play.ttsDone, play.finished], [1, false, false]);
+});
+
 /** The keeper with a store in memory; `held` delays the reading of the lines of an earlier transcript. */
 function keeper(earlier, held) {
   const notes = new Map(), lines = [];

@@ -84,13 +84,13 @@
     ['new slidesOnly', 'attr', 'data-optional-chapters'],   // (what may be left out when late: the presenter's planning)
     ['noNarration', 'attr', 'data-estimate', 'section.scene'],   // (round 295: planned seconds are the speaker's plan: not for an audience (slides only) or a reviewer; a narrated copy keeps them, a slide without narration waits that long)
     ['view slidesOnly noPresenter', 'attr', 'data-spotlight'],   // (round 295: the author's own pointer and spotlight settings of this browser: not in an audience, review or narrated copy; round 303: nor in any copy that goes to someone else (with notes, without the presenter view, a print copy): only Save, Save as and Play from here keep them)
-    ['view slideCopy', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides data-editor-step-added'],
+    ['view slideCopy', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'],
     ['view new slideCopy', 'attr', 'data-trans-state'],   // (which translations a machine made and what original they belong to: for the editor's review)
     ['view', 'attr', 'data-glossary'],   // (the translation glossary: words never translated, word pairs, je or u)   // (notes and comments for the editor)
     ['share slideCopy', 'attr', 'data-rid data-rid-next'],   // (the ids that tie a review comment to its element: only a copy for review carries them)
     ['view new', 'attr', 'data-from-table data-from-column data-from-row data-block'],   // (the marks that link a slide to a data table or a block)
     ['view preview', 'remove', '.speaker-notes [data-sample]'],   // (a starter's example tip, never edited: not the speaker's words, so not in a copy without the editor, nor in Play from here or a print; the exports drop it with notesWithoutSamples)
-    ['view slidesOnly preview', 'attr', 'data-sample data-samples'],   // (example-text marks only matter to the editor)
+    ['view slidesOnly preview', 'attr', 'data-sample data-samples data-editor-step-added'],   // (example-text marks, and a click the editor added with an animation, only matter to the editor)
     ['slidesOnly slideCopy', 'attr', 'data-note-step data-speaker'],   // (who presents which chapter is for the presenters, not for a copy without notes)
     ['narrated', 'attr', 'data-narration-tts', '[data-narration]'],   // (spoken words made from the notes, on a slide whose recording is what plays)
     ['noNarration slideCopy', 'attrs', 'data-narration data-transcript', 'section.scene'],   // (a narration, its spoken words and transcript, in every language: made from the notes, so not in a copy without them nor for a reviewer)

@@ -125,7 +125,7 @@
     /** True when two text nodes of `block` do not read on: a line break, a block or a part that is never looked in (a counted number, a drawing) stands between them (round 319). */
     isApart(block, before, after) {
       const follows = (one, other) => !!(one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
-      return Array.from(block.querySelectorAll('*')).some(part => (!/^(SPAN|B|I|U|S|EM|STRONG|A|MARK|SUB|SUP|CODE|SMALL|ABBR|WBR)$/.test(part.tagName) || part.matches(this.SKIP)) && follows(before, part) && follows(part, after));
+      return Array.from(block.querySelectorAll('*')).some(part => (!/^(SPAN|B|I|U|S|EM|STRONG|A|MARK|SUB|SUP|CODE|SMALL|ABBR|WBR|BDI|BDO|CITE|DEL|DFN|INS|KBD|Q|SAMP|VAR)$/.test(part.tagName) || part.matches(this.SKIP)) && follows(before, part) && follows(part, after));
     },
     /** The text blocks under `root`: the looked-in text nodes grouped by their nearest non-inline element, so a phrase may cross a styled word. Each: { nodes, text }. */
     blocksOf(walker) {

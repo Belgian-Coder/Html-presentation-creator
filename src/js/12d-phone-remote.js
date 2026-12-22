@@ -274,7 +274,7 @@
     /** The connection's state: a failure explains why it may be. */
     onConnectionState(connection) {
       if (connection !== this.connection) return;
-      if (connection.connectionState === 'failed') { if (this.stateTimer) this.lost(); this.failed('remote.noRoute'); }
+      if (connection.connectionState === 'failed') { if (this.stateTimer) this.lost(); else this.failed('remote.noRoute'); }
       else if (connection.connectionState === 'disconnected' && this.isConnected()) this.say('wait', 'remote.unstable');
       else if (connection.connectionState === 'connected' && this.isConnected()) this.say('ok', 'remote.connected');
     },

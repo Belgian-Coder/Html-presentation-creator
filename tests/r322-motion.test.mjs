@@ -146,7 +146,7 @@ test('Element tab: clicks above 20 stay', () => {
   assert.equal(nextClickStep.call({}, {}), 26);
   const { placeAndAppearChanges } = load([['placeAndAppearChanges', '18-canvas-element-place.js']], { clamp: (value, low, high) => Math.min(high, Math.max(low, value)) });
   const element = item('');
-  placeAndAppearChanges.call({}, { element, value: '30' }).step();
+  placeAndAppearChanges.call({ setClickNumber: (target, number) => target.setAttribute('data-reveal-step', number) }, { element, value: '30' }).step();
   assert.equal(element.getAttribute('data-reveal-step'), '30');
   assert.match(readRepo('src/js/18-canvas-element-sections.js'), /max="40" data-element-field="step"/);
 });

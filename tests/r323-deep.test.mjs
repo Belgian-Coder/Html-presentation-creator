@@ -61,7 +61,7 @@ test('Reading view: another talk version on the same slide draws the count and t
 });
 
 test('A click number a person chose is theirs: Animation None leaves it, and takes the effect of a click it added', () => {
-  const element = values => ({ values, classList: { toggle() {} }, style: { getPropertyValue: () => '', removeProperty() {} }, parentElement: null, matches: () => false, hasAttribute(name) { return name in this.values; },
+  const element = values => ({ values, querySelectorAll: () => [], classList: { toggle() {} }, style: { getPropertyValue: () => '', removeProperty() {} }, parentElement: null, matches: () => false, hasAttribute(name) { return name in this.values; },
     getAttribute(name) { return name in this.values ? this.values[name] : null; }, setAttribute(name, value) { this.values[name] = String(value); }, removeAttribute(name) { delete this.values[name]; } });
   const added = () => element({ 'data-animation': 'wobble', 'data-reveal-step': '1', 'data-editor-step-added': '' });
   const place = load([['placeAndAppearChanges', '18-canvas-element-place.js'], ['setAppear', '18-canvas-element-place.js'], ['setClickNumber', '18-canvas-element-place.js']],
@@ -79,5 +79,49 @@ test('A click number a person chose is theirs: Animation None leaves it, and tak
 test('Copies without the editor carry no mark of a click the editor added; a key name is part of its sentence', () => {
   const { COPY_POLICY } = load(['COPY_UNUSED_TEXTS', 'COPY_POLICY']), { INLINE_TAGS } = load(['INLINE_TAGS']);
   assert.ok(COPY_POLICY.some(([where, what, names]) => /\bview\b/.test(where) && what === 'attr' && String(names).split(' ').includes('data-editor-step-added')));
-  assert.deepEqual(['KBD', 'ABBR', 'Q', 'TIME'].map(tag => INLINE_TAGS.has(tag)), [true, true, true, false]);
+  assert.deepEqual(['KBD', 'ABBR', 'Q', 'TIME', 'WBR'].map(tag => INLINE_TAGS.has(tag)), [true, true, true, false, false]);
+  assert.ok(!COPY_POLICY.some(([where, what, names]) => /\bslideCopy\b/.test(where) && String(names).includes('data-editor-step-added')), 'a slide the editor copies stays in the editor: the mark stays too');
+});
+
+test('Find: a phrase goes on across a key name, and stops at a line break', () => {
+  const { isApart } = load([['isApart', '20-editor-find.js']], { Node: { DOCUMENT_POSITION_FOLLOWING: 4 } });
+  const node = at => ({ at, compareDocumentPosition(other) { return other.at > this.at ? 4 : 2; } });
+  const across = tagName => isApart.call({ SKIP: '.count-up' }, { querySelectorAll: () => [Object.assign(node(2), { tagName, matches: () => false })] }, node(1), node(3));
+  assert.deepEqual(['KBD', 'Q', 'WBR', 'BR'].map(across), [false, false, false, true]);
+});
+
+test('A new row of a data table on another slide never doubles a glide name there, also with no slide on the canvas', () => {
+  const asked = [], slide = { querySelector: text => { asked.push(text); return {}; } };
+  const copy = { classList: { remove() {} }, names: new Set(['data-morph']), querySelectorAll: () => [], hasAttribute(name) { return this.names.has(name); }, getAttribute: () => 'metric', removeAttribute(name) { this.names.delete(name); } };
+  const stubs = { CSS: { escape: text => text }, editorReview: { stripIds() {} }, editorLayers: { unmark() {} }, editorTools: { unmarkSample() {} }, editorCanvas: { scene: null, stripTranslations() {} } };
+  stubs.editorCanvas.freshCopy = load([['freshCopy', '18-canvas-buttons-2.js']], stubs).freshCopy;
+  load(['fxNewCopy'], stubs).fxNewCopy({ cloneNode: () => copy, closest: () => slide });
+  assert.deepEqual([asked.length, copy.names.size], [1, 0]);
+});
+
+test('A click number moves the clip in its frame along, also from the Element tab', () => {
+  const item = (step, name) => ({ dataset: {}, step, getAttribute() { return String(this.step); }, setAttribute(key, value) { this.step = Number(value); }, removeAttribute() {}, matches: () => false, name });
+  const video = item(2), frame = Object.assign(item(1), { querySelectorAll: () => [video] });
+  const tab = load([['placeAndAppearChanges', '18-canvas-element-place.js'], ['setClickNumber', '18-canvas-element-place.js']], { clamp: (value, low, high) => Math.min(high, Math.max(low, value)), revealStepOf: element => element.step, playStepOf: element => element.step });
+  tab.placeAndAppearChanges({ element: frame, value: '3' }).step();
+  assert.deepEqual([frame.step, video.step], [3, 4]);
+});
+
+test('Phone as remote: a link that drops says so, not that it never connected', () => {
+  const said = [], { phoneRemoteHost } = load(['phoneRemoteHost'], { remoteScanner: { stop() {} }, clearTimeout() {}, clearInterval() {}, showToast() {}, ui: key => key });
+  const connection = { connectionState: 'failed', close() {} };
+  Object.assign(phoneRemoteHost, { connection, stateTimer: 5, disconnect() { this.connection = null; }, say: (kind, key) => said.push(key), render() {}, isConnected: () => false });
+  phoneRemoteHost.onConnectionState(connection);
+  assert.deepEqual(said, ['remote.lost']);
+});
+
+test('A number in brackets is negative in a data table too, and words in brackets are not', () => {
+  const { dataNumberText } = load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'parseWrittenNumber', 'numberInBrackets', 'dataNumberText'], { root: { getAttribute: () => 'en' }, deckLanguages: { code: 'en' }, document: { documentElement: { lang: 'en' }, getElementById: () => null } });
+  assert.deepEqual(['(100)', '(1,250)', '100', '-5', 'Revenue (2026)', ''].map(dataNumberText), ['-100', '-1250', '100', '-5', '2026', '0']);
+});
+
+test('A recorder that cannot be made lets the whole microphone go', () => {
+  const closed = [], { makeRecorder } = load(['makeRecorder'], { MediaRecorder: class { static isTypeSupported() { return false; } constructor() { throw new Error('no'); } }, microphone: { close: stream => closed.push(stream) }, releaseMicrophone() {} });
+  assert.equal(makeRecorder('voice'), null);
+  assert.deepEqual(closed, ['voice']);
 });
