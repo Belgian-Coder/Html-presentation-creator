@@ -44,6 +44,7 @@
       drag.members = mode === 'resize' && element.hasAttribute('data-group') ? this.groupMembersOf(element) : null;
       drag.groupStart = drag.members ? { w: this.freeValue(element, '--w') || element.offsetWidth, h: this.freeValue(element, '--h') || element.offsetHeight } : null;
       drag.sceneBox = this.freeOrigin(element);   // coordinates are relative to this box
+      drag.turnedBox = mode === 'move' && this.turnAbove(element) ? this.boxInStage(element) : null;   // in a turned group: where it is on the slide
       drag.followers = mode === 'move' ? editorTools.group.filter(other => other !== element && this.isFree(other) && !editorLayers.isLocked(other)).map(other => ({ other, x: this.freeValue(other, '--x'), y: this.freeValue(other, '--y'), turn: (this.turnAbove(other) - this.turnAbove(element)) * Math.PI / 180 })) : [];
       // the others a drag changes (a resized group's members, the selected ones that move along): as they were, so a drag
       // that changes nothing at all leaves no empty undo step (dragEnd)
@@ -261,11 +262,13 @@
     dragMoveBy(drag, moveEvent, dx, dy, free) {
       const { element, start } = drag;
       const along = moveEvent.shiftKey ? (Math.abs(dx) >= Math.abs(dy) ? { x: dx, y: 0 } : { x: 0, y: dy }) : { x: dx, y: dy };
-      const snapped = free ? (this.showGuides(null, null), { x: start.left + along.x, y: start.top + along.y }) : this.snap(start.left + along.x, start.top + along.y, element.offsetWidth, element.offsetHeight, drag.others, drag.sceneBox, drag.anchors);
-      if (moveEvent.shiftKey) { if (!along.x) snapped.x = start.left; if (!along.y) snapped.y = start.top; }
+      const snapped = drag.turnedBox ? this.movedInTurnedGroup(drag, along) : free ? (this.showGuides(null, null), { x: start.left + along.x, y: start.top + along.y }) : this.snap(start.left + along.x, start.top + along.y, element.offsetWidth, element.offsetHeight, drag.others, drag.sceneBox, drag.anchors);
+      if (moveEvent.shiftKey && !drag.turnedBox) { if (!along.x) snapped.x = start.left; if (!along.y) snapped.y = start.top; }
       // never dragged off the slide: at least a strip of it stays on (as the arrow keys stop at the edge); one already further out goes no further
-      snapped.x = this.keepOnSlide(snapped.x, start.left, element.offsetWidth, drag.sceneBox.left, CONFIG.stage.width);
-      snapped.y = this.keepOnSlide(snapped.y, start.top, element.offsetHeight, drag.sceneBox.top, CONFIG.stage.height);
+      if (!drag.turnedBox) {
+        snapped.x = this.keepOnSlide(snapped.x, start.left, element.offsetWidth, drag.sceneBox.left, CONFIG.stage.width);
+        snapped.y = this.keepOnSlide(snapped.y, start.top, element.offsetHeight, drag.sceneBox.top, CONFIG.stage.height);
+      }
       element.style.setProperty('--x', Math.round(snapped.x) + 'px');
       element.style.setProperty('--y', Math.round(snapped.y) + 'px');
       // the other elements of a Shift+click group move along
@@ -276,6 +279,12 @@
         other.style.setProperty('--y', Math.round(y - movedX * sin + movedY * cos) + 'px');
       });
       if (drag.moved) this.showDragReadout(drag, moveEvent, 'X ' + Math.round(snapped.x) + '   Y ' + Math.round(snapped.y));
+    },
+    /** The new --x and --y of an element in a turned group, dragged `along` slide pixels: it follows the pointer, stays on the slide and does not snap (the lines are the slide's). */
+    movedInTurnedGroup({ element, start, turnedBox: box }, along) {
+      this.showGuides(null, null);
+      const [x, y] = this.alongGroup(element, this.keepOnSlide(box.left + along.x, box.left, box.width, 0, CONFIG.stage.width) - box.left, this.keepOnSlide(box.top + along.y, box.top, box.height, 0, CONFIG.stage.height) - box.top);
+      return { x: start.left + x, y: start.top + y };
     },
     /** One axis of a dragged free element's place: `x` (from its parent's origin at `origin`, slide pixels) kept so that at least CONFIG.editor.keepOnSlidePx of its `size` stays on a slide of `size`; it started at `from` (already further out: no further). */
     keepOnSlide(x, from, size, origin, slideSize) {

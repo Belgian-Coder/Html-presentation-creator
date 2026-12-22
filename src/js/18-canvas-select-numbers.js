@@ -75,7 +75,7 @@
       if (unit) { adoptCountUpUnit(number); number.setAttribute('data-unit', unit); number.textContent = countUpText(number, parseFloat(number.dataset.to)); }
       const after = parts.after.trim() === unit ? '' : parts.after.trim(), before = parts.before.trim() === unit ? '' : parts.before.trim();
       // ("%", "M", "k", "€", "mln": a unit alone, which a typed unit replaces: "1,2 mln", not "1,2 mln%"; a word such as "users" stays)
-      const unitOnly = node => !!node && /^(?:[%‰+×x]|°[CF]?|pp|EUR|USD|GBP|CHF|ms|s|h|min|[mk]?g|[kcm]m|px|pt|[kMG]Wh?|[kMGT]B|(?=.)[$€£¥]?(?:[kKmMbBT]|bn|mln|mld|mio|mrd|Md)?[$€£¥]?)$/.test(node.textContent.trim());
+      const unitOnly = node => !!node && /^(?:[%‰+×x]|°[CF]?|pp|EUR|USD|GBP|CHF|kr|ms|s|h|min|[mk]?g|[kcdm]?m[²³]?|[mcdh]?[lL]|px|pt|(?:km|m)\/[hs]|mph|[kMGT]Wh?|[kMGT]B|(?=.)[$€£¥]?(?:[kKmMbBT]|bn|mln|mld|mio|mrd|Mln|Mld|Mio|Mrd|Md)?\.?[$€£¥]?)$/.test(node.textContent.trim());
       const place = (neighbour, typed, words, side) => {
         if (!words) return;
         const text = neighbour ? neighbour.textContent : '';

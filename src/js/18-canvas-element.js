@@ -106,8 +106,9 @@
       this.nudgeStopped = null;
       this.changeByKeys('editor.historyNudge', () => {
         this.unlinkConnector(element);
-        element.style.setProperty('--x', this.freeValue(element, '--x') + dx + 'px');
-        element.style.setProperty('--y', this.freeValue(element, '--y') + dy + 'px');
+        const [x, y] = this.alongGroup(element, dx, dy);
+        element.style.setProperty('--x', this.freeValue(element, '--x') + x + 'px');
+        element.style.setProperty('--y', this.freeValue(element, '--y') + y + 'px');
       });
     },
     /** A move by keys [dx, dy] made smaller so the boxes (stage pixels) do not go further off the slide than they are (they stop at its edge). */

@@ -80,6 +80,7 @@
       if (!this.isOpen()) this.returnFocus = focusReturn.take(this.element);   // (Close gives the keyboard back to it)
       if (!this.isOpen()) this.enterTheme();
       boothMode.stop();
+      readAloud.stopWords();
       readAloud.stop();   // (Read aloud of the slide ends: no voice or caption behind the editor)
       liveCamera.stopAll();   // (the camera of the talk goes off)
       if (!this.model || this.modelLoading) await (this.modelLoading || (this.modelLoading = this.loadModel().finally(() => { this.modelLoading = null; })));   // (a second E press waits for the same question)

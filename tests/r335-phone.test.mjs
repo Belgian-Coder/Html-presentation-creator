@@ -55,7 +55,7 @@ test('Record a take: Stop keeps the take when the recorder throws or sends no st
   const silent = recordingTake(() => {});
   silent.takeRecorder.stop();
   assert.equal(silent.finished.length, 0);
-  assert.equal(silent.timers[0].ms, 2500);
+  assert.equal(silent.timers[0].ms, 15000, 'a slow computer gets time for its last data');
   silent.timers[0].run();
   assert.equal(silent.finished[0], silent.current);
 
@@ -89,12 +89,12 @@ test('A bubble chart with decimal commas is read with its own numbers', () => {
 });
 
 test('Opening the editor stops Read aloud of the slide', () => {
-  let stopped = 0;
+  let stopped = 0, words = 0;
   const off = () => {};
   const { open } = load([['open', '17-editor-core-editor.js']], { peerWindow: () => null, boothMode: { on: false, stop: off }, narratedPlay: { on: false }, window: {}, showToast: off, ui: key => key,
-    closePresenterView: off, settingsPanel: { close: off }, document: {}, focusReturn: { take: off }, readAloud: { stop: () => { stopped++; } }, liveCamera: { stopAll: off }, addEditorStyles: off, sync: {}, deck: { hasAttribute: () => false } });
+    closePresenterView: off, settingsPanel: { close: off }, document: {}, focusReturn: { take: off }, readAloud: { stopWords() { words++; }, stop: () => { stopped++; } }, liveCamera: { stopAll: off }, addEditorStyles: off, sync: {}, deck: { hasAttribute: () => false } });
   open.call({ isOpen: () => false, enterTheme: off, loadModel: () => new Promise(off) });
-  assert.equal(stopped, 1);
+  assert.deepEqual([stopped, words], [1, 1]);
 });
 
 test('Read aloud of the words goes off when the voice fails, not when it is stopped', () => {

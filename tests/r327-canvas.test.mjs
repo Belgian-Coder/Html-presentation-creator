@@ -131,7 +131,7 @@ function drag() {
   const element = { getAttribute: () => null, removeAttribute() {}, hasAttribute: () => false, style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1, height: 1 }) };
   context.startDrag.call({
     selected: element, movesAsGroup: () => false, canFreeResize: () => false, canFreeMove: () => false, isFree: () => true, finishTyping() {}, stageElement: { querySelector: () => null },
-    dragStartOf: () => ({}), dragTargetsOf: () => ({}), freeValue: () => 0, freeOrigin: () => ({}), showGuides() {}, copyBadge() {}, dragMove() {}, dragTidy: context.dragTidy,
+    dragStartOf: () => ({}), dragTargetsOf: () => ({}), freeValue: () => 0, freeOrigin: () => ({}), turnAbove: () => 0, showGuides() {}, copyBadge() {}, dragMove() {}, dragTidy: context.dragTidy,
     dragCancel: context.dragCancel, dragEnd: () => { log.ended++; },
   }, { preventDefault() {}, clientX: 0, clientY: 0 }, 'move');
   return { listeners, log, editor };

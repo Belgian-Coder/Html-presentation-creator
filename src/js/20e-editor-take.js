@@ -179,7 +179,7 @@
       this.mark();
       const current = this.current, end = () => runSafely('take', () => this.finish(current));
       current.segment.ms = Math.round(performance.now() - current.started);
-      setTimeout(() => { if (this.current === current) end(); }, 2500);   // (finish runs once: a stop event that came is enough)
+      setTimeout(() => { if (this.current === current) end(); }, failed ? 2500 : 15000);   // (finish runs once: a stop event that came is enough; a slow computer gets time for its last data)
       try { if (current.recorder.state !== 'inactive') current.recorder.stop(); else if (!failed) end(); } catch (error) { end(); }
     },
     /** The recorder has stopped (by Stop, or by itself after an error): the segment joins the take (in this tab and the store) and the list shows. A retake takes the place of the old end only now that it holds something. */

@@ -57,6 +57,19 @@ test('dragging along: a selected element in a turned group moves the same way on
   assert.deepEqual(plain(other.style.values), { '--x': '50px', '--y': '40px' });
 });
 
+test('dragging and nudging an element inside a turned group: it follows the pointer and the arrow keys on the slide', () => {
+  const style = () => { const values = { '--x': '50px', '--y': '50px' }; return { values, setProperty: (name, value) => { values[name] = value; } }; };
+  const scene = {}, group = { style: { rotate: '90deg' }, parentElement: scene }, inside = { style: style(), parentElement: group, offsetWidth: 10, offsetHeight: 10 }, other = { style: style(), parentElement: scene };
+  const outline = load(['turnAbove', 'alongGroup'].map(name => [name, '18-canvas-outline.js']));
+  const { dragMoveBy, movedInTurnedGroup, keepOnSlide } = load(['dragMoveBy', 'movedInTurnedGroup', 'keepOnSlide'].map(name => [name, '18-canvas-drag.js']), { CONFIG: { stage: { width: 1000, height: 1000 }, editor: { keepOnSlidePx: 5 } } });
+  const editorCanvas = { scene, ...outline, movedInTurnedGroup, keepOnSlide, showGuides() {}, freeValue: (node, name) => parseFloat(node.style.values[name]) };
+  dragMoveBy.call(editorCanvas, { element: inside, start: { left: 50, top: 50 }, turnedBox: { left: 400, top: 400, width: 10, height: 10 }, followers: [{ other, x: 50, y: 50, turn: -Math.PI / 2 }] }, {}, 20, 0, false);
+  assert.deepEqual([inside.style.values, other.style.values].map(plain), [{ '--x': '50px', '--y': '30px' }, { '--x': '70px', '--y': '50px' }]);
+  const { shift } = load([['shift', '19-tools-clipboard-2.js']], { editorCanvas });
+  shift(inside, 5, 0); shift(other, 5, 0);
+  assert.deepEqual([inside.style.values, other.style.values].map(plain), [{ '--x': '50px', '--y': '25px' }, { '--x': '75px', '--y': '50px' }]);
+});
+
 const table = () => parsed('<table class="data-table"><thead><tr><th>A</th></tr></thead><tbody><tr><td>1</td></tr><tr><td>2</td></tr></tbody></table>');
 
 test('Delete with several table parts: cells are emptied, the header and the last body row stay', () => {
@@ -83,7 +96,7 @@ test('a unit typed with a counted number replaces a unit, never a word', () => {
   const { placeCountUpWords } = load(['placeCountUpWords']);
   const after = text => { const holder = parsed('<p><span></span></p>'), number = holder.children[0]; number.after(holder.createTextNode(text)); number.after = typed => proto.after.call(number, holder.createTextNode(typed)); placeCountUpWords(number, { before: '', after: ' mln' }); return holder.children.slice(1).map(node => node.textContent).join('|'); };
   for (const word of [' users', ' NEW', ' jaar', ' jours', ' mois']) assert.equal(after(word), ' mln|' + word, word);
-  for (const unit of ['M', '%', 'k', '€', 'Md€', 'bn']) assert.equal(after(unit), ' mln', unit);
+  for (const unit of ['M', '%', 'k', '€', 'Md€', 'bn', 'km/h', 'm²', 'kr', 'Mio.', 'mld.', 'TWh', 'ml', 'cl', 'l']) assert.equal(after(unit), ' mln', unit);
 });
 
 test('Show as chart keeps a freely placed table free, with its name, hidden state and rules', () => {

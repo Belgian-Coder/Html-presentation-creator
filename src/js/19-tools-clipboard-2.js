@@ -97,8 +97,9 @@
     frames() { return Array.from(new Set(this.group.map(item => editorCanvas.frameOf(item)))); },
     /** Moves a free element by dx / dy stage pixels (its --x / --y count from its parent: the same scale). */
     shift(item, dx, dy) {
-      item.style.setProperty('--x', Math.round(editorCanvas.freeValue(item, '--x') + dx) + 'px');
-      item.style.setProperty('--y', Math.round(editorCanvas.freeValue(item, '--y') + dy) + 'px');
+      const [x, y] = editorCanvas.alongGroup(item, dx, dy), whole = x === dx && y === dy ? Math.round : value => value;   // (in a turned group: not rounded, or a run of presses drifts)
+      item.style.setProperty('--x', whole(editorCanvas.freeValue(item, '--x') + x) + 'px');
+      item.style.setProperty('--y', whole(editorCanvas.freeValue(item, '--y') + y) + 'px');
     },
     /** Lines up the group's members on edge `edge` (one element alone: on the slide). */
     alignGroup(edge) {

@@ -233,6 +233,11 @@
       for (let node = element.parentElement; node && node !== this.scene; node = node.parentElement) turn += parseFloat(node.style.rotate) || 0;
       return turn;
     },
+    /** A move of [dx, dy] slide pixels as the change of the element's own --x and --y: they count along the sides of a turned group. */
+    alongGroup(element, dx, dy) {
+      const turn = this.turnAbove(element) * Math.PI / 180, cos = Math.cos(turn), sin = Math.sin(turn);
+      return turn ? [dx * cos + dy * sin, dy * cos - dx * sin].map(value => Math.round(value * 100) / 100) : [dx, dy];
+    },
     /** Place freely on (measured where it is now, or at `measured`) or off (back into the layout). */
     setFree(element, on, measured) {
       if (on) {
