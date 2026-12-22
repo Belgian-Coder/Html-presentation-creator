@@ -40,7 +40,7 @@ export async function r271a({ call, evaluate, waitFor, sleep, press, check, prob
   await evaluate(`window.__said.length = 0; document.body.focus(); 1`);
   await altL(); await sleep(1500);   // Alt+L
   const spoken = await evaluate(`window.__said.filter(x => x.text)`);
-  const notes = await evaluate(`[...document.querySelectorAll('.scene.is-active aside.speaker-notes p')].map(p => p.textContent.replace(/\\s+/g, ' ').trim()).filter(Boolean)`);
+  const notes = await evaluate(`[...document.querySelectorAll('.scene.is-active aside.speaker-notes p:not(.on-touch)')].map(p => p.textContent.replace(/\\s+/g, ' ').trim()).filter(Boolean)`);   // (the line for a finger, "Swipe left", is not read out)
   const title = await evaluate(`(document.querySelector('.scene.is-active h1, .scene.is-active h2') || {}).textContent`);
   check(spoken.length >= 2, 'r271a: Listen to this slide said ' + spoken.length + ' sentences');
   if (spoken.length) {
