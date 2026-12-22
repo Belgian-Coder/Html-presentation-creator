@@ -120,8 +120,8 @@
 .editor.is-narrow .editor-find-row:not(.is-replace) .editor-find-input { flex-basis: calc(100% - 150px); }
 .editor.is-narrow .editor-find :is([data-find="prev"], [data-find="next"], [data-find="close"]) { order: -1; }   /* (round 320: previous, next and close beside the field, so they never drop to a line of their own) */
 /* (round 324: the count stands inside the field, at its end, so the four options fit on one row on a phone of 375 px) */
-.editor.is-narrow .editor-find .editor-find-row:not(.is-replace) .editor-find-input { padding-right: 62px; }
-.editor.is-narrow .editor-find .editor-find-count { order: -1; flex: none; width: 58px; min-width: 0; margin-left: -62px; margin-right: 0; padding: 0; text-align: right; pointer-events: none; }
+.editor.is-narrow .editor-find .editor-find-row:not(.is-replace) .editor-find-input { padding-right: 70px; }
+.editor.is-narrow .editor-find .editor-find-count { order: -1; flex: none; width: 58px; min-width: 0; margin-left: -72px; margin-right: 9px; padding: 0; text-align: right; pointer-events: none; }
 .editor.is-narrow .editor-find :is([data-find="case"], [data-find="word"], [data-find="slide"], [data-find="notes"]) { flex: 1 1 auto; padding: 0 4px; }
 .editor.is-narrow .editor-find .is-replace button { flex: 1; }
 .editor.is-touch .palette-row { min-height: 44px; padding-block: 9px; box-sizing: border-box; }
