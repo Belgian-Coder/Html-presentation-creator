@@ -68,6 +68,13 @@ test('a Dutch change kept by the released version (plain key) still shows and re
   assert.equal(copyOf(texts).heading.getAttribute('data-tr-nl'), 'Dag wereld');
 });
 
+test('a change of an untranslated text kept by the released version (at its Dutch place) still shows and reaches the copy', () => {
+  const { texts, scenes } = page('nl', { texts: { 'a#2': { original: 'Same brand', text: 'New brand' } } });
+  assert.equal(scenes[0].querySelector('p').textContent, 'New brand');
+  assert.equal(copyOf(texts).brand, 'New brand');
+  assert.equal(copyOf(texts, ['a#2']).brand, 'New brand');
+});
+
 test('a text without a translation, changed while Dutch shows, changes the original', () => {
   const { texts, item } = page('nl');
   texts.set(item('Same brand'), 'New brand');

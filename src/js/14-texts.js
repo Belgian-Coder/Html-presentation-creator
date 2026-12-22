@@ -75,13 +75,13 @@
     return unit && !unit.matches('section.scene, td[data-note], img') ? unit : null;
   }
   /** The items of slides that show language `code`; `before`: the items of the same slides before it was put in. Each gets its place (name#n as shown) and its storage key:
-      name#n@code for a translated text, else the original's; `legacy` is the plain key a released version used for a translated one. */
+      name#n@code for a translated text, else the original's; `legacy` is the plain key a released version used for a translated one, `moved` for an untranslated one at another place. */
   function itemsShownIn(sceneElements, code, before) {
     const same = new Map(before.map(item => [item.node || item.element, item.key])), originals = new Map(before.map(item => [item.key, item.original]));
     return collectTextItems(sceneElements).map(item => {
       const translated = item.kind === 'title' ? item.element.hasAttribute('data-tr-' + code) : !!translatedUnit(item.element, code);
       const key = translated ? item.key + '@' + code : same.get(item.node || item.element) || item.key;
-      return Object.assign(item, { place: item.key, key, legacy: translated ? item.key : '', legacyNot: originals.get(item.key) });
+      return Object.assign(item, { place: item.key, key, legacy: translated ? item.key : '', moved: translated || item.key === key ? '' : item.key, legacyNot: originals.get(item.key) });
     });
   }
 
@@ -165,7 +165,8 @@
     changeKeyOf(item, saved) {
       const fits = change => !!change && change.original === item.original && typeof change.text === 'string';
       if (fits(saved[item.key])) return item.key;
-      return item.legacy && item.legacyNot !== item.original && fits(saved[item.legacy]) ? item.legacy : '';   // (a translation edited with a released version)
+      const older = item.legacy || item.moved;   // (where a released version kept it: a translation by its plain key, another text by its place in the language shown)
+      return older && item.legacyNot !== item.original && fits(saved[older]) ? older : '';
     },
     hasChanges() { return this.changeCount() > 0; },
     /** How many slide texts this browser keeps a change of, in every language. */
@@ -217,11 +218,12 @@
       const sceneList = Array.from(copyStage.querySelectorAll('section.scene'));
       const wanted = key => !!key && (!onlyKeys || onlyKeys.includes(key));
       const items = collectTextItems(sceneList);
-      if (Object.keys(saved).length) this.writeTranslations(copyDocument, sceneList, saved, wanted);
-      items.forEach(item => { const key = this.changeKeyOf(item, saved); if (wanted(key)) writeTextItem(item, saved[key].text); });
+      const moved = new Map();   // the original's key -> the key a released version kept its change under
+      if (Object.keys(saved).length) this.writeTranslations(copyDocument, sceneList, saved, wanted, moved);
+      items.forEach(item => { const key = this.changeKeyOf(item, saved) || moved.get(item.key); if (wanted(key)) writeTextItem(item, saved[key].text); });
     },
     /** The changes of translated texts, written into data-tr-<code>: each slide is shown in that language on a clone, changed there and read back. */
-    writeTranslations(copyDocument, sceneList, saved, wanted) {
+    writeTranslations(copyDocument, sceneList, saved, wanted, moved) {
       deckLanguages.parse(copyDocument.getElementById('deck')).filter(entry => entry.code !== deckLanguages.originalCode).forEach(({ code }) => {
         const attribute = 'data-tr-' + code, selector = '[' + attribute + ']';
         const units = scene => (scene.matches(selector) ? [scene] : []).concat(Array.from(scene.querySelectorAll(selector)));
@@ -231,7 +233,8 @@
           const shown = scene.cloneNode(true), copies = units(shown), before = collectTextItems([shown]), changed = new Set();
           deckLanguages.showIn(shown, code);
           itemsShownIn([shown], code, before).forEach(item => {
-            const key = item.legacy ? this.changeKeyOf(item, saved) : '';   // (a text without a translation is the original's: written there)
+            const key = item.legacy || item.moved ? this.changeKeyOf(item, saved) : '';
+            if (!item.legacy) { if (key && key === item.moved) moved.set(item.key, key); return; }   // (a text without a translation is the original's: written there)
             if (!wanted(key)) return;
             changed.add(item.kind === 'title' ? shown : translatedUnit(item.element, code));   // (before the write: it may replace the node)
             asLanguage(code, () => writeTextItem(item, saved[key].text));

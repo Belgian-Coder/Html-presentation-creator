@@ -18,7 +18,8 @@
     /** True when Ctrl+Z / Ctrl+Y may change the talk: no window open, one that applies as you go (it has Done), or the Translate window, which says so. */
     windowAllowsUndo() {
       const dialog = this.element.querySelector('.editor-dialog');
-      return dialog.hidden || !dialog.querySelector('.editor-dialog-x').hidden || !!dialog.querySelector('.ai-deck');
+      const done = dialog.querySelector('[data-action="close-dialog"]:not(.editor-dialog-x)');   // (a × without words when the window has no Done)
+      return dialog.hidden || !done.classList.contains('is-close') || !!dialog.querySelector('.ai-deck-to');
     },
     /* ---- Keys while the editor is open (section 9 sends every key here) ---- */
     /** A key while the editor is open: the settings panel, the windows and menus that have the keyboard, the app keys (save, undo), then Esc or the slide's own keys. */

@@ -128,7 +128,7 @@
       if (!(await editor.whenModelFree())) { showToast(ui('officeImport.busy')); return; }
       editorCanvas.finishTyping();
       if (options.box.isConnected && !options.box.closest('.editor-dialog').hidden) editor.closeDialog();   // (never a window opened since)
-      const inserted = [];
+      const inserted = [], samplesGone = replaceExample ? 0 : editor.clearSamplesFirst();   // (their own step first: Undo takes the new slides)
       editor.nextLabel = ui('officeImport.history', { count: slides.length });
       try {
         editor.edit(() => {
@@ -148,6 +148,7 @@
       } finally { editor.nextLabel = null; }
       if (inserted.length) editor.select(inserted[0]); else editor.renderAll();
       const big = Array.from(pictures.values()).filter(dataUrl => dataUrl && dataUrl.length > CONFIG.editor.largePictureBytes && /^data:image\/(png|jpeg|webp)/.test(dataUrl));
+      editor.saySamplesGone(samplesGone);
       const message = countText(inserted.length, 'officeImport.importedOne', 'officeImport.imported');
       if (big.length) showToast(message + ' ' + countText(big.length, 'officeImport.bigPicturesOne', 'officeImport.bigPictures'), null, { label: ui('editor.pictureBigShrink'), run: () => { mediaInventory.open(); mediaShrink.open(); } });
       else editor.undoToast(message);

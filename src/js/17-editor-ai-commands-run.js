@@ -53,13 +53,15 @@
         editor.slidePicks = null; editor.select(sources[0] || scene);
         if (sources.length < 2 && times < 2) { editor.duplicateSlide(false); this.done(run, ui('ai.cmdDuplicated', { number, copy: editor.modelScenes().indexOf(editor.selected) + 1 }), before); return; }
         let first = null, count = 0;
+        const open = editor.selected, asTyped = open.cloneNode(true);   // (the copies keep the example points the original loses on leaving, as Duplicate does)
+        editor.clearSamplesFirst();   // (their own step first: Undo takes the copies)
         const label = editor.nextLabel;
         editor.nextLabel = ui('editor.historyDuplicateSlides', { count: sources.length * times });
         try {
           editor.edit(() => {
             const pairs = [];
             let after = sources[sources.length - 1];
-            sources.forEach(source => { for (let again = 0; again < times; again++) { after = editor.insertSlide(source, after); editor.dropOwnMarks(after); pairs.push([source, after]); first = first || after; count++; editor.changedNodes.add(after); } });
+            sources.forEach(source => { for (let again = 0; again < times; again++) { after = editor.insertSlide(source === open ? asTyped : source, after); editor.dropOwnMarks(after); pairs.push([source, after]); first = first || after; count++; editor.changedNodes.add(after); } });
             editorTalkView.joinCopies(pairs);   // (round 314: each copy joins every talk version of its original, right after it, and the version you work in: the same undo step)
           }, { render: false });   // (round 258: several slides, or a slide twice: copies after the last one, one undo step)
         } finally { editor.nextLabel = label; }

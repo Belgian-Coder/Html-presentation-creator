@@ -64,6 +64,26 @@ test('Leftover example points go as a step before a slide is added, duplicated, 
   }
 });
 
+test('Duplicate while a text is being typed copies the slide with the new words, not the old one', () => {
+  const before = slide('open'), after = slide('open', { words: 'typed' }), sources = [];
+  const editor = { selected: before, changedNodes: new Set(), pickedSlides: () => null, clearSamplesFirst: () => 0, saySamplesGone() {}, edit: change => change(), insertSlide(source, at) { sources.push(source.own.words, at.own.words); return slide('new'); }, dropOwnMarks() {}, stepAt() {}, select() {}, undoToast() {} };
+  const { duplicateSlide } = load(['duplicateSlide'], { ui: key => key, editorCanvas: { finishTyping() { editor.selected = after; } }, editorTalkView: { joinCopies() {} } });   // (the canvas puts a fresh slide in the place of the old one)
+  duplicateSlide.call(editor);
+  assert.deepEqual(sources, ['typed', 'typed']);
+});
+
+test('Example points go before the slides of an outline or a PowerPoint file come in', async () => {
+  for (const [name, part] of [['insert', '17-editor-outline-build.js'], ['insert', '17-editor-office-import.js']]) {
+    const steps = [], open = slide('open');
+    const editor = { selected: open, modelAssets: () => ({}), modelScenes: () => [open], whenModelFree: async () => true, closeDialog() {}, clearSamplesFirst() { steps.push('examples'); return 1; }, saySamplesGone(gone) { steps.push('said ' + gone); },
+      edit(change) { steps.push('new slides'); change(); }, insertSlide: () => slide('new'), select() {}, undoToast() {} };
+    const { insert } = load([[name, part]], { editor, ui: key => key, runSafely: (what, run) => run(), countText: () => '', showToast() {}, CONFIG: { editor: {} }, writeAssetsOf() {}, editorCanvas: { finishTyping() {} }, editorRoutes: { dropMissing() {} },
+      notesStart: { coverToFill: slides => ({ scene: null, slides }), showNotes() {} }, pastedTables: { keepPending() {} }, outlineLayouts: { linkAgenda() {} } });
+    await insert.call({ build: () => slide('new'), keepTables() {} }, [{}], { box: { isConnected: false } }, null, 'x.pptx');
+    assert.deepEqual(steps, ['examples', 'new slides', 'said 1'], part);
+  }
+});
+
 /** The lines of a slide list. */
 const listOf = (lines, hides) => ({ classList: classes(...(hides ? ['hides-off-version'] : [])), children: lines.map(names => ({ classList: classes(...names) })) });
 
@@ -119,7 +139,7 @@ test('Ctrl+Z does not change the talk behind a window that has no Done', () => {
   const context = load(['windowAllowsUndo', 'onKeyDown'], { document: { activeElement: null }, settingsPanel: { isOpen: () => false }, editorTimeline: { onKey: () => false },
     editorCommands: { onKey: () => false, onAppKey: () => false }, editorTools: { onMenuKey: () => false, onZoomKey: () => false }, editorLayers: { onHistoryKey: () => false }, editorOutline: { on: false } });
   const press = (hidden, done, translate) => {
-    const dialog = { hidden, querySelector: selector => (selector === '.editor-dialog-x' ? { hidden: !done } : translate ? {} : null) };
+    const dialog = { hidden, querySelector: selector => (selector === '.editor-dialog-x' ? { hidden: !done || done === 'nothing left' } : selector.includes('close-dialog') ? { classList: { contains: () => !done } } : translate && selector === '.ai-deck-to' ? {} : null) };
     undone = 0;
     context.onKeyDown.call({ keysBackToSlide() {}, fieldUndoesItself: () => false, windowAllowsUndo: context.windowAllowsUndo, element: { querySelector: () => dialog }, undo: () => undone++, redo: () => undone++ }, { key: 'z', ctrlKey: true, preventDefault() {} });
     return undone;
@@ -127,6 +147,7 @@ test('Ctrl+Z does not change the talk behind a window that has no Done', () => {
   assert.equal(press(false, false), 0, 'a window of choices');
   assert.equal(press(true, false), 1, 'no window');
   assert.equal(press(false, true), 1, 'Talk versions, Data tables, Overview …');
+  assert.equal(press(false, 'nothing left'), 1, 'Make this file smaller hides its × once nothing is left');
   assert.equal(press(false, false, true), 1, 'the Translate window says Ctrl+Z takes it back');
 });
 

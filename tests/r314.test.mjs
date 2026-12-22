@@ -62,11 +62,11 @@ test('dropOwnMarks: every narration and transcript attribute goes, in every lang
 
 test('aiCommands duplicate: each copy of a multi-slide or repeated duplicate drops its own marks and joins its original\'s talk versions', () => {
   const said = [];
-  const makeScene = name => ({ getAttribute: key => (key === 'data-name' ? name : null), hasAttribute: () => false });
+  const makeScene = name => ({ getAttribute: key => (key === 'data-name' ? name : null), hasAttribute: () => false, cloneNode: () => makeScene(name) });
   const scenes = [makeScene('one'), makeScene('two')];
   let copies = 0;
   const dropped = [], joined = [];
-  const editor = { history: [], nextLabel: '', changedNodes: new Set(), modelScenes: () => scenes, select() {}, stepAt() {},
+  const editor = { history: [], nextLabel: '', changedNodes: new Set(), modelScenes: () => scenes, select(scene) { this.selected = scene; }, clearSamplesFirst: () => 0, stepAt() {},
     insertSlide(source, after) { const copy = makeScene(source.getAttribute('data-name') + '-copy' + (++copies)); scenes.push(copy); return copy; },
     dropOwnMarks(scene) { dropped.push(scene.getAttribute('data-name')); }, edit(fn) { fn(); } };
   const editorTalkView = { joinCopies(pairs) { joined.push(pairs.map(([source, copy]) => [source.getAttribute('data-name'), copy.getAttribute('data-name')])); } };

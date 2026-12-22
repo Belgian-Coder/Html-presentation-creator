@@ -74,6 +74,7 @@
         put them (move, resize, recolour them there). */
     duplicateSlide(glide) {
       if (!this.selected) return;
+      editorCanvas.finishTyping();   // (words waiting in the Outline view are in the slide before it is copied)
       let added = null, named = 0;
       const sources = (!glide && this.pickedSlides()) || [this.selected];   // (slides picked in the list are all copied, in their order)
       const open = this.selected, asTyped = glide ? null : open.cloneNode(true);   // (the copy keeps the example points the original loses on leaving)

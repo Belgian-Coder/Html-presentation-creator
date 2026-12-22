@@ -126,6 +126,7 @@
       const inserted = [], cover = notesStart.coverToFill(slides);   // (round 256: a title slide of example words is replaced)
       slides = cover.slides;
       editor.closeDialog();
+      const samplesGone = cover.scene === editor.selected && cover.scene ? 0 : editor.clearSamplesFirst();   // (their own step first: Undo takes the new slides)
       pastedTables.pending = [];   // (the charts made now keep their rows as data tables: keepPending)
       editor.nextLabel = ui('editor.historyOutline');
       try {
@@ -144,6 +145,7 @@
       } finally { editor.nextLabel = null; pastedTables.pending = null; }
       this.text = '';
       if (first) editor.select(first); else editor.renderAll();
+      editor.saySamplesGone(samplesGone);
       showToast(countText(slides.length, 'editor.outlineInsertedOne', 'editor.outlineInserted'));
       notesStart.showNotes();
     },
