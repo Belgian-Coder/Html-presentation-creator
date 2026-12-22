@@ -7,6 +7,7 @@ class Txt {
   get data() { return this.text; }
   set data(value) { this.text = value; }
   get nodeType() { return 3; }
+  cloneNode() { return new Txt(this.text); }
   get parentNode() { return this.parent || null; }
   get textContent() { return this.text; }
   get previousSibling() { const list = this.parent ? this.parent.children : []; return list[list.indexOf(this) - 1] || null; }

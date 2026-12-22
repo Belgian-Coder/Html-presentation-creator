@@ -1,5 +1,5 @@
 //@ Section 7: charts with several series, the shared parts (stacked bars are in charts-4, the drawings in charts-multi): units and amounts, legend, target line, delta label, series colours, one series per click.
-//@ uses: chartUnitScale, moneyText, chartNumberText, documentDecimalMark, chartCompactDiv, chartLocal, chartCompact, CHART_SCALE, chartCompactLocal, percentText, ui, chartStoryAt, isCalmMotion, currentScene, stepsOf, clamp, revealStepOf, chartShown, escapeHtml, chartTextWidth, CHART_LABEL, CHART_SIZE, slideText (from 07-chart-helpers, 05b-numbers, 04-texts, 07-components-charts-3, 05-sync, 03-helpers, 07-components-charts, 04b-languages)
+//@ uses: chartSampleText, chartUnitScale, moneyText, chartNumberText, documentDecimalMark, chartCompactDiv, chartLocal, chartCompact, CHART_SCALE, chartCompactLocal, percentText, ui, chartStoryAt, isCalmMotion, currentScene, stepsOf, clamp, revealStepOf, chartShown, escapeHtml, chartTextWidth, CHART_LABEL, CHART_SIZE, slideText (from 07-chart-helpers, 05b-numbers, 04-texts, 07-components-charts-3, 05-sync, 03-helpers, 07-components-charts, 04b-languages)
 //@ where: shared
   /* ---- Charts with several series ----
      The table has a header row (<tr><th></th><th>Ours</th><th>Rival A</th></tr>) and one value column per series. A header cell with class
@@ -118,11 +118,12 @@
     const target = parseFloat(attr('data-target')), compare = series.findIndex(item => item.name.toLowerCase() === attr('data-compare').toLowerCase());
     const found = series.findIndex(item => item.highlight), lead = Math.max(0, found);
     const targetLabel = attr('data-target-label');
+    const sample = i => chartSampleText((i === undefined ? [] : rows[i].values).concat(rows.flatMap(row => row.values)).map(value => value.valueText), unit);   // (the unit of row i's sums, or of the axis)
     return {
-      rows, series, unit, kind, compare: attr('data-compare') ? compare : -1, lead, colours: chartSeriesColours(series),
+      rows, series, unit, kind, sample, compare: attr('data-compare') ? compare : -1, lead, colours: chartSeriesColours(series),
       labels: ['all', 'last', 'none'].includes(attr('data-labels')) ? attr('data-labels') : '',
       target: Number.isFinite(target) && attr('data-stack') !== 'percent' ? target : null,   // (shares of 100% have no absolute target)
-      targetText: chartTargetText(targetLabel, target, rows[0].values[0].valueText, unit),
+      targetText: chartTargetText(targetLabel, target, sample(), unit),
       percent: attr('data-stack') === 'percent', gap: clamp(parseFloat(attr('data-stack-gap')) || 0, 0, 12), totals: attr('data-totals') ? attr('data-totals') !== 'none' : attr('data-stack') !== 'percent',   // (stacked bars: shares of 100%, px between sections, the sum at the bar's end)
       reveal: figure.hasAttribute('data-reveal-series') ? revealStepOf(figure) : -1,   // (the click of the first series; each next one adds a click)
       value: (i, s) => rows[i].values[s].value,

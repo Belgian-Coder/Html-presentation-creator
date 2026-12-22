@@ -97,7 +97,7 @@
       const colours = this.colours();
       this.put('colours', JSON.stringify(colours), () => Object.keys(colours).forEach(name => box.style.setProperty(name, colours[name])));
       // the slide
-      this.put('count', ui('conf.slideOf', { number: slideNumberText(index), total: mainSlideCount }), text => { box.querySelector('.conf-count').textContent = text; });
+      this.put('count', isBackupSlide(index) ? slideCounterText(index) : ui('conf.slideOf', { number: slideNumberText(index), total: talkLength() }), text => { box.querySelector('.conf-count').textContent = text; });
       const title = slideHeadingOf(scene), chapter = titleOf(scene);   // (the slide's own heading large, its chapter small above it: Next shows the heading too)
       this.put('chapter', chapter !== title ? chapter : '', words => { const part = box.querySelector('.conf-chapter'); part.hidden = !words; part.textContent = words; });
       if (this.put('title', title + '|' + box.clientWidth + 'x' + box.clientHeight, () => { box.querySelector('.conf-title').textContent = title; })) this.fitTitle();
@@ -347,8 +347,16 @@
     /** The words of a passage and of the whole notes: the lines said at click `step`. */
     passageOf(scene, step) {
       const notes = scene.querySelector('.speaker-notes');
-      let parts = notes ? Array.from(notes.children).filter(part => !part.hasAttribute('data-sample')) : [];   // (a starter's example tip is not read out)
-      if (notes && !parts.length && !notes.querySelector('[data-sample]') && notes.textContent.trim()) { const line = document.createElement('p'); line.textContent = notes.textContent.trim(); parts = [line]; }
+      const parts = [], tip = node => node.nodeType === 1 && node.hasAttribute('data-sample');   // (a starter's example tip is not read out)
+      const loose = node => (node.nodeType === 3 ? !!node.textContent.trim() : /^(a|abbr|b|cite|code|em|i|kbd|mark|q|s|small|span|strong|sub|sup|u)$/.test(node.localName));
+      let line = null;   // (words outside a paragraph are read out too, in their place: they make a line of their own)
+      Array.from(notes ? notes.childNodes : []).forEach(node => {
+        if (node.nodeType === 8 || tip(node)) return;
+        if (loose(node) || (line && node.nodeType === 3)) { if (!line) { line = document.createElement('p'); parts.push(line); } line.appendChild(node.cloneNode(true)); return; }
+        if (node.nodeType !== 1) return;
+        line = null;
+        if (node.localName !== 'br') parts.push(node);
+      });
       let current = 0, tied = false;
       const lines = parts.map(part => {
         if (part.hasAttribute('data-note-step')) { current = parseInt(part.getAttribute('data-note-step'), 10) || 0; tied = true; }
@@ -402,10 +410,11 @@
       const changed = this.put('passage', passageKey, () => this.showPassage(scene, index, step));
       const resized = this.put('layout', box.clientWidth + 'x' + box.clientHeight + '|' + this.settings.scale + '|' + this.settings.margin + '|' + this.body.offsetHeight, () => {});
       if (changed || resized) this.measure();
-      this.put('where', index + '|' + step, () => {
-        const total = stepsOf(scene);
-        box.querySelector('.pt-where').textContent = ui(total ? (step ? 'prompter.whereClick' : 'prompter.whereStart') : 'prompter.where', { number: slideNumberText(index), total: mainSlideCount, step });
-      });
+      const clicks = stepsOf(scene);
+      const where = isBackupSlide(index)   // (a backup slide is named as the presenter view names it)
+        ? slideCounterText(index) + (clicks ? ' · ' + (step ? ui('notebook.click', { number: step }) : ui('rehearse.clickStart')) : '')
+        : ui(clicks ? (step ? 'prompter.whereClick' : 'prompter.whereStart') : 'prompter.where', { number: slideNumberText(index), total: talkLength(), step });
+      this.put('where', where, text => { box.querySelector('.pt-where').textContent = text; });
       const pace = this.settings.auto ? ui(this.paceKey, { time: formatMinutesSeconds(Math.round(this.budget)) }) : ui('prompter.paceManual', { level: this.settings.level });
       this.put('pace', pace + '|' + this.settings.mirror, () => { box.querySelector('.pt-pace').textContent = pace + (this.settings.mirror ? ' · ' + ui('prompter.mirrored') : ''); });
       this.put('lost', this.stale(), lost => { box.querySelector('.pt-flag-lost').hidden = !lost; });

@@ -81,8 +81,9 @@
       ap.asking = true;
       this.say(el, slideText('applause.asking'));
       const stream = await microphone.open();
+      if (token !== ap.token) { if (stream) microphone.close(stream); return; }   // (stopped meanwhile: a newer request may be asking)
       ap.asking = false;
-      if (token !== ap.token || el.closest('section.scene') !== currentScene() || ap.final !== null) { if (stream) microphone.close(stream); this.say(el, ''); return; }   // (the slide or the click went while the browser asked)
+      if (el.closest('section.scene') !== currentScene() || ap.final !== null) { if (stream) microphone.close(stream); this.say(el, ''); return; }   // (the slide or the click went while the browser asked)
       if (!stream) { this.say(el, slideText('applause.noMic')); this.retryButton(el); return; }
       ap.mic = stream;
       el.classList.add('is-listening');
@@ -111,6 +112,7 @@
       const ap = el._ap;
       if (!ap) return;
       ap.token++;
+      if (ap.asking) { ap.asking = false; this.say(el, ''); }
       if (ap.stop) ap.stop();
       if (ap.mic) microphone.close(ap.mic);
       ap.stop = ap.mic = null;

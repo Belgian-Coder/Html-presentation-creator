@@ -153,7 +153,7 @@
   function multiplesCells(text, labels) {
     const raw = String(text || '').trim(), tokens = [], values = [];
     const dotted = !raw.includes(';') && /\d\s+[\u00b7\u2022]\s+[\d\u00b7\u2022]/.test(raw);   // ("30 · 28 · 31": the dots between the numbers separate them)
-    const parts = raw ? (raw.includes(';') ? raw.split(/\s*;\s*/) : dotted ? raw.split(/\s*[\u00b7\u2022]\s*/) : raw.split(/\s*,\s+|\s+/)) : [];
+    const parts = raw ? (raw.includes(';') ? raw.split(/\s*;\s*/) : dotted ? raw.split(/\s*[\u00b7\u2022]\s*/) : /,\s+/.test(raw) ? raw.replace(/\s*,$/, '').split(/\s*,\s+/).flatMap(piece => (/^(?:[^:=]*[:=]\s*)?(?:[$\u20ac\u00a3\u00a5~\u2248<>(]\s?|[^\d\s:=+\-\u2212]+)?[-+\u2212]?(?:\d{1,3}(?:\s\d{3})+|\d+)(?:[.,]\d+)?(?:\s?(?!(?:n\/?a|null|none|gap)$)[^\d\s\-\u2010-\u2015\u2212\u00b7\u2022?_]+)?$/.test(piece) ? [piece] : piece.split(/\s+/))) : raw.split(/\s+/)) : [];   // (a list with ", " keeps "1 200" and "42 %" whole)
     if (raw.includes(';') || dotted) while (parts.length && !parts[parts.length - 1]) parts.pop();   // (a closing semicolon is no gap: "12; 15;" is two periods)
     const known = (labels || []).map(label => label.toLowerCase());
     let at = 0;

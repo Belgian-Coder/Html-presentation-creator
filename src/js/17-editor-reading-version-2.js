@@ -29,6 +29,7 @@
   });
   /** The change from the first to the second number of a row as text ("+12", "−3%"): signed, in the unit it was written in; `gap` writes the first minus the second. */
   function chartChange(row, gap) {
+    const sample = chartSampleText(row.tokens.slice(0, 2));   // ("0 | €12": the unit of the number that has one)
     const diff = gap ? row.values[0] - row.values[1] : row.values[1] - row.values[0];
-    return (diff > 0 ? '+' : diff < 0 ? '\u2212' : '') + (chartUnits(row.tokens[0]).post.trim() === '%' ? chartPointsText(diff) : chartAmount(Math.abs(diff), row.tokens[0], ''));
+    return (diff > 0 ? '+' : diff < 0 ? '\u2212' : '') + (chartUnits(sample).post.trim() === '%' ? chartPointsText(diff) : chartAmount(Math.abs(diff), sample, ''));
   }

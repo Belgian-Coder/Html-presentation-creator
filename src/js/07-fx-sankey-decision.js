@@ -60,15 +60,15 @@
       const follows = paths.filter(path => path.names[0] === source.name);
       links.slice().sort((p, q) => p.a.depth - q.a.depth).forEach(link => {
         if (link.a === source) { amounts.set(link, link.value); return; }
-        const walked = follows.reduce((sum, path) => sum + (path.names.some((name, at) => name === link.a.name && path.names[at + 1] === link.b.name) ? path.value : 0), 0);
-        const walkedByAll = paths.reduce((sum, path) => sum + (path.names.some((name, at) => name === link.a.name && path.names[at + 1] === link.b.name) ? path.value : 0), 0);
+        const along = (list, to) => list.reduce((sum, path) => sum + (path.names.some((name, at) => name === link.a.name && (to ? path.names[at + 1] === to : at + 1 < path.names.length)) ? path.value : 0), 0);
+        const walked = along(follows, link.b.name), walkedByAll = along(paths, link.b.name);
         const rest = Math.max(0, link.value - walkedByAll);
         let part = 0;
         if (rest > 0.0001) {
           const total = link.a.in.reduce((sum, incoming) => sum + incoming.value, 0);
           const came = link.a.in.reduce((sum, incoming) => sum + (amounts.get(incoming) || 0), 0);
-          const open = total - walkedByAll;   // (what came in and is not walked by a path: this source's own part of it is shared in proportion)
-          part = open > 0 ? rest * Math.max(0, came - walked) / open : 0;
+          const open = total - along(paths);   // (what came in and is not walked by a path, on any way out: this source's own part is shared in proportion)
+          part = open > 0 ? rest * Math.max(0, came - along(follows)) / open : 0;
           if (part > 0.0001 && feeding(link.a) > 1) guessed.add(link);   // (more than one source feeds this stage: a guess)
         }
         amounts.set(link, Math.min(link.value, walked + part));

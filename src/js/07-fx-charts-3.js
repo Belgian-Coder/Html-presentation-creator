@@ -1,5 +1,5 @@
 //@ Effects: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a written list).
-//@ uses: multiplesCells, chartText, chartLocal, revealStepOf, chartStagger, chartSvg, chartNumberText, chartNiceText, chartInstant, effects, chartTicks, ui, chartSpread, chartUnits, chartPointsText, chartTextWidth, slideText, markSlideText (from 07-fx-analysis, 07-chart-helpers, 03-helpers, 07-components-charts-2, 07-effects-registry, 07-components-charts, 04-texts, 04b-languages)
+//@ uses: chartSampleText, multiplesCells, chartText, chartLocal, revealStepOf, chartStagger, chartSvg, chartNumberText, chartNiceText, chartInstant, effects, chartTicks, ui, chartSpread, chartUnits, chartPointsText, chartTextWidth, slideText, markSlideText (from 07-fx-analysis, 07-chart-helpers, 03-helpers, 07-components-charts-2, 07-effects-registry, 07-components-charts, 04-texts, 04b-languages)
 //@ where: shared
   /* ---- Four comparison charts (radar, slope, dumbbell, bubble): shared helpers ----
      The HTML as written is the list `<ul><li><b>Name</b><span>numbers</span></li></ul>` (a data-highlight on an item marks the one in the accent
@@ -238,7 +238,7 @@
       good.sort((a, b) => (b.values[0] - b.values[1]) - (a.values[0] - a.values[1]));
       const all = [].concat(...good.map(row => row.values.slice(0, 2))), ticks = chartTicks(Math.min(0, ...all), Math.max(...all));
       chartLiftAxis(ticks, all);
-      const units = chartUnits(good[0].tokens[0]), gapText = row => { const gap = row.values[0] - row.values[1]; return (gap > 0 ? '+' : gap < 0 ? '\u2212' : '') + (chartUnits(row.tokens[0]).post.trim() === '%' ? chartPointsText(gap) : chartUnits(row.tokens[0]).pre + chartNumberText(gap) + chartUnits(row.tokens[0]).post); };
+      const units = chartUnits(chartSampleText(good.flatMap(row => row.tokens.slice(0, 2)))), gapText = row => { const gap = row.values[0] - row.values[1], own = chartUnits(chartSampleText(row.tokens.slice(0, 2))); return (gap > 0 ? '+' : gap < 0 ? '\u2212' : '') + (own.post.trim() === '%' ? chartPointsText(gap) : own.pre + chartNumberText(gap) + own.post); };
       const numberWidth = token => chartTextWidth(chartTokenText(token), 24, el) * 1.25;   // (the numbers are set in a heavy face: measured wider than the body face)
       const widestNumber = Math.max(...good.map(row => Math.max(...row.tokens.slice(0, 2).map(numberWidth)))), widestGap = Math.max(...good.map(row => chartTextWidth(gapText(row), 28, el) * 1.25));
       const widestLabel = Math.max(...good.map(row => chartTextWidth(row.label, 26, el) * 1.1));   // (the names: as much room on the left as the longest needs, within limits)
@@ -286,7 +286,7 @@
       if (!good.length) return;
       const xs = good.map(row => row.values[0]), ys = good.map(row => row.values[1]), sizes = good.map(row => Math.max(0, row.values[2]));
       const xt = chartLiftAxis(chartTicks(Math.min(0, ...xs), Math.max(0, ...xs) * 1.05), xs), yt = chartLiftAxis(chartTicks(Math.min(0, ...ys), Math.max(0, ...ys) * 1.05), ys), biggest = Math.max(...sizes, 1e-9);
-      const xu = chartUnits(good[0].tokens[0]), yu = chartUnits(good[0].tokens[1]), left = 110, right = 1240, top = 20, base = 392;
+      const xu = chartUnits(chartSampleText(good.map(row => row.tokens[0]))), yu = chartUnits(chartSampleText(good.map(row => row.tokens[1]))), left = 110, right = 1240, top = 20, base = 392;
       const px = value => left + (value - xt.low) / (xt.high - xt.low) * (right - left), py = value => base - (value - yt.low) / (yt.high - yt.low) * (base - top);
       const svg = chartPlot(el, 1280, CHART3_HEIGHT, 'fx-bubble-plot', slideText('chart.captionBubble', { x: el.getAttribute('data-x') || '', y: el.getAttribute('data-y') || '', items: good.map(row => row.label).join(', ') }));
       yt.list.forEach(value => {

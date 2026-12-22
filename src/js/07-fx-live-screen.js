@@ -202,12 +202,15 @@
     async start(el) {
       if (!this.supported()) { this.render(el, ui('fx.ls.unsupported')); return; }
       const run = this.run(el);
-      if (run.stream) return;
+      if (run.stream || run.starting) return;   // (a second press while the browser asks opens no second share)
+      const ask = run.starting = {};
       this.render(el, ui('fx.ls.asking'));
       let stream;
       try {
         stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: false, selfBrowserSurface: 'exclude', surfaceSwitching: 'include', monitorTypeSurfaces: 'include' });
-      } catch (error) { this.render(el, ui(liveErrorKey(error, false))); return; }
+      } catch (error) { if (run.starting === ask) { run.starting = null; this.render(el, ui(liveErrorKey(error, false))); } return; }
+      if (run.starting !== ask) { stream.getTracks().forEach(track => track.stop()); return; }   // (stopped meanwhile)
+      run.starting = null;
       if (!el.isConnected || el.closest('section.scene') !== currentScene()) { stream.getTracks().forEach(track => track.stop()); this.render(el, ''); return; }   // (the slide went while the browser asked)
       run.stream = stream;
       run.paused = false;
@@ -273,7 +276,9 @@
       }
       this.cropMode(el, false);
       this.clearMedia(el);
-      this.render(el);
+      const asked = run && run.starting;
+      if (asked) run.starting = null;
+      this.render(el, asked ? '' : undefined);
     },
     /** Empties the videos and canvases. */
     clearMedia(el) {

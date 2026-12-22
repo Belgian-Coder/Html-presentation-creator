@@ -56,8 +56,9 @@
   /** The sum of each stacked bar of `setup` as the end of the bar writes it (the reading view's Total column): one text a row. */
   function chartStackTotals(setup) {
     const sums = setup.rows.map((row, i) => setup.series.reduce((sum, x, s) => sum + setup.value(i, s), 0)), decimals = chartStackDecimals(setup);
-    chartGroupAdd(sums.map((value, i) => ({ value, text: setup.token(i, 0) })));
-    return sums.map((value, i) => chartAmount(value, setup.token(i, 0), setup.unit, { decimals, group: chartGroupFrom }));
+    const sample = i => (setup.sample ? setup.sample(i) : setup.token(i, 0));
+    chartGroupAdd(sums.map((value, i) => ({ value, text: sample(i) })));
+    return sums.map((value, i) => chartAmount(value, sample(i), setup.unit, { decimals, group: chartGroupFrom }));
   }
   /** The frame of stacked bars: where a value stands (place), where bar i is centred (centre), the bar thickness, the drawing's height, the label layout (upright bars)
       and the plot's edges (frame); `sizes` holds the axis (ticks, span), the legend, the room kept for a target label and the axis numbers, totalOf and hidden. */
@@ -94,14 +95,14 @@
     const stacks = rows.map((row, i) => chartStackSpans(series.map((x, s) => setup.value(i, s)), setup.percent));
     const extra = (setup.target === null ? [] : [setup.target]).concat(chartAxisTop(figure)), hidden = setup.labels === 'none';
     const ticks = setup.percent ? { low: 0, high: 100, list: [0, 25, 50, 75, 100] } : chartTicks(Math.min(0, ...extra, ...stacks.map(stack => stack.low)), Math.max(0, ...extra, ...stacks.map(stack => stack.high)));
-    if (!setup.percent) chartGroupAdd([{ value: ticks.high, text: setup.token(0, 0) }]);   // (the axis top and the totals: five digits there make thousands marks start at four digits in the whole chart)
-    const tickTexts = chartZeroTicks(ticks.list.map(value => (setup.percent ? percentText(value) : chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0 }))), ticks.list);
+    if (!setup.percent) chartGroupAdd([{ value: ticks.high, text: setup.sample() }]);   // (the axis top and the totals: five digits there make thousands marks start at four digits in the whole chart)
+    const tickTexts = chartZeroTicks(ticks.list.map(value => (setup.percent ? percentText(value) : chartAmount(value, setup.sample(), setup.unit, { compact: true, post: 2, step: ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0 }))), ticks.list);
     const tickText = value => tickTexts[ticks.list.indexOf(value)];
     const textOf = (i, s) => (setup.percent ? percentText(Math.round(stacks[i].spans[s].to - stacks[i].spans[s].from)) : setup.text(i, s));
     const cumulative = (i, s) => series.slice(0, s + 1).reduce((sum, x, k) => sum + (setup.percent ? Math.max(0, setup.value(i, k)) : setup.value(i, k)), 0);
     const decimals = chartStackDecimals(setup);
-    if (setup.totals && !setup.percent) chartGroupAdd(rows.map((row, i) => ({ value: cumulative(i, count - 1), text: setup.token(i, 0) })));   // (a total of five digits: the cells' thousands marks start at four digits too, so cells and totals look alike)
-    const group = chartGroupFrom, totalOf = (i, s) => chartAmount(cumulative(i, s), setup.token(i, 0), setup.unit, { decimals, group });
+    if (setup.totals && !setup.percent) chartGroupAdd(rows.map((row, i) => ({ value: cumulative(i, count - 1), text: setup.sample(i) })));   // (a total of five digits: the cells' thousands marks start at four digits too, so cells and totals look alike)
+    const group = chartGroupFrom, totalOf = (i, s) => chartAmount(cumulative(i, s), setup.sample(i), setup.unit, { decimals, group });
     const headOf = (i, s) => Math.max(0, ...stacks[i].spans.slice(0, s + 1).map(span => span.to));   // (where the bar ends when sections 0 to s are there)
     const legend = chartLegendSvg(setup, figure), span = ticks.high - ticks.low;
     const dropped = setup.percent ? rows.flatMap((row, i) => series.filter((x, s) => setup.value(i, s) < 0).map(item => row.label + ' \u00b7 ' + item.name)) : [], droppedRoom = dropped.length ? 36 : 0;
@@ -146,7 +147,7 @@
           }
           if (s === count - 1) avoid.push(chartLabelBox(figure, text, 36, at[0], horizontal ? c : at[1], horizontal ? 'right' : 'above'));
           const rise = place(headOf(i, s)) - place(s ? headOf(i, s - 1) : 0), ride = setup.reveal < 0 ? ' is-riding' : '';   // (all at once: the total rides the last section's end and counts up; one per click counts itself, chartTotalCount)
-          words[s] += '<text class="chart-value chart-total' + ride + (horizontal ? ' is-start' : '') + '" style="--t:' + t + (ride ? '; --ride-' + (horizontal ? 'x:' : 'y:') + (-rise).toFixed(1) + 'px' : '') + '"' + (setup.reveal >= 0 && s < count - 1 ? ' data-until="' + (setup.reveal + s + 1) + '"' : '') + (setup.reveal >= 0 && s > 0 ? ' data-count-from="' + cumulative(i, s - 1) + '" data-count-to="' + cumulative(i, s) + '" data-count-token="' + escapeHtml(setup.token(i, 0)) + '" data-count-decimals="' + decimals + '" data-count-group="' + group + '" data-count-unit="' + escapeHtml(setup.unit || '') + '"' : '') + ' x="' + at[0].toFixed(1) + '" y="' + at[1].toFixed(1) + '">' + escapeHtml(text) + '</text>';
+          words[s] += '<text class="chart-value chart-total' + ride + (horizontal ? ' is-start' : '') + '" style="--t:' + t + (ride ? '; --ride-' + (horizontal ? 'x:' : 'y:') + (-rise).toFixed(1) + 'px' : '') + '"' + (setup.reveal >= 0 && s < count - 1 ? ' data-until="' + (setup.reveal + s + 1) + '"' : '') + (setup.reveal >= 0 && s > 0 ? ' data-count-from="' + cumulative(i, s - 1) + '" data-count-to="' + cumulative(i, s) + '" data-count-token="' + escapeHtml(setup.sample(i)) + '" data-count-decimals="' + decimals + '" data-count-group="' + group + '" data-count-unit="' + escapeHtml(setup.unit || '') + '"' : '') + ' x="' + at[0].toFixed(1) + '" y="' + at[1].toFixed(1) + '">' + escapeHtml(text) + '</text>';
         }
       });
       marks.push(mark);

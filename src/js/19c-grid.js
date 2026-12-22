@@ -204,7 +204,7 @@
       let cells;
       if (spec.digits) cells = text.replace(/[^0-4]/g, '').split('');   // (a heatmap week: one digit per day)
       else if (spec.mode === 'pipes') cells = fxParts(text);
-      else if (spec.mode === 'values') { const row = chartRowParse(text); cells = [row.label].concat(spec.periods ? multiplesCells(row.values, spec.periods).tokens : row.values.split(/\s*,\s+|\s+/).filter(Boolean)); }
+      else if (spec.mode === 'values') { const row = chartRowParse(text); cells = [row.label].concat(spec.periods ? multiplesCells(row.values, spec.periods).tokens : row.values.split(/;/.test(row.values) ? /\s*;\s*/ : /,\s+\S/.test(row.values) ? /\s*,\s+/ : /\s*,\s+|\s+/).filter(Boolean)); }
       else { const parts = fxParts(text), [label, value] = spec.chart ? editorCanvas.chartLineSplit(parts[0]) : fxPair(parts[0]); cells = spec.note ? [label, value, parts.slice(1).join(' | ')] : [label, value]; }
       if (!spec.notes) return { flag, cells };
       const split = cells.map((cell, c) => (c ? chartNoteSplit(cell) : { value: cell, note: '', step: 0 }));   // (a callout of a value cell: "34 [v2 launch @2]")

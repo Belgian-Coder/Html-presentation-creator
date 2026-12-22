@@ -53,7 +53,7 @@ test('a spaced percent ("42 %") is compared in points', () => {
   const { chartDeltaOf } = load(['chartDeltaOf', 'chartUnits'], stubs);
   assert.equal(chartDeltaOf(60, 50, '60 %', '', '').text, '+10 pts');
   assert.equal(chartDeltaOf(60, 50, '60\u202f%', '', '').text, '+10 pts');
-  const { chartChange } = load(['chartChange', 'chartUnits'], stubs);
+  const { chartChange } = load(['chartChange', 'chartUnits', 'chartSampleText'], stubs);
   assert.equal(chartChange({ values: [50, 60], tokens: ['50 %', '60 %'] }), '+10 pts');
 });
 

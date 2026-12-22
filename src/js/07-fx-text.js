@@ -511,7 +511,7 @@
         moveTo(event);
       });
       on('pointermove', event => { if (dragging) { event.stopPropagation(); if (event.pointerId === finger) moveTo(event); } });
-      ['pointerup', 'pointercancel'].forEach(type => on(type, event => { event.stopPropagation(); if (event.pointerId !== finger) return; if (dragging) moveTo(event, true); dragging = false; }));
+      ['pointerup', 'pointercancel'].forEach(type => on(type, event => { event.stopPropagation(); if (event.pointerId !== finger) return; if (dragging) { if (type === 'pointerup') moveTo(event, true); else setPlace(beforeAfterPlace(el.style.getPropertyValue('--ba-pos'), ''), true); } dragging = false; }));
       ['click', 'dblclick', 'mousedown'].forEach(type => on(type, event => { event.stopPropagation(); if (type === 'mousedown') event.preventDefault(); }));   // (a mouse drag leaves no focus on the divider: the arrow keys go on changing slides; Tab still reaches it)
       this.announce(el);
     },

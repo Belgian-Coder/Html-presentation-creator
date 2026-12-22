@@ -221,7 +221,7 @@
       svg += '<rect class="chart-hbar' + highlight + (negative ? ' is-negative' : '') + '" style="--i:' + i + '"' + chartTip(row, unit) + ' x="' + barX.toFixed(1) + '" y="' + (middle - barHeight / 2).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + barHeight + '" rx="6"/>';
       svg += '<text class="chart-value is-riding ' + (negative ? 'is-end' : 'is-start') + highlight + '" style="--i:' + i + '; --ride-x:' + (negative ? barWidth : -barWidth).toFixed(1) + 'px" x="' + (negative ? barX - 12 : barX + barWidth + 12).toFixed(1) + '" y="' + (middle + 10).toFixed(1) + '">' + escapeHtml(shown[i]) + '</text>';
       avoid.push({ x: barX, y: middle - barHeight / 2, w: barWidth, h: barHeight });
-      anchors.push({ i, s: 0, x: barX + (negative ? 0 : barWidth), y: middle, box: chartLabelBox(figure, shown[i], valueSize, barX + barWidth + 12, middle, 'right') });
+      anchors.push({ i, s: 0, x: barX + (negative ? 0 : barWidth), y: middle, box: chartLabelBox(figure, shown[i], valueSize, negative ? barX - 12 - chartTextWidth(shown[i], valueSize, figure) : barX + barWidth + 12, middle, 'right') });
     });
     chartShow(figure, svg + '</svg>');
     chartNotesDraw(figure, rows, anchors, -1, avoid);
@@ -254,6 +254,12 @@
   /** Bars or a line from the table: dashed gridlines with their numbers at the left edge (left out when a number would meet the first bar), a zero line where 0 is, values above the marks. */
   /** The chart's unit (data-unit), left out when the values carry their own sign ("34 €", "$34", "60%"). */
   function chartUnitOf(figure, rows) { return rows.some(row => row.values.some(value => /[%$€£¥]/.test(value.valueText))) ? '' : figure.getAttribute('data-unit') || ''; }
+  /** The written number that shows what unit a chart counts in: without a data-unit the first one with a sign or word beside its digits ("€120" after an empty or "0" cell), else the first with digits. */
+  function chartSampleText(texts, unit) {
+    const written = texts.filter(Boolean), digits = written.filter(text => /\d/.test(text));
+    const signed = unit ? undefined : digits.find(text => { const units = chartUnits(text); return /[%$\u20ac\u00a3\u00a5a-z]/i.test(units.pre + units.post); });
+    return signed || digits[0] || written[0] || '';
+  }
   /** The axis end the author asked for (data-max, e.g. 20 for marks out of 20) as a list of one number, or none: the axis reaches at least that far. */
   function chartAxisTop(figure) {
     const top = parseFloat(figure.getAttribute('data-max'));
@@ -263,7 +269,7 @@
   function chartOneTarget(figure, unit) {
     const value = parseFloat(figure.getAttribute('data-target')), label = (figure.getAttribute('data-target-label') || '').trim();
     if (!Number.isFinite(value) || figure.getAttribute('data-chart') === 'pie') return null;
-    return { value, text: chartTargetText(label, value, ((chartRowsOf(figure)[0] || {}).valueText) || '', unit) };
+    return { value, text: chartTargetText(label, value, chartSampleText(chartRowsOf(figure).map(row => row.valueText), unit), unit) };
   }
   /** Draws a chart from its table: the kind of data-chart (bars, horizontal bars, lines, a ring, several series or stacked), its labels and the hover tips. */
   function drawChart(figure) {
@@ -281,10 +287,11 @@
     const goal = chartOneTarget(figure, unit), reach = (goal ? [goal.value] : []).concat(chartAxisTop(figure));
     const ticks = chartTicks(chartAxisStart(rows.map(row => row.value).concat(reach), isLine), Math.max(...rows.map(row => row.value), ...reach));   // (a signed domain, the zero line where 0 is; a narrow line starts near its lowest)
     const { low, high } = ticks;
-    chartGroupAdd([{ value: high, text: rows[0].valueText }]);
+    const sample = chartSampleText(rows.map(row => row.valueText), unit);
+    chartGroupAdd([{ value: high, text: sample }]);
     const step = ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0;
     const valueTexts = rows.map(row => chartAxisWord(row, unit, high));   // (a value counted in k under an axis in millions says millions too)
-    const tickTexts = chartZeroTicks(ticks.list.map(value => chartAmount(value, rows[0].valueText, unit, { post: 2, compact: true, step })), ticks.list);   // (the cells' own sign stays: "€ 1.2k", "40%"; k€ and mln are not shortened again, k€ steps up to M€)
+    const tickTexts = chartZeroTicks(ticks.list.map(value => chartAmount(value, sample, unit, { post: 2, compact: true, step })), ticks.list);   // (the cells' own sign stays: "€ 1.2k", "40%"; k€ and mln are not shortened again, k€ steps up to M€)
     const tickWidth = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure))), firstColumn = width / Math.max(1, rows.length);
     const fits = tickWidth <= firstColumn / 2 - (isLine ? 16 : Math.min(140, firstColumn * .6) / 2) - 8;
     const plotLeft = fits ? 0 : Math.ceil(tickWidth) + 12;   // (numbers that would not fit before the first column get a margin of their own: the plot starts right of it)

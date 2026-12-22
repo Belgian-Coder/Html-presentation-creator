@@ -27,8 +27,8 @@
     const extra = (setup.target === null ? [] : [setup.target]).concat(chartAxisTop(figure));
     const { low, high, list } = chartTicks(chartAxisStart(extra.concat(all), isLine), Math.max(0, ...extra, ...all));
     const axisText = (i, s) => chartAxisWord(rows[i].values[s], setup.unit, high);   // (a value counted in k under an axis in millions says millions too)
-    chartGroupAdd([{ value: high, text: setup.token(0, 0) }]);   // (an axis top of five digits: thousands marks from four digits everywhere in the chart)
-    const tickTexts = chartZeroTicks(list.map(value => chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: list.length > 1 ? list[1] - list[0] : 0 })), list), tickWidth = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure)));
+    chartGroupAdd([{ value: high, text: setup.sample() }]);   // (an axis top of five digits: thousands marks from four digits everywhere in the chart)
+    const tickTexts = chartZeroTicks(list.map(value => chartAmount(value, setup.sample(), setup.unit, { compact: true, post: 2, step: list.length > 1 ? list[1] - list[0] : 0 })), list), tickWidth = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure)));
     const { endTexts, direct, tickRoom, plotRight } = chartColumnRooms(figure, setup, isLine, tickWidth, axisText);
     const columnWidth = plotRight / n, legend = chartLegendSvg(setup, figure), legendHeight = direct ? 0 : legend.height;
     const labelSet = chartLabelLayout(figure, rows.map(row => row.label), Math.max(40, columnWidth - CHART_LABEL.gap));
@@ -149,7 +149,7 @@
     const { rows, series } = setup, n = rows.length, count = series.length, { width } = CHART_SIZE;
     const all = rows.flatMap((row, i) => series.map((x, s) => setup.value(i, s))), extra = (setup.target === null ? [] : [setup.target]).concat(chartAxisTop(figure));
     const ticks = chartTicks(Math.min(0, ...extra, ...all), Math.max(0, ...extra, ...all)), { low, high } = ticks;
-    chartGroupAdd([{ value: high, text: setup.token(0, 0) }]);
+    chartGroupAdd([{ value: high, text: setup.sample() }]);
     const deltaTexts = rows.map((row, i) => { const delta = setup.delta(i); return delta ? delta.text + ' ' + slideText('chart.vs', { name: series[setup.compare].name }) : ''; });
     const widthOf = (text, size) => (text ? chartTextWidth(text, size, figure) : 0);
     const valueRoom = Math.min(460, Math.max(60, ...rows.flatMap((row, i) => series.map((x, s) => widthOf(setup.text(i, s), 22) + (s === setup.lead && deltaTexts[i] ? widthOf(deltaTexts[i], 20) + 16 : 0)))) + 22);
@@ -182,7 +182,7 @@
         const y = rowOf(i, s), t = (i * stagger).toFixed(2) + 's', end = endOf(i, s);
         avoid.push({ x, y, w: barWidth, h: barHeight });
         mark += '<rect class="chart-hbar' + (negative ? ' is-negative' : '') + '" style="--t:' + t + '"' + setup.tip(i, s) + ' x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + barHeight + '" rx="5"/>';
-        anchors.push({ i, s, x: negative ? x : x + barWidth, y: y + barHeight / 2, box: showValues ? chartLabelBox(figure, setup.text(i, s), valueSize, end, y + barHeight / 2, 'right') : null });
+        anchors.push({ i, s, x: negative ? x : x + barWidth, y: y + barHeight / 2, box: showValues ? chartLabelBox(figure, setup.text(i, s), valueSize, end - (negative ? widthOf(setup.text(i, s), valueSize) : 0), y + barHeight / 2, 'right') : null });
         if (showValues && (setup.labels !== 'last' || i === n - 1)) word += '<text class="chart-value is-riding ' + (negative ? 'is-end' : 'is-start') + (item.highlight ? ' is-highlight' : '') + '" style="--t:' + t + '; --ride-x:' + ((negative ? zero - 10 : zero + 10) - end).toFixed(1) + 'px; font-size:' + valueSize + 'px" x="' + end.toFixed(1) + '" y="' + (y + barHeight / 2 + valueSize * .35).toFixed(1) + '">' + escapeHtml(setup.text(i, s)) + '</text>';
         if (s === chartDeltaSeries(setup) && deltaTexts[i]) {   // (on the highlighted series' bar, drawn with the later series so it shows when both are there)
           const delta = setup.delta(i), lead = setup.value(i, setup.lead) < 0, room = (showValues ? widthOf(setup.text(i, setup.lead), valueSize) + 16 : 0) * (lead ? -1 : 1);

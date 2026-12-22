@@ -215,7 +215,8 @@
       Promise.all(files.map(file => new Promise(done => editorCanvas.readFile(file, dataUrl => done({ file, dataUrl }), { kind: 'paste', slide }, () => done(null))))).then(read => {
         const pictures = read.filter(Boolean);
         if (pictures.length === 1) { this.pasteImageData(pictures[0].file, pictures[0].dataUrl, at, true, slide); return; }
-        if (!pictures.length || !editorCanvas.scene || editor.selected.getAttribute('data-name') !== slide) return;   // (another slide is open now: nothing lands on the wrong one)
+        if (!pictures.length) return;
+        if (!this.backToSlide(slide)) { editorCanvas.importLost(pictures.map(picture => picture.file.name).join(', ')); return; }   // (another slide was opened meanwhile: they go on the one they were dropped on)
         galleryChoice.start(pictures, slide, at, this.galleryHere(pictures.length, at));
       });
     },

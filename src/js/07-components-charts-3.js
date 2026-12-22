@@ -1,5 +1,5 @@
 //@ Section 7: story charts (one state per click: bars and lines that morph, rows that change places) and click-in callouts (data-note on a cell).
-//@ uses: clamp, chartTextWidth, chartAmount, escapeHtml, chartSeriesStep, chartStepNow, CHART_SIZE, chartLabelLayout, chartGridSvg, chartLabelSvg, chartColumnLabels, chartTicks, chartGroupAdd, chartShown, revealStepOf, chartShow, drawChart, chartUnitOf (from 03-helpers, 07-components-charts, 07-components-charts-2, 07-chart-helpers)
+//@ uses: chartSampleText, clamp, chartTextWidth, chartAmount, escapeHtml, chartSeriesStep, chartStepNow, CHART_SIZE, chartLabelLayout, chartGridSvg, chartLabelSvg, chartColumnLabels, chartTicks, chartGroupAdd, chartShown, revealStepOf, chartShow, drawChart, chartUnitOf (from 03-helpers, 07-components-charts, 07-components-charts-2, 07-chart-helpers)
 //@ where: shared
   /* ---- Story charts and callouts ----
      A chart with data-story and several value columns shows ONE column at a time: the first at the chart's own click, the next at each click
@@ -219,7 +219,7 @@
     if (old) cancelAnimationFrame(old.run);
     const sort = kind === 'hbar' && figure.getAttribute('data-sort') === 'value', names = series.map(item => item.name);
     const valuesOf = k => rows.map(row => row.values[k].value), all = series.flatMap((x, k) => valuesOf(k)), ticks = chartTicks(Math.min(0, ...all), Math.max(1, ...all));
-    chartGroupAdd([{ value: ticks.high, text: rows[0].valueText }]);
+    chartGroupAdd([{ value: ticks.high, text: chartSampleText(rows.map(row => row.valueText), unit) }]);
     const target = k => { const values = valuesOf(k); return { values, ranks: chartStoryRanks(values, sort), from: k, to: k, mix: 1 }; };
     const model = {
       rows, ticks, kind, low: ticks.low, high: ticks.high, textOf: (i, k) => chartShown(rows[i].values[k], unit),
