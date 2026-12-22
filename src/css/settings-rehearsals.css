@@ -230,6 +230,8 @@
 .version-runshow-name { grid-column: 1; grid-row: 1 / span 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .version-runshow-sum { grid-column: 3; grid-row: 1 / span 2; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .version-runshow-row { grid-column: 2; display: flex; gap: 2px; height: 6px; min-width: 0; }
+.version-runshow:not(:has(> .is-ghost)) > span { grid-row: 1; }   /* (no rehearsal yet: one line, the bar level with its name and time) */
+#routeSection > .settings-actions + .version-runshow { margin-top: 12px; }
 .version-runshow-seg { display: block; flex: 0 1 auto; min-width: 2px; box-sizing: border-box; border-radius: 3px; }
 .version-runshow-row.is-plan .version-runshow-seg { background-color: var(--color-accent); }
 .version-runshow-row.is-ghost .version-runshow-seg { border-width: 1px; border-style: dashed; border-color: var(--color-text-muted); }

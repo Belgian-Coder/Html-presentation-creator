@@ -1,5 +1,5 @@
 //@ Section 17: editorNarration, first half: the Narration window, its drawing, languages and the words spoken by the computer (the rest is in 17-editor-narration-record).
-//@ uses: editor, showToast, state, escapeHtml, editorCanvas, mediaCaptions, microphone, soundPeaks, uiIcon, titleOf, speech, speechScript, narrationFromNotes, ownNoteText, narratedPlay, deckLanguages, editorLanguages, onDeviceAI, aiFailedText, setInternetBadge, stopRecorder, ui (from 17-editor-core-editor, 03c-interface, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 03b-icons, 16-microphone, 04b-languages, 17-editor-languages, 17-editor-ai, 04-texts, 03-helpers-data, 16c-read-aloud, 03-helpers-slide-refs, 16-narrated-play)
+//@ uses: canRecordSound, editor, showToast, state, escapeHtml, editorCanvas, mediaCaptions, microphone, soundPeaks, uiIcon, titleOf, speech, speechScript, narrationFromNotes, ownNoteText, narratedPlay, deckLanguages, editorLanguages, onDeviceAI, aiFailedText, setInternetBadge, stopRecorder, ui (from 17-editor-core-editor, 03c-interface, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 03b-icons, 16-microphone, 04b-languages, 17-editor-languages, 17-editor-ai, 04-texts, 03-helpers-data, 16c-read-aloud, 03-helpers-slide-refs, 16-narrated-play)
 //@ where: editor-only
   /* ---- Narration (the player is narratedPlay, section 16) ----
      Slide › Narration…: a window to record your voice for the slide on screen (the microphone is asked for only when you press
@@ -107,7 +107,7 @@
       this.watcher = new MutationObserver(() => { if (dialog.hidden) this.finish(false); });
       this.watcher.observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
       this.draw();
-      this.box.querySelector('.narr-rec').focus();   // (the record button first, not the slide switcher)
+      this.box.querySelector(canRecordSound() ? '.narr-rec' : '[data-narr="import"]').focus();   // (the record button first, not the slide switcher)
     },
     /** The voices arrived: the voice list is filled again, the typed words stay. */
     voicesReady(box) {
@@ -135,6 +135,7 @@
       const record = box.querySelector('.narr-rec'), shown = counting ? 'count' + this.count : recording ? 'stop' : 'mic';
       const label = ui(counting ? 'editor.narrationCancel' : recording ? 'editor.narrationStop' : has ? 'editor.narrationRerecord' : 'editor.narrationRecord');
       record.setAttribute('aria-label', label);
+      record.disabled = !canRecordSound();   // (no microphone here: the line below says what to do instead)
       if (record.dataset.shown !== shown) { record.dataset.shown = shown; record.innerHTML = counting ? '<b class="narr-count">' + this.count + '</b>' : uiIcon(recording ? 'stop' : 'mic'); }
       set('.narr-rec-label', label);
       box.querySelector('[data-narr-countin]').disabled = busy;
@@ -142,7 +143,7 @@
       const language = box.querySelector('[data-narr-lang]');
       if (language) { language.disabled = busy; language.value = this.lang; }   // (the take belongs to the language it began in)
       if (!recording) set('.narr-time', this.clock(counting ? 0 : length));
-      set('.narr-status', counting ? ui('editor.narrationCountingIn') : recording ? ui('editor.narrationRecording') : has ? ui('editor.narrationInfo', { length: length ? this.secondsText(length) : '?' }) : ui('editor.narrationNone'));
+      set('.narr-status', counting ? ui('editor.narrationCountingIn') : recording ? ui('editor.narrationRecording') : has ? ui('editor.narrationInfo', { length: length ? this.secondsText(length) : '?' }) : ui(canRecordSound() ? 'editor.narrationNone' : 'editor.narrationNoneHere'));
       set('.narr-steps', this.note || (!total ? ui('editor.narrationNoSteps') : has || recording ? (marked.length ? ui('editor.narrationStepsInfo', { done: Math.min(marked.length, total), total, times: marked.map(time => this.secondsText(time)).join(', ') }) : ui('editor.narrationStepsNone', { total })) : ''));
       const setButton = (name, text, disabled) => { const item = box.querySelector('[data-narr="' + name + '"]'); if (text) item.querySelector('span').textContent = text; item.disabled = !!disabled; return item; };
       setButton('next-click', '', !recording || !total).hidden = !recording || !total;

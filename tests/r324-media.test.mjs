@@ -138,7 +138,7 @@ test('7: voices that arrive late leave the typed words', async () => {
   let ready, drawn = 0;
   const select = { value: '', replaceWith() {}, focus() {} }, box = { querySelector: () => select, addEventListener() {}, focus() {}, replaceWith() {} };
   const dialog = { querySelector: () => ({ set innerHTML(text) {}, querySelector: () => box }) };
-  const { editorNarration } = load(['editorNarration'], { editorCanvas: { finishTyping() {} }, editor: { selected: slide({ 'data-name': 'one' }), modelScenes: () => [], openDialog: () => dialog }, editorLanguages: { list: () => [], code: () => '' },
+  const { editorNarration } = load(['editorNarration'], { canRecordSound: () => true, editorCanvas: { finishTyping() {} }, editor: { selected: slide({ 'data-name': 'one' }), modelScenes: () => [], openDialog: () => dialog }, editorLanguages: { list: () => [], code: () => '' },
     ui: key => key, escapeHtml: String, uiIcon: () => '', microphone: { picker: () => '' }, speech: { ready: () => new Promise(done => { ready = done; }), fillSelect() {} }, MutationObserver: class { observe() {} } });
   editorNarration.draw = () => { drawn++; };
   editorNarration.open();

@@ -285,14 +285,21 @@ test('narration: an error while recording keeps the take and says it stopped ear
 });
 
 test('the narration window holds its language while a take runs', () => {
+  let able = true;
   const parts = new Map();
   const part = selector => { if (!parts.has(selector)) parts.set(selector, { dataset: {}, style: {}, classList: { toggle() {} }, parentElement: {}, setAttribute() {}, querySelector: () => ({}), disabled: false, value: '' }); return parts.get(selector); };
-  const { editorNarration } = load(['editorNarration'], { ui: uiStub(), editor: { modelScenes: () => [], modelAssets: () => ({}) }, stepsOf: () => 0, titleOf: () => '', uiIcon: () => '', MEDIA_PLAYED: 'video', deckLanguages: { narrationName: name => name } });
+  const { editorNarration } = load(['editorNarration'], { canRecordSound: () => able, ui: uiStub(), editor: { modelScenes: () => [], modelAssets: () => ({}) }, stepsOf: () => 0, titleOf: () => '', uiIcon: () => '', MEDIA_PLAYED: 'video', deckLanguages: { narrationName: name => name } });
   Object.assign(editorNarration, { box: { isConnected: true, querySelector: part }, sceneNow: () => slide({}), drawSpoken() {}, paintWave() {}, state: 'recording', steps: [], lang: 'nl' });
   part('[data-narr-lang]').value = '';
   editorNarration.draw();
   assert.equal(part('[data-narr-lang]').disabled, true);
   assert.equal(part('[data-narr-lang]').value, 'nl');
+  assert.equal(part('.narr-rec').disabled, false);
+  able = false;   // (a browser without a microphone: no red button that does nothing, and the line says what to use)
+  editorNarration.state = 'idle';
+  editorNarration.draw();
+  assert.equal(part('.narr-rec').disabled, true);
+  assert.match(part('.narr-status').textContent, /narrationNoneHere/);
 });
 
 test('captions read after the recording was deleted are dropped, with no undo step', async () => {

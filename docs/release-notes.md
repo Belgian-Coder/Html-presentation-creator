@@ -57,6 +57,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Recordings:** a video export or narration that an error stops keeps what it recorded. The language stays fixed while you record a narration. Deleting one language's narration leaves the others as they are.
 - **Table as a chart:** labels with `*`, `|` or `[ ]` stay as you typed them. The chart keeps the table's click and animation.
 - **Reusable blocks:** renaming a block no longer throws away HTML you are editing.
+- **Narration:** in a browser that cannot record, the red button is off and the window says what you can use instead.
 - **On a phone:** Pictures and media shows several files at once. Theme from a brand starts without empty boxes.
 - **Fit my talk:** the slider says what it does (Make a shorter version). Stretch is off when it would change nothing.
 - **Undo:** a drag that you stop, or a new point or row you leave empty, never costs your oldest undo steps.

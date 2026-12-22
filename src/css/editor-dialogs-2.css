@@ -96,6 +96,7 @@
 .narr-rec-wrap { display: grid; justify-items: center; gap: 6px; min-width: 96px; }
 .narr .narr-rec { display: grid; place-items: center; box-sizing: border-box; width: 76px; height: 76px; min-height: 76px; padding: 0; border: 0; border-radius: 50%; background: var(--color-rose); color: var(--color-on-rose); transition: var(--state-transition); }
 .narr .narr-rec .ic { width: 32px; height: 32px; stroke-width: 2.2; }
+.narr .narr-rec:disabled { background-color: var(--color-surface); color: var(--color-text-muted); cursor: default; }
 .narr .narr-rec:hover:not(:disabled) { scale: 1.06; }
 .narr .narr-rec:active { scale: var(--press-scale); }
 .narr-studio[data-state="recording"] .narr-rec { animation: narr-pulse 1.5s ease-out infinite; }

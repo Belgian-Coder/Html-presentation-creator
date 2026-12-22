@@ -223,6 +223,7 @@ audio.capedit-player { background: none; max-height: none; }
 .copy-receipt-slides > summary { font-weight: 500; }
 .copy-receipt-slides ol { max-height: 12em; overflow: auto; margin: 4px 0 0; padding: 0 0 0 4px; list-style: none; }
 .share-actions > .copy-receipt { flex: 1 1 0; min-width: 6em; text-align: end; }   /* (on a card of Share and export: closed, it takes what is left of the line beside the buttons and never wraps, so every card has one line of buttons and every Save sits level; open, it takes the whole width below them) */
+@media (max-width: 600px) { .share-actions > .copy-receipt { flex-basis: 100%; text-align: start; } }   /* (a phone: a line of its own, at the start as the rest of the card) */
 .share-actions:has(> .copy-receipt) { align-items: flex-end; }   /* (the buttons keep the bottom of the card when the closed receipt wraps to two lines in a narrow card) */
 .share-actions > .copy-receipt[open] { flex-basis: 100%; order: 1; text-align: start; }
 .copy-receipt > summary { list-style-position: inside; }   /* (the caret sits inside the card's edge, never outside it) */
