@@ -50,7 +50,7 @@ test('Edit data in Form view reads and changes its own chart, not the selected o
   const chart = attributes => ({ matches: () => true, getAttribute: key => attributes[key] ?? null });
   const own = chart({ 'data-unit': 'ms', 'data-compare': 'B' }), other = chart({ 'data-unit': '%', 'data-compare': 'A' });
   const editorCanvas = { selected: other };
-  const { state } = openOn(formPage(), 'chart-two', { editorCanvas, editorForm: { atPath: path => (path === '1' ? own : null) } });
+  const { state } = openOn(formPage(), 'chart-two', { editorCanvas, editorForm: { chartOf: field => (field.dataset.formChart === '1' ? own : null) } });
   state.spec = { chart: true };
   const { unitOf, comparedWith } = load([['unitOf', '19c-grid-window-cells.js'], ['comparedWith', '19c-grid-window-cells.js']], { editorCanvas });
   assert.equal(unitOf(state), 'ms');

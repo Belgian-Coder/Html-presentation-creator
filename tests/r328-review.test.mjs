@@ -37,13 +37,14 @@ test('a list written with ", ": the grid and the chart read the same values', ()
 test('two pictures chosen one after the other: each lands in its own place', () => {
   const at = html => {
     const scene = parseDocument('<html><body><section>' + html + '</section></body></html>').querySelector('section');
-    const { placeOf } = load([['placeOf', '18-canvas-files.js']], {});
-    return replay => placeOf.call({ scene, elementAtPath: path => scene.children[path[0]] || null }, Object.assign({ tag: '.image-placeholder' }, replay));
+    const { placeOf, crowdAt } = load([['placeOf', '18-canvas-files.js'], ['crowdAt', '18-canvas-files.js']], {});
+    return replay => placeOf.call({ scene, crowdAt, elementAtPath: path => scene.children[path[0]] || null }, Object.assign({ tag: '.image-placeholder' }, replay));
   };
-  const hole = id => '<div class="image-placeholder" id="' + id + '"></div>', second = { index: 1, of: 3, path: [1] };
+  const hole = id => '<div class="image-placeholder" id="' + id + '"></div>', second = { index: 1, of: 3, path: [1], around: '3' };
   assert.equal(at(hole('a') + hole('b') + hole('c'))(second).id, 'b');
   assert.equal(at('<div class="image-frame"></div>' + hole('b') + hole('c'))(second).id, 'b');
   assert.equal(at(hole('a') + '<div class="image-frame"></div>' + hole('c'))(second), null);
+  assert.equal(at(hole('a') + hole('c'))(second), null);   // (it was deleted: never its neighbour)
   assert.equal(at('<p>new</p>' + hole('a') + hole('b') + hole('c'))(second).id, 'b');
 });
 
@@ -82,8 +83,8 @@ test('transcripts: Delete does nothing while the one just chosen still loads', (
 
 test('Replace picture finds its picture again after a placeholder before it was filled', () => {
   const page = parseDocument('<section data-name="s"><div class="image-placeholder"></div><img data-asset="a"></section>'), scene = page.querySelector('section');
-  const { mediaReplay, placeMark, placeOf } = load(['mediaReplay', 'placeMark', 'placeOf'], { editor: { selected: scene } });
-  const canvas = { scene, placeMark, pathOf: element => [Array.from(element.parentNode.children).indexOf(element)], elementAtPath: path => scene.children[path[0]] };
+  const { mediaReplay, placeMark, placeOf, crowdAt } = load(['mediaReplay', 'placeMark', 'placeOf', 'crowdAt'], { editor: { selected: scene } });
+  const canvas = { scene, placeMark, crowdAt, pathOf: element => [Array.from(element.parentNode.children).indexOf(element)], elementAtPath: path => scene.children[path[0]] };
   const picture = Object.assign(scene.querySelector('img'), { tagName: 'IMG' }), replay = mediaReplay.call(canvas, picture);
   assert.equal(placeOf.call(canvas, replay), picture);
   const filled = parseDocument('<section><img data-asset="b"></section>').querySelector('img');

@@ -36,7 +36,7 @@ test('E3: dropped photos go on the slide when a gallery fits off its words, else
   assert.deepEqual(plain(GALLERY_PLACES.map(([where]) => where)), ['here', 'slide', 'each']);
   const choose = sourceOf('choose', '20e-editor-layout-chip.js');
   assert.match(choose, /top\.id !== state\.step\) \{ this\.hide\(\); return; \}/);   // (never undoes a later change)
-  assert.match(choose, /editor\.history\.pop\(\);\s*editor\.future\.push\([^\n]*\n\s*editor\.restore\(top\);/);   // (the drop's own step goes back, kept for Redo as Undo keeps it; the new place clears it: one step per choice)
+  assert.match(choose, /editor\.takeStepBack\(\);\s*editor\.future\.push\([^\n]*\n\s*editor\.restore\(top\);/);   // (the drop's own step goes back, kept for Redo as Undo keeps it; the new place clears it: one step per choice)
   assert.match(sourceOf('pasteGallery', '19-tools-clipboard.js'), /galleryChoice\.start\(/);
   assert.match(sourceOf('gallerySlide', '19-tools-clipboard.js'), /editor\.edit\([\s\S]*placeGallery\(groups\[index\], [^)]*\), names\[index\], true, true\)/);   // (every slide joins the one undo step)
 });
@@ -112,7 +112,7 @@ test('E4, E5, E7: the start card is a modal dialog in its markup; Esc leaves the
 function chooserWith({ landing } = {}) {
   let seq = 0;
   const said = [], frames = [];
-  const editor = { history: [], future: [], element: null, selected: { getAttribute: () => 'a' }, isOpen: () => true, modelScenes: () => [], restored: [],
+  const editor = { history: [], future: [], takeStepBack() { return this.history.pop(); }, element: null, selected: { getAttribute: () => 'a' }, isOpen: () => true, modelScenes: () => [], restored: [],
     snapshot() { return { children: ['now'] }; }, restore(step) { this.restored.push(step.id); } };
   const record = () => { editor.history.push({ id: ++seq, label: 'Gallery' }); editor.future = []; };
   const editorTools = { placePhotos: () => { record(); return Promise.resolve().then(() => landing && landing(editor)); }, galleryHere: () => ({}) };

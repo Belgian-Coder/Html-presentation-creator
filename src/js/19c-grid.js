@@ -204,7 +204,12 @@
       let cells;
       if (spec.digits) cells = text.replace(/[^0-4]/g, '').split('');   // (a heatmap week: one digit per day)
       else if (spec.mode === 'pipes') cells = fxParts(text);
-      else if (spec.mode === 'values') { const row = chartRowParse(text); cells = [row.label].concat(spec.periods ? multiplesCells(row.values, spec.periods).tokens : (/;/.test(row.values) ? row.values.split(/\s*;\s*/) : commaPieces(row.values)).filter(Boolean)); }
+      else if (spec.mode === 'values') {   // (the numbers split as the slide splits them, multiplesCells: an empty place between two marks stays a cell)
+        const row = chartRowParse(text), values = row.values, dotted = !values.includes(';') && /\d\s+[\u00b7\u2022]\s+[\d\u00b7\u2022]/.test(values);
+        const parts = spec.periods ? multiplesCells(values, spec.periods).tokens : values.includes(';') ? values.split(/\s*;\s*/) : dotted ? values.split(/\s*[\u00b7\u2022]\s*/) : commaPieces(values);
+        if (!spec.periods) while (parts.length && !parts[parts.length - 1]) parts.pop();
+        cells = [row.label].concat(parts);
+      }
       else { const parts = fxParts(text), [label, value] = spec.chart ? editorCanvas.chartLineSplit(parts[0]) : fxPair(parts[0]); cells = spec.note ? [label, value, parts.slice(1).join(' | ')] : [label, value]; }
       if (!spec.notes) return { flag, cells };
       const split = cells.map((cell, c) => (c ? chartNoteSplit(cell) : { value: cell, note: '', step: 0 }));   // (a callout of a value cell: "34 [v2 launch @2]")

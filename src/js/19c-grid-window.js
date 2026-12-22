@@ -63,7 +63,7 @@
       box.innerHTML = '<div class="grid-part"></div><p class="grid-status" role="status" aria-live="polite"></p><div class="grid-part"></div>';   // (the status line stays the same element: a screen reader keeps hearing it)
       dialog.querySelector('.editor-template-grid').replaceChildren(box);
       const place = this.fieldPlace(field), formChart = field.dataset.formChart;
-      const state = { spec, rows, columns, field, box, before, last: before, name, stepped: false, fromField: button === document.activeElement, sel: null, chart: formChart ? () => editorForm.atPath(formChart) : null, live: !!place && !formChart, undo: [], redo: [], typing: null, typedFrom: null,
+      const state = { spec, rows, columns, field, box, before, last: before, name, stepped: false, fromField: button === document.activeElement, sel: null, chart: formChart ? () => editorForm.chartOf(state.locate()) : null, live: !!place && !formChart, undo: [], redo: [], typing: null, typedFrom: null,
         top: box.firstElementChild, status: box.querySelector('.grid-status'), tail: box.lastElementChild,
         locate: () => (place && editor.element.querySelector(place)) || field, heads: Array.from({ length: columns }, (x, at) => this.headOf(spec, at) || String.fromCharCode(65 + at)) };
       state.preview = Object.assign(document.createElement('div'), { className: 'grid-preview', innerHTML: '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' });

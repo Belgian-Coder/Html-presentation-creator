@@ -248,7 +248,7 @@
       const inserted = editor.history[editor.history.length - 1];
       move();   // (a slide with little room left: the block goes to a slide of its own at once)
       if (!editor.selected || editor.selected.dataset.name === name || !inserted || editor.history[editor.history.length - 2] !== inserted) return;
-      const placed = editor.history.pop();   // (round 254: the insert and the move are ONE undo step, named as the insert: one Ctrl+Z takes the block away, never leaves it unseen below the slide's edge)
+      const placed = editor.takeStepBack();   // (round 254: the insert and the move are ONE undo step, named as the insert: one Ctrl+Z takes the block away, never leaves it unseen below the slide's edge)
       showToast((note ? note + ' ' : '') + ui('cmd.squeezedMoved'), null, { label: ui('cmd.squeezedKeep'), run: () => { if (editor.history[editor.history.length - 1] === inserted && !editor.future.length) this.keepBlockHere(placed, name, path); } });   // (only while that step is still the last one: a later edit stays)
     },
     /** Keep on this slide (round 254): the slide as it was right after the insert (`placed`, a snapshot), the block at `path` on slide `name` selected, and a message that offers Shrink to fit. */

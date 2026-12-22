@@ -238,7 +238,7 @@
       if (!typed || editor.history[editor.history.length - 1] !== typed.step) return;
       const before = typed.step.children, now = editor.snapshot().children;
       if (before.length !== now.length || before.some((html, index) => html !== now[index])) return;
-      editor.history.pop();
+      editor.takeStepBack();
       editor.future = typed.future;
     },
 

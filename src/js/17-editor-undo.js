@@ -114,9 +114,16 @@
       if (step.id === undefined) step.id = this.stepSeq = (this.stepSeq || 0) + 1;   // (every step has an id)
       if (editorLayers.historyList && editorLayers.historyList.classList.contains('editor-history')) editorLayers.closeHistory();   // (other lists stay)
       this.history.push(step);
-      if (this.history.length > CONFIG.editor.undoSteps) this.history.shift();
+      this.pushedOut = this.history.length > CONFIG.editor.undoSteps ? { by: step.id, step: this.history.shift() } : null;   // (takeStepBack puts it back)
       this.future = [];
       if (this.toastUntilChange) { if (this.toastUntilChange.isConnected) fadeOut(this.toastUntilChange); this.toastUntilChange = null; }   // (a message whose button belonged to the step before: Start fresh's Undo)
+    },
+    /** The last undo step is not one after all (a drag that changed nothing or was stopped, part of a longer step): taken off the list and returned; the oldest step it pushed out comes back. */
+    takeStepBack() {
+      const step = this.history.pop();
+      if (step && this.pushedOut && this.pushedOut.by === step.id) this.history.unshift(this.pushedOut.step);
+      this.pushedOut = null;
+      return step;
     },
     /** Runs `work` as ONE undo step named `label` (none: the name of its first change), however many changes it makes (Check my slides: one Fix for a slide). */
     asOneStep(label, work) {

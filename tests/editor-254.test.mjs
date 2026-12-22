@@ -95,7 +95,7 @@ test('E4: the + between slides is never found on a picture, and a folded chapter
 
 test('wiring: Keep on this slide, the slide menu gives the keyboard back, the Overview names a chapter once, hidden wording', () => {
   const canvas = read('src/js/18-editor-canvas-2.js'), menu = read('src/js/19-tools-menu.js'), touch = read('src/js/20f-editor-touch-slides.js'), overview = read('src/js/20-extras-canvas-slides.js');
-  assert.ok(/const placed = editor\.history\.pop\(\)/.test(canvas) && /keepBlockHere\(placed, name, path\)/.test(canvas), 'E7: the insert and the move are one undo step; Keep puts the slide back as after the insert');
+  assert.ok(/const placed = editor\.takeStepBack\(\)/.test(canvas) && /keepBlockHere\(placed, name, path\)/.test(canvas), 'E7: the insert and the move are one undo step; Keep puts the slide back as after the insert');
   assert.ok(/this\.menuReturn = null/.test(menu) && /back && back\(\)/.test(menu) && /editorTools\.menuReturn = fromList/.test(touch), 'E5: Esc from a slide menu goes back to the list');
   assert.ok(/editorLanguages\.headingOf\(scene\)/.test(overview) && /overview-chapter/.test(overview), 'E8: the Overview shows each slide\'s heading and the chapter once');
   assert.ok(/\.is-picked:not\(\.is-selected\) \.editor-thumb/.test(read('src/css/editor-code-textbar.css')), 'E9');

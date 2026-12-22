@@ -58,17 +58,23 @@
     },
     /** A chosen file whose place went away meanwhile is named, never dropped without a word. */
     importLost(fileName) { showToast(ui('editor.importPlaceGone', { names: fileName })); },
-    /** What finds `element` again on its slide while a file loads (placeOf): the slide, its count among the elements `tag` names, how many there are, and its path. */
+    /** What finds `element` again on its slide while a file loads (placeOf): the slide, its count among the elements `tag` names, how many there are, its path, and how many elements stand at each level of that path. */
     placeMark(kind, tag, element) {
       const all = Array.from(this.scene.querySelectorAll(tag));
-      return { kind, slide: editor.selected.getAttribute('data-name'), tag, index: all.indexOf(element), of: all.length, path: this.pathOf(element) };
+      return { kind, slide: editor.selected.getAttribute('data-name'), tag, index: all.indexOf(element), of: all.length, path: this.pathOf(element), around: this.crowdAt(element) };
     },
-    /** The element `replay` names on the open slide: by its count; when their number changed meanwhile (another placeholder was filled), the one at its path. */
+    /** How many elements stand at each level from `element` up to the slide ("3/2/5"): another count, and its path may name a neighbour. */
+    crowdAt(element) {
+      const counts = [];
+      for (let node = element; node && node !== this.scene && node.parentElement; node = node.parentElement) counts.push(node.parentElement.children.length);
+      return counts.join('/');
+    },
+    /** The element `replay` names on the open slide: by its count; when their number changed meanwhile (another placeholder was filled), the one at its path, unless parts came or went beside it (it may be the one deleted). */
     placeOf(replay) {
       const all = this.scene.querySelectorAll(replay.tag);
       if (replay.of === undefined || replay.of === all.length) return all[replay.index] || null;
       const there = this.elementAtPath(replay.path);
-      return there && there.matches(replay.tag) ? there : null;
+      return there && there.matches(replay.tag) && this.crowdAt(there) === replay.around ? there : null;
     },
     /** Where a file read for `element` goes: the same element, or after a redraw the one at its place on its slide (`replay`: slide, tag, index, asset); null, with a message, when that is gone. */
     importTarget(element, replay, fileName) {

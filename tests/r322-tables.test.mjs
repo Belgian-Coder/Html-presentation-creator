@@ -76,7 +76,7 @@ test('Edit data: a comparison moved by a paste reaches the chart only with the r
   assert.equal(figure['data-compare'], 'B');
   state.spec.min = 1;
   chart.box.commit.call(chart.box, state, true);
-  assert.equal(figure['data-compare'], 'C');
+  assert.equal(field.dataset.gridCompare, 'C');   // (the chart's own change writes it with the rows: r329-form)
 });
 
 test('Edit data: redoing a paste drops the target line again, and undo still brings it back', () => {

@@ -144,7 +144,7 @@
       if (session.untranslated === record) session.untranslated = null;
       const written = session.writes;
       return Promise.all(codes.map(code => captionTranslation.item(code).translator.translate(record.text).then(words => [code, String(words || '').trim()], () => null))).then(results => {
-        results.forEach(result => { if (result && result[1]) record.tr[result[0]] = result[1]; });
+        results.forEach(result => { if (result && result[1] && result[0] !== record.skip) record.tr[result[0]] = result[1]; });
         if (!Object.keys(record.tr).length) return;
         return this.amend(async () => {   // (onto the line as it is now: words edited meanwhile stay, a deleted line stays deleted)
           await written;
@@ -242,14 +242,30 @@
     editLine(item, lines, seq, code, text) {
       const line = lines.find(entry => entry.seq === seq);
       if (!line) return Promise.resolve();
-      const change = target => { if (!code || code === item.lang) target.text = text; else { target.tr = Object.assign({}, target.tr); if (text) target.tr[code] = text; else delete target.tr[code]; } };
+      const session = this.session, original = !code || code === item.lang, shown = this.closeCorrected(item, line);
+      const change = target => { if (shown !== null) target.text = shown; if (original) target.text = text; else { target.tr = Object.assign({}, target.tr); if (text) target.tr[code] = text; else delete target.tr[code]; } };
       change(line);
       const written = this.session && this.session.id === item.id ? this.session.writes : null;
-      return this.amend(async () => {
+      const done = this.amend(async () => {
         if (!item.browser) await this.adopt(item, lines);
         await written;
         await this.rewrite(item.id, seq, change, line);   // (only the words changed: translations made since the window opened stay)
       });
+      if (shown !== null) this.translate(session, { id: item.id, seq, text: line.text, tr: {}, skip: !original && !text ? code : '' });   // (the other languages of the ended line)
+      return done;
+    },
+    /** A correction of the line still being heard ends that line as the person saw it (its words, else null); words heard since go on in a new one. */
+    closeCorrected(item, line) {
+      const session = this.session, open = this.line;
+      if (!open || !session || session.id !== item.id || line.seq !== session.seq) return null;
+      const rest = this.record(session, open, open.text).text.split(' ').slice(line.text.split(' ').filter(Boolean).length).join(' ');
+      session.seq++;
+      session.ms = Math.max(session.ms, line.end);
+      this.line = rest || open.interim ? Object.assign({}, open, { text: rest, start: open.end }) : null;
+      if (rest && session.ready) this.write(session, this.record(session, this.line, rest));
+      this.journal(session);
+      this.render();
+      return line.text;
     },
     /** Deletes a transcript from this browser (a copy kept in the file stays there). */
     async forget(item) {

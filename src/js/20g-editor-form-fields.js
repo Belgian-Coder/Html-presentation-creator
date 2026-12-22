@@ -180,7 +180,7 @@
           return;
         }
         const held = editorLayers.isLocked(group.node);   // (locked in the Layers tab: its settings are shown, not used)
-        html += '<section class="editor-form-group is-effect" data-form-fx="' + escapeHtml(group.path) + '"' + (held ? ' inert' : '') + '>' + group.html + '</section>' + (held ? '<p class="editor-note">' + escapeHtml(ui('editor.layerLocked')) + '</p>' : '');
+        html += '<section class="editor-form-group is-effect" data-form-fx="' + escapeHtml(group.path) + '"' + (held ? ' inert' : '') + '>' + group.html.replaceAll('data-action="edit-grid"', 'data-form="grid"') + '</section>' + (held ? '<p class="editor-note">' + escapeHtml(ui('editor.layerLocked')) + '</p>' : '');
       });
       if (!plan.groups.length) html += '<p class="editor-note">' + escapeHtml(ui('editor.formNoTexts')) + '</p>';
       return html + '<div class="editor-form-field"><span class="editor-form-label" id="' + card.id + '-notes" data-ui="editor.slideNotes"></span>' +

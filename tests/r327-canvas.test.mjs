@@ -122,7 +122,7 @@ test('dragging the Animations ruler follows the pointer after the panel was draw
 /** startDrag with the real cancel path and everything else stubbed; returns what happened. */
 function drag() {
   const listeners = {}, log = { ended: 0, redrawn: 0 };
-  const editor = { history: ['before'], future: ['redo'], element: { classList: { add() {}, remove() {} } }, record() { this.history.push('drag'); this.future = []; }, renderAll: () => { log.redrawn++; } };
+  const editor = { history: ['before'], future: ['redo'], takeStepBack() { return this.history.pop(); }, element: { classList: { add() {}, remove() {} } }, record() { this.history.push('drag'); this.future = []; }, renderAll: () => { log.redrawn++; } };
   const context = pick(['startDrag', 'dragCancel', 'dragTidy'], '18-canvas-drag.js', {
     editor, ui, showToast() {}, editorMotion: { records: () => false }, editorLayers: { refuses: () => false, leaveCopies: () => [] }, editorTools: { group: [] },
     editorCommands: { placeBar() {} }, requestAnimationFrame: run => run(),
@@ -166,7 +166,7 @@ test('a cancelled trim drag puts the clip times back and writes nothing', () => 
 });
 
 test('a drag in Record mode keeps Redo when no keyframe is added', () => {
-  const editor = { history: ['before', 'drag'], future: [], element: null };
+  const editor = { history: ['before', 'drag'], future: [], takeStepBack() { return this.history.pop(); }, element: null };
   const context = pick(['dragEnd', 'dragTidy'], '18-canvas-drag.js', { editor, editorMotion: { records: () => true, recordDrag: () => true }, editorCommands: { placeBar() {} }, requestAnimationFrame: run => run() });
   let outlined = 0;
   context.dragEnd.call({ showGuides() {}, dragTidy: context.dragTidy, drawSelection: () => { outlined++; } },

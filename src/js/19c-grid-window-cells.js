@@ -110,7 +110,7 @@
       field.value = lines;
       if (state.unit !== undefined) field.dataset.gridUnit = state.unit;   // (the Rows change writes the unit with the rows: one undo step)
       state.dirtyUnit = false;
-      if (compare) { if (state.compare === null) figure.removeAttribute('data-compare'); else figure.setAttribute('data-compare', state.compare); }   // (in the same undo step)
+      if (compare) field.dataset.gridCompare = state.compare === null ? '' : state.compare;   // (written with the rows, in the same undo step)
       state.compare = undefined;
       if (state.dropTarget) { field.dataset.gridDrop = '1'; state.dropTarget = false; }   // (the chart drops its target line in the same undo step)
       if (state.restoreTarget) { field.dataset.gridTarget = JSON.stringify({ value: state.restoreTarget.value, label: state.restoreTarget.label }); state.restoreTarget = null; }   // (Keep: the chart gets its target line back in the same undo step)
@@ -123,12 +123,12 @@
       state.last = lines;
       this.drawPreview(state);
       this.showNote(state);
-      if (editor.history[editor.history.length - 1] !== top) { if (state.stepped) editor.history.pop(); state.stepped = true; }   // (one undo step for the whole window)
+      if (editor.history[editor.history.length - 1] !== top) { if (state.stepped) editor.takeStepBack(); state.stepped = true; }   // (one undo step for the whole window)
     },
     /** The small picture of the slide in the window, drawn again after each write (the slide itself is behind the window). */
     drawPreview(state) {
       runSafely('grid preview', () => {
-        state.preview.querySelector('.editor-thumb-stage').replaceChildren(editorCanvas.stillCopyOf(editor.selected, editor.modelAssets()));
+        state.preview.querySelector('.editor-thumb-stage').replaceChildren(editorCanvas.stillCopyOf(editorForm.slideOf(state.locate()) || editor.selected, editor.modelAssets()));
         scaleThumbnails(state.preview);
       });
     },

@@ -152,11 +152,12 @@
         chartRows: () => this.writeChartGrid(element, input, value),
       };
     },
-    /** Writes the chart's rows from the Element tab's grid `value`, with what a grid paste left on its `input`: a target dropped or kept, sample marks, the deck's decimal sign, the unit. */
+    /** Writes the chart's rows from the Element tab's grid `value`, with what a grid paste left on its `input`: a target dropped or kept, the series it is compared with, sample marks, the deck's decimal sign, the unit. */
     writeChartGrid(element, input, value) {
       const left = input.dataset;
       if (left.gridDrop) { element.removeAttribute('data-target'); element.removeAttribute('data-target-label'); delete left.gridDrop; }
       if (left.gridTarget) { const kept = JSON.parse(left.gridTarget); element.setAttribute('data-target', String(kept.value)); if (kept.label) element.setAttribute('data-target-label', kept.label); delete left.gridTarget; }
+      if (left.gridCompare !== undefined) { if (left.gridCompare) element.setAttribute('data-compare', left.gridCompare); else element.removeAttribute('data-compare'); delete left.gridCompare; }   // (compared with another series)
       if (left.gridSamples) { editorTools.remarkSamples(element.closest('section.scene'), element); delete left.gridSamples; }
       if (left.gridDecimal) { editor.model.getElementById('deck').setAttribute('data-decimal', left.gridDecimal); delete left.gridDecimal; }
       if (left.gridUnit !== undefined) { this.setOrRemove(element, 'data-unit', left.gridUnit); delete left.gridUnit; }   // (a grid paste may bring its unit)

@@ -6,6 +6,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **While presenting**
 
+- **Transcripts:** a correction you type while the line is still being heard stays.
 - **Production cues:** a cue that comes round again asks for a new Done. The operator window beeps for a go also when another line follows it. A translated cue with a time or web address shows in full.
 - **Broadcast overlay:** live captions stay on after you load the presenter window again.
 - **Phone as remote:** a spotlight you switch off on the laptop stays off. A pairing code that was read badly can be scanned again.
@@ -75,6 +76,11 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **In the editor**
 
+- **Form view:** Edit data… opens for effects too, not only for charts.
+- **Edit data:** an empty value stays empty, so the numbers after it keep their place.
+- **Data tables:** a new name for the second of two rows with the same name no longer moves the links of the first.
+- **Undo:** a drag that you stop never costs your oldest undo step.
+- **Pictures:** a picture you chose for a place that was deleted meanwhile no longer lands in the place next to it.
 - **Check my slides:** Remove takes only the example words, never a heading you wrote. Two slides with the same name both get their fix.
 - **Record a take:** it says so when the browser has no room to keep a first recording. A recording that cannot start turns off the microphone, camera and screen share.
 - **Damaged picture data:** a swapped picture is never dropped from the saved file, and a new presentation starts without the damaged part.

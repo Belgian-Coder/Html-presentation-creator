@@ -214,6 +214,16 @@
       if (input.dataset && input.dataset.gridWindow) write(); else setTimeout(write, 0);
     },
 
+    /** The slide of the file whose card holds `field` (null: the field is in no card). */
+    slideOf(field) {
+      const element = field.closest('.editor-form-card'), card = element && this.cards.find(item => item.element === element);
+      return card ? this.modelOf(card) : null;
+    },
+    /** The chart a card's rows `field` belongs to, on its own slide (never the same place of a slide opened meanwhile), or null. */
+    chartOf(field) {
+      const element = field.closest('.editor-form-card'), card = element && this.cards.find(item => item.element === element);
+      return card ? this.atPath(field.dataset.formChart, card.scene) : null;
+    },
     /** The rows field of a chart was changed (typed, or by the grid window): the chart is redrawn, one undo step, with what the window left on the field (unit, target line); a slide opened meanwhile stays the open one. */
     onChartRows(input) {
       const element = input.closest('.editor-form-card'), card = element && this.cards.find(item => item.element === element);

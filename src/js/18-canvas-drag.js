@@ -290,7 +290,7 @@
     /** A drag the browser took over: its undo step is taken back, Redo kept, and the slide drawn again from the file (places, sizes, copies and arrows as before). */
     dragCancel(drag) {
       this.dragTidy(drag);
-      editor.history.pop();
+      editor.takeStepBack();
       editor.future = drag.future;
       editor.renderAll();
     },
@@ -300,7 +300,7 @@
       this.dragTidy(drag);
       if (!element.getAttribute('style')) element.removeAttribute('style');
       if (moved && editorMotion.records(mode)) {   // Record (section 20b): the move becomes a keyframe at the playhead
-        editor.history.pop();   // that keyframe is the undo step
+        editor.takeStepBack();   // that keyframe is the undo step
         editor.future = drag.future;   // (a refused keyframe keeps Redo; a new one empties it again)
         if (connected) element.setAttribute('data-connect', connected);
         editorMotion.recordDrag(element, mode, { left: start.left, top: start.top, rotate: rotation.from, styleRotate: rotation.from }, drag.styleBefore);
@@ -311,13 +311,13 @@
       if (!moved || stayed) copies.forEach(copy => copy.remove());   // the copies and their line breaks
       if (!moved && connected) element.setAttribute('data-connect', connected);
       if (moved && connected) showToast(ui('editor.connectUnlinked'));
-      if (!moved && (together.length || freeFirst)) { editor.history.pop(); editor.future = drag.future; editor.renderAll(); return; }   // pressed and let go: they stay in the layout
+      if (!moved && (together.length || freeFirst)) { editor.takeStepBack(); editor.future = drag.future; editor.renderAll(); return; }   // pressed and let go: they stay in the layout
       if (moved && together.length) showToast(ui('editor.groupFreedToMove'));
       // a click on a handle, or back where it started with nothing else changed (no copies, no blocks placed freely, no arrow
       // unlinked): no empty undo step
       const othersUnchanged = drag.alsoChanged.every((other, index) => (other.getAttribute('style') || '') === drag.othersBefore[index]);
       const copiesKept = copies.some(copy => copy.isConnected);
-      if ((element.getAttribute('style') || '') === drag.styleBefore && othersUnchanged && (!moved || (!copiesKept && !together.length && !connected))) { editor.history.pop(); editor.future = drag.future; this.drawSelection(); return; }
+      if ((element.getAttribute('style') || '') === drag.styleBefore && othersUnchanged && (!moved || (!copiesKept && !together.length && !connected))) { editor.takeStepBack(); editor.future = drag.future; this.drawSelection(); return; }
       this.selectedPath = this.pathOf(element);   // a copy in front of it changes its place in the file
       if (copiesKept && !drag.followers.length) { this.lastDuplicate = { slide: editor.selected && editor.selected.getAttribute('data-name'), path: String(this.selectedPath), x: start.left, y: start.top }; this.drawDuplicateGhost(); }   // (smart duplicate: Ctrl+D goes as far again, and the ghost shows where)
       if (mode === 'resize') editorTools.refit(element);   // Keep fitting: its text fills the new size

@@ -152,7 +152,7 @@
       state.where = where;
       state.chosen = true;   // (picked by hand: the message says where they went, never that the slide had no room)
       this.draw();
-      editor.history.pop();
+      editor.takeStepBack();
       editor.future.push(Object.assign(editor.snapshot(), { id: top.id, label: top.label, time: top.time, where: top.where, themeChange: top.themeChange }));   // (as Undo keeps it: when the new place stops, Ctrl+Y brings the photos back; a new place clears it)
       editor.restore(top);   // (back to before the drop, on its slide)
       requestAnimationFrame(() => requestAnimationFrame(() => {

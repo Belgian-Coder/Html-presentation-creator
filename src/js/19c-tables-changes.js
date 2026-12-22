@@ -84,12 +84,12 @@
       const info = {};
       if (old.columns.length === now.columns.length) {
         const renames = {};
-        old.columns.forEach((column, at) => { if (at && renamed(column, now.columns[at], old.columns, now.columns)) renames[column] = now.columns[at]; });
+        old.columns.forEach((column, at) => { if (at && old.columns.indexOf(column) === at && renamed(column, now.columns[at], old.columns, now.columns)) renames[column] = now.columns[at]; });   // (a link reads the first of that name)
         if (Object.keys(renames).length) info.columnRenames = renames;
       }
       if (old.rows.length === now.rows.length) {
         const renames = {};
-        old.rows.forEach((row, at) => { if (renamed(row[0], now.rows[at][0], oldRows, newRows) && row[0]) renames[row[0]] = now.rows[at][0]; });
+        old.rows.forEach((row, at) => { if (row[0] && oldRows.indexOf(row[0]) === at && renamed(row[0], now.rows[at][0], oldRows, newRows)) renames[row[0]] = now.rows[at][0]; });
         if (Object.keys(renames).length) info.rowRenames = renames;
       }
       return info;
