@@ -71,6 +71,8 @@ test('a locked picture keeps its shape and is not cleared', () => {
   assert.equal(pictureTools.cutout || null, null);
   pictureTools.cutout = {};
   actions['cutout-apply']();
+  const frame = { matches: () => false, querySelector: () => image };   // (the frame around it selected, the picture itself locked)
+  pictureTools.actions(frame)['cutout-apply']();
   assert.deepEqual([changes, applied], [0, 0]);
 });
 

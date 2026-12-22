@@ -166,11 +166,11 @@
     actions(element) {
       const image = element && (element.matches('img') ? element : element.querySelector('img'));
       return {
-        'cutout-open': () => { if (image && !editorLayers.refuses([element])) { this.cutout = { key: this.keyNow(), colour: null, level: 50, tolerance: cutoutTolerance(50), mode: 'colour', base: null, cursor: null, refocus: '.cutout-pad' }; editor.renderPanel(); } },
+        'cutout-open': () => { if (image && !editorLayers.refuses([image])) { this.cutout = { key: this.keyNow(), colour: null, level: 50, tolerance: cutoutTolerance(50), mode: 'colour', base: null, cursor: null, refocus: '.cutout-pad' }; editor.renderPanel(); } },
         'cutout-cancel': () => { this.cutout = null; editor.renderPanel(); },
         'cutout-screen': () => editorTools.pickColour(hex => this.choose(hexToRgb(hex), '[data-action="cutout-screen"]')),
         'cutout-background': () => { if (this.cutout) { Object.assign(this.cutout, { mode: 'background', refocus: '[data-action="cutout-background"]' }); editor.renderPanel(); } },
-        'cutout-apply': () => { if (image && this.cutout && !editorLayers.refuses([element])) this.apply(image, this.cutout); },
+        'cutout-apply': () => { if (image && this.cutout && !editorLayers.refuses([image])) this.apply(image, this.cutout); },
       };
     },
     /** How many canvas pixels a picture is cleared at: its own size, but a drawing (SVG) at least twice its size on the slide, so it stays sharp. */

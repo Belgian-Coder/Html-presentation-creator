@@ -306,7 +306,7 @@
       this.recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) this.chunks.push(event.data); });
       this.recorder.addEventListener('stop', () => runSafely('video export', () => this.finish()));
       const recorder = this.recorder;
-      recorder.addEventListener('error', () => { if (this.recorder === recorder && (this.phase === 'recording' || this.phase === 'ending')) { this.reason = 'video.recordFailed'; this.end(1000); } });   // (the browser's own stop follows with the last data; else end() finishes)
+      recorder.addEventListener('error', () => { if (this.recorder === recorder && (this.phase === 'recording' || this.phase === 'ending')) { this.reason = 'video.recordFailed'; if (this.phase === 'recording') this.end(1000); else setTimeout(() => { if (this.recorder === recorder && this.phase === 'ending') this.finish(); }, 1500); } });   // (the browser's own stop follows with the last data; else end() finishes)
       track.addEventListener('ended', () => { if (this.phase === 'recording') { this.reason = 'video.shareEnded'; this.end(0); } });   // (Stop sharing in the browser's bar: what is recorded so far is kept)
       deck.classList.add('is-video-recording');
       const first = Math.max(0, nextPlayedIndex(-1));   // (the first slide filmed: not a break slide)
@@ -381,7 +381,7 @@
       this.phase = 'ending';
       if (narratedPlay.on) narratedPlay.stop();
       clearTimeout(this.next);
-      this.next = setTimeout(() => { clearInterval(this.timer); if (this.recorder && this.recorder.state !== 'inactive') this.recorder.stop(); else this.finish(); }, tailMs);
+      this.next = setTimeout(() => { clearInterval(this.timer); try { if (this.recorder && this.recorder.state !== 'inactive') this.recorder.stop(); else this.finish(); } catch (error) { this.finish(); } }, tailMs);
     },
     /** Esc: the recording stops and nothing is saved. */
     cancel() {

@@ -135,9 +135,8 @@
     },
     /** Screen…: the file chosen for the device around `element`, with its place on the slide kept for later. */
     chooseDeviceScreen(element, file) {
-      if (editorLayers.refuses([element])) return;
       const part = element.closest('.fx-laptop, .fx-phone-wrap') || element.closest('.fx-device') || element.querySelector('.fx-device');
-      if (!part) return;
+      if (!part || editorLayers.refuses([element, part])) return;
       const tag = '.fx-device, .fx-laptop, .fx-phone-wrap';
       const replay = this.placeMark('device-screen', tag, part);
       this.readFile(file, dataUrl => this.useDeviceScreen(part, file, dataUrl, replay), replay);

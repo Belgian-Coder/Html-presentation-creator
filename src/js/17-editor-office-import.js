@@ -124,9 +124,11 @@
     },
     /** Import: the chosen slides after the selected one as ONE undo step; a big picture offers Make smaller. */
     async insert(slides, options, read, fileName, replaceExample = false) {
+      const newest = () => editor.history[editor.history.length - 1], before = newest();
       const pictures = options.pictures ? await this.loadPictures(slides, read) : new Map();
       if (!(await editor.whenModelFree())) { showToast(ui('officeImport.busy')); return; }
       editorCanvas.finishTyping();
+      if (newest() !== before) replaceExample = false;   // (the example was changed while the pictures loaded: it is the person's work now, so it stays)
       if (options.box.isConnected && !options.box.closest('.editor-dialog').hidden) editor.closeDialog();   // (never a window opened since)
       const inserted = [], samplesGone = replaceExample ? 0 : editor.clearSamplesFirst();   // (their own step first: Undo takes the new slides)
       editor.nextLabel = ui('officeImport.history', { count: slides.length });

@@ -83,6 +83,10 @@
     keep(...copy) { return (this.running = this.keepNow(...copy)); },
     /** Waits until no copy is being written, 4 s at most. */
     idle() { return Promise.race([this.running, new Promise(resolve => setTimeout(resolve, 4000))]); },
+    /** How many bytes must go before `size` new ones fit: as many, or more when the browser holds more than it may. */
+    async needFor(size) {
+      try { const { usage, quota } = await navigator.storage.estimate(); return Math.max(size, usage + size - quota || 0); } catch (error) { return size; }
+    },
     /** True when the browser says that `size` bytes fit once `freed` bytes are gone (not known: false). */
     async roomAfter(freed, size) {
       try { const { usage, quota } = await navigator.storage.estimate(); return usage - freed + size <= quota; } catch (error) { return false; }
@@ -96,16 +100,16 @@
       if (await fits([])) return;
       const all = await run('readonly', metaStore => metaStore.getAll());
       const unpinned = kind => (all || []).filter(old => old.kind === kind && !old.pin && old.id !== meta.id).sort((a, b) => a.at - b.at);
-      const saves = meta.kind === 'save' ? unpinned('save') : [], newest = saves.pop(), out = [];
+      const saves = meta.kind === 'save' ? unpinned('save') : [], newest = saves.pop(), out = [], need = await this.needFor(size);
       let freed = 0;
       for (const old of saves.concat(unpinned('opened'))) {
-        if (freed >= size) break;
+        if (freed >= need) break;
         const bytes = await run('readonly', (metaStore, dataStore) => dataStore.get(old.id));
         out.push([old, bytes]);
         freed += (bytes && bytes.byteLength) || 0;
       }
       const older = out.map(([old]) => old);
-      if (freed >= size) {
+      if (freed >= need) {
         if (await fits(older)) return;
         if (!(await this.roomAfter(freed, size))) throw new Error('full');   // (a disk filled by something else: nothing goes for nothing)
         await run('readwrite', (metaStore, dataStore) => older.forEach(old => this.forget(old, metaStore, dataStore)));
@@ -115,7 +119,7 @@
         }
         if (kept) return;
       }
-      if (!newest || !(await fits(older.concat(newest)))) throw new Error('full');
+      if (!newest || (need > size && freed < need) || !(await fits(older.concat(newest)))) throw new Error('full');
     },
     /** A save that could not be added to Earlier versions is said once in this tab. */
     tellNotKept() {

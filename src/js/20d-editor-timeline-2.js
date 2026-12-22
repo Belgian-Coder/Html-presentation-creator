@@ -82,7 +82,7 @@
       const list = targets.filter(target => definitions[target.row.name]);
       if (!list.length) return;
       const elements = list.map(({ row }) => (row.path === undefined ? editorCanvas.selected : this.elementAt(row.path)));
-      if (editorLayers.refuses(elements)) return;
+      if (elements.includes(null) || editorLayers.refuses(elements)) return;   // (null: the element is gone since)
       editorMotion.changeOwn(ui('editor.tlHistoryEase'), list.map(({ indexes }, at) => ({ element: elements[at], edit: definition => {
         const frames = sortedKeyframes(definition);
         indexes.forEach(index => { if (!frames[index]) return; if (value) frames[index].ease = value; else delete frames[index].ease; });
@@ -442,7 +442,7 @@
       const list = sets.filter(set => definitions[set.row.name]);
       if (!list.length) return;
       const elements = list.map(set => this.elementAt(set.row.path));
-      if (editorLayers.refuses(elements)) { this.render(); return; }
+      if (elements.includes(null) || editorLayers.refuses(elements)) { this.render(); return; }
       editorMotion.changeOwn(ui(label), list.map(({ frames, times }, at) => ({ element: elements[at], edit: definition => {
         const order = frames.map((frame, i) => ({ frame, time: times[i] })).sort((a, b) => a.time - b.time);
         const first = order[0].time, last = order[order.length - 1].time, span = Math.max(1, last - first);

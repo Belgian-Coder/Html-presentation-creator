@@ -116,6 +116,14 @@ test('a store over its limit (a full disk) loses nothing', async () => {
   assert.deepEqual(liveIds(db), ['a', 'b', 'c']);
 });
 
+test('a store a little over its limit: a second old save goes when one is not enough', async () => {
+  const db = memoryDatabase(48);
+  filled(db, [['a', 'save'], ['b', 'save'], ['c', 'save'], ['d', 'save'], ['e', 'save']]);
+  assert.equal(await versions(db).editorVersions.keep(page(['x']), 'save', 'stamp'), true);
+  assert.deepEqual(liveIds(db).slice(0, 3), ['c', 'd', 'e']);
+  assert.equal(liveIds(db).length, 4);
+});
+
 test('a save waits for the copy that is still being written', async () => {
   const { editorVersions } = versions(memoryDatabase());
   await editorVersions.idle();
@@ -217,6 +225,23 @@ test('video export: an error keeps what was recorded and the card says it stoppe
     assert.match(cards[0][1], /video\.recordFailed/);
     assert.ok(UI_TEXTS.includes('"video.recordFailed"'));
   }
+});
+
+test('video export: an error while the recording ends, without a stop after it, still gives the file', async () => {
+  const { videoRecorder, listeners, timers, cards } = await recording();
+  videoRecorder.recorder.stop = () => { throw new Error('broken'); };
+  videoRecorder.end(0);
+  const before = timers.length;
+  listeners.error();
+  assert.equal(timers.length, before + 1);
+  timers[before]();
+  assert.equal(cards.length, 1);
+  assert.match(cards[0][1], /video\.recordFailed/);
+  const second = await recording();
+  second.videoRecorder.recorder.stop = () => { throw new Error('broken'); };
+  second.videoRecorder.end(0);
+  second.timers.at(-1)();
+  assert.equal(second.cards.length, 1, 'a recorder that cannot stop');
 });
 
 test('video export: every way out takes the element capture mark off the deck', () => {

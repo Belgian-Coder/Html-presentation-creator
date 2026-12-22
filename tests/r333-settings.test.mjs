@@ -118,6 +118,27 @@ test('after a translation was emptied, later changes on that slide reach their o
   void store;
 });
 
+test('a change the released version kept, taken by the editor and changed again, reaches the file; put back too', () => {
+  for (const [key, original, attribute] of [['a#1', 'Hallo wereld', 'data-tr-nl'], ['a#2', 'Same brand', '']]) {
+    const { texts, item } = page('nl', { texts: { [key]: { original, text: 'Older' } } });
+    const file = parseDocument(HTML), taken = {}, stage = file.getElementById('stage'), now = () => (attribute ? stage.querySelector('h1').getAttribute(attribute) : stage.querySelector('p').textContent);
+    const take = () => { const saved = plain(texts.savedFor(taken)); texts.writeInto(file, Object.keys(saved), taken); Object.keys(saved).forEach(name => { taken[name] = JSON.stringify(saved[name]); }); };
+    take();
+    assert.equal(now(), 'Older');
+    texts.set(item(original), 'Newer'); take();
+    assert.equal(now(), 'Newer');
+  }
+  const { texts, item } = page('nl', { texts: { 'a#2': { original: 'Same brand', text: 'Older' } } }), file = parseDocument(HTML), taken = {};
+  const take = () => { const saved = plain(texts.savedFor(taken)); texts.writeInto(file, Object.keys(saved), taken); Object.keys(saved).forEach(name => { taken[name] = JSON.stringify(saved[name]); }); };
+  take(); texts.set(item('Same brand'), 'Same brand'); take();
+  assert.equal(file.getElementById('stage').querySelector('p').textContent, 'Same brand');
+});
+
+test('a language code with digits in the address is read whole', () => {
+  const { asked } = load(['asked'], { location: { search: '?lang=es-419', hash: '' }, storage: { read: () => null }, CONFIG: { storageKeys: {} }, document: { getElementById: () => null } });
+  assert.equal(asked(), 'es-419');
+});
+
 test('a text put back in the Texts drawer goes back in the file too, but not words typed in the editor since', () => {
   const { texts, item } = page('nl');
   const file = parseDocument(HTML), brand = () => file.getElementById('stage').querySelector('p').textContent, taken = {};

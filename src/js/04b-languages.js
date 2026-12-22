@@ -131,7 +131,7 @@
     nameOf(code) { return LANGUAGE_NAMES[code] || code; },
     /** What the address and Settings ask for: a text, or '' when neither says. The address wins. */
     asked() {
-      const found = /[?&]lang=([A-Za-z_-]{2,12})/.exec(location.search + location.hash);
+      const found = /[?&]lang=([A-Za-z0-9_-]{2,16})/.exec(location.search + location.hash);
       if (found) return found[1];
       const saved = storage.read(CONFIG.storageKeys.language);
       if (typeof saved === 'string') return saved;
@@ -169,7 +169,7 @@
         const url = new URL(location.href);
         const opensIn = document.getElementById('deck').getAttribute('data-open-language');   // (the original is named too then: a browser that keeps nothing would open in that language again)
         if (code || opensIn) url.searchParams.set('lang', code || this.originalCode); else url.searchParams.delete('lang');
-        url.hash = url.hash.replace(/([?&])lang=[A-Za-z_-]{2,12}(?=&|$)/g, '$1').replace(/([?&])&+/g, '$1').replace(/[?&]$/, '');   // (#numbers?lang=nl: the choice wins)
+        url.hash = url.hash.replace(/([?&])lang=[A-Za-z0-9_-]{2,16}(?=&|$)/g, '$1').replace(/([?&])&+/g, '$1').replace(/[?&]$/, '');   // (#numbers?lang=nl: the choice wins)
         history.replaceState(null, '', url.href);
       } catch (e) { /* the address cannot be changed here */ }
       if (!fromPeer && typeof settingsPanel !== 'undefined' && settingsPanel.isOpen()) { try { sessionStorage.setItem(SESSION_KEYS.settingsAfterLanguage, settingsPanel.page); } catch (e) { /* no session storage */ } }   // (Settings comes back after the reload)
