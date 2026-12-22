@@ -39,8 +39,8 @@
     const corners = [0, width - 1, (height - 1) * width, height * width - 1];
     const alike = (index, reference) => data[index * 4 + 3] < 16 || colourDistance(colourAt(index), reference) <= tolerance;
     const solid = corners.filter(index => data[index * 4 + 3] >= 16);
-    if (!solid.length) return 0;   // (the background is see-through already: its corners' "black" is no colour to remove)
-    const reference = solid.map(colourAt).reduce((best, colour) => (corners.filter(index => alike(index, colour)).length > corners.filter(index => alike(index, best)).length ? colour : best));
+    if (solid.length <= 2) return 0;   // (the background is see-through already: a see-through corner's "black" is no colour to remove, and a subject that touches a corner stays)
+    const reference = solid.map(colourAt).reduce((best, colour) => (solid.filter(index => alike(index, colour)).length > solid.filter(index => alike(index, best)).length ? colour : best));
     const state = new Uint8Array(width * height);   // 0 = not reached, 1 = cleared, 2 = on the border of the cleared area
     const stack = corners.filter(index => alike(index, reference));
     stack.forEach(index => { state[index] = 1; });

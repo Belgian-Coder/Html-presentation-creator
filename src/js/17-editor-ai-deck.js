@@ -221,11 +221,11 @@
       box.querySelector('.ai-deck-stop').textContent = ui('editor.aiCancel');
       box.querySelector('.ai-deck-stop').addEventListener('click', () => { if (this.controller) this.controller.abort(); });
       const view = this.view(box);
-      let detected = '', timer = 0, newest = 0, seen = '';   // (seen: the notes `detected` is about)
-      const check = () => { const mine = ++newest, notes = textarea.value; return this.detect(notes).then(code => { if (mine !== newest) return; detected = code; seen = notes; if (box.isConnected) this.showLanguage(lang, code, 'editor.aiLanguageDiffers'); }); };   // (a slower answer about older notes is dropped)
+      let detected = '', timer = 0, newest = 0, seen = '', asked = null, pending = null;   // (seen: the notes `detected` is about; asked and pending: the notes being looked at now)
+      const check = () => { if (pending && asked === textarea.value) return pending; const mine = ++newest, notes = asked = textarea.value; return pending = this.detect(notes).then(code => { if (mine !== newest) return; detected = code; seen = notes; if (box.isConnected) this.showLanguage(lang, code, 'editor.aiLanguageDiffers'); }); };   // (a slower answer about older notes is dropped)
       textarea.addEventListener('input', () => { this.notes = textarea.value; go.disabled = !textarea.value.trim(); clearTimeout(timer); timer = setTimeout(check, 700); });
       go.disabled = !textarea.value.trim();
-      go.addEventListener('click', () => runSafely('ai notes', async () => { if (seen !== textarea.value) await check(); return this.makeOutline(textarea.value, seen === textarea.value ? detected : '', view); }));   // (pressed right after typing: the language of these notes, not of the ones before)
+      go.addEventListener('click', () => runSafely('ai notes', async () => { clearTimeout(timer); if (seen !== textarea.value) await check(); if (!view.alive()) return; await this.makeOutline(textarea.value, seen === textarea.value ? detected : '', view); }));   // (pressed right after typing: the language of these notes, not of the ones before)
       if (textarea.value.trim()) check();
       this.ready('prompt', this.promptOptions(editorLanguages.originalCode().split('-')[0]), view).then(ok => {
         if (ok || !view.alive()) return;

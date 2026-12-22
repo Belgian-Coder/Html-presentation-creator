@@ -89,7 +89,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/settings-sheet.css, 194 lines: Section 10: settings panel, second part: the phone sheet, landscape layout, gallery tiles and clicker set-up
 - css/settings-quick.css, 55 lines: Section 10: Settings › Quick (js 13-settings-quick, round 253): the tiles of the first page (a picture, a name and a state; a switch lights up, a tile of choices holds its buttons), All settings, and the How it works folds of the cards
 - css/settings-rehearsals.css, 235 lines: Section 10: rehearsals, rehearsal voice, projector check
-- css/settings-transcripts.css, 43 lines: Section 10: Keep a transcript (js 16-transcript-keeper): the Transcripts window, its lines, and the presenter view's microphone mark
+- css/settings-transcripts.css, 44 lines: Section 10: Keep a transcript (js 16-transcript-keeper): the Transcripts window, its lines, and the presenter view's microphone mark
 - css/settings-theme-editor.css, 67 lines: Section 10: the theme editor (Settings › Look): swatches, colour picker, palette and font tiles, live mini slide; touch sizes of the settings panel
 - css/settings-goto.css, 31 lines: Section 10b: Go to… (js 21c-goto, Ctrl+K): the box that finds slides and settings together
 - css/phone-remote.css, 108 lines: Section 10: Phone as remote (js 12d): the laptop's pairing window and the phone's remote page (?view=remote)
@@ -324,12 +324,12 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-slides-2.js [editor], 294 lines: Section 17: editor methods for slide actions (runAction), redrawing and the status; continues in 17-editor-slide-list, second half of 17-editor-slides
 - js/17-editor-slide-list.js [editor], 283 lines: Section 17: editor methods for drawing the slide list, its pictures, the open line and focus regions, second half of 17-editor-slides-2
 - js/17-editor-panel.js [editor], 175 lines: Section 17: editor methods to add a slide and to import slides from another presentation
-- js/17-editor-templates-dialog.js [editor], 237 lines: Section 17: editor methods for the + New slide window (layout tiles, category tabs) and the editor's shared window
+- js/17-editor-templates-dialog.js [editor], 238 lines: Section 17: editor methods for the + New slide window (layout tiles, category tabs) and the editor's shared window
 - js/17-editor-panel-tabs.js [editor], 147 lines: Section 17: editor methods that draw the right panel's tabs, the tab line and the folding sections
 - js/17-editor-panel-2.js [editor], 255 lines: Section 17: editor methods for the panel's section folds, the transition tiles, the Slide tab and the themes gallery, second half of 17-editor-panel (the object continues in 17-editor-panel-3)
 - js/17-editor-panel-3.js [editor], 181 lines: Section 17: editor methods for the All slides tab, notes lines and panel changes (the Slide and All slides fields), third part of 17-editor-panel
 - js/17-editor-panel-picks.js [editor], 19 lines: Section 17: editor methods for the slides picked in the slide list (pickedSlides, slideTargets, everySlideLabel), split off 17-editor-panel-2
-- js/17-editor-keys.js [editor], 324 lines: Section 17: editor.onKeyDown, the keys while the editor is open (section 9 sends every key here), and which Ctrl+Z belongs to a field
+- js/17-editor-keys.js [editor], 326 lines: Section 17: editor.onKeyDown, the keys while the editor is open (section 9 sends every key here), and which Ctrl+Z belongs to a field
 - js/17-editor-draft-strip.js [editor], 51 lines: Section 17: draftStrip, the strip over the presentation after the editor closed with unsaved work: Back to my changes, Save, Discard (round 286)
 - js/17-editor-layouts.js [editor], 269 lines: Section 17: thumbnail scaling, slide banners, layoutPreview (the + New slide window's moving preview; its search is layoutFinder in 17-editor-layout-finder)
 - js/17-editor-layout-finder.js [editor], 368 lines: Section 17: layoutFinder, the + New slide window's search, tabs, favourites and recent layouts, and gridNeighbour (arrow keys in a grid of tiles)
@@ -366,7 +366,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-ai.js [editor], 336 lines: Section 17: onDeviceAI, the browser's own AI on this computer (Chrome and Edge built-in AI): the APIs, their state, download with progress, sessions and streaming. Continues in 17-editor-ai-window
 - js/17-editor-ai-window.js [editor], 117 lines: Section 17: onDeviceAI, the On-device AI window (AI › On-device AI…): each API's state and Download button, the language, the local model's panel. Closes `onDeviceAI`
 - js/17-editor-ai-preview.js [editor], 98 lines: Section 17: aiPreview, a result to accept, try again or cancel
-- js/17-editor-ai-local.js [editor], 332 lines: Section 17: aiLocal, the local AI model (a GGUF file run by the wllama runtime pack on the CPU or WebGPU): the files kept in IndexedDB, loading with a CPU fallback, (answering, warming the guide and the session are in 17-editor-ai-local-answer); the model panel of the On-device AI window is in 17-editor-ai-local-panel
+- js/17-editor-ai-local.js [editor], 334 lines: Section 17: aiLocal, the local AI model (a GGUF file run by the wllama runtime pack on the CPU or WebGPU): the files kept in IndexedDB, loading with a CPU fallback, (answering, warming the guide and the session are in 17-editor-ai-local-answer); the model panel of the On-device AI window is in 17-editor-ai-local-panel
 - js/17-editor-ai-local-answer.js [editor], 165 lines: localAI continued: answering (answer, complete, warm, guide kept, session)
 - js/17-editor-ai-local-panel.js [editor], 89 lines: Section 17: aiLocal continued: the model part of the On-device AI window: the choice of model, its facts (its own name before it loads), the kept files and the picker ("Choose other files…"), CPU only, Forget, and its one listener on the page
 - js/17-editor-ai-download.js [editor], 391 lines: Section 17: modelDownload, "Download a model" in the On-device AI window (round 251): the runtime pack made in the page from @wllama/wllama 4.0.0 on jsDelivr (checked by SHA-256) and a .gguf from Hugging Face in chunks kept in IndexedDB (Stop, Resume after a reload), then kept as a picked file

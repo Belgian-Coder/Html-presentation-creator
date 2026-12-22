@@ -12,10 +12,11 @@
 export async function r302b({ call, evaluate, waitFor, sleep, press, check, problems, startEditor, freshPage }) {
   const MOD = { alt: 1, ctrl: 2, shift: 8 };
   const VK = { Enter: 13, Escape: 27, Tab: 9, Delete: 46, ArrowDown: 40, ArrowUp: 38, ArrowRight: 39, F7: 118, ' ': 32 };
-  const key = async (name, mods = [], wait = 250) => {
+  const key = async (name, mods = [], wait = 250, hold = 0) => {   // (hold: Ctrl goes down that many ms before its letter, as people press it)
     const modifiers = mods.reduce((sum, m) => sum + MOD[m], 0);
     const code = name === ' ' ? 'Space' : VK[name] ? name : 'Key' + name.toUpperCase();
     const vk = VK[name] || name.toUpperCase().charCodeAt(0);
+    if (hold) { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: MOD.ctrl, key: 'Control', code: 'ControlLeft', windowsVirtualKeyCode: 17 }); await sleep(hold); }
     await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, key: name, code, windowsVirtualKeyCode: vk });
     await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, key: name, code, windowsVirtualKeyCode: vk });
     await sleep(wait);
@@ -142,10 +143,10 @@ export async function r302b({ call, evaluate, waitFor, sleep, press, check, prob
   };
   await clickSlide(1);
   const moved = await evaluate(openName);
-  await key('x', ['ctrl'], 300);
+  await key('x', ['ctrl'], 300, 150);
   check(await waitFor(`${slides} === ${count - 1}`, 3000), 'r302b P5: Ctrl+X after a click on a slide did not cut it');
   await clickSlide(2);
-  await key('v', ['ctrl'], 300);
+  await key('v', ['ctrl'], 300, 150);
   check(await waitFor(`${slides} === ${count} && ${openName} === ${JSON.stringify(moved)}`, 3000), 'r302b P5: Ctrl+V after a click on a slide did not paste the cut slide with its name: ' + JSON.stringify({ moved, now: await evaluate(openName), toast: await evaluate(toasts) }));
   await key('d', ['ctrl'], 300);
   check(await waitFor(`${slides} === ${count + 1}`, 3000), 'r302b P5: Ctrl+D right after did not duplicate the slide');

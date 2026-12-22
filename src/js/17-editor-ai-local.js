@@ -151,9 +151,10 @@
           if (!kind) { ignored.push(file.name); continue; }
           if (kept.length === 0) { this.unload(); this.cpuForced = false; this.lastError = ''; }   // (the old model goes before the new file is stored)
           const before = this.files[kind];
+          this.replaced = this.replaced || {};
           this.files[kind] = { blob: file, name: file.name, size: file.size };
           if (kind === 'runtime') this.forgetRuntime();
-          if (db) await idbRun(db, AI_LOCAL.store, 'readwrite', store => store.put(this.files[kind], kind)).catch(() => { unsaved.push(file.name); (this.replaced || (this.replaced = {}))[kind] = before; });
+          if (db) await idbRun(db, AI_LOCAL.store, 'readwrite', store => store.put(this.files[kind], kind)).then(() => { delete this.replaced[kind]; }, () => { unsaved.push(file.name); if (!(kind in this.replaced)) this.replaced[kind] = before; });   // (replaced: the last file that IS stored)
           kept.push(kind);
         }
         if (kept.length && db && !unsaved.length) { try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (error) { /* the browser may still clear it when space is short */ } }
@@ -182,6 +183,7 @@
     dropUnsaved(kind) {
       this.unload();
       this.files[kind] = (this.replaced && this.replaced[kind]) || null;
+      if (this.replaced) delete this.replaced[kind];
       if (kind === 'runtime') this.forgetRuntime(); else { this.modelName = this.files.model ? aiLocalModelName('', this.files.model.name) : ''; this.ownName = ''; if (this.files.model) this.readName(); }
       this.settle();
       onDeviceAI.changed();
@@ -190,7 +192,7 @@
     async forget() {
       await this.init();
       this.unload();
-      this.files = { runtime: null, model: null };
+      this.files = { runtime: null, model: null }; this.replaced = {};
       this.forgetRuntime();
       this.modelName = ''; this.ownName = ''; this.lastError = ''; this.warmKey = ''; this.cpuForced = false;
       const db = await this.db().catch(() => null);

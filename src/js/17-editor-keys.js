@@ -82,7 +82,9 @@
         const active = document.activeElement;
         if (!this.isOpen() || focusReturn.byPointer || (active && active !== document.body && active.isConnected)) return;
         if (editorCommands.palette || settingsPanel.isOpen() || modalWindow.open.some(element => element.isConnected && !element.hidden) || !this.element.querySelector('.editor-dialog').hidden || Array.from(document.querySelectorAll('[aria-modal="true"]:not(.is-leaving)')).some(element => element.getClientRects().length)) return;
+        const inHand = this.picksInHand;
         this.focusRegion(0, true);
+        this.picksInHand = inHand;   // (nobody clicked or typed elsewhere: the slide clicked in the list stays in hand, also while Ctrl is held before its letter)
       }));
     },
     /** Round 306: Esc takes a message on screen away (true), so the same Esc never also asks to close the editor. */

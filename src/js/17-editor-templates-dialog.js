@@ -160,8 +160,9 @@
       dialog.classList.remove('is-from-share');
       const grid = dialog.querySelector('.editor-template-grid');
       grid.whenClosed = null;   // (a window that takes the place of the grid window does not write the grid back)
-      if (grid.whenReplaced) grid.whenReplaced();   // (what the window only tried out, such as a theme, goes back)
+      const replaced = grid.whenReplaced;
       grid.whenReplaced = null;
+      if (replaced) replaced();   // (what the window only tried out, such as a theme, goes back)
       if (dialog.hidden) this.emptyGrid(grid);   // (the last window's content goes while hidden: showing it once more would lay out ~90 slide pictures for nothing)
       dialog.querySelector('#editorDialogTitle').textContent = title;
       dialog.removeAttribute('aria-describedby');   // (a window that has a warning sets it again after this)

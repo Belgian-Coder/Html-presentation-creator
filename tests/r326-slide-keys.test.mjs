@@ -51,3 +51,13 @@ test('Ctrl+D after a click on a slide in the list duplicates it; other Ctrl keys
   for (const [key, more] of [['s', { ctrlKey: true }], ['d', {}], ['d', { ctrlKey: true, shiftKey: true }], ['ArrowDown', { ctrlKey: true }]]) assert.equal(press(key, more), false);
   assert.deepEqual(keys, [['d', true], ['ArrowDown', false]]);
 });
+
+test('a key that puts the keyboard back on the slide area (Ctrl held before its letter) leaves the clicked slide in hand', () => {
+  const body = { isConnected: true };
+  const editor = { picksInHand: true, isOpen: () => true, element: { querySelector: () => ({ hidden: true }) }, focusRegion() { this.picksInHand = false; this.moved = true; } };   // (as the real one: the focus leaves the list)
+  const { keysBackToSlide } = load([['keysBackToSlide', '17-editor-keys.js']], { requestAnimationFrame: run => run(), focusReturn: {}, editorCommands: {}, settingsPanel: { isOpen: () => false }, modalWindow: { open: [] },
+    document: { activeElement: body, body, querySelectorAll: () => [] } });
+  keysBackToSlide.call(editor);
+  assert.equal(editor.moved, true, 'the keyboard goes to the slide area');
+  assert.equal(editor.picksInHand, true, 'the clicked slide is still in hand');
+});

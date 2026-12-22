@@ -10,6 +10,7 @@
   /** A count-up's number as text, in the language the slides are shown in (numberText): its decimals, thousands marks when its biggest number has five digits or more (four in French: numberGroupFrom),
       its data-unit ("%" or a currency sign) placed as the language does; a separator chosen in its Separator field (countUpMarks) is kept. */
   function countUpText(element, value) {
+    if (!Number.isFinite(Number(value))) return element.textContent;   // (no number to count to: its words stay, never "NaN")
     const data = element.dataset, own = countUpMarks(element);
     const biggest = Math.max(Math.abs(parseFloat(data.to)) || 0, Math.abs(parseFloat(data.from)) || 0, Math.abs(value));
     const group = own.group !== undefined ? own.group : Math.trunc(biggest).toString().length >= numberGroupFrom() ? numberGroupMark() : '';

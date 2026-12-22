@@ -166,6 +166,8 @@
             if (node.getAttribute('data-block') !== entry.name || node === content.firstElementChild) return;
             const fresh = this.instantiate(entry, node);
             if (!fresh) return;
+            const renewed = [fresh].concat(Array.from(fresh.querySelectorAll('[data-carried-css]'))).map(part => part.getAttribute('data-carried-css')).filter(Boolean);
+            content.querySelectorAll('style[data-carried-css]').forEach(older => { if (renewed.includes(older.getAttribute('data-carried-css'))) older.remove(); });   // (its rules of before: read last, they would win)
             node.replaceWith(fresh);
             this.keepInnerMarks(node, fresh);
             changed = true;

@@ -80,6 +80,9 @@ test('remove background: see-through corners are no black background', () => {
   data.set([0, 0, 0, 255], 1 * 4);
   assert.equal(clearFromCorners(data, 3, 3, 15), 0);
   assert.equal(data[4 * 4 + 3], 255);
+  data.set([0, 0, 0, 255], 0);   // (the subject touches one corner)
+  assert.equal(clearFromCorners(data, 3, 3, 15), 0);
+  assert.equal(data[3], 255);
 });
 
 test('start a new chapter here: the old chapter\'s translated name does not stay', () => {

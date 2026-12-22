@@ -137,4 +137,7 @@ test('local model: a new file the browser cannot keep leaves the earlier one in 
   context.dropUnsaved.call(self, 'model');
   assert.equal(self.files.model, earlier);
   assert.equal(self.modelName, 'granite');
+  for (const name of ['b.gguf', 'c.gguf']) await context.choose.call(self, [{ name, size: 1 }]);   // (two in a row that do not fit)
+  context.dropUnsaved.call(self, 'model');
+  assert.equal(self.files.model, earlier, 'the stored one is back, not the first that did not fit');
 });

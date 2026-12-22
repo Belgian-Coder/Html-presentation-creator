@@ -124,7 +124,7 @@
           if (isMove) {   // (the slide itself: its name, ids and title stay, so links, rules and branches to it keep working)
             const scene = this.model.importNode(source, true);
             scene.classList.remove('is-active');
-            scene.querySelectorAll('[id]').forEach(element => { if (this.model.getElementById(element.id)) element.removeAttribute('id'); });   // (one that is in use again meanwhile)
+            [scene].concat(Array.from(scene.querySelectorAll('[id]'))).forEach(element => { if (element.id && this.model.getElementById(element.id)) element.removeAttribute('id'); });   // (one that is in use again meanwhile)
             placeSlide(after.parentNode, scene, after.nextSibling);
             after = scene;
           } else after = this.insertSlide(source, after);

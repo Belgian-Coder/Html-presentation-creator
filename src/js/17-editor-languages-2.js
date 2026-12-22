@@ -351,6 +351,8 @@
         keeps the HTML); other rows keep the textarea. Being typed in, the field is left alone. */
     chipField(line, row, translation) {
       const field = line.querySelector('textarea'), chips = row.kind === 'text' && translation !== null && this.INLINE_TAG_TEST.test(translation);
+      const hasKeys = chips && field === document.activeElement;
+      if (hasKeys && field.value !== field.dataset.shown) return;   // (words being typed stay, also when the translation that arrives has formatting)
       let box = line.querySelector('.trans-chips');
       if (!chips && !box) return;
       if (!box) box = this.makeChipField(field);
@@ -390,6 +392,7 @@
         nodes.push(chip);
       });
       box.replaceChildren(...nodes);
+      if (hasKeys) box.focus({ preventScroll: true });   // (the field that had the keyboard is hidden now)
       box.dataset.shown = translation;
     },
     /** The formatting tags of some HTML as one sorted text ("b,/b,span"): two texts with the same marks give the same text. */
