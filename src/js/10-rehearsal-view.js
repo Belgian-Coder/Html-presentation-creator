@@ -1,6 +1,6 @@
 //@ Section 10: rehearsals methods that draw the report view (second half of 10-rehearsals).
 //@ inside: const rehearsals = { ... } (from 10-rehearsals; the object ends here)
-//@ uses: presentGuarded, storage, CONFIG, presenter, editorIsOpen, state, rehearsalAudio, timePlan, addNode, rehearsalCoach, showToast, talkRoutes
+//@ uses: presentGuarded, storage, CONFIG, presenter, editorIsOpen, state, rehearsalAudio, timePlan, addNode, rehearsalCoach, showToast, talkRoutes, goToSlide, firstSlideOfTalk
 //@ where: shared
     /** No runs yet: a small picture, a title, one line and (with a presenter view) the Start rehearsal button. */
     renderEmpty(box) {
@@ -16,7 +16,7 @@
         if (editorIsOpen()) editor.close();
         settingsPanel.close(true);
         if (!presenter.panel) openPresenterView();
-        goToSlide(0);
+        goToSlide(firstSlideOfTalk());
         if (!rehearsals.rehearsing) rehearsals.toggle();
       }, 'rehearse');
     },

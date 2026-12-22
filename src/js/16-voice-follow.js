@@ -93,8 +93,9 @@
       this.said = this.said.concat(final).slice(-60);
       const words = this.said.concat(voiceWords(interim));
       const found = voiceLocate(this.group.map(unit => unit.words), words, this.at);
-      if (found && (found.unit !== this.at || !this.placed)) { this.at = found.unit; this.placed = true; this.said = final.slice(-CONFIG.voice.recentWords); this.send(); }
-      if (this.placed) this.render(voiceDone(this.group[this.at].words, words));
+      const moved = !!found && (found.unit !== this.at || !this.placed);
+      if (moved) { this.at = found.unit; this.placed = true; this.said = final.slice(-CONFIG.voice.recentWords); this.send(); }
+      if (this.placed) this.render(voiceDone(this.group[this.at].words, moved ? final.concat(voiceWords(interim)) : words));   // (after a jump only this result counts, not words from before it)
     },
     /** Next when a final result ends with the phrase (not again within the cooldown); true when it did. */
     spokenNext(final) {

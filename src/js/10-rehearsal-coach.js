@@ -174,7 +174,13 @@
       recognition.onend = () => { if (recognition === this.recognition && this.listening) setTimeout(() => { if (recognition === this.recognition && this.listening) this.listen(); }, 250); };
       const track = this.stream && this.stream.getAudioTracks()[0];
       try { if (track && track.readyState === 'live') recognition.start(track); else recognition.start(); }
-      catch (error) { try { recognition.start(); } catch (again) { /* already started */ } }
+      catch (error) {
+        releaseMicrophone(this.stream);   // (refused: the default microphone listens, so the chosen one is let go)
+        this.stream = null;
+        try { recognition.start(); } catch (again) {
+          if (again.name !== 'InvalidStateError') { showToast(ui('coach.stopped')); this.end(false); }   // (InvalidStateError: already started)
+        }
+      }
     },
     /** Ends the recognition that runs (without starting it again). */
     quiet() {

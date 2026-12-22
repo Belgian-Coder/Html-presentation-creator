@@ -246,14 +246,14 @@
     },
     /** The choices of Plan from: this talk's realized times, the average of the kept rehearsals, each rehearsal (newest first). */
     planSources() {
-      const runs = rehearsals.saved();
+      const runs = rehearsals.shownRuns();
       return [['talk', ui('settings.planFromTalk')]].concat(runs.length > 1 ? [['average', ui('settings.planFromAverage')]] : [],
         runs.slice().reverse().map(run => ['run:' + run.at, ui('settings.planFromRun', { when: rehearsals.whenText(run.at) })]));
     },
     /** The seconds per slide name of a choice of planSources. */
     planSecondsOf(source) {
       if (source === 'talk') return realizedSecondsByName(buildRunReport());
-      const runs = rehearsals.saved();
+      const runs = rehearsals.shownRuns();
       return rehearsals.averages(source === 'average' ? runs : runs.filter(run => 'run:' + run.at === source));
     },
 

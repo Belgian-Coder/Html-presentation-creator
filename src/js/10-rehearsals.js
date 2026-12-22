@@ -159,6 +159,7 @@
     },
     /** Takes the recording ids `ids` out of the kept runs (those recordings do not exist): a run never names a recording that is not there. */
     forgetAudio(ids) {
+      if (this.run && ids.includes(this.run.audio)) delete this.run.audio;
       const list = storage.read(CONFIG.storageKeys.rehearsals);
       if (!Array.isArray(list)) return;
       let changed = false;

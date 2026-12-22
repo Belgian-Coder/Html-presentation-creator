@@ -115,21 +115,30 @@
       const blob = new Blob(recording.chunks, { type: recording.mime || 'audio/webm' });
       if (!blob.size) { await this.forget(recording.id); rehearsals.forgetAudio([recording.id]); return ''; }
       const done = await this.ask('readwrite', store => store.put({ id: recording.id, at: recording.at, ms, size: blob.size, mime: blob.type, cues: recording.cues, blob, partial: false, updated: Date.now() }));
-      if (done) await this.dropChunks(recording.id); else { await this.forget(recording.id); rehearsals.forgetAudio([recording.id]); }
-      return done ? ui('rehearse.voiceSaved', { length: formatMinutesSeconds(ms / 1000), size: this.sizeText(blob.size) }) : ui('rehearse.recNoStorage');
+      if (done) await this.dropChunks(recording.id);
+      let whole = done;
+      if (!done) {   // (a store too full for the whole sound: the pieces already stored are the recording, put together later)
+        const pieces = await this.chunksOf(recording.id);
+        if (pieces && !pieces.length) { await this.forget(recording.id); rehearsals.forgetAudio([recording.id]); }
+        whole = !!pieces && pieces.length === recording.seq;
+      }
+      return whole ? ui('rehearse.voiceSaved', { length: formatMinutesSeconds(ms / 1000), size: this.sizeText(blob.size) }) : ui('rehearse.recNoStorage');
     },
     /** Deletes the stored pieces of a recording. */
     dropChunks(id) { return this.ask('readwrite', store => store.delete(IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER])), 'chunks'); },
     /** Deletes a recording of this browser: its record and its pieces. */
     async forget(id) { await this.ask('readwrite', store => store.delete(id)); await this.dropChunks(id); },
-    /** The stored pieces of a recording, in order. */
+    /** The stored pieces of a recording, in order; null when they cannot be read. */
     async chunksOf(id) {
       const got = await this.ask('readonly', store => store.getAll(IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER])), 'chunks');
-      return (got && Array.isArray(got.value) ? got.value : []).sort((first, second) => first.seq - second.seq).map(row => row.blob).filter(Boolean);
+      if (!got || !Array.isArray(got.value)) return null;
+      return got.value.sort((first, second) => first.seq - second.seq).map(row => row.blob).filter(Boolean);
     },
     /** A recording the page left unfinished: its stored pieces become its sound (it stays marked partial). Null when no sound was stored (the recording is dropped). */
     async recover(record) {
-      const blob = new Blob(await this.chunksOf(record.id), { type: record.mime || 'audio/webm' });
+      const pieces = await this.chunksOf(record.id);
+      if (!pieces) return null;   // (unread is not empty: nothing is deleted)
+      const blob = new Blob(pieces, { type: record.mime || 'audio/webm' });
       if (!blob.size) { await this.forget(record.id); return null; }
       const whole = Object.assign({}, record, { blob, size: blob.size, partial: true, updated: Date.now() });
       const done = await this.ask('readwrite', store => store.put(whole));
@@ -143,13 +152,12 @@
       const keys = new Set(got.value), runs = rehearsals.stored();
       const named = new Set(runs.map(run => run.audio).filter(id => typeof id === 'string' && id));
       const inFile = new Set(this.kept(inEditor).map(item => item.id));
-      const busy = id => this.finishing.has(id) || (this.current && this.current.id === id);
-      for (const id of keys) if (!named.has(id) && !inFile.has(id) && !busy(id)) {
+      for (const id of keys) if (!named.has(id) && !inFile.has(id) && !this.isHeld(id)) {
         const record = (await this.ask('readonly', store => store.get(id)) || {}).value;
         if (record && record.partial && !record.blob && Date.now() - (Number(record.updated) || 0) < 86400000) continue;   // (a recording another window may be making)
-        await this.forget(id);
+        if (!this.isHeld(id)) await this.forget(id);   // (asked again: a run may have taken or kept it meanwhile)
       }
-      const gone = Array.from(named).filter(id => !keys.has(id) && !inFile.has(id) && !busy(id));
+      const gone = Array.from(named).filter(id => !keys.has(id) && !inFile.has(id) && !this.isMaking(id));
       if (gone.length) rehearsals.forgetAudio(gone);
     },
     /** Hand-edited or damaged cues made safe: [[slide name, click, ms], …]. */
@@ -261,15 +269,17 @@
         this.heard = item.id;
         this.heardUrl = url;
         player.src = url;
+      }
+      if (player.readyState < 1) {   // (also a second press while the first one is still loading)
         await new Promise(resolve => {
           const done = () => { player.removeEventListener('loadedmetadata', done); player.removeEventListener('error', done); resolve(); };
           player.addEventListener('loadedmetadata', done);
           player.addEventListener('error', done);
-          if (player.readyState >= 1) done();
+          if (player.readyState >= 1 || player.error) done();
         });
         if (token !== this.playToken) return;
       }
-      if (!Number.isFinite(player.duration)) {   // (a recording made by the browser has no length written in: asking for a very late time makes it find the end)
+      if (player.readyState >= 1 && !Number.isFinite(player.duration)) {   // (a recording made by the browser has no length written in: asking for a very late time makes it find the end)
         await new Promise(resolve => { const settled = () => { player.removeEventListener('timeupdate', settled); resolve(); }; player.addEventListener('timeupdate', settled); player.currentTime = 1e101; setTimeout(settled, 1500); });
         if (token !== this.playToken) return;
       }
@@ -281,6 +291,8 @@
     },
     /** True for the recording being made or being finished now. */
     isMaking(id) { return this.finishing.has(id) || !!(this.current && this.current.id === id); },
+    /** True while a recording is being made, or the run being recorded or a kept run names it. */
+    isHeld(id) { return this.isMaking(id) || !!(rehearsals.run && rehearsals.run.audio === id) || rehearsals.stored().some(run => run.audio === id); },
     /** Deletes the stored pieces that belong to no recording at all (not those of a recording in progress or being finished). */
     async dropOrphanChunks() {
       const pieces = await this.ask('readonly', store => store.getAllKeys(), 'chunks');   // (the pieces first: a recording's note is written before its first piece)
