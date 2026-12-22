@@ -95,7 +95,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Edit data:** the comparison only changes when you keep the rows. Removing a note can be undone, and Redo drops the target line again.
 - **Reusable blocks** follow a merged or replaced picture whose name has a special character, such as `&`.
 - **Record a take:** Retake keeps the old end until the new recording holds something. With a full browser storage it says so, and nothing recorded is deleted. A video that breaks off while it is put together is not saved, and your take stays.
-- **Record a take:** on a busy computer the list shows every slide, and Retake cuts at the right moment.
+- **Record a take:** on a busy computer the list shows every slide, and Retake cuts at the right moment. When a first take holds nothing, the microphone and the shared tab go off.
 - **Record a take:** a first recording that holds nothing brings you back to Start, not to an empty list.
 - **Find and replace:** Next and Replace all also count the words you just typed.
 - **Click number:** a video or sound in its frame moves along, so it never plays before it shows.

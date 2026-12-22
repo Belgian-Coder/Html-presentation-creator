@@ -58,6 +58,7 @@ import sys
 import tempfile
 import time
 import unicodedata
+import urllib.parse
 from html.parser import HTMLParser
 
 VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
@@ -1494,8 +1495,11 @@ def cmd_extract_asset(deck, command, rest, options):
     if not value:
         raise SystemExit('No asset "%s".' % rest[0])
     try:
-        data = base64.b64decode(value.split(',', 1)[1])
-    except (AttributeError, IndexError, ValueError):
+        head, _, body = value.partition(',')
+        data = b'' if not head.startswith('data:') else base64.b64decode(''.join(body.split()), validate=True) if head.endswith(';base64') else urllib.parse.unquote_to_bytes(body)
+    except (AttributeError, ValueError):
+        data = b''
+    if not data:   # (never an empty or half file over one that is there)
         raise SystemExit('Asset "%s" is damaged: it holds no file.' % rest[0])
     write_atomic(rest[1], data)
     print('wrote ' + rest[1])

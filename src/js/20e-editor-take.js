@@ -215,6 +215,7 @@
       }
       this.current = null;
       if (this.segments.length) { this.showList(); return; }
+      this.release();   // (the shared tab, the microphone and the camera go off)
       this.phase = 'idle';   // (a first take that holds nothing: back to Start, not an empty list)
       this.showStart('take.empty');
     },
