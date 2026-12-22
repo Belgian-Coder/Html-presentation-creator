@@ -4,6 +4,7 @@
 //   T3 the presenter's click dots: "Click N of M" centred just under the slide, lit up to the click on show; none on a slide without clicks (nothing moves), none on the audience's slide.
 //   T4 a title or chapter slide's art comes in as a layer of its own (depth), done with the words.  T5 the pill (22 px from the bottom) covers no slide words at 1366 x 768 (en, fr).
 import { pathToFileURL } from 'node:url';
+import { quiet } from './quiet.mjs';
 
 /** The part, with the helpers of ui_flows.mjs. */
 export async function r297({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page }) {
@@ -107,9 +108,11 @@ export async function r297({ call, evaluate, waitFor, sleep, press, check, probl
     const names = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].map(s => s.dataset.name)`);
     const covered = [];
     for (const name of names) {
-      await evaluate(`location.hash = '#${name}'; 1`); await sleep(1100);
-      for (let i = 0; i < 8 && await evaluate(`document.querySelector('#stage > section.scene.is-active').dataset.name === '${name}' && !!document.querySelector('#stage > section.scene.is-active [data-reveal-step]:not(.is-revealed)')`); i++) { await press('ArrowRight'); await sleep(450); }
-      await sleep(1200);
+      await evaluate(`location.hash = '#${name}'; 1`);
+      await waitFor(`document.querySelector('#stage > section.scene.is-active').dataset.name === '${name}'`, 1100); await quiet(evaluate, 1500);
+      for (let i = 0; i < 8 && await evaluate(`document.querySelector('#stage > section.scene.is-active').dataset.name === '${name}' && !!document.querySelector('#stage > section.scene.is-active [data-reveal-step]:not(.is-revealed)')`); i++) { await press('ArrowRight'); await quiet(evaluate, 450, 1); }
+      const ready = await quiet(evaluate, 2500) && await evaluate(`!document.querySelector('#stage > section.scene.is-active [data-reveal-step]:not(.is-revealed)')`);   // (every word on show and at its place: words not in yet are not looked at)
+      if (!ready) await sleep(1200);
       const hit = await evaluate(`(() => { const p = document.querySelector('.controls').getBoundingClientRect(), sc = document.querySelector('#stage > section.scene.is-active'), out = [];
         const walk = document.createTreeWalker(sc, NodeFilter.SHOW_TEXT);
         for (let n = walk.nextNode(); n; n = walk.nextNode()) { if (!n.textContent.trim() || n.parentElement.closest('.speaker-notes')) continue; const s = getComputedStyle(n.parentElement); if (s.visibility === 'hidden' || +s.opacity === 0) continue;

@@ -113,3 +113,10 @@ test('Live screen and Record a take: a second press on Camera while the browser 
   take.cameraOff();
   assert.deepEqual([await late, take.camera, stopped], [false, null, [picture, picture]]);
 });
+
+test("Find closes the What's new card before the keyboard goes to its field", () => {
+  const done = [], field = { value: '', focus: () => done.push('field'), select() {} };
+  const { open } = load([['open', '20-editor-find.js']], { window: { getSelection: () => '' }, editorHelp: { closeNew: () => done.push('card') }, playAgain() {} });
+  open.call({ element: { hidden: true, querySelector: () => field }, isOpen: () => false, drawOptions() {}, search() {}, text: '' });
+  assert.deepEqual(done, ['card', 'field']);
+});

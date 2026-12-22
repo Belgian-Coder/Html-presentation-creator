@@ -1,5 +1,5 @@
 //@ Section 20: editorFind, the floating Find and replace bar (Ctrl+H / Ctrl+F): a match count, the matches lit on the slide, previous and next, Replace and Replace all.
-//@ uses: editor, editorCanvas, editorForm, escapeHtml, ui, uiIcon, showToast, playAgain, applyInterfaceTexts, translationMarks, deckLanguages (from 17-editor-core-editor, 18-editor-canvas, 20g-editor-form, 03-helpers, 04-texts, 03b-icons, 03c-interface, 17-editor-translate-run)
+//@ uses: editor, editorCanvas, editorForm, editorHelp, escapeHtml, ui, uiIcon, showToast, playAgain, applyInterfaceTexts, translationMarks, deckLanguages (from 17-editor-core-editor, 18-editor-canvas, 20g-editor-form, 03-helpers, 04-texts, 03b-icons, 03c-interface, 17-editor-translate-run)
 //@ where: editor-only
   /* ===========================================================================
      FIND AND REPLACE (editorFind; css/13 "Find and replace bar")
@@ -23,6 +23,7 @@
       const picked = String(window.getSelection() || '').trim();
       if (picked && picked.length < 80 && !/\n/.test(picked)) this.text = picked;
       const wasOpen = this.isOpen();
+      editorHelp.closeNew();   // (the What's new card would lie over the matches)
       this.element.hidden = false;
       if (!wasOpen) playAgain(this.element, 'is-entering');
       this.element.querySelector('[data-find-field="find"]').value = this.text;

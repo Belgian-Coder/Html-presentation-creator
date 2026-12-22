@@ -1,5 +1,5 @@
 //@ Section 20e: editorHelp, the keyboard shortcuts sheet, the What's new card and the "what is this" pop-ups of the panel.
-//@ uses: hasPresenterView, toastCentre, editor, editorCommands, editorTour, keyListHtml, applyInterfaceTexts, uiIcon, fadeOut, showToast, runSafely, escapeHtml, keycapsHtml, keyWords, IS_MAC (from 17-editor-core-editor, 20c-commands-menus, 20c-editor-commands-2, 11-presenter-drawers, 04-texts, 03b-icons, 03c-interface, 03-helpers)
+//@ uses: editorFind, hasPresenterView, toastCentre, editor, editorCommands, editorTour, keyListHtml, applyInterfaceTexts, uiIcon, fadeOut, showToast, runSafely, escapeHtml, keycapsHtml, keyWords, IS_MAC (from 17-editor-core-editor, 20c-commands-menus, 20c-editor-commands-2, 11-presenter-drawers, 04-texts, 03b-icons, 03c-interface, 03-helpers)
 //@ where: editor-only
   /* ===========================================================================
      20e. HELP AND LEARNING (editorHelp; css/13 "Help and learning")
@@ -123,7 +123,7 @@
       try { const kept = localStorage.getItem(WHATS_NEW_KEY); seen = kept === WHATS_NEW_VERSION; first = kept === null; } catch (e) { /* no storage: never by itself */ }
       if (first) { try { localStorage.setItem(WHATS_NEW_KEY, WHATS_NEW_VERSION); } catch (e) { /* no storage */ } return; }   // (a first visit: nothing is new yet)
       if (editorWelcome.layer) { try { localStorage.setItem(WHATS_NEW_KEY, WHATS_NEW_VERSION); } catch (e) { /* no storage */ } return; }
-      if (!seen) setTimeout(() => { if (editor.isOpen() && helpSurface.claim('whats-new') && !editorWelcome.coach && editor.modelScenes().length && !editor.history.length && !deck.querySelector('.toast')) runSafely('whats new', () => this.whatsNew()); }, 1400);
+      if (!seen) setTimeout(() => { if (editor.isOpen() && helpSurface.claim('whats-new') && !editorWelcome.coach && !editorFind.isOpen() && editor.modelScenes().length && !editor.history.length && !deck.querySelector('.toast')) runSafely('whats new', () => this.whatsNew()); }, 1400);
     },
 
     /* ======== WHAT IS THIS ======== */

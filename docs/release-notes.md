@@ -91,6 +91,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Edit data:** the comparison only changes when you keep the rows. Removing a note can be undone, and Redo drops the target line again.
 - **Reusable blocks** follow a merged or replaced picture whose name has a special character, such as `&`.
 - **On-device AI:** Forget also works while a download is being put together.
+- **Find** closes the What's new card, which lay over the word it found.
 - **Export as video:** a recording you start again right after Esc is no longer stopped by the cancelled one.
 - **Code tab:** a rule in front of an element's own rules is refused. It would change every slide and the editor.
 - **Save** also clears the times of talk versions that this browser kept. They are in the file.
