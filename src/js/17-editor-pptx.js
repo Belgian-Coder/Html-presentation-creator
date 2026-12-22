@@ -53,7 +53,7 @@
         const job = this.job = { stopped: false };
         this.save(picked, job, (done, total) => { progress.textContent = ui('pictures.progress', { done, total }); }).then(saved => {
           if (!saved) { showToast(ui('pptx.stopped')); return; }
-          editor.closeDialog();
+          if (box.isConnected && !dialog.hidden) editor.closeDialog();   // (never a window opened since)
           showToast(ui('pptx.saved'));
         }).catch(error => {
           go.disabled = false;
@@ -71,9 +71,11 @@
       const big = heading && Array.from(baked.querySelectorAll('.section-number, .big-number, .count-up')).find(element => !element.closest('.speaker-notes') && !element.contains(heading) && (element.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING));
       const words = heading ? readingText.text(heading, true) : '';
       const title = (words && big && clean(big.textContent) ? clean(big.textContent) + ' ' + words : words) || clean(baked.getAttribute('data-title')) || ui('reading.slide', { number });
-      const aside = withNotes ? notesWithoutSamples(baked.querySelector(':scope > .speaker-notes')) : null;   // (round 246: no bridge lines either)
+      const aside = withNotes ? notesWithoutSamples(baked.querySelector('.speaker-notes')) : null;   // (round 246: no bridge lines either)
       const notes = aside ? noteLinesOfNotes(aside).map(line => clean(line.text)).filter(Boolean) : [];   // (round 319: every line of the notes, also a div, a heading or bare words)
-      const read = runSafely('pptx words', () => readingText.render(baked, readingText.context({ noHints: true, effect: element => readingVersion.effectHtml(element) })).html, '');
+      // (the picture is drawn on the slide: its description is one of the slide's words, never "not included")
+      const read = runSafely('pptx words', () => readingText.render(baked, readingText.context({ noHints: true, altCaption: true, assets: editor.modelAssets(), imageUrl: image => image.getAttribute('data-asset') || image.getAttribute('src') || '',
+        effect: element => readingVersion.effectHtml(element) })).html, '').replace(/<figcaption class="no-description">[\s\S]*?<\/figcaption>/g, '');
       const own = new Set([clean(words), clean(big && big.textContent), title].filter(Boolean));   // (the title's own lines are in the title)
       const body = pptxLinesOf(read).filter(line => !own.has(line));
       return { title, body, alt: pptxAltText(title, body), notes };

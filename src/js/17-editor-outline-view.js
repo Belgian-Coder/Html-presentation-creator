@@ -113,6 +113,7 @@
       doc.addEventListener('focusin', event => this.followCaret(event.target));
       element.addEventListener('focusout', () => setTimeout(() => { if (this.on && !element.contains(document.activeElement)) this.commit(); }, 0));   // (the words go in when the keyboard leaves the outline)
       editor.element.querySelector('.editor-canvas').after(element);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && this.timer) { this.flush(); editor.flushDraft(); } });   // (hidden: the waiting words go into the draft at once)
       this.editable = plainTextEditable();
     },
     /** Switches between the Outline view and the Slide view. */
@@ -131,6 +132,7 @@
         playAgain(this.doc, 'is-entering');
         this.focusSlide(editor.selected);
       } else {
+        clearTimeout(this.followTimer);
         this.commit();
         this.on = false;
         this.element.hidden = true;
@@ -156,7 +158,7 @@
       if (item.tagName !== 'LI' || item.matches(OUTLINE_SKIP)) return null;
       const nested = this.nestedOf(item), nodes = Array.from(item.childNodes).filter(node => node !== nested);
       const elements = nodes.filter(node => node.nodeType === Node.ELEMENT_NODE);
-      const inline = element => INLINE_TAGS.has(element.tagName) && !element.matches('.count-up, [data-edit-attr], [data-no-edit]') && Array.from(element.querySelectorAll('*')).every(inner => INLINE_TAGS.has(inner.tagName));
+      const inline = element => INLINE_TAGS.has(element.tagName) && !element.matches('.count-up, [data-edit-attr], [data-no-edit]') && Array.from(element.querySelectorAll('*')).every(inner => INLINE_TAGS.has(inner.tagName) && !inner.matches('.count-up, [data-edit-attr], [data-no-edit]'));
       if (!elements.every(inline)) return null;
       const own = nodes.filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.nodeValue).join('');
       if (!/\S/.test(own) && elements.length === 1 && elements[0].tagName === 'SPAN') return { item, unit: elements[0] };
@@ -197,7 +199,7 @@
       const visit = element => {
         if (shown.includes(element) || element.matches('style, script, template, [data-fx-runtime], .slide-footer')) return;
         if (element.matches('aside.speaker-notes')) { if (/\p{L}/u.test(element.textContent)) chips.push({ kind: 'notes', words: this.wordsOf(element) }); return; }
-        if (shown.some(part => element.contains(part))) { Array.from(element.children).forEach(visit); return; }
+        if (shown.some(part => element.contains(part)) || element.querySelector('aside.speaker-notes')) { Array.from(element.children).forEach(visit); return; }
         if (/[\p{L}\p{N}]/u.test(element.textContent) || element.matches('img, picture, video, audio, svg, canvas, iframe') || element.querySelector('img, video, audio, svg, canvas, iframe')) chips.push({ kind: this.kindOf(element), words: this.wordsOf(element) });
       };
       Array.from(scene.children).forEach(visit);
@@ -327,7 +329,7 @@
       if (!row) return;
       clearTimeout(this.followTimer);
       this.followTimer = setTimeout(() => {
-        const scene = this.on && this.sceneOf(row);
+        const scene = this.on && row.isConnected !== false && this.sceneOf(row);   // (a row drawn anew since is no longer where the caret is)
         if (!scene || scene === editor.selected || !scene.isConnected) return;
         this.commit();   // (what was typed goes into the slides first: leaving a slide may change it, and the rows are then drawn again)
         if (!scene.isConnected) return;

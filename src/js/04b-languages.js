@@ -193,7 +193,9 @@
      English part of the interface shows (a title in the presenter view, a chapter in the bar) say their own language (slideWordsSpan, slideWordsHtml). */
   const slideTextTable = { value: null };
   /** The language the slides are shown in ("nl"), as <html lang> says it. */
-  function shownLanguage() { return (root.getAttribute('lang') || 'en').toLowerCase(); }
+  function shownLanguage() { return (shownLanguage.as || root.getAttribute('lang') || 'en').toLowerCase(); }
+  /** Runs `work` (with no waiting inside) as if the slides were in the language `code`: for a file made in another language than the page shows. */
+  function asLanguage(code, work) { const before = shownLanguage.as; shownLanguage.as = code; try { return work(); } finally { shownLanguage.as = before; } }
   /** True when the slides are shown in another language than the interface's English. */
   function slidesNotEnglish() { return shownLanguage().split('-')[0] !== 'en'; }
   /** The language of the SLIDE TEXTS that slideText answers in: the slides' own when the block has it, else English. */

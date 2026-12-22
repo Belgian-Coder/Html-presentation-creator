@@ -8,6 +8,8 @@
       clearTimeout(this.timer);
       this.timer = setTimeout(() => this.commit(), CONFIG.editor.outlinePauseMs);
     },
+    /** Words typed and still waiting for their pause go in now (before anything else changes, saves or exports the slides). */
+    flush() { if (this.timer) this.commit(); },
     /** The rows into the slides now, as ONE undo step (nothing changed: no step). */
     commit() {
       clearTimeout(this.timer);
@@ -15,10 +17,11 @@
       if (!this.on || !this.doc || editor.model !== this.model) return;
       const rows = this.readRows(), plan = outlinePlan(this.before, rows);
       if (!plan.changed) return;
-      editor.nextLabel = ui('editor.historyOutlineView');
+      const { nextLabel, nextWhere, nextThemeChange, oneStep } = editor;   // (this step may come just before another one that is being made: its name stays its own)
+      Object.assign(editor, { nextLabel: ui('editor.historyOutlineView'), nextWhere: undefined, nextThemeChange: false, oneStep: null });
       try {
         editor.edit(() => this.apply(plan, rows), { render: false });
-      } finally { editor.nextLabel = null; }
+      } finally { Object.assign(editor, { nextLabel, nextWhere, nextThemeChange, oneStep }); }
       this.revision = editor.revision;   // (the rows are the slides now: the redraw below leaves them)
       this.renumber();
       editor.renderAll();
@@ -112,7 +115,7 @@
     newPoint(list, like, previous) {
       const doc = list.ownerDocument, model = like || list.querySelector(':scope > li');
       const bare = element => {
-        Array.from(element.attributes).forEach(attribute => { if (/^(id|data-tr-.*|data-sample|data-rid|data-editor-note.*|data-review-ids|data-morph)$/.test(attribute.name)) element.removeAttribute(attribute.name); });
+        Array.from(element.attributes).forEach(attribute => { if (/^(id|data-tr-.*|data-sample|data-rid|data-editor-note.*|data-review-ids|data-morph|data-trans-state)$/.test(attribute.name)) element.removeAttribute(attribute.name); });
         return element;
       };
       const item = model ? bare(model.cloneNode(false)) : doc.createElement('li');

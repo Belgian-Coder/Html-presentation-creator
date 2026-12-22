@@ -63,7 +63,7 @@
         progress.hidden = false;
         this.save(options, (done, total) => { progress.textContent = ui('pictures.progress', { done, total }); }).then(count => {
           if (job.stopped && !job.finished) { showToast(ui(count === 0 ? 'pictures.stopped0' : count === 1 ? 'pictures.stopped1' : 'pictures.stopped', { count })); return; }   // (Stop: how many separate files were already saved)
-          editor.closeDialog();
+          if (box.isConnected && !dialogElement.hidden) editor.closeDialog();   // (never a window opened since)
           showToast(ui(count === 1 ? 'pictures.saved1' : 'pictures.saved', { count }));
         }).catch(error => {
           go.disabled = false;
@@ -275,8 +275,8 @@
         '<div class="picture-body">' + markup + '</div></div></foreignObject></svg>';
     },
 
-    /** The SVG image drawn on a canvas as a PNG blob. */
-    async rasterize(svg, width, height, smaller) {   // smaller ({ above, quality }): a PNG over `above` bytes (a photo) becomes a JPEG when that is smaller (PowerPoint export)
+    /** The SVG image drawn on a canvas as a PNG blob. smaller ({ above, quality }): a PNG over `above` bytes (a photo) becomes a JPEG when that is smaller (PowerPoint export). */
+    async rasterize(svg, width, height, smaller) {
       // (a data address, not a blob one: a canvas that drew a blob address with a foreignObject cannot be saved)
       const url = await blobToDataUrl(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })).catch(() => { throw new Error(ui('pictures.notDrawn')); });
       {
@@ -287,10 +287,11 @@
         canvas.width = width;
         canvas.height = height;
         const context = canvas.getContext('2d');
-        if (smaller && smaller.jpeg) { context.fillStyle = (c => c && !/^(transparent|rgba\(\s*0,\s*0,\s*0,\s*0\s*\))$/.test(c) ? c : '#fff')(getComputedStyle(document.body).backgroundColor); context.fillRect(0, 0, width, height); }   // (round 295: a JPEG has no see-through parts: the slide's own background under them)
+        const fillBack = () => { context.fillStyle = (c => c && !/^(transparent|rgba\(\s*0,\s*0,\s*0,\s*0\s*\))$/.test(c) ? c : '#fff')(getComputedStyle(document.body).backgroundColor); context.fillRect(0, 0, width, height); };
+        if (smaller && smaller.jpeg) fillBack();   // (round 295: a JPEG has no see-through parts: the slide's own background under them)
         context.drawImage(image, 0, 0, width, height);
         let blob = await canvasToBlob(canvas, smaller && smaller.jpeg ? 'image/jpeg' : 'image/png', smaller && smaller.jpeg ? smaller.quality : undefined);
-        if (smaller && blob.size > smaller.above) { const jpeg = await canvasToBlob(canvas, 'image/jpeg', smaller.quality); if (jpeg.type === 'image/jpeg' && jpeg.size < blob.size) blob = jpeg; }
+        if (smaller && blob.size > smaller.above) { context.globalCompositeOperation = 'destination-over'; fillBack(); const jpeg = await canvasToBlob(canvas, 'image/jpeg', smaller.quality); if (jpeg.type === 'image/jpeg' && jpeg.size < blob.size) blob = jpeg; }
         canvas.width = canvas.height = 0;   // (the 4K canvas memory goes back at once)
         return blob;
       }

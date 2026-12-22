@@ -1,5 +1,5 @@
 //@ Section 17: readingVersion, File › Share and export… › Reading version (one long accessible page of the talk: texts, tables, pictures, notes).
-//@ uses: notesWithoutSamples, noteLineNodes, wrapLooseNoteWords, editor, exportScope, editorCanvas, editorLanguages, deckLanguages, readingText, scenes, currentFileName, escapeHtml, formatChartNumber, chartLocal, ui, pictureCreditsOf, creditHtml, slideWordsHtml, uiHtml, englishHtml, interfaceWords (from 13-copy-policy, 17-editor-core-editor, 17-editor-core, 17-editor-export, 18-editor-canvas, 17-editor-languages, 04b-languages, 16c-reading-text, 02-state, 03-helpers, 07-chart-helpers, 04-texts)
+//@ uses: asLanguage, notesWithoutSamples, noteLineNodes, wrapLooseNoteWords, editor, exportScope, editorCanvas, editorLanguages, deckLanguages, readingText, scenes, currentFileName, escapeHtml, formatChartNumber, chartLocal, ui, pictureCreditsOf, creditHtml, slideWordsHtml, uiHtml, englishHtml, interfaceWords (from 13-copy-policy, 17-editor-core-editor, 17-editor-core, 17-editor-export, 18-editor-canvas, 17-editor-languages, 04b-languages, 16c-reading-text, 02-state, 03-helpers, 07-chart-helpers, 04-texts)
 //@ where: editor-only
   /** Round 303: a day as the slides' language writes it, its month in words ("December 18, 2026", "18 december 2026", "18 décembre 2026"); English when the language is unknown. */
   function readingDate(date, lang) {
@@ -36,7 +36,7 @@
         this.build({ notes: notes.checked, scenes: picked.scenes }).then(html => {
           const fileName = exportStem(picked.route) + (notes.checked ? '-reading-notes.html' : '-reading.html');
           downloadFile(fileName, html, 'text/html;charset=utf-8');
-          editor.closeDialog();
+          if (box.isConnected && !dialog.hidden) editor.closeDialog();   // (never a window opened since)
           showToast(ui('reading.saved', { file: fileName }));
         }).catch(error => {
           go.disabled = false;
@@ -60,35 +60,37 @@
         [scene].concat(Array.from(scene.querySelectorAll('[data-asset-background]'))).forEach(element => { if (element.getAttribute('data-asset-background')) sources.push(String(assetUrl(element.getAttribute('data-asset-background'), assets))); });   // (slide backgrounds too)
         for (const url of sources) if (url && !pictures.has(url)) pictures.set(url, await this.shrinkPicture(url));
       }
-      // the reading version is in the language shown; a part without a translation keeps the original's language mark
-      const shownLang = editorLanguages.code(), originalLang = (model.documentElement.getAttribute('lang') || 'en').toLowerCase();
-      const context = readingText.context({ assets, pictures, anchors, notes: !!(options && options.notes), fallbackLang: shownLang && shownLang !== originalLang ? originalLang : '',
-        effect: element => this.effectHtml(element), noHints: true,
-        imageUrl: image => pictures.get(this.pictureUrl(image, assets)),
-        backgroundUrl: name => pictures.get(String(assetUrl(name, assets))) });
-      // chapters: slides in a row with the same chapter title (the backup slides: one chapter of their own)
-      const chapters = [];
-      ordered.forEach((scene, index) => {
-        const backup = scene.hasAttribute('data-backup');
-        const title = backup ? ui('reading.backups') : (scene.getAttribute('data-title') || scene.getAttribute('data-name') || ui('reading.slide', { number: index + 1 }));
-        const last = chapters[chapters.length - 1];
-        if (last && last.title === title && last.backup === backup) last.slides.push([scene, index]);
-        else chapters.push({ title, backup, slides: [[scene, index]] });
-      });
-      const deckTitle = editorTitle();   // (the same title as every other output)
       const lang = editorLanguages.code() || model.documentElement.getAttribute('lang') || document.documentElement.getAttribute('lang') || 'en';
-      const contents = chapters.map((chapter, number) => '<li><a href="#chapter-' + (number + 1) + '">' + escapeHtml(chapter.title) + '</a>' +
-        (chapter.slides.length > 1 ? ' <span class="count">(' + englishHtml(ui('reading.slideCount', { count: chapter.slides.length })) + ')</span>' : '') + '</li>').join('\n');
-      const body = chapters.map((chapter, number) => '<section class="chapter" aria-labelledby="chapter-' + (number + 1) + '">\n<h2 id="chapter-' + (number + 1) + '">' + escapeHtml(chapter.title) + '</h2>\n' +
-        chapter.slides.map(([scene, index]) => this.slideHtml(scene, index, context)).join('\n') + '\n</section>').join('\n');
-      const made = ui('reading.made', { date: readingDate(new Date(), lang), count: ordered.length });   // (round 303: the date in the slides' language, its month written out: never 12/18 or 18/12)
-      const credits = this.creditsHtml(ordered);
-      return '<!doctype html>\n<html lang="' + escapeHtml(lang) + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
-        '<meta name="color-scheme" content="light dark">\n<title>' + escapeHtml(deckTitle) + '</title>\n<style>\n' + this.css() + '\n</style>\n</head>\n<body>\n' +
-        '<header>\n<h1>' + escapeHtml(deckTitle) + '</h1>\n<p class="meta">' + escapeHtml(made) + '</p>\n</header>\n' +
-        '<nav aria-labelledby="contents">\n<h2 id="contents">' + englishHtml(ui('reading.contents')) + '</h2>\n<ol>\n' + contents +
-        (credits ? '\n<li><a href="#picture-credits">' + englishHtml(ui('print.credits')) + '</a></li>' : '') + '\n</ol>\n</nav>\n' +
-        '<main>\n' + body + '\n' + credits + '</main>\n</body>\n</html>\n';
+      return asLanguage(lang, () => {   // (the English words are marked for the language of this file)
+        // the reading version is in the language shown; a part without a translation keeps the original's language mark
+        const shownLang = editorLanguages.code(), originalLang = (model.documentElement.getAttribute('lang') || 'en').toLowerCase();
+        const context = readingText.context({ assets, pictures, anchors, notes: !!(options && options.notes), fallbackLang: shownLang && shownLang !== originalLang ? originalLang : '',
+          effect: element => this.effectHtml(element), noHints: true,
+          imageUrl: image => pictures.get(this.pictureUrl(image, assets)),
+          backgroundUrl: name => pictures.get(String(assetUrl(name, assets))) });
+        // chapters: slides in a row with the same chapter title (the backup slides: one chapter of their own)
+        const chapters = [];
+        ordered.forEach((scene, index) => {
+          const backup = scene.hasAttribute('data-backup');
+          const title = backup ? ui('reading.backups') : (scene.getAttribute('data-title') || scene.getAttribute('data-name') || ui('reading.slide', { number: index + 1 }));
+          const last = chapters[chapters.length - 1];
+          if (last && last.title === title && last.backup === backup) last.slides.push([scene, index]);
+          else chapters.push({ title, backup, slides: [[scene, index]] });
+        });
+        const deckTitle = editorTitle();   // (the same title as every other output)
+        const contents = chapters.map((chapter, number) => '<li><a href="#chapter-' + (number + 1) + '">' + escapeHtml(chapter.title) + '</a>' +
+          (chapter.slides.length > 1 ? ' <span class="count">(' + englishHtml(ui('reading.slideCount', { count: chapter.slides.length })) + ')</span>' : '') + '</li>').join('\n');
+        const body = chapters.map((chapter, number) => '<section class="chapter" aria-labelledby="chapter-' + (number + 1) + '">\n<h2 id="chapter-' + (number + 1) + '">' + escapeHtml(chapter.title) + '</h2>\n' +
+          chapter.slides.map(([scene, index]) => this.slideHtml(scene, index, context)).join('\n') + '\n</section>').join('\n');
+        const made = ui('reading.made', { date: readingDate(new Date(), lang), count: ordered.length });   // (round 303: the date in the slides' language, its month written out: never 12/18 or 18/12)
+        const credits = this.creditsHtml(ordered);
+        return '<!doctype html>\n<html lang="' + escapeHtml(lang) + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+          '<meta name="color-scheme" content="light dark">\n<title>' + escapeHtml(deckTitle) + '</title>\n<style>\n' + this.css() + '\n</style>\n</head>\n<body>\n' +
+          '<header>\n<h1>' + escapeHtml(deckTitle) + '</h1>\n<p class="meta">' + escapeHtml(made) + '</p>\n</header>\n' +
+          '<nav aria-labelledby="contents">\n<h2 id="contents">' + englishHtml(ui('reading.contents')) + '</h2>\n<ol>\n' + contents +
+          (credits ? '\n<li><a href="#picture-credits">' + englishHtml(ui('print.credits')) + '</a></li>' : '') + '\n</ol>\n</nav>\n' +
+          '<main>\n' + body + '\n' + credits + '</main>\n</body>\n</html>\n';
+      });
     },
 
     /** The Picture credits section (the pictures' and icons' credits, each with the numbers of its slides); '' when there are none. */
@@ -160,7 +162,7 @@
       const heading = title || (scene.getAttribute('data-title') || ui('reading.slide', { number: index + 1 }));
       const headingLang = titleElement ? titleElement.getAttribute('lang') : (context.fallbackLang && deckLanguages.translationOf(scene, editorLanguages.code()) !== null ? editorLanguages.code() : null);   // (its own language when it differs from the slide's)
       let notes = '';
-      const aside = context.notes ? notesWithoutSamples(scene.querySelector(':scope > .speaker-notes')) : null;   // (a starter's example tip is never read out; round 246: nor a bridge line, the presenter's private cue)
+      const aside = context.notes ? notesWithoutSamples(scene.querySelector('.speaker-notes')) : null;   // (a starter's example tip is never read out; round 246: nor a bridge line, the presenter's private cue)
       if (aside) {
         const lines = readingText.within(context, () => noteLineNodes(wrapLooseNoteWords(aside)).map(line => readingText.inlineHtml(line.cloneNode(true))).filter(Boolean));   // (a bold or linked phrase reads the context render has cleared; the copy is out of the notes, which the reading skips)
         if (lines.length) notes = '<div class="notes"' + (aside.getAttribute('lang') ? ' lang="' + escapeHtml(aside.getAttribute('lang')) + '"' : '') + '>\n<h4>' + englishHtml(ui('reading.notes')) + '</h4>\n' + lines.map(line => '<p>' + line + '</p>').join('\n') + '\n</div>\n';

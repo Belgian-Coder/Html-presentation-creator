@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for slide actions (runAction), redrawing and the status; continues in 17-editor-slide-list, second half of 17-editor-slides.
 //@ inside: const editor = { ... } (from 17-editor-screen)
-//@ uses: notesStart, editor, editorCanvas, editorTools, showToast, announce, uiParts, editorLanguages, slideChapters, motion, editorCommands, runSafely, slideRefs, setPlainText, editorTouch, slideGaps, freshFileName, editorTalkView (from 17-editor-outline-notes, 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 03-helpers-slide-refs, 20f-editor-touch-start, 17-editor-core, 17-editor-routes-view)
+//@ uses: notesStart, editor, editorCanvas, editorTools, showToast, announce, uiParts, editorLanguages, slideChapters, motion, editorCommands, runSafely, slideRefs, setPlainText, editorTouch, slideGaps, freshFileName, editorTalkView, editorOutline (from 17-editor-outline-view, 17-editor-outline-notes, 17-editor-core-editor, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 03-helpers-slide-refs, 20f-editor-touch-start, 17-editor-core, 17-editor-routes-view)
 //@ where: editor-only
     runAction(action, button) {
       // while the slide plays on the canvas, a change first brings the still slide back (the playing copy is never written)
@@ -13,6 +13,7 @@
     },
     /** Runs `work` with the undo step named after the command `id` (its name in the menus: "Delete", "Duplicate", never just "Change"), unless a caller already named it. */
     withCommandLabel(id, work) {
+      runSafely('outline view', () => editorOutline.flush());   // (before the action looks at the slides)
       const command = !this.nextLabel && editorCommands.commandById(id);
       if (command) this.nextLabel = historyLabel(ui(command[1]).replace(/…$/, ''));
       try { work(); } finally { if (command) this.nextLabel = null; }

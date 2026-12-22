@@ -1,6 +1,6 @@
 //@ Section 17: editor continued: changes, undo and redo (snapshots of the slides, #deck and the data blocks) and drafts (written when the editor is idle).
 //@ inside: const editor = { ... } (from 17-editor-core-editor)
-//@ uses: stepMessageText, settingsPanel, runSafely, CONFIG, editorCanvas, editorForm, editorDrafts, deck, showToast, draftKey, editorCode, editorInk, UNDO_DECK_ATTRIBUTES, UNDO_BLOCKS, changedRange, fileFingerprint, machineTranslation, translationReview, typingStartIn, placeTextCaret, textCaretOffset, pinFreshName (from 01-config, 18-editor-canvas, 20g-editor-form, 17-editor-storage, 02-state, 03c-interface, 20e-editor-code, 17-editor-ink, 17-editor-core, 17-editor-translate-run, 17-editor-translate-review, 17-editor-keys)
+//@ uses: stepMessageText, settingsPanel, runSafely, CONFIG, editorCanvas, editorForm, editorDrafts, deck, showToast, draftKey, editorCode, editorInk, UNDO_DECK_ATTRIBUTES, UNDO_BLOCKS, changedRange, fileFingerprint, machineTranslation, translationReview, typingStartIn, placeTextCaret, textCaretOffset, pinFreshName, editorOutline (from 17-editor-outline-view, 01-config, 18-editor-canvas, 20g-editor-form, 17-editor-storage, 02-state, 03c-interface, 20e-editor-code, 17-editor-ink, 17-editor-core, 17-editor-translate-run, 17-editor-translate-review, 17-editor-keys)
 //@ where: editor-only
     /* ---- Changes, undo and redo ---- */
     htmlOf(node) {
@@ -86,6 +86,7 @@
     },
     /** Remembers the state before a change (for undo). */
     record() {
+      runSafely('outline view', () => editorOutline.flush());   // (words waiting in the Outline view are their own step, before this one)
       if (this.oneStep) { if (this.oneStep.recorded) return; this.oneStep.recorded = true; }   // (asOneStep: only the first change records)
       if (this.cleanHtml === undefined && !this.dirty && !this.cleanPrint && this.model) this.cleanHtml = this.serialize();   // (the file as opened, kept before the first edit changes it, even when the opening's slow step has not run yet)
       const snapshot = this.snapshot();

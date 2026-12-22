@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for typed numbers, bullet points and the text tail, fourth part of 18-editor-canvas.
 //@ inside: const editorCanvas = { ... } (from 18-editor-canvas-3)
-//@ uses: editor, editorLanguages, runSafely, stage, CONFIG, parseCountUpValue, setCountUpValue (from 17-editor-core-editor, 17-editor-languages, 02-state, 01-config, 03-helpers, 14-texts)
+//@ uses: editor, editorLanguages, runSafely, stage, CONFIG, parseCountUpValue, setCountUpValue, editorOutline (from 17-editor-outline-view, 17-editor-core-editor, 17-editor-languages, 02-state, 01-config, 03-helpers, 14-texts)
 //@ where: editor-only
     /** A count-up typed over on the canvas: its end value (data-to) follows the number typed, so the copy for the file does not put the old one back. */
     followTypedNumbers(target) {
@@ -207,6 +207,7 @@
     },
     /** Ends typing in a text: writes it back and records one undo step for it. */
     finishTyping() {
+      runSafely('outline view', () => editorOutline.flush());   // (words waiting in the Outline view are written too)
       if (this.typingRecorded) {
         this.writeBack();
         const typedIn = this.typingIn && this.typingIn.isConnected ? this.typingIn : this.selected;
