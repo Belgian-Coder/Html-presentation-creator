@@ -167,7 +167,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/05-sync.js, 176 lines: Section 5: reduced and calm motion, window sync (the sync object, sending to the other window) and WINDOW_KINDS, the one table of window kinds
 - js/05-sync-messages.js, 308 lines: Section 5: window sync, receiving: messages from the other window (handlePeerMessage, applyPeerMessage), the snapshot and talkResume (a reload keeps the talk's place)
 - js/05b-numbers.js, 139 lines: Section 5b: numbers as people write them (parseWrittenNumber, formatWrittenNumber, writtenDecimalSign) and as the shown language writes them (numberText, percentText, moneyText, numberGroupFrom, sampleNumberIn)
-- js/05c-count-ups.js, 196 lines: Section 5c: count-ups (animateCountUps, countUpText, rollCountUp, flashKeyFigure)
+- js/05c-count-ups.js, 197 lines: Section 5c: count-ups (animateCountUps, countUpText, rollCountUp, flashKeyFigure)
 - js/06-behaviours.js, 333 lines: Section 6: click steps (data-reveal-step) and applyCueState / cueAccess, the one cue state
 - js/07-chart-helpers.js, 228 lines: Section 7: chart helpers shared by the chart component and the chart effects: text, SVG parts, numbers (read, rounded, shortened, in the deck's marks), poll figures
 - js/07-components-charts.js, 359 lines: Section 7: the chart component (bars, lines, ring, gridlines, labels) and the hover tooltip
@@ -352,7 +352,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-captions.js [editor], 417 lines: Section 17: editorCaptions and captionEditor (captions of video and sound)
 - js/17-editor-languages.js [editor], 276 lines: Section 17: editorLanguages (translations, the Slide tab's fields): the stored form, units, rows, progress and text conversion (the object continues in 17-editor-languages-canvas)
 - js/17-editor-languages-canvas.js [editor], 172 lines: Section 17: editorLanguages continued: the canvas copy, baking one language into a copy, titles, notes and the language menu
-- js/17-editor-languages-2.js [editor], 436 lines: Section 17: editorLanguages methods for the switcher, CSV and XLIFF, save one language, second half of 17-editor-languages
+- js/17-editor-languages-2.js [editor], 439 lines: Section 17: editorLanguages methods for the switcher, CSV and XLIFF, save one language, second half of 17-editor-languages
 - js/17-editor-languages-3.js [editor], 296 lines: Section 17: editorLanguages methods for the Translations window's refresh, CSV and XLIFF files, save one language, third part of 17-editor-languages
 - js/17-editor-link-map.js [editor], 148 lines: Section 17: linkMap, the Links between slides window (every link that jumps to a slide, and whether it still lands there)
 - js/17-editor-links-media.js [editor], 346 lines: Section 17: mediaInventory, the Pictures and media window (the files in ASSETS with their size and uses, Merge duplicates, Remove unused, Replace everywhere, Relink)
@@ -446,7 +446,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/19c-grid-window-cells.js [editor], 181 lines: Section 19c: the "Edit data" window of editorGrid, second part: undo inside the window, names and focus, writing back, the live preview, drawing the cells
 - js/19c-grid-keys.js [editor], 260 lines: Section 19c: the keys and events of the grid window (typing, arrows, Tab, Enter, ranges, Delete, Insert, copy, paste, drop of a file)
 - js/19c-grid-tools.js [editor], 365 lines: Section 19c: the spreadsheet tools of the grid window (fill down and the fill handle, sort by a column, a sparkline per row, the Total row; row, column and series tools; Paste, import and export)
-- js/19c-blocks.js [editor], 462 lines: Section 19c: editorBlocks (reusable blocks)
+- js/19c-blocks.js [editor], 464 lines: Section 19c: editorBlocks (reusable blocks)
 - js/19d-picture-tools.js [editor], 232 lines: Section 19d: pictureTools, the Image section's Shape (data-mask on the picture or its frame, css/05) and Make a colour transparent / Remove background (a new PNG made on a canvas), with their pure pixel helpers
 - js/19b-icon-library.js [editor], 477 lines: Section 19b: icon library window (Insert > Icon from the library)
 - js/19b-web-pictures.js [editor], 213 lines: Section 19b: Picture from the web (Openverse and Wikimedia Commons, opt-in): the window, the search, the download, and the pure helpers of results, licences and credits
