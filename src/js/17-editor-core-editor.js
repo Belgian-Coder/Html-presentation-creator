@@ -266,7 +266,7 @@
         if (routes.map(takeRoute).some(Boolean)) editorRoutes.write(routes);
         const talk = storage.read(CONFIG.storageKeys.talkMinutes);   // (the talk length of Settings › Talk › Talk length)
         if (Number.isFinite(talk) && applied.talk !== talk) { applied.talk = talk; this.setTalkAttribute(talk); }
-        const texts = slideTexts.saved();
+        const texts = slideTexts.savedFor(applied.texts);
         const newTexts = Object.keys(texts).filter(key => applied.texts[key] !== JSON.stringify(texts[key]));
         if (newTexts.length) slideTexts.writeInto(this.model, newTexts, applied.texts);
         newTexts.forEach(key => { applied.texts[key] = JSON.stringify(texts[key]); });
@@ -293,7 +293,7 @@
       if (Array.isArray(routes) && routes.map(takeRoute).some(Boolean)) copyDeck.setAttribute('data-routes', JSON.stringify(routes));
       const talk = storage.read(CONFIG.storageKeys.talkMinutes);
       if (Number.isFinite(talk) && applied.talk !== talk) this.setTalkAttribute(talk, copy);
-      const texts = slideTexts.saved(), newTexts = Object.keys(texts).filter(key => applied.texts[key] !== JSON.stringify(texts[key]));
+      const texts = slideTexts.savedFor(applied.texts), newTexts = Object.keys(texts).filter(key => applied.texts[key] !== JSON.stringify(texts[key]));
       if (newTexts.length) slideTexts.writeInto(copy, newTexts, applied.texts);
       const newSwaps = Array.from(imageSwaps.swapped.keys()).filter(key => applied.swaps[key] !== imageSwaps.swapped.get(key).dataUrl.length + '|' + imageSwaps.swapped.get(key).fileName);
       if (!newSwaps.length || dataBlocks.keptFor(this.model).has('deckAssets')) return null;

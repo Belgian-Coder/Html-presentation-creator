@@ -69,6 +69,7 @@
     return items;
   }
 
+  const BLANK_TEXT = '\u200b';   // stands for an emptied translation while the texts of a slide are counted (never saved)
   /** The translated part of a slide that a text belongs to in language `code`, or null (a slide's own data-tr is its title, a cell's or a picture's is not its words). */
   function translatedUnit(element, code) {
     const unit = element.closest('[data-tr-' + code + ']');
@@ -163,7 +164,7 @@
     },
     /** The key under which `saved` holds the change of an item, or ''. `taken`: per key the change the file already took (JSON): the text may read as that one left it. */
     changeKeyOf(item, saved, taken = {}) {
-      const follows = key => { const before = taken[key] ? parseJsonOr(taken[key], null) : null; return !!before && before.original === saved[key].original && before.text === originalValueOf(item); };
+      const follows = key => { const before = taken[key] ? parseJsonOr(taken[key], null) : null; return !!before && before.original === saved[key].original && String(before.text).trim() === originalValueOf(item).replace(BLANK_TEXT, '').trim(); };
       const fits = key => { const change = saved[key]; return !!change && typeof change.text === 'string' && (change.original === item.original || follows(key)); };
       if (fits(item.key)) return item.key;
       const older = item.legacy || item.moved;   // (where a released version kept it: a translation by its plain key, another text by its place in the language shown)
@@ -199,7 +200,7 @@
     set(item, value) {
       const saved = this.saved();
       delete saved[this.changeKeyOf(item, saved) || item.key];
-      if (value === originalValueOf(item)) delete saved[item.key];
+      if (value === originalValueOf(item)) { delete saved[item.key]; this.putBack.set(item.key, item.original); }
       else saved[item.key] = { original: item.original, text: value };
       storage.write(CONFIG.storageKeys.slideTexts, Object.keys(saved).length ? saved : null);
       writeTextItem(item, value);
@@ -207,13 +208,21 @@
     },
     /** Puts every slide text back to its original. */
     resetAll() {
+      Object.entries(this.saved()).forEach(([key, change]) => { if (change) this.putBack.set(key, change.original); });
       storage.write(CONFIG.storageKeys.slideTexts, null);
       this.items.forEach(item => writeTextItem(item, originalValueOf(item)));
       afterTextsChanged();
     },
+    putBack: new Map(),   // key -> original: the texts put back to their original on this page (the editor may have taken the change before)
+    /** The saved changes, and for a change the editor `taken` earlier that was put back since: its original, to be written back. */
+    savedFor(taken = {}) {
+      const saved = this.saved();
+      this.putBack.forEach((original, key) => { if (taken[key] && !saved[key]) saved[key] = { original, text: String(original).trim() }; });
+      return saved;
+    },
     /** "Save a copy": the saved changes written into the slides of the copy. */
     writeInto(copyDocument, onlyKeys, taken) {   // onlyKeys: just these items (the editor takes each change once); taken: what it took before (changeKeyOf)
-      const saved = this.saved();
+      const saved = this.savedFor(taken);
       const copyStage = copyDocument.getElementById('stage');
       if (!copyStage) return;
       const sceneList = Array.from(copyStage.querySelectorAll('section.scene'));
@@ -233,6 +242,7 @@
           if (!real.length || !Object.keys(saved).some(key => key.startsWith(scene.getAttribute('data-name') + '#'))) return;
           const shown = scene.cloneNode(true), copies = units(shown), before = collectTextItems([shown]), changed = new Set();
           deckLanguages.showIn(shown, code);
+          copies.forEach(unit => { if (!unit.matches('section.scene, img, td[data-note]') && !unit.textContent.trim() && !unit.querySelector('*')) unit.textContent = BLANK_TEXT; });   // (a translation emptied earlier keeps its place in the count)
           itemsShownIn([shown], code, before).forEach(item => {
             const key = item.legacy || item.moved ? this.changeKeyOf(item, saved, taken) : '';
             if (!item.legacy) { if (key && key === item.moved) moved.set(item.key, key); return; }   // (a text without a translation is the original's: written there)
@@ -240,7 +250,7 @@
             changed.add(item.kind === 'title' ? shown : translatedUnit(item.element, code));   // (before the write: it may replace the node)
             asLanguage(code, () => writeTextItem(item, saved[key].text));
           });
-          copies.forEach((unit, index) => { if (changed.has(unit)) real[index].setAttribute(attribute, deckLanguages.readUnit(unit) || ' '); });   // (emptied on purpose: an empty translation counts as none and would show the original)
+          copies.forEach((unit, index) => { if (changed.has(unit)) real[index].setAttribute(attribute, deckLanguages.readUnit(unit).replace(BLANK_TEXT, '') || ' '); });   // (emptied on purpose: an empty translation counts as none and would show the original)
         });
       });
     },

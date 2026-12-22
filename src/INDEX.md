@@ -270,7 +270,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/13-settings-quick.js, 186 lines: Section 13: Settings › Quick (round 253): quickTilesFor, quickTilesOrdered, quickGridMove and settingsQuick, the first page of Settings: tiles like a control centre (QUICK_TILES), each a switch on its card's own input or a press that opens its card, and All settings
 - js/13-projector-check.js, 205 lines: Section 13: projectorCheck (Settings › Projector check) and handleStorageChange (a setting changed in another window)
 - js/13-colour-picker.js, 91 lines: Section 13: colorPicker, the colour picker of Settings (a square for saturation and brightness, a hue slider, a hex field, an eyedropper and the theme's own colours); pickScreenColour
-- js/14-texts.js, 558 lines: Section 14: the Texts drawer, change wording without touching the HTML
+- js/14-texts.js, 568 lines: Section 14: the Texts drawer, change wording without touching the HTML
 - js/15-images.js, 354 lines: Section 15: swap an image without code; assetRefsOf, the one walk over file references
 - js/16-booth-captions.js, 212 lines: Section 16: boothMode (the presentation plays by itself, kiosk) and small helpers shared with narratedPlay
 - js/16-narrated-play.js, 462 lines: Section 16: narratedPlay (play a narrated copy: recorded or spoken narration, captions, click steps)
@@ -456,14 +456,14 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/19-tools-animations-2.js [editor], 406 lines: Section 19: editorTools (clipboard, Animations tab lists, timing, Play the slide), the object continues in later parts
 - js/19-tools-style.js [editor], 280 lines: Section 19: editorTools methods for the Style section of the Element tab, arranging, copy to slides and fitting text
 - js/19-tools-style-picture.js [editor], 171 lines: Section 19: editorTools methods for a picture's fit, focus, adjustments, frame and zoom, and marking example texts
-- js/19-tools-check-fit.js [editor], 425 lines: Section 19: editorTools methods for Check my slides, part 1: measuring, text that does not fit, Shrink to fit, Split slide
+- js/19-tools-check-fit.js [editor], 428 lines: Section 19: editorTools methods for Check my slides, part 1: measuring, text that does not fit, Shrink to fit, Split slide
 - js/19-tools-check-findings.js [editor], 318 lines: Section 19: editorTools methods for Check my slides, part 2: contrast, reading order, pictures and the deck's findings
 - js/19-tools-check-result.js [editor], 146 lines: Section 19: editorTools methods for Check my slides, part 3: groups and summary, the result list; continues in 19-tools-check-go
 - js/19-tools-check-go.js [editor], 285 lines: Section 19: editorTools methods for Check my slides, part 4: canvas twins, Go and Fix, example and empty texts
 - js/19-tools-panel.js [editor], 318 lines: Section 19: editorTools methods for Crop (on the slide), adding a comment, used colours
 - js/19-tools-panel-2.js [editor], 356 lines: Section 19: editorTools methods for changes from the panel (deck settings, text, shape, picture, box) and slide backgrounds
 - js/19-tools-buttons.js [editor], 235 lines: Section 19: editorTools methods for the panel's buttons, layer order, Save as layout and inserted free blocks
-- js/19-tools-clipboard.js [editor], 382 lines: Section 19: editorTools methods for copy, cut, paste of elements and pictures; continues in 19-tools-paste
+- js/19-tools-clipboard.js [editor], 383 lines: Section 19: editorTools methods for copy, cut, paste of elements and pictures; continues in 19-tools-paste
 - js/19-tools-paste.js [editor], 283 lines: Section 19: editorTools methods for the clipboard events, pasting text, tab rows and keys, second half of 19-tools-clipboard
 - js/19-tools-clipboard-2.js [editor], 161 lines: Section 19: editorTools methods for select all, the group box and several elements (align, fill an area); continues in 19-tools-arrange
 - js/19-tools-arrange.js [editor], 243 lines: Section 19: editorTools methods for several elements continued: same size, repeat in a row, a grid, connector arrows, swap, spread, delete, nudge and duplicate the group

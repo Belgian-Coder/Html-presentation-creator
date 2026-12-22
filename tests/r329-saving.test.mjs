@@ -37,7 +37,7 @@ test('the editor takes no picture swap into a model whose ASSETS block cannot be
   dataBlocks.remember(model);
   const context = load(['takeBrowserSettings'], {
     dataBlocks, storage: { read: () => null }, CONFIG: { storageKeys: {} }, editorRoutes: { routes: () => [], write() {} }, talkRoutes: {}, timePlan: {},
-    slideTexts: { saved: () => ({}), writeInto() {} }, imageSwaps: swaps(written), runSafely: (what, run) => run(),
+    slideTexts: { savedFor() { return this.saved(); }, saved: () => ({}), writeInto() {} }, imageSwaps: swaps(written), runSafely: (what, run) => run(),
   });
   context.takeBrowserSettings.call({ model, modelScenes: () => [] });
   assert.equal(written.length, 0);

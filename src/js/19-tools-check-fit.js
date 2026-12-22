@@ -386,6 +386,8 @@
       editorCanvas.finishTyping();
       editor.nextLabel = ui('cmd.overflowNewSlide');
       let second = null;
+      const joined = !editor.oneStep;   // (example points that go on leaving the first slide are in the same step: Undo takes all back)
+      if (joined) editor.oneStep = { recorded: false };
       try {
         editor.edit(() => {
           block.setAttribute('data-move-block', '');   // (found again in the model and in the copy, then taken away)
@@ -409,8 +411,9 @@
           second.querySelectorAll(':scope > .speaker-notes').forEach(notes => { notes.innerHTML = ''; });   // (the notes stay with the slide they were written for)
           [first, second].forEach(scene => { this.closeClickGaps(scene); editor.changed(scene); });
         }, { render: false });
-      } finally { editor.nextLabel = null; }
-      editor.select(second);
+        editor.nextLabel = null;
+        editor.select(second);
+      } finally { editor.nextLabel = null; if (joined) editor.oneStep = null; }
       requestAnimationFrame(() => requestAnimationFrame(() => runSafely('numbers at once', () => {   // (a chart that moved: its numbers open right away)
         const data = editorCanvas.scene && second && editorCanvas.scene.dataset.name === second.getAttribute('data-name') && editorCanvas.scene.querySelector(':scope > .content .chart');
         if (data && block.matches('.chart')) { if (quiet) editorCanvas.selectElement(data); else editorCanvas.openNumbers(data); }

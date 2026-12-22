@@ -292,7 +292,7 @@
       editorCanvas.finishTyping();
       const groups = each ? pictures.map(picture => [picture]) : [pictures];
       editor.nextLabel = ui(each ? 'editor.historyPhotoSlides' : 'editor.historyGallery', { count: pictures.length });
-      const made = [];
+      const made = [], samplesGone = editor.clearSamplesFirst();   // (their own step first: Undo takes the new slides)
       try {
         editor.edit(() => {
           const first = editor.selected;
@@ -307,6 +307,7 @@
           });
         }, { render: false });
       } finally { editor.nextLabel = null; }
+      editor.saySamplesGone(samplesGone);
       const names = made.map(copy => copy.getAttribute('data-name'));
       // each slide in turn opens and takes its photos (the canvas measures where they fit); the first opens again at the end
       let finished = null;

@@ -20,8 +20,8 @@ const HTML = '<div id="deck" data-languages=\'[{"code":"nl","name":"Nederlands"}
   '<section class="scene" data-name="a" data-title="Start" data-tr-nl="Begin"><h1 data-tr-nl="Hallo wereld">Hello <b>world</b></h1><p>Same brand</p></section></div></div>';
 
 /** The page as it starts in `lang` (deckLanguages.init, then slideTexts.collect), with `kept` in the browser's storage. */
-function page(lang, kept = {}) {
-  const doc = parseDocument(HTML), stage = doc.getElementById('stage');
+function page(lang, kept = {}, html = HTML) {
+  const doc = parseDocument(html), stage = doc.getElementById('stage');
   const scenes = stage.querySelectorAll('section.scene'), store = new Map(Object.entries(kept));
   const context = load(['deckLanguages', 'collectTextItems', 'editableValueOf', 'originalValueOf', 'writeTextItem', 'slideTexts']
     .concat(sources()), {
@@ -39,7 +39,7 @@ function page(lang, kept = {}) {
   return { context, store, scenes, item, texts: context.slideTexts };
 }
 /** The helpers of section 14 that exist (the old code lacks the new ones). */
-function sources() { return ['translatedUnit', 'itemsShownIn'].filter(name => { try { load([name]); return true; } catch (e) { return false; } }); }
+function sources() { return ['BLANK_TEXT', 'translatedUnit', 'itemsShownIn'].filter(name => { try { load([name]); return true; } catch (e) { return false; } }); }
 
 /** The file as a copy starts from it, with the browser's texts written in. */
 function copyOf(texts, onlyKeys) {
@@ -100,6 +100,38 @@ test('a text changed again in the Texts drawer after the editor took the first c
   texts.set(item('Same brand'), 'Again');
   take();
   assert.equal(brand(), 'Typed in the editor', 'words typed in the editor since are never overwritten');
+});
+
+test('after a translation was emptied, later changes on that slide reach their own text, and words typed again come back', () => {
+  const html = HTML.replace('</h1><p>', '</h1><p data-tr-nl="Ja">Yes</p><p data-tr-nl="Ja">Sure</p><p>');
+  const { texts, item, store } = page('nl', {}, html), file = parseDocument(html), stage = () => file.getElementById('stage');
+  const taken = {}, take = () => { const saved = plain(texts.savedFor(taken)); texts.writeInto(file, Object.keys(saved), taken); Object.keys(saved).forEach(key => { taken[key] = JSON.stringify(saved[key]); }); };
+  const dutch = () => [stage().querySelector('section.scene'), stage().querySelector('h1'), ...stage().querySelectorAll('p')].map(element => element.getAttribute('data-tr-nl'));
+  texts.set(item('Hallo wereld'), ''); texts.set(texts.items[0], '');
+  take();
+  texts.set(item('Ja'), 'Zeker');
+  take();
+  assert.deepEqual(dutch(), [' ', ' ', 'Zeker', 'Ja', null]);
+  texts.set(item('Hallo wereld'), 'Hoi'); texts.set(texts.items[0], 'Aanvang');
+  take();
+  assert.deepEqual(dutch(), ['Aanvang', 'Hoi', 'Zeker', 'Ja', null]);
+  void store;
+});
+
+test('a text put back in the Texts drawer goes back in the file too, but not words typed in the editor since', () => {
+  const { texts, item } = page('nl');
+  const file = parseDocument(HTML), brand = () => file.getElementById('stage').querySelector('p').textContent, taken = {};
+  const take = () => { const saved = plain(texts.savedFor(taken)); texts.writeInto(file, Object.keys(saved), taken); Object.keys(saved).forEach(key => { taken[key] = JSON.stringify(saved[key]); }); };
+  texts.set(item('Same brand'), 'New brand'); take();
+  texts.set(item('Same brand'), 'Same brand'); take();
+  assert.equal(brand(), 'Same brand');
+  texts.set(item('Same brand'), 'New brand'); take();
+  texts.resetAll(); take();
+  assert.equal(brand(), 'Same brand', 'Reset all too');
+  texts.set(item('Same brand'), 'New brand'); take();
+  file.getElementById('stage').querySelector('p').textContent = 'Typed in the editor';
+  texts.resetAll(); take();
+  assert.equal(brand(), 'Typed in the editor');
 });
 
 test('Settings counts the changes of another language, so Reset everything finds them', () => {

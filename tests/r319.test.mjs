@@ -84,7 +84,7 @@ test('a copy to share takes what the presenter window changed since the editor o
   const kept = { estimates: { one: 45, two: 99 }, talk: 12, short: { one: 15 } }, wrote = [];
   const context = load([['browserSettingsInto', '17-editor-core-editor.js'], ['setTalkAttribute', '17-editor-core-editor.js'], 'parseJsonOr', 'hasOwn'], {
     CONFIG: { storageKeys: { estimates: 'estimates', talkMinutes: 'talk' } }, storage: { read: key => kept[key] }, timePlan: { routeKey: id => id }, talkRoutes: { cleanTimes: times => times || null },
-    slideTexts: { saved: () => ({ 'one#1': 'new', 'two#1': 'old' }), writeInto: (copy, keys) => wrote.push(...keys) },
+    slideTexts: { savedFor() { return this.saved(); }, saved: () => ({ 'one#1': 'new', 'two#1': 'old' }), writeInto: (copy, keys) => wrote.push(...keys) },
     imageSwaps: { swapped: new Map([['one#pic', { dataUrl: 'data:,x', fileName: 'x.png' }]]), putInto: (stage, files, keys) => { files['x.png'] = 'data:,x'; wrote.push(...keys); } },
     dataBlocks: { keptFor: () => new Map() }, readAssetsOf: () => ({ 'a.png': 'data:,a' }),
   });

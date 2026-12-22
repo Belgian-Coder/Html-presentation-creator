@@ -156,6 +156,15 @@ test('a locked list is not split, and a locked block is not moved to a new slide
   assert.equal(edits, 0);
 });
 
+test('Put it on a new slide and the example points that go with leaving the first slide are one undo step', () => {
+  const steps = [];
+  const source = /^ {4}moveToNewSlide\([\s\S]*?\n {4}\},\r?$/m.exec(readRepo('src/js/' + FIT))[0];
+  const editor = { oneStep: null, record(what) { if (this.oneStep) { if (this.oneStep.recorded) return; this.oneStep.recorded = true; } steps.push(what); }, edit() { this.record('new slide'); }, select() { this.record('examples'); } };
+  const { moveToNewSlide } = vm.runInNewContext('({ ' + source + ' })', { ui, runSafely: (what, run) => run(), editorLayers: { refusesRemoval: () => false }, editorCanvas: { finishTyping() {}, writeBack() {} }, editor, requestAnimationFrame() {} });
+  moveToNewSlide({ closest: () => ({}), setAttribute() {}, removeAttribute() {} });
+  assert.deepEqual([steps, editor.oneStep], [['new slide'], null]);
+});
+
 test('Start a new chapter here marks its slides as changed, so Undo of a later edit keeps the chapter', () => {
   const scenes = [0, 1, 2].map(() => ({ getAttribute: () => 'Results', setAttribute() {}, removeAttribute() {} }));
   const changedNodes = new Set();
