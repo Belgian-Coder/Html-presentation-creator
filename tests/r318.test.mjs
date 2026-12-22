@@ -2,7 +2,7 @@
 // narrated copy behind Settings and on a focused button; a pause after the sound ended; captions turned off while their language is checked; a caption language being unticked; a guide whose drag is cancelled.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, plain } from './helpers.mjs';
+import { load, plain, until } from './helpers.mjs';
 import { parseDocument } from './minidom.mjs';
 
 const wait = () => new Promise(done => setTimeout(done, 5));
@@ -102,7 +102,7 @@ test('captionTranslation.armClick: the press that unticks a waiting language sta
   press(true);
   assert.deepEqual(prepared, []);
   press(false);
-  await wait();
+  await until(() => prepared.length);
   assert.deepEqual(prepared, ['nl']);
 });
 

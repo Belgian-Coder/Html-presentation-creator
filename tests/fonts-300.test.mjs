@@ -2,7 +2,7 @@
 // after the start-up's cap fit the slides again when they come after all (refitWhenFontsCome). The browser part is ui_flows r300.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load } from './helpers.mjs';
+import { load, until } from './helpers.mjs';
 
 const { fontsOrCap, refitWhenFontsCome } = load(['fontsOrCap', 'refitWhenFontsCome'], { setTimeout, Promise });
 const never = () => new Promise(() => {});
@@ -43,9 +43,11 @@ test('refitWhenFontsCome: measures once for faces that come together, again for 
   await tick(10);
   assert.equal(measured, 0, 'nothing came yet');
   fonts.faces[0].come(); fonts.faces[1].come();
+  await until(() => measured >= 1);
   await tick(10);
   assert.equal(measured, 1, 'two faces that came together: one measure');
   fonts.faces[2].come();
+  await until(() => measured >= 2);
   await tick(10);
   assert.equal(measured, 2, 'a later face: one measure more');
   fonts.faces[4].fail();

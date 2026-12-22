@@ -2,7 +2,7 @@
 // Enter and Close before the private search ran; a skipped slide in the pace; the lower third after a jump; notes edited on the confidence monitor; the strip on a backup slide; the audience timeout.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, plain } from './helpers.mjs';
+import { load, plain, until } from './helpers.mjs';
 
 const AUDIO = '10-timer-rehearsal-audio.js';
 const wait = () => new Promise(done => setTimeout(done, 5));
@@ -97,7 +97,7 @@ test('private search: Enter before the pause runs the typed words first; Close d
   let late = 0;
   qaPreview.timer = setTimeout(() => { late++; }, 1);
   qaPreview.onKey({ key: 'Enter', preventDefault() {} });
-  await wait();
+  await until(() => opened.length);
   assert.deepEqual([searched, opened, late], [['bees'], [3], 0]);
   qaPreview.timer = setTimeout(() => { late++; }, 1);
   qaPreview.closeAll();

@@ -58,7 +58,7 @@ test('Cancel during a slow close: the save fails, the lock and the next save wai
   const p = page(), file = handle({ close: 'hang', abort: 'fail' });
   const first = p.saveTransaction(save => save.write(file, 'one'), true);
   first.catch(() => {});
-  await later();
+  await until(() => p.log.stalled);
   assert.ok(p.log.stalled, 'Still saving… is shown');
   p.log.stalled();
   await assert.rejects(first, /editor.saveCancelled/);
@@ -84,6 +84,7 @@ test('Cancel with abort() confirmed: the text is dropped and the lock is free at
   const p = page(), file = handle({ close: 'hang' });
   const save = p.saveTransaction(s => s.write(file, 'one'), true);
   save.catch(() => {});
+  await until(() => p.log.stalled);
   await later();
   p.log.stalled();
   await assert.rejects(save, /saveCancelled/);
@@ -97,6 +98,7 @@ test('a close that never settles: the lock is let go after saveLockGiveUpMs, wit
   const p = page(), file = handle({ close: 'hang', abort: 'fail' });
   const save = p.saveTransaction(s => s.write(file, 'one'), true);
   save.catch(() => {});
+  await until(() => p.log.stalled);
   await later();
   p.log.stalled();
   await assert.rejects(save);
@@ -119,6 +121,7 @@ test('no Web Locks: the save runs, and a cancelled write still blocks the next s
   const p = page({ locks: false }), file = handle({ close: 'hang', abort: 'fail' });
   const first = p.saveTransaction(s => s.write(file, 'one'), true);
   first.catch(() => {});
+  await until(() => p.log.stalled);
   await later();
   p.log.stalled();
   await assert.rejects(first, /saveCancelled/);
