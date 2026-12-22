@@ -79,5 +79,13 @@ test('A click number a person chose is theirs: Animation None leaves it, and tak
 test('Copies without the editor carry no mark of a click the editor added; a key name is part of its sentence', () => {
   const { COPY_POLICY } = load(['COPY_UNUSED_TEXTS', 'COPY_POLICY']), { INLINE_TAGS } = load(['INLINE_TAGS']);
   assert.ok(COPY_POLICY.some(([where, what, names]) => /\bview\b/.test(where) && what === 'attr' && String(names).split(' ').includes('data-editor-step-added')));
-  assert.deepEqual(['KBD', 'ABBR', 'Q', 'TIME'].map(tag => INLINE_TAGS.has(tag)), [true, true, true, false]);
+  assert.deepEqual(['KBD', 'ABBR', 'Q', 'TIME', 'WBR'].map(tag => INLINE_TAGS.has(tag)), [true, true, true, false, false]);
+  assert.ok(!COPY_POLICY.some(([where, what, names]) => /\bslideCopy\b/.test(where) && String(names).includes('data-editor-step-added')), 'a slide the editor copies stays in the editor: the mark stays too');
+});
+
+test('Find: a phrase goes on across a key name, and stops at a line break', () => {
+  const { isApart } = load([['isApart', '20-editor-find.js']], { Node: { DOCUMENT_POSITION_FOLLOWING: 4 } });
+  const node = at => ({ at, compareDocumentPosition(other) { return other.at > this.at ? 4 : 2; } });
+  const across = tagName => isApart.call({ SKIP: '.count-up' }, { querySelectorAll: () => [Object.assign(node(2), { tagName, matches: () => false })] }, node(1), node(3));
+  assert.deepEqual(['KBD', 'Q', 'WBR', 'BR'].map(across), [false, false, false, true]);
 });

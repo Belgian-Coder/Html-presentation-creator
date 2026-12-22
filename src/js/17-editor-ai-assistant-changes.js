@@ -41,7 +41,8 @@
         const { ctx, scene } = run, element = action.target[0] === 'b' ? ctx.blocks[Number(action.target.slice(1)) - 1] : ctx.elements[Number(action.target.slice(1))];
         if (!element || !element.isConnected) return;
         const item = action.target[0] === 'b' ? element : element.parentElement && element.parentElement.matches('li') && element.parentElement.children.length === 1 && !element.parentElement.textContent.replace(element.textContent, '').trim() ? element.parentElement : element;   // (a point's words in a span: the point gets the click)
-        const before = { step: item.getAttribute('data-reveal-step'), effect: item.getAttribute('data-reveal-effect'), reveal: item.classList.contains('reveal'), order: item.style.getPropertyValue('--order') };
+        const before = { step: item.getAttribute('data-reveal-step'), effect: item.getAttribute('data-reveal-effect'), reveal: item.classList.contains('reveal'), order: item.style.getPropertyValue('--order'), added: item.hasAttribute('data-editor-step-added') };
+        item.removeAttribute('data-editor-step-added');   // (a click asked for: Animation › None leaves it)
         if (action.step) { item.classList.remove('reveal'); item.style.removeProperty('--order'); item.setAttribute('data-reveal-step', String(action.step)); if (action.effect) item.setAttribute('data-reveal-effect', action.effect); else item.removeAttribute('data-reveal-effect'); }   // (never reveal and a click step on one element)
         else { item.removeAttribute('data-reveal-step'); item.removeAttribute('data-reveal-effect'); }
         if (!item.getAttribute('style')) item.removeAttribute('style');
@@ -51,7 +52,7 @@
         const element = aiElementOf(change, scene);
         if (!element || element.getAttribute('data-reveal-step') !== change.after.step || element.getAttribute('data-reveal-effect') !== change.after.effect) return 'ai.cannotUndo';
         this.withLabel(label, () => editor.edit(() => {
-          aiPutAttribute(element, 'data-reveal-step', change.before.step || null); aiPutAttribute(element, 'data-reveal-effect', change.before.effect || null);
+          aiPutAttribute(element, 'data-reveal-step', change.before.step || null); aiPutAttribute(element, 'data-reveal-effect', change.before.effect || null); aiPutAttribute(element, 'data-editor-step-added', change.before.added ? '' : null);
           element.classList.toggle('reveal', change.before.reveal);
           if (change.before.order) element.style.setProperty('--order', change.before.order);
         }, { node: scene }));
