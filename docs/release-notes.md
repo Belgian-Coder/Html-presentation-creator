@@ -81,7 +81,8 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Find and replace:** the options and the Replace buttons have an edge, so you see what you can press. **Talk versions** explains itself in three short sentences, and on a phone two versions stand beside each other.
 - **On a touch screen:** a second finger or a resting palm no longer moves or ends what you drag in the editor, a before and after slider, a scratch card or the pointer on the phone remote.
 - **Animations:** an item you put on a click keeps that click when you give it an animation. Changing an animation to On a click or With the slide no longer leaves it hidden or unseen. The click number goes up to 40.
-- **Videos and sounds** still play in the right order when clicks are renumbered or a slide item is duplicated.
+- **Videos and sounds** still play in the right order when clicks are renumbered or a slide item is duplicated, and never before they show.
+- **Camera:** pressing it twice no longer leaves a second camera on. Discard in Record a take turns the shared tab, the microphone and the camera off.
 - **Code window:** changing the language or the lit lines keeps its clicks.
 - **Effects:** a new row no longer takes over the translations or comments of the row above. An empty Emojis field brings the standard emojis back.
 - **Groups:** Ungroup keeps what is in front in front. Appear leaves locked items alone.

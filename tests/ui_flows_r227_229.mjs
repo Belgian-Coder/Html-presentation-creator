@@ -22,7 +22,7 @@ export async function final227(ctx) {
     if (!await presenterAt(1920, 1080)) { problems.push('final 227: the presenter view did not open'); return; }
     await evaluate(`window.__off = 0; const real = Date.now.bind(Date); Date.now = () => real() + window.__off; document.querySelector('.presenter-pause').click(); 1`); await sleep(400);
     for (let i = 0; i < 6; i++) { await press('ArrowRight'); await sleep(250); }
-    await evaluate(`window.__off += 240000; 1`); await sleep(2500);
+    await evaluate(`window.__off += 240000; 1`); await sleep(2500, true);
     const pace = await evaluate(`(bar => { const segments = [...bar.children].map(s => [parseFloat(s.style.getPropertyValue('--fill')) || 0, parseFloat(s.style.getPropertyValue('--weight')) || 0]); const total = segments.reduce((sum, s) => sum + s[1], 0); return { tick: parseFloat(bar.style.getPropertyValue('--tick')) || 0, fill: segments.reduce((sum, s) => sum + s[0] * s[1], 0) / total, words: document.querySelector('.presenter-pace')?.textContent || '' }; })(document.querySelector('.presenter-time-bar'))`);
     check(pace.tick - pace.fill > 0.08, 'final 227: four minutes on one slide after six quick ones, the pace tick is only ' + Math.round((pace.tick - pace.fill) * 100) + ' percent of the bar past the fill (' + JSON.stringify(pace) + ')');
     for (const [width, height] of [[1920, 1080], [1920, 1200], [2560, 1440]]) {
@@ -284,7 +284,7 @@ export async function presenter228(ctx) {
     if (!await open(2560, 1440, false)) { problems.push('presenter 228: the presenter view did not open at 2560x1440'); return; }
     await evaluate(`window.__off = 0; const real = Date.now.bind(Date); Date.now = () => real() + window.__off; document.querySelector('.presenter-pause').click(); 1`); await sleep(400);
     for (let i = 0; i < 4; i++) { await press('ArrowRight'); await sleep(250); }
-    await evaluate(`window.__off += 3600000; 1`); await sleep(2500);
+    await evaluate(`window.__off += 3600000; 1`); await sleep(2500, true);
     const over = await evaluate(`({ words: document.querySelector('.presenter-pace')?.textContent || '', checks: document.querySelector('.presenter-checks')?.textContent || '', toast: [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' ') })`);
     check(!/[0-9],[0-9]|[0-9]\.[0-9]/.test(over.words), 'presenter 228: an hour over, the pace words show a fraction of a minute: ' + over.words);
     check(!/script/i.test(over.checks + ' ' + over.toast), 'presenter 228: an hour over at 2560x1440 raised a script error: ' + over.checks + ' ' + over.toast);
@@ -314,7 +314,7 @@ export async function slides229(ctx) {
     await show('template-before-after', 1);
     const slider = await evaluate(`(() => { const d = document.querySelector('#stage > section.scene.is-active .ba-divider'); return d ? { role: d.getAttribute('role'), tab: d.tabIndex, now: d.getAttribute('aria-valuenow') } : null; })()`);
     check(slider && slider.role === 'slider' && slider.tab === 0, 'slides 229: the before/after divider is no focusable slider: ' + JSON.stringify(slider));
-    await sleep(2600);
+    await sleep(2600, true);
     await evaluate(`document.querySelector('#stage > section.scene.is-active .ba-divider').focus(); 1`);
     await press('ArrowRight'); await sleep(200);
     const moved = await evaluate(`({ now: document.querySelector('#stage > section.scene.is-active .ba-divider').getAttribute('aria-valuenow'), slide: document.querySelector('#stage > section.scene.is-active').dataset.name })`);
@@ -389,11 +389,11 @@ export async function final229(ctx) {
     // ---- Round 229 final: a mouse drag on the before/after divider leaves no focus there (the arrow keys go on changing slides); the divider's spoken place follows the sweep
     await call('Page.navigate', { url: pathToFileURL(page).href + '?templates=1#template-before-after' });
     if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('final 229: the page did not load the layouts'); return; }
-    await sleep(2000); await evaluate(`document.body.focus(); 1`);
+    await sleep(2000, true); await evaluate(`document.body.focus(); 1`);
     const baState = () => evaluate(`(() => { const s = document.querySelector('#stage > section.scene.is-active'), d = s.querySelector('.ba-divider'); return { slide: s.dataset.name, now: d && d.getAttribute('aria-valuenow'), pos: s.querySelector('.fx-before-after') ? parseFloat(getComputedStyle(s.querySelector('.fx-before-after')).getPropertyValue('--ba-pos')) : null, focus: !!document.activeElement.closest('.ba-divider') }; })()`);
     const baStart = await baState();
     check(baStart.now && Math.abs(+baStart.now - baStart.pos) <= 1, 'final 229: the divider says ' + baStart.now + ' but stands at ' + baStart.pos + ' at the start');
-    await press('ArrowRight'); await sleep(2800);
+    await press('ArrowRight'); await sleep(2800, true);
     const baSwept = await baState();
     check(Math.abs(+baSwept.now - baSwept.pos) <= 1, 'final 229: after the sweep the divider says ' + baSwept.now + ' but stands at ' + baSwept.pos);
     const baAt = await middle(`document.querySelector('#stage > section.scene.is-active .ba-handle')`);

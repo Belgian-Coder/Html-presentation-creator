@@ -413,7 +413,7 @@ export async function editor237(ctx) {
       // Stop while the availability check runs: no download card afterwards
       await evaluate(`window.__availabilityDelay = 1500; 1`);
       await evaluate(`document.querySelector('.editor-assistant textarea').value = 'Make this shorter'; document.querySelector('[data-ai="ask"]').click(); 1`); await sleep(300);
-      await evaluate(`document.querySelector('[data-ai="stop"]')?.click(); 1`); await sleep(2200);
+      await evaluate(`document.querySelector('[data-ai="stop"]')?.click(); 1`); await sleep(2200, true);
       check(await evaluate(`!document.querySelector('.ai-download-ask')`), 'editor237: Stop during the availability check still opened the download card');
     }
     await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: noModel });

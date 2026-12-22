@@ -118,6 +118,7 @@ test('live screen: a drag the browser takes away leaves no listener and no crop'
   const el = { classList: { contains: () => true }, querySelector: selector => (/view/.test(selector) ? view : { style: {} }) };
   dragStart.call({ cropMode: (at, on) => calls.push('crop mode ' + on), setCrop: () => calls.push('crop') }, el, { button: 0, pointerId: 1, clientX: 10, clientY: 10, stopPropagation() {}, preventDefault() {} });
   assert.equal(heard.size, 3);
+  dragStart.call({ cropMode: () => calls.push('second'), setCrop: () => calls.push('second') }, el, { button: 0, pointerId: 2, isPrimary: false, clientX: 50, clientY: 20, stopPropagation() {}, preventDefault() {} });
   heard.get('pointercancel')({ pointerId: 2 });
   assert.equal(heard.size, 3);   // (another finger ends nothing)
   heard.get('pointercancel')({ pointerId: 1 });

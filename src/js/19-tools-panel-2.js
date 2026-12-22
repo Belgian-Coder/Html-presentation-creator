@@ -76,8 +76,7 @@
         const number = clamp(parseInt(input.value, 10) || 0, field === 'step' ? 1 : 0, 40);
         editorCanvas.change(() => {
           if (field === 'order') element.style.setProperty('--order', number);
-          else if (element.matches(':is(video, audio)[data-play-step]')) element.setAttribute('data-play-step', number);
-          else element.setAttribute('data-reveal-step', number);
+          else editorCanvas.setClickNumber(element, number);
         }, { rerender: true, keepClicks: field === 'step' });   // (a typed click number: its gap stays until the next other edit)
         return true;
       }

@@ -113,7 +113,7 @@ export async function slides253({ call, evaluate, waitFor, sleep, press, check, 
   if (await openAt(pathToFileURL(page).href + '?templates=1', 1600, 900)) {
     await goTo('quiz');
     check(await evaluate(`getComputedStyle(document.querySelector('section.scene[data-name="quiz"] .quiz-correct')).fontSize`) === '24px', 'S4: the quiz badge is not 1.5rem (24 px)');
-    await goTo('template-odometer'); await press('ArrowRight'); await sleep(3500);
+    await goTo('template-odometer'); await press('ArrowRight'); await sleep(3500, true);
     const sign = await evaluate(`(() => { const roll = document.querySelector('#stage > section.scene.is-active .fx-od-roll'), sign = roll && roll.querySelector('.fx-od-sign'), col = roll && roll.querySelector('.fx-od-col'); if (!sign || !col) return null;
       const c = document.createElement('canvas').getContext('2d'), metric = (e, ch) => { const s = getComputedStyle(e); c.font = s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily; return c.measureText(ch); };
       const line = (e, lh) => { const m = metric(e, '0'), r = e.getBoundingClientRect(), top = r.top + parseFloat(getComputedStyle(e).paddingTop); return top + (lh - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent; };

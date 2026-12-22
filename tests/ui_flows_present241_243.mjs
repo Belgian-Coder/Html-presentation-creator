@@ -16,11 +16,11 @@ export async function present241(ctx) {
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); Storage.prototype.setItem = () => {}; } catch (e) {} 1`);   // (the page that goes writes nothing more: no talk place, clock or hold comes back)
       await call('Page.navigate', { url: pathToFileURL(page).href + query + hash });
       if (!await waitFor(PAGE_STARTED, 60000)) return false;
-      await sleep(1500); await evaluate(`document.body.focus(); 1`);
+      await quiet(evaluate, 1500); await evaluate(`document.body.focus(); 1`);
       return true;
     };
-    const openPresenter = async (width, height, touch = false, screen = null) => { if (!await openAt(width, height, '', '', touch, screen)) return false; await press('p'); await sleep(1500); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
-    const pressKey = async (key, code, keyCode) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code, windowsVirtualKeyCode: keyCode }); await call('Input.dispatchKeyEvent', { type: 'char', key, text: key }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: keyCode }); await sleep(250); };
+    const openPresenter = async (width, height, touch = false, screen = null) => { if (!await openAt(width, height, '', '', touch, screen)) return false; await press('p'); await waitFor(`!!document.querySelector('.presenter-tools')`, 8000); await quiet(evaluate, 1500); await sleep(300); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
+    const pressKey = async (key, code, keyCode) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code, windowsVirtualKeyCode: keyCode }); await call('Input.dispatchKeyEvent', { type: 'char', key, text: key }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: keyCode }); await sleep(250, true); };
     const lineOnStage = async () => { const box = await evaluate(`(r => [r.x, r.y, r.width, r.height])(document.getElementById('stage').getBoundingClientRect())`); await drag(box[0] + box[2] * .3, box[1] + box[3] * .4, box[0] + box[2] * .6, box[1] + box[3] * .5, 10); };
     // 1. B and W with the pen: the lines show on the board above the blank, the key list shows over it; the board's lines are its own
     for (const key of ['w', 'b']) {
@@ -54,10 +54,10 @@ export async function present241(ctx) {
       const band = await evaluate(BANDS);
       check(band <= 24, 'present 241 PR2 ' + width + 'x' + height + ': an empty band of ' + band + ' px in the presenter view');
       const before = await evaluate(PLACES);
-      await evaluate(`(b => b.textContent.includes('Start') && b.click())(document.querySelector('.presenter-pause')); 1`); await sleep(900);   // (a reload may have kept the running clock and the hold: talkResume)
+      await evaluate(`(b => b.textContent.includes('Start') && b.click())(document.querySelector('.presenter-pause')); 1`); await sleep(900, true);   // (a reload may have kept the running clock and the hold: talkResume)
       const started = await evaluate(PLACES);
       check(started === before, 'present 241 PR2 ' + width + ': Start moved or resized something\n  ' + before + '\n  ' + started);
-      await evaluate(`document.querySelector('.presenter-state[data-state="hold"]:not([hidden])') || document.querySelector('.presenter-tools > .presenter-hold').click(); 1`); await sleep(900);
+      await evaluate(`document.querySelector('.presenter-state[data-state="hold"]:not([hidden])') || document.querySelector('.presenter-tools > .presenter-hold').click(); 1`); await sleep(900, true);
       const held = await evaluate(PLACES);
       check(held === started, 'present 241 PR2 ' + width + ': Hold moved or resized something\n  ' + started + '\n  ' + held);
       if (width === 1366) {   // PR6: Message and Release are 24 px targets
@@ -102,8 +102,8 @@ export async function present241(ctx) {
     }
     // 5. the venn: "Sweet spot" keeps 4.5:1 during the glow, in all 10 themes (the glow is a rim, the label's background never changes)
     if (await openAt(1366, 768, '?templates=1', '#template-venn')) {
-      await waitFor(`document.querySelector('.scene.is-active').dataset.name === 'template-venn'`, 8000); await sleep(1200);
-      await press('ArrowRight'); await sleep(1200); await press('ArrowRight'); await sleep(450);
+      await waitFor(`document.querySelector('.scene.is-active').dataset.name === 'template-venn'`, 8000); await sleep(1200, true);
+      await press('ArrowRight'); await sleep(1200, true); await press('ArrowRight'); await sleep(450, true);
       const glow = await evaluate(`(() => {
         const core = document.querySelector('.scene.is-active .venn-core'), inner = core.querySelector(':scope > div > div'), label = document.querySelector('.scene.is-active .venn-core-label');
         const themes = JSON.parse(document.getElementById('deckThemes').textContent).themes, root = document.documentElement, out = {};
@@ -144,31 +144,31 @@ export async function present243(ctx) {
       await touchScreen(false);
       await leavePage(pathToFileURL(page).href + query + hash);
       if (!await waitFor(PAGE_STARTED, 60000)) return false;
-      await sleep(1500); await evaluate(`document.body.focus(); 1`);
+      await quiet(evaluate, 1500); await evaluate(`document.body.focus(); 1`);
       return true;
     };
-    const openPresenter = async (width, height, query = '', hash = '') => { if (!await openAt(width, height, query, hash)) return false; await press('p'); await sleep(1500); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
+    const openPresenter = async (width, height, query = '', hash = '') => { if (!await openAt(width, height, query, hash)) return false; await press('p'); await waitFor(`!!document.querySelector('.presenter-tools')`, 8000); await quiet(evaluate, 1500); await sleep(300); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
     const shown = selector => evaluate(`(e => !!e && !e.hidden && e.getClientRects().length > 0)(document.querySelector(${JSON.stringify(selector)}))`);
     const clickTool = word => evaluate(`(b => { if (b) b.click(); return !!b; })([...document.querySelectorAll('.presenter-tools button')].find(b => b.textContent.trim() === ${JSON.stringify(word)}))`);
     const sidePlaces = `[...document.querySelectorAll('.presenter-main, .presenter-top, .presenter-next-row, .presenter-setup-slot, .presenter-speaker, .presenter-upnext, .presenter-controls, .presenter-notes-pane')].map(e => (r => [r.x, r.y, r.width, r.height].map(Math.round).join(','))(e.getBoundingClientRect())).join(' ')`;
     // S-feature: the presenter's slide is framed LIVE (red) while an audience window answers (round 243 final: never without one); Hold makes it HELD (amber) with the hold screen small in the corner; nothing moves
     if (await openPresenter(1366, 768)) {
-      await press('ArrowRight'); await sleep(800);
+      await press('ArrowRight'); await sleep(800, true);
       const alone = await evaluate(`(f => !!f && f.hidden && !f.dataset.room)(document.querySelector('.presenter-main > .presenter-live-frame'))`);
       check(alone, 'present 243 S-feature: the slide is ringed LIVE although no audience window is open');
       const known = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
-      await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"]').click(); 1`); await sleep(400);
-      await evaluate(`[...document.querySelectorAll('#presenterMorePanel button')].find(b => /Connect/.test(b.textContent))?.click(); 1`); await sleep(900);
+      await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"]').click(); 1`); await sleep(400, true);
+      await evaluate(`[...document.querySelectorAll('#presenterMorePanel button')].find(b => /Connect/.test(b.textContent))?.click(); 1`); await sleep(900, true);
       await call('Runtime.evaluate', { userGesture: true, expression: `(b => { if (!b) return; const d = b.closest('details'); if (d) d.open = true; b.click(); })(document.querySelector('[data-connect-run="audience"]')); 1` });
       await waitFor(`(f => !!f && f.dataset.room === 'live')(document.querySelector('.presenter-main > .presenter-live-frame'))`, 10000);
-      await press('Escape'); await sleep(300); await evaluate(`document.body.focus(); 1`);
-      await sleep(2500);   // (the audience window's first answers settle the connection row before the places are measured: what Hold may not move is measured with the audience connected)
+      await press('Escape'); await sleep(300, true); await evaluate(`document.body.focus(); 1`);
+      await sleep(2500, true);   // (the audience window's first answers settle the connection row before the places are measured: what Hold may not move is measured with the audience connected)
       const live = await evaluate(`(f => f && { hidden: f.hidden, room: f.dataset.room, tag: document.querySelector('.presenter-room-tag').textContent, ring: getComputedStyle(f).boxShadow, size: (r => Math.round(r.width) + 'x' + Math.round(r.height))(document.querySelector('.presenter-room-tag').getBoundingClientRect()) })(document.querySelector('.presenter-main > .presenter-live-frame'))`);   // (round 245: the LIVE / HELD tag is in the status strip above the slide)
       const before = await evaluate(sidePlaces);
-      await clickTool('Hold'); await sleep(900);
+      await clickTool('Hold'); await sleep(900, true);
       const held = await evaluate(`(f => f && { room: f.dataset.room, tag: document.querySelector('.presenter-room-tag').textContent, size: (r => Math.round(r.width) + 'x' + Math.round(r.height))(document.querySelector('.presenter-room-tag').getBoundingClientRect()), hold: /^Hold screen: /.test((document.querySelector('.presenter-room .presenter-state[data-state="hold"]:not([hidden]) .presenter-state-word') || {}).textContent || '') && !f.children.length })(document.querySelector('.presenter-main > .presenter-live-frame'))`);   // (round 245: the hold screen's words once, in the strip; nothing inside the frame)
       const after = await evaluate(sidePlaces);
-      await clickTool('Release'); await sleep(700);
+      await clickTool('Release'); await sleep(700, true);
       const back = await evaluate(`(f => f && f.dataset.room)(document.querySelector('.presenter-live-frame'))`);
       check(live && !live.hidden && live.room === 'live' && live.tag === 'Live' && /31, 158, 140/.test(live.ring) && !/198, 42, 47/.test(live.ring) && held && held.room === 'held' && held.tag === 'Held' && held.hold && live.size === held.size && before === after && back === 'live',
         'present 243 S-feature: the live frame (round 303: one teal line LIVE, amber HELD with the hold screen) or Hold moved something ' + JSON.stringify({ live, held, back, moved: before !== after && [before, after] }));
@@ -177,7 +177,7 @@ export async function present243(ctx) {
     // S2: Set up › Yes, record: a quiet "Recording run" state once the talk runs (not "Rehearsing")
     if (await openPresenter(1366, 768)) {
       await evaluate(`document.querySelector('.rehearse-ask-yes')?.click(); 1`); await sleep(300);
-      await press('ArrowRight'); await sleep(900);
+      await press('ArrowRight'); await sleep(900, true);
       const rec = await evaluate(`(s => s && { shown: !s.hidden && s.getClientRects().length > 0, word: s.querySelector('.presenter-state-word').textContent.trim(), rehearse: !document.querySelector('.presenter-state[data-state="rehearse"]').hidden })(document.querySelector('.presenter-state[data-state="recording"]'))`);   // (round 246: the chip also holds its short words for a short strip)
       check(rec && rec.shown && rec.word === 'Recording run' && !rec.rehearse, 'present 243 S2: a recorded run shows no "Recording run" state ' + JSON.stringify(rec));
     }
@@ -186,7 +186,7 @@ export async function present243(ctx) {
       await evaluate(`(b => b.textContent.includes('Start') && b.click())(document.querySelector('.presenter-pause')); 1`); await sleep(600);
       await evaluate(`document.querySelector('.presenter-open-drawer[data-drawer="keys-drawer"]').click(); 1`); await sleep(600);
       const drawer = await evaluate(`!!document.querySelector('.keys-drawer.is-open')`);
-      await press('Escape'); await sleep(300);
+      await press('Escape'); await sleep(300, true);
       const first = { open: !!await evaluate(`!!document.querySelector('.presenter-tools')`), drawer: await evaluate(`!!document.querySelector('.keys-drawer.is-open')`), chip: await shown('.presenter-esc-chip') };
       await press('Escape'); await sleep(400);
       const gone = !await evaluate(`!!document.querySelector('.presenter-tools')`);
@@ -226,7 +226,7 @@ export async function present243(ctx) {
     }
     if (await openAt(1366, 768, '', '#every-word')) {
       const kin = await evaluate(`(() => { const el = document.querySelector('#stage > section.scene.is-active .fx-kinetic'); return { step: getComputedStyle(el).getPropertyValue('--kin-step').trim() }; })()`);
-      await sleep(1500);
+      await sleep(1500, true);
       const landed = await evaluate(`document.querySelector('#stage > section.scene.is-active .fx-kinetic').classList.contains('fx-kinetic-landed')`);
       check(kin.step === '240ms' && landed, 'present 243 S7: the kinetic words are not 240 ms apart or the key word gets no glow ' + JSON.stringify({ kin, landed }));
     }
@@ -234,13 +234,13 @@ export async function present243(ctx) {
     if (await openPresenter(1366, 768)) {
       await evaluate(`[...document.querySelectorAll('button')].find(b => /Open audience window/.test(b.textContent))?.click(); 1`);
       await waitFor(`(t => !!t && !t.hidden && t.dataset.room === 'live')(document.querySelector('.presenter-room-tag'))`, 6000);
-      await press('ArrowRight'); await sleep(900);
+      await press('ArrowRight'); await sleep(900, true);
       const line = await evaluate(`(s => s && { shown: !s.hidden && s.getClientRects().length > 0, inSlot: !!s.closest('.presenter-setup-slot'), tag: document.querySelector('.presenter-room-tag').textContent })(document.querySelector('.presenter-setup-open'))`);
       const before = await evaluate(sidePlaces);
-      await clickTool('Hold'); await sleep(900);
+      await clickTool('Hold'); await sleep(900, true);
       const swapped = await evaluate(`({ tag: document.querySelector('.presenter-room-tag').dataset.room, hold: !document.querySelector('.presenter-state[data-state="hold"]').hidden })`);
       const after = await evaluate(sidePlaces);
-      await clickTool('Release'); await sleep(600);
+      await clickTool('Release'); await sleep(600, true);
       check(line && line.shown && line.inSlot && line.tag === 'Live' && swapped.tag === 'held' && swapped.hold && before === after, 'present 243 S8: the kept row at 1366 is an empty band, the strip says no Live, or Hold moved something ' + JSON.stringify({ line, swapped, moved: before !== after }));
     }
     // (the part leaves no presenter view or audience window behind, as present242 does)
@@ -259,13 +259,13 @@ export async function present242(ctx) {
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); Storage.prototype.setItem = () => {}; } catch (e) {} 1`);
       await call('Page.navigate', { url: pathToFileURL(page).href + query + hash });
       if (!await waitFor(PAGE_STARTED, 60000)) return false;
-      await sleep(1500); await evaluate(`document.body.focus(); 1`);
+      await quiet(evaluate, 1500); await evaluate(`document.body.focus(); 1`);
       return true;
     };
-    const openPresenter = async (width, height, hash = '') => { if (!await openAt(width, height, '', hash)) return false; await press('p'); await sleep(1500); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
-    const ctrlK = async () => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await sleep(400); };
+    const openPresenter = async (width, height, hash = '') => { if (!await openAt(width, height, '', hash)) return false; await press('p'); await waitFor(`!!document.querySelector('.presenter-tools')`, 8000); await quiet(evaluate, 1500); await sleep(300); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
+    const ctrlK = async () => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await sleep(400, true); };
     const shown = selector => evaluate(`(e => !!e && !e.hidden && e.getClientRects().length > 0)(document.querySelector(${JSON.stringify(selector)}))`);
-    const enter = async () => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await call('Input.dispatchKeyEvent', { type: 'char', key: 'Enter', text: '\r' }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await sleep(400); };   // (a button pressed by the keyboard: its click comes with the char)
+    const enter = async () => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await call('Input.dispatchKeyEvent', { type: 'char', key: 'Enter', text: '\r' }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await sleep(400, true); };   // (a button pressed by the keyboard: its click comes with the char)
     const open = () => evaluate(`!!document.querySelector('.presenter-tools')`);
     // S1: nothing runs: one Esc closes; the clock runs: the first Esc shows the chip and keeps the view, it goes after 2 s, then two quick Escs close
     if (await openPresenter(1366, 768)) {
@@ -276,7 +276,7 @@ export async function present242(ctx) {
       await evaluate(`(b => b.textContent.includes('Start') && b.click())(document.querySelector('.presenter-pause')); 1`); await sleep(600);
       await press('Escape'); await sleep(200);
       const first = { open: await open(), chip: await shown('.presenter-esc-chip') };
-      await sleep(2300);
+      await sleep(2300, true);
       const later = { open: await open(), chip: await shown('.presenter-esc-chip') };
       await press('Escape'); await press('ArrowRight'); await press('Escape'); await sleep(200);
       const between = await open();
@@ -288,7 +288,7 @@ export async function present242(ctx) {
       await evaluate(`(b => b.textContent.includes('Start') && b.click())(document.querySelector('.presenter-pause')); 1`); await sleep(600);
       await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
       for (let i = 0; i < 6; i++) { await sleep(60); await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, autoRepeat: true }); }
-      await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(300);
+      await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(300, true);
       const held = await evaluate(`({ open: !!document.querySelector('.presenter-tools'), role: (c => c && c.getAttribute('role'))(document.querySelector('.presenter-esc-chip')), hidden: (c => c && c.getAttribute('aria-hidden'))(document.querySelector('.presenter-esc-chip')), said: (r => r ? r.textContent : '')(document.getElementById('srAnnouncer')) })`);
       check(held.open && !held.role && held.hidden === 'true' && /Esc again/i.test(held.said), 'present 242 final: holding Esc closed the presenter view, or the chip is a status made with its words (not said once) ' + JSON.stringify(held));
       await press('Escape'); await sleep(400);
@@ -312,7 +312,7 @@ export async function present242(ctx) {
       const before = await evaluate(`document.querySelector('#stage > section.scene.is-active').dataset.name`);
       await press('g'); await sleep(600);
       const onCard = await evaluate(`!!document.activeElement.closest('.slides-drawer') && document.activeElement.matches('.slide-card.is-current')`);
-      await press('ArrowRight'); await sleep(300);
+      await press('ArrowRight'); await sleep(300, true);
       const moved = await evaluate(`document.querySelector('#stage > section.scene.is-active').dataset.name`) !== before;
       await press('g'); await sleep(500);
       const after = await evaluate(`({ inDrawer: !!document.activeElement.closest('.presenter-drawer'), onButton: document.activeElement.matches('button') })`);
@@ -321,7 +321,7 @@ export async function present242(ctx) {
     // S7: the Next picture shows the next slide as it opens (coach: no tick shown) with a chip "4 clicks"
     if (await openPresenter(1366, 768, '#cockpit-timer')) {   // (round 254: the slide before coach)
       for (let i = 0; i < 8 && await evaluate(`document.querySelector('.presenter-next-row .presenter-label > span[data-ui]').dataset.ui !== 'presenter.nextLabel'`); i++) { await press('ArrowRight'); await sleep(400); }
-      await sleep(800);
+      await sleep(800, true);
       const next = await evaluate(`(() => { const box = document.querySelector('.presenter-preview'), copy = box.querySelector(':scope > .presenter-preview-stage:last-of-type > section'), chip = box.querySelector('.presenter-preview-clicks');
         return { slide: copy && copy.dataset.name, revealed: copy ? copy.querySelectorAll('[data-reveal-step].is-revealed').length : -1, ticked: copy ? [...copy.querySelectorAll('[data-reveal-effect="tick"]')].filter(li => getComputedStyle(li, '::before').content.includes('✓')).length : -1, steps: copy ? copy.querySelectorAll('[data-reveal-step]').length : -1, chip: chip ? chip.textContent : '' }; })()`);
       check(next.slide === 'coach' && next.revealed === 0 && next.ticked === 0 && /^\d+ clicks?$/.test(next.chip), 'present 242 S7: the Next picture is not the next slide as it opens, with its clicks chip ' + JSON.stringify(next));
@@ -355,11 +355,11 @@ export async function present242(ctx) {
     if (await openPresenter(683, 384)) {
       const known = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
       await call('Runtime.evaluate', { userGesture: true, expression: `(b => b && b.click())([...document.querySelectorAll('.presenter-view button')].find(b => /Open audience window/.test(b.textContent))); 1` });
-      await sleep(4000);
+      await sleep(4000, true);
       const holds = await evaluate(`[...document.querySelectorAll('.presenter-tools > .presenter-hold, .presenter-phone-hold')].filter(e => e.getClientRects().length).map(e => e.className)`);
       const PLACES = `[...document.querySelectorAll('.presenter-main, .presenter-top, .presenter-next-row, .presenter-notes-pane, .presenter-tools > button, .presenter-phone-nav button')].filter(e => e.getClientRects().length).map(e => (r => [r.x, r.y, r.width, r.height].map(Math.round).join(','))(e.getBoundingClientRect())).join(' ')`;
       const before = await evaluate(PLACES);
-      await evaluate(`document.querySelector('.presenter-phone-hold').click(); 1`); await sleep(900);
+      await evaluate(`document.querySelector('.presenter-phone-hold').click(); 1`); await sleep(900, true);
       const held = await evaluate(PLACES);
       check(holds.length === 1 && /presenter-phone-hold/.test(holds[0]), 'present 242 S10: Hold shows ' + holds.length + ' times at 683x384 with an audience window ' + JSON.stringify(holds));
       check(held === before, 'present 242 S10: Hold moved or resized something at 683x384\n  ' + before + '\n  ' + held);

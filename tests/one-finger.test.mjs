@@ -12,5 +12,7 @@ test('every drag outside the editor knows which finger it follows', () => {
   const listens = manifestOrder.filter(part => !isEditorPart(part.name) && /'pointermove'/.test(part.text)).map(part => part.name);
   assert.ok(listens.length > 5, 'the parts are found');
   assert.deepEqual(listens.filter(name => !NO_DRAG.has(name) && !/pointerId === |pointerId !== |hasPointerCapture\(event\.pointerId\)/.test(manifestOrder.find(part => part.name === name).text)), []);
+  // a second finger must not start a drag of its own either: a part with a pointermove drag asks at pointerdown which finger it is
+  assert.deepEqual(listens.filter(name => !NO_DRAG.has(name) && !/isPrimary|!== pointer\b|pointer !== null|pointer !== event|inkTakes|this\.active\)/.test(manifestOrder.find(part => part.name === name).text)), []);
   assert.deepEqual([...NO_DRAG.keys()].filter(name => !listens.includes(name)), [], 'the list holds only parts that listen');
 });

@@ -203,7 +203,7 @@
             media.forEach(node => {
               const play = playStepOf(node);
               if (before) node.setAttribute('data-play-step', clamp(revealStepOf(member) + Math.max(0, play - before), 1, 40));
-              else if (held.length && play >= first) node.setAttribute('data-play-step', play + needed);
+              else node.setAttribute('data-play-step', clamp(Math.max(revealStepOf(member), held.length && play >= first ? play + needed : play), 1, 40));   // (it never plays before it shows)
             });
           }
         });

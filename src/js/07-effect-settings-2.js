@@ -110,7 +110,7 @@
           message.classList.remove('me', 'them');
           message.classList.add(side);
           const avatar = message.querySelector('.fx-avatar');
-          if (avatar && avatars[side]) avatar.replaceWith(fxNewCopy(avatars[side]));
+          if (avatar && avatars[side]) avatar.replaceWith(editorCanvas.freshCopy(avatars[side]));   // (the same speaker: its translations stay)
         }
         fxSetText(message.querySelector('.fx-bubble'), match ? match[2].trim() : line);
       }), first);

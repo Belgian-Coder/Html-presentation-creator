@@ -295,6 +295,7 @@
       if (this.phase !== 'list' || !askToConfirm(ui('take.discardAsk'))) return;
       await this.forget(this.segments.map(segment => segment.id));
       this.segments = [];
+      this.release();   // (the shared tab, the microphone and the camera go off)
       this.phase = 'idle';
       this.showStart();
     },
@@ -382,7 +383,14 @@
     /** Turns the camera on and shows the bubble in its corner (on the stage, so it is in the video); false when there is no picture. */
     async cameraOn() {
       if (!this.camera) {
-        try { this.camera = await cameraBubble.open(); } catch (error) { showToast(ui('take.noCamera')); return false; }
+        const ask = this.asking = this.asking || cameraBubble.open();   // (one camera, also when the button is pressed twice)
+        let camera;
+        try { camera = await ask; } catch (error) { if (this.asking === ask) { this.asking = null; showToast(ui('take.noCamera')); } return false; }
+        if (this.camera !== camera) {
+          if (this.asking !== ask) { cameraBubble.stop(camera); return false; }   // (turned off or let go meanwhile)
+          this.asking = null;
+          this.camera = camera;
+        }
       }
       if (!this.bubble) this.bubble = cameraBubble.make(this.camera);
       else cameraBubble.show(this.bubble, this.camera);
@@ -391,6 +399,7 @@
     },
     /** Turns the camera off and removes the bubble. */
     cameraOff() {
+      this.asking = null;
       cameraBubble.stop(this.camera);
       if (this.bubble) this.bubble.remove();
       this.camera = this.bubble = null;

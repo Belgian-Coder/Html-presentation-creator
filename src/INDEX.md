@@ -192,7 +192,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-fx-analysis.js, 277 lines: Effects: waterfall and small multiples
 - js/07-fx-sankey-decision.js, 445 lines: Effects: sankey and decision tree
 - js/07-fx-charts-3.js, 325 lines: Effects: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a written list)
-- js/07-fx-live-screen.js, 460 lines: Effects: live screen (another window, tab or screen shared live into the slide; webcam bubble, crop, pause, stop; the audience window shows it too) and its pure crop helpers
+- js/07-fx-live-screen.js, 467 lines: Effects: live screen (another window, tab or screen shared live into the slide; webcam bubble, crop, pause, stop; the audience window shows it too) and its pure crop helpers
 - js/07-fx-live-camera.js, 324 lines: Effects: live camera (cameraBubble, the round or rounded camera picture on the stage that Record a take shares; liveCamera, the bubble while presenting: V or the presenter view, in the window that shows the slides; the fx-webcam element, a camera placed on one slide)
 - js/07-fx-applause.js, 160 lines: Effects: applause meter (the room claps, the microphone level fills a gauge live with a peak mark, the next click stamps "Loudest: 87")
 - js/07-fx-what-if-formula.js, 87 lines: Effects: what-if, its safe formula reader (formulaTokens, formulaParse, formulaRun: numbers, names, + − × ÷ and brackets, never run as code)
@@ -428,8 +428,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/18-canvas-element-kinds.js [editor], 148 lines: Section 18: editorCanvas methods for the Element tab's sections by kind of element (picture, video, sound, number, progress, chart, QR code, break, agenda item, quiz answer, table, link, cards per row, list)
 - js/18-canvas-element-sections.js [editor], 143 lines: Section 18: editorCanvas methods for the Element tab's general sections (layout, appears, advanced, keyframes)
 - js/18-canvas-element-2.js [editor], 182 lines: Section 18: editorCanvas methods for the Element tab: video and sound switches, animation triggers, the panel change handler, media, chart and content changes; continues in 18-canvas-element-place
-- js/18-canvas-element-place.js [editor], 194 lines: Section 18: editorCanvas methods for lesson, link, place and appear changes from the Element tab
-- js/18-canvas-element-animations.js [editor], 127 lines: Section 18: editorCanvas methods for own animations (choose, change, set the trigger, preview)
+- js/18-canvas-element-place.js [editor], 200 lines: Section 18: editorCanvas methods for lesson, link, place and appear changes from the Element tab
+- js/18-canvas-element-animations.js [editor], 133 lines: Section 18: editorCanvas methods for own animations (choose, change, set the trigger, preview)
 - js/18-canvas-buttons.js [editor], 318 lines: Section 18: editorCanvas methods for the Element tab's buttons (runAction), chart colours, keyframes and text formatting
 - js/18-canvas-files.js [editor], 300 lines: Section 18: editorCanvas methods for files (pictures, videos, the logo, replacing media) and the start of Insert a block
 - js/18-canvas-buttons-2.js [editor], 331 lines: Section 18: editorCanvas methods for tables, count-up, items that appear and inserting blocks. Closes `editorCanvas`
@@ -461,7 +461,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/19-tools-check-result.js [editor], 145 lines: Section 19: editorTools methods for Check my slides, part 3: groups and summary, the result list; continues in 19-tools-check-go
 - js/19-tools-check-go.js [editor], 274 lines: Section 19: editorTools methods for Check my slides, part 4: canvas twins, Go and Fix, example and empty texts
 - js/19-tools-panel.js [editor], 318 lines: Section 19: editorTools methods for Crop (on the slide), adding a comment, used colours
-- js/19-tools-panel-2.js [editor], 344 lines: Section 19: editorTools methods for changes from the panel (deck settings, text, shape, picture, box) and slide backgrounds
+- js/19-tools-panel-2.js [editor], 343 lines: Section 19: editorTools methods for changes from the panel (deck settings, text, shape, picture, box) and slide backgrounds
 - js/19-tools-buttons.js [editor], 235 lines: Section 19: editorTools methods for the panel's buttons, layer order, Save as layout and inserted free blocks
 - js/19-tools-clipboard.js [editor], 370 lines: Section 19: editorTools methods for copy, cut, paste of elements and pictures; continues in 19-tools-paste
 - js/19-tools-paste.js [editor], 276 lines: Section 19: editorTools methods for the clipboard events, pasting text, tab rows and keys, second half of 19-tools-clipboard
@@ -512,8 +512,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20e-editor-share.js [editor], 243 lines: Section 20e: editorShare, File › Share and export…: one window of cards, one card per outcome, each running an existing save, print or export command
 - js/20e-editor-copy-receipt.js [editor], 116 lines: Section 20e: editorCopyReceipt (round 249), "What leaves with this copy" in each Save a copy… window and on the page cards of Share and export: the slides, files and languages a copy holds, the language it opens in, and what COPY_POLICY took out, row by row, counted on the copy as editor.finishCopy makes it for the save (round 250: the same steps serialize writes)
 - js/20e-editor-output-scope.js [editor], 146 lines: Section 20e: outputScope (round 304), which slides every output of the editor holds: All slides or one talk version, with or without the backup slides; the "Slides to output" bar of Share and export, the Print choice and the version field of Video and Record a take
-- js/20e-editor-video-export.js [editor], 479 lines: Section 20e: videoExport, File › Share and export… as video…: the deck plays by itself in a new tab that records its own slide (screen share of this tab, cut to the stage) into a WebM or MP4 file
-- js/20e-editor-take.js [editor], 521 lines: Section 20e: takeExport and takeRecorder, Record a take: you present the talk yourself in a new tab (keys, clicker, voice, a round camera bubble) and it becomes a video; Retake from a slide records on from there and the runs are joined. Pure helpers takeJoinPlan, takeRetakeCut, takeIsWhole
+- js/20e-editor-video-export.js [editor], 480 lines: Section 20e: videoExport, File › Share and export… as video…: the deck plays by itself in a new tab that records its own slide (screen share of this tab, cut to the stage) into a WebM or MP4 file
+- js/20e-editor-take.js [editor], 530 lines: Section 20e: takeExport and takeRecorder, Record a take: you present the talk yourself in a new tab (keys, clicker, voice, a round camera bubble) and it becomes a video; Retake from a slide records on from there and the runs are joined. Pure helpers takeJoinPlan, takeRetakeCut, takeIsWhole
 - js/20e-editor-transcript.js [editor], 70 lines: Section 20e: editorTranscripts, the editor's part of Keep a transcript: Keep in the file (data-transcripts on #deck, one undo step) and Captions for the narration (each narrated slide's captions from its lines, one undo step); commands transcripts and export-transcript
 - js/20f-editor-touch.js [editor], 169 lines: Section 20f: editorFilmstrip, the slide strip for tablets and phones
 - js/20f-editor-touch-start.js [editor], 448 lines: Section 20f: editorTouch, tablets and phones, first part (the touch object: set-up, hit tests, taps). Continues in 20f-editor-touch-typing

@@ -107,6 +107,12 @@
     },
     /** The next click of the slide (one after its last click step, at most 40): a new "on a click" item comes after the ones already there. */
     nextClickStep(scene = this.scene) { return Math.min(stepsOf(scene) + 1, 40); },
+    /** A typed click number: the click the element appears on; a video or sound that also plays on a click stays as many clicks after it, and one that only plays gets it as its play click. */
+    setClickNumber(element, number) {
+      const appears = revealStepOf(element), plays = element.matches(':is(video, audio)[data-play-step]') ? playStepOf(element) : 0;
+      if (appears || !plays) element.setAttribute('data-reveal-step', number);
+      if (plays) element.setAttribute('data-play-step', appears ? clamp(number + Math.max(0, plays - appears), 1, 40) : number);
+    },
     /** An attribute set to `value`, or taken away when the value is empty. */
     setOrRemove(element, name, value) { if (value) element.setAttribute(name, value); else element.removeAttribute(name); },
     /** The table of a chart written from the Rows field. One line "label: value" per row (a * in front: amber); with several series the first line is the header "| Ours | *Rival A" and the rows are "label | 12 | 9". */

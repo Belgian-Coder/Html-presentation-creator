@@ -119,7 +119,7 @@ async function swipe(x1, y1, x2, y2, steps = 8) {
   await touch('touchEnd', [], 0.016 * steps + 0.016); await settled(600);
 }
 /** A finger held `ms` without moving. */
-async function hold(x, y, ms = 800) { await touch('touchStart', [[x, y]], 0); await sleep(ms); await touch('touchEnd', [], ms / 1000); await sleep(500); }
+async function hold(x, y, ms = 800) { await touch('touchStart', [[x, y]], 0); await sleep(ms, true); await touch('touchEnd', [], ms / 1000); await sleep(500); }
 /** The middle of what the expression `selector` finds, scrolled into view, or null. */
 const middle = selector => evaluate(`(e => { if (!e) return null; e.scrollIntoView({ block: 'center', inline: 'center' }); const r = e.getBoundingClientRect(); return r.width && r.height ? [r.x + r.width / 2, r.y + r.height / 2] : null; })(${selector})`);
 /** A tap on what the CSS `selector` finds; false when nothing visible is there. */
@@ -326,7 +326,7 @@ try {
   await evaluate(`localStorage.clear(); sessionStorage.clear(); addEventListener('pagehide', () => { try { sessionStorage.clear(); localStorage.clear(); } catch (e) {} }); 1`);   // (a part before may have presented in this tab, and a reloaded presenting window opens its presenter view again on purpose: the place it keeps on the way out is dropped too)
   await call('Page.reload', {});
   await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 30000);
-  await sleep(2800);   // (the hint is due 1.8 s after the load)
+  await sleep(2800, true);   // (the hint is due 1.8 s after the load)
   { const strip = await evaluate(`[...document.querySelectorAll('.phone-choice')].some(e => e.getClientRects().length)`), hint = await evaluate(`[...document.querySelectorAll('.fullscreen-hint')].filter(e => e.getClientRects().length).map(e => e.className + ' ' + e.textContent.trim().slice(0, 40))`);
   check(strip, 'phone 230: the lying phone shows no answer strip on the quiz ');
   check(!hint.length, "phone 230: the swipe hint shows over the lying phone's answer strip " + JSON.stringify(hint)); }
@@ -402,7 +402,7 @@ try {
     if (!await device(390, 844, '?lang=fr')) { problems.push('phone 252: the narrated copy did not start'); return; }
     const start = await evaluate(`(b => b ? [b.getAttribute('lang'), b.querySelector('h2').getAttribute('lang'), b.querySelector('button').textContent.trim()] : null)(document.querySelector('.narrated-start'))`);
     check(start && start[0] === 'en' && start[1] === 'fr', 'phone 252 P3: the Start screen is not English with the deck title in French ' + JSON.stringify(start));
-    await tapOn('.narrated-start button'); await sleep(1600);
+    await tapOn('.narrated-start button'); await sleep(1600, true);
     const stage = await evaluate(`(() => { const box = document.querySelector('.caption-stage'), now = box && box.querySelector('.is-now'), slide = document.getElementById('stage').getBoundingClientRect(), bar = document.querySelector('.controls').getBoundingClientRect();
       if (!box || box.hidden || !now) return null; const r = box.getBoundingClientRect(), s = now.querySelector('.is-spoken');
       return { on: document.getElementById('deck').classList.contains('has-caption-stage'), lang: now.getAttribute('lang'), group: box.getAttribute('lang'), size: parseFloat(getComputedStyle(now).fontSize), text: now.textContent.slice(0, 30), spoken: s ? s.textContent : '', underline: s ? getComputedStyle(s).textDecorationLine : '',

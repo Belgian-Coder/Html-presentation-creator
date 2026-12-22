@@ -100,9 +100,8 @@ def git(*args):
 def main():
     """Checks the lines changed against the merge base with origin/main (else the local main); says so and passes when there is no git or no base."""
     base = (git('merge-base', 'HEAD', 'origin/main') or git('merge-base', 'HEAD', 'main') or '').strip()   # (no origin/main, as in a clone without the remote: the local main)
-    branch = (git('rev-parse', '--abbrev-ref', 'HEAD') or '').strip()
-    if not base or branch == 'main':
-        print('lint_shorthand_var: no Git history to compare with (or on main): nothing checked')
+    if not base:
+        print('lint_shorthand_var: no Git history to compare with: nothing checked')
         return 0
     diff = git('diff', '-U0', '--no-color', base, '--', 'src/css', 'src/js') or ''
     messages = lint(diff)

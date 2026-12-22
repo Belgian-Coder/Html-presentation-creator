@@ -89,3 +89,27 @@ test('On-device AI: a download whose files are forgotten while they are joined k
   await Promise.all([start, forget]);
   assert.deepEqual(chosen, []);
 });
+
+test('Live screen and Record a take: a second press on Camera while the browser asks opens no second camera; one turned off meanwhile is let go', async () => {
+  const asked = [], navigator = { mediaDevices: { getUserMedia: () => { const ask = held(); asked.push(ask); return ask.promise; } } };
+  const name = 'toggleCamera';
+  const camera = load([[name, '07-fx-live-screen.js']], { navigator, showToast() {}, ui: key => key, liveErrorKey: () => 'x' })[name];
+  const run = { stream: {} }, live = { run: () => run, render() {}, tell() {} }, el = { querySelector: () => null };
+  const first = camera.call(live, el, true), second = camera.call(live, el, true), stream = streamStub();
+  assert.equal(asked.length, 1);
+  await camera.call(live, el, false);
+  asked[0].resolve(stream);
+  await Promise.all([first, second]);
+  assert.deepEqual([stream.track.stopped, run.camera], [true, null]);
+
+  let opened = 0;
+  const open = held(), stopped = [], { cameraOn, cameraOff } = load([['cameraOn', '20e-editor-take.js'], ['cameraOff', '20e-editor-take.js']], { cameraBubble: { open: () => { opened++; return open.promise; }, make: () => ({ dataset: {}, remove() {} }), show() {}, stop: media => { if (media) stopped.push(media); } }, CAMERA_CORNERS: ['br'], showToast() {}, ui: key => key });
+  const take = { cameraOn, cameraOff, camera: null, bubble: null };
+  const both = [take.cameraOn(), take.cameraOn()], picture = streamStub();
+  open.resolve(picture);
+  assert.deepEqual([await Promise.all(both), opened, take.camera], [[true, true], 1, picture]);
+  take.cameraOff();
+  const late = take.cameraOn();
+  take.cameraOff();
+  assert.deepEqual([await late, take.camera, stopped], [false, null, [picture, picture]]);
+});

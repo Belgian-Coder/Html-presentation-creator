@@ -53,13 +53,13 @@ export async function r276a({ call, evaluate, waitFor, sleep, press, check, prob
   check(await rehearsing() === 'true', 'r276a S1: Rehearse did not start');
   await evaluate(`document.body.focus(); 1`);
   for (let i = 0; i < 3; i++) { await press('ArrowRight'); await sleep(900); }
-  await sleep(6000);
+  await sleep(6000, true);
   const slideBefore = await evaluate(`document.querySelector('.scene.is-active').dataset.name`);
   await call('Page.reload', {});
-  await waitFor(`document.readyState === 'complete' && !!document.querySelector('.presenter-tools')`, 30000); await sleep(3500);
+  await waitFor(`document.readyState === 'complete' && !!document.querySelector('.presenter-tools')`, 30000); await sleep(3500, true);
   check(await rehearsing() === 'true', 'r276a S1: after a reload the Rehearse chip is off');
   check(await evaluate(`document.querySelector('.scene.is-active').dataset.name`) === slideBefore, 'r276a S1: the reload lost the slide');
-  await evaluate(`document.body.focus(); 1`); await press('ArrowRight'); await sleep(2500);
+  await evaluate(`document.body.focus(); 1`); await press('ArrowRight'); await sleep(2500, true);
   // S2: Esc twice closes the view during the rehearsal
   await evaluate(`document.body.focus(); 1`); await press('Escape'); await sleep(300); await press('Escape'); await sleep(1500);
   const toast = await evaluate(`[...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | ')`);

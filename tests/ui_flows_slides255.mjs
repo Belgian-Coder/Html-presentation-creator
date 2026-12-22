@@ -101,7 +101,7 @@ export async function slides255({ call, evaluate, waitFor, sleep, press, check, 
   const before = await evaluate(`(s => s[s.findIndex(x => x.dataset.name === 'chapter-2') - 1]?.dataset.name)([...document.querySelectorAll('#stage > section.scene')])`);
   if (!before || !await openAt(url + '#' + before)) { problems.push('slides255 S4: the deck did not start before chapter 2'); return; }
   await evaluate(`window.__warns = []; const warn = console.warn; console.warn = (...a) => { window.__warns.push(a.join(' ')); warn.apply(console, a); }; 1`);
-  await press('p'); await sleep(2000);
+  await press('p'); await sleep(2000, true);
   const view = await evaluate(`({ panel: !!document.querySelector('.presenter-view'), warns: window.__warns.filter(w => /KEY_HELP/.test(w)), open: (document.querySelector('.presenter-speaker-open') || {}).textContent || '',
     quote: (document.querySelector('.presenter-next-words q') || {}).textContent || '' })`);
   check(view.panel && !view.warns.length, 'slides255 S4: the Keys list warns about keys the presenter view leaves out ' + JSON.stringify(view.warns));

@@ -10,7 +10,13 @@
       let name = value;
       if (value.startsWith('preset:')) {
         name = value.slice(7);
-        definitions[name] = JSON.parse(JSON.stringify(ANIMATION_PRESETS[name]));
+        const definition = JSON.parse(JSON.stringify(ANIMATION_PRESETS[name]));
+        if (keepsClick && definition.trigger === 'slide') {   // (on a click: under a name of its own, so the next item that gets the preset does not wait for a click)
+          definition.trigger = 'click';
+          const preset = name, free = key => !hasOwn(definitions, key) || JSON.stringify(definitions[key]) === JSON.stringify(definition);
+          for (let n = 2; name === preset || !free(name); n++) name = preset + '-' + n;
+        }
+        definitions[name] = definition;
       } else if (value === 'new') {
         name = animationName('animation');
         for (let n = 2; hasOwn(definitions, name); n++) name = 'animation-' + n;
@@ -28,7 +34,7 @@
       element.style.removeProperty('--split-stagger');
       if (definitions[name].trigger === 'click') this.dropHidingEffect(element);
       else if (withSlide) this.dropHoldingClick(element);
-      else if (keepsClick) this.setAnimationTrigger(element, 'click');
+      else if (keepsClick) this.setAnimationTrigger(element, 'click', value !== 'new');
       if (!element.getAttribute('style')) element.removeAttribute('style');
     },
     /** An animation on the element's click replaces a click effect that hides it (it would hide the animation). */

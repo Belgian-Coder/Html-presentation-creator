@@ -8,6 +8,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { quiet } from './quiet.mjs';
 
 const TIMES = { title: 20, 'what-if': 40, cockpit: 40, captions: 40, share: 40, next: 40, thanks: 20 };   // (4:00; the countdown starts after the title: 3:40)
 const KEY = 'presentation-deck.estimates';
@@ -34,7 +35,7 @@ export async function present252({ call, evaluate, waitFor, sleep, press, check,
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: touch ? 'coarse' : 'fine' }, { name: 'hover', value: touch ? 'none' : 'hover' }, { name: 'prefers-reduced-motion', value: 'no-preference' }] });
     await leavePage(url + query + hash);
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
-    await sleep(1500); await evaluate(`document.body.focus(); 1`);
+    await quiet(evaluate, 1500); await evaluate(`document.body.focus(); 1`);
     return true;
   };
   const own = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));

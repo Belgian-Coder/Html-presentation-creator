@@ -111,7 +111,7 @@ export async function round213(ctx) {
       await sleep(700);
       const toast = await evaluate(`(t => { const n = document.querySelector('.phone-text .phone-next'), r = t && t.getBoundingClientRect(), q = n && n.getBoundingClientRect(); return { on: !!t, over: !!(r && q && q.height && r.bottom > q.top + 1 && r.top < q.bottom) }; })(document.querySelector('#deck > .toast'))`);
       check(!toast.on || !toast.over, 'phone toast: it stands over the Up next line');
-      await sleep(2400);
+      await sleep(2400, true);
       check(await evaluate(`!!document.querySelector('#deck > .toast')`), 'phone toast: a long message left after 3 s (60 ms a character wanted)');
     }
   }
@@ -239,7 +239,7 @@ export async function phoneWords224(ctx) {
     await evaluate(`location.hash = '#in-the-room'`); await sleep(1800);
     const room = await evaluate(`document.querySelector('.phone-text')?.innerText || ''`);
     check(room.includes('Laser pointer') && !/Hold Ctrl|Press D or H|Press L or Z/.test(room), 'phone words 224: the in-the-room words still name keys (' + room.slice(0, 120).replace(/\s+/g, ' ') + ')');
-    await evaluate(`location.hash = '#numbers'`); await sleep(2200);   // round 233: a counting number has no invalid role; the final figure is read, the counter is hidden
+    await evaluate(`location.hash = '#numbers'`); await sleep(2200, true);   // round 233: a counting number has no invalid role; the final figure is read, the counter is hidden
     const stat = await evaluate(`(() => { const bs = [...document.querySelectorAll('.phone-text .phone-stat > b:first-child')]; return { n: bs.length, role: bs.filter(b => b.hasAttribute('role')).length, ok: bs.filter(b => b.querySelector(':scope > [aria-hidden="true"]') && b.querySelector(':scope > .sr-only')).length }; })()`);
     check(stat.n > 0 && stat.role === 0 && stat.ok === stat.n, 'phone stat a11y: a counting number keeps a role or lacks its hidden counter and final figure (' + JSON.stringify(stat) + ')');
 }
@@ -283,7 +283,7 @@ export async function swipeHint(ctx) {
   await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 30000);
   await sleep(500);
   await swipe(300, 400, 80, 400);
-  await sleep(1600);   // (the hint is due 1.8 s after the load and stays 3 s)
+  await sleep(1600, true);   // (the hint is due 1.8 s after the load and stays 3 s)
   check(!await evaluate(`!!document.querySelector('.fullscreen-hint')`), 'swipe hint 226: the swipe hint showed after the viewer had already swiped');
 }
 
@@ -344,7 +344,7 @@ export async function titleOneHint(ctx) {
   await evaluate(`localStorage.clear(); sessionStorage.clear(); 1`);
   await call('Page.reload', {});
   await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 30000);
-  await sleep(3200);   // (the pill is due 1.8 s after the load)
+  await sleep(3200, true);   // (the pill is due 1.8 s after the load)
   const seen = await evaluate(`(() => { const start = document.querySelector('.phone-text .phone-start'); return { pill: !!document.querySelector('.fullscreen-hint'), start: !!start, size: start ? parseFloat(getComputedStyle(start).fontSize) : 0 }; })()`);
   check(seen.start && !seen.pill, 'title hint 226: the title slide shows two swipe hints (the words and the pill): ' + JSON.stringify(seen));
   check(seen.size >= 24, 'title hint 226: the start words are small in the free room (' + seen.size + ' px)');
@@ -474,7 +474,7 @@ export async function presenter230(ctx) {
     const known = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
     await evaluate(`document.querySelector('.presenter-more, .presenter-tools button[aria-controls="presenterMorePanel"]')?.click(); 1`); await sleep(500);
     await evaluate(`[...document.querySelectorAll('#presenterMorePanel button')].find(b => /Connect/.test(b.textContent))?.click(); 1`); await sleep(800);
-    await call('Runtime.evaluate', { userGesture: true, expression: `(b => { if (!b) return; const d = b.closest('details'); if (d) d.open = true; b.click(); })(document.querySelector('[data-connect-run="prompter"]')); 1` }); await sleep(2500);
+    await call('Runtime.evaluate', { userGesture: true, expression: `(b => { if (!b) return; const d = b.closest('details'); if (d) d.open = true; b.click(); })(document.querySelector('[data-connect-run="prompter"]')); 1` }); await sleep(2500, true);
     await evaluate(`document.querySelector('.connect-hub .close-x')?.click(); 1`); await sleep(700);
     const afterWindow = await frame();
     check(!moves(afterStart, afterWindow).length, `phone presenter 230 ${w}x${h}: opening the teleprompter window moved or resized ` + moves(afterStart, afterWindow).slice(0, 3).join(' | '));

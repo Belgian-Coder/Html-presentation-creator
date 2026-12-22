@@ -141,7 +141,7 @@ async function r292bw2({ evaluate, waitFor, sleep, check, problems, startEditor 
   check(status.bar > 0 && Math.abs(status.css - status.bar) <= 1, 'r292bw2 S1: --editor-status-height does not follow the status bar ' + JSON.stringify(status));
   // the + New slide grid goes once the window is shut
   await act('add-slide'); await waitFor(`document.querySelectorAll('.editor-dialog:not([hidden]) .editor-template-grid .layout-tile').length > 10`, 5000);
-  await act('close-dialog'); await sleep(2600);
+  await act('close-dialog'); await sleep(2600, true);
   const grid = await evaluate(`document.querySelector('.editor-template-grid').childElementCount`);
   check(grid === 0, 'r292bw2 S1: the + New slide grid stays in the page after the window closed (' + grid + ' children)');
   // a theme pick on this 27-slide deck: at once, and Ctrl+Z gives the theme back

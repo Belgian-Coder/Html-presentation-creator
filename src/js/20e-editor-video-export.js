@@ -293,6 +293,7 @@
       if (!videoIsTab(track)) { this.release(); this.phase = 'idle'; this.showCard('wrongSurface'); return; }
       this.mode = await this.narrow(track);
       try { await track.applyConstraints({ width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: 30, max: 30 } }); } catch (e) { /* the browser keeps its own size */ }
+      if (this.cancelled) { this.release(); this.phase = 'done'; this.showCard('cancelled'); return; }   // (Esc while the picture was set up)
       const can = type => MediaRecorder.isTypeSupported(type);
       this.choice = videoMimeChoice(can, this.options.format, stream.getAudioTracks().length > 0);
       if (!this.choice) { this.release(); this.phase = 'idle'; this.showCard('unsupported'); return; }

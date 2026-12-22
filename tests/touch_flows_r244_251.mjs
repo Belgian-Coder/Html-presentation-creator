@@ -672,7 +672,7 @@ export async function phone249(ctx) {
   if (!await device(844, 390, '#title')) { problems.push('phone 249 lying: the page did not start'); return; }
   await evaluate(`try { localStorage.clear(); } catch (e) {} 1`);
   if (!await device(844, 390, '#title')) { problems.push('phone 249 lying: the page did not restart'); return; }
-  await sleep(2600);
+  await sleep(2600, true);
   const title = await evaluate(`({ own: [...document.querySelectorAll('#stage > section.scene.is-active .hero .on-touch')].some(e => e.getClientRects().length), pill: !!document.querySelector('.fullscreen-hint.is-keys') })`);
   check(!(title.own && title.pill), 'phone 249 lying: the title slide shows its own "Swipe left to start" and the pill too ' + JSON.stringify(title));
   await evaluate(`document.getElementById('btnNext').click(); 1`); await settle(400); await sleep(1500);

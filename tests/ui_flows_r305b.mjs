@@ -48,7 +48,7 @@ export async function r305b({ call, evaluate, waitFor, sleep, press, check, prob
           }
           if (left > 0) setTimeout(() => sample(left - 1), 120);
         })(40); 1`);
-      await sleep(5600);
+      await sleep(5600, true);
       const fw = await evaluate(`Object.assign(window.__fw, { eyebrow: document.querySelector('#stage > section.scene.is-active .eyebrow').textContent })`);
       check(fw.frames >= 20 && fw.drawn > 0, 'r305b W1: the thanks fireworks did not draw in ' + lang + ' ' + JSON.stringify(fw));
       check(fw.onText === 0, 'r305b W1: the thanks fireworks drew on a text of the slide in ' + lang + ' ' + JSON.stringify(fw));

@@ -73,9 +73,9 @@ export async function r292a({ call, evaluate, waitFor, sleep, press, check, prob
   // ---- T7: the closing grid: the time spoken against the plan, one line above the key hint ----
   if (await open(1366, 768, '#title')) {
     await press('p'); await sleep(2200);
-    for (let step = 0; step < 3; step++) { await press('ArrowRight'); await sleep(1800); }   // (real Next presses: the talk's clock starts with the first, and a slide it spent time on counts as shown)
+    for (let step = 0; step < 3; step++) { await press('ArrowRight'); await sleep(1800, true); }   // (real Next presses: the talk's clock starts with the first, and a slide it spent time on counts as shown)
     await evaluate(`location.hash = 'thanks'; 1`); await waitFor(`document.querySelector('#stage > section.scene.is-active').dataset.name === 'thanks'`, 8000); await sleep(1500);
-    await press('ArrowRight'); await sleep(3600);
+    await press('ArrowRight'); await sleep(3600, true);
     const line = JSON.parse(await evaluate(`JSON.stringify((() => { const t = document.querySelector('.talk-end-time'), h = document.querySelector('.talk-end-hint:not(.talk-end-time)'); if (!t || !h) return { missing: [!!document.querySelector('.talk-end'), !!t, !!h], scene: document.querySelector('#stage > section.scene.is-active').dataset.name, presenter: !!document.querySelector('.presenter-tools') }; const a = t.getBoundingClientRect(), b = h.getBoundingClientRect(); return { text: t.textContent, above: a.bottom <= b.top + 1, opacity: getComputedStyle(t).opacity }; })())`));
     // (the words come only when the talk's clock ran: a headless page without focus keeps it at 0, then there is no line; the text itself is tested in tests/r292a.test.mjs, talkTimeLine)
     check(line && (line.missing ? line.missing[0] && line.missing[2] : /^\d+:\d\d of \d+:\d\d · \d+ slides? shown$/.test(line.text) && line.above && line.opacity === '1'), 'r292a T7: the closing grid does not show "m:ss of m:ss · n slides shown" above its key hint ' + JSON.stringify(line));

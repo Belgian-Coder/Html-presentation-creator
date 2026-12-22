@@ -21,8 +21,8 @@
         '<option value="' + n + '"' + (n === playStepOf(media) ? ' selected' : '') + '>' + escapeHtml(ui('editor.onClick', { number: n })) + '</option>').join('') + '</select>') : '';
       return '<div class="media-toggles" role="group" aria-label="' + escapeHtml(ui('editor.mediaToggles')) + '">' + chips + '</div>' + clicks;
     },
-    /** Its own animation plays with the slide or on a click (an animation that others use too gets a copy of its own). */
-    setAnimationTrigger(element, trigger) {
+    /** Its own animation plays with the slide or on a click (an animation that others use too gets a copy of its own; `copied`: always a copy). */
+    setAnimationTrigger(element, trigger, copied = false) {
       const definitions = editor.animations();
       let name = element.getAttribute('data-animation');
       if (!definitions[name] || definitions[name].trigger === trigger) return;
@@ -31,7 +31,7 @@
       const base = name.replace(/(-\d+)+$/, '');
       const twin = Object.keys(definitions).find(other => other !== name && (other === base || other.startsWith(base + '-')) && definitions[other].trigger === trigger && same(definitions[other], definitions[name]));   // (a copy made before: used again, no rise-3, rise-4…)
       if (twin) { this.chooseAnimation(element, twin, trigger === 'slide'); return; }
-      if (users(editor.model) - users(editor.selected) + users(this.scene) > 1) {
+      if (users(editor.model) - users(editor.selected) + users(this.scene) > 1 || copied) {
         let copy = base + '-2';
         for (let n = 3; hasOwn(definitions, copy); n++) copy = base + '-' + n;
         definitions[copy] = JSON.parse(JSON.stringify(definitions[name]));

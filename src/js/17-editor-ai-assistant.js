@@ -145,7 +145,7 @@
       if (type === 'setClick') {
         const target = String(action.target || ''), step = Math.round(Number(action.step)), effect = String(action.effect || '').toLowerCase();
         if (!(known.targets || []).concat(known.blocks || []).includes(target)) return reject('ai.rejectTarget');
-        if (!(step >= 0 && step <= 20)) return reject('ai.rejectStep');
+        if (!(step >= 0 && step <= 40)) return reject('ai.rejectStep');
         if (effect && effect !== 'none' && !AI_CLICK_EFFECTS.includes(effect)) return reject('ai.rejectEffect');
         if (ok.some(item => item.type === 'setClick' && item.target === target)) return reject('ai.rejectTwice');
         return ok.push({ type, target, step, effect: step && effect !== 'none' ? effect : '' });

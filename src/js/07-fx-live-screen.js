@@ -224,6 +224,7 @@
       const run = this.run(el);
       const want = on === undefined ? !run.camera : on;
       if (!want) {
+        run.asking = null;
         if (run.camera) run.camera.getTracks().forEach(track => track.stop());
         run.camera = null;
         const cam = el.querySelector('.fx-ls-cam-video');
@@ -232,12 +233,16 @@
         this.tell(el);
         return;
       }
-      if (run.camera || !run.stream) return;
+      if (run.camera || run.asking || !run.stream) return;   // (a second press while the browser asks opens no second camera)
       if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { showToast(ui('fx.ls.noCamera')); return; }
+      const ask = run.asking = {};
+      let camera;
       try {
-        run.camera = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 640 }, facingMode: 'user' }, audio: false });
-      } catch (error) { showToast(ui(liveErrorKey(error, true))); return; }
-      if (!run.stream) { run.camera.getTracks().forEach(track => track.stop()); run.camera = null; return; }   // (stopped meanwhile)
+        camera = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 640 }, facingMode: 'user' }, audio: false });
+      } catch (error) { if (run.asking === ask) { run.asking = null; showToast(ui(liveErrorKey(error, true))); } return; }
+      if (run.asking !== ask) { camera.getTracks().forEach(track => track.stop()); return; }   // (stopped meanwhile)
+      run.asking = null;
+      run.camera = camera;
       const cam = el.querySelector('.fx-ls-cam-video');
       if (cam) { cam.srcObject = run.camera; cam.play().catch(() => {}); }
       this.render(el);
@@ -260,6 +265,7 @@
         const was = !!run.stream;
         run.stream = null;
         run.camera = null;
+        run.asking = null;
         run.paused = false;
         clearInterval(run.relay);
         run.relay = 0;
@@ -295,6 +301,7 @@
       if (!el.classList.contains('is-cropping') || event.button) return;
       event.stopPropagation();
       event.preventDefault();
+      if (event.isPrimary === false) return;   // (a second finger starts no frame of its own)
       const view = el.querySelector('.fx-ls-view'), select = el.querySelector('.fx-ls-select');
       const box = view.getBoundingClientRect();
       const at = e => ({ x: clamp((e.clientX - box.left) / box.width, 0, 1), y: clamp((e.clientY - box.top) / box.height, 0, 1) });

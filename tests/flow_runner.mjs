@@ -7,7 +7,7 @@
 //   first state (size, touch, media; scripts a part added for new pages are removed after it), so no part leans on
 //   the one before. Each lap says where its time went: page loads, sleeps, waits (TEST_LAPS=1 prints it).
 //   Short pauses (round 317): a `sleep` of 250 to 1500 ms ends when the page is quiet, after a third of its time at the
-//   earliest. The parts in tests/full-sleeps.txt, a part run again after a failure (test.py sends "NAME full") and
+//   earliest; a longer one that pace hands over (up to 4000 ms), after half of it. The parts in tests/full-sleeps.txt, a part run again after a failure (test.py sends "NAME full") and
 //   TEST_SLEEPS=full keep every pause whole.
 import { createInterface } from 'node:readline';
 import { readFileSync } from 'node:fs';
@@ -32,10 +32,10 @@ export function flowRunner({ label, onlyEnv, problems, errors, warnings = null, 
     if (method === 'Page.removeScriptToEvaluateOnNewDocument') added.delete(params?.identifier);
     return answer;
   };
-  /** A pause of `ms` that ends when the page is quiet, after a third of the time at the earliest; whole when the page cannot say (it loads, a question is open). */
+  /** A pause of `ms` that ends when the page is quiet, after a third of the time (over 1500 ms: half) at the earliest; whole when the page cannot say (it loads, a question is open). */
   async function settle(ms) {
     const began = Date.now(), rest = () => ms - (Date.now() - began), pause = time => new Promise(done => setTimeout(done, Math.max(0, time)));
-    await pause(ms / 3);
+    await pause(ms > 1500 ? ms / 2 : ms / 3);
     timing.sleeps += Date.now() - began;
     const asked = Date.now();
     let late;

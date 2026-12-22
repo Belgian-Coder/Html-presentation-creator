@@ -26,7 +26,7 @@ export async function r274a({ call, evaluate, waitFor, sleep, check, problems, l
     return { min: Math.round(min * 10) / 10, minText, out: out.slice(0, 4) }; })()`;
   if (await open(1920, 1080, '?templates=1', '#template-chart')) {
     for (const name of ['template-chart', 'template-benchmark', 'template-trends', 'template-stacked', 'template-radar', 'template-slope', 'template-dumbbell', 'template-sankey', 'template-wheel', 'template-venn', 'template-odometer']) {
-      await evaluate(`location.hash = ${JSON.stringify('#' + name)}; 1`); await sleep(2200);
+      await evaluate(`location.hash = ${JSON.stringify('#' + name)}; 1`); await sleep(2200, true);
       const seen = await evaluate(look);
       const chartLike = name !== 'template-venn' && name !== 'template-odometer';
       if (chartLike) check(seen && seen.min >= 20 && !seen.out.length, 'r274a S2: ' + name + ' shows a label of ' + (seen && seen.min) + ' px (' + (seen && seen.minText) + ') at 1920 wide, outside: ' + JSON.stringify(seen && seen.out));

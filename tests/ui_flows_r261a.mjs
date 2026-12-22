@@ -82,7 +82,7 @@ export async function r261a({ call, evaluate, waitFor, sleep, press, check, prob
     const before = JSON.parse(await evaluate(BOXES));
     const hadGhost = await evaluate(`document.querySelector('.presenter-runshow').classList.contains('has-ghost')`);
     await evaluate(`document.querySelector('.presenter-pause').click(); 1`); await sleep(1200);
-    await evaluate(`document.querySelector('.presenter-nav-next').click(); 1`); await sleep(2500);
+    await evaluate(`document.querySelector('.presenter-nav-next').click(); 1`); await sleep(2500, true);
     const line = await evaluate(`(s => ({ on: s.classList.contains('has-ghost'), at: parseFloat(s.style.getPropertyValue('--ghost')), shown: getComputedStyle(s.querySelector('.runshow-ghost')).display }))(document.querySelector('.presenter-runshow'))`);
     const after = JSON.parse(await evaluate(BOXES));
     check(!hadGhost && line.on && line.at > 0 && line.at < 1 && line.shown !== 'none', 'r261a ghost: no ghost line on the Run of show after Start ' + JSON.stringify({ hadGhost, line }));

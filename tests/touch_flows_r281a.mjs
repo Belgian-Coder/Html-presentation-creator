@@ -19,12 +19,12 @@ export async function r281a({ call, evaluate, waitFor, sleep, check, problems, d
   // P6 the first hint on a landscape tablet names the tap zones
   if (!await device(1180, 820)) { problems.push('r281a: the lying tablet did not start'); return; }
   await evaluate(`localStorage.clear(); 1`);
-  await device(1180, 820); await sleep(5500);
+  await device(1180, 820); await sleep(5500, true);
   const hint = await evaluate(`(h => h ? h.textContent : null)(document.querySelector('.fullscreen-hint.is-keys'))`);
   check(hint === null || /tap/i.test(hint), 'r281a P6: the hint on a tablet says ' + JSON.stringify(hint));
   // P3 the editor lying down at 1366 x 1024: both docks fold while the keyboard is up, and come back
   if (!await device(1366, 1024)) { problems.push('r281a: the editor tablet did not start'); return; }
-  await evaluate(`document.getElementById('btnEditor').click(); 1`); await sleep(2500);
+  await evaluate(`document.getElementById('btnEditor').click(); 1`); await sleep(2500, true);
   const folded = () => evaluate(`(e => ({ l: e.classList.contains('left-unpinned'), r: e.classList.contains('right-unpinned'), kb: e.classList.contains('has-keyboard') }))(document.querySelector('.editor'))`);
   const before = await folded();
   const fake = high => evaluate(`(() => { const v = window.visualViewport; Object.defineProperty(v, 'height', { configurable: true, get: () => ${high ? 'innerHeight - 420' : 'innerHeight'} }); document.activeElement && document.activeElement.blur && document.activeElement.blur(); v.dispatchEvent(new Event('resize')); return 1; })()`);
@@ -37,7 +37,7 @@ export async function r281a({ call, evaluate, waitFor, sleep, check, problems, d
   await fake(true); await sleep(900);
   await evaluate(`document.getElementById('btnEditor').click(); 1`); await sleep(1200);
   await fake(false); await sleep(600);
-  await evaluate(`document.getElementById('btnEditor').click(); 1`); await sleep(2500);
+  await evaluate(`document.getElementById('btnEditor').click(); 1`); await sleep(2500, true);
   const again = await folded();
   check(!again.l && !again.r, 'r281a G9: the docks are folded after the editor opens again: ' + JSON.stringify(again));
 }

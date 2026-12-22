@@ -37,7 +37,7 @@ export async function r258b({ call, evaluate, waitFor, sleep, press, check, prob
   check(await evaluate(`/Instant, no model/.test(document.querySelector('.editor-assistant .ai-live-status').textContent)`), 'r258b: feature: the status never said the line in words');
   const quietBefore = await evaluate(`window.__statusWrites`);
   await type('Make the title punchier', 25);
-  await sleep(2200);
+  await sleep(2200, true);
   line = await live();
   const writes = await evaluate(`window.__statusWrites`) - quietBefore;
   check(line && line.badge === 'Needs the AI model' && !line.instant, 'r258b: feature: a rewrite is not badged "Needs the AI model": ' + JSON.stringify(line));

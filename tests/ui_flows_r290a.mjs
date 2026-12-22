@@ -67,7 +67,7 @@ export async function r290a({ call, evaluate, waitFor, sleep, press, check, prob
     for (const [name, clicks] of [['agenda', 0], ['myth-fact', 4], ['in-the-room', 0], ['compare', 1]]) {
       if (!await open(1366, 768, '?lang=' + lang + '#' + name)) continue;
       for (let k = 0; k < clicks; k++) { await press('ArrowRight'); await sleep(900); }
-      await sleep(2200);
+      await sleep(2200, true);
       const fit = JSON.parse(await evaluate(`JSON.stringify((() => {
         const scene = document.querySelector('#stage > section.scene.is-active'), box = scene.getBoundingClientRect(), bad = [];
         for (const e of scene.querySelectorAll('.content *')) { const r = e.getBoundingClientRect(); if (!r.width || !r.height || getComputedStyle(e).opacity === '0') continue; if (r.right > box.right + 1 || r.bottom > box.bottom + 1 || r.left < box.left - 1) bad.push(e.className || e.tagName); const cs = getComputedStyle(e); if (/^(B|SPAN|SMALL|H2|H3|LI)$/.test(e.tagName) && e.scrollWidth > e.clientWidth + 1 && cs.display !== 'inline' && !e.classList.contains('sr-only') && cs.overflowX !== 'visible') bad.push('clipped ' + e.tagName); }

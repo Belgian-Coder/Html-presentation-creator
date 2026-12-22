@@ -17,7 +17,7 @@ export async function r272b({ call, evaluate, waitFor, sleep, check, problems, s
     await click(`document.querySelector('[data-menu-id="insert"]')`); await sleep(400);   // (real clicks: the file chooser opens only during one, round 306)
     await click(`document.querySelector('[data-command="insert-image"]')`); await sleep(300);
     await evaluate(`(async () => { const cv = document.createElement('canvas'); cv.width = ${w}; cv.height = ${h}; const x = cv.getContext('2d'); x.fillStyle = '#c33'; x.fillRect(0, 0, ${w}, ${h}); const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const p = window.__pickers.pop(); const dt = new DataTransfer(); dt.items.add(new File([blob], ${JSON.stringify(name)}, { type: 'image/png' })); Object.defineProperty(p, 'files', { value: dt.files }); p.dispatchEvent(new Event('change')); return 1; })()`);
-    await sleep(2500);
+    await sleep(2500, true);
   };
   const img = `document.querySelector('.editor-canvas .image-frame img[data-asset]:not([data-asset$="placeholder.svg"])')`;
   const frameStyle = () => evaluate(`document.querySelector('.editor-canvas .image-frame').getAttribute('style') || ''`);
@@ -68,7 +68,7 @@ export async function r272b({ call, evaluate, waitFor, sleep, check, problems, s
   const replaceWith = async (w, h, name) => {
     await evaluate(`(b => b && b.click())([...document.querySelectorAll('.editor-panel button')].find(b => /Replace the image/.test(b.textContent)))`); await sleep(400);
     await evaluate(`(async () => { const cv = document.createElement('canvas'); cv.width = ${w}; cv.height = ${h}; const x = cv.getContext('2d'); x.fillStyle = '#36c'; x.fillRect(0, 0, ${w}, ${h}); const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const p = window.__pickers.pop(); const dt = new DataTransfer(); dt.items.add(new File([blob], ${JSON.stringify(name)}, { type: 'image/png' })); Object.defineProperty(p, 'files', { value: dt.files }); p.dispatchEvent(new Event('change')); return 1; })()`);
-    await sleep(2500);
+    await sleep(2500, true);
   };
   if (await zoomed()) {
     await replaceWith(600, 400, 'same-shape.png');

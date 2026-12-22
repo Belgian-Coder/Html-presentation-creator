@@ -55,6 +55,32 @@ test('A slide animation given to an item a person put on a click: it keeps the c
   assert.equal(lit.getAttribute('data-reveal-step'), '2', 'a click that changes a shown element stays');
 });
 
+test('A preset given to an item on a click is stored under a name of its own: the next item gets the preset with the slide', () => {
+  let saved = {};
+  const { self, context } = canvas({}, ['chooseAnimation', 'dropHidingEffect', 'clickAnimationOf', 'dropHoldingClick'], { ANIMATION_PRESETS: { rise: { trigger: 'slide', duration: 600 } } });
+  const save = context.editor.saveAnimations;
+  context.editor.saveAnimations = next => { saved = plain(next); save(next); };
+  self.setAnimationTrigger = () => assert.fail('the click version is ready at once');
+  const clicked = item('data-reveal-step="2"'), plainItem = item(''), other = item('data-reveal-step="3"');
+  [clicked, plainItem, other].forEach(element => self.chooseAnimation(element, 'preset:rise'));
+  assert.deepEqual([clicked, plainItem, other].map(element => element.getAttribute('data-animation')), ['rise-2', 'rise', 'rise-2']);
+  assert.deepEqual([saved.rise.trigger, saved['rise-2'].trigger, plainItem.getAttribute('data-reveal-step')], ['slide', 'click', null]);
+});
+
+test('A typed click number moves the click a video appears on, and its play click with it', () => {
+  const { setClickNumber } = load([['setClickNumber', '18-canvas-element-place.js'], 'revealStepOf', 'playStepOf', 'clamp']);
+  const typed = (html, number) => {
+    const element = parsed(html);
+    element.matches = () => html.startsWith('<video') && element.hasAttribute('data-play-step');
+    Object.defineProperty(element, 'dataset', { get: () => ({ revealStep: element.getAttribute('data-reveal-step') || '', playStep: element.getAttribute('data-play-step') || '' }) });
+    setClickNumber(element, number);
+    return [element.getAttribute('data-reveal-step'), element.getAttribute('data-play-step')].map(Number);
+  };
+  assert.deepEqual(typed('<video data-reveal-step="3" data-play-step="4"></video>', 1), [1, 2]);
+  assert.deepEqual(typed('<video data-play-step="4"></video>', 2), [0, 2]);
+  assert.deepEqual(typed('<p data-reveal-step="3"></p>', 5), [5, 0]);
+});
+
 /** A code window stub: its rows and what the settings write. */
 function codeWindow(steps) {
   const rows = steps.map(step => { const row = item(step ? 'data-reveal-step="' + step + '"' : ''); Object.defineProperty(row, 'dataset', { get: () => ({ revealStep: row.getAttribute('data-reveal-step') || '' }) }); return row; });
@@ -152,6 +178,12 @@ test('Group, one per click: the later videos move both their numbers; a member v
   appear([first, second], [later]);
   const marks = element => [element.getAttribute('data-reveal-step'), element.getAttribute('data-play-step')];
   assert.deepEqual([marks(first), marks(later)], [['1', '2'], ['4', '5']]);
+});
+
+test('Group, one per click: a video that played before its new click waits until it shows', () => {
+  const text = item(''), video = item('data-play-step="1"');
+  appear([text, video], []);
+  assert.deepEqual([text.getAttribute('data-reveal-step'), video.getAttribute('data-reveal-step'), video.getAttribute('data-play-step')].map(Number), [1, 2, 2]);
 });
 
 test('Group Appear leaves locked elements alone', () => {

@@ -134,7 +134,7 @@
         if (!words) return;
         words.textContent = action.text;
         [copy].concat(Array.from(copy.querySelectorAll('*'))).forEach(node => Array.from(node.attributes).forEach(attribute => { if (/^data-tr-|^data-sample$|^id$|^data-rid$|^data-editor-note$|^data-editor-name$|^data-review-ids$/.test(attribute.name) || attribute.name === translationMarks.ATTRIBUTE) node.removeAttribute(attribute.name); }));
-        if (item.hasAttribute('data-reveal-step')) copy.setAttribute('data-reveal-step', String(Math.min(20, Math.max(0, ...Array.from(scene.querySelectorAll('[data-reveal-step]'), node => Number(node.getAttribute('data-reveal-step')) || 0)) + 1)));   // (the new point comes on the next click)
+        if (item.hasAttribute('data-reveal-step')) copy.setAttribute('data-reveal-step', String(Math.min(40, Math.max(0, ...Array.from(scene.querySelectorAll('[data-reveal-step]'), node => Number(node.getAttribute('data-reveal-step')) || 0)) + 1)));   // (the new point comes on the next click)
         (run.points.get(item) || item).after(copy);   // (a second point after the same one goes after the first new one)
         run.points.set(item, copy);
         run.record('addPoint', action, scene, { node: copy, after: copy.outerHTML });

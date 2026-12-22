@@ -119,7 +119,7 @@ export async function r302a({ call, evaluate, waitFor, sleep, press, check, prob
       check(words === 'Activer la caméra', 'r302a L8: the camera button of a French deck is not in French (' + words + ')');
     }
     if (await open(french, 'template-applause', 0)) {
-      await sleep(2500);
+      await sleep(2500, true);
       const said = await evaluate(`(() => { const m = ${ACTIVE}.querySelector('.applause-msg'), b = ${ACTIVE}.querySelector('.applause-retry'); return { msg: m ? m.textContent.trim() : '', button: b ? b.textContent.trim() : '' }; })()`);
       check(!/microphone yet|Allow microphone|Asking for the microphone|Try again/.test(said.msg + ' ' + said.button), 'r302a L8: the applause meter of a French deck speaks English ' + JSON.stringify(said));
     }

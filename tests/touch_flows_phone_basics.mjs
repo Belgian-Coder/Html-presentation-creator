@@ -72,7 +72,7 @@ export async function phone(ctx) {
     await sleep(1200);
     const sizeOf = () => evaluate(`getComputedStyle(document.documentElement).getPropertyValue('--caption-scale').trim()`);
     if (await evaluate(`!!document.querySelector('.live-captions.is-shown')`)) {
-      await sleep(5000);   // (the intro reveal of the buttons ends)
+      await sleep(5000, true);   // (the intro reveal of the buttons ends)
       await evaluate(`window.__say('Another line of words'); 1`); await sleep(600);
       await tapOn('.live-captions'); await sleep(300);
       const tools = await evaluate(`(t => !!t && getComputedStyle(t).opacity > 0.5 && getComputedStyle(t).visibility !== 'hidden')(document.querySelector('.live-captions .cap-tools'))`);
@@ -483,7 +483,7 @@ export async function firstLoad(ctx) {
   for (const lang of ['', '?lang=nl', '?lang=fr']) {
     await call('Page.navigate', { url: fileUrl + lang });
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('first load ' + (lang || 'en') + ': the presentation did not start'); continue; }
-    await sleep(3500);
+    await sleep(3500, true);
     const shift = await evaluate('window.__cls');
     check(shift < 0.05, `first load ${lang || 'en'} 1366x768: the title slide shifted by ${Number(shift).toFixed(3)} (under 0.05 wanted: the title is fitted before it shows)`);
   }
@@ -509,7 +509,7 @@ export async function myth(ctx) {
   // ---- 11. Round 210: a phone's myth-fact words show the struck myths and the fact tags (4th time asked), the quiz's right-answer mark waits for its click, the counter names the click
   if (await device(390, 844)) {
     const right = () => evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, bubbles: true })); 1`);
-    await evaluate(`location.hash = 'quiz'; 1`); await sleep(1800);
+    await evaluate(`location.hash = 'quiz'; 1`); await sleep(1800, true);
     check(!/Correct/i.test(await evaluate(`document.querySelector('.phone-text')?.innerText || ''`)), 'phone quiz: the words show the right answer before its click');
     await right(); await sleep(1200);
     check(/Correct/i.test(await evaluate(`document.querySelector('.phone-text')?.innerText || ''`)), 'phone quiz: the words do not show the right answer after its click');

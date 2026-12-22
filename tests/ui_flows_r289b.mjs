@@ -32,7 +32,7 @@ export async function r289b({ call, evaluate, waitFor, sleep, check, problems, s
   await ask(question);
   if (!await waitFor(`!!document.querySelector('.editor-assistant .ai-download-ask')`, 15000)) problems.push('r289b F1: no download question for a rewrite: ' + await evaluate(said));
   else {
-    await sleep(4500);   // (the seconds would show from 3 s)
+    await sleep(4500, true);   // (the seconds would show from 3 s)
     const wait = await evaluate(`(p => { const items = [...p.querySelectorAll('.ai-log > li')], asked = p.querySelector('.ai-log .ai-asked'), understood = p.querySelector('.ai-log .ai-understood'), compose = p.querySelector('.ai-compose'), field = compose.querySelector('textarea'), note = compose.querySelector('.ai-wait'), elapsed = p.querySelector('.ai-elapsed'), r = compose.getBoundingClientRect(), f = field.getBoundingClientRect();
       return { asked: asked ? asked.textContent : '', askedFirst: !!asked && items.indexOf(asked) === 0 && (!understood || items.indexOf(understood) > items.indexOf(asked)), elapsed: elapsed.hidden ? '' : elapsed.textContent, compose: Math.round(r.height), field: Math.round(f.height), inView: f.bottom <= innerHeight + 1 && f.top >= 0, disabled: field.disabled, value: field.value, note: note && note.getClientRects().length ? note.textContent : '' }; })(document.querySelector('.editor-assistant'))`);
     await shot('r289b-wait.png');

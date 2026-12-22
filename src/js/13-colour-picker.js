@@ -61,7 +61,7 @@
     /** Wires the pop-over once. */
     build() {
       const area = byId('cpArea');
-      area.addEventListener('pointerdown', event => { area.setPointerCapture(event.pointerId); this.drag(event); });
+      area.addEventListener('pointerdown', event => { if (event.isPrimary === false) return; area.setPointerCapture(event.pointerId); this.drag(event); });   // (one finger picks)
       area.addEventListener('pointermove', event => { if (area.hasPointerCapture(event.pointerId)) this.drag(event); });
       area.addEventListener('keydown', event => {
         const step = (event.shiftKey ? .1 : .02), move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[event.key];

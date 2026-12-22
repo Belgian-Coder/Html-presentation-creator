@@ -2,6 +2,7 @@
 //   Moved out of ui_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of ui_flows.mjs.
 import { pathToFileURL } from 'node:url';
 import { sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
+import { quiet } from './quiet.mjs';
 
 
 /** Round 249 slides and presenting, in two halves (`half` 1: the hard rule at five sizes with the phone's thumb bar (S1); 2: S2 to S8 and the phone view's words (S3)). */
@@ -12,10 +13,10 @@ export async function present249(ctx, half) {
       await touchScreen(touch);
       await leavePage(pathToFileURL(page).href + query);
       if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
-      await sleep(1500); await evaluate(`document.body.focus(); 1`);
+      await quiet(evaluate, 1500); await evaluate(`document.body.focus(); 1`);
       return true;
     };
-    const openPresenter = async (width, height) => { if (!await openAt(width, height)) return false; await press('p'); await sleep(1500); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
+    const openPresenter = async (width, height) => { if (!await openAt(width, height)) return false; await press('p'); await waitFor(`!!document.querySelector('.presenter-tools')`, 8000); await quiet(evaluate, 1500); await sleep(300); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
     const rects = () => evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-view *')].filter(e => e.getClientRects().length && !(e.closest('.scene') && !e.matches('.scene')) && !(e.closest('.presenter-room') && !e.matches('.presenter-room')) && !(e.closest('.presenter-time-sub') && !e.matches('.presenter-time-sub')) && !e.closest('.presenter-solo-hint, .presenter-tool-chip, .toast, .presenter-countdown, .presenter-clock, .presenter-time-bar, .presenter-live-frame, .presenter-upnext-tile, .qa-layer, .ink-layer, .presenter-state-tip')).map(e => { const r = e.getBoundingClientRect(); return [e.tagName + '.' + e.className.toString().split(' ')[0], Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }))`).then(JSON.parse);
     const changes = (a, b) => a.filter(line => !b.includes(line)).map(line => 'GONE ' + line).concat(b.filter(line => !a.includes(line)).map(line => 'NEW ' + line));
     const frame = `JSON.stringify([...document.querySelectorAll('.presenter-room, .presenter-main, .presenter-side > *, .presenter-notes-pane, .presenter-next-words, .presenter-preview-box, .presenter-tools > button, .presenter-next-head .presenter-label, .presenter-phone-nav > *, .presenter-phone-hold')].filter(e => e.getClientRects().length).map(e => (r => e.className.toString().split(' ')[0] + ' ' + [r.x, r.y, r.width, r.height].map(Math.round).join(','))(e.getBoundingClientRect())))`;
@@ -168,7 +169,7 @@ export async function present250(ctx) {
         await touchScreen(touch);
         await leavePage(pathToFileURL(page).href + query);
         if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
-        await sleep(1500); await evaluate(`document.body.focus(); 1`);
+        await quiet(evaluate, 1500); await evaluate(`document.body.focus(); 1`);
         return true;
       };
       const presenterAt = async (width, height, query = '', touch = false) => { if (!await openAt(width, height, query, touch)) return false; await press('p'); await sleep(2000); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
@@ -296,7 +297,7 @@ export async function present251(ctx) {
         await touchScreen(false);
         await leavePage(pathToFileURL(page).href + query);
         if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
-        await sleep(1500); await evaluate(`document.body.focus(); 1`);
+        await quiet(evaluate, 1500); await evaluate(`document.body.focus(); 1`);
         return true;
       };
       const presenterAt = async (width, height, query = '', screen = null) => { if (!await openAt(width, height, query, screen)) return false; await press('p'); await sleep(2000); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); };
@@ -336,7 +337,7 @@ export async function present251(ctx) {
           await evaluate(`localStorage.setItem('presentation-deck.theme', JSON.stringify('Light')); localStorage.setItem('presentation-deck.presenterLook', 'true'); 1`);
           await call('Page.navigate', { url: pathToFileURL(page).href });
           if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('present 251 S3: the page did not reopen'); continue; }
-          await sleep(1500); await evaluate(`document.body.focus(); 1`);
+          await quiet(evaluate, 1500); await evaluate(`document.body.focus(); 1`);
         }
         await press('p'); await sleep(2000);
         const hatchedAt = await evaluate(`[...document.querySelectorAll('.runshow-seg')].findIndex(e => e.classList.contains('is-optional'))`);

@@ -35,7 +35,7 @@ export async function r307a({ call, evaluate, waitFor, sleep, press, check, prob
     await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"]').click(); 1`); await waitFor(`!!document.querySelector('#presenterMorePanel button')`, 8000);
     await evaluate(`[...document.querySelectorAll('#presenterMorePanel button')].find(b => /Connect/.test(b.textContent))?.click(); 1`); await sleep(900);
     await call('Runtime.evaluate', { userGesture: true, expression: `(b => { if (!b) return; const d = b.closest('details'); if (d) d.open = true; b.click(); })(document.querySelector('[data-connect-run="audience"]')); 1` });
-    await sleep(3000);
+    await sleep(3000, true);
     await press('Escape'); await sleep(400); await evaluate(`document.body.focus(); 1`);
   };
   const tiles = `[...document.querySelectorAll('.presenter-upnext .presenter-upnext-tile')].filter(t => t.getClientRects().length && t.getBoundingClientRect().width > 40).length`;

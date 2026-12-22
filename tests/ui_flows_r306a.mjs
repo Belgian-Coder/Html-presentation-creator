@@ -142,18 +142,18 @@ export async function r306a({ call, evaluate, waitFor, sleep, check, problems, s
   // an Esc 3 to 7 s after "Press Esc again": the note went when its 3 s did, and this Esc says it again (never only takes the note away)
   let again = '';
   for (let tries = 0; tries < 3 && !/Press Esc again/.test(again); tries++) {
-    await sleep(3200);
+    await sleep(3200, true);
     await evaluate(`document.querySelector('.editor-canvas').focus(); 1`); await sleep(100);
     await key('Escape', 'Escape', 27); await sleep(300);
     again = await toasts();
   }
-  await sleep(3400);
+  await sleep(3400, true);
   const gone = await toasts();
   await evaluate(`document.querySelector('.editor-canvas').focus(); 1`); await sleep(100);
   await key('Escape', 'Escape', 27); await sleep(300);
   const late = await toasts();
   check(/Press Esc again/.test(again) && !gone && /Press Esc again/.test(late) && await evaluate(`!document.querySelector('.editor').hidden && !document.querySelector('.editor-dialog:not([hidden])')`), 'r306a A5: "Press Esc again" outlives its 3 s, or an Esc after them did not say it again ' + JSON.stringify({ again, gone, late }));
-  await clearToasts(); await sleep(3200);
+  await clearToasts(); await sleep(3200, true);
 
   // ---- A6: a fresh talk: Save's tooltip, and the name stays with its slide ----
   if (!await startEditor(1366, 800, false, page, 'title')) { problems.push('r306a A6: the editor did not open'); return; }

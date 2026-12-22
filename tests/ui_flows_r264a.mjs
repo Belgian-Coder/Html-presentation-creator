@@ -33,7 +33,7 @@ export async function r264a({ call, evaluate, waitFor, sleep, press, check, prob
     await evaluate(`document.querySelector('.presenter-rehearse').click(); 1`); await sleep(1200);
     const cardRehearsing = await cardHeight();
     check(cardRehearsing === cardBefore, 'r264a G4 (round 303): the time card changes height when a first rehearsal starts ' + JSON.stringify({ cardBefore, cardRehearsing }));
-    for (let k = 0; k < 4; k++) { await evaluate(`document.querySelector('.presenter-nav-next').click(); 1`); await sleep(1700); }
+    for (let k = 0; k < 4; k++) { await evaluate(`document.querySelector('.presenter-nav-next').click(); 1`); await sleep(1700, true); }
     await evaluate(`document.querySelector('.presenter-rehearse').click(); 1`);
     const shown = await waitFor(`!document.querySelector('.presenter-ghost').hidden`, 8000);
     await sleep(600); const cardKept = await cardHeight();
@@ -49,11 +49,11 @@ export async function r264a({ call, evaluate, waitFor, sleep, press, check, prob
     await evaluate(`(() => { const real = Date.now.bind(Date); window.__late = 0; Date.now = () => real() + window.__late; })(); 1`);
     await evaluate(`document.querySelector('.presenter-pause').click(); 1`); await sleep(1200);
     const names = await evaluate(`[...document.querySelectorAll('#stage > section.scene:not([data-backup])')].map(s => s.dataset.name)`);
-    await evaluate(`location.hash = '#${names[2]}'; 1`); await sleep(2200);
+    await evaluate(`location.hash = '#${names[2]}'; 1`); await sleep(2200, true);
     const before = JSON.parse(await evaluate(BOXES)), startSlide = await evaluate(ACTIVE);
     const idle = await evaluate(`({ hidden: document.querySelector('.presenter-ghost-skip').hidden, amber: document.querySelector('.presenter-time-bar').classList.contains('is-ghost-behind') })`);
     await evaluate(`window.__late = 25000; 1`); await sleep(1500);
-    await evaluate(`location.hash = '#${names[3]}'; 1`); await sleep(2500);
+    await evaluate(`location.hash = '#${names[3]}'; 1`); await sleep(2500, true);
     const late = await evaluate(`({ hidden: document.querySelector('.presenter-ghost-skip').hidden, amber: document.querySelector('.presenter-time-bar').classList.contains('is-ghost-behind'), text: document.querySelector('.presenter-ghost-skip').textContent })`);
     const after = JSON.parse(await evaluate(BOXES));
     check(idle.hidden && !idle.amber, 'r264a skip: the control or the amber marker showed while on pace ' + JSON.stringify(idle));

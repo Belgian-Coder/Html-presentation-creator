@@ -21,10 +21,10 @@ export async function timed(kind, work) {
   const before = { ...timing }, began = Date.now();
   try { return await work(); } finally { Object.assign(timing, before); timing[kind] += Date.now() - began; }
 }
-/** `settle(ms)`, when a test runner set it, takes the place of the pauses of 250 to 1500 ms (tests/flow_runner.mjs: until the page is quiet, at most `ms`). */
+/** `settle(ms)`, when a test runner set it, takes the place of the pauses of 250 to 4000 ms (tests/flow_runner.mjs: until the page is quiet, at most `ms`). */
 export const pace = { settle: null };
 export const sleep = async (ms, whole) => {   // (`whole`: never shorter, for a "nothing happens" check)
-  if (!whole && pace.settle && ms >= 250 && ms <= 1500) return pace.settle(ms);
+  if (!whole && pace.settle && ms >= 250 && ms <= 4000) return pace.settle(ms);
   const began = Date.now();
   await pause(ms);
   timing.sleeps += Date.now() - began;

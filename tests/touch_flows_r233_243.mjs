@@ -317,7 +317,7 @@ export async function phone242(ctx) {
     const look = await evaluate(`(() => { const c = getComputedStyle(document.querySelector('.psv-chevron')); return { opacity: c.opacity, bg: c.backgroundColor, close: document.querySelector('.psv-close').getAttribute('aria-label') }; })()`);
     check(look.opacity === '1' && /0\.6\)?$|\/ 0\.6/.test(look.bg), label + ': the chevron is not solid on a 60% black disc ' + JSON.stringify(look));
     check(/full-screen slide/i.test(look.close), label + ': the full-screen Close button is named "' + look.close + '"');
-    await sleep(2800);
+    await sleep(2800, true);
     check(await evaluate(`Number(getComputedStyle(document.querySelector('.psv-chevron')).opacity) < 0.1`), label + ': the chevrons stay over the slide\'s words after 2 s');
     // P5: arrow keys 2.5 s after opening move the talk and keep the view open
     const before = await stepNow();

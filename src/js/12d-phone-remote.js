@@ -269,7 +269,7 @@
       remoteScanner.stop();
       this.say('wait', 'remote.connecting');
       clearTimeout(this.connectTimer);
-      this.connectTimer = setTimeout(() => { if (!this.isConnected() && this.connection === connection) { this.say('error', 'remote.noRoute'); this.render(); } }, CONFIG.phoneRemote.connectMs);
+      this.connectTimer = setTimeout(() => { if (!this.isConnected() && this.connection === connection) this.failed('remote.noRoute'); }, CONFIG.phoneRemote.connectMs);
     },
     /** The connection's state: a failure explains why it may be. */
     onConnectionState(connection) {
