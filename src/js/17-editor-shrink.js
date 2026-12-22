@@ -19,10 +19,10 @@
     list: [],             // the pictures of the open view: [{ name, size }]
     source: {},           // their files as they are now: name -> data URL
 
-    /** The pictures that may be made smaller: [{ name, size }] biggest first (PNG, JPEG or WebP over 300 KB, in use). `known`: a scan the caller has. */
+    /** The pictures that may be made smaller: [{ name, size }] biggest first (PNG, JPEG or WebP over 300 KB, in use; not one a layout also names: its old file would stay, so the file would grow). `known`: a scan the caller has. */
     candidates(known) {
       const { assets, uses } = known || mediaInventory.scan();
-      return Object.keys(assets).filter(name => /^data:image\/(png|jpeg|jpg|webp)[;,]/i.test(assets[name]) && String(assets[name]).length > this.MIN_SIZE && uses.has(name) && !mediaInventory.isUnused(uses.get(name)))
+      return Object.keys(assets).filter(name => /^data:image\/(png|jpeg|jpg|webp)[;,]/i.test(assets[name]) && String(assets[name]).length > this.MIN_SIZE && uses.has(name) && !mediaInventory.isUnused(uses.get(name)) && !uses.get(name).templates && !uses.get(name).elsewhere)
         .map(name => ({ name, size: String(assets[name]).length })).sort((a, b) => b.size - a.size);
     },
     /** The picture type of a data: URL ("image/jpeg"). */

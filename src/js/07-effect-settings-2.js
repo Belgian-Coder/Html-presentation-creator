@@ -1,5 +1,5 @@
 //@ Section 7: effectSettings() fields continued: balance, waterfall and small multiples, sankey, decision, what-if and uncertainty.
-//@ uses: effectSettings, chartText, fxFirstStep, fxWriteItems, fxSetText, fxParts, clamp, fxListSetting, fxTextSetting, fxNumberSteps, fxAdjustSetting, fxClicksSetting, fxPair, parseWrittenNumber, waterfallTotal, ui, formatChartNumber, waterfallRows, fxOptionalText, editorGrid, multiplesLabels, multiplesPanels, multiplesPair, sankeyLines, sankeyLineText, sankeySkippedNote, sankeyEstimateNote, sankeyFlows, sankeySources, whatIfChecks, whatIfLook, whatIfDecimals, whatIfParts, whatIfModel, intervalRows, intervalProblems, fxAttributeSetting (from 07-effect-settings, 07-chart-helpers, 03-helpers, 05b-numbers, 07-fx-analysis, 04-texts, 19c-grid, 07-fx-sankey-decision, 07-fx-what-if, 07-fx-interval)
+//@ uses: effectSettings, chartText, fxFirstStep, fxWriteItems, fxSetText, fxParts, clamp, fxListSetting, fxTextSetting, fxNumberSteps, fxAdjustSetting, fxClicksSetting, fxPair, parseWrittenNumber, waterfallTotal, ui, formatChartNumber, chartLocal, waterfallRows, fxOptionalText, editorGrid, multiplesLabels, multiplesPanels, multiplesPair, sankeyLines, sankeyLineText, sankeySkippedNote, sankeyEstimateNote, sankeyFlows, sankeySources, whatIfChecks, whatIfLook, whatIfDecimals, whatIfParts, whatIfModel, intervalRows, intervalProblems, fxAttributeSetting (from 07-effect-settings, 07-chart-helpers, 03-helpers, 05b-numbers, 07-fx-analysis, 04-texts, 19c-grid, 07-fx-sankey-decision, 07-fx-what-if, 07-fx-interval)
 //@ where: editor-only
   /** The balance's items in click order. */
   const balanceItems = el => Array.from(el.querySelectorAll('.bal-item')).sort((a, b) => (Number(a.getAttribute('data-reveal-step')) || 0) - (Number(b.getAttribute('data-reveal-step')) || 0));
@@ -203,7 +203,7 @@
       const kept = fxWriteItems(Array.from(el.querySelectorAll(':scope > ol > li')), parsed, (item, row) => {
         fxSetText(item.querySelector('b'), row.label);
         item.toggleAttribute('data-total', row.kind === 'total');   // (a total stays a total whatever its sign: "Total: −20")
-        fxSetText(item.querySelector('span'), row.kind === 'total' ? (row.text && parseWrittenNumber(row.text).value === running ? row.text : formatChartNumber(running)) : row.text);
+        fxSetText(item.querySelector('span'), row.kind === 'total' ? (row.text && parseWrittenNumber(row.text).value === running ? row.text : chartLocal(formatChartNumber(running))) : row.text);
         fxOptionalText(item.querySelector('span'), item.querySelector('em'), 'em', '', row.note, false);
       });
       kept.forEach((item, index) => { if (index === 0) item.removeAttribute('data-reveal-step'); else item.setAttribute('data-reveal-step', index); });

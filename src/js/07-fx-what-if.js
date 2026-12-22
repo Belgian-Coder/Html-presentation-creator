@@ -234,7 +234,7 @@
       entry.delta.replaceChildren(document.createTextNode(slideText('whatif.base', { value: entry.look.format(start, entry.decimals) })));
       entry.delta.classList.remove('is-up', 'is-down');
       if (at === base || !Number.isFinite(value) || !Number.isFinite(start)) return;
-      const change = value - start, percent = start === 0 ? '' : ' (' + (change < 0 ? '−' : '+') + percentText(String(Math.round(Math.abs(change / start) * 1000) / 10).replace('.', documentDecimalMark())) + ')';
+      const change = value - start, part = Math.round(Math.abs(change / start) * 1000) / 10, percent = start === 0 ? '' : ' (' + (part === 0 ? '' : change < 0 ? '−' : '+') + percentText(String(part).replace('.', documentDecimalMark())) + ')';
       const sign = document.createElement('b');
       sign.textContent = entry.look.format(change, entry.decimals, true) + percent;
       entry.delta.append(' · ', sign);
@@ -296,6 +296,7 @@
     canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts: the numbers at the baseline and the chart) around the written texts
     /** Reads the model and adds the run-time parts: the live numbers beside the written ones, the change from the baseline, the slider with −, + and Reset, one button per preset, and the chart. */
     build(el) {
+      if (el._wi && el._wi.bubble) el._wi.bubble.remove();   // (it hangs outside the effect)
       el._wi = null;
       const { parts, series, input, measures, checks } = whatIfChecks(el), slider = parts.model.slider;
       [parts.row].concat(parts.items.map(entry => entry.item)).forEach(item => { if (item) item.classList.remove('is-fixed', 'has-live'); });
@@ -398,7 +399,7 @@
     /** The slide goes: back to the baseline. */
     leave(el) {
       el.classList.remove('is-instant');
-      if (el._wi) whatIfShow(el, el._wi.slider.baseIndex);
+      if (el._wi) { whatIfShow(el, el._wi.slider.baseIndex); whatIfBubble(el._wi, null, null, ''); }
       whatIfLetGo(el);
     },
   });

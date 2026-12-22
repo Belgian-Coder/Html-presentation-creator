@@ -266,6 +266,7 @@
   /** Draws a chart from its table: the kind of data-chart (bars, horizontal bars, lines, a ring, several series or stacked), its labels and the hover tips. */
   function drawChart(figure) {
     const rows = chartRowsOf(figure);
+    if (!rows.length) { const old = figure.querySelector('.chart-drawing'); if (old) old.remove(); return; }   // (a table without numbers: nothing to draw)
     const unit = chartUnitOf(figure, rows);
     const series = chartSeriesOf(figure, rows);
     if (series.length > 1 && figure.getAttribute('data-chart') !== 'pie') { drawMultiChart(figure, rows, series, unit, figure.getAttribute('data-chart') || 'bar'); return; }   // (several series: js 07 charts 2)

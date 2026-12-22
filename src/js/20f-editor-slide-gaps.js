@@ -109,7 +109,7 @@
       const items = Array.from(surface.container.querySelectorAll(surface.itemSelector)), at = items.findIndex(item => item.matches('.is-selected'));
       if (at < 0 || !items[at].getClientRects().length) { this.watch(surface, []); surface.button.hidden = true; surface.gap = -1; return; }
       const shown = items.filter(item => !item.classList.contains('is-folded-away')), open = shown.indexOf(items[at]);
-      this.watch(surface, shown.slice(Math.max(0, open - 12), open + 2));   // (the slides above move it too; more of them are never on show at once)
+      this.watch(surface, shown.slice(Math.max(0, open - 24), open + 2));   // (the slides above move it too; more of them are never on show at once)
       const gaps = slideGapsOf(this.boxesOf(surface), surface.axis, 16);
       const after = items[at].classList.contains('is-folded') ? at + slideChapters.runScenes(at).length : at + 1;   // (round 255: the open slide heads a folded chapter: its + is after the chapter's last slide)
       const gap = gaps.find(each => each.index === after);

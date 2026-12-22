@@ -211,7 +211,7 @@
       else if (kind === 'json' || kind === 'empty') list.forEach(id => { const block = copy.getElementById(id); if (!block) return; if (!/^\s*(\{\s*\})?\s*$/.test(block.textContent)) count++; block.textContent = kind === 'json' ? '\n{}\n' : ''; });
       else {
         const block = copy.getElementById('deckUiTexts'), table = block && block.getAttribute('type') !== 'application/x-gzip-base64' && dataBlocks.readable('deckUiTexts', copy) ? dataBlocks.read('deckUiTexts', null, copy) : null;   // (a packed or broken block is left as it is: never emptied)
-        if (table) { const keys = Object.keys(table), left = keys.filter(key => !list.some(prefix => key.startsWith(prefix))); count = keys.length - left.length; block.textContent = '\n' + JSON.stringify(Object.fromEntries(left.map(key => [key, table[key]])), null, 2) + '\n'; }
+        if (table) { const keys = Object.keys(table), left = keys.filter(key => !list.some(prefix => key.startsWith(prefix))); count = keys.length - left.length; block.textContent = '\n' + JSON.stringify(Object.fromEntries(left.map(key => [key, table[key]])), null, 2).replace(/</g, '\\u003c') + '\n'; }   // (a "</script>" in a text never ends the block)
       }
       if (count) removed.push({ row, count });
     });

@@ -126,7 +126,7 @@
   /** A value's text with one look in every chart, in the shown language: its decimal mark and thousands marks ("1 245 300" written in French is "1,245,300" shown in English), marks from five digits
       ("52310" is "52,310", from four when the cell has them), and no run of zero decimals ("52310.00"); a lone mark before three digits is decimals or thousands as writtenDecimalSign says ("1.200" in a Dutch deck stays 1200), and text it does not understand stays as typed; a typed "%" is placed as the language does (percentText). */
   function chartNiceText(text, decimals = 0) {
-    const match = /^([€$£¥]?\s?)(-?)(\d(?:[\d.,\u00a0\u202f ]*\d)?)(\s?(?:%|k|K|M|bn|mn)?)(\s?[€$£¥]?)$/.exec(String(text).trim());
+    const match = /^([€$£¥]?\s?)([-\u2212]?)(\d(?:[\d.,\u00a0\u202f ]*\d)?)(\s?(?:%|k|K|M|bn|mn)?)(\s?[€$£¥]?)$/.exec(String(text).trim());
     const read = match && parseWrittenNumber(match[3]), digits = read && read.ok ? Math.abs(read.value).toFixed(read.decimals) : '';
     if (!digits || digits.replace(/\D/g, '').replace(/^0+/, '') !== match[3].replace(/\D/g, '').replace(/^0+/, '')) return text;   // (every digit in it: "2024 12" is no number)
     const [, before, minus, , suffix, after] = match, fraction = (digits.split('.')[1] || '');

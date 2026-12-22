@@ -168,10 +168,11 @@
     await imageSwaps.clearStore();
     if (reopen.draftKey) {   // the draft of the page before the save (another fingerprint)
       // it is removed when the save holds all of it; work it has beyond the save is kept as a draft of the saved file (offered)
-      const left = await editorDrafts.get(reopen.draftKey);
+      const drafts = reopen.draftDeck && reopen.draftDeck !== DECK_ID ? editorStore('drafts', reopen.draftDeck) : editorDrafts;   // (Start fresh gave the deck a new id: the draft is kept under the old one)
+      const left = await drafts.get(reopen.draftKey);
       const newer = !!left && isDraft(left) && Number.isFinite(left.rev) && Number.isFinite(reopen.savedRevision) && left.rev > reopen.savedRevision;
       if (newer) await editorDrafts.set(draftKey(), Object.assign({}, left, { base: fileFingerprint(), clean: undefined }));
-      await editorDrafts.remove(reopen.draftKey);
+      await drafts.remove(reopen.draftKey);
     }
     whenIdle(() => editorVersions.keep('<!doctype html>' + originalHtml(), 'save', reopen.savedAt, reopen.parent), 10000);   // Earlier versions keeps the saved file now (not before the reload: compressing a big file made Save wait)
     savedPill();

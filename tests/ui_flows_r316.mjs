@@ -25,6 +25,9 @@ export async function r316({ call, evaluate, waitFor, press, check, freshPage, t
     check(spot && spot.high <= 0 && spot.wide <= 0, 'r316 P1: the word Spotlight is cut off ' + JSON.stringify(spot));
     const pause = await offMiddle(`document.querySelector('.presenter-pause')`);
     check(inMiddle(pause), 'r316 P1: Pause stands beside the middle of its button ' + JSON.stringify(pause));
+    await call('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });   // (held sideways)
+    const sideways = `(() => { const line = document.querySelector('.presenter-time-sub'), bar = document.querySelector('.presenter-time-bar'); return bar.getClientRects().length ? Math.round(line.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom + 17) : 0; })()`;
+    check(await waitFor(`innerWidth === 844 && ${sideways} <= 0`, 2000), 'r316 P1: sideways the time bar touches the stopwatch line by ' + await evaluate(sideways) + ' px');
 
     // ---- E1: a phone's slide list ----
     if (await startEditor(440, 956, true)) {
@@ -49,18 +52,39 @@ export async function r316({ call, evaluate, waitFor, press, check, freshPage, t
     check(await waitFor(`innerWidth === ${width} && ${over} <= 0`, 2000), 'r316 P2: the next slide lies over the notes at ' + width + 'x' + height + ' by ' + await evaluate(over) + ' px');
   }
   // two warnings in the row (drawn as presenterChecks.render does): the words get shorter, both buttons stay whole and inside the row
-  const warnings = await evaluate(`(() => { const row = document.querySelector('.presenter-setup-slot > .presenter-checks'), one = text => '<span class="check is-warn"><i></i><span class="check-text">' + text + '</span> <button>I use one screen</button></span>';
-    const before = row.innerHTML, drawn = !before || /class="check-text"/.test(before); row.innerHTML = one('Only one screen, connect the projector') + one('The audience window is closed, open it again');
-    const edge = row.getBoundingClientRect().right + 1, buttons = [...row.querySelectorAll('button')].map(b => [Math.round(b.getBoundingClientRect().right - edge), b.scrollWidth - b.clientWidth, b.getBoundingClientRect().width > 60, b.getBoundingClientRect().right <= b.parentElement.getBoundingClientRect().right + 1]);
+  for (const [width, height] of [[1080, 1920], [1024, 768]]) {
+  await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+  await waitFor(`innerWidth === ${width}`, 2000);
+  const warnings = await evaluate(`(() => { const row = document.querySelector('.presenter-setup-slot > .presenter-checks'), one = (text, button) => '<span class="check is-warn"><i></i><span class="check-text">' + text + '</span> <button>' + button + '</button></span>';
+    const before = row.innerHTML, drawn = !before || /class="check-text"/.test(before); row.innerHTML = one('Only one screen, connect the projector', 'I use one screen') + one('The audience window is closed, open it again', 'Open');
+    const edge = row.getBoundingClientRect().right + 1, buttons = [...row.querySelectorAll('button')].map(b => [Math.round(b.getBoundingClientRect().right - edge), b.scrollWidth - b.clientWidth, b.getBoundingClientRect().width > 20, b.getBoundingClientRect().right <= b.parentElement.getBoundingClientRect().right + 1]);
     row.innerHTML = before; return { drawn, buttons }; })()`);
-  check(warnings && warnings.drawn && warnings.buttons.every(([past, cut, wide, inside]) => past <= 0 && cut <= 0 && wide && inside), 'r316 P2: a warning or its button is cut off ' + JSON.stringify(warnings));
+  check(warnings && warnings.drawn && warnings.buttons.every(([past, cut, wide, inside]) => past <= 0 && cut <= 0 && wide && inside), 'r316 P2: a warning or its button is cut off at ' + width + 'x' + height + ' ' + JSON.stringify(warnings));
+  }
   await evaluate(`document.querySelector('.presenter-more').click(); 1`);
   check(await waitFor(`!!document.querySelector('.presenter-more-panel:not([hidden])')`, 3000), 'r316 P2: More does not open');
+  for (const [width, height] of [[1080, 1920], [1200, 1920]]) {
+  await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+  await waitFor(`innerWidth === ${width}`, 2000);
   const cut = await evaluate(`(panel => [...panel.querySelectorAll('button > span, .presenter-more-heading')].filter(e => e.getClientRects().length && (e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > panel.getBoundingClientRect().right)).map(e => e.textContent))(document.querySelector('.presenter-more-panel'))`);
-  check(!cut.length, 'r316 P2: rows of More are cut off at the side ' + JSON.stringify(cut));
+  check(!cut.length, 'r316 P2: rows of More are cut off at the side at ' + width + 'x' + height + ' ' + JSON.stringify(cut));
+  }
 
   // ---- S1: Share and export ----
   if (await startEditor(1080, 1920)) {
+    // (round 317) New presentation › Save as a new file: the end mark of the slides stays, the old file's save stamp and title translations do not
+    await evaluate(`window.showSaveFilePicker = undefined; window.__blobs = {}; const mk = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { const u = mk(b); window.__blobs[u] = b; return u; };
+      const ac = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__file = window.__blobs[this.href]; else ac.call(this); };
+      document.querySelector('.editor-menubar [data-menu-id="file"]').click(); 1`);
+    await waitFor(`!!document.querySelector('.editor-menubar-menu [data-command="new"]')`, 3000);
+    await evaluate(`document.querySelector('.editor-menubar-menu [data-command="new"]').click(); 1`);
+    await waitFor(`!!document.querySelector('.editor-template-grid .starter-tile')`, 5000);
+    await evaluate(`document.querySelector('.editor-template-grid .starter-tile').click(); 1`);
+    await waitFor(`!!document.querySelector('.new-how-card.new-file')`, 5000);
+    await evaluate(`document.querySelector('.new-how-card.new-file').click(); 1`);
+    check(await waitFor(`!!window.__file`, 15000), 'r316 S1: Save as a new file made no file');
+    const made = await evaluate(`(async () => { const text = window.__file ? await window.__file.text() : ''; return { end: text.includes('END OF THE SLIDES'), stamp: /<[^>]*id="deck"[^>]*data-saved-at/.test(text), title: (/<title[^>]*>/.exec(text) || [''])[0] }; })()`);
+    check(made && made.end && !made.stamp && made.title === '<title>', 'r316 S1: the new file misses the end mark or keeps marks of the old one ' + JSON.stringify(made));
     await evaluate(`document.querySelector('.editor-menubar [data-menu-id="file"]').click(); 1`);
     await waitFor(`!!document.querySelector('.editor-menubar-menu [data-command="share-export"]')`, 3000);
     await evaluate(`document.querySelector('.editor-menubar-menu [data-command="share-export"]').click(); 1`);

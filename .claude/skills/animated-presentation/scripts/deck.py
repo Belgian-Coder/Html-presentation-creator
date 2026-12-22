@@ -54,6 +54,7 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 import time
 import unicodedata
 from html.parser import HTMLParser
@@ -333,6 +334,33 @@ class Deck:
 
 
 # ---------------------------------------------------------------------------------------------- writing
+def write_atomic(path, data):
+    """Write bytes through a temporary file in the same folder, so a failed or stopped write leaves the old file whole."""
+    target = os.path.realpath(path)   # (a link stays a link: the file it names is written)
+    if not os.path.isdir(os.path.dirname(target)):
+        raise FileNotFoundError(2, 'No such folder', path)
+    handle, temporary = tempfile.mkstemp(suffix='.tmp', dir=os.path.dirname(target))
+    try:
+        with os.fdopen(handle, 'wb') as out:
+            out.write(data)
+        if os.path.exists(target):
+            shutil.copymode(target, temporary)
+        else:
+            mask = os.umask(0)
+            os.umask(mask)
+            os.chmod(temporary, 0o666 & ~mask)
+        os.replace(temporary, target)
+    finally:
+        if os.path.exists(temporary):
+            os.remove(temporary)
+
+
+def read_bytes(path):
+    """A file's bytes."""
+    with open(path, 'rb') as handle:
+        return handle.read()
+
+
 class Edit:
     """Collects splices, applies them from the end, renumbers the banners, validates, writes."""
 
@@ -369,10 +397,9 @@ class Edit:
             return
         if os.path.exists(out):
             if not os.path.exists(out + '.orig'):   # (the file as it was before the first change: kept once, never overwritten)
-                shutil.copyfile(out, out + '.orig')
-            shutil.copyfile(out, out + '.bak')
-        with open(out, 'w', encoding='utf-8', newline='') as handle:
-            handle.write(text)
+                write_atomic(out + '.orig', read_bytes(out))
+            write_atomic(out + '.bak', read_bytes(out))
+        write_atomic(out, text.encode('utf-8'))
         print(message + '  [written: ' + os.path.basename(out) + ', previous version: ' + os.path.basename(out) + '.bak]')
         for warning in warnings:
             if warning not in validate(self.deck)[1]:
@@ -403,16 +430,35 @@ def renumber_banners(text):
     return text
 
 
+TAG_NAME = re.compile(r'<[^\s/>]+')
+TAG_ATTRIBUTE = re.compile(r'[\s/]*([^\s/>][^\s/=>]*)(?:\s*=+\s*(?:"[^"]*"|\'[^\']*\'|(?![\'"])[^\s>]*))?')   # (as HTMLParser reads them)
+
+
+def attribute_span(raw, wanted):
+    """(start, end) of the attribute `wanted` in a start tag, or None; words inside another attribute's value never count."""
+    at = TAG_NAME.match(raw).end()
+    while True:
+        found = TAG_ATTRIBUTE.match(raw, at)
+        if not found:
+            return None
+        if found.group(1).lower() == wanted.lower():
+            return found.start(1), found.end()
+        at = found.end()
+
+
 def start_tag_with(deck, node, changes, removals=()):
     """The node's start tag with attributes set (value None: a bare attribute) or removed, keeping the others in place."""
     raw = deck.text[node.start:node.open_end]
     for name in removals:
-        raw = re.sub(r'\s' + re.escape(name) + r'(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+))?(?=[\s/>])', '', raw, count=1)
+        span = attribute_span(raw, name)
+        if span:
+            start, end = span
+            raw = raw[:start - 1 if raw[start - 1].isspace() else start] + raw[end:]
     for name, value in changes.items():
         piece = name if value is None else '%s="%s"' % (name, html.escape(value, quote=True))
-        pattern = re.compile(r'(\s)' + re.escape(name) + r'(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+))?(?=[\s/>])')
-        if pattern.search(raw):
-            raw = pattern.sub(lambda m: m.group(1) + piece, raw, count=1)
+        span = attribute_span(raw, name)
+        if span:
+            raw = raw[:span[0]] + piece + raw[span[1]:]
         else:
             raw = re.sub(r'\s*(/?>)$', lambda m: ' ' + piece + m.group(1), raw, count=1)
     return raw
@@ -1177,7 +1223,7 @@ def cue_problems(line, clicks):
 
 def clicks_of(deck, slide):
     """How many clicks a slide takes: its data-steps, or its highest data-reveal-step if that is more (as the page counts)."""
-    steps = [int(v) for v in re.findall(r'data-reveal-step="(\d+)"', deck.outer(slide))]
+    steps = [int(v) for v in (n.get('data-reveal-step') for n in walk(slide)) if v and v.strip().isdecimal()]
     declared = slide.get('data-steps')
     return max([int(declared) if declared and declared.isdigit() else 0] + steps)
 
@@ -1398,8 +1444,7 @@ def cmd_extract_asset(deck, command, rest, options):
     value = deck.assets().get(rest[0])
     if not value:
         raise SystemExit('No asset "%s".' % rest[0])
-    with open(rest[1], 'wb') as handle:
-        handle.write(base64.b64decode(value.split(',', 1)[1]))
+    write_atomic(rest[1], base64.b64decode(value.split(',', 1)[1]))
     print('wrote ' + rest[1])
     return 0
 
@@ -1468,6 +1513,19 @@ def update_deck_slide_lists(deck, edit, rename=None, remove=None):
         edit.replace(deck_node.start, deck_node.open_end, start_tag_with(deck, deck_node, changes, removals))
 
 
+def follow_rename(deck, edit, old_name, new_name, skip):
+    """Links, slide references and the lists on #deck follow a slide's new name (nodes whose id() is in `skip` are rewritten elsewhere)."""
+    for node in deck.nodes:
+        if id(node) in skip:
+            continue
+        node_changes = {attribute: new_name for attribute in SLIDE_REFS if node.get(attribute) == old_name}
+        if node.tag == 'a' and node.get('href') == '#' + old_name:   # a link in the text follows too
+            node_changes['href'] = '#' + new_name
+        if node_changes:
+            edit.replace(node.start, node.open_end, start_tag_with(deck, node, node_changes))
+    update_deck_slide_lists(deck, edit, rename=(old_name, new_name))
+
+
 def cmd_set_slide(deck, command, rest, options):
     """set-slide: set or remove a slide's attributes (links follow a new name)."""
     edit = Edit(deck, options)
@@ -1481,17 +1539,7 @@ def cmd_set_slide(deck, command, rest, options):
     old_name = slide.get('data-name')
     edit.replace(slide.start, slide.open_end, start_tag_with(deck, slide, changes, options.get('--remove', [])))
     if 'data-name' in changes and changes['data-name'] != old_name:   # links follow (as in the editor)
-        new_name = changes['data-name']
-        for node in deck.nodes:
-            node_changes = {}
-            for attribute in SLIDE_REFS:
-                if node.get(attribute) == old_name and node is not slide:
-                    node_changes[attribute] = new_name
-            if node.tag == 'a' and node.get('href') == '#' + old_name:   # a link in the text follows too
-                node_changes['href'] = '#' + new_name
-            if node_changes:
-                edit.replace(node.start, node.open_end, start_tag_with(deck, node, node_changes))
-        update_deck_slide_lists(deck, edit, rename=(old_name, new_name))
+        follow_rename(deck, edit, old_name, changes['data-name'], {id(slide)})
     edit.commit('slide "%s": %s' % (rest[0], ', '.join(rest[1:] + ['-' + r for r in options.get('--remove', [])])))
     return 0
 
@@ -1552,6 +1600,9 @@ def cmd_replace_slide(deck, command, rest, options):
     node, fragment = parse_section(read_input(options))
     fragment = re.sub(r'\r?\n', deck.nl, fragment)   # (the file's own line ends, whatever the fragment had)
     edit.replace(slide.start, slide.end, fragment)
+    old_name, new_name = slide.get('data-name'), node.get('data-name')
+    if new_name and new_name != old_name and not any(s.get('data-name') == new_name for s in deck.slides()):   # (a name in use is refused by validate)
+        follow_rename(deck, edit, old_name, new_name, {id(n) for n in [slide, *walk(slide)]})
     edit.commit('slide "%s" replaced' % rest[0])
     return 0
 
@@ -1620,12 +1671,18 @@ def new_slide_fragment(deck, command, fragment, base, options, taken):
     fragment = start_tag_with_text(fragment[:tag_end], changes) + fragment[tag_end:]
     if '--template' in options:
         fragment = mark_samples(fragment)   # (the layout's example texts: examples until typed over, as the editor marks them)
-    fragment = re.sub(r'(<[a-zA-Z][^<>]*?)\sid="[^"]*"', r'\1', fragment)   # (ids must stay unique: a copy has none, as in the editor)
-    fragment = re.sub(r'\sdata-category="[^"]*"', '', fragment)   # (only the layouts in + Slide have a category)
-    fragment = re.sub(r'\sdata-keywords="[^"]*"', '', fragment)   # (nor search words)
+    gone = ['id', 'data-category', 'data-keywords']   # (ids must stay unique, as in the editor; category and search words belong to the layouts in + Slide)
     if command == 'duplicate-slide' and '--keep-morph' not in options:
-        fragment = re.sub(r'\sdata-morph="[^"]*"', '', fragment)
-    return name, fragment
+        gone.append('data-morph')
+    return name, without_attributes(fragment, gone)
+
+
+def without_attributes(fragment, names):
+    """The fragment with these attributes taken off its elements (not from comments, scripts or other values)."""
+    for node in reversed(list(walk(Locator(fragment).root))):   # (from the end, so the earlier offsets stay right)
+        if any(name in node.attrs for name in names):
+            fragment = fragment[:node.start] + start_tag_with_text(fragment[node.start:node.open_end], {}, names) + fragment[node.open_end:]
+    return fragment
 
 
 def cmd_delete_slide(deck, command, rest, options):
@@ -1694,6 +1751,8 @@ def cmd_replace_text(deck, command, rest, options):
     """replace-text: change a text on the slides (never tags or attributes)."""
     edit = Edit(deck, options)
     old, new = rest[0], rest[1]
+    if not old:
+        raise SystemExit('The OLD text is empty: give the words to change.')
     targets = [deck.slide(options['--slide'])] if '--slide' in options else deck.slides()
     count = 0
     typed = set()   # (owners whose example mark goes: the words are typed over)
@@ -1989,13 +2048,20 @@ def cmd_set_translations(deck, command, rest, options):
     if unknown:
         raise SystemExit('Unknown id(s): %s (run: deck.py translations FILE %s --slide NAME)' % (', '.join(unknown), code))
     edit = Edit(deck, options)
-    written = 0
+    written = kept = 0
     for key, value in wanted.items():
         if value is None:
             continue
         node = rows[key]['_node']
+        current = node.get('data-tr-' + code) or ''
+        same, marked = current in (str(value), str(value).strip()), any(token.split(':')[0] == code for token in (node.get('data-trans-state') or '').split())
+        if same and not marked:   # (unchanged: the tag stays as written, entities too)
+            kept += bool(current)
+            continue
         changes, removals = {}, []
-        if str(value).strip():
+        if same:
+            pass   # (only its review mark goes, below)
+        elif str(value).strip():
             changes['data-tr-' + code] = str(value).strip()
         else:
             removals.append('data-tr-' + code)
@@ -2007,7 +2073,7 @@ def cmd_set_translations(deck, command, rest, options):
                 removals.append('data-trans-state')
         edit.replace(node.start, node.open_end, start_tag_with(deck, node, changes, removals))
         written += 1
-    if not written:
+    if not written and not kept:
         raise SystemExit('Nothing to write: the file holds no translation for "%s" (fill in its "%s" values first).' % (code, code))
     deck_node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
     try:
@@ -2021,6 +2087,9 @@ def cmd_set_translations(deck, command, rest, options):
         listed.append({'code': code, 'name': options.get('--name') or LANGUAGE_NAMES.get(code, code)})
         edit.replace(deck_node.start, deck_node.open_end, start_tag_with(deck, deck_node, {'data-languages': json.dumps(listed, ensure_ascii=False, separators=(',', ':'))}))
         added = '; "%s" added to data-languages' % code
+    if not edit.splices and not options.get('--out'):
+        print('Nothing changed: the file already holds these %d text(s) in "%s".' % (kept, code))
+        return 0
     edit.commit('%d text(s) in "%s"%s' % (written, code, added))
     return 0
 
@@ -2454,8 +2523,7 @@ def cmd_export(deck, command, rest, options):
         for error in made:
             print('  ' + str(error), file=sys.stderr)
         return 1
-    with open(out, 'w', encoding='utf-8', newline='') as handle:
-        handle.write(text)
+    write_atomic(out, text.encode('utf-8'))
     print('%s copy written: %s (%d slides)' % (kind, os.path.basename(out), len(candidate.slides())))
     if errors:   # (the original's own errors stay in its copy: said, one a line)
         print('The original has %d validation error(s), and so does the copy:' % len(errors))
@@ -2567,11 +2635,12 @@ def mark_samples(fragment):
     return fragment
 
 
-def start_tag_with_text(raw_tag, changes):
+def start_tag_with_text(raw_tag, changes, removals=()):
+    """start_tag_with for a start tag on its own."""
     fake = Node('x', {}, 0, len(raw_tag), None, False)
     holder = Deck.__new__(Deck)
     holder.text = raw_tag
-    return start_tag_with(holder, fake, changes)
+    return start_tag_with(holder, fake, changes, removals)
 
 
 if __name__ == '__main__':

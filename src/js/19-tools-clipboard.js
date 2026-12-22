@@ -203,7 +203,7 @@
         editorCanvas.selected = frame;
         editorCanvas.placeNear = at;   // (placed freely: at the drop point when that leaves the words free)
         try { runSafely('picture size', () => (at ? editorCanvas.fitNewPicture(frame) : editorCanvas.freePicture(frame, editorCanvas.mostWidthOf(frame)))); } finally { editorCanvas.placeNear = null; }   // (a big screenshot would run off the slide)
-      }, dropped ? ui('editor.historyAddPicture') : null); editorCanvas.askForAlt(editorCanvas.selected && editorCanvas.selected.querySelector('img')); }).then(() => mediaShrink.offerFor(dataUrl));   // (a phone photo dropped on the slide: Make smaller is offered)
+      }, dropped ? ui('editor.historyAddPicture') : null); editorCanvas.askForAlt(editorCanvas.selected && editorCanvas.selected.querySelector('img')); mediaShrink.offerFor(dataUrl); });   // (a phone photo dropped on the slide: Make smaller is offered)
     },
     /** Several pictures dropped together (any number from 2): read first, then put where they fit best (galleryChoice.placeFor): a tidy gallery in the
         empty part of the slide (near `at`, the drop point), or, when it has no room off the words, a new slide right after it; one undo step.

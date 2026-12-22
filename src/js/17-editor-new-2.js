@@ -149,12 +149,14 @@
         copyStage.querySelectorAll(':scope > section.scene').forEach(scene => scene.remove());
         copyStage.querySelectorAll(':scope > *').forEach(node => { if (!node.matches('.logo, .spotlight')) node.remove(); });
         Array.from(copyStage.childNodes).forEach(node => {
-          if ((node.nodeType === Node.COMMENT_NODE && /SLIDE/.test(node.data)) || (node.nodeType === Node.TEXT_NODE && !node.textContent.trim())) node.remove();
+          if ((node.nodeType === Node.COMMENT_NODE && /SLIDE/.test(node.data) && !/END OF THE SLIDES/.test(node.data)) || (node.nodeType === Node.TEXT_NODE && !node.textContent.trim())) node.remove();
         });
         const slides = this.startSlides(copy, starterId, minutes);
         const end = Array.from(copyStage.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
         slides.forEach(slide => { placeSlide(copyStage, slide, end); copyStage.insertBefore(copy.createTextNode('\n\n  '), end); });
         copy.title = this.newDeckTitle();
+        Array.from(copy.querySelector('title').attributes).forEach(({ name }) => copy.querySelector('title').removeAttribute(name));   // (the old title's translations)
+        copy.getElementById('deck').removeAttribute('data-saved-at');   // (never saved yet)
         this.useStarterLang(copy);
         this.setTalkAttribute(minutes, copy);
         copy.getElementById('deck').setAttribute('data-smart-transitions', '');   // (a new deck picks its transitions: section 8)

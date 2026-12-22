@@ -1,5 +1,5 @@
 //@ Effects: sankey and decision tree.
-//@ uses: parseWrittenNumber, formatChartNumber, ui, chartSvg, svgTextMeters, effects, chartScopedStyle, chartInstant, revealStepOf, chartText, chartPart, fxRuntimeVars, longestWordLength, slideText (from 05b-numbers, 07-chart-helpers, 04-texts, 07-components-charts, 07-effects-registry, 03-helpers, 04b-languages)
+//@ uses: parseWrittenNumber, formatChartNumber, chartLocal, ui, chartSvg, svgTextMeters, effects, chartScopedStyle, chartInstant, revealStepOf, chartText, chartPart, fxRuntimeVars, longestWordLength, slideText (from 05b-numbers, 07-chart-helpers, 04-texts, 07-components-charts, 07-effects-registry, 03-helpers, 04b-languages)
 //@ where: shared
   /* ---- fx-sankey: proportional bands from sources through stages to outcomes; each click traces one source's share to the end ---- */
   /** The lines of a sankey text: [{ names: [A, B, C], value, written }] ("A > B: 40" or "A > B > C: 40"), cut at ; or a line break; bad lines are left out, and so are amounts of 0 or less unless `keepAll` (the Element tab keeps them as typed). */
@@ -18,7 +18,7 @@
   }
   /** One sankey line as the Element tab writes it: the amount tidied when it is drawn, as typed when it is not. */
   function sankeyLineText(line) {
-    return line.names.join(' > ') + ': ' + (line.value > 0 ? formatChartNumber(line.value) : line.written);
+    return line.names.join(' > ') + ': ' + (line.value > 0 ? chartLocal(formatChartNumber(line.value)) : line.written);
   }
   /** The Element tab's note on sankey lines that are kept but not drawn (an amount of 0, below 0 or not a number); [] when every line is drawn. */
   function sankeySkippedNote(el) {
@@ -38,7 +38,7 @@
   }
   /** The words of a sankey for a reader who cannot see it: one line per link ("Search to Trial: 40"), the amounts as the chart writes them. */
   function sankeyWords(text) {
-    return sankeyFlows(text).map(flow => ui('reading.sankeyLink', { from: flow.from, to: flow.to, value: formatChartNumber(flow.value) }));
+    return sankeyFlows(text).map(flow => ui('reading.sankeyLink', { from: flow.from, to: flow.to, value: chartLocal(formatChartNumber(flow.value)) }));
   }
   /** The explicit paths of a sankey text (lines with three names or more): [{ names, value }]. Only these say where a customer really went. */
   function sankeyPaths(text) {
@@ -214,7 +214,8 @@
   }
   /** The amount a traced source adds to a node, in words ("+13 from Partners"; "≈ +9.5 from Social" when it is an estimate; "+13" without a source). */
   function sankeyAmountText(amount, source, guess) {
-    return (guess ? '≈ ' : '') + (source ? slideText('sankey.from', { n: formatChartNumber(amount), source }) : '+' + formatChartNumber(amount));
+    const n = chartLocal(formatChartNumber(amount));
+    return (guess ? '≈ ' : '') + (source ? slideText('sankey.from', { n, source }) : '+' + n);
   }
   /** A ribbon from (x0, y0) to (x1, y1), `thick` tall, as an SVG path. */
   function sankeyRibbon(x0, y0, x1, y1, thick) {

@@ -136,7 +136,7 @@
   function applyPlanSeconds(secondsByName) {
     const plan = {};
     scenes.forEach(scene => {
-      const seconds = Number(secondsByName[scene.dataset.name]);
+      const written = secondsByName[scene.dataset.name], seconds = typeof written === 'number' || (typeof written === 'string' && written.trim()) ? Number(written) : NaN;   // (null or an empty text is no time, not 0)
       if (hasOwn(secondsByName, scene.dataset.name) && Number.isFinite(seconds) && seconds >= 0 && seconds < CONFIG.pace.maxPlanSeconds) plan[scene.dataset.name] = Math.round(seconds);
     });
     const matched = Object.keys(plan).length;

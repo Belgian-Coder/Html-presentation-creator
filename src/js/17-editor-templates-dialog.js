@@ -208,6 +208,7 @@
     emptyGrid(grid) {
       if (grid.pictureWatch) grid.pictureWatch.disconnect();
       grid.pictureWatch = null;
+      if (grid.slideGaps) slideGaps.watch(grid.slideGaps, []);
       grid.replaceChildren();
     },
     /** Closes the editor's window and gives the keyboard back. */

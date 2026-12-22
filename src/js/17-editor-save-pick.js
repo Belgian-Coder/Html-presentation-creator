@@ -165,7 +165,7 @@
       this.dirty = false;
       this.reloading = true;   // (no other save starts now; edits stay blocked until the page is gone)
       try {
-        const reopen = JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', path: editorCanvas.selectedPath ? editorCanvas.selectedPath.slice() : null, tab: this.panelTab, language: editorLanguages.code(), version: editorTalkView.route() ? editorTalkView.active : '', versionHide: editorTalkView.hide, savedAt, draftKey: draftKey(), savedRevision, parent: fileLineage() });
+        const reopen = JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', path: editorCanvas.selectedPath ? editorCanvas.selectedPath.slice() : null, tab: this.panelTab, language: editorLanguages.code(), version: editorTalkView.route() ? editorTalkView.active : '', versionHide: editorTalkView.hide, savedAt, draftKey: draftKey(), draftDeck: DECK_ID, savedRevision, parent: fileLineage() });
         sessionStorage.setItem(SESSION_KEYS.reopenEditor, reopen);
         if (savedId !== DECK_ID) {   // (Start fresh gave the deck a new id: the reloaded page reads its keys under that one)
           sessionStorage.setItem(SESSION_KEYS.reopenEditor.replace(DECK_ID, savedId), reopen);

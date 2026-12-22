@@ -24,9 +24,8 @@
 @container pv-side (min-width: 481px) { .presenter-top .presenter-clock-box { font-size: clamp(1.35rem, 1.6vh, 2.6rem); font-weight: 500; color: var(--color-text-muted); } }
 /* the warnings (Audience not full screen, Only one screen) share the kept Set up row: no row of their own, so Coming up keeps its size */
 .presenter-setup-slot > .presenter-checks { position: absolute; top: 0; bottom: 0; left: 6.5em; right: 30px; z-index: 3; flex-wrap: nowrap; align-items: center; overflow: hidden; font-size: var(--fs-sm); pointer-events: none; }
-.presenter-setup-slot > .presenter-checks .check { flex: 0 1 auto; pointer-events: auto; }
-.presenter-setup-slot > .presenter-checks .check { overflow: visible; }
-.presenter-setup-slot > .presenter-checks .check-text { flex: 0 1 auto; min-width: 3em; overflow: hidden; text-overflow: ellipsis; }   /* (too little room: the words of a warning get shorter, never its button) */
+.presenter-setup-slot > .presenter-checks .check { flex: 0 1 auto; pointer-events: auto; display: inline-grid; grid-auto-flow: column; grid-template-columns: auto minmax(1.5em, auto); grid-auto-columns: auto; min-width: min-content; overflow: visible; }
+.presenter-setup-slot > .presenter-checks .check-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* (too little room: the words of a warning get shorter, never its button) */
 .presenter-setup-slot > .presenter-checks button { flex: none; }
 .presenter-setup-slot.is-open > .presenter-checks { display: none; }   /* (the open Set up box lies over the row) */
 /* the production cue light shares that row: it keeps to the room right of the warnings (--checks-room, set by the page), never over a warning or its Reconnect button */

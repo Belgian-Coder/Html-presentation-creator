@@ -54,6 +54,6 @@ test('sankeyShares: an explicit path is exact, a stage fed by two sources is est
 });
 
 test('sankeyWords: one line per link, with the amount', () => {
-  const words = load(['sankeyLines', 'sankeyFlows', 'sankeyWords', 'parseWrittenNumber', 'formatChartNumber'], { ...ctx, ui: (key, v) => `${v.from} to ${v.to}: ${v.value}`, document: ctx.document }).sankeyWords;
+  const words = load(['sankeyLines', 'sankeyFlows', 'sankeyWords', 'parseWrittenNumber', 'formatChartNumber', 'chartLocal', 'documentDecimalMark'], { ...ctx, ui: (key, v) => `${v.from} to ${v.to}: ${v.value}`, document: ctx.document }).sankeyWords;
   assert.deepEqual(plain(words('Search > Trial: 40; Trial > Paying: 12.5')), ['Search to Trial: 40', 'Trial to Paying: 12.5']);
 });

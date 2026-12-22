@@ -6,14 +6,43 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **While presenting**
 
+- **Presenter view on a phone:** the time bar no longer touches the stopwatch, also with the phone on its side. The words and icons on the buttons are whole and in the middle.
+- **Presenter view in a tall or small window:** you can read where the next click goes. The More menu, the warnings and their buttons are no longer cut off.
+- **Poll:** a vote you add while the bars still grow changes the percentages of every answer.
+- **Emoji rain:** a click back stops the showers that were still to come.
+- **What-if slider:** a preset's name no longer stays on screen when the slide changes, and a change of nothing no longer says "+0%".
+- **Line chart:** a click while the line still draws shows the whole area at once.
+- **Share a screen on a slide:** an interrupted drag of the crop frame no longer crops later on.
+- **Charts in Dutch and French:** interval, sankey and small charts write `2,5`, not `2.5`. A corrected waterfall total keeps its € or %.
+
+**In the editor**
+
+- **Slide list on a phone:** the round + stands between the slides again, not on top of a title.
+- **Share and export:** the words stand in the middle of the buttons.
+- **Undo right after a change:** no old draft comes back the next time you open the editor.
+- **Earlier versions:** restoring a version of another copy no longer mixes up the settings of the two files.
+- **New presentation as a new file:** it no longer keeps the translated title of the old talk.
+- **Make smaller:** a picture that a layout also uses is no longer offered. Making it smaller made the file bigger.
+- **Copies to share:** an interface text with `</script>` in it no longer breaks the copy.
+- **Import a time plan:** a slide without a time keeps its own time, not 0 seconds.
+
+**In the skill (`deck.py`)**
+
+- **Replace a slide by one with another name:** links, talk versions and optional chapters follow.
+- **A write that fails** leaves your file whole.
+- **Set translations:** a translation you did not change stays exactly as it was written.
+- **Duplicate, set or replace:** words inside notes, comments and other attributes are left alone.
+
+## 1.0.2 (22 December 2026)
+
+**While presenting**
+
 - **Back to where I was** (private preview) works again when you are already on that slide at another click. It stopped with an error.
 - **Pen:** a line you are still drawing when the slide changes stays on its slide, and is saved.
 - **Teleprompter:** it no longer says "Connection lost" when the presenter window is hidden, and it shows changed notes at once.
 - **Event log:** the list keeps showing new lines after the first 3,000.
 - **Slide list:** a click between the slides keeps the list open.
 - **Late in a long talk:** the suggestion of chapters to leave out takes less work every second.
-- **Presenter view on a phone:** the time bar no longer touches the stopwatch, and the words and icons on the buttons are whole and in the middle.
-- **Presenter view in a tall window:** you can read where the next click goes, and the More menu and the first warning are no longer cut off.
 
 **In the editor**
 
@@ -26,8 +55,6 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Palettes (Settings › Look):** a click gives the palette of the tile, not one made from the preview.
 - **Review comments** without a date no longer say 1 January 1970.
 - **Save:** a slide that shows the words `id="deckAssets"` no longer makes the editor think that the file was changed elsewhere.
-- **Slide list on a phone:** the round + stands between the slides again, not on top of a title.
-- **Share and export:** the words stand in the middle of the buttons.
 - **Record a take:** Retake keeps your whole take when you cancel the question to share the tab. It cuts the take only when the new recording starts.
 
 **In narrated lessons and transcripts**

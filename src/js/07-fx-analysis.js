@@ -1,5 +1,5 @@
 //@ Effects: waterfall and small multiples.
-//@ uses: chartText, parseWrittenNumber, revealStepOf, wheelRgbOf, wheelContrast, effects, chartNumberText, chartPart, chartScopedStyle, chartInstant, chartNiceMax, chartSvg, formatChartNumber, chartCompact (from 07-chart-helpers, 05b-numbers, 03-helpers, 07-fx-audience, 07-effects-registry)
+//@ uses: chartText, parseWrittenNumber, revealStepOf, wheelRgbOf, wheelContrast, effects, chartNumberText, chartPart, chartScopedStyle, chartInstant, chartNiceMax, chartSvg, formatChartNumber, chartLocal, chartCompactLocal (from 07-chart-helpers, 05b-numbers, 03-helpers, 07-fx-audience, 07-effects-registry)
 //@ where: shared
   /* ---- Four chart layouts (waterfall, small multiples, sankey, decision tree) ----
      Each one draws its run-time parts (data-fx-runtime) from the written list, in its end state (a still copy and the editor's
@@ -79,7 +79,8 @@
         const shown = document.createElement('span');
         shown.className = 'fx-waterfall-sum';
         shown.setAttribute('data-fx-runtime', '');
-        shown.textContent = wrong ? (row.to < 0 ? '\u2212' : '') + chartNumberText(Math.abs(row.to), grouped ? 4 : 5) : written.textContent.replace(/^(\s*)[-\u2010\u2011\u2013\uFE63\uFF0D]/, '$1\u2212');
+        const money = wrong && /^\s*[-\u2010-\u2013\u2212]?\s*([€$£¥]\s?)?[-\u2010-\u2013\u2212]?\d[\d.,\s\u00a0\u202f]*?(\s?[€$£¥%])?\s*$/.exec(written.textContent) || [];   // (its € or % stays)
+        shown.textContent = wrong ? (row.to < 0 ? '\u2212' : '') + (money[1] || '') + chartNumberText(Math.abs(row.to), grouped ? 4 : 5) + (money[2] || '') : written.textContent.replace(/^(\s*)[-\u2010\u2011\u2013\uFE63\uFF0D]/, '$1\u2212');
         written.after(shown);
         row.item.classList.add('is-total-fixed');
       });
@@ -217,9 +218,9 @@
         svg.classList.add('curve');
         plot.appendChild(svg);
         plot.appendChild(chartPart('i', 'tick top', ''));
-        plot.lastChild.textContent = formatChartNumber(high);
+        plot.lastChild.textContent = chartLocal(formatChartNumber(high));
         plot.appendChild(chartPart('i', 'tick base', ''));
-        plot.lastChild.textContent = formatChartNumber(low);
+        plot.lastChild.textContent = chartLocal(formatChartNumber(low));
         xs.forEach((x, index) => {
           const y = at(panel.values[index] === undefined || panel.values[index] === null ? 0 : panel.values[index]);
           const gap = panel.values[index] === undefined || panel.values[index] === null;
@@ -237,7 +238,7 @@
             plot.appendChild(dot);
           }
           const value = chartPart('i', 'mval', 'left:' + x.toFixed(2) + '%; top:' + y.toFixed(2) + '%');
-          value.textContent = count > 8 && panel.tokens[index] && panel.tokens[index].length > 5 ? chartCompact(panel.values[index]) : panel.tokens[index];   // (many periods: a long number is shortened, 12.3k)
+          value.textContent = count > 8 && panel.tokens[index] && panel.tokens[index].length > 5 ? chartCompactLocal(panel.values[index]) : panel.tokens[index];   // (many periods: a long number is shortened, 12.3k)
           value.setAttribute('data-p', index);
           plot.appendChild(value);
         });

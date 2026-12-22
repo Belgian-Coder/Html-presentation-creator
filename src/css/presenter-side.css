@@ -106,7 +106,7 @@
 .presenter-more-group + .presenter-more-group { padding-top: 8px; border-top: 1px solid var(--color-line); }
 .presenter-more-heading { padding: 2px 8px 4px; }
 .presenter-more-panel button[hidden] { display: none; }   /* (the drawings' items before anything was drawn: all: unset below would show them) */
-.presenter-more-panel button { all: unset; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 4px 8px; border-radius: var(--r-sm); font-size: var(--fs-md); white-space: nowrap; color: var(--color-text); transition: var(--state-transition); }
+.presenter-more-panel button { all: unset; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 4px 8px; border-radius: var(--r-sm); font-size: min(var(--fs-md), 6cqi); white-space: nowrap; color: var(--color-text); transition: var(--state-transition); }   /* (a tall window with a narrow side column: the words fit the panel) */
 .presenter-more-panel button .ic { flex: none; width: 20px; height: 20px; color: var(--color-text-muted); }
 .presenter-more-panel button > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .presenter-more-panel button .presenter-more-status { flex: none; margin-left: auto; font-size: var(--fs-xs); color: var(--color-text-muted); }   /* (round 228: the live word at the right of a row) */

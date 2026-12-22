@@ -61,7 +61,7 @@
     if (delta) {
       const text = delta.text + ' ' + slideText('chart.vs', { name: series[setup.compare].name }), y = yOf(setup.value(n - 1, setup.lead)) - 44;
       avoid.push(Object.assign(chartLabelBox(figure, text, 22, +last, y, 'above'), { x: +last - chartTextWidth(text, 22, figure) }));
-      word += '<text class="chart-delta is-end ' + (delta.up ? 'is-up' : 'is-down') + '" style="--t:1.5s" x="' + last + '" y="' + y.toFixed(1) + '">' + delta.text + ' ' + escapeHtml(slideText('chart.vs', { name: series[setup.compare].name })) + '</text>';
+      word += '<text class="chart-delta is-end ' + (delta.up ? 'is-up' : 'is-down') + '" style="--t:1.5s" x="' + last + '" y="' + y.toFixed(1) + '">' + escapeHtml(delta.text) + ' ' + escapeHtml(slideText('chart.vs', { name: series[setup.compare].name })) + '</text>';
     }
     if (direct) word += '<text class="chart-end" style="--t:1.3s" x="' + (+last + 24).toFixed(1) + '" y="' + (endY[s] + 7).toFixed(1) + '"><tspan class="chart-end-key" style="fill:var(--sc)">●</tspan> ' + escapeHtml(endTexts[s]) + '</text>';
     return { mark, word };
@@ -93,7 +93,7 @@
         if (delta) {
           const at = [barX(i, setup.lead) + barWidth / 2, yOf(setup.value(i, setup.lead)) - (showValues ? valueSize + 22 : 14)];
           avoid.push(chartLabelBox(figure, delta.text, 22, at[0], at[1], 'above'));
-          word += '<text class="chart-delta ' + (delta.up ? 'is-up' : 'is-down') + '" style="--t:' + (i * stagger + .7).toFixed(2) + 's" x="' + at[0].toFixed(1) + '" y="' + at[1].toFixed(1) + '">' + delta.text + '</text>';
+          word += '<text class="chart-delta ' + (delta.up ? 'is-up' : 'is-down') + '" style="--t:' + (i * stagger + .7).toFixed(2) + 's" x="' + at[0].toFixed(1) + '" y="' + at[1].toFixed(1) + '">' + escapeHtml(delta.text) + '</text>';
         }
       });
       if (isLine) {

@@ -367,6 +367,7 @@
       const view = lineFocusView(count, at ? lineFocusRange(at.focus, fx.points.map(point => point.label)) : null);
       fx.view = view;
       this.stopGlide(el);
+      if (view.focused) this.sweepArea(el, false);   // (a click while the line still draws: the field is whole at once, as the line is)
       this.mark(el, view, view.focused ? (at.text || lineFocusNote(fx.points, view)) : '');
       el.classList.toggle('fx-instant', !!instant);
       const from = fx.shown || { a: -0.5, b: count - 0.5 };

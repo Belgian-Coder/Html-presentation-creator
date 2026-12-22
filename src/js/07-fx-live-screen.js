@@ -305,9 +305,11 @@
         select.style.height = Math.abs(end.y - start.y) * 100 + '%';
       };
       const move = e => { end = at(e); draw(); };
+      const release = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel); };
+      const cancel = () => { release(); if (el.classList.contains('is-cropping')) this.cropMode(el, true); };   // (the browser took the finger: the frame goes, drag again)
       const up = e => {
-        window.removeEventListener('pointermove', move);
-        window.removeEventListener('pointerup', up);
+        release();
+        if (!el.classList.contains('is-cropping')) return;   // (stopped, or the slide went, during the drag)
         end = at(e);
         const run = this.run(el);
         const fit = run.fitted || liveCropFit(run.crop, 16 / 9, box.width / box.height);
@@ -318,6 +320,7 @@
       };
       window.addEventListener('pointermove', move);
       window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', cancel);
       draw();
     },
     /** Tells the audience window the state, gives it the stream itself when its page can be reached, else starts sending frames. */

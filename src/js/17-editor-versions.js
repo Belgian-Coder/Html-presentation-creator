@@ -412,6 +412,7 @@
       const sceneNames = Array.from(other.querySelectorAll('#stage > section.scene'), scene => scene.getAttribute('data-name'));
       step.selectedName = sceneNames.includes(here) ? here : sceneNames[0];
       step.selectedPath = null;
+      step.deckAttributes[UNDO_DECK_ATTRIBUTES.indexOf('data-deck-id')] = own.getElementById('deck').getAttribute('data-deck-id');   // (the file stays this one: its settings, drafts and place to save go by its id)
       editor.closeDialog();
       editor.nextLabel = ui('editor.historyRestoreVersion');
       try {

@@ -1,5 +1,5 @@
 //@ Effects: interval chart (dots with interval bars on one scale and a reference line). Ends the EFFECTS block.
-//@ uses: clamp, parseWrittenNumber, chartText, ui, effects, chartInstant, revealStepOf, formatChartNumber, chartPart, chartLabelMeasure (from 03-helpers, 05b-numbers, 07-chart-helpers, 04-texts, 07-effects-registry, 07-fx-what-if)
+//@ uses: clamp, parseWrittenNumber, chartText, ui, effects, chartInstant, revealStepOf, formatChartNumber, chartLocal, chartPart, chartLabelMeasure (from 03-helpers, 05b-numbers, 07-chart-helpers, 04-texts, 07-effects-registry, 07-fx-what-if)
 //@ where: shared
   /* ---- fx-interval: dots with interval bars (estimate, low, high) on one scale and a reference line; one group of rows per click ---- */
   /** The rows of an interval chart: { item, group (a heading line), label, step, estimate, low, high } with each number as { text, value, ok }. */
@@ -49,8 +49,8 @@
     for (let at = Math.floor(min / step + 1e-9); at <= Math.ceil(max / step - 1e-9); at++) ticks.push(Number((at * step).toPrecision(12)));
     return { lo: ticks[0], hi: ticks[ticks.length - 1], ticks };
   }
-  /** A number for an axis or a row: at most two decimals, a real minus sign. */
-  function intervalNumber(value) { return formatChartNumber(value).replace('-', '−'); }
+  /** A number for an axis or a row: at most two decimals, the deck's decimal mark, a real minus sign. */
+  function intervalNumber(value) { return chartLocal(formatChartNumber(value)).replace('-', '−'); }
   effects.push({
     name: 'interval',
     selector: '.fx-interval',

@@ -252,9 +252,9 @@
       if (!percent) return;
       const fx = el._fx || (el._fx = { raf: 0 });
       cancelAnimationFrame(fx.raf);
-      const target = Number(percent.dataset.value) || 0, delay = (Number(percent.style.getPropertyValue('--i')) || 0) * CONFIG.poll.staggerMs, begin = performance.now();
+      const delay = (Number(percent.style.getPropertyValue('--i')) || 0) * CONFIG.poll.staggerMs, begin = performance.now();
       const frame = now => {
-        const part = clamp((now - begin - delay) / CONFIG.poll.growMs, 0, 1);
+        const part = clamp((now - begin - delay) / CONFIG.poll.growMs, 0, 1), target = Number(percent.dataset.value) || 0;   // (read each time: a vote added meanwhile changes every row)
         percent.textContent = percentText(part < 1 ? Math.round(target * (1 - Math.pow(1 - part, 3))) : target);
         fx.raf = part < 1 ? requestAnimationFrame(frame) : 0;
       };
@@ -374,6 +374,7 @@
       const before = fx.last;
       fx.last = step;
       if (step < 1) { this.clear(el); return; }
+      if (step < before) { fx.timers.forEach(clearTimeout); fx.timers = []; }   // (a click back: the waves still to come stay away)
       if (info.showEndState || step <= before) return;
       if (info.reduced) { const layer = el.querySelector('.rain-layer'); if (layer) layer.textContent = ''; this.shower(el, 8, 0, true, true); return; }
       for (let wave = 0; wave < 3; wave++) {   // three small waves make it rain

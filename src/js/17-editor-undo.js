@@ -247,8 +247,8 @@
       }, { timeout: CONFIG.editor.draftIdleMs });
     },
 
-    /** Writes the draft now (instead of after the short wait). */
-    flushDraft(cleanOnly) {   // (cleanOnly: only notice that the work is back to the opened file; a draft that is still needed waits for its own timer)
+    /** Writes the draft now (instead of after the short wait). `cleanOnly`: only notice that the work is back to the opened file; a draft that is still needed waits for its own timer. */
+    flushDraft(cleanOnly) {
       if (!this.dirty || !this.model) return Promise.resolve();
       if (!cleanOnly) { clearTimeout(this.draftTimer); if (this.draftIdle) { cancelIdleCallback(this.draftIdle); this.draftIdle = 0; } this.draftPending = false; }
       const started = performance.now();
@@ -263,12 +263,12 @@
         this.renderStatus();
         if (!this.wroteDraft) return Promise.resolve();   // (a draft of another version of the file is not this page's to remove)
         this.wroteDraft = false;
-        return editorDrafts.remove(draftKey());
+        return Promise.resolve(this.lastDraftWrite).then(() => (this.wroteDraft ? undefined : editorDrafts.remove(draftKey())));   // (after a write still running, which would bring the draft back; a newer draft stays)
       }
       this.wroteDraft = true;
       livePages.start();   // (from the first draft on, other pages see that this one is open)
       this.draftWrites = (this.draftWrites || 0) + 1;   // (a write still running: leaving the page now asks first)
-      return this.lastDraftWrite = editorDrafts.set(draftKey(), { html: new Blob([html]), at: Date.now(), base: fileFingerprint(), clean: this.cleanPrint, rev: this.revision || 0, theme: this.workTheme(), themeBefore: this.themeAtOpen }).then(result => { this.draftWrites--; this.draftCostMs = performance.now() - started; this.draftWritten(result !== undefined); if (result !== undefined) this.dropDeclinedDrafts(); });
+      return this.lastDraftWrite = editorDrafts.set(draftKey(), { html: new Blob([html]), at: Date.now(), base: fileFingerprint(), clean: this.cleanPrint, rev: this.revision || 0, theme: this.workTheme(), themeBefore: this.themeAtOpen }).then(result => { this.draftWrites--; this.draftCostMs = performance.now() - started; this.draftWritten(result !== undefined); if (result !== undefined && this.wroteDraft) this.dropDeclinedDrafts(); });   // (undone back to the file meanwhile: this page keeps no draft, so the older ones stay)
     },
     /** Every few seconds: when this page has unsaved work and its draft is gone from the browser's storage, it is written again. */
     async keepOwnDraft() {

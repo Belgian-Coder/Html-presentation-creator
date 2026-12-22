@@ -108,9 +108,9 @@
       };
       idle(step, { timeout: 300 });
     },
-    /** The pictures, videos and sounds a shared copy of these slides keeps, of all the files: counted on the copy itself (no editor), as saving makes it. */
-    mediaKept(scenes) {
-      const assets = editor.modelAssets(), used = new Set(assetRefsOf(editor.buildCopy({ withoutEditor: true, scope: { names: scenes.map(scene => scene.getAttribute('data-name')) } }).copy).map(ref => ref.name));
+    /** The pictures, videos and sounds a shared copy of these slides keeps, of all the files: counted on the copy itself (`base`: how it is saved), as saving makes it. */
+    mediaKept(scenes, base = { withoutEditor: true }) {
+      const assets = editor.modelAssets(), used = new Set(assetRefsOf(editor.buildCopy({ ...base, scope: { names: scenes.map(scene => scene.getAttribute('data-name')) } }).copy).map(ref => ref.name));
       const kept = Object.keys(assets).filter(name => used.has(name)), sizeOf = names => names.reduce((sum, name) => sum + String(assets[name]).length, 0);   // (what they take in the file, as the Make smaller message and the file size count them)
       return { kept: kept.length, total: Object.keys(assets).length, size: sizeOf(kept), big: kept.some(name => String(assets[name]).length > CONFIG.editor.largePictureBytes && /^data:image\/(png|jpeg|webp)/.test(assets[name])) };
     },
@@ -127,7 +127,7 @@
       shrink.textContent = ui('editor.pictureBigShrink');
       shrink.addEventListener('click', () => { mediaInventory.open(); mediaShrink.open(); });   // (big pictures: the Make smaller window, before the copy is saved)
       const scope = this.bind(box, { extra: picked => {
-        const media = this.mediaKept(picked.scenes);
+        const media = this.mediaKept(picked.scenes, { withoutEditor: true, withoutPresenter: true, withoutNotes: true });
         const cut = this.linksCut(picked.scenes);
         shrink.hidden = !media.big;
         const names = picked.scenes.map(scene => scene.getAttribute('data-name'));   // (the copy's size: the file as Save the copy writes it)
