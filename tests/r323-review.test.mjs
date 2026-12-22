@@ -47,6 +47,24 @@ test('Retake with a full browser storage: the store keeps the old take, this tab
   assert.deepEqual(forgotten, ['new', 'a', 'new', 'b']);
 });
 
+test('A second retake after one that did not fit stays out of the store too: it keeps the old take whole', async () => {
+  const { takeRecorder, forgotten, stored } = takeStub({ askToConfirm: () => true }), ask = takeRecorder.ask, first = retake([]);
+  [{ id: 'a', ms: 5000 }, { id: 'b', ms: 4000 }].forEach(note => stored.set(note.id, note));
+  Object.assign(takeRecorder, { stores: true, ask: async (mode, make, name) => (name === 'chunks' ? null : ask(mode, make)), release() {}, showStart() {} });
+  takeRecorder.saveChunk(Object.assign(first, { seq: 0 }), new Blob(['video']));
+  await takeRecorder.finish(first);
+  const second = retake([new Blob(['shorter'])]);
+  Object.assign(second.segment, { id: 'second' });
+  second.cut = { keep: [{ id: 'a', ms: 5000, cut: 1000, cues: [] }], drop: ['new'] };
+  takeRecorder.phase = 'recording';
+  await takeRecorder.finish(second);   // (this one would fit)
+  assert.deepEqual([...stored.values()].map(note => [note.id, note.cut]), [['a', undefined], ['b', undefined]], 'the store: the old take, not a mix');
+  assert.deepEqual([takeRecorder.segments.map(item => item.id), takeRecorder.blobs.has('second')], [['a', 'second'], true], 'this tab: the newest take');
+  takeRecorder.phase = 'list';
+  await takeRecorder.discard();
+  assert.deepEqual([stored.size, takeRecorder.storeIsOld], [0, false], 'Discard empties the store');
+});
+
 test('Save video: a recorder that gives up during the last part fails the save, and the parts stay', async () => {
   const video = { readyState: 0, pause() {}, play: async () => {}, getContext: () => ({}), captureStream: () => ({ getVideoTracks: () => [{ stop() {} }] }), error: null, currentTime: 1, ended: true };
   Object.defineProperty(video, 'src', { set() { setTimeout(() => this.onloadeddata(), 0); } });
