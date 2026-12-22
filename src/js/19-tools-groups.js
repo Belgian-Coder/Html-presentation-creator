@@ -61,9 +61,6 @@
       editor.nextLabel = ui('editor.historyUngroup');
       let children = [];
       editorCanvas.change(() => {
-        const left = editorCanvas.freeValue(box, '--x'), top = editorCanvas.freeValue(box, '--y');
-        const turn = parseFloat(box.style.rotate) || 0, radians = turn * Math.PI / 180, cos = Math.cos(radians), sin = Math.sin(radians);
-        const middle = { x: box.offsetWidth / 2, y: box.offsetHeight / 2 };   // a group turns around its middle
         // how the group appeared (with the slide, or on a click with its effect, speed and easing) and its layer
         const order = box.classList.contains('reveal') ? (parseFloat(box.style.getPropertyValue('--order')) || 0) : null;
         const step = Number(box.getAttribute('data-reveal-step')) || 0, effect = box.getAttribute('data-reveal-effect');
@@ -71,12 +68,11 @@
         children = Array.from(box.children).filter(child => !child.matches('style, script'));
         children.forEach(child => {
           if (editorCanvas.isFree(child)) {
-            // its middle, turned with the group around the group's middle, then back to its corner; its own angle plus the group's
-            const w = child.offsetWidth, h = child.offsetHeight;
-            const cx = editorCanvas.freeValue(child, '--x') + w / 2 - middle.x, cy = editorCanvas.freeValue(child, '--y') + h / 2 - middle.y;
-            child.style.setProperty('--x', Math.round(left + middle.x + cx * cos - cy * sin - w / 2) + 'px');
-            child.style.setProperty('--y', Math.round(top + middle.y + cx * sin + cy * cos - h / 2) + 'px');
-            if (turn) { const angle = (((parseFloat(child.style.rotate) || 0) + turn) % 360 + 540) % 360 - 180; child.style.rotate = angle ? angle + 'deg' : ''; }
+            // counted from the slide's box again, turned as the group was; its own angle plus the group's
+            const out = editorCanvas.outOfGroup(box, editorCanvas.freeValue(child, '--x'), editorCanvas.freeValue(child, '--y'), child.offsetWidth, child.offsetHeight);
+            child.style.setProperty('--x', Math.round(out.x) + 'px');
+            child.style.setProperty('--y', Math.round(out.y) + 'px');
+            if (out.turn) child.style.rotate = editorCanvas.angleSum(child.style.rotate, out.turn);
           }
           // a member appears no earlier than the group did (the later of the two wins), the way the group appeared
           if (!child.hasAttribute('data-animation')) {
@@ -328,6 +324,7 @@
       const rect = row.getBoundingClientRect(), startY = event.clientY;
       let ghost = null, line = null, spot = null;
       const move = e => {
+        if (e.pointerType === 'mouse' && !(e.buttons & 1)) { end(e); return; }   // its release was lost (outside the window): nothing moves
         if (!ghost) {
           if (Math.abs(e.clientY - startY) < 5) return;
           ghost = row.cloneNode(true);

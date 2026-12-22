@@ -212,7 +212,16 @@
           if (next) this.activate(next.element);
         } finally { editor.nextLabel = null; editor.passing = false; }
       };
-      if (input.dataset && input.dataset.gridWindow) write(); else setTimeout(write, 0);
+      if (input.dataset && input.dataset.gridWindow) { write(); return; }
+      if (this.pending) this.flushPending();   // (an earlier change still waiting goes in first)
+      this.pending = write;
+      setTimeout(() => { if (this.pending === write) { this.pending = null; write(); } }, 0);
+    },
+    /** A field's change still waiting (onEffectChange) goes in now: before a view change, undo, redo, save or close. */
+    flushPending() {
+      const write = this.pending;
+      this.pending = null;
+      if (write) write();
     },
 
     /** The slide of the file whose card holds `field` (null: the field is in no card). */

@@ -38,6 +38,7 @@
     watcher: null,      // IntersectionObserver: a card near the screen draws its fields
     activating: false,  // a card makes its own slide the current one (no scrolling then)
     focusKey: null,     // the field that gets the keyboard after the next drawing (a new point)
+    pending: null,      // the write of an effect's changed field that waits for the keyboard to move on (flushPending)
     thumbTimer: null,
     labelNumber: 0,
     cardNumber: 0,      // (the ids of the cards: one counter of their own, labelNumber restarts with every card's fields)
@@ -124,6 +125,7 @@
       if (!editor.element || form === this.on) { this.drawSwitch(); return; }
       const active = document.activeElement;
       if (active && this.element.contains(active)) active.blur();   // (its words go in first)
+      this.flushPending();
       editorCanvas.finishTyping();
       this.on = form;
       this.currentName = '';   // (opening: the form scrolls to the current slide)
@@ -166,7 +168,10 @@
     /** The card of the current slide, or null. */
     currentCard() { return this.cards.find(card => card.element.classList.contains('is-current')) || null; },
     /** The slide of the file that a card shows. */
-    modelOf(card) { return editor.modelScenes().find(scene => scene.getAttribute('data-name') === card.name) || null; },
+    modelOf(card) {
+      const scenes = editor.modelScenes(), here = scenes[this.cards.indexOf(card)];   // (by its place first: two slides of a hand-made file can have one name)
+      return here && here.getAttribute('data-name') === card.name ? here : scenes.find(scene => scene.getAttribute('data-name') === card.name) || null;
+    },
     /** The button of a card at `target` as { control, card, at }: its card and its place among that card's buttons; null: none. */
     pressOf(target) {
       const control = target.closest(FORM_PRESS), card = control && control.closest('.editor-form-card');
@@ -200,8 +205,9 @@
     },
     /** The cards for the slides now: those that are there keep their fields; a new slide gets a card. */
     buildCards(scenes) {
-      const old = new Map(this.cards.map(card => [card.name, card]));
-      this.cards = scenes.map(model => old.get(model.getAttribute('data-name')) || this.newCard(model.getAttribute('data-name')));
+      const old = new Map();   // name -> its cards in order (a name used twice has a card for each slide)
+      this.cards.forEach(card => old.set(card.name, (old.get(card.name) || []).concat(card)));
+      this.cards = scenes.map(model => (old.get(model.getAttribute('data-name')) || []).shift() || this.newCard(model.getAttribute('data-name')));
       this.doc.replaceChildren(...this.cards.map(card => card.element), this.addButton);
       if (!this.watcher) return;
       this.watcher.disconnect();   // (watched again: each card says at once whether it is near the screen)

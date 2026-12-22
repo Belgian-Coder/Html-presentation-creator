@@ -44,7 +44,7 @@
       drag.members = mode === 'resize' && element.hasAttribute('data-group') ? this.groupMembersOf(element) : null;
       drag.groupStart = drag.members ? { w: this.freeValue(element, '--w') || element.offsetWidth, h: this.freeValue(element, '--h') || element.offsetHeight } : null;
       drag.sceneBox = this.freeOrigin(element);   // coordinates are relative to this box
-      drag.followers = mode === 'move' ? editorTools.group.filter(other => other !== element && this.isFree(other) && !editorLayers.isLocked(other)).map(other => ({ other, x: this.freeValue(other, '--x'), y: this.freeValue(other, '--y') })) : [];
+      drag.followers = mode === 'move' ? editorTools.group.filter(other => other !== element && this.isFree(other) && !editorLayers.isLocked(other)).map(other => ({ other, x: this.freeValue(other, '--x'), y: this.freeValue(other, '--y'), turn: (this.turnAbove(other) - this.turnAbove(element)) * Math.PI / 180 })) : [];
       // the others a drag changes (a resized group's members, the selected ones that move along): as they were, so a drag
       // that changes nothing at all leaves no empty undo step (dragEnd)
       drag.alsoChanged = (drag.members || []).map(({ child }) => child).concat(drag.followers.map(({ other }) => other));
@@ -270,7 +270,11 @@
       element.style.setProperty('--y', Math.round(snapped.y) + 'px');
       // the other elements of a Shift+click group move along
       const movedX = Math.round(snapped.x) - start.left, movedY = Math.round(snapped.y) - start.top;
-      drag.followers.forEach(({ other, x, y }) => { other.style.setProperty('--x', Math.round(x + movedX) + 'px'); other.style.setProperty('--y', Math.round(y + movedY) + 'px'); });
+      drag.followers.forEach(({ other, x, y, turn = 0 }) => {   // (one in a turned group: the same way on the slide, counted along its group's sides)
+        const cos = Math.cos(turn), sin = Math.sin(turn);
+        other.style.setProperty('--x', Math.round(x + movedX * cos + movedY * sin) + 'px');
+        other.style.setProperty('--y', Math.round(y - movedX * sin + movedY * cos) + 'px');
+      });
       if (drag.moved) this.showDragReadout(drag, moveEvent, 'X ' + Math.round(snapped.x) + '   Y ' + Math.round(snapped.y));
     },
     /** One axis of a dragged free element's place: `x` (from its parent's origin at `origin`, slide pixels) kept so that at least CONFIG.editor.keepOnSlidePx of its `size` stays on a slide of `size`; it started at `from` (already further out: no further). */

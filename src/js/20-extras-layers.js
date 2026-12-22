@@ -150,14 +150,14 @@
       const row = event.target.closest('.layer-row');
       if (!row || event.button !== 0 || event.target.closest('.layer-toggle, .layer-act, .layer-rename') || (event.pointerType !== 'mouse' && !event.target.closest('.layer-grip'))) return;
       const element = this.elementOf(row.querySelector('.layer-label'));
-      if (!element) return;
+      if (!element || (element.matches && element.matches('table.data-table :is(thead, tbody, tfoot, td, th), thead tr'))) return;   // (a table keeps its shape: only body rows change places)
       const rows = () => Array.from(row.parentElement.querySelectorAll('.layer-row:not([hidden])')).map(item => ({ item, element: this.elementOf(item.querySelector('.layer-label')) }));
       editorTools.dragRow(event, row, y => {
         // the line: before the first other element of the same box whose row middle is below the pointer; else after the last one (and what it holds)
         const all = rows(), same = all.filter(entry => entry.element && entry.element !== element && entry.element.parentElement === element.parentElement);
         const next = same.find(entry => { const box = entry.item.getBoundingClientRect(); return y < box.top + box.height / 2; });
-        const before = next ? next.element : null;
-        if (!same.length || element.nextElementSibling === before) return null;
+        const before = next ? next.element : (same.length && same[same.length - 1].element.nextElementSibling) || null;   // (last of the listed: before the notes and code after them)
+        if (!same.length || element === before || element.nextElementSibling === before) return null;
         const last = all.filter(entry => entry.element && same[same.length - 1].element.contains(entry.element)).pop().item;
         return { top: next ? next.item.offsetTop : last.offsetTop + last.offsetHeight, depth: (next || same[same.length - 1]).item.style.getPropertyValue('--depth'), apply: () => {
           // (Undo or another slide while the row settled: nothing moves)
@@ -167,7 +167,7 @@
     },
     /** The element goes before `before` (or last) in its box: one undo step. */
     moveRow(element, before) {
-      if (this.refuses([element])) return;
+      if ((element.matches && element.matches('table.data-table :is(thead, tbody, tfoot, td, th), thead tr')) || this.refuses([element])) return;
       editor.nextLabel = ui('editor.layerMoved');
       editorCanvas.change(() => element.parentElement.insertBefore(element, before));
       editor.nextLabel = null;
@@ -176,7 +176,7 @@
     stepRow(element, direction) {
       if (!element) return;
       const rows = this.listedLayers().filter(node => node.parentElement === element.parentElement);   // (never past notes or code, which have no row)
-      const other = rows[rows.indexOf(element) + direction];
+      const at = rows.indexOf(element), other = at < 0 ? null : rows[at + direction];   // (an element with no row stays)
       if (!other) return;
       this.moveRow(element, direction < 0 ? other : other.nextElementSibling);
       this.focusRow(element);

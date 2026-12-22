@@ -18,7 +18,7 @@
   const takeRecorder = {
     TICK_MS: 100,
     options: null,     // { height, format, camera (a corner, '' for none), deck (the id the take is kept under) }
-    phase: 'idle',     // idle, asking, recording, stopping, list, joining
+    phase: 'idle',     // idle, asking, recording, stopping, list, joining, saving (also while discarding)
     leftInStore: [],   // ids of old parts still in the store, because a retake could not be written there: they go with the take
     segments: [],      // the take: [{ id, at, ms, cut, cues, mime, partial }] in order
     storeIsOld: false,   // true once a retake was not written there: the store holds the take as it was before it, so later retakes stay out of it too
@@ -134,6 +134,7 @@
       recorder.addEventListener('start', () => { current.started = performance.now(); segment.at = Date.now(); segment.cues = segment.cues.slice(-1).map(([name, step]) => [name, step, 0]); });   // (the video's first moment: a kept transcript is timed from it, and the slide then shown is its first one)
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) this.saveChunk(current, event.data); });
       recorder.addEventListener('stop', () => runSafely('take', () => this.finish(current)));
+      recorder.addEventListener('error', () => { if (this.current === current) this.stop(true); });   // (the browser's own stop follows with the last data)
       goToSlide(index);
       deck.classList.add('is-take-recording');
       try { recorder.start(1000); } catch (error) { deck.classList.remove('is-take-recording'); this.current = null; this.notStarted('take.failed', error && error.message, cut); return; }   // (the share ended just now)
@@ -170,14 +171,16 @@
       cues.push([scene.dataset.name, state.step, Math.max(0, Math.round(performance.now() - this.current.started))]);
       this.journal(this.current);
     },
-    /** Stop (the button, Esc, or the share ended): the recorder stops; the segment is kept. */
-    stop() {
+    /** Stop (the button, Esc, the share ended, or `failed`: the recorder gave an error): the recorder stops; the segment is kept, also when no stop event comes. */
+    stop(failed) {
       if (this.phase !== 'recording') return;
       this.phase = 'stopping';
       clearInterval(this.timer);
       this.mark();
-      this.current.segment.ms = Math.round(performance.now() - this.current.started);
-      if (this.current.recorder.state !== 'inactive') this.current.recorder.stop(); else this.finish(this.current);
+      const current = this.current, end = () => runSafely('take', () => this.finish(current));
+      current.segment.ms = Math.round(performance.now() - current.started);
+      setTimeout(() => { if (this.current === current) end(); }, 2500);   // (finish runs once: a stop event that came is enough)
+      try { if (current.recorder.state !== 'inactive') current.recorder.stop(); else if (!failed) end(); } catch (error) { end(); }
     },
     /** The recorder has stopped (by Stop, or by itself after an error): the segment joins the take (in this tab and the store) and the list shows. A retake takes the place of the old end only now that it holds something. */
     async finish(current) {
@@ -245,9 +248,19 @@
     async save() {
       if (this.phase !== 'list' || !this.segments.length) return;
       const mime = this.segments[0].mime;
-      const blob = takeIsWhole(this.segments) ? await this.blobOf(this.segments[0]) : await this.join(takeJoinPlan(this.segments), mime);
-      if (blob && !blob.size) showToast(ui('take.joinFailed', { error: ui('take.partUnread') }));
-      if (!blob || !blob.size) { this.showList(); return; }   // (Esc while joining, or a part that cannot be read: the take stays)
+      this.phase = 'saving';   // (a second press, Discard or Retake does nothing while the take is read and saved)
+      try {
+        const blob = takeIsWhole(this.segments) ? await this.blobOf(this.segments[0]) : await this.join(takeJoinPlan(this.segments), mime);
+        if (blob && !blob.size) showToast(ui('take.joinFailed', { error: ui('take.partUnread') }));
+        if (!blob || !blob.size) { this.showList(); return; }   // (Esc while joining, or a part that cannot be read: the take stays)
+        this.phase = 'saving';   // (again: join() ends on the list's phase)
+        await this.saved(blob, mime);
+      } finally {
+        if (this.phase === 'saving') this.showList();   // (something failed: the list works again)
+      }
+    },
+    /** The take's file is made: downloaded, the store emptied, the saved card. */
+    async saved(blob, mime) {
       const name = exportFileName('take', /mp4/.test(blob.type || mime) ? 'mp4' : 'webm', exportStem()), length = formatMinutesSeconds(takeJoinPlan(this.segments).total / 1000);
       downloadFile(name, blob, blob.type);
       transcriptKeeper.offerForTake(this.segments.slice(), name.replace(/\.[^.]+$/, ''));   // (a transcript kept while it recorded: its subtitles, timed to the video)
@@ -262,6 +275,7 @@
     /** Discard the take (after a question): the store is emptied, the Start card comes back. */
     async discard() {
       if (this.phase !== 'list' || !askToConfirm(ui('take.discardAsk'))) return;
+      this.phase = 'saving';   // (no Save video or Retake while the take goes)
       await this.forget(this.segments.map(segment => segment.id).concat(this.leftInStore.splice(0)));
       this.storeIsOld = false;
       this.segments = [];
@@ -461,6 +475,7 @@
     },
     /** Writes one piece of video (in order with the other writes of its segment) and the segment's note. */
     saveChunk(current, blob) {
+      if (current.finished) return;   // (data after the segment was closed: its note stays as finish left it)
       current.chunks.push(blob);
       const seq = current.seq++;
       current.writes = current.writes.then(() => current.unkept ? null : this.ask('readwrite', store => store.put({ id: current.segment.id, seq, blob }), 'chunks')).then(written => { if (!written) current.unkept = true; else if (!current.unkept) current.kept = (current.kept || 0) + 1; });   // (no piece after a gap)

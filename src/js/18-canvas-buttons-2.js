@@ -107,6 +107,7 @@
         on the slide itself, and not inside a freely placed one (after the image in its frame). */
     insertAnchor(element = this.selected) {
       let selected = this.layoutAnchorOf(element);
+      selected = (selected && selected.closest('.image-frame, .video-frame')) || selected;   // (a picture in its frame: after the frame)
       if (selected && selected.matches('li') && selected.parentElement) selected = selected.parentElement;   // (a point of a list: after the list)
       if (!selected || selected.parentElement === this.scene) return null;
       return selected.parentElement.closest('.is-free') ? null : selected;

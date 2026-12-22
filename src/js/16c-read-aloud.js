@@ -281,7 +281,12 @@
         rate: words ? this.speed() : 0,
         onSentence: at => this.mark(at),
         onWord: words ? (at, index, length) => this.markWord(at, index, length) : null,
-        onEnd: error => { this.finish(); if (error && error !== 'interrupted' && error !== 'canceled') showToast(ui(error === 'unsupported' ? 'speech.unsupported' : 'speech.failed')); },
+        onEnd: error => {
+          const failed = error && error !== 'interrupted' && error !== 'canceled';
+          if (failed && words) { this.follow = false; this.wordsKey = ''; }   // (speaking fails: the next click or slide does not try again)
+          this.finish();
+          if (failed) showToast(ui(error === 'unsupported' ? 'speech.unsupported' : 'speech.failed'));
+        },
       });
       this.paint();
     },

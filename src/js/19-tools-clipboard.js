@@ -43,10 +43,16 @@
       editorCode.carryRules(copy);   // its rules (Code tab) go along, inside it, until it is pasted (section 20e)
       if (editorCanvas.isFree(element) && element.parentElement !== editorCanvas.scene) {
         // --x / --y count from its parent (e.g. .content); a pasted copy goes straight into the slide: count from the slide
-        const origin = editorCanvas.freeOrigin(element);
+        let node = element, turn = 0, x = editorCanvas.freeValue(element, '--x'), y = editorCanvas.freeValue(element, '--y');
+        for (; node.parentElement.hasAttribute && node.parentElement.hasAttribute('data-group'); node = node.parentElement) {   // (out of its groups, a turned one too)
+          const out = editorCanvas.outOfGroup(node.parentElement, x, y, element.offsetWidth, element.offsetHeight);
+          x = out.x; y = out.y; turn += out.turn;
+        }
+        const origin = editorCanvas.freeOrigin(node);
         const sceneOrigin = editorCanvas.boxInStage(editorCanvas.scene);
-        copy.style.setProperty('--x', Math.round(editorCanvas.freeValue(element, '--x') + origin.left - sceneOrigin.left - editorCanvas.scene.clientLeft) + 'px');
-        copy.style.setProperty('--y', Math.round(editorCanvas.freeValue(element, '--y') + origin.top - sceneOrigin.top - editorCanvas.scene.clientTop) + 'px');
+        copy.style.setProperty('--x', Math.round(x + origin.left - sceneOrigin.left - editorCanvas.scene.clientLeft) + 'px');
+        copy.style.setProperty('--y', Math.round(y + origin.top - sceneOrigin.top - editorCanvas.scene.clientTop) + 'px');
+        if (turn) copy.style.rotate = editorCanvas.angleSum(element.style.rotate, turn);
       }
       // src / poster come back through resolveAssets, so they are not stored twice
       assetRefsOf(copy).forEach(ref => { if (hasOwn(assets, ref.name)) files[ref.name] = assets[ref.name]; });
@@ -76,17 +82,26 @@
       });
       for (let n = 0; n < 40 && taken(); n++) blocks.forEach(block => ['--x', '--y'].forEach(name => block.style.setProperty(name, (parseFloat(block.style.getPropertyValue(name)) || 0) + 24 + 'px')));
     },
+    /** Where pasted blocks of the layout go: after the selection (of several, the last one in the layout) by the rule of insertAnchor; `points` (only list items) join the list of a selected item. null: the slide's content. */
+    pasteAnchor(points) {
+      const inLayout = element => element && !editorCanvas.isFree(element) && element.parentElement !== editorCanvas.scene;
+      const after = this.group.length > 1 ? this.inDocumentOrder(this.group).filter(inLayout).pop()
+        : editorCanvas.selected && editorCanvas.selected.parentElement !== editorCanvas.scene ? editorCanvas.selected : null;
+      if (!after) return null;
+      const point = editorCanvas.layoutAnchorOf(after);
+      if (points && point.matches('li') && point.parentElement.matches('ul, ol')) return point;
+      return editorCanvas.insertAnchor(after);
+    },
     /** Paste: the copied elements go after the selection, or freely on the slide, in one undo step. */
     paste() {
       const item = this.clipboardItem();
       if (!item || !item.html) { showToast(ui('cmd.needsClipboardLong')); return; }
       // a block in the layout goes after the selection: never into a container locked in the Layers tab
-      const inLayoutAnchor = element => element && !editorCanvas.isFree(element) && element.parentElement !== editorCanvas.scene;
-      const firstAnchor = this.group.length > 1 ? (this.inDocumentOrder(this.group).filter(inLayoutAnchor).pop() || null)
-        : (editorCanvas.selected && editorCanvas.selected.parentElement !== editorCanvas.scene ? editorCanvas.layoutAnchorOf(editorCanvas.selected) : null);
       const probe = document.createElement('template');
       probe.innerHTML = item.html;
-      if (Array.from(probe.content.children).some(block => !block.classList.contains('is-free')) && editorLayers.refusesInto(firstAnchor, false)) return;
+      const flowing = Array.from(probe.content.children).filter(block => !block.classList.contains('is-free'));
+      const points = flowing.every(block => block.matches('li'));
+      if (flowing.length && editorLayers.refusesInto(this.pasteAnchor(points), false)) return;
       this.pasteChange(() => {
         const assets = editor.modelAssets();
         const missing = Object.keys(item.files || {}).filter(path => !hasOwn(assets, path));
@@ -94,9 +109,7 @@
         const template = document.createElement('template');
         template.innerHTML = item.html;
         // in the layout: after the selected element (each next one after the one before); placed freely: on the slide
-        const inLayout = element => element && !editorCanvas.isFree(element) && element.parentElement !== editorCanvas.scene;
-        let anchor = this.group.length > 1 ? (this.inDocumentOrder(this.group).filter(inLayout).pop() || null)   // after the whole group
-          : (editorCanvas.selected && editorCanvas.selected.parentElement !== editorCanvas.scene ? editorCanvas.layoutAnchorOf(editorCanvas.selected) : null);   // (never inside a table)
+        let anchor = this.pasteAnchor(points);   // (never inside a table, a picture frame or a group)
         const blocks = Array.from(template.content.children).map(block => editorCanvas.freshCopy(block));   // (a new element: unlocked, visible, no comment)
         blocks.forEach(block => {
           const free = block.classList.contains('is-free');
@@ -158,8 +171,10 @@
           chart.querySelectorAll('figcaption').forEach(caption => caption.remove());   // (the template's caption is an English example, never the writer's words)
           if (table.hasAttribute('style')) chart.setAttribute('style', table.getAttribute('style'));   // (the same place in the build order)
           if (table.classList.contains('reveal')) chart.classList.add('reveal');
-          ['data-reveal-step', 'data-reveal-effect', 'data-animation', 'data-editor-step-added'].forEach(name => { if (table.hasAttribute(name)) chart.setAttribute(name, table.getAttribute(name)); });   // (the same click and animation)
+          if (table.classList.contains('is-free')) chart.classList.add('is-free');
+          ['data-editor-name', 'data-editor-hidden', 'data-css', 'data-reveal-step', 'data-reveal-effect', 'data-animation', 'data-editor-step-added'].forEach(name => { if (table.hasAttribute(name)) chart.setAttribute(name, table.getAttribute(name)); });   // (the same click and animation)
           table.replaceWith(chart);
+          if (chart.classList.contains('is-free')) editorCanvas.markFreeHolder(chart.parentElement);
           editorCanvas.selected = chart;
           this.group = [];
         }, { rerender: true });

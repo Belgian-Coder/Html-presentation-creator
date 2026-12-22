@@ -334,6 +334,7 @@
     onClose() {
       interfaceTexts.adapt = null;
       this.keyboardFold = false;   // (a closed editor folds nothing: the next open starts with its docks as they were)
+      if (this.autoZoomed) { this.autoZoomed = false; editorCanvas.zoom = 1; }   // (zoomed in only to type: the next open shows the whole slide)
       const deckElement = document.getElementById('deck');
       if (deckElement) deckElement.style.removeProperty('--toast-room');
       if (this.backEntry) { this.backEntry = false; if (history.state && history.state.sheet) { this.ownBack = true; history.back(); } }

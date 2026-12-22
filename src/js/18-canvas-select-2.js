@@ -34,7 +34,7 @@
     },
     /** A block that lies in a layout (not the slide's own column, not the slide itself): it can move to another place there. */
     canReorder(element) {
-      return !!element && !!element.parentElement && element.parentElement !== this.scene && this.scene.contains(element.parentElement) && !element.matches('.speaker-notes, td, th');
+      return !!element && !!element.parentElement && element.parentElement !== this.scene && this.scene.contains(element.parentElement) && !element.matches('.speaker-notes, .slide-footer, td, th, table.data-table :is(thead, tbody, tfoot, tr)');
     },
     /** Drags a block in the layout: a line shows where it goes among the blocks next to it; pulled out of the box that holds
         it a dashed box shows where it lands, placed freely. Alt or Ctrl at the start leaves a copy (the original stays). Esc cancels; a click (no move) does nothing. */
@@ -56,6 +56,7 @@
       const show = (node, style) => { node.hidden = false; Object.assign(node.style, style); };
       const keepOnSlide = (dx, dy) => [clamp(startBox.left + dx, 0, Math.max(0, CONFIG.stage.width - startBox.width)) - startBox.left, clamp(startBox.top + dy, 0, Math.max(0, CONFIG.stage.height - startBox.height)) - startBox.top];   // (placed freely, the block stays inside the slide: a finger's drop never hangs off its edge)
       const onMove = moveEvent => {
+        if (moveEvent.pointerType === 'mouse' && !(moveEvent.buttons & 1)) { cancel(); return; }   // its release was lost (outside the window)
         if (!moved && Math.abs(moveEvent.clientX - downEvent.clientX) + Math.abs(moveEvent.clientY - downEvent.clientY) < 5) return;
         if (!moved) { moved = true; editor.element.classList.add('is-moving'); }
         if (copying) this.copyBadge(moveEvent);   // (a "+" beside the pointer: this drag leaves a copy)

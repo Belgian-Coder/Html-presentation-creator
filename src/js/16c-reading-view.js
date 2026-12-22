@@ -385,7 +385,7 @@
     /** Translated captions arrived: the viewer may pick one language (the choice shows once there is more than one). */
     noteCaptionLanguages(lang, lines) {
       const codes = [lang].concat((lines || []).map(line => line.lang)).filter(Boolean);
-      const fresh = codes.filter(code => !this.captionLangs.includes(code));
+      const fresh = codes.filter((code, at) => !this.captionLangs.includes(code) && codes.indexOf(code) === at);
       if (!fresh.length && this.captionLangs.length) return;
       this.captionLangs = this.captionLangs.concat(fresh);
       const select = this.box.querySelector('.rv-caplang');

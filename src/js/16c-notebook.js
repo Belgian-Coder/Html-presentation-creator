@@ -66,8 +66,10 @@
     label(item, heading, asHtml) {   // (heading: the slide's own heading, not its chapter title)
       const at = scenes.findIndex(scene => scene.dataset.name === item.name);
       const title = at >= 0 ? (heading ? this.headingOf(item.name) : this.titleOf(item.name)) : item.title;
-      if (asHtml) return title ? escapeHtml(this.label(item, heading)).replace(escapeHtml(title), () => slideWordsHtml(title)) : escapeHtml(this.label(item, heading));
-      return (at >= 0 ? (isBackupSlide(at) ? ui('counter.backup', { number: at - mainSlideCount + 1, total: scenes.length - mainSlideCount }).replace(/\s*\/.*$/, '') : String(at + 1)) + '. ' : '') + title + (item.step > 0 ? ' (' + (at >= 0 ? phoneClickText(item.step, stepsOf(scenes[at])) : ui('notebook.click', { number: item.step })) + ')' : '');
+      const before = at >= 0 ? (isBackupSlide(at) ? ui('counter.backup', { number: at - mainSlideCount + 1, total: scenes.length - mainSlideCount }).replace(/\s*\/.*$/, '') : String(at + 1)) + '. ' : '';
+      const after = item.step > 0 ? ' (' + (at >= 0 ? phoneClickText(item.step, stepsOf(scenes[at])) : ui('notebook.click', { number: item.step })) + ')' : '';
+      if (asHtml) return escapeHtml(before) + (title ? slideWordsHtml(title) : '') + escapeHtml(after);   // (the title alone gets the slides' language, also when it reads like the number)
+      return before + title + after;
     },
     /** Keeps one item changed: marked and note (a spot with neither goes). */
     change(spot, values) {

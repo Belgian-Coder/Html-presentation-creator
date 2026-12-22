@@ -243,7 +243,7 @@
         editorCanvas.selectElement(picks.includes(element) ? element : picks[picks.length - 1]);
         editor.panelTab = 'element';
         editor.renderPanel();
-      } else this.group = [];
+      } else if (this.group.length) { this.group = []; editor.renderPanel(); }   // (the Element tab's group buttons go)
       this.drawGroup();
       showToast(ui(picks.includes(element) ? 'editor.keyPickAdded' : 'editor.keyPickRemoved', { count: picks.length }));
     },

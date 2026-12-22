@@ -17,7 +17,7 @@
      elsewhere) lies in the strip above it with the most used controls. The drawers stay for everything else. */
   const editorFilmstrip = {
     key: 'presentation-editor.strip',
-    kept: new Map(),   // the slide's name -> { markup, index, item, cell } (a cell stays with its slide)
+    kept: new Map(),   // the slide's name (the second of one name: name and 2) -> { markup, index, item, cell } (a cell stays with its slide)
     pending: new Map(),   // a picture's button -> its model slide, until the picture is built
     watch: null,
     /** True unless the row of slides was turned off (remembered in this browser). */
@@ -56,11 +56,13 @@
         this.watch.unobserve(entry.target);
         this.mount(entry.target);
       }), { root: strip, rootMargin: '0px 240px' }) : null;
-      const cells = [];
+      const cells = [], named = {};
       const marks = editorTalkView.marks(scenes);   // (round 304: talk-version dots, the place in the version you work in)
       scenes.forEach((scene, index) => {
-        const line = this.filmLine(scene, index, scenes[index - 1], marks[index]);
-        live.add(scene.getAttribute('data-name') || '');
+        const name = scene.getAttribute('data-name') || '', nth = named['=' + name] = (named['=' + name] || 0) + 1;
+        const key = nth > 1 ? name + ' ' + nth : name;   // (two slides of one name: a cell for each; a name holds no space)
+        const line = this.filmLine(scene, index, scenes[index - 1], marks[index], key);
+        live.add(key);
         cells.push(line.cell);
         items.push(line.item);
       });
@@ -77,11 +79,11 @@
     },
     /** The kept line of the slide `scene` at `index` in the row ({ markup, index, item, cell, title }): made the first time,
         its number and heading (and the chapter's name over the first slide of a chapter, after `previous`) and its picture renewed only when they changed, its marks (open, skipped) set. */
-    filmLine(scene, index, previous, mark = null) {
+    filmLine(scene, index, previous, mark = null, key = '') {
       // a slide keeps its cell (found by its name): a moved slide only gets its new number, an edited one only a new picture
-      const words = editorLanguages.code(), markup = scene.outerHTML, name = scene.getAttribute('data-name') || '', title = slideHeadingOf(scene, words), chapter = editorLanguages.titleOf(scene);   // (round 255: in the language the slides are edited in)
+      const words = editorLanguages.code(), markup = scene.outerHTML, title = slideHeadingOf(scene, words), chapter = editorLanguages.titleOf(scene);   // (round 255: in the language the slides are edited in)
       const opens = !previous || editorLanguages.titleOf(previous) !== chapter ? chapter : '';   // (the slides of one chapter differ by their own headings)
-      let line = this.kept.get(name);
+      let line = this.kept.get(key);
       if (!line) {
         // a list item holds a box with the picture and the short title (read by no screen reader) and, over all of it, the slide's own empty button: its name is the label, never the mini slide's words
         const cell = document.createElement('li');
@@ -91,7 +93,7 @@
         item.innerHTML = '<span class="editor-thumb still-slide" aria-hidden="true"><span class="editor-thumb-stage"></span></span><span class="film-caption" aria-hidden="true"><span class="film-number"></span><span class="film-title"></span></span><button type="button" class="film-hit"></button>';
         cell.appendChild(item);
         line = { markup, index: -1, item, cell, title: null, opens: null };
-        this.kept.set(name, line);
+        this.kept.set(key, line);
       }
       const lang = words || editorLanguages.originalCode();
       const markKey = mark ? mark.key : '';

@@ -6,6 +6,8 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **While presenting**
 
+- **Bubble charts** with decimal commas are read out with the right numbers.
+- **Read aloud** stops when you open the editor, and after an error instead of trying again on every slide.
 - **Slide list on a phone or tablet:** the tap that closes it no longer presses a link or quiz answer under it.
 - **Stream Deck:** the Preview key shows the next slide before its clicks. Changing a small deck keeps the keys of a larger one.
 - **Audience window:** it reaches the projector also when it loads very quickly.
@@ -14,6 +16,12 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 **In the editor**
 
 - **Slide list:** renaming a slide while several are picked no longer makes Delete or Copy act on another slide. Slides you cannot see are never picked. After a click on a slide, Ctrl+A, Shift+arrows and the menu key work on the list.
+- **Form view:** a chart or effect change made just before Save, Undo, Close or another view is no longer lost.
+- **Moving slides:** a slide dropped between two slides goes there, not to the end.
+- **Record a take:** a second press on Save video, or Discard while it saves, no longer saves twice or saves nothing. The take is kept when the browser cannot stop its recorder.
+- **Paste** no longer lands inside a picture, group or list. A copy out of a turned group stays in its place.
+- **Tables:** Delete on several cells empties them and keeps the table whole.
+- **Numbers that count up:** a unit you type no longer replaces the word beside the number.
 - **Undo** after adding, duplicating, pasting or importing slides takes back the new slides first. Ctrl+Z no longer changes the talk behind a window without Done.
 - **Change layout:** the slide keeps its own transition. Points that do not fit go into your notes, never on top of a map or chart.
 - **Shorter versions:** a talk version keeps its hidden and backup slides when Fit my talk or the assistant updates it.
@@ -37,7 +45,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Clicks:** grouping or adding click items keeps narration times and production cues with their click.
 - **Turned groups:** Same width, Same height and Line up no longer throw elements off.
 - **Recordings:** a video export or narration that an error stops keeps what it recorded. The language stays fixed while you record a narration. Deleting one language's narration leaves the others as they are.
-- **Table as a chart:** labels with `*`, `|` or `[ ]` stay as you typed them. The chart keeps the table's click and animation.
+- **Table as a chart:** labels with `*`, `|` or `[ ]` stay as you typed them. The chart keeps the table's click, animation, place and name.
 - **Reusable blocks:** renaming a block no longer throws away HTML you are editing.
 - **Narration:** in a browser that cannot record, the red button is off and the window says what you can use instead.
 - **On a phone:** Pictures and media shows several files at once. Theme from a brand starts without empty boxes.

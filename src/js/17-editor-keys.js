@@ -56,6 +56,7 @@
       if (withModifier && key === 's') {
         event.preventDefault();
         if (typing && active.closest('.editor-panel-body')) active.blur();   // what you just typed goes in first
+        else if (typing && active.closest('.editor-form') && active.matches('[data-form-chart], [data-fx-setting], [data-fx-row]')) { active.blur(); editorForm.flushPending(); }   // (a Form view field that is written when left)
         if (event.shiftKey) this.saveAs(); else this.save();
         return;
       }

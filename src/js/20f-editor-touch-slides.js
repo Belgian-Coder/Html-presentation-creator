@@ -176,7 +176,13 @@
       const along = clamp(current.pos, start(box) + 1, end(box) - 1), middle = across ? (box.top + box.bottom) / 2 : (box.left + box.right) / 2;
       const item = document.elementsFromPoint(across ? along : middle, across ? middle : along).map(over => over.closest && over.closest(slideItem)).find(found => found && found !== current.item && list.contains(found)) || null;
       this.clearDropMarks(list);
-      if (!item) { current.before = current.pos > start(box) + 40 ? null : undefined; return; }   // past the last: to the end
+      if (!item) {   // a gap or the slide's own slot: before the next slide (the nearest edge); only past the last: to the end
+        const others = Array.from(list.querySelectorAll(slideItem)).filter(other => other !== current.item && other.getClientRects().length);
+        const next = others.find(other => { const itemBox = other.getBoundingClientRect(); return (start(itemBox) + end(itemBox)) / 2 > current.pos; });
+        if (next) next.classList.add('is-drop-before'); else if (others.length) others[others.length - 1].classList.add('is-drop-after');
+        current.before = next ? Number(next.dataset.index) : null;
+        return;
+      }
       const itemBox = item.getBoundingClientRect(), after = current.pos > (start(itemBox) + end(itemBox)) / 2;
       const items = Array.from(list.querySelectorAll(slideItem)), next = after ? items[items.indexOf(item) + 1] : null;
       if (!after) { item.classList.add('is-drop-before'); current.before = Number(item.dataset.index); }

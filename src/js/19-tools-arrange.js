@@ -206,9 +206,21 @@
     /** Deletes every member of the Shift+click group in one undo step. */
     deleteGroup() {
       if (this.group.length < 2 || editorLayers.refusesRemoval(this.group)) return;
-      const members = this.group.slice();
-      const leave = editorCanvas.leaving(members);
-      editor.withCommandLabel('delete', () => editorCanvas.change(() => { this.group = []; members.forEach(item => item.remove()); editorCanvas.selected = null; }, { rerender: true }));   // (the group is recorded first: Undo brings all of them back selected)
+      // a table keeps its shape: cells lose their text; its header row, its last body row and its sections stay
+      const members = this.group.slice(), cells = members.filter(item => item.matches('table.data-table :is(td, th)')), rowsLeft = new Map();
+      const gone = members.filter(item => {
+        if (!item.matches('table.data-table :is(tr, td, th, thead, tbody, tfoot)')) return true;
+        const body = item.parentElement;
+        if (!item.matches('tr') || body.matches('thead') || item === item.closest('table').querySelector('tr')) return false;
+        if (!body.matches('tbody')) return true;
+        const count = rowsLeft.has(body) ? rowsLeft.get(body) : body.children.length;
+        if (count < 2) return false;
+        rowsLeft.set(body, count - 1);
+        return true;
+      });
+      if (!gone.length && !cells.some(cell => cell.textContent)) { showToast(ui('editor.tableKeepRow')); return; }
+      const leave = editorCanvas.leaving(gone);
+      editor.withCommandLabel('delete', () => editorCanvas.change(() => { this.group = []; cells.forEach(cell => { cell.textContent = ''; }); gone.forEach(item => item.remove()); editorCanvas.selected = null; }, { rerender: true }));   // (the group is recorded first: Undo brings all of them back selected)
       editorCanvas.selectElement(null);
       leave();
     },
@@ -228,6 +240,7 @@
     },
     /** Ctrl+D (or Duplicate) with several selected: each gets a copy right after itself; the copies are the new group. */
     duplicateGroup() {
+      if (this.group.some(member => member.matches('table.data-table :is(tr, td, th, thead, tbody, tfoot)'))) { showToast(ui('editor.tableUseButtons')); return; }
       if (this.group.length < 2 || this.group.some(member => editorLayers.refusesInto(member))) return;
       const members = this.inDocumentOrder(this.group);
       editorCanvas.change(() => {

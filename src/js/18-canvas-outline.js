@@ -215,6 +215,24 @@
       const box = this.boxInStage(parent);
       return { left: box.left + parent.clientLeft, top: box.top + parent.clientTop, width: parent.clientWidth, height: parent.clientHeight };
     },
+    /** A free member's place (--x, --y, size w by h) counted outside its group `box`: its middle, turned with the group around the group's middle, then back to its corner; `turn` is the group's angle. */
+    outOfGroup(box, x, y, w, h) {
+      const turn = parseFloat(box.style.rotate) || 0, radians = turn * Math.PI / 180, cos = Math.cos(radians), sin = Math.sin(radians);
+      const middle = { x: box.offsetWidth / 2, y: box.offsetHeight / 2 };
+      const cx = x + w / 2 - middle.x, cy = y + h / 2 - middle.y;
+      return { x: this.freeValue(box, '--x') + middle.x + cx * cos - cy * sin - w / 2, y: this.freeValue(box, '--y') + middle.y + cx * sin + cy * cos - h / 2, turn };
+    },
+    /** An element's own angle (a style value) plus `turn`, as a style value between -180 and 180 degrees ('' for none). */
+    angleSum(own, turn) {
+      const angle = (((parseFloat(own) || 0) + turn) % 360 + 540) % 360 - 180;
+      return angle ? angle + 'deg' : '';
+    },
+    /** The angle of everything an element lies in, up to the slide. */
+    turnAbove(element) {
+      let turn = 0;
+      for (let node = element.parentElement; node && node !== this.scene; node = node.parentElement) turn += parseFloat(node.style.rotate) || 0;
+      return turn;
+    },
     /** Place freely on (measured where it is now, or at `measured`) or off (back into the layout). */
     setFree(element, on, measured) {
       if (on) {

@@ -47,6 +47,7 @@
       const size = guide.axis === 'x' ? CONFIG.stage.width : CONFIG.stage.height;
       let at = guide.at;
       const place = moveEvent => {
+        if (moveEvent.pointerType === 'mouse' && !(moveEvent.buttons & 1)) { cancel(); return; }   // its release was lost (outside the window)
         const box = this.stageElement.getBoundingClientRect();
         const raw = guide.axis === 'x' ? (moveEvent.clientX - box.left) / this.scale : (moveEvent.clientY - box.top) / this.scale;
         at = moveEvent.altKey ? raw : Math.abs(raw - size / 2) < CONFIG.editor.snapPx ? size / 2 : Math.round(raw / CONFIG.editor.gridPx) * CONFIG.editor.gridPx;

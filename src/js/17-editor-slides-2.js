@@ -262,9 +262,14 @@
       });
       // where the dragged slide would land: before the line the pointer is on, or (its lower half) before the next one
       const landing = event => {
-        const item = event.target.closest('li[data-index]');
-        if (!item) return null;
-        const after = event.clientY > item.getBoundingClientRect().top + item.offsetHeight / 2;
+        let item = event.target.closest('li[data-index]'), after = false;
+        if (item) after = event.clientY > item.getBoundingClientRect().top + item.offsetHeight / 2;
+        else {   // (a gap or a chapter's padding: before the next line, the nearest edge; only past the last line: to the end)
+          const lines = Array.from(list.querySelectorAll('li[data-index]'));
+          item = lines.find(line => { const box = line.getBoundingClientRect(); return box.height && box.top + box.height / 2 > event.clientY; }) || null;
+          if (!item) { item = lines[lines.length - 1]; after = true; }
+          if (!item) return null;
+        }
         return { item, after, target: this.modelScenes()[Number(item.dataset.index) + (after ? 1 : 0)] || null };
       };
       const clearMarks = () => list.querySelectorAll('.is-drop-before, .is-drop-after, .is-dragging').forEach(other => other.classList.remove('is-drop-before', 'is-drop-after', 'is-dragging'));
@@ -275,7 +280,6 @@
         list.querySelectorAll('.is-drop-before, .is-drop-after').forEach(other => other.classList.remove('is-drop-before', 'is-drop-after'));
         spot.item.classList.add(spot.after ? 'is-drop-after' : 'is-drop-before');
       });
-      list.addEventListener('dragover', event => { if (dragged && !event.target.closest('li[data-index]')) event.preventDefault(); });   // below the last slide: to the end
       list.addEventListener('drop', event => {
         const spot = landing(event);
         clearMarks();

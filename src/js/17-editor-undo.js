@@ -139,6 +139,7 @@
     /** Undo: the last step taken back (and kept for Redo), and said in a message. */
     undo() {
       editorOutline.commit();   // (words typed in the Outline view are a step first: Undo takes them back)
+      editorForm.flushPending();   // (and a Form view effect change still waiting)
       const sheet = this.themeStep && settingsPanel.isOpen();   // (round 296: Settings or the Theme and colours sheet open: what changed there is a step now, so this Undo takes it back)
       if (sheet) { this.closeThemeStep(); this.openThemeStep(); }
       this.undoneTypingAt = typingStartIn(document.activeElement);   // (round 247: the typing in this text is what goes back: keepFocusAfterUndo puts the caret where it began)
@@ -195,6 +196,7 @@
     /** Redo: the last undone step done again, and said in a message. */
     redo() {
       editorOutline.commit();
+      editorForm.flushPending();
       this.undoneTypingAt = null;
       if (this.themeStep && settingsPanel.isOpen()) { this.closeThemeStep(); this.openThemeStep(); }   // (round 296: what changed in the open sheet is a step first, as in Undo)
       if (!this.future.length) return;
