@@ -55,6 +55,13 @@ test('a recording the store is too full to put together is still listed and play
   assert.match(await audio.urlOf({ id: 'a', browser: true }), /^blob:/);
 });
 
+test('in a browser without a store no rehearsal keeps the name of a recording that does not exist', async () => {
+  const { audio, forgotten } = audioWith();
+  Object.assign(audio, { ask: async () => null, open: async () => null });
+  assert.equal(await audio.store({ id: 'a', seq: 1, chunks: [new Blob(['x'])], cues: [], writes: Promise.resolve() }, 1000), 'rehearse.recNoStorage');
+  assert.equal(forgotten.join(), 'a');
+});
+
 test('pieces that cannot be read do not get their recording deleted', async () => {
   const { audio, records, chunks } = audioWith({ fail: { readPieces: true }, rows: [{ id: 'a', partial: true }], pieces: [{ id: 'a', seq: 0, blob: new Blob(['x']) }] });
   assert.equal(await audio.recover(records.get('a')), null);

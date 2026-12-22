@@ -119,7 +119,7 @@
       let whole = done;
       if (!done) {   // (a store too full for the whole sound: the pieces already stored are the recording, put together later)
         const pieces = await this.chunksOf(recording.id);
-        if (pieces && !pieces.length) { await this.forget(recording.id); rehearsals.forgetAudio([recording.id]); }
+        if (pieces ? !pieces.length : !(await this.open())) { await this.forget(recording.id); rehearsals.forgetAudio([recording.id]); }   // (nothing stored, or a browser without a store: no run names it)
         whole = !!pieces && pieces.length === recording.seq;
       }
       return whole ? ui('rehearse.voiceSaved', { length: formatMinutesSeconds(ms / 1000), size: this.sizeText(blob.size) }) : ui('rehearse.recNoStorage');

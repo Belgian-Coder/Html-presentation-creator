@@ -167,10 +167,10 @@
         '<span class="editor-buttons">' + (route.order ? '<button type="button" data-route-act="file-order">' + escapeHtml(ui('route.fileOrder')) + '</button>' : '') +
         (emptied ? '<button type="button" class="is-primary" data-route-act="pick">' + escapeHtml(ui('route.pickSlides')) + '</button>' : '') + '</span></div>' +
         '<p class="editor-note is-tip">' + escapeHtml(this.madeFrom && this.madeFrom.id === route.id ? ui('route.madeFrom', { name: this.madeFrom.name }) : ui('route.dragHint')) + '</p>' +   // (round 305: a new version says what it copied and what to do next)
-        '<details class="editor-route-link"><summary>' + escapeHtml(ui('route.linkTitle')) + '</summary><p class="editor-note">' + escapeHtml(ui('route.linkNote')) + '</p><div class="editor-buttons"><code>?route=' + escapeHtml(route.id) + '</code><button type="button" data-route-act="copy-link">' + escapeHtml(ui('route.copyLink')) + '</button></div></details>' +   // (round 298: the address of a version, folded away)
+        '<div class="editor-route-more"><details class="editor-route-link"><summary>' + escapeHtml(ui('route.linkTitle')) + '</summary><p class="editor-note">' + escapeHtml(ui('route.linkNote')) + '</p><div class="editor-buttons"><code>?route=' + escapeHtml(route.id) + '</code><button type="button" data-route-act="copy-link">' + escapeHtml(ui('route.copyLink')) + '</button></div></details>' +   // (round 298: the address of a version, folded away)
+        '<button type="button" class="editor-route-delete" data-route-act="delete">' + escapeHtml(ui('route.delete')) + '</button></div>' +   // (round 324: quiet, and apart from the name, the length and the slides)
         '<ol class="editor-route-slides">' + inRoute.map(row).join('') +
-        (out.length ? '<li class="editor-route-heading">' + escapeHtml(ui('route.leftOutHeading')) + '</li>' + out.map(scene => row(scene, -1)).join('') : '') + '</ol>' +
-        '<div class="editor-buttons editor-route-foot"><button type="button" data-route-act="delete">' + escapeHtml(ui('route.delete')) + '</button></div>';   // (under the slides: not between the name and the list)
+        (out.length ? '<li class="editor-route-heading">' + escapeHtml(ui('route.leftOutHeading')) + '</li>' + out.map(scene => row(scene, -1)).join('') : '') + '</ol>';
       return html;
     },
     /** A slide's words in the window's rows (round 305): its own heading, then its chapter (when that differs) and its number in the file as a small tag, so the slides of one chapter differ. `files`: the file's slides. */
