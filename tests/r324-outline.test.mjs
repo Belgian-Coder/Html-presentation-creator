@@ -64,7 +64,7 @@ test('Reading version: English words are marked for the language of the file, no
   assert.match(html, /<span lang="en">reading\.contents<\/span>/);
 });
 
-test('Outline view and translations: a counted number inside a span is not plain text', () => {
+test('Outline view: a counted number inside a span is not plain text', () => {
   const made = page('<ul><li><span><span class="count-up" data-to="42">42</span>% faster</span></li><li><span>plain</span></li></ul>');
   const [counted, simple] = made.querySelectorAll('li');
   const stubs = { INLINE_TAGS: new Set(['SPAN', 'B']), OUTLINE_SKIP: '.speaker-notes', Node };
@@ -72,9 +72,12 @@ test('Outline view and translations: a counted number inside a span is not plain
   const view = { nestedOf: () => null };
   assert.equal(pointOf.call(view, counted), null);
   assert.ok(pointOf.call(view, simple));
+  const { headingOf } = load([['headingOf', '17-editor-outline-view.js']], { editorLanguages: { isTextUnit: () => true } });
+  const slide = page('<section><h2><b><span class="count-up" data-to="42">42</span>%</b> faster</h2></section>').querySelector('section');
+  assert.equal(headingOf.call({ skipped: () => false }, slide), null, 'a title with a counted number is not typed over here');
   const { inlineOnly } = load([['inlineOnly', '17-editor-languages.js']], stubs);
-  assert.equal(inlineOnly(counted), false);
-  assert.equal(inlineOnly(simple), true);
+  assert.equal(inlineOnly(counted), true, 'for a translation the line is one text, as on the canvas and in deck.py: it never gets lost');
+  assert.equal(inlineOnly(counted.querySelector('span')), false);
 });
 
 const NESTED = '<section data-name="a" data-title="A"><div class="content"><aside class="speaker-notes"><p>secret words</p></aside></div></section>';

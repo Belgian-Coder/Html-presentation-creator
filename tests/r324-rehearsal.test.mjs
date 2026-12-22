@@ -9,7 +9,7 @@ function audioWith({ rows = [], pieces = [], run = null, fail = {} } = {}) {
   const rehearsals = { run, stored: () => [], forgetAudio: ids => forgotten.push(...ids) };
   const audio = load(['rehearsalAudio'], {
     rehearsals, window: { addEventListener() {} }, IDBKeyRange: { bound: low => low[0] },
-    ui: key => key, formatMinutesSeconds: String, fileSizeText: String, Blob,
+    ui: key => key, formatMinutesSeconds: String, fileSizeText: String, Blob, URL,
   }).rehearsalAudio;
   audio.kept = () => [];
   audio.ask = async (mode, make, name = 'recordings') => {
@@ -17,7 +17,7 @@ function audioWith({ rows = [], pieces = [], run = null, fail = {} } = {}) {
     make({
       getAllKeys: () => { value = [...records.keys()]; },
       get: id => { value = records.get(id); },
-      getAll: id => { failed = !!fail.readPieces; value = chunks.filter(piece => piece.id === id); },
+      getAll: id => { if (name !== 'chunks') { value = [...records.values()]; return; } failed = !!fail.readPieces; value = chunks.filter(piece => piece.id === id); },
       put: row => { if (name === 'chunks') chunks.push(row); else if (row.blob && fail.putSound) failed = true; else records.set(row.id, row); },
       delete: id => { if (name !== 'chunks') records.delete(id); else for (let at = chunks.length - 1; at >= 0; at--) if (chunks[at].id === id) chunks.splice(at, 1); },
     });
@@ -46,6 +46,13 @@ test('when the whole sound cannot be stored, the pieces already stored stay', as
   assert.equal(chunks.length, 1);
   assert.ok(records.has('a'));
   assert.deepEqual(forgotten, []);
+});
+
+test('a recording the store is too full to put together is still listed and played, from its pieces', async () => {
+  const { audio, chunks } = audioWith({ fail: { putSound: true }, rows: [{ id: 'a', partial: true, updated: 1 }], pieces: [{ id: 'a', seq: 0, blob: new Blob(['x']) }] });
+  assert.equal((await audio.stored()).map(item => item.id).join(), 'a');
+  assert.equal(chunks.length, 1, 'its pieces stay');
+  assert.match(await audio.urlOf({ id: 'a', browser: true }), /^blob:/);
 });
 
 test('pieces that cannot be read do not get their recording deleted', async () => {

@@ -218,7 +218,7 @@
       row.querySelector('.editor-version-text span').textContent = [meta.kind === 'opened' ? ui('editor.versionsOpened') : '', change || (isOldest && meta.kind !== 'opened' ? ui('editor.versionsOldest') : '') || (meta.kind === 'opened' ? '' : meta.title || '')].filter(Boolean).join(' · ');
       row.querySelector('[data-version="restore"]').innerHTML = uiIcon('rotateCcw') + escapeHtml(ui('editor.versionsRestore'));
       row.querySelector('[data-version="download"]').innerHTML = uiIcon('download') + escapeHtml(ui('editor.versionsDownload'));
-      row.querySelector('[data-version="restore"]').addEventListener('click', () => this.restore(meta));
+      row.querySelector('[data-version="restore"]').addEventListener('click', () => this.restore(meta, row));
       row.querySelector('[data-version="download"]').addEventListener('click', () => this.download(meta));
       if (origin) {   // a kept version of another copy: where it comes from
         const from = document.createElement('span');
@@ -395,10 +395,10 @@
     },
     /** Restore: the version becomes the work in the editor, as ONE undo step (an unsaved change). The model is read the
         way Undo reads a step: a snapshot of that file, put in through editor.restore, after recording the present state. */
-    async restore(meta) {
+    async restore(meta, row) {
       const html = await this.load(meta);
       const other = html === null ? null : new DOMParser().parseFromString(html, 'text/html');
-      if (!other || !other.getElementById('stage') || !other.querySelector('#stage > section.scene')) { showToast(ui('editor.versionsUnreadable')); return; }
+      if (!other || !other.getElementById('deck') || !other.getElementById('stage') || !other.querySelector('#stage > section.scene')) { showToast(ui('editor.versionsUnreadable')); return; }
       editorCanvas.finishTyping();
       const own = editor.model;
       let step;
@@ -415,7 +415,7 @@
       // the id that settings, drafts and the place to save go by: a new talk's own when the version is of that talk, else the opened file's (never the new talk's: Save would write this version over its file)
       const itsId = other.getElementById('deck').getAttribute('data-deck-id');
       step.deckAttributes[UNDO_DECK_ATTRIBUTES.indexOf('data-deck-id')] = itsId && [editor.freshDeckId, editor.freshFile && editor.freshFile.deckId].includes(itsId) ? itsId : deck.getAttribute('data-deck-id');
-      editor.closeDialog();
+      if (row.isConnected && !row.closest('.editor-dialog').hidden) editor.closeDialog();   // (never a window opened since)
       editor.nextLabel = ui('editor.historyRestoreVersion');
       try {
         editor.record();   // the present work: what Undo comes back to

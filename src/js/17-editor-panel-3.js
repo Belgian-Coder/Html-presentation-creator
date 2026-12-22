@@ -37,7 +37,7 @@
     },
     /** Speaker notes as text: one line per paragraph, "2: text" for a line of click step 2 (noteLinesText). */
     notesToText(scene) {
-      const notes = scene.querySelector(':scope > .speaker-notes');
+      const notes = speakerNotesOf(scene);
       if (!notes) return '';
       const inLanguage = editorLanguages.notesTextOf(notes);   // (another language shown: its translation of the notes)
       if (inLanguage) return inLanguage.join('\n');

@@ -171,7 +171,7 @@
       const picture = await this.download(item);
       results.removeAttribute('aria-busy');
       if (!picture) { message.textContent = ui('web.downloadFailed'); return; }
-      editor.closeDialog();
+      if (results.isConnected && !results.closest('.editor-dialog').hidden) editor.closeDialog();   // (never a window opened since)
       this.insert(item, picture);
     },
     /** The picture as a data: URL, at most WIDTH wide (Make smaller's way): { dataUrl, width, height }; null when no rendition could be fetched. */

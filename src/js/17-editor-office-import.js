@@ -81,7 +81,7 @@
         const chosen = ticked();
         if (!chosen.length) return;
         go.disabled = true;
-        this.insert(chosen, { notes: box.querySelector('.office-import-notes').checked, pictures: box.querySelector('.office-import-pictures').checked }, read, fileName, replaceExample)
+        this.insert(chosen, { notes: box.querySelector('.office-import-notes').checked, pictures: box.querySelector('.office-import-pictures').checked, box }, read, fileName, replaceExample)
           .catch(() => { go.disabled = false; showToast(ui('officeImport.unreadable', { file: fileName })); });
       });
       update();
@@ -127,7 +127,7 @@
       const pictures = options.pictures ? await this.loadPictures(slides, read) : new Map();
       if (!(await editor.whenModelFree())) { showToast(ui('officeImport.busy')); return; }
       editorCanvas.finishTyping();
-      editor.closeDialog();
+      if (options.box.isConnected && !options.box.closest('.editor-dialog').hidden) editor.closeDialog();   // (never a window opened since)
       const inserted = [];
       editor.nextLabel = ui('officeImport.history', { count: slides.length });
       try {

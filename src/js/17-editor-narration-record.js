@@ -144,7 +144,7 @@
     /** A message about the change just made; its Undo takes back that step only (undo draws the window again). */
     said(message) { if (editor.undoToast) editor.undoToast(message); },
     /** Undo or Redo with the window open: the sound and its waveform are read again. */
-    afterRestore() { this.stopPlayer(); this.peaks = {}; this.ttsFor = ''; this.draw(); },
+    afterRestore() { this.stopPlayer(); this.peaks = {}; const scene = this.sceneNow(); if (scene && this.keptWords(scene) !== this.ttsKept) this.ttsFor = ''; this.draw(); },   // (words typed and not kept yet stay, unless this step changed the kept ones)
     /** The slide gets this sound (steps: the marked click times; none: they are cleared) and loses the old sound and captions. */
     keep(dataUrl, length, steps, labelKey, target) {
       const shown = target.name === this.name && target.lang === this.lang;   // (else the window went on: what it plays and says there stays)

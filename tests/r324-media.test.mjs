@@ -148,11 +148,16 @@ test('7: voices that arrive late leave the typed words', async () => {
   assert.deepEqual([editorNarration.ttsFor, drawn], ['one', 2]);
 });
 
-test('8: Undo or Redo reads the spoken words of the slide again', () => {
+test('8: Undo or Redo reads the spoken words again when it changed them; words typed and not kept yet stay otherwise', () => {
   const { editorNarration } = load(['editorNarration'], {});
-  Object.assign(editorNarration, { ttsFor: 'one', draw() {}, stopPlayer() {} });
+  const attributes = { 'data-narration-tts': 'Kept words' }, scene = { getAttribute: name => attributes[name] ?? null };
+  Object.assign(editorNarration, { ttsFor: 'one', draw() {}, stopPlayer() {}, sceneNow: () => scene, at: name => name });
+  editorNarration.ttsKept = editorNarration.keptWords(scene);
   editorNarration.afterRestore();
-  assert.equal(editorNarration.ttsFor, '');
+  assert.equal(editorNarration.ttsFor, 'one', 'an undo of something else leaves the typed words alone');
+  attributes['data-narration-tts'] = 'Older words';
+  editorNarration.afterRestore();
+  assert.equal(editorNarration.ttsFor, '', 'an undo of the kept words fills the box again');
 });
 
 test('9: a translation left for another slide writes nothing and does not end the next one', async () => {

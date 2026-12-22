@@ -17,7 +17,7 @@
   }
 
   /** The slide's own speaker notes (aside.speaker-notes), or null when it has none. */
-  function speakerNotesOf(scene) { return scene.querySelector(':scope > .speaker-notes'); }
+  function speakerNotesOf(scene) { return scene.querySelector(':scope > .speaker-notes') || scene.querySelector('.speaker-notes'); }   // (also notes written inside the slide's content: the exports and the presenter view read those too)
   /** The slide's own speaker notes: made when missing (indented like the file, at the end of the slide); `onCreate(notes)` runs for a new one. */
   function ensureSpeakerNotes(scene, onCreate) {
     let notes = speakerNotesOf(scene);

@@ -260,7 +260,7 @@
     },
     /** Change layout: the old slide's speaker notes go to the new one, with the words that found no place in it added. */
     carryNotes(old, made, unplaced) {
-      const oldNotes = old.querySelector(':scope > .speaker-notes'), newNotes = made.querySelector(':scope > .speaker-notes');
+      const oldNotes = speakerNotesOf(old), newNotes = made.querySelector(':scope > .speaker-notes');
       if (oldNotes && newNotes) newNotes.replaceWith(oldNotes.cloneNode(true));
       else if (oldNotes) made.appendChild(oldNotes.cloneNode(true));
       else if (newNotes) newNotes.innerHTML = '';

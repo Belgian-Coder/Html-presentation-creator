@@ -149,8 +149,8 @@
       for (let node = element; node && node !== scene; node = node.parentElement) if (node.matches(OUTLINE_SKIP) || Array.from(node.classList).some(name => name.startsWith('fx-'))) return true;
       return false;
     },
-    /** The slide's title text: its first h1 or h2 you can type in, else null. */
-    headingOf(scene) { return Array.from(scene.querySelectorAll('h1, h2')).find(heading => !this.skipped(heading, scene) && editorLanguages.isTextUnit(heading)) || null; },
+    /** The slide's title text: its first h1 or h2 you can type in (not one with a counted number, at any depth: typing here would make it plain words), else null. */
+    headingOf(scene) { return Array.from(scene.querySelectorAll('h1, h2')).find(heading => !this.skipped(heading, scene) && editorLanguages.isTextUnit(heading) && !heading.querySelector('.count-up, [data-edit-attr], [data-no-edit]')) || null; },
     /** The list inside a list item (its sub-points), else null. */
     nestedOf(item) { const last = item.lastElementChild; return last && (last.tagName === 'UL' || last.tagName === 'OL') ? last : null; },
     /** A list item as a point { item, unit } (unit: the element that holds its words, the item or its one span), else null. */

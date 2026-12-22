@@ -143,7 +143,7 @@
       const whole = Object.assign({}, record, { blob, size: blob.size, partial: true, updated: Date.now() });
       const done = await this.ask('readwrite', store => store.put(whole));
       if (done) await this.dropChunks(record.id);
-      return done ? whole : null;
+      return whole;   // (not written, the store is too full for it: its pieces stay, and it can be played and deleted all the same)
     },
     /** Clean-up: this browser's recordings that no kept rehearsal names (the runs kept are the last few) go, and a run whose recording is gone loses its id. `inEditor` as `all`. */
     async prune(inEditor) {
@@ -215,6 +215,8 @@
       if (item.browser) {
         const got = await this.ask('readonly', store => store.get(item.id));
         if (got && got.value && got.value.blob) return URL.createObjectURL(got.value.blob);
+        const pieces = got && got.value ? await this.chunksOf(item.id) : null;   // (a store too full to put it together: played from its pieces)
+        if (pieces && pieces.length) return URL.createObjectURL(new Blob(pieces, { type: got.value.mime || 'audio/webm' }));
       }
       if (item.file) {
         const table = inEditor && editorIsOpen() ? editor.modelAssets() : deckAssets;

@@ -32,6 +32,7 @@
     history: [],          // the live waveform while recording: one loudness per 0.1 s
     peak: 0,              // the loudest moment since the last history entry
     peaks: {},            // the waveform of each narration sound by file name (read once)
+    ttsKept: '',          // the kept words and voice the text box was filled from (keptWords)
     ttsFor: '',           // the slide whose spoken words the text box holds (typed words stay while the window draws again)
     ttsTest: 0,           // the speech token of Test while it speaks
     translating: false,   // Translate the script is at work
@@ -260,11 +261,14 @@
     /* ---- Spoken by the computer (data-narration-tts) ---- */
     /** The language the window works on (the voices of that language). */
     spokenLang() { return this.lang || editorLanguages.originalCode(); },
+    /** The words and the voice the slide keeps in this language, as one text. */
+    keptWords(scene) { return [scene.getAttribute(this.at('data-narration-tts')), scene.getAttribute(this.at('data-narration-voice'))].join('|'); },
     /** The spoken part of the window: the words and voice of the slide (once per slide), the voices on this device, the buttons. */
     drawSpoken(scene, busy) {
       const box = this.box, area = box.querySelector('.narr-tts-text'), select = box.querySelector('[data-narr-voice]'), lang = this.spokenLang();
       if (this.ttsFor !== this.name) {
         this.ttsFor = this.name;
+        this.ttsKept = this.keptWords(scene);
         area.value = scene.getAttribute(this.at('data-narration-tts')) || '';
         speech.fillSelect(select, lang, scene.getAttribute(this.at('data-narration-voice')) || '');
       }

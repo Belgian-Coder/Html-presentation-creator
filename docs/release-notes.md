@@ -137,8 +137,9 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 - **Outline view:** words you just typed are no longer lost when you save, export, use a shortcut or leave the page. Leaving the view no longer jumps to another slide.
 - **PowerPoint and reading version:** pictures have their description, and notes inside a layout's box are included when you ask for notes. Photos get no black patches.
-- **A finished export** no longer closes a window you opened meanwhile.
-- **Rehearsals:** your voice recording stays when you resume a rehearsal and open the report. With a full browser storage, the parts already saved are kept.
+- **A finished export**, a picture from the web, an import or an earlier version no longer closes a window you opened meanwhile.
+- **Notes inside a slide's box** show in the Notes field, and Change layout keeps them.
+- **Rehearsals:** your voice recording stays when you resume a rehearsal and open the report. With a full browser storage, the parts already saved are kept, and you can play and delete them.
 - **Start rehearsal** begins at the first slide of your talk. Plan from uses only rehearsals of the version you show.
 - **Timer:** after Reset on the first slide of a paused talk, Next starts it again.
 - **Microphone:** it goes off when the browser cannot record or listen with it.
