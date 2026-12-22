@@ -145,7 +145,7 @@
 .share-pic.is-stack i:nth-child(2) { left: 6px; top: 6px; width: 44px; height: 30px; opacity: .8; }
 .share-pic.is-stack i:nth-child(3) { left: 0; top: 12px; width: 44px; height: 30px; }
 .share-choices { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-background) 60%, transparent); align-self: flex-start; }
-.editor-template-grid .share-box .share-choices button { display: inline-flex; padding: 5px 12px; border-radius: var(--r-pill); border-color: transparent; background: none; font-size: var(--fs-md); }
+.editor-template-grid .share-box .share-choices button { display: inline-flex; align-items: center; justify-content: center; padding: 5px 12px; border-radius: var(--r-pill); border-color: transparent; background: none; font-size: var(--fs-md); }
 .editor-template-grid .share-box .share-choices button[aria-pressed="true"] { background-color: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface)); color: var(--color-text); font-weight: 600; box-shadow: none; border-color: var(--color-accent); }   /* (the chosen one: a tinted pill with a thin accent border, so the one filled button of the card stays the one accent; round 282) */
 .share-top { align-self: flex-start; padding: 2px 10px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 700; color: var(--color-accent-text, var(--color-accent)); background-color: color-mix(in srgb, var(--color-accent) 14%, transparent); }   /* (the first card: the one most people want; in the card's own flow, so it never lies over the title at any size or font scale) */
 .share-choices.is-few, .share-choices.is-many { gap: 6px; padding: 0; border: 0; background: none; }   /* (every card, two choices or many: the same separate pills, so a row that wraps never sits inside one outline and no card has its own option style; round 227) */
@@ -161,7 +161,7 @@
 .share-facts .is-in .ic { color: var(--color-teal); }
 .share-facts .is-out .ic { color: var(--color-rose); }
 .share-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: auto; padding-top: 4px; }
-.editor-template-grid .share-box .share-actions button { display: inline-flex; padding: 6px 14px; }
+.editor-template-grid .share-box .share-actions button { display: inline-flex; align-items: center; justify-content: center; padding: 6px 14px; }
 .editor-template-grid .share-box .share-actions button[hidden] { display: none; }
 .share-card[data-card="feedback"] .share-actions { flex-wrap: wrap-reverse; align-items: flex-start; }   /* (round 298: Save review copy and Import comments… may not fit one line: Save stays on the bottom line, level with the other cards' Save) */
 .share-card[data-card="audience"] .share-actions { flex-wrap: wrap-reverse; align-items: flex-start; }   /* (round 301: the closed receipt takes a line of its own above the buttons; wrap-reverse swaps the cross axis, so flex-start keeps Save at the bottom of its line, level with the other cards' Save) */
@@ -204,4 +204,7 @@
 .editor-dialog-card.is-wide { scrollbar-gutter: stable; }   /* (round 289: Share and export keeps room for the scrollbar, so More formats… does not move the cards sideways when it appears) */
 .share-choose[aria-disabled="true"] { opacity: 0.6; cursor: not-allowed; }   /* (round 298: Choose slides… when another choice is on: greyed, with its reason in view) */
 .share-card .share-choose { display: inline-flex; flex-direction: column; align-items: center; }
-.share-choose .share-choose-hint { font-size: 0.8em; line-height: 1.1; min-height: 1.1em; white-space: nowrap; }   /* (the line is always there, so the card keeps its height whichever choice is on) */
+.share-choose .share-choose-hint { font-size: 0.8em; line-height: 1; white-space: nowrap; }
+.share-choose .share-choose-hint:empty { display: none; }   /* (no reason to give: the words stand in the middle of the button) */
+.editor-template-grid .share-box .share-actions button.share-choose { gap: 0; }
+.editor-template-grid .share-box .share-actions button.share-choose[data-more-for] { min-height: max(44px, 2.8em); padding-block: 4px; }   /* (room for the words and the reason, so the card keeps its height whichever choice is on) */

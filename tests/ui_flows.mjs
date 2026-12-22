@@ -72,6 +72,7 @@
 //  32z6. Round 310 B (r310b, tests/ui_flows_r310b.mjs): a newcomer's first minutes: Next lit on a first visit's first slide (nothing moves), Find a setting without an accent ring before a key, Advanced ends with Reset, one light or dark name, the welcome at the editor's first open.
 //  32z7. Round 314 (r314, tests/ui_flows_r314.mjs): a deleted slide leaves data-optional-chapters, a cut slide pasted again joins its talk version again; cut-undo-paste is a copy, cut-paste-undo-paste is still the move.
 //  32z8. Round 315 (r315, tests/ui_flows_r315.mjs): Back to where I was on the same slide at another click, a click between the rows of the slide list keeps it open, a line being drawn stays on its slide.
+//  32z9. Round 316 (r316, tests/ui_flows_r316.mjs): words and buttons that were cut off or covered: the presenter view on a phone and in a tall window, the + in a phone's slide list, the buttons of Share and export.
 //  32z. Round 306 A (r306a, tests/ui_flows_r306a.mjs): the editor daily-use review: a new slide's title without the text bar over its eyebrow, a list's real text size and Points appear pills, Rotation under Layout, Insert › Picture asks for the file first, alt and full screen of a new picture, Esc and messages, Save's tooltip and the fresh file name.
 //  32z. Round 307 A (r307a, tests/ui_flows_r307a.mjs): the presenter view on the day: H holds, the warnings share the Set up row, LIVE says Black, the hold message under its chip, one pace on the Run of show, the recovery card over the speaker box, Rehearse under its chip, tool words at 1024 and 4K, the operator window alone.
 //  32p. Round 295 phone and Settings a11y (r295a, tests/ui_flows_r295a.mjs): the Quick page in a phone lying down, Settings focus and Tab order, the Quick grid last row, the phone deck Up next, the tab strip arrow, Close 40 px, less motion.
@@ -207,6 +208,7 @@ import { r310a } from './ui_flows_r310a.mjs';
 import { r310b } from './ui_flows_r310b.mjs';
 import { r314 } from './ui_flows_r314.mjs';
 import { r315 } from './ui_flows_r315.mjs';
+import { r316 } from './ui_flows_r316.mjs';
 import { r287a } from './ui_flows_r287a.mjs';
 import { r287b } from './ui_flows_r287b.mjs';
 import { r288b } from './ui_flows_r288b.mjs';
@@ -528,6 +530,7 @@ try {
     await part('r310b', 20, () => r310b({ call, evaluate, waitFor, sleep, press, check, problems, freshPage, page }));   // (round 310 B, a newcomer's first minutes: Next lit on the first slide of a first visit, Find a setting calm until a key, Reset last in Advanced, Light or dark: Auto, Browse all slide layouts, the welcome; tests/ui_flows_r310b.mjs)
     await part('r314', 20, () => r314({ call, evaluate, waitFor, sleep, check, problems, startEditor, folder, page }));   // (round 314, a deleted slide leaves the can-be-left-out list, a cut slide pasted again joins its talk version again, cut-undo-paste is a copy and cut-paste-undo-paste still the move; tests/ui_flows_r314.mjs)
     await part('r315', 20, () => r315({ call, evaluate, waitFor, press, check, problems, freshPage, page }));   // (round 315, Back to where I was on the same slide at another click, the slide list stays open between its rows, a line being drawn stays on its slide; tests/ui_flows_r315.mjs)
+    await part('r316', 20, () => r316({ call, evaluate, waitFor, press, check, freshPage, touchScreen, startEditor, page }));   // (round 316, words and buttons that were cut off or covered; tests/ui_flows_r316.mjs)
     await part('r287a', 8, () => r287a({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 287, fixer A: Share and export opens with three cards and More formats..., Ctrl+K finds it for the folded copies; tests/ui_flows_r287a.mjs)
     await part('r287b', 2, () => r287b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 287, fixer B: the Simple menus for a new browser, View › Show all menus, the All menus chip in Ctrl+K, a used feature's row, no tip toast over the AI assistant; tests/ui_flows_r287b.mjs)
     await part('r288b', 12, () => r288b({ call, evaluate, waitFor, sleep, check, problems, startEditor, leavePage, page, folder, press, click }));   // (round 288, fixer B: the Code layout lights its lines per click, First steps as actions, "code" finds Code first, no false Text does not fit for code, code parts named in the Animations tab, Theme and settings on Look, Share and export button weights; tests/ui_flows_r288b.mjs)

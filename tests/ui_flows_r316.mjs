@@ -1,0 +1,74 @@
+// ui_flows part r316 (round 316: words and buttons that were cut off or covered): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r316 node tests/ui_flows.mjs).
+//   P1 A phone's presenter view: the time bar stays clear of the stopwatch line, the g of Spotlight is whole, Pause stands in the middle of its button.
+//   P2 The presenter view in a tall window (1080 x 1920): where the next click goes, the first warning with its button and every row of More are whole.
+//   E1 A phone's slide list: the + after the open slide lies at the gap once the list is open, and leaves the next slide's title in view.
+//   S1 Share and export: the words stand in the middle of the buttons.
+import { pathToFileURL } from 'node:url';
+
+/** The part, with the helpers of ui_flows.mjs. */
+export async function r316({ call, evaluate, waitFor, press, check, freshPage, touchScreen, startEditor, page }) {
+  const url = pathToFileURL(page).href;
+  const box = selector => evaluate(`(e => { if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, wide: e.scrollWidth - e.clientWidth, high: e.scrollHeight - e.clientHeight }; })(document.querySelector('${selector}'))`);
+  /** How far the words of the button stand from its middle, in px [x, y]. */
+  const offMiddle = expression => evaluate(`(e => { if (!e) return null; const range = document.createRange(); range.selectNodeContents(e); const w = range.getBoundingClientRect(), r = e.getBoundingClientRect(); return [Math.abs((w.left + w.right - r.left - r.right) / 2), Math.abs((w.top + w.bottom - r.top - r.bottom) / 2)]; })(${expression})`);
+  const inMiddle = off => !!off && off[0] <= 2 && off[1] <= 2;
+  try {
+    // ---- P1: a phone ----
+    await call('Emulation.setDeviceMetricsOverride', { width: 440, height: 956, deviceScaleFactor: 1, mobile: true });
+    await touchScreen(true);
+    await freshPage(url + '#numbers');
+    await press('p');
+    check(await waitFor(`!!document.querySelector('.presenter-time-bar') && document.querySelector('.presenter-time-bar').getClientRects().length > 0`, 8000), 'r316 P1: no presenter view on a phone');
+    const line = await box('.presenter-time-sub'), bar = await box('.presenter-time-bar');
+    check(line && bar && bar.bottom - 17 >= line.bottom, 'r316 P1: the time bar and its tick touch the stopwatch line ' + JSON.stringify({ line, bar }));   // (the tick: 6 px from the bottom, 11 px high)
+    const spot = await box('.presenter-spotlight .presenter-tool-label');
+    check(spot && spot.high <= 0 && spot.wide <= 0, 'r316 P1: the word Spotlight is cut off ' + JSON.stringify(spot));
+    const pause = await offMiddle(`document.querySelector('.presenter-pause')`);
+    check(inMiddle(pause), 'r316 P1: Pause stands beside the middle of its button ' + JSON.stringify(pause));
+
+    // ---- E1: a phone's slide list ----
+    if (await startEditor(440, 956, true)) {
+      await evaluate(`document.querySelector('[data-action="touch-slides"]').click(); 1`);
+      const gap = `(b => { const open = document.querySelector('.editor-slide-list > li.is-selected'), next = open && open.nextElementSibling; if (!b || b.hidden || !next) return null; const r = b.getBoundingClientRect(), o = open.getBoundingClientRect(), n = next.getBoundingClientRect(); return { left: o.left, top: r.top, bottom: r.bottom, open: o.bottom, next: n.top }; })(document.querySelector('.editor-slides > .slide-gap-add'))`;
+      check(await waitFor(`(g => !!g && g.left >= 0 && g.top < g.open && g.bottom > g.open && g.bottom <= g.next + 14)(${gap})`, 4000), 'r316 E1: the + after the open slide is not at the gap, or lies over the next title ' + JSON.stringify(await evaluate(gap)));
+    } else check(false, 'r316 E1: the editor did not open on a phone');
+  } finally {
+    await touchScreen(false);
+  }
+
+  // ---- P2: a tall window ----
+  await call('Emulation.setDeviceMetricsOverride', { width: 1080, height: 1920, deviceScaleFactor: 1, mobile: false });
+  await freshPage(url + '#numbers');
+  await press('p');
+  check(await waitFor(`!!document.querySelector('.presenter-cue b')`, 8000), 'r316 P2: no presenter view in a tall window');
+  const cue = await box('.presenter-cue');
+  check(cue && cue.high <= 1, 'r316 P2: where the next click goes is cut off ' + JSON.stringify(cue));
+  for (const [width, height] of [[700, 1920], [768, 1400], [900, 1920], [1080, 1920]]) {   // (the words, the picture and the notes under it, also in a narrow tall window)
+    await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    const over = `(() => { const row = document.querySelector('.presenter-next-row'), notes = document.querySelector('.presenter-notes-pane').getBoundingClientRect(); return Math.round(Math.max(...[...row.querySelectorAll('.presenter-next-head, .presenter-preview-box, .presenter-preview-stage')].filter(e => e.getClientRects().length).map(e => e.getBoundingClientRect().bottom)) - notes.top); })()`;
+    check(await waitFor(`innerWidth === ${width} && ${over} <= 0`, 2000), 'r316 P2: the next slide lies over the notes at ' + width + 'x' + height + ' by ' + await evaluate(over) + ' px');
+  }
+  // two warnings in the row (drawn as presenterChecks.render does): the words get shorter, both buttons stay whole and inside the row
+  const warnings = await evaluate(`(() => { const row = document.querySelector('.presenter-setup-slot > .presenter-checks'), one = text => '<span class="check is-warn"><i></i><span class="check-text">' + text + '</span> <button>I use one screen</button></span>';
+    const before = row.innerHTML, drawn = !before || /class="check-text"/.test(before); row.innerHTML = one('Only one screen, connect the projector') + one('The audience window is closed, open it again');
+    const edge = row.getBoundingClientRect().right + 1, buttons = [...row.querySelectorAll('button')].map(b => [Math.round(b.getBoundingClientRect().right - edge), b.scrollWidth - b.clientWidth, b.getBoundingClientRect().width > 60, b.getBoundingClientRect().right <= b.parentElement.getBoundingClientRect().right + 1]);
+    row.innerHTML = before; return { drawn, buttons }; })()`);
+  check(warnings && warnings.drawn && warnings.buttons.every(([past, cut, wide, inside]) => past <= 0 && cut <= 0 && wide && inside), 'r316 P2: a warning or its button is cut off ' + JSON.stringify(warnings));
+  await evaluate(`document.querySelector('.presenter-more').click(); 1`);
+  check(await waitFor(`!!document.querySelector('.presenter-more-panel:not([hidden])')`, 3000), 'r316 P2: More does not open');
+  const cut = await evaluate(`(panel => [...panel.querySelectorAll('button > span, .presenter-more-heading')].filter(e => e.getClientRects().length && (e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > panel.getBoundingClientRect().right)).map(e => e.textContent))(document.querySelector('.presenter-more-panel'))`);
+  check(!cut.length, 'r316 P2: rows of More are cut off at the side ' + JSON.stringify(cut));
+
+  // ---- S1: Share and export ----
+  if (await startEditor(1080, 1920)) {
+    await evaluate(`document.querySelector('.editor-menubar [data-menu-id="file"]').click(); 1`);
+    await waitFor(`!!document.querySelector('.editor-menubar-menu [data-command="share-export"]')`, 3000);
+    await evaluate(`document.querySelector('.editor-menubar-menu [data-command="share-export"]').click(); 1`);
+    check(await waitFor(`!!document.querySelector('.share-card[data-card="audience"] .share-actions button')`, 8000), 'r316 S1: Share and export did not open');
+    for (const selector of ['[data-card="audience"] .share-choices button', '[data-card="audience"] .share-choose', '[data-card="feedback"] .share-choose', '[data-card="print"] .share-choices button', '[data-card="audience"] [data-go]']) {
+      const off = await offMiddle(`document.querySelector('.share-card${selector}')`);
+      check(inMiddle(off), 'r316 S1: the words are not in the middle of ' + selector + ' ' + JSON.stringify(off));
+    }
+  } else check(false, 'r316 S1: the editor did not open');
+  await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+}

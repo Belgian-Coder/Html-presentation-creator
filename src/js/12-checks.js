@@ -176,7 +176,7 @@
     /** Draws the row with only what needs a look (amber or rose: what is fine says nothing); only touches the page when something changed (so a tooltip stays put). */
     render(panel) {
       const html = this.items().filter(item => item.level !== 'ok').map(item =>
-        '<span class="check is-' + item.level + '" title="' + escapeHtml(item.tip) + '"><i aria-hidden="true"></i>' + escapeHtml(item.text) +
+        '<span class="check is-' + item.level + '" title="' + escapeHtml(item.tip) + '"><i aria-hidden="true"></i><span class="check-text">' + escapeHtml(item.text) + '</span>' +
         (item.action ? ' <button data-action="' + (item.act || 'reconnect') + '">' + escapeHtml(item.action) + '</button>' : '') + '</span>').join('');
       if (html === this.lastHtml) return;
       this.lastHtml = html;

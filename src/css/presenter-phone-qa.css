@@ -27,7 +27,7 @@
   .deck.is-presenter .presenter-recover.is-open [data-recover="review"] { display: none; }
   .deck.is-presenter .presenter-recover [data-recover="review"] { display: inline-flex; }   /* (round 221: the time-recovery suggestion is one line on a phone, its late amount and Review; Review opens the words and the buttons, so the notes keep their room) */
   .deck.is-presenter .presenter-head { order: -2; }
-  .deck.is-presenter .presenter-top { order: -1; padding: 6px 12px 10px; }
+  .deck.is-presenter .presenter-top { order: -1; padding: 6px 12px 18px; }   /* (the time bar and its 11 px tick stay clear of the stopwatch line) */
   .deck.is-presenter .presenter-countdown { font-size: 1.8rem; }
   .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }
   .deck.is-presenter .presenter-next-words { display: none; }   /* (round 244: a phone keeps the one Next line; the notes are below) */
@@ -39,7 +39,7 @@
   .deck.is-presenter .presenter-tools > .presenter-zoom, .deck.is-presenter .presenter-preview-box, .deck.is-presenter .presenter-checks, .deck.is-presenter .presenter-nav { display: none; }   /* (the big Back / Next bar replaces the compact row) */
   .deck.is-presenter .presenter-tools > button { flex: 1 1 0; min-width: 0; min-height: 52px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; font-size: var(--fs-sm); border: 1px solid var(--color-line); }
   .deck.is-presenter .presenter-tools > button .presenter-tool-label { position: static; width: auto; height: auto; overflow: hidden; clip-path: none; text-overflow: ellipsis; max-width: 100%; }   /* (a name under each icon, also when the column is narrow: Black, Pen, Spotlight, Hold, More) */
-  .deck.is-presenter .presenter-tools > button .presenter-tool-label { font-size: min(1em, 3.5cqi); }   /* (round 241: a narrow column (320 wide, or 200% zoom) makes the names a little smaller, so Spotlight fits its button whole; the buttons keep equal widths, so Hold to Release moves nothing) */
+  .deck.is-presenter .presenter-tools > button .presenter-tool-label { font-size: min(1em, 3.5cqi); line-height: 1.3; margin-block: -.15em; }   /* (round 241: a narrow column (320 wide, or 200% zoom) makes the names a little smaller, so Spotlight fits its button whole; the buttons keep equal widths, so Hold to Release moves nothing) */
   @media (max-height: 700px) and (orientation: portrait) {
     .deck.is-presenter { --pm-h: calc(min((100vw - 16px) * 9 / 16, 30vh) - var(--pv-strip) - 8px); }   /* (round 245: the status strip's row comes out of the slide, so the Next line still clears the tools) */
     .deck.is-presenter .presenter-view { grid-template-rows: var(--pv-strip-row) var(--pm-h) auto minmax(112px, 1fr); }   /* (round 241: a short phone (320 x 640): the head, time card, Next line and tools fit above the notes, so the pinned tools never cover the Next line) */
@@ -62,7 +62,7 @@
   .deck.is-presenter .presenter-tools .presenter-more-panel > .presenter-more-close { display: inline-grid; justify-self: end; }
   .deck.is-presenter .presenter-more-panel > .presenter-more-title { position: absolute; left: 16px; top: 22px; display: block; font-size: var(--fs-lg); font-weight: 600; color: var(--color-text); }   /* (round 221: the sheet is named, so the band beside the close button is not empty) */
   .deck.is-presenter .presenter-notes-label .presenter-preview-size { display: grid; font-size: 1.2rem; place-items: center; }
-  .deck.is-presenter .presenter-notes-label .presenter-preview-size .ic { width: 18px; height: 18px; }
+  .deck.is-presenter .presenter-notes-label .presenter-preview-size .ic { display: block; width: 18px; height: 18px; }
   .deck.is-presenter .presenter-notes-label .presenter-preview-size[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
   .deck.is-presenter .presenter-hold-row { display: none; }
   .deck.is-presenter .presenter-tools > .presenter-hold.has-twin { display: none; }   /* (round 242: with an audience window, Hold sits by the thumb in the bottom bar; the tools row does not show it a second time) */

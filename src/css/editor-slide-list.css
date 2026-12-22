@@ -79,6 +79,7 @@
 .editor .slide-gap-add:hover:not(:disabled) { background-color: var(--color-accent); scale: 1.12; }
 .editor .slide-gap-add:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .editor.is-touch .slide-gap-add { width: 32px; height: 32px; }
+.editor.is-touch.is-compact:not(.is-thin-list) .editor-slides > .slide-gap-add { translate: -50% -72%; }   /* (a finger's + is 44 px: a little higher, it leaves the title of the slide below in view) */
 .editor .slide-gap-add[hidden], .editor .slide-row-more[hidden] { display: none; }
 /* the ⋯ of the slide under the pointer, at its picture's corner */
 .editor .slide-row-more { position: absolute; z-index: 6; display: grid; place-items: center; box-sizing: border-box; width: 24px; height: 24px; min-width: 24px; min-height: 24px; margin: 0; padding: 0; translate: -100% 0;

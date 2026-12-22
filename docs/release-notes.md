@@ -12,6 +12,8 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Event log:** the list keeps showing new lines after the first 3,000.
 - **Slide list:** a click between the slides keeps the list open.
 - **Late in a long talk:** the suggestion of chapters to leave out takes less work every second.
+- **Presenter view on a phone:** the time bar no longer touches the stopwatch, and the words and icons on the buttons are whole and in the middle.
+- **Presenter view in a tall window:** you can read where the next click goes, and the More menu and the first warning are no longer cut off.
 
 **In the editor**
 
@@ -24,6 +26,8 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Palettes (Settings › Look):** a click gives the palette of the tile, not one made from the preview.
 - **Review comments** without a date no longer say 1 January 1970.
 - **Save:** a slide that shows the words `id="deckAssets"` no longer makes the editor think that the file was changed elsewhere.
+- **Slide list on a phone:** the round + stands between the slides again, not on top of a title.
+- **Share and export:** the words stand in the middle of the buttons.
 - **Record a take:** Retake keeps your whole take when you cancel the question to share the tab. It cuts the take only when the new recording starts.
 
 **In narrated lessons and transcripts**

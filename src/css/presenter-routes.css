@@ -62,7 +62,7 @@
   .presenter-drawer-tab { width: 40px; height: 64px; top: calc(50% - 32px); }
   .presenter-nav button, .presenter-head > button { min-width: 44px; min-height: 44px; }
   .presenter-route select { min-height: 44px; }
-  .presenter-time-main .presenter-pause, .presenter-state-stop, .presenter-setup-done { min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; }
+  .presenter-time-main .presenter-pause, .presenter-state-stop, .presenter-setup-done { min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; }
   .deck.is-presenter { --pv-strip: 36px; }   /* (round 245: the status strip is a little taller for a finger; its buttons' hit areas reach 44 px) */
   .presenter-room .presenter-state-stop { min-height: 32px; }
 }

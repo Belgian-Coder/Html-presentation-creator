@@ -105,13 +105,24 @@
     /** The + where it rests: on a touch screen after the open slide, else hidden. */
     settle(surface) {
       if (!surface || !surface.container.isConnected) return;
-      if (!isTouchScreen()) { surface.button.hidden = true; surface.gap = -1; return; }
+      if (!isTouchScreen()) { this.watch(surface, []); surface.button.hidden = true; surface.gap = -1; return; }
       const items = Array.from(surface.container.querySelectorAll(surface.itemSelector)), at = items.findIndex(item => item.matches('.is-selected'));
-      if (at < 0 || !items[at].getClientRects().length) { surface.button.hidden = true; surface.gap = -1; return; }
+      if (at < 0 || !items[at].getClientRects().length) { this.watch(surface, []); surface.button.hidden = true; surface.gap = -1; return; }
+      const shown = items.filter(item => !item.classList.contains('is-folded-away')), open = shown.indexOf(items[at]);
+      this.watch(surface, shown.slice(Math.max(0, open - 12), open + 2));   // (the slides above move it too; more of them are never on show at once)
       const gaps = slideGapsOf(this.boxesOf(surface), surface.axis, 16);
       const after = items[at].classList.contains('is-folded') ? at + slideChapters.runScenes(at).length : at + 1;   // (round 255: the open slide heads a folded chapter: its + is after the chapter's last slide)
       const gap = gaps.find(each => each.index === after);
       if (gap) this.show(surface, gap); else surface.button.hidden = true;
+    },
+    /** A touch screen: the + follows when one of `rows` (the open slide and those near it) gets another height (a list out of view, a phone's closed drawer, has only estimated heights); no rows: it stops looking. */
+    watch(surface, rows) {
+      const before = surface.watched || [];
+      if ((rows.length === before.length && rows.every((row, at) => row === before[at])) || typeof ResizeObserver !== 'function') return;
+      if (surface.sizes) surface.sizes.disconnect();
+      surface.watched = rows;
+      surface.sizes = rows.length ? new ResizeObserver(() => runSafely('slide gaps', () => this.settle(surface))) : null;
+      rows.forEach(row => surface.sizes.observe(row));
     },
     /** Puts the + of `surface` at `gap` (screen pixels), named after it. */
     show(surface, gap) {
@@ -124,7 +135,7 @@
       surface.button.hidden = false;
     },
     /** After the slides were drawn again: each + where it rests (surfaces of an editor that was closed are let go). */
-    refresh() { this.surfaces = this.surfaces.filter(surface => surface.container.isConnected); this.surfaces.forEach(surface => this.settle(surface)); },
+    refresh() { this.surfaces = this.surfaces.filter(surface => surface.container.isConnected || this.watch(surface, [])); this.surfaces.forEach(surface => this.settle(surface)); },
     /** A new slide at gap `index` (the slides before it): + New slide for that gap, or (`copyLayout`, Alt+click) a slide of the layout of the slide above at once; `newChapter` (Shift+click): it starts a chapter of its own. */
     add(index, copyLayout, newChapter) {
       const scenes = editor.modelScenes();
