@@ -15,14 +15,14 @@ const fileWith = (themes, assets) => '<div id="deck" data-deck-id="deck-1"><div 
 const blockOf = (html, id) => new RegExp('<script id="' + id + '">([\\s\\S]*?)</script>').exec(html)[1];
 
 /** The editor's serialize on `file`; `change` edits the model after it was opened. */
-function saver(file, change, globals = () => {}) {
+function saver(file, change, globals = () => {}, rehearsalAudio = { keptNamesOf: () => [] }) {
   const dataBlocks = blocksOf();
   const names = ['COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'giveNewDeckId', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'escapeHtml', 'assetRefsOf', 'pruneAssetsOf',
     'fontNamesIn', 'usedFontFaces', 'effectNamesIn', 'dropUnusedEffectCss', 'readAssetsOf', 'assetLines', 'assetsBlockText', 'writeAssetsOf', 'buildCopy', 'bakedLanguageOf', 'openLanguageOf', 'finishCopy', 'serialize'];
   if (readFileSync(new URL('../src/js/15-images.js', import.meta.url), 'utf8').includes('function keepNewFilesOf(')) names.push('salvageJsonLines', 'keepNewFilesOf');   // (so the old code fails on the check, not on the load)
   const context = load(names, {
     parseJsonOr: base.parseJsonOr, hasOwn: base.hasOwn, dataBlocks, document: parseDocument(''), Node: { TEXT_NODE: 3 }, DECK_ID: 'deck-1', Date, Math,
-    root: {}, getComputedStyle: () => ({ getPropertyValue: () => '' }), copyThemeOnly: { on: () => false }, rehearsalAudio: { keptNamesOf: () => [] },
+    root: {}, getComputedStyle: () => ({ getPropertyValue: () => '' }), copyThemeOnly: { on: () => false }, rehearsalAudio,
     applyGlobalSettingsTo: globals, renumberSlideBanners() {}, editorRoutes: { writeIds() {} }, editorLanguages: { code: () => '', bake() {} },
     runSafely: (what, run) => run(), serializeDocument: copy => copy.outerHTML, markedPart: () => /(?!)/,
   });
@@ -97,7 +97,7 @@ test('after a save the swaps stay in this browser when the ASSETS block cannot b
 });
 
 /** A recording of three pieces in a store that refuses the pieces `full(seq)` names; `stop`: finish it, else the tab closes. */
-async function recording(full, stop = true) {
+async function recording(full, stop = true, retakes) {
   const notes = new Map(), pieces = [];
   const context = load([['finish', '20e-editor-take.js'], ['saveChunk', '20e-editor-take.js'], ['journal', '20e-editor-take.js'], ['forget', '20e-editor-take.js']], {
     Blob, performance, deck: { classList: { remove() {} } }, document: {}, clearInterval() {}, ui: key => key, showToast() {}, IDBKeyRange: { bound: low => ({ low }) },
@@ -114,7 +114,7 @@ async function recording(full, stop = true) {
     },
     showList() {},
   };
-  const current = { segment: { id: 's', ms: 0, cues: [], mime: 'video/webm', partial: true }, cut: null, chunks: [], seq: 0, writes: Promise.resolve(), started: performance.now() - 3000 };
+  const current = { segment: Object.assign({ id: 's', ms: 0, cues: [], mime: 'video/webm', partial: true }, retakes ? { retakes } : {}), cut: null, chunks: [], seq: 0, writes: Promise.resolve(), started: performance.now() - 3000 };
   for (let n = 0; n < 3; n++) recorder.saveChunk(current, new Blob(['x']));
   if (stop) await context.finish.call(recorder, current); else await current.writes;
   return { recorder, notes, pieces };
@@ -134,6 +134,30 @@ test('no piece is stored after a gap, and the note counts only the pieces before
   const { notes, pieces } = await recording(seq => seq === 1, false);
   assert.deepEqual(pieces, [0]);
   assert.equal(notes.get('s').ms, 1000);
+});
+
+test('a retake that stops fitting leaves the old take alone, also when the tab closes', async () => {
+  const { notes, pieces } = await recording(seq => seq === 1, false, { keep: [], drop: ['old'] });
+  assert.equal(notes.size, 0);
+  assert.equal(pieces.length, 0);
+});
+
+test('an unreadable ASSETS block: a new file of a block master and of a kept recording is saved too, a cut-out picture keeps its attribute', () => {
+  const recordings = names => ({ keptNamesOf: () => ['sound/a.webm'], putInto: (copy, fileOf) => names.push(fileOf('sound/a.webm')) }), names = [];
+  const extra = '<script id="deckBlocks">{"blocks": [{"name": "Logo", "html": "<b><img data-asset=\\"img/new.png\\"></b>"}]}</script>';
+  const save = saver(fileWith('{}', BROKEN).replace('<script id="deckAssets">', extra + '<script id="deckAssets">'), (model, context) => {
+    const assets = context.readAssetsOf(model);
+    assets['img/new.png'] = 'data:NEW';
+    assets['sound/a.webm'] = 'data:audio/webm;base64,AA';
+    context.writeAssetsOf(model, assets);
+    const image = model.getElementById('stage').querySelector('img');
+    image.setAttribute('data-asset', 'img/new.png');
+    image.setAttribute('style', '--view-box: inset(10% 0% 0% 0%)');
+  }, undefined, recordings(names));
+  const html = save({});
+  assert.match(html, /<img data-asset="data:NEW" style=/);
+  assert.match(JSON.parse(blockOf(html, 'deckBlocks')).blocks[0].html, /src="data:NEW"/);
+  assert.deepEqual(names, ['data:audio/webm;base64,AA']);
 });
 
 test('a web picture that fails after a newer search says nothing over it', async () => {

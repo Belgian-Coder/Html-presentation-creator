@@ -194,13 +194,13 @@
       if (blob.size && segment.ms > 0) {
         this.blobs.set(segment.id, blob);
         await current.writes;
-        const noted = await this.ask('readwrite', store => store.put(segment));
+        const noted = current.unkept ? null : await this.ask('readwrite', store => store.put(segment));   // (pieces are missing: never a note of the whole length)
         if (current.cut && this.stores && (current.unkept || !noted || this.storeIsOld)) {   // (the browser's storage is full, now or at an earlier retake: the store keeps the old take whole, this tab has the new end)
           const pieces = current.cut.drop;
           this.leftInStore.push(...pieces);
           this.storeIsOld = true;
           this.segments = current.cut.keep;
-          await this.forget([segment.id]);
+          if (!current.forgotten) await this.forget([segment.id]);
           this.blobs.set(segment.id, blob);
           showToast(ui('take.notKept'));
         } else if (current.cut) {
@@ -470,6 +470,7 @@
     journal(current) {
       const note = Object.assign({}, current.segment, { cues: current.segment.cues.slice(), ms: current.segment.ms || Math.round(performance.now() - current.started) });
       current.writes = current.writes.then(async () => {
+        if (current.unkept && current.segment.retakes) { if (!current.forgotten) { current.forgotten = true; await this.forget([note.id]); } return; }   // (a retake that does not fit: the old take stays whole, also when the tab closes now)
         if (current.unkept && !current.kept) { await this.ask('readwrite', store => store.delete(note.id)); return; }   // (no video stored: no note)
         if (current.unkept) note.ms = Math.min(note.ms, current.kept * 1000);
         if (await this.ask('readwrite', store => store.put(note))) current.noted = true;

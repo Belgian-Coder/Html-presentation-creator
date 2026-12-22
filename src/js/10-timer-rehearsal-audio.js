@@ -225,7 +225,7 @@
       }
       if (item.file) {
         const table = inEditor && editorIsOpen() ? editor.modelAssets() : deckAssets;
-        return hasOwn(table, item.asset) ? String(table[item.asset]) : '';
+        return hasOwn(table, item.asset) ? String(table[item.asset]) : /^data:/.test(item.asset) ? item.asset : '';   // (its sound itself: keepNewFilesOf)
       }
       return '';
     },
@@ -504,6 +504,12 @@
       } finally { editor.nextLabel = null; }
       showToast(ui('rehearse.recUnkept'));
       redraw();
+    },
+    /** Gives every recording kept in a document the file that `fileOf` returns for its name (its sound itself, when the ASSETS block cannot take it). */
+    putInto(documentNode, fileOf) {
+      const holder = documentNode.getElementById('deck'), list = parseJsonOr(holder.getAttribute('data-rehearsal-audio'), []);
+      list.forEach(item => { if (item && typeof item.asset === 'string') item.asset = fileOf(item.asset); });
+      holder.setAttribute('data-rehearsal-audio', JSON.stringify(list));
     },
     /** The file names the recordings kept in a document use (a copy that is saved keeps their sounds). */
     keptNamesOf(documentNode) {

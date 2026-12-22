@@ -91,8 +91,11 @@
     const best = Math.max(0, ...counts);
     return { total, best, lengths: counts.map(count => (best ? count / best : 0)), percents: counts.map(count => (total ? Math.round(count / total * 100) : 0)), winners: counts.map(count => best > 0 && count === best) };
   }
-  /** Writes a number an effect changes into its element: into the first text, also inside a <b> or a span that holds it all. */
+  /** Writes a number an effect changes into its element: into the first text with a digit, wherever it stands (what is beside it stays), else into the first text or the <b> or span that holds it all. */
   function writeNumberText(node, text) {
+    const textOf = at => { for (const child of Array.from(at.childNodes || [])) { const found = child.nodeType === 3 ? (/\d/.test(child.nodeValue) ? child : null) : child.nodeType === 1 ? textOf(child) : null; if (found) return found; } return null; };
+    const number = textOf(node);
+    if (number) { number.nodeValue = text; return; }
     let at = node;
     while (at.firstChild && at.firstChild.nodeType === 1 && at.firstChild === at.lastChild) at = at.firstChild;
     if (at.firstChild && at.firstChild.nodeType === 3) at.firstChild.nodeValue = text; else at.textContent = text;   // (text on an element's nodeValue would be lost)

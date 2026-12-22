@@ -9,7 +9,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Production cues:** a cue that comes round again asks for a new Done. The operator window beeps for a go also when another line follows it. A cue with a time or web address shows in full.
 - **Broadcast overlay:** live captions stay on after you load the presenter window again.
 - **Phone as remote:** a spotlight you switch off on the laptop stays off. A pairing code that was read badly can be scanned again.
-- **Polls:** a phone keeps its vote when you change the language of the slides. It never votes for another answer after you changed the answers. Votes count on an empty or formatted number too.
+- **Polls:** a phone keeps its vote when you change the language of the slides. An answer you removed gets no vote. Votes count on an empty or formatted number too.
 - **Microphone:** the test stops when you close its window. Switching quickly keeps the last one you chose.
 - **Clicker:** a button that sends a number does what you set it up to do. Before, it started Go to slide.
 - **K** plays the slide's video, also when an empty video place comes before it. A prize wheel with one name shows its disc.

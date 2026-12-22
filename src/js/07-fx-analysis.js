@@ -151,7 +151,7 @@
   function commaPieces(raw) {
     if (!/,\s+/.test(raw)) return raw.split(/\s+/);
     const list = raw.replace(/(?:\s*,)+$/, '');   // (closing commas are no values)
-    return (list ? list.split(/\s*,\s+/) : []).flatMap(piece => (/^(?:[^\d\s:=][^:=]*|\d+)[:=]\s*(?:[-\u2010-\u2015\u2212\u00b7\u2022?_]+|n\/?a|null|none|gap)$/i.test(piece) || /^(?:[^:=]*[:=]\s*)?(?:[$\u20ac\u00a3\u00a5~\u2248<>(]\s?|[^\d\s:=+\-\u2212]+)?[-+\u2212]?(?:\d{1,3}(?:\s\d{3})+|\d+)(?:[.,]\d+)?(?:\s?(?!(?:n\/?a|null|none|gap)$)[^\d\s\-\u2010-\u2015\u2212\u00b7\u2022?_]+)?$/.test(piece) ? [piece] : piece.split(/\s+/)));
+    return (list ? list.split(/\s*,\s+/) : []).flatMap(piece => (/^[^\s:=][^:=]*[:=]\s*(?:[-\u2010-\u2015\u2212\u00b7\u2022?_]+|n\/?a|null|none|gap)$/i.test(piece) || /^(?:[^:=]*[:=]\s*)?(?:[$\u20ac\u00a3\u00a5~\u2248<>(]\s?|[^\d\s:=+\-\u2212]+)?[-+\u2212]?(?:\d{1,3}(?:\s\d{3})+|\d+)(?:[.,]\d+)?(?:\s?(?!(?:n\/?a|null|none|gap)$)[^\d\s\-\u2010-\u2015\u2212\u00b7\u2022?_]+)?$/.test(piece) ? [piece] : piece.split(/\s+/)));
   }
   /** One panel's numbers by period: { tokens, values } with one place for every period; a blank period stays a gap ('' and null) and never
       shifts the numbers after it. Written as "12 15 18", "12; 15; 18", "12, 15, 18", with a dash or an empty place for a gap ("12 – 18",
@@ -167,7 +167,7 @@
       let word = part.trim(), place = at;
       const keyed = /^([^:=]+?)\s*[:=]\s*(.*)$/.exec(word), found = keyed ? known.indexOf(keyed[1].trim().toLowerCase()) : -1;
       if (keyed && found >= 0) { place = found; word = keyed[2].trim(); }
-      else if (/^(?:[^\d\s:=][^:=]*|\d+)[:=]\s*(?:[-\u2010-\u2015\u2212\u00b7\u2022?_]+|n\/?a|null|none|gap)$/i.test(word)) word = keyed[2].trim();   // ("Feb: -" is a gap in its turn, whatever its name)
+      else if (/^[^\s:=][^:=]*[:=]\s*(?:[-\u2010-\u2015\u2212\u00b7\u2022?_]+|n\/?a|null|none|gap)$/i.test(word)) word = keyed[2].trim();   // ("Feb: -" is a gap in its turn, whatever its name)
       else if (keyed && /\d/.test(keyed[2]) && !/\d/.test(keyed[1])) word = keyed[2].trim();   // ("Q1: 12" with a name that is not a period: the number counts, in its turn)
       const gap = !word || /^(?:[-\u2010-\u2015\u2212\u00b7\u2022?_]+|n\/?a|null|none|gap)$/i.test(word);
       if (!gap && !/\d/.test(word)) return;   // (a unit or a word: not a place)

@@ -85,7 +85,7 @@
     /** "Kind: text" split as a match ([1] the kind, [2] the text), else null: a clock time or a web address is not a kind. */
     kindAndText(text) {
       const found = /^([^:]{1,24}):\s*(.*)$/.exec(text);
-      const clock = found && /\d$/.test(found[1]) && /^[0-5]\d(?!\d)/.test(text.slice(found[1].length + 1));   // ("Break at 14:30")
+      const clock = found && /\d$/.test(found[1]) && /^[0-5]\d(?![\d%])/.test(text.slice(found[1].length + 1));   // ("Break at 14:30")
       return found && !clock && /\p{L}/u.test(found[1]) && !found[1].includes('//') && !found[2].startsWith('//') ? found : null;
     },
     /** The cues of a text, one a line: { raw, kind, text, click ('start', a number or 'end'), standN, standUnit ('click' or 'slide'), overlay (a lower third), problems: [{ key, part }] }. */

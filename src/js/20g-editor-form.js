@@ -71,7 +71,7 @@
         else if (event.target.matches('[data-form-chart]')) this.onChartRows(event.target);
       });
       element.addEventListener('focusout', event => { if (event.target.matches('.editor-form-input')) this.onLeave(); });
-      element.addEventListener('pointerdown', event => { this.pressed = this.pressOf(event.target); this.activate(event.target.closest('.editor-form-card')); });   // (a card touched: its slide is the current one)
+      element.addEventListener('pointerdown', event => { this.pressed = event.button === 0 ? this.pressOf(event.target) : null; this.activate(event.target.closest('.editor-form-card')); });   // (a card touched: its slide is the current one)
       element.addEventListener('pointerup', event => this.keepPress(event.target));
       element.addEventListener('pointercancel', () => { this.pressed = null; });
       element.addEventListener('click', event => { if (event.target.closest(FORM_PRESS)) this.pressed = null; }, true);   // (the browser's own click came)
@@ -174,8 +174,9 @@
     },
     /** A mouse button let go: when the card was drawn anew under the press (a field left, another slide made current), the browser sends no click; the same button gets it here. */
     keepPress(target) {
+      const same = (one, other) => one.textContent === other.textContent && ['data-form', 'data-action', 'data-step', 'data-fx-setting', 'aria-label', 'title'].every(name => one.getAttribute(name) === other.getAttribute(name));
       const pressed = this.pressed, now = pressed && !pressed.control.isConnected && this.pressOf(target);
-      if (!now || now.card !== pressed.card || now.at !== pressed.at || now.control.textContent !== pressed.control.textContent) { if (pressed && !pressed.control.isConnected) this.pressed = null; return; }
+      if (!now || now.card !== pressed.card || now.at !== pressed.at || !same(now.control, pressed.control)) { if (pressed && !pressed.control.isConnected) this.pressed = null; return; }
       setTimeout(() => { if (this.pressed !== pressed) return; this.pressed = null; if (now.control.isConnected && !now.control.disabled) now.control.click(); }, CONFIG.editor.lostClickMs);   // (a finger: the browser's click still comes)
     },
     /** A card of another slide was touched (a field, a tool, its picture): that slide becomes the current one. */

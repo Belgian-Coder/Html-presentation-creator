@@ -156,7 +156,9 @@ test('a phone\'s vote for an answer that is gone goes to no other answer in the 
   phone({ poll: { q: 'Video' }, quiz: {}, row: { q: 1 }, lang: { q: 'en' } }, '');
   phone({ poll: { q: 'Video' }, quiz: {}, row: { q: 1 } }, 'nl');
   assert.deepEqual(counts, [0, 0]);
-  phone({ poll: { q: 'Video' }, quiz: {}, row: { q: 1 }, lang: { q: 'en' } }, 'nl');
+  phone({ poll: { q: 'Video' }, quiz: {}, row: { q: 1 }, lang: { q: 'en' }, of: { q: 3 } }, 'nl');   // (there were three answers then)
+  assert.deepEqual(counts, [0, 0]);
+  phone({ poll: { q: 'Video' }, quiz: {}, row: { q: 1 }, lang: { q: 'en' }, of: { q: 2 } }, 'nl');
   assert.deepEqual(counts, [0, 1]);
 });
 

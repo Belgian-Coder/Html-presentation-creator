@@ -102,16 +102,31 @@
     return assets;
   }
 
-  /** An ASSETS block that cannot be read is written back as `text`: a file it does not hold goes into the element that shows it, so a save keeps it. */
+  /** An ASSETS block that cannot be read is written back as `text`: a file it does not hold goes into the element, the block master or the recording that uses it, so a save keeps it. */
   function keepNewFilesOf(copy, assets, text) {
-    const held = salvageJsonLines(text);
-    assetRefsOf(copy).forEach(({ name, attribute, element }) => {
-      if (!element || !hasOwn(assets, name) || held[name] === assets[name]) return;
+    const held = salvageJsonLines(text), isNew = name => hasOwn(assets, name) && held[name] !== assets[name];
+    const put = ({ name, attribute, element }) => {
+      if (!element || !isNew(name)) return;
+      if (/--view-box/.test(element.getAttribute('style') || '')) { element.setAttribute(attribute, assets[name]); return; }   // (a cut-out picture: a browser without object-view-box writes its own src)
       if (attribute === 'data-asset') element.setAttribute('src', assets[name]);
       if (attribute === 'data-asset-poster') element.setAttribute('poster', assets[name]);
       if (attribute === 'data-asset' || attribute === 'data-asset-poster') element.removeAttribute(attribute);
       else element.setAttribute(attribute, assets[name]);   // (a name that is not in the block is used as the address itself: assetUrl)
-    });
+    };
+    const refs = assetRefsOf(copy);
+    refs.forEach(ref => { if (ref.where !== 'block') put(ref); });
+    if (refs.some(ref => ref.where === 'block' && isNew(ref.name))) {
+      const data = dataBlocks.read('deckBlocks', {}, copy);
+      data.blocks.forEach(entry => {
+        if (!entry || typeof entry.html !== 'string') return;
+        const holder = copy.createElement('div');
+        holder.innerHTML = entry.html;
+        assetRefsOf(holder).forEach(put);
+        entry.html = holder.innerHTML;
+      });
+      copy.getElementById('deckBlocks').textContent = '\n' + JSON.stringify(data, null, 1).replace(/</g, '\\u003c') + '\n';
+    }
+    if (refs.some(ref => ref.where === 'recording' && isNew(ref.name))) rehearsalAudio.putInto(copy, name => (isNew(name) ? assets[name] : name));
   }
 
   /** Which image an element shows in the file: its asset name and size (or its src), to notice a change. */
