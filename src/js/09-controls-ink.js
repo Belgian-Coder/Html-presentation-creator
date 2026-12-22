@@ -46,6 +46,7 @@
     strokes: new Map(),     // slide index -> [{ kind, step, points: [[x, y], …] }] in stage pixels
     layer: null,
     drawing: null,          // the line being drawn now
+    drawnOn: -1,            // the slide it is drawn on (a slide that starts again has no index for a moment)
     pointer: null,          // the pointer id that draws it (a second finger or a palm is left out)
     penAt: -Infinity,       // when a pen last touched (event time): fingers wait a moment after it
     sending: new Set(),     // the slides whose lines go to the other window in a moment
@@ -125,6 +126,7 @@
       event.preventDefault();
       if (!inkTakes(event, this.pointer, this.penAt)) return;
       this.pointer = event.pointerId;
+      this.drawnOn = state.currentIndex;
       try { this.layer.setPointerCapture(event.pointerId); } catch (error) { /* a pointer that is gone already */ }
       this.drawing = Object.assign({ kind: this.mode, step: state.step, points: [this.point(event)] }, isBlank() ? { board: true } : {});
       if (!this.strokes.has(state.currentIndex)) this.strokes.set(state.currentIndex, []);
@@ -147,8 +149,8 @@
       if (!this.drawing || (event && !inkTakes(event, this.pointer, this.penAt))) return;
       this.drawing = null;
       this.pointer = null;
-      this.send();
-      this.keep(state.currentIndex);
+      this.send(this.drawnOn);
+      this.keep(this.drawnOn);
     },
     /** Draws the lines of the slide and click that are on; the layer takes the mouse only while a tool is on. */
     render() {
@@ -160,9 +162,8 @@
       if (button) button.setAttribute('aria-pressed', String(!!this.mode));
       this.layer.innerHTML = inkPathsHtml(this.shown());
     },
-    /** The lines of this slide to the other window, at most once a frame. */
-    send() {
-      const slideIndex = state.currentIndex;   // (kept: the talk may be on another slide by then)
+    /** The lines of slide `slideIndex` (this one) to the other window, at most once a frame. */
+    send(slideIndex = state.currentIndex) {
       if (this.sending.has(slideIndex) || sync.applyingRemoteMessage) return;
       this.sending.add(slideIndex);
       const flush = () => {

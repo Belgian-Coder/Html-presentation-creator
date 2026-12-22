@@ -59,7 +59,7 @@ try {
   }
 } finally {
   await close();
-  rmSync(folder, { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }
 console.log(`calm_loops: ${names.length} fixture slides, ${problems.length} problems`);
 problems.forEach(problem => console.log('  ' + problem));

@@ -51,5 +51,5 @@ export async function r265a({ call, evaluate, waitFor, sleep, press, check, prob
     await evaluate(`document.querySelector('.scope-more-button').click(); 1`); await sleep(300);
     check(await evaluate(`[...document.querySelectorAll('.editor-dialog:not([hidden]) .scope-list > li:not(.scope-more)')].every(li => !li.hidden) && /fewer/.test(document.querySelector('.scope-more-button').textContent)`), 'r265a A15: +N more does not show every name');
     check(await evaluate(`document.querySelector('.pack-save').getBoundingClientRect().bottom <= innerHeight`), 'r265a A15: the Save button left the screen with the whole list open');
-  } finally { rmSync(folder, { recursive: true, force: true }); }
+  } finally { rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
 }

@@ -204,7 +204,7 @@ try {
           check(await evaluate(`!document.querySelector('.phone-choice.is-right') && !!document.querySelector('.phone-choice')`), 'quiz 224 (no mark): the right answer is given away before its click');
           await evaluate(`document.getElementById('btnNext').click(); 1`); check(await waitFor(`document.querySelector('.phone-choice[data-index="1"]')?.classList.contains('is-right')`, Math.max(3 * 900, 2000)),  'quiz 224 (no mark): Next did not mark the right answer'); await quiet(evaluate, 900);
         }
-      } finally { rmSync(folder, { recursive: true, force: true }); }
+      } finally { rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
     }
     if (await device(195, 422, '#poll')) {
       await evaluate(`document.getElementById('btnNext').click(); 1`); await sleep(900);
@@ -474,7 +474,7 @@ try {
   } finally {
     page = before;
     await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: voice }).catch(() => {});
-    rmSync(folder, { recursive: true, force: true });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
   });
 
@@ -562,7 +562,7 @@ try {
     }
   } finally {
     page = before;
-    rmSync(folder, { recursive: true, force: true });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
   });
 
@@ -649,7 +649,7 @@ try {
     } finally { await call('Page.setFontSizes', { fontSizes: { standard: 16, fixed: 13 } }); }
   } finally {
     page = before;
-    rmSync(folder, { recursive: true, force: true });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
   });
 
@@ -699,7 +699,7 @@ try {
   } finally {
     page = before;
     await evaluate(`localStorage.clear(); 1`).catch(() => {});
-    rmSync(folder, { recursive: true, force: true });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
   });
 

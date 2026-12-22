@@ -68,7 +68,7 @@
       editorCode.afterRestore();
       editorInk.afterRestore(snapshot);   // (Undo or Redo of Keep drawings: the talk's lines back, or gone again)
       runSafely('translations', () => translationReview.afterRestore());   // (round 247: a run's end line says how many of its texts are in the slides now)
-      runSafely('narration', () => { if (editorNarration.box && editorNarration.box.isConnected) editorNarration.draw(); });   // (an open Narration window shows the take undo brought back)
+      runSafely('narration', () => { if (editorNarration.box && editorNarration.box.isConnected) editorNarration.afterRestore(); });   // (an open Narration window shows the take undo brought back)
       const scenesNow = this.modelScenes();
       const keepPath = this.selected && this.selected.getAttribute('data-name') === snapshot.selectedName ? (snapshot.selectedPath !== undefined ? snapshot.selectedPath : editorCanvas.selectedPath) : null;
       const tabBefore = this.panelTab;

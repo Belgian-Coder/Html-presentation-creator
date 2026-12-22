@@ -329,7 +329,7 @@
       chosen.addEventListener('animationend', () => chosen.classList.remove(motion), { once: true });
       if (narratedPlay.on && narratedPlay.scene === scene) {   // (the voice stops; the slide then waits for Continue)
         if (narratedPlay.audio) narratedPlay.audio.pause();
-        if (narratedPlay.tts) { speech.stop(); narratedPlay.ttsDone = true; }   // (the computer's voice too)
+        if (narratedPlay.tts) { speech.stop(); narratedPlay.ttsDone = true; narratedPlay.ttsAt = narratedPlay.tts.length; }   // (the computer's voice too, and C brings no caption of it back)
         narratedPlay.audioDone = true;
         narratedPlay.restoreClips();
         narratedPlay.cues = [];

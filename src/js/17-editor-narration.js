@@ -21,12 +21,10 @@
     stream: null,
     steps: [],            // the click moments marked while recording (seconds)
     startedAt: 0,
-    stoppedAt: 0,
     timer: 0,
     keyHandler: null,
     watcher: null,        // watches the window being closed
     player: null,         // the preview sound
-    playerUrl: '',        // the sound it plays
     note: '',             // the last click marked, shown under the status
     countIn: true,        // the 3-2-1 before recording starts
     count: 0,             // the number of the count-in on screen

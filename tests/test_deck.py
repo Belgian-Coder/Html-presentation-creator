@@ -290,7 +290,7 @@ class Commands(DeckFile):
     def test_set_slide_rename_updates_routes_and_optional_chapters(self):
         json = __import__('json')
         opt = '["alpha","beta"]'
-        routes = '[{"name":"Short","slides":["alpha","new-alpha","gamma"],"times":{"alpha":75,"new-alpha":9,"gamma":20}},{"name":"Stale","slides":["new-alpha","beta"]}]'
+        routes = '[{"name":"Short","slides":["alpha","new-alpha","gamma"],"times":{"alpha":75,"new-alpha":9,"gamma":20}},{"name":"Stale","slides":["new-alpha","beta"]},{"name":"Same slides","slides":["beta"],"times":{"new-alpha":9,"beta":5}}]'
         text = page([slide('alpha'), slide('beta'), slide('gamma')]).replace(
             '<div id="deck">',
             "<div id=\"deck\" data-optional-chapters='%s' data-routes='%s'>" % (opt, routes))
@@ -302,6 +302,7 @@ class Commands(DeckFile):
         self.assertEqual(json.loads(deck_node.get('data-routes')), [
             {'name': 'Short', 'slides': ['new-alpha', 'gamma'], 'times': {'new-alpha': 75, 'gamma': 20}},
             {'name': 'Stale', 'slides': ['beta']},
+            {'name': 'Same slides', 'slides': ['beta'], 'times': {'beta': 5}},
         ])
         self.assertEqual(deckpy.validate(again)[0], [])
 

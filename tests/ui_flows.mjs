@@ -542,6 +542,6 @@ try {
   await runner.run();   // (round 311: script errors are counted per part)
 } finally {
   await close();
-  rmSync(folder, { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }
 setTimeout(() => process.exit(process.exitCode || 0), 2000).unref();   // (a part may leave a timer or socket open: the run is over, so the process ends by itself, never at the 10-minute limit)

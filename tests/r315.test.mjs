@@ -26,9 +26,9 @@ test('renameSlide: a version\'s own planned time follows the slide\'s new name',
   const { editorRoutes } = load(['parseJsonOr', 'hasOwn', 'editorRoutes'], { editor: { modelScenes: () => ['intro', 'fresh', 'end'].map(name => ({ getAttribute: () => name })) } });
   const attributes = {};
   editorRoutes.deckElement = () => ({ getAttribute: key => attributes[key] ?? null, setAttribute: (key, value) => { attributes[key] = value; } });
-  editorRoutes.routes = () => [{ id: 'v1', name: 'Short', slides: ['intro', 'old'], times: { intro: 20, old: 75 } }, { id: 'v2', name: 'Long', slides: ['old', 'end'] }];
+  editorRoutes.routes = () => [{ id: 'v1', name: 'Short', slides: ['intro', 'old'], times: { intro: 20, old: 75 } }, { id: 'v2', name: 'Long', slides: ['old', 'end'], times: { fresh: 9, end: 5 } }];
   editorRoutes.renameSlide('old', 'fresh');
-  assert.deepEqual(JSON.parse(attributes['data-routes']), [{ id: 'v1', name: 'Short', slides: ['intro', 'fresh'], times: { intro: 20, fresh: 75 } }, { id: 'v2', name: 'Long', slides: ['fresh', 'end'] }]);
+  assert.deepEqual(JSON.parse(attributes['data-routes']), [{ id: 'v1', name: 'Short', slides: ['intro', 'fresh'], times: { intro: 20, fresh: 75 } }, { id: 'v2', name: 'Long', slides: ['fresh', 'end'], times: { end: 5 } }]);
 });
 
 test('ink: a line still being drawn is kept and sent for the slide it was drawn on, also when the talk moves on or the pen goes off', () => {
@@ -38,14 +38,15 @@ test('ink: a line still being drawn is kept and sent for the slide it was drawn 
   ink.keep = index => kept.push(index);
   ink.chipShows = () => true;
   const line = { kind: 'pen', step: 0, points: [[1, 1], [9, 9]] };
-  ink.strokes.set(0, [line]); ink.drawing = line; ink.pointer = 7;
+  ink.strokes.set(0, [line]); ink.drawing = line; ink.pointer = 7; ink.drawnOn = 0;
+  state.currentIndex = -1;   // (a slide that starts again)
   ink.end();                 // (what goToSlide does first)
   state.currentIndex = 1;    // the other slide, before the message goes
   ink.send();
   frames.forEach(run => run());
   assert.deepEqual(kept, [0]);
   assert.deepEqual(plain(sent), [{ slideIndex: 0, strokes: [line] }, { slideIndex: 1, strokes: [] }]);
-  ink.mode = 'pen'; ink.drawing = line; ink.pointer = 7;
+  ink.mode = 'pen'; ink.drawing = line; ink.pointer = 7; ink.drawnOn = 1;
   ink.toggle('pen');
   assert.equal(ink.drawing, null);
   assert.equal(ink.pointer, null);
@@ -70,6 +71,7 @@ test('a cell of a Dutch or French sheet: a thousands point after a minus; 0.125 
   assert.equal(ctx.dataNumber('0,125', false).value, 0.125);
   assert.equal(ctx.dataLoneMark('0.125'), false);
   assert.equal(ctx.dataDecimalMark(['0.125', '3'], ','), '.');
+  assert.equal(ctx.dataDecimalMark(['1.234', '2.345', '0.125', '3'], '.'), '.', 'one cell that says it decides for the others');
 });
 
 test('importText: a file for nl-BE goes to nl-BE, also when nl-NL stands first; the one shown wins when neither is exact', () => {
@@ -130,4 +132,20 @@ test('sameAsLoaded finds the data blocks by their tag, not by words on a slide',
   const pattern = new Function('id', 'return ' + line[1])('deckAssets');
   const page = '<p>&lt;script id="deckAssets"&gt; or id="deckAssets"</p>\n<script type="application/json" id="deckAssets">{}</script>';
   assert.equal(page.search(pattern), page.indexOf('<script'));
+});
+
+test('Retake: cancelling the question to share the tab leaves the take whole; the end goes only when the recording can start', async () => {
+  const calls = [];
+  const { takeRecorder } = load(['takeRetakeCut', 'takeRecorder'], { scenes: [{ dataset: { name: 'a' } }, { dataset: { name: 'b' } }], VIDEO_SIZES: { 1080: [1920, 1080] }, videoCanRecord: () => true, ui: key => key, showToast: words => calls.push(words),
+    videoShareThisTab: () => { calls.push('asked'); return Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' })); } });
+  const segments = [{ id: 's1', ms: 5000 }, { id: 's2', ms: 4000 }];
+  Object.assign(takeRecorder, { phase: 'list', segments, options: { height: 1080 }, display: null, closeCard() {}, showList() { calls.push('list'); this.phase = 'list'; }, forget: async ids => { calls.push(['forget', ...ids]); }, ask: async () => null });
+  takeRecorder.retake({ name: 'b', segment: 0, at: 2000 });
+  assert.deepEqual(calls, ['asked'], 'the browser is asked right in the click');
+  await new Promise(done => setImmediate(done));
+  assert.deepEqual(calls, ['asked', 'list', 'take.denied']);
+  assert.equal(takeRecorder.segments, segments);
+  await takeRecorder.drop(plain({ keep: [{ id: 's1', ms: 5000, cut: 2000 }], drop: ['s2'] }));
+  assert.deepEqual(calls.pop(), ['forget', 's2']);
+  assert.equal(takeRecorder.segments.length, 1);
 });

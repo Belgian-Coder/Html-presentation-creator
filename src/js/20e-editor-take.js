@@ -154,23 +154,27 @@
     },
 
     /* ---- Recording ---- */
-    /** Start (or a retake) at slide `index`: the share of this tab (asked from the click, once a take), the microphone, the camera, then the recorder. */
-    begin(index) {
+    /** The recording did not start: the Start card says why; after a retake (`cut`) the take is still whole, so its list comes back with the reason. */
+    notStarted(problem, detail, cut) {
+      this.phase = 'idle';
+      if (!cut) { this.showStart(problem, detail); return; }
+      this.showList();
+      showToast(ui(problem, { error: detail || '' }));
+    },
+    /** Start (or a retake, `cut`: what it keeps and drops once the recording can start) at slide `index`: the share of this tab (asked from the click, once a take), the microphone, the camera, then the recorder. */
+    begin(index, cut) {
       if (this.phase !== 'idle' && this.phase !== 'list') return;
-      if (!videoCanRecord()) { this.showStart('take.unsupported'); return; }
+      if (!videoCanRecord()) { this.notStarted('take.unsupported', '', cut); return; }
       const [width, height] = VIDEO_SIZES[this.options.height] || VIDEO_SIZES[1080];
       this.closeCard();
       this.phase = 'asking';
       const live = this.display && this.display.getVideoTracks().some(track => track.readyState === 'live');
-      (live ? Promise.resolve(this.display) : videoShareThisTab(width, height)).then(display => this.record(display, index, height), error => {
-        this.phase = 'idle';
-        this.showStart(error && (error.name === 'NotAllowedError' || error.name === 'AbortError') ? 'take.denied' : 'take.failed', error && error.message);
-      });
+      (live ? Promise.resolve(this.display) : videoShareThisTab(width, height)).then(display => this.record(display, index, height, cut), error => this.notStarted(error && (error.name === 'NotAllowedError' || error.name === 'AbortError') ? 'take.denied' : 'take.failed', error && error.message, cut));
     },
     /** The share was given: cut it to the stage, add the voice and the camera, and start a new segment at slide `index`. */
-    async record(display, index, height) {
+    async record(display, index, height, cut) {
       const track = display.getVideoTracks()[0];
-      if (!videoIsTab(track)) { display.getTracks().forEach(item => item.stop()); this.phase = 'idle'; this.showStart('take.wrongSurface'); return; }
+      if (!videoIsTab(track)) { display.getTracks().forEach(item => item.stop()); this.notStarted('take.wrongSurface', '', cut); return; }
       if (this.display !== display) {
         this.display = display;
         this.mode = await videoRecorder.narrow(track, true);
@@ -183,11 +187,12 @@
       if (this.corner && !await this.cameraOn()) this.corner = '';
       const sound = this.mixed();
       const choice = videoMimeChoice(type => MediaRecorder.isTypeSupported(type), this.options.format, !!sound);
-      if (!choice) { this.phase = 'idle'; this.showStart('take.unsupported'); return; }
+      if (!choice) { this.notStarted('take.unsupported', '', cut); return; }
       let recorder;
       try {
         recorder = new MediaRecorder(new MediaStream([track].concat(sound ? [sound] : [])), { mimeType: choice.type, videoBitsPerSecond: videoBitrate(height), audioBitsPerSecond: VIDEO_AUDIO_BITS });
-      } catch (error) { this.phase = 'idle'; this.showStart('take.failed', error && error.message); return; }
+      } catch (error) { this.notStarted('take.failed', error && error.message, cut); return; }
+      if (cut) await this.drop(cut);
       const segment = { id: 'take-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), ms: 0, cut: null, cues: [], mime: choice.type, partial: true };
       const current = this.current = { segment, recorder, chunks: [], seq: 0, writes: Promise.resolve(), started: performance.now() };
       recorder.addEventListener('start', () => { current.started = performance.now(); segment.at = Date.now(); });   // (the video's first moment: a kept transcript is timed from it)
@@ -256,12 +261,14 @@
     },
 
     /* ---- Retake, save, discard ---- */
-    /** Retake from a slide: the take is cut where that slide began, and the recording goes on from that slide. */
-    async retake(visit) {
+    /** Retake from a slide: the recording goes on from that slide, and once it can start the take is cut where that slide began. */
+    retake(visit) {
       if (this.phase !== 'list') return;
-      const { keep, drop } = takeRetakeCut(this.segments, visit);
+      this.begin(Math.max(0, scenes.findIndex(scene => scene.dataset.name === visit.name)), takeRetakeCut(this.segments, visit));
+    },
+    /** The end of the take goes, in this tab and in the store (a retake that is about to start). */
+    async drop({ keep, drop }) {
       this.segments = keep;
-      this.begin(Math.max(0, scenes.findIndex(scene => scene.dataset.name === visit.name)));   // (first: the browser only asks to share the tab right after the click)
       await this.forget(drop);
       if (keep.length) await this.ask('readwrite', store => store.put(keep[keep.length - 1]));   // (its new end)
     },

@@ -105,7 +105,7 @@
       if (!routes.some(route => route.slides.includes(oldName) || route.slides.includes(name))) return;
       // (a version that still names a slide that is gone, under the name this slide now takes, does not get it by chance)
       routes.forEach(route => { route.slides = route.slides.filter(other => other !== name).map(other => (other === oldName ? name : other)); });
-      routes.filter(route => route.times && hasOwn(route.times, oldName)).forEach(route => { route.times[name] = route.times[oldName]; });   // (its planned time in the version follows; write() leaves the old name out)
+      routes.filter(route => route.times).forEach(({ times }) => { delete times[name]; if (hasOwn(times, oldName)) times[name] = times[oldName]; });   // (its planned time in the version follows, never one left by a slide that is gone; write() leaves the old name out)
       this.write(routes);
     },
     /** A slide left the file (inside that change's undo step): its name leaves the versions. */

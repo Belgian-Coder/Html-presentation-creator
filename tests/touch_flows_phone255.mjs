@@ -64,6 +64,6 @@ export async function phone255({ call, evaluate, sleep, check, problems, device,
   } finally {
     usePage(before);
     await evaluate(`localStorage.clear(); 1`).catch(() => {});
-    rmSync(folder, { recursive: true, force: true });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 }

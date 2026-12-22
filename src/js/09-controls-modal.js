@@ -367,7 +367,8 @@
     /** Up, Down, Home, End move along the list (the grid also by rows); Enter or Space go; letters type ahead (the grid: filter); Esc closes, Tab stays inside. The slides' keys wait meanwhile. */
     onKey(event) {
       const buttons = this.visibleButtons(), grid = this.element.classList.contains('is-grid'), active = document.activeElement;
-      const at = buttons.indexOf(active);
+      const from = active === this.element ? buttons.find(button => button.hasAttribute('aria-current')) || buttons[0] : active;   // (after a click between the slides: the keys go on from the current one)
+      const at = buttons.indexOf(from);
       if (event.key === 'PageDown' || event.key === 'PageUp') { this.close(); return; }   // a remote: the list goes, the talk goes on
       if (active && active.matches('input')) {   // (the grid's filter box: typing stays in it)
         if (event.key === 'Tab') trapTab(this.element, event);
@@ -377,7 +378,7 @@
         event.stopPropagation();
         return;
       }
-      const printable = event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.altKey && !event.metaKey && at >= 0;
+      const printable = event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.altKey && !event.metaKey;
       if (printable) {
         event.preventDefault();
         event.stopPropagation();
@@ -385,7 +386,7 @@
         else this.typeAhead(event.key, buttons);
         return;
       }
-      const down = grid && at >= 0 && (event.key === 'ArrowDown' || event.key === 'ArrowUp') ? slideGridNeighbour(buttons, active, event.key === 'ArrowDown') : null;
+      const down = grid && at >= 0 && (event.key === 'ArrowDown' || event.key === 'ArrowUp') ? slideGridNeighbour(buttons, from, event.key === 'ArrowDown') : null;
       const target = { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at - 1, ArrowLeft: at - 1, Home: 0, End: buttons.length - 1 }[event.key];
       if (event.key === 'Escape') { event.preventDefault(); this.close(); }
       else if (event.key === 'Tab') trapTab(this.element, event);

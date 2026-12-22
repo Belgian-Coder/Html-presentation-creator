@@ -33,7 +33,7 @@
   function dataBody(cell) { return (/\d[\d.,' ]*/.exec(String(cell)) || [''])[0].replace(/[ ']/g, '').replace(/[.,]+$/, ''); }
   /** True for a lone mark followed by exactly three digits ("1.200", "1,200"): thousands or decimals, the cell cannot tell ("0.125" can: a decimal). */
   function dataLoneMark(cell) { return /^[1-9]\d{0,2}[.,]\d{3}$/.test(dataBody(cell)); }
-  /** The decimal mark of a paste, decided once from all its number cells: a cell with both marks says it (the last one), a lone mark not followed by three digits is a decimal mark, a repeated one is thousands; a lone mark before three digits ("1.200") is thousands when the paste also has plain whole numbers; a tie gives `fallback`. */
+  /** The decimal mark of a paste, decided once from all its number cells: a cell with both marks says it (the last one), a lone mark not followed by three digits is a decimal mark, a repeated one is thousands; a lone mark before three digits ("1.200") is thousands when no cell says it and the paste also has plain whole numbers; a tie gives `fallback`. */
   function dataDecimalMark(cells, fallback) {
     let comma = 0, point = 0, plain = 0;
     const lone = [];
@@ -47,7 +47,7 @@
       if (count === 1 && /^[1-9]\d{0,2}[.,]\d{3}$/.test(body)) { lone.push(sign); return; }
       if (sign === ',') { if (count === 1) comma++; else point++; } else if (count === 1) point++; else comma++;
     });
-    if (plain) lone.forEach(sign => { if (sign === ',') point++; else comma++; });   // (thousands: the other mark is the decimal one)
+    if (plain && !comma && !point) lone.forEach(sign => { if (sign === ',') point++; else comma++; });   // (thousands: the other mark is the decimal one)
     return comma > point ? ',' : point > comma ? '.' : fallback;
   }
   /** A number as written in a spreadsheet: { value, text, moved } (value: the plain number, "4.215 k€" is 4215; text: the cell as typed, only a decimal comma, a thousands dot and a minus in brackets are rewritten: "12,5%" is "12.5%", "(4)" is "-4", "€1,200" stays; moved: a unit after the number, "k€", "ms", "mln", which belongs in the chart's Unit and is not in text), or null when the cell is no number.
