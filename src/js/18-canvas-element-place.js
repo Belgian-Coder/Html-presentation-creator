@@ -51,7 +51,7 @@
         until: () => { if (value) element.setAttribute('data-until', value); else element.removeAttribute('data-until'); },
         appear: () => this.setAppear(element, value),
         order: () => element.style.setProperty('--order', clamp(parseInt(value, 10) || 0, 0, 40)),
-        step: () => { element.setAttribute('data-reveal-step', clamp(parseInt(value, 10) || 1, 1, 40)); element.removeAttribute('data-editor-step-added'); },   // (a click a person chose is theirs: Animation › None leaves it)
+        step: () => { this.setClickNumber(element, clamp(parseInt(value, 10) || 1, 1, 40)); },
         effect: () => { if (value) element.setAttribute('data-reveal-effect', value); else element.removeAttribute('data-reveal-effect'); this.dropHidingEffect(element); },
         speed: () => editorLayers.setSpeed(element, value),
         ease: () => editorLayers.setEase(element, value),
@@ -112,7 +112,8 @@
     setClickNumber(element, number) {
       const appears = revealStepOf(element), plays = element.matches(':is(video, audio)[data-play-step]') ? playStepOf(element) : 0;
       if (appears || !plays) element.setAttribute('data-reveal-step', number);
-      element.removeAttribute('data-editor-step-added');
+      element.removeAttribute('data-editor-step-added');   // (a click a person chose is theirs: Animation › None leaves it)
+      if (appears) element.querySelectorAll(':is(video, audio)[data-play-step]').forEach(media => media.setAttribute('data-play-step', clamp(number + Math.max(0, playStepOf(media) - appears), 1, 40)));   // (the clip in its frame, the sound in its badge)
       if (plays) element.setAttribute('data-play-step', appears ? clamp(number + Math.max(0, plays - appears), 1, 40) : number);
     },
     /** An attribute set to `value`, or taken away when the value is empty. */

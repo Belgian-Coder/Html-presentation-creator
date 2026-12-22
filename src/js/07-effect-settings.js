@@ -36,7 +36,7 @@
   }
   /** A copy of a list item as a new one: no translations, comments, review ids or example marks of the item it copies. */
   function fxNewCopy(model) {
-    const copy = editorCanvas.freshCopy(model);
+    const copy = editorCanvas.freshCopy(model, model.closest('section.scene') || model.getRootNode());   // (a data table writes other slides and the reusable blocks too)
     editorCanvas.stripTranslations(copy);
     editorTools.unmarkSample(copy);
     return copy;

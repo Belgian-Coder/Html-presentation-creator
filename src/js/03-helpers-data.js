@@ -1,5 +1,5 @@
 //@ Section 3: small helpers for data and sound: packed JSON blocks, the browser database (IndexedDB), the microphone and the sound recorder, speech language codes, file sizes.
-//@ uses: parseJsonOr, DECK_ID (from 03-helpers, 02-state)
+//@ uses: parseJsonOr, DECK_ID, microphone (from 03-helpers, 02-state, 16-microphone)
 //@ where: shared
   /* Packed JSON blocks: build.py writes the large editor-only blocks (icon library, starters, sample words) as gzip in
      base64 (<script type="application/x-gzip-base64">), the AI skill as gzip in base85 like the packed code (type
@@ -102,7 +102,7 @@
   /** A recorder for the stream in the best format this browser has (webm, ogg, mp4); null, with the microphone freed, when it cannot make one. */
   function makeRecorder(stream) {
     const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'].find(name => MediaRecorder.isTypeSupported(name));
-    try { return new MediaRecorder(stream, type ? { mimeType: type } : undefined); } catch (error) { releaseMicrophone(stream); return null; }
+    try { return new MediaRecorder(stream, type ? { mimeType: type } : undefined); } catch (error) { if (typeof microphone === 'undefined') releaseMicrophone(stream); else microphone.close(stream); return null; }
   }
   /** Stops a recorder (one that has stopped already is left alone). */
   function stopRecorder(recorder) {

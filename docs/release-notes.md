@@ -98,6 +98,11 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Record a take:** on a busy computer the list shows every slide, and Retake cuts at the right moment.
 - **Record a take:** a first recording that holds nothing brings you back to Start, not to an empty list.
 - **Find and replace:** Next and Replace all also count the words you just typed.
+- **Click number:** a video or sound in its frame moves along, so it never plays before it shows.
+- **Data tables:** `(100)` counts as -100 on every slide, as it does in the charts. A new row no longer gives two items on a slide the same glide name.
+- **Phone as remote:** when the link drops, the window says so, instead of that it could not connect.
+- **Narrated copy:** choosing a transcript line while paused speaks that line again, also after the slide had ended.
+- **Microphone:** it goes off when the browser cannot record with it.
 - **Animation › None** keeps a click number you chose yourself.
 - **Translations:** a sentence with a key name or an abbreviation in it (`<kbd>`, `<abbr>`) is one text, in the window and in `deck.py`.
 - **Talk versions with an order of their own:** the plan and the pace stay right when you leave out a chapter during the talk. The reading view shows the new number of slides at once.

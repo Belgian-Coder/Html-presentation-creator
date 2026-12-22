@@ -372,7 +372,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/18-canvas-effects.js: FX_NOTES, editorEffects
 - js/18-canvas-controls.js: SEGMENT_ICONS, editorControls
 - js/18-canvas-video-trim.js: videoTrim
-- js/19c-tables.js: dataNumberText, dataIsNumber, dataJson, dataLabelSources, dataLabelWriter, writeDataBlock, DATA_KINDS, editorTables
+- js/19c-tables.js: numberInBrackets, dataNumberText, dataIsNumber, dataJson, dataLabelSources, dataLabelWriter, writeDataBlock, DATA_KINDS, editorTables
 - js/19c-tables-changes.js: Methods: editorTables.edit, editorTables.follow, editorTables.addLost, editorTables.diffRenames, editorTables.cleanName, editorTables.freshName, editorTables.uniqueColumns, editorTables.parseText, editorTables.fromLines, editorTables.bringAlong
 - js/19c-tables-window.js: Methods: editorTables.isOpen, editorTables.open, editorTables.usesHtml, editorTables.render, editorTables.current, editorTables.numericColumns, editorTables.flagCells, editorTables.onClick, editorTables.newTable, editorTables.deleteTable, editorTables.addRow, editorTables.addColumn, editorTables.deleteColumn, editorTables.pasteTable, editorTables.onChange, editorTables.onPaste
 - js/19c-grid-data.js: dataParse, dataBody, dataLoneMark, dataDecimalMark, dataNumber, dataRealMinus, dataTargetRatio, dataUnitText, dataBlankCorner, dataHasHeader, dataDecode, dataTsv, dataCsv, dataFileName, +7 more

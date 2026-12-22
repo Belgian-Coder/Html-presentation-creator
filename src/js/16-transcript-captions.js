@@ -232,7 +232,7 @@
       }
       if (play.on && play.tts && play.scene === scene) {   // (a spoken narration: from the sentence that starts the line)
         const from = play.tts.findIndex(sentence => line.text.includes(sentence.text.replace(/\s+/g, ' ').trim()));
-        if (from >= 0) { play.ttsAt = from; play.finished = false; if (!play.paused && !narratedLesson.holdsAnswer(scene)) play.speakFrom(from); }
+        if (from >= 0) { play.ttsAt = from; play.ttsDone = false; play.finished = false; if (!play.paused && !narratedLesson.holdsAnswer(scene)) play.speakFrom(from); }
       }
       this.setCurrent(line);
       if (this.fullScreen()) this.close();

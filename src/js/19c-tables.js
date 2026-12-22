@@ -16,10 +16,14 @@
          shared and written again by Update all. Detach takes data-block away.
      =========================================================================== */
 
+  /** True for a cell that is one number in brackets: "(100)" is -100, as in the charts. */
+  function numberInBrackets(cell) {
+    return /^\([^()a-z]*\d[^()]*\)$/i.test(String(cell).trim());
+  }
   /** A number cell's text as the plain number a count-up keeps in data-to ("1,284" is "1284"; no number: "0"). */
   function dataNumberText(text) {
     const parsed = parseWrittenNumber(text);
-    return parsed.ok ? String(parsed.value) : '0';
+    return parsed.ok ? String(numberInBrackets(text) ? -Math.abs(parsed.value) : parsed.value) : '0';
   }
   /** Whether a cell is a number an element can show: some digits and no letters ("1,234.5", "-7", "12%"; not "abc", not empty). */
   function dataIsNumber(text) { return !/\p{L}/u.test(String(text)) && parseWrittenNumber(text).ok; }
@@ -143,7 +147,7 @@
         const rows = Array.from(host.querySelectorAll(':scope > .fx-poll')), label = dataLabelWriter(rows.map(row => row.querySelector('.poll-label')), data.rows.map(entry => entry.label));
         fxWriteItems(rows, data.rows, (row, entry, index) => {
           label(row.querySelector('.poll-label'), index);
-          fxSetText(row.querySelector('.poll-votes'), String(Math.max(0, Math.round(parseWrittenNumber(entry.cells[0]).value))));
+          fxSetText(row.querySelector('.poll-votes'), String(Math.max(0, Math.round(Number(dataNumberText(entry.cells[0]))))));
         });
       } },
     { id: 'line-draw', selector: '.fx-line-draw', label: 'data.kindLineDraw', owned: ':scope > ul > li span, :scope > ul > li b', max: 16,

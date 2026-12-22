@@ -28,7 +28,7 @@ test('isUnfinished: one own word, notes-only text, an empty slide or the author\
 });
 
 test('dataNumberText and dataIsNumber: a cell that is a number, and the plain number a count-up keeps', () => {
-  const r = load(['writtenDecimalSign', 'parseWrittenNumber', 'dataNumberText', 'dataIsNumber'], { documentDecimalMark: () => '.', writtenLanguage: () => 'en' });
+  const r = load(['writtenDecimalSign', 'parseWrittenNumber', 'numberInBrackets', 'dataNumberText', 'dataIsNumber'], { documentDecimalMark: () => '.', writtenLanguage: () => 'en' });
   assert.equal(r.dataNumberText('1,284'), '1284');
   assert.equal(r.dataNumberText('-7'), '-7');
   assert.equal(r.dataNumberText('abc'), '0');
