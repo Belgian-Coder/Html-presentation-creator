@@ -281,6 +281,9 @@
       button.disabled = !!waiting || !count;
       button.closest('.editor-buttons').style.display = nothing ? 'none' : '';   // (nothing to make smaller: no button that cannot be pressed; the style, as the buttons' row sets its own display)
       const dialog = box.closest('.editor-dialog'), corner = dialog && dialog.querySelector('.editor-dialog-x');
+      const fonts = box.querySelector('.shrink-fonts-drop'), done = dialog && dialog.querySelector('[data-action="close-dialog"]:not(.editor-dialog-x)');
+      if (fonts) fonts.classList.toggle('is-primary', nothing);   // (one filled button: what makes the file smaller; Done only when nothing does)
+      if (done) done.classList.toggle('is-primary', nothing && !fonts);
       if (corner) corner.hidden = nothing;   // (then Done is the one way out; the next window sets the × again: editor.openDialog)
     },
     /** Makes every listed picture smaller and drops the unused files, as ONE undo step; the window is drawn again. */

@@ -366,7 +366,7 @@
       const dialog = this.dialog;
       if (!dialog.open) dialog.showModal();
       await this.fill();
-      dialog.querySelector(this.item ? '.tx-export' : '.tx-close').focus();
+      dialog.querySelector(this.item ? '.tx-export' : dialog.querySelector('.tx-setting').hidden ? '.tx-close' : '.tx-setting').focus();
     },
     /** Makes the window (once). */
     makeDialog() {
@@ -377,10 +377,10 @@
       dialog.innerHTML = '<header><h2 id="transcriptsTitle"></h2><button type="button" class="tx-close"></button></header><p class="tx-privacy"></p>' +
         '<div class="tx-bar"><label><span class="tx-session-label"></span> <select class="tx-session"></select></label><label><span class="tx-lang-label"></span> <select class="tx-lang"></select></label><input type="search" class="tx-search" autocomplete="off"></div>' +
         '<div class="tx-actions"><button type="button" class="is-primary tx-export"></button><label><span class="tx-format-label"></span> <select class="tx-format"><option value="vtt">WebVTT (.vtt)</option><option value="srt">SubRip (.srt)</option><option value="txt"></option></select></label>' +
-        '<button type="button" class="tx-save-one"></button><span class="tx-editor"></span><button type="button" class="tx-delete"></button></div><p class="tx-status" role="status"></p><ol class="tx-lines"></ol>';
+        '<button type="button" class="tx-save-one"></button><span class="tx-editor"></span><button type="button" class="tx-delete"></button></div><p class="tx-status" role="status"></p><button type="button" class="is-primary tx-setting" hidden></button><ol class="tx-lines"></ol>';
       const text = (selector, key) => { dialog.querySelector(selector).textContent = ui(key); };
       [['h2', 'subs.title'], ['.tx-privacy', 'subs.privacy'], ['.tx-session-label', 'subs.session'], ['.tx-lang-label', 'subs.language'], ['.tx-export', 'subs.export'], ['.tx-format-label', 'subs.format'],
-        ['option[value="txt"]', 'subs.formatText'], ['.tx-save-one', 'subs.saveOne'], ['.tx-delete', 'subs.delete']].forEach(([selector, key]) => text(selector, key));
+        ['option[value="txt"]', 'subs.formatText'], ['.tx-save-one', 'subs.saveOne'], ['.tx-delete', 'subs.delete'], ['.tx-setting', 'subs.openSetting']].forEach(([selector, key]) => text(selector, key));
       this.wireDialog(dialog);
       document.body.appendChild(dialog);
     },
@@ -399,6 +399,7 @@
       dialog.querySelector('.tx-session').addEventListener('change', event => { this.view.id = event.target.value; this.view.code = ''; this.fill(); });
       dialog.querySelector('.tx-lang').addEventListener('change', event => { this.view.code = event.target.value; this.drawLines(); });
       dialog.querySelector('.tx-format').addEventListener('change', event => { this.view.format = event.target.value; });
+      dialog.querySelector('.tx-setting').addEventListener('click', () => { dialog.close(); settingsPanel.openAt('transcriptKeep'); });
       dialog.querySelector('.tx-export').addEventListener('click', () => { if (this.item) this.exportAll(this.item); });
       dialog.querySelector('.tx-save-one').addEventListener('click', () => { if (this.item) this.exportOne(this.item, this.view.code || this.item.lang, this.view.format); });
       dialog.querySelector('.tx-delete').addEventListener('click', async () => {
@@ -430,6 +431,7 @@
       dialog.querySelector('.tx-format').value = this.view.format;
       ['.tx-session', '.tx-lang', '.tx-search', '.tx-export', '.tx-save-one', '.tx-format', '.tx-delete'].forEach(selector => { dialog.querySelector(selector).disabled = !item; });
       dialog.classList.toggle('is-empty', !item);   // (nothing kept yet: only the line that says how to get one)
+      dialog.querySelector('.tx-setting').hidden = !!item || this.wanted() || !liveCaptions.isSupported();   // (straight to the switch the line names)
       const tools = dialog.querySelector('.tx-editor');
       tools.replaceChildren();
       if (item && this.editorHooks && editorIsOpen()) this.editorHooks.tools(tools, item, this.lines, () => this.fill());
@@ -438,7 +440,7 @@
     /** Draws the lines of the chosen transcript in the chosen language, filtered by the search. */
     drawLines() {
       const dialog = this.dialog, item = this.item, box = dialog.querySelector('.tx-lines'), status = dialog.querySelector('.tx-status');
-      if (!item) { box.replaceChildren(); status.textContent = ui('subs.empty'); return; }
+      if (!item) { box.replaceChildren(); status.textContent = ui(!liveCaptions.isSupported() ? 'subs.emptyNoSpeech' : this.wanted() ? 'subs.emptyOn' : 'subs.empty'); return; }
       const code = this.view.code || item.lang, query = this.view.query.toLowerCase();
       const shown = this.lines.filter(line => !query || [line.text].concat(Object.values(line.tr || {})).join(' ').toLowerCase().includes(query));
       let slide = null;

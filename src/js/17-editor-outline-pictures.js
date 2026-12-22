@@ -42,7 +42,7 @@
         result = this.parse(textarea.value);
         if (start) notesStart.autoLength(start, box, notesStart.withTitle(result.slides).length);
         this.drawPreview(box, result);
-        go.textContent = start ? countText(notesStart.withTitle(result.slides).length, 'notesStart.goOne', 'notesStart.go') : countText(result.slides.length, 'editor.outlineInsertOne', 'editor.outlineInsert');
+        go.textContent = !result.slides.length ? ui(start ? 'notesStart.goNone' : 'editor.outlineInsertNone') : start ? countText(notesStart.withTitle(result.slides).length, 'notesStart.goOne', 'notesStart.go') : countText(result.slides.length, 'editor.outlineInsertOne', 'editor.outlineInsert');
         go.disabled = !result.slides.length;
       };
       textarea.addEventListener('input', update);
