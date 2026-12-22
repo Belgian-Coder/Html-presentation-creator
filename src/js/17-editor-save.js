@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for saving (buildCopy, serialize, locks; choosing where to save and Save as are in 17-editor-save-pick).
 //@ inside: const editor = { ... } (from 17-editor-undo)
-//@ uses: dropUnusedEffectCss, dataBlocks, deckLanguages, copyThemeOnly, keepActiveThemeOnly, packedTextsOf, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore, markInterface, editorShare, freshFileName, saveFileName, editorForm (from 01b-data-blocks, 17-editor-file-shrink, 17-editor-core-editor, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2, 20e-editor-share, 04-texts, 01-config, 17-editor-storage, 20g-editor-form)
+//@ uses: cloneWithEmptied, dropUnusedEffectCss, dataBlocks, deckLanguages, copyThemeOnly, keepActiveThemeOnly, packedTextsOf, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore, markInterface, editorShare, freshFileName, saveFileName, editorForm (from 01b-data-blocks, 17-editor-file-shrink, 17-editor-core-editor, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2, 20e-editor-share, 04-texts, 01-config, 17-editor-storage, 20g-editor-form)
 //@ where: editor-only
     /* ---- Saving ---- */
     /** A copy of the model made for the destination `options` name (see COPY_POLICY), up to the point where unused files are dropped:
@@ -19,7 +19,7 @@
       });
       held.forEach(item => { item.text.data = item.marker; });
       let copy;
-      try { copy = this.model.cloneNode(true); } finally { held.forEach(item => { item.text.data = item.data; }); }
+      try { copy = cloneWithEmptied(this.model); } finally { held.forEach(item => { item.text.data = item.data; }); }
       held.forEach(item => { if (item.element.id !== 'deckAssets') parts.push([item.marker, item.data]); });
       const files = options && !reshape && !options.newDeck ? runSafely('editor: browser settings', () => this.browserSettingsInto(copy), null) : null;   // (a draft and the file's own text do not: they say what the editor holds)
       if (reshape) reshape(copy);   // (New presentation: the clone becomes a fresh deck, then goes through the same policy and pruning as every copy)

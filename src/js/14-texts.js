@@ -40,10 +40,10 @@
   }
 
   const emptiedTexts = new WeakSet();   // the text nodes a change emptied: they keep their number while this page is open
-  /** A copy of a slide in which the emptied texts keep their number too. */
-  function cloneWithEmptied(scene) {
-    const copy = scene.cloneNode(true), pair = (from, to) => { if (emptiedTexts.has(from)) emptiedTexts.add(to); from.childNodes.forEach((child, index) => pair(child, to.childNodes[index])); };
-    pair(scene, copy);
+  /** A copy of a slide or the whole file in which the emptied texts keep their number too. */
+  function cloneWithEmptied(source) {
+    const copy = source.cloneNode(true), pair = (from, to) => { if (emptiedTexts.has(from)) emptiedTexts.add(to); from.childNodes.forEach((child, index) => pair(child, to.childNodes[index])); };
+    pair(source, copy);
     return copy;
   }
 
@@ -87,7 +87,7 @@
       name#n@code for a translated text, else the original's; `legacy` is the plain key a released version used for a translated one, `moved` for an untranslated one at another place. */
   function itemsShownIn(sceneElements, code, before) {
     sceneElements.forEach(scene => scene.querySelectorAll('[data-tr-' + code + ']').forEach(unit => {
-      if (!unit.matches('section.scene, img, td[data-note]') && !unit.textContent.trim() && !unit.querySelector('*')) unit.textContent = BLANK_TEXT;   // (a translation emptied earlier keeps its place in the count, on the page and in a copy alike)
+      if (!unit.matches('section.scene, img, td[data-note], .count-up, [data-edit-attr]') && !unit.closest('svg, script, style, template, [data-no-edit]') && !unit.textContent.trim() && !unit.querySelector('*')) unit.textContent = BLANK_TEXT;   // (a translation emptied earlier keeps its place in the count, on the page and in a copy alike)
     }));
     const same = new Map(before.map(item => [item.node || item.element, item.key])), originals = new Map(before.map(item => [item.key, item.original]));
     return collectTextItems(sceneElements).map(item => {
@@ -202,7 +202,6 @@
         const text = this.changeOf(item, saved);
         const value = text !== null ? text : originalValueOf(item);
         if (value === editableValueOf(item)) return;   // only what really changed, so running animations go on
-        if (text === null) this.notePutBack(item);
         changedSlides.add(item.slideName);
         runSafely('text ' + item.key, () => writeTextItem(item, value));
       });
@@ -214,7 +213,7 @@
     set(item, value) {
       const saved = this.saved();
       delete saved[this.changeKeyOf(item, saved) || item.key];
-      if (value === originalValueOf(item)) { delete saved[item.key]; this.notePutBack(item); }
+      if (value === originalValueOf(item)) { delete saved[item.key]; [item.key, item.legacy || item.moved].forEach(key => { if (key) this.putBack.set(key, item.original); }); }
       else saved[item.key] = { original: item.original, text: value };
       storage.write(CONFIG.storageKeys.slideTexts, Object.keys(saved).length ? saved : null);
       writeTextItem(item, value);
@@ -227,9 +226,7 @@
       this.items.forEach(item => writeTextItem(item, originalValueOf(item)));
       afterTextsChanged();
     },
-    /** Remembers that an item shows its original again. */
-    notePutBack(item) { [item.key, item.legacy || item.moved].forEach(key => { if (key) this.putBack.set(key, item.original); }); },
-    putBack: new Map(),   // key -> original: the texts put back to their original on this page (the editor may have taken the change before)
+    putBack: new Map(),   // key -> original: the texts put back to their original on this page, never by another tab: its Save empties the browser's copy too (the editor may have taken the change before)
     /** The saved changes, and for a change the editor `taken` earlier that was put back since: its original, to be written back. */
     savedFor(taken = {}) {
       const saved = this.saved();

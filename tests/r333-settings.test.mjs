@@ -124,12 +124,27 @@ test('a text of the original emptied and taken by the editor: later texts keep t
   assert.deepEqual(shown(), ['Yes', 'New brand']);
 });
 
-test('a text put back in another tab goes back in this editor too', () => {
+test('a copy of the file in which the editor emptied a text: a later text of the slide still gets its own change', () => {
+  const html = HTML.replace('</h1><p>', '</h1><p>Yes</p><p>'), { context, texts, item, store } = page('', {}, html), file = parseDocument(html), taken = {};
+  texts.set(item('Yes'), '');
+  const saved = plain(store.get('texts')); texts.writeInto(file, Object.keys(saved), taken); Object.keys(saved).forEach(key => { taken[key] = JSON.stringify(saved[key]); });
+  texts.set(item('Same brand'), 'New brand');
+  const stage = context.cloneWithEmptied(file.getElementById('stage')), copy = { getElementById: id => (id === 'stage' ? stage : file.getElementById(id)) };
+  texts.writeInto(copy, undefined, taken);
+  assert.deepEqual(stage.querySelectorAll('p').slice(0, 2).map(element => element.textContent), ['', 'New brand']);
+});
+
+test('a Save in another tab, which empties the browser\'s copy, never takes a change out of this editor', () => {
   const { texts, item, store } = page(''), file = parseDocument(HTML), taken = {}, brand = () => file.getElementById('stage').querySelector('p').textContent;
   const take = () => { const saved = plain(texts.savedFor(taken)); texts.writeInto(file, Object.keys(saved), taken); Object.keys(saved).forEach(key => { taken[key] = JSON.stringify(saved[key]); }); };
   texts.set(item('Same brand'), 'New brand'); take();
   store.delete('texts'); texts.reload(); take();
-  assert.equal(brand(), 'Same brand');
+  assert.equal(brand(), 'New brand');
+});
+
+test('a number or a QR link with an emptied translation gets no stand-in character', () => {
+  const html = HTML.replace('</h1><p>', '</h1><b class="count-up" data-to="4" data-tr-nl=" ">4</b><p>'), { scenes } = page('nl', {}, html);
+  assert.equal(scenes[0].querySelector('.count-up').textContent.includes('\u200b'), false);
 });
 
 test('after a translation was emptied, later changes on that slide reach their own text, and words typed again come back', () => {
