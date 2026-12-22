@@ -119,8 +119,13 @@
         const names = new Set(this.modelScenes().map(scene => scene.getAttribute('data-name')));
         this.slideClipboard.forEach((source, at) => {
           const isMove = !!kept && !names.has(source.getAttribute('data-name'));   // (the cut slide's name is free: this paste is the slide itself moved, it keeps its notes and narration; a name taken (Undo brought the original back, or a paste before) makes a copy)
-          after = this.insertSlide(source, after);
-          if (isMove) after.setAttribute('data-name', source.getAttribute('data-name'));   // (the slide itself: links and branches to it keep working)
+          if (isMove) {   // (the slide itself: its name, ids and title stay, so links, rules and branches to it keep working)
+            const scene = this.model.importNode(source, true);
+            scene.classList.remove('is-active');
+            scene.querySelectorAll('[id]').forEach(element => { if (this.model.getElementById(element.id)) element.removeAttribute('id'); });   // (one that is in use again meanwhile)
+            placeSlide(after.parentNode, scene, after.nextSibling);
+            after = scene;
+          } else after = this.insertSlide(source, after);
           names.add(after.getAttribute('data-name'));
           if (!isMove) this.dropOwnMarks(after);
           added = added || after;

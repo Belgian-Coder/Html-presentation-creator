@@ -230,11 +230,12 @@
       this.openThemeStep();
     },
     /** A theme for the whole presentation: an undo step of its own (Ctrl+Z gives the theme before again). */
-    async pickTheme(name, beforePick) {
+    async pickTheme(name, beforePick, signal) {
       if (!themeLibrary.colorsOf(name)) return;
-      let before = null;
+      let before = null, stopped = false;
       const fade = this.modelScenes().length <= CONFIG.editor.themeFadeSlides ? glide : change => { change(); return Promise.resolve(); };   // (round 292: a big deck changes at once, in one style pass)
       await fade(() => {   // (the fade starts from what the pointer shows: the real theme comes back and is recorded inside it, no flash of the old one)
+        if (signal && signal.aborted) { stopped = true; return; }   // (the assistant's Stop, pressed before the fade began)
         if (beforePick) beforePick();   // (a list that closes with the pick: inside the fade too)
         editorGallery.stopHover();
         before = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();   // (named in the message: a click on it goes back)
@@ -245,6 +246,7 @@
         this.nextThemeChange = false;
         colorSettings.useTheme(name);
       });
+      if (stopped) throw new DOMException('Stopped', 'AbortError');
       this.changed();   // (the file gets it when it is saved)
       this.renderPanel();
       const again = this.element.querySelector('.editor-panel-body [data-action="theme-settings"]');

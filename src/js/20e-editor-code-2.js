@@ -47,16 +47,21 @@
       status.textContent = result.error || ui('editor.htmlReady', { count: result.node.querySelectorAll('*').length + 1 }) + (result.removed ? ' · ' + ui('editor.htmlScripts', { count: result.removed }) : '');
       status.classList.toggle('is-warning', !!result.error);
     },
+    /** Why the typed HTML of a field cannot be written (`result`: parseHtml's), else '': broken, changed elsewhere since the field was filled, or a slide name that is taken or not a name. */
+    htmlProblem(place, result) {
+      if (result.error) return result.error;
+      const now = this.currentHtml(place), scene = editor.selected;
+      if (now !== null && now !== this.htmlBase[place]) return ui('editor.htmlChangedMeanwhile');
+      if (place === 'element' || !scene) return '';
+      const name = result.node.getAttribute('data-name') || '';
+      if (name !== scene.getAttribute('data-name') && editor.modelScenes().some(other => other !== scene && other.getAttribute('data-name') === name)) return ui('editor.nameTaken');
+      return /^[a-z0-9][a-z0-9-]*$/.test(name) ? '' : ui('editor.badName');
+    },
     /** Leaving an HTML field (or Ctrl+Enter): the new HTML in its place, one undo step. */
     onHtmlChange(field) {
       const place = field.dataset.html;
-      const result = this.parseHtml(field.value, place);
-      if (result.error) { showToast(result.error); return; }   // kept in the field to fix
-      const now = this.currentHtml(place);
-      if (now !== null && now !== this.htmlBase[place]) {   // changed elsewhere since this field was filled: nothing overwritten
-        showToast(ui('editor.htmlChangedMeanwhile'));
-        return;
-      }
+      const result = this.parseHtml(field.value, place), problem = this.htmlProblem(place, result);
+      if (problem) { showToast(problem); return; }   // kept in the field to fix
       if (result.removed) showToast(ui('editor.htmlScripts', { count: result.removed }));
       if (place === 'element') {
         const element = editorCanvas.selected;
@@ -69,9 +74,7 @@
       }
       const scene = editor.selected;
       if (!scene) return;
-      const name = result.node.getAttribute('data-name') || '';
-      const taken = name !== scene.getAttribute('data-name') && editor.modelScenes().some(other => other !== scene && other.getAttribute('data-name') === name);
-      if (!/^[a-z0-9][a-z0-9-]*$/.test(name) || taken) { showToast(ui(taken ? 'editor.nameTaken' : 'editor.badName')); return; }
+      const name = result.node.getAttribute('data-name');
       const fresh = editor.model.importNode(result.node, true);
       editor.nextLabel = ui('editor.htmlHistorySlide');
       editor.record();

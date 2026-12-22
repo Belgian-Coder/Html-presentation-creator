@@ -91,11 +91,11 @@ test('aiNetKind and aiErrorKey: one Needs internet rule; own words for errors a 
   assert.equal(ai.aiErrorKey(new Error('x')), '');
 });
 
-test('aiEachPart: a failing part is skipped and counted, the rest kept; a stop ends it all', async () => {
+test('aiEachPart: a failing part is skipped and counted, the rest kept; a stop ends it with what is done so far', async () => {
   const outcome = await ai.aiEachPart([1, 2, 3, 4, 5], async n => { if (n === 2 || n === 4) throw new Error('too large'); return n === 5 ? '' : 'T' + n; });
-  assert.deepEqual(plain(outcome), { done: [[1, 'T1'], [3, 'T3']], failed: 2 });
+  assert.deepEqual(plain(outcome), { done: [[1, 'T1'], [3, 'T3']], failed: 2, stopped: false });
   const stop = Object.assign(new Error('stopped'), { name: 'AbortError' });
-  await assert.rejects(ai.aiEachPart([1, 2], async n => { if (n === 1) throw stop; return 'x'; }), error => error === stop);
+  assert.deepEqual(plain(await ai.aiEachPart([1, 2, 3], async n => { if (n === 2) throw stop; return 'x' + n; })), { done: [[1, 'x1']], failed: 0, stopped: true });
 });
 
 const w = load(['aiCleanResult', 'aiBulletsOf', 'aiPromptFor', 'aiProofItems', 'aiChangesToCorrections', 'aiApplyCorrections', 'aiSplitCorrections']);

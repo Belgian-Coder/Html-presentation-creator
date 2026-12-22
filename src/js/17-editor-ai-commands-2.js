@@ -128,7 +128,7 @@
       } else if (command.kind === 'textSize') {
         this.textSize(command, scene, number, run, before, commands);
       } else if (command.kind === 'theme') {
-        await editor.pickTheme(command.theme);
+        await editor.pickTheme(command.theme, null, run.signal);
         commands.done(run, ui('ai.cmdThemed', { name: themeLibrary.labelOf(command.theme) }), before);
       }
     },

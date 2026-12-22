@@ -27,7 +27,7 @@ function run(dataset, value, drawn = '') {
     editorCanvas: { scene: null }, editorTools, ui, showToast: text => { said = text; },
   });
   context.runOnCanvas.call({
-    unwrittenProblem: context.unwrittenProblem, stopOnCanvas() {}, htmlBase: { element: '<p></p>' },
+    unwrittenProblem: context.unwrittenProblem, stopOnCanvas() {}, htmlProblem: (place, result) => result.error, htmlBase: { element: '<p></p>' },
     jsProblem: text => (text.includes('(') ? 'bad' : ''), staysOnElement: text => !text.includes('}'), staysInSlide: text => !text.includes('}'), parseHtml: () => ({ error: 'broken' }),
   });
   return { played, said };
@@ -40,6 +40,14 @@ test('Run keeps typed code that was not written: it says why and does not redraw
   assert.deepEqual(run({ code: 'slide' }, 'a }'), { played: 0, said: 'editor.codeSlideBroken' });
   assert.deepEqual(run({ html: 'element' }, '<p>', ''), { played: 0, said: 'broken' });
   assert.equal(run({ js: 'slide' }, 'x(', 'x(').played, 1);   // (a script that was in the file already: Run reports it, as before)
+  assert.equal(run({ code: 'slide' }, 'a }', 'a }').played + run({ code: 'rules' }, 'a }', 'a }').played, 2);   // (CSS nobody touched: a browser without @scope cannot check it)
+});
+
+test('the HTML of a slide with a name that is taken, or changed elsewhere, is refused the same way by Run and on leaving the field', () => {
+  const named = name => ({ getAttribute: () => name }), open = named('a');
+  const { htmlProblem } = load([['htmlProblem', '20e-editor-code-2.js']], { ui, editor: { selected: open, modelScenes: () => [open, named('b')] } });
+  const at = (name, now = 'x') => htmlProblem.call({ currentHtml: () => now, htmlBase: { slide: 'x' } }, 'slide', { node: named(name) });
+  assert.deepEqual([at('a'), at('c'), at('b'), at('B 1'), at('a', 'y')], ['', '', 'editor.nameTaken', 'editor.badName', 'editor.htmlChangedMeanwhile']);
 });
 
 test('a copied picture keeps its Code-tab rules through HTML', () => {
@@ -70,6 +78,29 @@ function form(extra = {}) {
   return { log, context };
 }
 
+test('Form view moves no point past a locked one, and removes none with a locked part in it', () => {
+  const { log, context } = form({ editorLayers: { refuses: list => list.some(item => item.locked), refusesRemoval: list => list.some(item => item.locked || item.holds) } });
+  const list = {}, free = {}, locked = { locked: true }, holder = { holds: true }, points = { list, free, holder };
+  const self = { atPath: path => points[path], pointsOf: () => [locked, free, holder], pointChange: () => { log.changed++; } };
+  context.changePoint.call(self, 'up', 'list', 'free');
+  context.changePoint.call(self, 'remove', 'list', 'holder');
+  assert.equal(log.changed, 0);
+  context.changePoint.call(self, 'down', 'list', 'free');
+  assert.equal(log.changed, 1);
+});
+
+test('Form view shows the settings of a locked effect without letting them be used', () => {
+  let later = null, written = 0;
+  const host = { locked: true }, editor = { selected: 'one' };
+  const { onEffectChange } = load([['onEffectChange', '20g-editor-form-2.js']], { editor, editorLayers: { refuses: list => list.some(item => item.locked) }, editorEffects: { apply: () => { written++; } }, historyLabel: text => text, setTimeout: run => { later = run; } });
+  const input = { closest: selector => (selector === '.editor-form-card' ? 'card' : null) };
+  const self = { on: true, cards: [{ element: 'card' }], modelOf: () => 'one', activate() {}, atPath: () => host };
+  onEffectChange.call(self, input); later();
+  assert.equal(written, 0);
+  host.locked = false; onEffectChange.call(self, input); later();
+  assert.equal(written, 1);
+});
+
 test('Form view changes nothing in a locked text, chart or list', () => {
   const { log, context } = form();
   const locked = { locked: true, matches: () => true, children: [], getAttribute: () => '', classList: { remove() {} }, removeAttribute() {} };
@@ -89,6 +120,7 @@ test('Form view draws the field of a locked text read-only', () => {
   const self = { labelNumber: 0, cardId: 'c', langAttribute: () => '' };
   assert.match(fieldHtml.call(self, { kind: 't', key: 't:0', element: {} }, 'Title'), /contenteditable="false" aria-readonly="true"/);
   assert.match(fieldHtml.call(self, { kind: 'n', key: 'n:0', element: {} }, 'Number'), /readonly/);
+  assert.match(fieldHtml.call(self, { kind: 'a', key: 'a:0', element: {} }, 'Link'), /readonly/);
 });
 
 test('Spread is refused inside a turned group, like the other arrangements', () => {

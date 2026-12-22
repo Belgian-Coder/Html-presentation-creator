@@ -39,24 +39,26 @@
       this.putExtras('files');
       this.undoToast(ui('settings.printReset'), () => this.putExtras('files', before));
     },
+    /** The talk length in the file the editor holds (which the editor reads it from), when it is another one. */
+    fileLength(length) { if (editorIsOpen() && timePlan.talkMinutes() !== length) editor.writeTalkMinutes(length); },
     /** Reset of the Talk page: the slide times and the talk length go back to the file's, with Undo in the message. */
     resetTalk() {
       if (!this.talkChanged()) return;
       const times = storage.read(CONFIG.storageKeys.estimates), minutes = storage.read(CONFIG.storageKeys.talkMinutes), extras = this.extrasNow('talk');
       const versions = this.keptVersionTimes(), inFile = editorIsOpen() ? timePlan.talkMinutes() : null;
-      const fileLength = length => { if (editorIsOpen() && timePlan.talkMinutes() !== length) editor.writeTalkMinutes(length); };   // (the editor reads the talk length from the file it edits)
+      const inSlides = editorIsOpen() ? editor.writtenTimes() : {};   // (also times changed on the Slide tab, which this browser does not keep)
       timePlan.reset();
       this.putExtras('talk');
       storage.write(CONFIG.storageKeys.talkMinutes, null);
-      if (inFile !== null) fileLength(parseInt(deck.dataset.talkMinutes, 10) || 0);
+      this.fileLength(parseInt(deck.dataset.talkMinutes, 10) || 0);
       showToast(ui('settings.talkReset'), undefined, { label: ui('toast.themeUndo'), run: () => {
         if (times) {   // (written here, not by setMany: with a talk version presented that would give it the full talk's times)
           storage.write(CONFIG.storageKeys.estimates, Object.assign(storage.read(CONFIG.storageKeys.estimates) || {}, times));
-          if (editorIsOpen()) editor.writeEstimates(times);
         }
+        if (editorIsOpen()) editor.writeEstimates(Object.assign(inSlides, times || {}));
         versions.forEach(([key, kept]) => storage.write(key, kept));
         if (minutes !== null) storage.write(CONFIG.storageKeys.talkMinutes, minutes);
-        if (inFile !== null) fileLength(inFile);
+        if (inFile !== null) this.fileLength(inFile);
         timePlan.load();
         this.putExtras('talk', extras);
         this.render();
@@ -71,6 +73,7 @@
       colorSettings.reset();
       timePlan.reset();
       storage.write(CONFIG.storageKeys.talkMinutes, null);
+      this.fileLength(parseInt(deck.dataset.talkMinutes, 10) || 0);
       spotlightSettings.reset();
       pointerTools.applySpotlightSettings();
       chapterMorph.reset();

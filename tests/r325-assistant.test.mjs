@@ -225,3 +225,16 @@ test('language detection closes the detector also when it fails', async () => {
   assert.equal(await detect.call({ worthTranslating: () => true }, 'a text that is long enough to detect'), '');
   assert.equal(destroyed, 1);
 });
+
+test('Stop before the fade of a theme command began: the theme stays, and the command ends as stopped', async () => {
+  let used = 0;
+  const { pickTheme } = load([['pickTheme', '17-editor-panel-2.js']], { themeLibrary: { colorsOf: () => ({}) }, glide: async change => { await null; change(); }, CONFIG: { editor: { themeFadeSlides: 60 } }, DOMException,
+    editorGallery: { stopHover() {} }, colorSettings: { hasOverrides: () => false, activeThemeName: () => 'Dark', useTheme: () => { used++; } }, showToast() {}, ui });
+  const self = { modelScenes: () => [1], record() {}, changed() {}, renderPanel() {}, element: { querySelector: () => null } }, controller = new AbortController();
+  const picking = pickTheme.call(self, 'Light', null, controller.signal);
+  controller.abort();
+  await assert.rejects(picking, error => error.name === 'AbortError');
+  assert.equal(used, 0);
+  await pickTheme.call(self, 'Light', null, new AbortController().signal);
+  assert.equal(used, 1);
+});

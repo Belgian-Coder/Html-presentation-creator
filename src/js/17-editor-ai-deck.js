@@ -5,8 +5,8 @@
      Every call goes through the shared module onDeviceAI (17-editor-ai.js: detection, availability, download progress, the
      On-device AI window), so there is one way to find and start the AI. api: 'prompt' (LanguageModel), 'translator'
      (Translator), 'detector' (LanguageDetector). options.onProgress(share) follows a model download. */
-  /** Runs `work(item)` (async) for every item, one after the other: { done: [[item, value]] (an empty value left out), failed (items whose work threw) }.
-      One failing item is skipped and counted; a stop (AbortError) ends it all. */
+  /** Runs `work(item)` (async) for every item, one after the other: { done: [[item, value]] (an empty value left out), failed (items whose work threw), stopped }.
+      One failing item is skipped and counted; a stop (AbortError) ends it, with what is done so far. */
   async function aiEachPart(items, work) {
     const done = [];
     let failed = 0;
@@ -15,11 +15,11 @@
         const value = await work(item);
         if (value) done.push([item, value]);
       } catch (error) {
-        if (error && error.name === 'AbortError') throw error;
+        if (error && error.name === 'AbortError') return { done, failed, stopped: true };
         failed++;
       }
     }
-    return { done, failed };
+    return { done, failed, stopped: false };
   }
   const aiDeckEngine = {
     /** True when the browser has the API at all. */
@@ -221,11 +221,11 @@
       box.querySelector('.ai-deck-stop').textContent = ui('editor.aiCancel');
       box.querySelector('.ai-deck-stop').addEventListener('click', () => { if (this.controller) this.controller.abort(); });
       const view = this.view(box);
-      let detected = '', timer = 0, newest = 0;
-      const check = () => { const mine = ++newest; this.detect(textarea.value).then(code => { if (mine !== newest) return; detected = code; if (box.isConnected) this.showLanguage(lang, code, 'editor.aiLanguageDiffers'); }); };   // (a slower answer about older notes is dropped)
+      let detected = '', timer = 0, newest = 0, seen = '';   // (seen: the notes `detected` is about)
+      const check = () => { const mine = ++newest, notes = textarea.value; return this.detect(notes).then(code => { if (mine !== newest) return; detected = code; seen = notes; if (box.isConnected) this.showLanguage(lang, code, 'editor.aiLanguageDiffers'); }); };   // (a slower answer about older notes is dropped)
       textarea.addEventListener('input', () => { this.notes = textarea.value; go.disabled = !textarea.value.trim(); clearTimeout(timer); timer = setTimeout(check, 700); });
       go.disabled = !textarea.value.trim();
-      go.addEventListener('click', () => runSafely('ai notes', () => this.makeOutline(textarea.value, detected, view)));
+      go.addEventListener('click', () => runSafely('ai notes', async () => { if (seen !== textarea.value) await check(); return this.makeOutline(textarea.value, seen === textarea.value ? detected : '', view); }));   // (pressed right after typing: the language of these notes, not of the ones before)
       if (textarea.value.trim()) check();
       this.ready('prompt', this.promptOptions(editorLanguages.originalCode().split('-')[0]), view).then(ok => {
         if (ok || !view.alive()) return;
@@ -382,7 +382,7 @@
           const part = await aiEachPart(batch.rows, index => this.translatePart(rows[index], translate, target));
           part.done.forEach(([index, value]) => results.push([rows[index], value]));
           failed += part.failed;
-          if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
+          if (part.stopped || signal.aborted) throw new DOMException('Stopped', 'AbortError');
         }
       } catch (error) {
         stopped = !!error && error.name === 'AbortError' && results.length > 0;   // (Stop, or the window closed: what is done is kept, as in the Translations window)

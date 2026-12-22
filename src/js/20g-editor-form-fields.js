@@ -140,7 +140,7 @@
       const fed = locked || !!editorTables.writtenBy(part.element);   // (a table writes it, or locked in the Layers tab: shown, not typed)
       const wrap = input => '<div class="editor-form-field">' + head + input + '</div>';
       if (part.kind === 'n') return wrap('<input class="editor-form-input is-number' + (fed ? ' is-linked' : '') + '" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next"' + (fed ? ' readonly aria-readonly="true"' : '') + named + key + '>');
-      if (part.kind === 'a') return wrap('<input class="editor-form-input" type="text" autocomplete="off" enterkeyhint="next"' + named + key + '>');
+      if (part.kind === 'a') return wrap('<input class="editor-form-input" type="text" autocomplete="off" enterkeyhint="next"' + (locked ? ' readonly aria-readonly="true"' : '') + named + key + '>');
       return wrap('<div class="editor-form-input' + (extraClass ? ' ' + extraClass : '') + (fed ? ' is-linked' : '') + '" contenteditable="' + (fed ? 'false' : this.plainEditing ? 'plaintext-only' : 'true') + '"' + (fed ? ' aria-readonly="true"' : '') + ' role="textbox" spellcheck="true" enterkeyhint="' + (enter || 'next') + '"' + named + key + '></div>');
     },
     /** The fields of a card: one group per plan group, then the speaker notes. */

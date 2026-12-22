@@ -202,9 +202,9 @@
       for (const field of editor.element.querySelectorAll('textarea[data-js], textarea[data-code], textarea[data-html]')) {
         const { js, code, html } = field.dataset;
         if (js) { const problem = field.value !== field.defaultValue && this.jsProblem(field.value); if (problem) return ui('editor.jsBroken', { message: problem }); }
-        else if (code === 'rules' && !this.staysOnElement(field.value)) return ui('editor.codeRulesBroken');
-        else if (code === 'slide' && !this.staysInSlide(field.value)) return ui('editor.codeSlideBroken');
-        else if (html && field.value !== this.htmlBase[html]) { const error = this.parseHtml(field.value, html).error; if (error) return error; }
+        else if (code === 'rules' && field.value !== field.defaultValue && !this.staysOnElement(field.value)) return ui('editor.codeRulesBroken');
+        else if (code === 'slide' && field.value !== field.defaultValue && !this.staysInSlide(field.value)) return ui('editor.codeSlideBroken');
+        else if (html && field.value !== this.htmlBase[html]) { const problem = this.htmlProblem(html, this.parseHtml(field.value, html)); if (problem) return problem; }
       }
       return '';
     },

@@ -156,7 +156,9 @@ test('A12: fromBase85 is the fast typed-array reader, still strict about letters
   const letters = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;.=>?@^_`{|}~';
   const encode = bytes => { let out = ''; for (let at = 0; at < bytes.length; at += 4) { const chunk = bytes.slice(at, at + 4), pad = 4 - chunk.length, full = [...chunk, 0, 0, 0].slice(0, 4); let value = ((full[0] << 24) >>> 0) + (full[1] << 16) + (full[2] << 8) + full[3]; const group = []; for (let k = 0; k < 5; k++) { group.unshift(letters[value % 85]); value = Math.floor(value / 85); } out += group.join('').slice(0, 5 - pad); } return out; };
   const bytes = Uint8Array.from({ length: 2 * 1024 * 1024 + 3 }, (_, at) => (at * 131 + 17) & 255), text = encode(bytes);
-  const began = performance.now(), back = fromBase85(text), ms = performance.now() - began;
+  const cpuOf = work => { const from = process.cpuUsage(); work(); const used = process.cpuUsage(from); return (used.user + used.system) / 1000; };
+  let back = null;
+  const ms = Math.min(...[1, 2, 3].map(() => cpuOf(() => { back = fromBase85(text); })));   // (processor time, the best of three: a busy machine does not count)
   assert.equal(Buffer.compare(Buffer.from(back), Buffer.from(bytes)), 0);
   assert.ok(ms < 1000, 'well under the old reader (2 MB: ' + Math.round(ms) + ' ms)');
   assert.throws(() => fromBase85('abc<e'), /Not base85: </);

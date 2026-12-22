@@ -306,11 +306,11 @@
     /** ↑ ↓ × of a point: moved one place (the places keep when they appear), or removed (never the last one). */
     changePoint(what, listPath, itemPath) {
       const list = this.atPath(listPath), item = this.atPath(itemPath);
-      if (!list || !item || editorLayers.refuses([list, item])) return;
+      if (!list || !item || editorLayers.refuses([list, item]) || (what === 'remove' && editorLayers.refusesRemoval([item]))) return;
       const points = this.pointsOf(list), index = points.indexOf(item);
       if (what === 'remove' && points.length < 2) { showToast(ui('editor.formLastPoint')); return; }
       const other = what === 'up' ? points[index - 1] : what === 'down' ? points[index + 1] : null;
-      if (what !== 'remove' && !other) return;
+      if (what !== 'remove' && (!other || editorLayers.refuses([other]))) return;   // (the point it changes places with moves too)
       this.pointChange(ui(what === 'remove' ? 'editor.formHistoryRemove' : 'editor.formHistoryMove'), () => {
         const places = this.placesOf(list);
         if (what === 'remove') {

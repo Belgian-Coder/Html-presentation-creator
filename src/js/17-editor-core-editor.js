@@ -307,6 +307,8 @@
         this.changedNodes.add(scene);
       }));
     },
+    /** The planned times the slides hold now: { name: seconds } (a slide without one is left out). */
+    writtenTimes() { return Object.fromEntries(this.modelScenes().filter(scene => scene.hasAttribute('data-estimate')).map(scene => [scene.getAttribute('data-name'), parseInt(scene.getAttribute('data-estimate'), 10) || 0])); },
     /** The slides that are presented (no backup or skipped slides). */
     presentedScenes(scenes = this.modelScenes()) { return scenes.filter(scene => !scene.hasAttribute('data-skip') && !scene.hasAttribute('data-backup')); },
     /** New planned times ({ name: seconds }) that make the presented `scenes` last `minutes` (timers keep their length). */

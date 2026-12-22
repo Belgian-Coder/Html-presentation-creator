@@ -1,6 +1,7 @@
 // Round 325: fixes of the start, settings and slide-list search (Undo of Reset, Easy reading, a previewed theme, a moved slide's name, ...).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { parseDocument } from './minidom.mjs';
 import { load, plain, sourceOf } from './helpers.mjs';
 
 /** A stand-in for any element or object: every property and call gives another one; `own` holds what the test sets. */
@@ -26,25 +27,25 @@ function fakeStorage(start = {}) {
 const CONFIG = { storageKeys: { estimates: 'est', talkMinutes: 'mins', easyReading: 'easy', theme: 'theme', colors: 'colors', themeAuto: 'auto' } };
 
 /** The Reset of the Talk page with a talk version presented that has times of its own; `editorDeck` (its talk length) stands for an open editor. */
-function talkReset({ editorDeck = null } = {}) {
+function talkReset({ editorDeck = null, slideTimes = {} } = {}) {
   const storage = fakeStorage({ est: { a: 30 }, 'est:short': { a: 10 }, ...(editorDeck ? { mins: 20 } : {}) });
   const file = { minutes: editorDeck, written: [] };
   let undo = null;
   const timePlan = {
     routeKey: id => 'est:' + id,
-    reset() { storage.write('est', null); storage.write('est:short', null); },
+    reset() { Object.keys(slideTimes).forEach(name => { slideTimes[name] = 60; }); storage.write('est', null); storage.write('est:short', null); },
     setMany(times) { const key = storage.read('est:short') ? 'est:short' : 'est'; storage.write(key, Object.assign(storage.read(key) || {}, times)); },
     load() {},
     talkMinutes: () => file.minutes || 0,
   };
-  const names = ['resetTalk', 'talkChanged'];
+  const names = ['resetTalk', 'talkChanged', 'fileLength'];
   try { sourceOf('keptVersionTimes'); names.push('keptVersionTimes'); } catch (error) { /* older source */ }
   const context = load(names, {
     storage, timePlan, CONFIG, talkRoutes: { list: [{ id: 'short' }], active: { id: 'short' } }, ui: key => key, updatePresenterView() {},
     showToast: (text, x, action) => { undo = action.run; }, editorIsOpen: () => editorDeck !== null, deck: { dataset: { talkMinutes: '12' } },
-    editor: { writeTalkMinutes: minutes => { file.minutes = minutes; file.written.push(minutes); }, writeEstimates() {} },
+    editor: { writeTalkMinutes: minutes => { file.minutes = minutes; file.written.push(minutes); }, writeEstimates: times => Object.assign(slideTimes, times), writtenTimes: () => ({ ...slideTimes }) },
   });
-  const panel = { extrasNow: () => [], extrasChanged: () => false, putExtras() {}, render() {}, markUndoToast() {}, keptVersionTimes: context.keptVersionTimes, talkChanged: context.talkChanged };
+  const panel = { extrasNow: () => [], extrasChanged: () => false, putExtras() {}, render() {}, markUndoToast() {}, keptVersionTimes: context.keptVersionTimes, talkChanged: context.talkChanged, fileLength: context.fileLength };
   return { storage, file, panel, reset: () => context.resetTalk.call(panel), undo: () => undo() };
 }
 
@@ -62,6 +63,14 @@ test('Reset talk with the editor open puts the talk length of the file back, and
   assert.equal(made.file.minutes, 12);
   made.undo();
   assert.equal(made.file.minutes, 25);
+});
+
+test('Undo of Reset talk also brings back a time changed on the Slide tab, which this browser does not keep', () => {
+  const slideTimes = { a: 30, b: 95 }, made = talkReset({ editorDeck: 25, slideTimes });
+  made.reset();
+  assert.equal(slideTimes.b, 60);
+  made.undo();
+  assert.deepEqual(slideTimes, { a: 30, b: 95 });
 });
 
 test('Easy reading uses High contrast also while matching the system, and a second press keeps the first theme to go back to', () => {
@@ -108,16 +117,19 @@ test('A theme tried in New presentation goes back when From my notes takes the w
 /** A slide with a name, in a list. */
 const slide = name => ({ name, getAttribute: key => (key === 'data-name' ? name : null), setAttribute(key, value) { if (key === 'data-name') name = value; }, cloneNode: () => slide(name), hasAttribute: () => false });
 
-test('A cut and pasted slide keeps its name, so links to it go on working', () => {
-  const slides = [slide('pricing'), slide('end')];
-  const context = load(['slugOf', 'freeSlideName', 'pasteSlides'], { editorTalkView: { joinCut() {} }, ui: key => key });
-  const editor = {
-    slideClipboard: [slide('pricing-3')], slideClipboardMemberships: [{ routes: [], optional: false }], selected: slides[1],
-    modelScenes: () => slides, pickedSlides: () => null, edit: run => run(), dropOwnMarks() {}, stepAt() {}, select() {}, undoToast() {},
-    insertSlide(source) { const made = source.cloneNode(); made.setAttribute('data-name', context.freeSlideName(source.getAttribute('data-name'), { querySelectorAll: () => slides })); slides.push(made); return made; },
-  };
-  context.pasteSlides.call(editor);
-  assert.equal(slides[2].getAttribute('data-name'), 'pricing-3');
+test('A cut and pasted slide keeps its name, title and ids, so links to it and its own rules go on working', () => {
+  const model = parseDocument('<html><body><div><section class="scene" data-name="pricing"></section><section class="scene" data-name="end"><p id="taken"></p></section></div></body></html>');
+  const cut = parseDocument('<html><body><section class="scene" data-name="pricing-3" data-title="iPhone"><b id="own"></b><i id="taken"></i></section></body></html>').querySelector('section');
+  model.importNode = node => Object.assign(node.cloneNode(true), { classList: { remove() {} } });
+  const slides = () => model.querySelectorAll('section'), { pasteSlides } = load(['pasteSlides'], { editorTalkView: { joinCut() {} }, ui: key => key, placeSlide: (parent, scene, anchor) => parent.insertBefore(scene, anchor) });
+  pasteSlides.call({
+    model, slideClipboard: [cut], slideClipboardMemberships: [{ routes: [], optional: false }], selected: slides()[1],
+    modelScenes: slides, pickedSlides: () => null, edit: run => run(), dropOwnMarks() {}, stepAt() {}, select() {}, undoToast() {}, insertSlide() { throw new Error('a copy'); },
+  });
+  const pasted = slides()[2];
+  assert.deepEqual([pasted.getAttribute('data-name'), pasted.getAttribute('data-title')], ['pricing-3', 'iPhone']);
+  assert.ok(pasted.querySelector('#own'));
+  assert.equal(pasted.querySelector('#taken'), null, 'an id that is in use again meanwhile stays unique');
 });
 
 /** The moves a drop in the slide list makes: slides 1 to 4, `picked` picked, `from` dragged and dropped before `to` (4 = the end). */
