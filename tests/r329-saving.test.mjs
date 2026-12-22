@@ -25,7 +25,7 @@ test('Save a copy without the editor leaves a picture swap out when the ASSETS b
   const context = load(['applySlideSettingsTo', 'buildPresentationCopy'], {
     dataBlocks: blocksOf(), parseJsonOr: base.parseJsonOr, originalHtml: () => FILE, DOMParser: class { parseFromString(text) { return parseDocument(text); } },
     storage: { read: () => null }, CONFIG: { storageKeys: {} }, slideTexts: { writeInto() {} }, imageSwaps: swaps(written),
-    applyGlobalSettingsTo() {}, applyCopyPolicy() {}, giveNewDeckId() {}, serializeDocument: copy => copy.outerHTML,
+    applyGlobalSettingsTo() {}, applyCopyPolicy() {}, giveNewDeckId() {}, cloneWithEmptied: source => source.cloneNode(true), serializeDocument: copy => copy.outerHTML,
   });
   const html = context.buildPresentationCopy();
   assert.match(html, /data-asset="img\/old\.png"/);
@@ -50,7 +50,7 @@ test('a new presentation does not get the unreadable ASSETS block of the old one
     parseJsonOr: base.parseJsonOr, hasOwn: base.hasOwn, dataBlocks, document: parseDocument(''), Node: { TEXT_NODE: 3 }, DECK_ID: 'deck-1', Date, Math,
     root: {}, getComputedStyle: () => ({ getPropertyValue: () => '' }), copyThemeOnly: { on: () => false }, rehearsalAudio: { keptNamesOf: () => [] },
     applyGlobalSettingsTo() {}, renumberSlideBanners() {}, editorRoutes: { writeIds() {} }, editorLanguages: { code: () => '', bake() {} },
-    runSafely: (what, run) => run(), serializeDocument: copy => copy.outerHTML, markedPart: () => /(?!)/,
+    runSafely: (what, run) => run(), cloneWithEmptied: source => source.cloneNode(true), serializeDocument: copy => copy.outerHTML, markedPart: () => /(?!)/,
   });
   const model = parseDocument(FILE);
   dataBlocks.remember(model);

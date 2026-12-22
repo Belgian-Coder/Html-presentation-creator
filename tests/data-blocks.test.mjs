@@ -87,7 +87,7 @@ function pipeline() {
       rehearsalAudio: { keptNamesOf: () => [] }, renumberSlideBanners() {}, editorRoutes: { writeIds() {} }, editorLanguages: { code: () => '', bake() {} },
       themeLibrary: { all: () => ({}) }, colorSettings: { activeThemeName: () => '', hasOverrides: () => false, current: () => ({ '--color-background': '#000000' }), currentWithLook: () => ({ '--color-background': '#000000' }) },
       spotlightSettings: { current: () => ({}) }, interfaceTexts: { merged: () => ({}) }, isHexColor: () => true, ui: key => key,
-      applySlideSettingsTo() {}, runSafely: (what, run) => run(), serializeDocument: copy => copy.outerHTML, markedPart: () => /(?!)/, copyThemeOnly: { on: () => true },
+      applySlideSettingsTo() {}, runSafely: (what, run) => run(), cloneWithEmptied: source => source.cloneNode(true), serializeDocument: copy => copy.outerHTML, markedPart: () => /(?!)/, copyThemeOnly: { on: () => true },
     });
 }
 

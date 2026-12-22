@@ -16,7 +16,7 @@ const context = load(
     root: {}, getComputedStyle: () => ({ getPropertyValue: () => '' }), copyThemeOnly: { on: () => false },
     rehearsalAudio: { keptNamesOf: () => [] },
     applyGlobalSettingsTo() {}, renumberSlideBanners() {}, editorRoutes: { writeIds() {} }, editorLanguages: { code: () => '', bake() {} },
-    runSafely: (what, run) => run(), serializeDocument: copy => copy.outerHTML, markedPart: () => /(?!)/,
+    runSafely: (what, run) => run(), cloneWithEmptied: source => source.cloneNode(true), serializeDocument: copy => copy.outerHTML, markedPart: () => /(?!)/,
   });
 
 const BIG = 'x'.repeat(100001);   // (a block master text over the size that buildCopy keeps out of the copy as a marker)
