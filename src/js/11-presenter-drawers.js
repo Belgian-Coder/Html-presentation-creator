@@ -67,7 +67,7 @@
       panel.addEventListener('pointerover', syncAll);   // (a finger leaves no pointerleave behind its sticky hover: a touch elsewhere closes it again)
       syncAll();
       const card = panel.querySelector('.presenter-top'), side = panel.querySelector('.presenter-side');
-      if (card && typeof ResizeObserver === 'function') { const watch = new ResizeObserver(() => this.placeChapters(panel)); watch.observe(card); if (side) watch.observe(side); }
+      if (card && typeof ResizeObserver === 'function') { const watch = new ResizeObserver(() => this.placeChapters(panel)); watch.observe(card); if (side) watch.observe(side); presenter.cleanups.push(() => watch.disconnect()); }
     },
     /** Round 303: the Chapters drawer starts under the time card, so the clock and the next cue stay in view while it is open (css presenter-routes); a low window keeps it full height. */
     placeChapters(panel) {

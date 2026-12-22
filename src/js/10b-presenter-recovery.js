@@ -69,7 +69,8 @@
     /** The planned milliseconds of the slides left out for this run that are still ahead: the part of the delay that is won back already. */
     recoveredMs() {
       const main = scenes.slice(0, mainSlideCount), order = runShowOrder(main.map(scene => scene.dataset.name), main.map(scene => scene.hasAttribute('data-skip')), talkRoutes.active);   // (the talk or its version with the slides left out for this run still in it)
-      const from = paceTracker.planSlide();   // (the slide the pace plan counts from: the furthest reached, as deviationMs does)
+      let from = paceTracker.planSlide();   // (the slide the pace plan counts from: the furthest reached, as deviationMs does)
+      if (!order.includes(from) && talkRoutes.active && talkRoutes.active.order) from = paceTracker.furthestIndex;   // (a version in its own order: the place in the file says nothing)
       const at = order.includes(from) ? order.indexOf(from) : order.reduce((last, index, place) => (index < from ? place : last), -1);
       return order.slice(at + 1).filter(index => runSkips.has(scenes[index])).reduce((sum, index) => sum + (timePlan.seconds[index] || 0), 0) * 1000;
     },

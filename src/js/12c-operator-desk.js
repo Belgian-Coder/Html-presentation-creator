@@ -122,7 +122,7 @@
       return {
         now: Date.now(),
         held: audienceHold.on,   // (the audience flag; black or white comes with the blank message)
-        slide: { number: slideNumberText(index), total: mainSlideCount, title: heading + (chapter && chapter !== heading ? ' · ' + chapter : ''), index, step: state.step },   // (the slide's own heading, then its chapter)
+        slide: { number: slideNumberText(index), total: talkLength(), words: isBackupSlide(index) ? slideCounterText(index) : '', title: heading + (chapter && chapter !== heading ? ' · ' + chapter : ''), index, step: state.step },   // (the slide's own heading, then its chapter)
         next: nextIndex >= 0 ? { index: nextIndex, step: last ? 0 : state.step + 1, title: slideHeadingOf(scenes[nextIndex]) } : null,
         cues: this.items.filter(item => !item.cue.overlay).map(item => ({
           id: item.id, kind: item.cue.kind, text: item.cue.text, slide: ui('operator.cueSlide', { number: slideNumberText(item.index), title: slideHeadingOf(scenes[item.index]) }), number: slideNumberText(item.index), when: productionCues.timing(item.cue),
@@ -261,7 +261,7 @@
         this.put('none', 'waiting', () => { box.querySelector('.op-quiet').textContent = ui(peerWindow() ? 'operator.waiting' : 'operator.noPresenter'); box.querySelector('.op-quiet').hidden = false; });
         return;
       }
-      this.put('slide', data.slide.number + '/' + data.slide.total + '|' + data.slide.title, () => { box.querySelector('.op-slide').replaceChildren(ui('operator.slideOf', { number: data.slide.number, total: data.slide.total }) + ' · ', slideWordsSpan(data.slide.title)); });   // (the title in the slides' language)
+      this.put('slide', data.slide.number + '/' + data.slide.total + '|' + data.slide.title, () => { box.querySelector('.op-slide').replaceChildren((data.slide.words || ui('operator.slideOf', { number: data.slide.number, total: data.slide.total })) + ' · ', slideWordsSpan(data.slide.title)); });   // (the title in the slides' language)
       this.put('pictures', [data.cues.length ? 'cues' : 'pics', data.slide.index, data.slide.step, data.next ? data.next.index + ':' + data.next.step : '-'].join('|'), () => this.drawPictures(data));
       const active = data.cues.filter(cue => cue.state === 'go' || cue.state === 'standby').sort((a, b) => (a.state === 'go' ? 0 : 1) - (b.state === 'go' ? 0 : 1));
       const upcoming = data.cues.filter(cue => cue.state === 'wait').slice(0, 8);

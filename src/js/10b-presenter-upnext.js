@@ -33,7 +33,7 @@
       Array.from(this.cache.keys()).forEach(index => { if (!keep.has(index)) this.cache.delete(index); });
       const row = strip.querySelector('.presenter-upnext-row');
       const focused = row.contains(document.activeElement);   // (the keyboard was on a tile: it stays in the strip)
-      const noteTip = index => { const note = scenes[index].querySelector('.speaker-notes p'), words = note ? note.textContent.trim().replace(/\s+/g, ' ') : ''; return words ? ' title="' + escapeHtml(words.length > 140 ? words.slice(0, 137) + '…' : words) + '"' : ''; };   // (hover or focus: the first line of that slide's notes)
+      const noteTip = index => { const words = (notesLinesOf(scenes[index].querySelector('.speaker-notes'))[0] || '').trim().replace(/\s+/g, ' '); return words ? ' title="' + escapeHtml(words.length > 140 ? words.slice(0, 137) + '…' : words) + '"' : ''; };   // (hover or focus: the first line of that slide's notes)
       row.innerHTML = list.map((index, at) => {
         const after = nextSlideIndex(index), starts = titleAt(index) !== titleAt(at ? list[at - 1] : this.from) && after >= 0 && titleAt(after) === titleAt(index);   // (a new chapter of more than one slide starts here: a slide with a title of its own is no chapter)
         return '<button type="button" class="presenter-upnext-tile' + (starts ? ' is-chapter-start' : '') + '" tabindex="-1" data-index="' + index + '"' + noteTip(index) + '>' +
@@ -144,13 +144,15 @@
       });
       if (typeof ResizeObserver === 'function') {
         let last = '', waiting = false, latest = null;
-        new ResizeObserver(entries => {
+        const watch = new ResizeObserver(entries => {
           latest = entries[entries.length - 1].contentRect;
           const size = Math.round(latest.width) + 'x' + Math.round(latest.height);
           if (size === last || waiting) return;   // (the same size: nothing to fit; fitting resizes the strip, so it runs after the frame)
           waiting = true;
-          requestAnimationFrame(() => { waiting = false; const box = latest; last = Math.round(box.width) + 'x' + Math.round(box.height); this.fit(panel, box.width, box.height); });   // (the newest size seen, not the one of the call that asked for the frame)
-        }).observe(strip);
+          requestAnimationFrame(() => { waiting = false; if (presenter.panel !== panel) return; const box = latest; last = Math.round(box.width) + 'x' + Math.round(box.height); this.fit(panel, box.width, box.height); });   // (the newest size seen, not the one of the call that asked for the frame)
+        });
+        watch.observe(strip);
+        presenter.cleanups.push(() => watch.disconnect());   // (a closed view is not held by its observer)
       }
     },
   };

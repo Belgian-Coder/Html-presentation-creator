@@ -102,13 +102,15 @@
       if (showMessage) showToast(ui('toast.boothStopped'));
       this.renderKiosk();
     },
+    /** Where a round starts: the first slide that is not a break slide (a welcome screen with a countdown would come back every round). */
+    firstSlide() { const first = nextPlayedIndex(-1); return first < 0 ? firstSlideOfTalk() : first; },
     restartAt: 0,         // a paused kiosk: when it starts again by itself (Date.now()); 0: not planned
     restartTimer: 0,
     /** A paused kiosk starts again from the first slide in CONFIG.booth.idleRestartSeconds (planned again at every input). */
     planRestart() {
       clearTimeout(this.restartTimer);
       this.restartAt = Date.now() + CONFIG.booth.idleRestartSeconds * 1000;
-      this.restartTimer = setTimeout(() => { this.restartAt = 0; this.resetForVisitor(); goToSlide(firstSlideOfTalk()); this.start(); }, CONFIG.booth.idleRestartSeconds * 1000);
+      this.restartTimer = setTimeout(() => { this.restartAt = 0; this.resetForVisitor(); goToSlide(this.firstSlide()); this.start(); }, CONFIG.booth.idleRestartSeconds * 1000);
       this.renderKiosk();
     },
     /** The kiosk's Play / Pause button in the controls bar (made once): Play shows "Resumes in 60 s" while paused, and counts down. */
@@ -163,7 +165,7 @@
         this.clipWatch = null;
         const next = nextPlayedIndex(state.currentIndex);
         if (clicksLeft() > 1) goNext(true);
-        else goToSlide(next < 0 ? firstSlideOfTalk() : next);   // the end: start again
+        else goToSlide(next < 0 ? this.firstSlide() : next);   // the end: start again
       } finally {
         this.planNext(waiting);   // also after an error, so booth mode never stalls
       }

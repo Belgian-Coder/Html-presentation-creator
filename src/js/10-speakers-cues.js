@@ -51,7 +51,7 @@
     openingLine(index) {
       const holder = document.createElement('div');
       holder.innerHTML = notesOf(scenes[index]);
-      const first = Array.from(holder.querySelectorAll('p, li')).map(line => line.textContent.replace(/\s+/g, ' ').trim()).find(Boolean) || holder.textContent.replace(/\s+/g, ' ').trim();
+      const first = notesLinesOf(holder).map(line => line.replace(/\s+/g, ' ').trim()).find(Boolean) || '';
       return first.length > CONFIG.speakers.openingLetters ? first.slice(0, CONFIG.speakers.openingLetters - 1).trimEnd() + '…' : first;
     },
   };

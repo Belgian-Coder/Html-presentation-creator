@@ -77,7 +77,7 @@ test('talkResume.take keeps a white screen as white (it used to come back black)
 test('sendSnapshot tells a window that joins late whether the closing grid is open', () => {
   const sent = [];
   const make = open => load(['sendSnapshot'], {
-    currentScene: () => ({ classList: { contains: () => false } }), stepsOf: () => 2, state: { currentIndex: 3, step: 0 }, sendToPeer: (type, payload) => sent.push([type, payload]),
+    peerWindow: () => ({}), currentScene: () => ({ classList: { contains: () => false } }), stepsOf: () => 2, state: { currentIndex: 3, step: 0 }, sendToPeer: (type, payload) => sent.push([type, payload]),
     isBlank: () => false, isWhite: () => false, holdForSnapshot: () => ({ on: false }), agenda: { returnTo: null }, isMotionForced: () => false, isCalmMotion: () => false, runSeed: { value: 's' },
     talkRoutes: { activeId: () => '' }, runSkips: new Set(), deckLanguages: { code: 'en' }, slideComponents: { mediaPlaces: () => [] }, breakTimers: { endTimes: () => [] },
     adjustableValues: { changedList: () => [] }, liveCamera: { snapshot: () => null }, pointerTools: { send() {} }, ink: { sendAll() {} }, talkEnd: { element: open ? {} : null },

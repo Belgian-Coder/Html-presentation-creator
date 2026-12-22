@@ -305,6 +305,7 @@
       if (message && message.t === 'hello') { this.sendSlides(); this.sendState(true); return; }
       const action = remoteCodec.action(message, scenes.length, CONFIG.stage.width, CONFIG.stage.height);
       if (!action || editorIsOpen()) return;
+      if ((action.kind === 'next' || action.kind === 'back') && isBlank()) { setBlank(false); updatePresenterView(); this.sendState(); return; }   // (the first press after a black screen only shows the slide again, as a key does)
       if (action.kind === 'next' && !presenterTimer.initialized) presenterTimer.init();   // (the talk's clock starts with the first Next of the phone, the presenter view open or not)
       if (action.kind === 'next') goNext();
       else if (action.kind === 'back') goBack();
@@ -339,10 +340,7 @@
     sendSlides() { this.send({ t: 'slides', list: scenes.map((scene, index) => ({ index, label: slideLabel(index) })) }); },
     /** The speaker notes of a slide as plain paragraphs (never HTML: the phone writes them as text). */
     notesText(scene) {
-      const notes = scene.querySelector('.speaker-notes');
-      if (!notes) return [];
-      const blocks = notes.querySelectorAll('p:not([data-sample]), li:not([data-sample])');   // (a starter's example tip is not the speaker's)
-      return (blocks.length || notes.querySelector('[data-sample]') ? Array.from(blocks) : [notes]).map(block => block.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 60);
+      return notesLinesOf(scene.querySelector('.speaker-notes')).map(line => line.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 60);   // (a starter's example tip is not the speaker's)
     },
     /** Where the talk is: slide, title, next title, click, notes, black screen and the clock; sent when it changed (the clock every few seconds). */
     sendState(force) {

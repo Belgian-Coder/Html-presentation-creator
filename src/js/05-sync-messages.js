@@ -231,7 +231,7 @@
       talkEnd: !!talkEnd.element,                  // (the closing grid is open: a window that joins later shows it too)
       breaks: breakTimers.endTimes(),              // (the countdowns go on, they do not start again)
       values: adjustableValues.changedList(),   // (numbers changed on the slides, section 7: the slides there start with them)
-      camera: onlyWindow ? null : liveCamera.snapshot() });   // (the camera bubble: a camera running here moves to the audience window)
+      camera: onlyWindow || !peerWindow() ? null : liveCamera.snapshot() });   // (the camera bubble: a camera running here moves to the audience window; with none it stays here)
     pointerTools.send();          // a spotlight that is on also shows in the new window
     ink.sendAll();                // and the lines drawn so far (section 9)
   }

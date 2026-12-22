@@ -89,7 +89,7 @@
     if (panel.querySelector('.presenter-narrated')) onToolClick('.presenter-narrated', () => narratedPlay.toggle());   // Play narrated
     onToolClick('.presenter-log-toggle', () => presenterLog.togglePanel());   // the event log
     onToolClick('.presenter-connect', () => connectHub.open(panel.querySelector('.presenter-more')));   // the Connect window (closing it gives the keyboard back to More)
-    if (typeof ResizeObserver === 'function') new ResizeObserver(() => scaleNextSlidePreview(true)).observe(panel.querySelector('.presenter-preview'));   // (a full side column shrinks the preview, css/presenter-2)
+    if (typeof ResizeObserver === 'function') { const watch = new ResizeObserver(() => scaleNextSlidePreview(true)); watch.observe(panel.querySelector('.presenter-preview')); presenter.cleanups.push(() => watch.disconnect()); }   // (a full side column shrinks the preview, css/presenter-2)
     speakerPanel.setUp();   // the speaker box is drawn again in a new presenter view
     timeRecovery.setUp(panel);   // the suggestion's buttons
     chapterTimeBar.setUp(panel);   // the chapters in the time card's bar: hover, focus and arrows
@@ -119,8 +119,9 @@
     onToolClick('.presenter-exit', closePresenterView);
     // Back, Next and Full screen of the compact row and the phone layout (they give the keyboard back to the slides), a drawer shown as a sheet closes with its button
     const onNavClick = (selector, action) => panel.querySelectorAll(selector).forEach(button => button.addEventListener('click', event => { if (event.detail) event.currentTarget.blur(); if (button.closest('.presenter-phone-nav') && navigator.vibrate) { try { navigator.vibrate(12); } catch (e) { /* no vibration */ } } action(); }));   // (the thumb bar of a phone ticks, where the device can)
-    onNavClick('.presenter-phone-back, .presenter-nav-back', goBack);
-    onNavClick('.presenter-phone-next, .presenter-nav-next', goNext);
+    const unlessBlank = move => () => { if (isBlank()) { setBlank(false); updatePresenterView(); } else move(); };   // (the first press after a black screen only shows the slide again, as a key does)
+    onNavClick('.presenter-phone-back, .presenter-nav-back', unlessBlank(goBack));
+    onNavClick('.presenter-phone-next, .presenter-nav-next', unlessBlank(goNext));
     onNavClick('.presenter-nav-fullscreen', toggleFullscreen);
     markKeyFocus(panel.querySelector('.presenter-nav-next'));
     panel.addEventListener('click', event => {
@@ -237,7 +238,7 @@
     sentences(scene) {
       const reading = readingText.read(scene, true), box = document.createElement('div'), clean = text => text.replace(/\s+/g, ' ').trim();
       box.innerHTML = reading.html;
-      const notes = Array.from(scene.querySelectorAll('aside.speaker-notes p, aside.speaker-notes li')).map(part => clean(part.textContent)).filter(Boolean).join('\n');
+      const notes = notesLinesOf(scene.querySelector('aside.speaker-notes')).map(clean).filter(Boolean).join('\n');
       const parts = [[reading.title || ''], this.words(box, clean), [notes]];
       return parts.flatMap(part => part.filter(Boolean).flatMap(text => speechSentences(text)).map((sentence, at) => ({ text: sentence.text, pause: at === 0 ? this.PAUSE : 0 }))).map((sentence, at) => (at ? sentence : { text: sentence.text, pause: 0 }));
     },

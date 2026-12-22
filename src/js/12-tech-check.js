@@ -268,6 +268,7 @@
     /** Step 5: the slide on screen with a sample caption where captions would sit; "is that right?". */
     async captionsStep() {
       if (!liveCaptions.on) return { status: 'skip', detail: ui('tech.captionsOff') };   // (captions off: nothing to test, and no fail)
+      if (!scenes.length) return { status: 'skip', detail: '' };   // (no slide to show a caption on)
       const picture = this.captionPreview();
       const answer = await this.ask(ui('tech.captionsAsk', { where: ui('tech.where.' + picture.mode) }), [{ label: ui('tech.captionsYes'), value: 'yes' }, { label: ui('tech.captionsNo'), value: 'no' }], picture.frame);
       if (answer === 'stop') return { status: 'skip', detail: '' };

@@ -288,7 +288,8 @@
       const s = hidDevices.settings();
       list.forEach(gesture => {
         deviceLog.add(entry, 'info', 'gesture ' + gesture.type + ' ' + gesture.button);
-        const name = gesture.button === 'next' ? 'next' : 'back';
+        if (gesture.button !== 'next' && gesture.button !== 'back') return;   // (a button the app does not know does nothing)
+        const name = gesture.button;
         if (gesture.type === 'tap') hidDevices.run(name);
         else if (gesture.type === 'double') hidDevices.run(name === 'next' ? s.nextDouble : s.backDouble);
         else if (gesture.type === 'holdStart') this.startHold(entry, name === 'next' ? s.nextHold : s.backHold);
