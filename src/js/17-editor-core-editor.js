@@ -250,8 +250,8 @@
       this.freshNameSlide = fresh.slide;
       if (!fresh.file) return;
       const there = editorStore('files', fresh.file.replace(/[^\w-]/g, '') || 'deck');
-      const handle = await there.get('file'), record = await there.get('fileSaved');
-      if (!handle || !record) return;
+      const handle = await there.get('file'), record = fresh.record || {};   // (the save the draft goes on from, never the file's last one: a newer save there is then seen as changed, and asked about)
+      if (!handle) return;
       this.freshFile = { handle, name: handle.name, record, deckId: fresh.file };
       this.fileHandle = handle;
     },

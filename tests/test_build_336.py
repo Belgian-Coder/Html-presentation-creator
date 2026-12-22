@@ -48,6 +48,13 @@ class Extract336(unittest.TestCase):
         with open(os.path.join(self.src, 'slides', name), encoding='utf-8') as handle:
             return handle.read()
 
+    def test_the_order_alone_never_takes_slides_in_or_out(self):
+        with self.assertRaises(SystemExit):
+            self.extract(self.saved([section('one'), section('three')]), ['slides/order.txt'])
+        self.assertTrue(os.path.isfile(os.path.join(self.src, 'slides', 'two.html')))
+        self.extract(self.saved([section('two'), section('one')]), ['slides/order.txt'])
+        self.assertEqual(self.slide('order.txt'), 'two.html\none.html\n')
+
     def test_a_file_saved_by_the_editor_is_recognised(self):
         fresh = DECK
         self.assertTrue(build.saved_by_editor(DECK.replace('>', ' data-saved-at="x">'), fresh))

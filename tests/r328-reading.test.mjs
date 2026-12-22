@@ -22,12 +22,13 @@ function keeperWith(lines) {
     captionTranslation: { ready: () => ['nl'], item: () => ({ translator: { translate: () => gate.then(() => 'vertaald') } }) },
     IDBKeyRange: { bound: (from, to) => ({ from, to }) },
   });
-  keeper.ask = async (mode, make) => ({ value: make({
+  const store = {
     get: key => structuredClone(rows.get(key.join('/'))),
     getAll: () => structuredClone([...rows.values()]),
     put: row => { if (row.seq !== undefined) rows.set(row.id + '/' + row.seq, structuredClone(row)); },
     delete: key => { if (key.from) rows.clear(); },
-  }) });
+  };
+  keeper.ask = async (mode, make) => ({ value: make(store, store) });   // (one store for the notes and the lines)
   return { keeper, rows, release };
 }
 const line = () => ({ id: 't', seq: 0, text: 'heard', tr: {} });

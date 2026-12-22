@@ -89,10 +89,10 @@
     return refs;
   }
 
-  /** The text of an ASSETS block that cannot be read, with the data of every file nothing in `copy` names emptied (found by its look, "name": "data:…"). */
+  /** An ASSETS block that cannot be read, for a copy for others: a block of the files that can be read line by line and that `copy` uses. Nothing else of the damaged text goes along: it may hold a private recording. */
   function withoutUnusedFiles(text, copy) {
     const used = new Set(assetRefsOf(copy).map(ref => ref.name));
-    return String(text).replace(/"((?:[^"\\\n]|\\.){1,300})"(\s*:\s*)"data:[^"]*"?/g, (all, name, colon) => (used.has(parseJsonOr('"' + name + '"', name)) ? all : '"' + name + '"' + colon + '""'));
+    return assetsBlockText(Object.fromEntries(Object.entries(salvageJsonLines(text)).filter(([name]) => used.has(name))));
   }
   /** Drops files from the block that nothing in the document refers to any more. When the masters of the reusable blocks cannot be read, what they use is not known:
       then only the files go that `source` (the document a copy is made from) used and the copy does not (a private recording, a slide left out), unless the masters' text names them. */

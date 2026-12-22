@@ -145,9 +145,10 @@ test('round 336: a new presentation keeps nothing of the old glossary, guides or
 });
 
 test('round 336: an ASSETS block that cannot be read keeps only the files a copy for others names', () => {
-  const { withoutUnusedFiles } = load(['withoutUnusedFiles'], { parseJsonOr: base.parseJsonOr, assetRefsOf: () => [{ name: 'img/a.png' }] });
-  const text = '{ "img/a.png": "data:image/png;base64,AA", "audio/rehearsal.webm" : "data:audio/webm;base64,PRIVATE",, "cut": "data:audio/webm;base64,PRIVATE';
-  assert.equal(withoutUnusedFiles(text, {}), '{ "img/a.png": "data:image/png;base64,AA", "audio/rehearsal.webm" : "",, "cut": ""');
+  const { withoutUnusedFiles } = load(['withoutUnusedFiles', 'salvageJsonLines', 'assetsBlockText', 'assetLines'], { parseJsonOr: base.parseJsonOr, assetRefsOf: () => [{ name: 'img/a.png' }] });
+  // a picture whose closing quote is gone stands right before a private recording
+  const text = '{\n  "img/a.png": "data:image/png;base64,AA",\n  "img/b.png": "data:image/png;base64,BB\n  "audio/rehearsal.webm": "data:audio/webm;base64,PRIVATE",\n  "cut": "data:audio/webm;base64,PRIVATE';
+  assert.deepEqual(JSON.parse(withoutUnusedFiles(text, {})), { 'img/a.png': 'data:image/png;base64,AA' });
 });
 
 test('round 336: a copy without notes keeps the click of a chart callout', () => {

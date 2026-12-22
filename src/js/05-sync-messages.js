@@ -265,6 +265,7 @@
     // the slide comes as it is there (a click, the videos where they are): nothing is played again, and its animations are done
     // at once; the black screen goes only after that (and only when the presenter's screen is not black)
     goToSlide(payload.slideIndex, payload.showEndState, { step: payload.step, media: Array.isArray(payload.media) ? payload.media : null });
+    if (Number.isInteger(payload.back)) state.returnIndex = payload.back;   // (again: going to a backup slide remembers this window's own last slide)
     showBlank(payload.blank, payload.white);
     ink.strokes.clear(); ink.render();   // (every line there is follows the snapshot, ink.sendAll: lines erased under the hold screen do not come back)
     if (payload.talkEnd === true && sync.kind.audience) talkEnd.open();

@@ -109,3 +109,30 @@ test('the suggested end time leaves out what is won back already; a new point ke
   assert.deepEqual(shown(true, true), ['editor.subsUnkeep', 'editor.subsUpdate', 'editor.subsNarration']);
   assert.deepEqual(shown(false, false), ['editor.subsKeep', 'editor.subsNarration']);
 });
+
+test('a transcript goes into the browser with all its lines or not at all', async () => {
+  const { adopt } = load([['adopt', '16-transcript-keeper.js']]);
+  const asked = [], put = [];
+  const store = { put: row => put.push(row) }, item = { id: 't' };
+  assert.equal(await adopt.call({ ask: async (mode, work, names) => { asked.push(names); work(store, store); return { value: undefined }; } }, item, [{ seq: 0 }, { seq: 1 }]), true);
+  assert.deepEqual([asked.join(), put.length, item.browser], ['sessions,lines', 3, true]);
+});
+
+test('a transcript deleted while it is being kept leaves memory after its last words', async () => {
+  const { transcriptKeeper: { forget } } = load([['transcriptKeeper', '16-transcript-keeper.js']], { IDBKeyRange: { bound: () => null } });
+  const memory = new Set(['t']);
+  let land;
+  const session = { id: 't', writes: new Promise(done => { land = done; }).then(() => memory.add('t')) };
+  const done = forget.call({ session, end() { this.session = null; }, memory: { forget: id => memory.delete(id) }, amend: work => work(), ask: async () => null }, { id: 't' });
+  land();
+  await done;
+  assert.equal(memory.size, 0);
+});
+
+test('after the snapshot, Back on a backup slide goes where the presenter came from', () => {
+  const state = { currentIndex: 0, returnIndex: -1 }, noop = () => {}, classes = { add: noop, remove: noop };
+  const { applySnapshot } = load(['applySnapshot'], { ink: { strokes: new Map(), render: noop }, sync: { kind: {} }, applyAudienceHold: noop, runSeed: {}, stage: { classList: classes }, agenda: {}, state, adjustableValues: {}, breakTimers: {}, effectRuns: { apply: noop },
+    goToSlide() { state.returnIndex = 0; }, showBlank: noop, showAudienceWaiting: noop, keepHeldAudienceQuiet: noop, requestAnimationFrame: noop });
+  applySnapshot({ slideIndex: 9, back: 4 });
+  assert.equal(state.returnIndex, 4);
+});

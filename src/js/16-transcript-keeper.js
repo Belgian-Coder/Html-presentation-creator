@@ -271,8 +271,7 @@
     /** Copies a transcript of the file into this browser (to edit it here). */
     async adopt(item, lines) {
       const note = { id: item.id, at: item.at, lang: item.lang, title: item.title, count: lines.length, ms: item.ms, marks: item.marks, partial: false, updated: Date.now() };
-      let ok = !!(await this.ask('readwrite', store => store.put(note)));
-      for (const line of lines) ok = ok && !!(await this.ask('readwrite', store => store.put(Object.assign({}, line, { id: item.id })), 'lines'));
+      const ok = !!(await this.ask('readwrite', (notes, rows) => { notes.put(note); lines.forEach(line => rows.put(Object.assign({}, line, { id: item.id }))); }, ['sessions', 'lines']));   // (all or nothing: a note with some of its lines would hide the file's whole transcript)
       if (ok) item.browser = true;   // (else the file's lines stay the ones shown)
       return ok;
     },
@@ -320,6 +319,7 @@
       const written = session ? session.writes : null;
       await this.amend(async () => {
         await written;
+        this.memory.forget(item.id);   // (again: its last words may have come in meanwhile)
         await this.ask('readwrite', store => store.delete(item.id));
         await this.ask('readwrite', store => store.delete(IDBKeyRange.bound([item.id, 0], [item.id, Number.MAX_SAFE_INTEGER])), 'lines');
       });

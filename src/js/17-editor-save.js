@@ -68,7 +68,7 @@
       }
       const assetsBlock = copy.getElementById('deckAssets'), heldAssets = held.find(item => item.element.id === 'deckAssets');
       let assets;
-      const brokenAssets = broken.has('deckAssets') && !destinations.has('new') ? (destinations.size > 1 ? withoutUnusedFiles(broken.get('deckAssets'), copy) : broken.get('deckAssets')) : '';   // (a copy for others: the private recordings and the files of left-out slides still leave it)
+      const brokenAssets = broken.has('deckAssets') && !destinations.has('new') ? (destinations.size > 1 || (options && options.scope) ? withoutUnusedFiles(broken.get('deckAssets'), copy) : broken.get('deckAssets')) : '';   // (a copy for others: the private recordings and the files of left-out slides still leave it)
       if (assetsBlock && broken.has('deckAssets') && !destinations.has('new')) {   // (an ASSETS block that could not be read: its own text, every picture in it kept; a new presentation takes only the files it uses)
         if (heldAssets) parts.push([heldAssets.marker, brokenAssets]); else assetsBlock.textContent = brokenAssets;
         keepNewFilesOf(copy, files || readAssetsOf(this.model), broken.get('deckAssets'));   // (pictures added or replaced since: on their slides themselves)

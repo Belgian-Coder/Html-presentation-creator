@@ -100,9 +100,11 @@ for (const big of [false, true]) {
       context.dataBlocks.remember(model);
       for (const options of [{}, { savedAt: 'now' }, { newFile: true }, { withoutPresenter: true }]) {
         const saved = textOf(context.serialize.call(editor, options), id);
-        if (id === 'deckAssets' && options.withoutPresenter) {   // (round 336: a copy for others: a file no slide names, such as a private recording, is emptied; the rest stays byte for byte)
-          assert.ok(/"img\/unused\.png": ""/.test(saved), 'the unused file left the copy');
-          assert.equal(saved, original.replace(/("img\/unused\.png": )"data:[^"]*"/, '$1""'));
+        if (id === 'deckAssets' && options.withoutPresenter) {   // (round 336: a copy for others: a new block of the files its slides use; nothing else of the damaged text, which may hold a private recording)
+          const files = JSON.parse(saved), read = context.salvageJsonLines(original);
+          assert.ok(Object.keys(files).length, 'the pictures in use stay');
+          assert.ok(!('img/unused.png' in files), 'the unused file left the copy');
+          Object.keys(files).forEach(name => assert.equal(files[name], read[name]));
         } else assert.equal(saved, original, id + ' with ' + JSON.stringify(options));
       }
       model.getElementById(id).textContent = '\n{}\n';   // (a change made to the block in the editor never replaces the text it had)

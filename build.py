@@ -857,6 +857,9 @@ def extract(saved_path, prefixes):
                     raise SystemExit('extract: nothing written. %s is a new slide: extract "slides", so the order takes it too' % name)
                 keep('slides/' + name, section)
         if ordered:
+            outside = sorted(name for name in set(names) ^ set(old_names) if not wanted('slides/' + name))
+            if outside:
+                raise SystemExit('extract: nothing written. The order takes slides in or out (%s): extract "slides", so their files follow' % ', '.join(outside))
             keep('slides/order.txt', '\n'.join(names) + '\n')
             gone_slides = sorted(set(old_names) - set(names))
     known = [item for item in items if item != '@slides'] + slide_paths

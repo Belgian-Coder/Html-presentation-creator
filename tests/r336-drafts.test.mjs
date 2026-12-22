@@ -72,15 +72,15 @@ test('continuing with one draft leaves the other tabs\' drafts for good', async 
 });
 
 test('a new talk\'s draft keeps which talk it is and its file, and Restore takes them back', async () => {
-  const editor = { freshDeckId: 'deck-new', freshNameSlide: { deckId: 'deck-new', name: 'a' }, freshFile: { deckId: 'deck-new' } };
+  const editor = { freshDeckId: 'deck-new', freshNameSlide: { deckId: 'deck-new', name: 'a' }, freshFile: { deckId: 'deck-new', record: { print: 'p' } } };
   const { freshTalkDraft } = load(['freshTalkDraft'], { editor });
   const draft = freshTalkDraft({ at: 1 });
-  const stored = { file: { name: 'new.html' }, fileSaved: { print: 'p' } };
+  const stored = { file: { name: 'new.html' }, fileSaved: { print: 'a newer save from another tab' } };
   const { takeFreshTalk } = load(['takeFreshTalk'], { editorStore: (store, owner) => ({ get: async key => (owner === 'deck-new' ? stored[key] : undefined) }) });
   const back = {};
   await takeFreshTalk.call(back, draft.fresh);
   assert.equal(back.freshDeckId, 'deck-new');
-  assert.deepEqual(plain(back.freshFile), { handle: stored.file, name: 'new.html', record: stored.fileSaved, deckId: 'deck-new' });
+  assert.deepEqual(plain(back.freshFile), { handle: stored.file, name: 'new.html', record: { print: 'p' }, deckId: 'deck-new' }, 'the save the draft goes on from: a newer one is asked about');
   assert.equal(back.fileHandle, stored.file);
 });
 
