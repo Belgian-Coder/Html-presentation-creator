@@ -267,10 +267,12 @@ export async function editor(ctx) {
     await goSlide('numbers'); await sleep(400);
     const rightmost = await evaluate(`(() => { const els = [...document.querySelectorAll('.editor-canvas section.scene .content *')].filter(e => e.getClientRects().length && e.children.length === 0 && e.textContent.trim() && e.getBoundingClientRect().width < 400); els.sort((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right); if (!els[0]) return null; const r = els[0].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
     const drawerState = () => evaluate(`(() => ({ shift: document.querySelector('.editor-stage-box').style.translate, open: document.querySelector('.editor-dock[data-dock=right]').classList.contains('is-open'), selected: !!document.querySelector('.editor-canvas .is-editor-selected') }))()`);
+    check(!!rightmost, 'drawer at 1024: no element near the right side of the slide to press');
     if (rightmost) {
       await mouse('mouseMoved', rightmost[0], rightmost[1], { button: 'none' }); await mouse('mousePressed', rightmost[0], rightmost[1]); await mouse('mouseReleased', rightmost[0], rightmost[1]); await sleep(500);
       await mouse('mouseMoved', 1012, 384, { button: 'none' }); await mouse('mousePressed', 1012, 384); await mouse('mouseReleased', 1012, 384); await sleep(900);
       const opened = await drawerState();
+      check(opened.open && opened.shift, 'drawer at 1024: a press on the edge tab did not open the Properties drawer beside the element (' + JSON.stringify(opened) + ')');
       if (opened.open && opened.shift) {
         const now = await evaluate(`(() => { const r = document.querySelector('.editor-canvas .is-editor-selected').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
         await mouse('mouseMoved', now[0], now[1], { button: 'none' }); await mouse('mousePressed', now[0], now[1]); await mouse('mouseReleased', now[0], now[1]); await sleep(900);
@@ -288,6 +290,7 @@ export async function editor(ctx) {
       const tab = await evaluate(`(() => { const r = document.querySelector('.editor-edge-tab[data-dock=right]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
       const empty = await evaluate(`(() => { const r = document.querySelector('.editor-canvas').getBoundingClientRect(); return [r.x + 8, r.y + r.height / 2]; })()`);
       await mouse('mouseMoved', tab[0], tab[1], { button: 'none' }); await sleep(700);
+      check((await drawerState()).open, 'drawer at 1024: the pointer on the edge tab did not open the Properties drawer');
       if ((await drawerState()).open) {
         await mouse('mouseMoved', rightmost[0], rightmost[1], { button: 'none' }); await sleep(700);
         await mouse('mouseMoved', empty[0], empty[1], { button: 'none' }); await sleep(900);

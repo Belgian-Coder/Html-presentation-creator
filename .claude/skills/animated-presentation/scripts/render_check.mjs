@@ -78,6 +78,7 @@ try {
   // the slide's own script done); an older file without it: its finite animations have ended
   // (endless ones never do). A box caught half-way would look cut off (code-diff folds its red lines away).
   const SETTLED = `(() => { if (typeof window.__deckSettled === 'function') return window.__deckSettled(); const scene = document.querySelector('#stage > section.scene.is-active'); return !scene || !document.getAnimations().some(a => a.playState === 'running' && a.effect && a.effect.target && scene.contains(a.effect.target) && Number.isFinite(a.effect.getComputedTiming().endTime)); })()`;
+  if (onlySlides) [...onlySlides].filter(name => !slides.some(slide => slide.name === name)).forEach(name => report.problems.push(`--slide ${name}: no such slide`));
   for (const [index, slide] of slides.entries()) {
     if ((onlySlides && !onlySlides.has(slide.name)) || (shard && index % shard.n !== shard.i)) continue;
     const before = errors.length;

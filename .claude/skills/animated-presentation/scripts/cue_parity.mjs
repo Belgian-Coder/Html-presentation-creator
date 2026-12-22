@@ -41,7 +41,7 @@ const ACTIVE = `document.querySelector('#stage > section.scene.is-active')`;
 const SETTLED = `(() => typeof window.__deckSettled !== 'function' || window.__deckSettled())()`;
 const LIVE = `(() => { const state = window.__deckCue.live(); return state ? JSON.stringify(state) : 'null'; })()`;
 const pyramids = new Set();   // (the slides that hold a pyramid effect: found by its element in the page, never by a slide name)
-const report = { file: page, slides: 0, comparisons: 0, differences: [], notes: [] };
+const report = { file: page, slides: 0, comparisons: 0, differences: [], notes: [] };   // (notes: what could not be compared; the check then ends with exit code 2)
 
 /** Differences between the live state and a still state of one slide at one step. */
 function compare(slide, step, total, path, live, still) {
@@ -61,6 +61,7 @@ try {
   if (!await evaluate(`!!window.__deckCue`)) throw new Error('this file has no window.__deckCue (an older version of the presentation)');
   const names = (await evaluate(`[...document.querySelectorAll('#stage > section.scene')].map(scene => scene.dataset.name)`)).filter((name, index) => (!onlySlides || onlySlides.has(name)) && (!shard || index % shard.n === shard.i));
   (await evaluate(`[...document.querySelectorAll('#stage > section.scene')].filter(scene => scene.querySelector('.fx-pyramid')).map(scene => scene.dataset.name)`) || []).forEach(name => pyramids.add(name));
+  if (onlySlides && !shard) [...onlySlides].filter(name => !names.includes(name)).forEach(name => report.notes.push(`--slide ${name}: no such slide`));
   const live = new Map();   // slide name -> { total, states: { step: state } }
   // phase A: each slide played with Next presses, and the page's still copy (print, thumbnails, preview) at the start, a middle click and the end
   for (const name of names) {
@@ -112,4 +113,4 @@ report.differences.slice(0, 60).forEach(d => console.log(`  - ${d.slide} click $
 if (report.differences.length > 60) console.log(`  ... ${report.differences.length - 60} more (use --json)`);
 report.notes.forEach(note => console.log('  note: ' + note));
 errors.forEach(text => console.log('  script error: ' + text));
-process.exit(process.exitCode || (report.differences.length || errors.length ? 1 : 0));
+process.exit(process.exitCode || (report.differences.length || errors.length ? 1 : report.notes.length ? 2 : 0));

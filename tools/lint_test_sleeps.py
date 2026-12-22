@@ -68,14 +68,33 @@ def git(*args):
     return result.stdout if result.returncode == 0 else None
 
 
+def new_files(*folders):
+    """The files Git does not know yet, as a diff that adds every line (a plain git diff leaves them out)."""
+    names = git('ls-files', '--others', '--exclude-standard', '--', *folders)
+    if names is None:
+        return None
+    parts = []
+    for name in names.splitlines():
+        try:
+            with open(os.path.join(ROOT, name), encoding='utf-8', errors='replace') as handle:
+                lines = handle.read().splitlines()
+        except OSError:
+            continue
+        parts.append('diff --git a/%s b/%s\n--- /dev/null\n+++ b/%s\n@@ -0,0 +1,%d @@\n%s\n' % (name, name, name, len(lines), '\n'.join('+' + line for line in lines)))
+    return ''.join(parts)
+
+
 def main():
     """Checks the lines changed against the merge base with origin/main (else the local main); passes when there is no git or no base."""
     base = (git('merge-base', 'HEAD', 'origin/main') or git('merge-base', 'HEAD', 'main') or '').strip()
     if not base:
         print('WARN lint_test_sleeps: no Git history to compare with: nothing checked')
         return 0
-    diff = git('diff', '-U0', '--no-color', base, '--', 'tests') or ''
-    messages = lint(diff)
+    diff, added = git('diff', '-U0', '--no-color', base, '--', 'tests'), new_files('tests')
+    if diff is None or added is None:
+        print('lint_test_sleeps: git could not say what changed since %s' % base[:8])
+        return 1
+    messages = lint(diff + ('' if not diff or diff.endswith('\n') else '\n') + added)
     for message in messages:
         print(message)
     if messages:

@@ -324,7 +324,7 @@ export async function lyingBar(ctx) {
     check(!!label && Number(await evaluate(`document.querySelector('section.scene.is-active .fx-poll .fx-adjust input').value`)) === votesMid + 1 && await index() === slideBefore, 'landscape phone / tablet: a tap on a grown poll row\'s label does not add a vote (or it changed the slide)');
     await evaluate(`document.getElementById('deck').classList.add('is-idle'); 1`);
     await evaluate(`document.dispatchEvent(new Event('visibilitychange')); 1`);
-    await swipe(600, 150, 300, 150); await swipe(300, 150, 600, 150); await sleep(500);
+    await swipe(600, 150, 300, 150); await swipe(300, 150, 600, 150); await sleep(500, true);
     check(await evaluate(`document.getElementById('deck').classList.contains('is-idle')`), 'landscape phone: the bar came up by itself on a slide played by touch and covers its bottom rows');
   }
 }
@@ -340,13 +340,14 @@ export async function steppers(ctx) {
       const small = await evaluate(`(() => { const sc = (Number(getComputedStyle(document.querySelector('.stage')).getPropertyValue('--stage-scale')) || 1) * (Number(getComputedStyle(document.querySelector('.stage')).getPropertyValue('--bar-shrink')) || 1);
         return [...document.querySelectorAll('section.scene.is-active .fx-adjust :is(button, input)')].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(), a = getComputedStyle(e, '::after'), pad = a.content !== 'none' && a.position === 'absolute';
           return { name: e.tagName + ' ' + (e.getAttribute('aria-label') || ''), w: Math.round(Math.max(r.width, pad ? parseFloat(a.width) * sc : 0)), h: Math.round(Math.max(r.height, pad ? parseFloat(a.height) * sc : 0)) }; }).filter(x => x.w < 43 || x.h < 43); })()`);
+      check(await evaluate(`[...document.querySelectorAll('section.scene.is-active .fx-adjust :is(button, input)')].some(e => e.getClientRects().length)`), `landscape phone: ${name} shows no number steppers`);
       for (const x of small) check(false, `landscape phone: ${name} ${x.name} has a ${x.w}x${x.h} hit area (44x44 wanted)`);
     }
     for (const [name, part] of [['template-wheel', '.fx-wheel'], ['template-before-after', '.fx-before-after']]) {
       await evaluate(`location.hash = ${JSON.stringify(name)}; 1`); await sleep(1800);
       await evaluate(`document.getElementById('deck').classList.add('is-idle'); 1`);
       const at = await middle(`document.querySelector('section.scene.is-active ${part}')`);
-      if (at) { await tap(at[0], at[1]); await sleep(500); }
+      if (at) { await tap(at[0], at[1]); await sleep(500, true); }
       check(!!at && await evaluate(`document.getElementById('deck').classList.contains('is-idle')`), `landscape phone: a tap on ${part} shows the controls bar over the effect`);
     }
   }

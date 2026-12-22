@@ -427,7 +427,8 @@ class Edit:
         candidate.path, candidate.text = out, text
         candidate.parse()
         errors, warnings = validate(candidate)
-        new_errors = [e for e in errors if e not in validate(self.deck)[0]]
+        old_errors, old_warnings = (set(found) for found in validate(self.deck))   # (once: a big deck with many warnings)
+        new_errors = [e for e in errors if e not in old_errors]
         if new_errors and not self.args.get('--force'):
             print('(dry run) Would be refused: the change would add these errors (use --force to write anyway):' if self.args.get('--dry-run') else 'Not written: the change would add these errors (use --force to write anyway):')
             for error in new_errors:
@@ -445,7 +446,7 @@ class Edit:
         write_atomic(out, text.encode('utf-8'))
         print(message + '  [written: ' + os.path.basename(out) + ', previous version: ' + os.path.basename(out) + '.bak]')
         for warning in warnings:
-            if warning not in validate(self.deck)[1]:
+            if warning not in old_warnings:
                 print('  warning: ' + warning)
 
 
@@ -1297,7 +1298,7 @@ def parse_args(argv):
     while index < len(argv):
         item = argv[index]
         if item.startswith('--'):
-            if item in ('--json', '--dry-run', '--force', '--all', '--replace', '--first', '--last', '--missing'):
+            if item in ('--json', '--dry-run', '--force', '--all', '--replace', '--first', '--last', '--missing', '--keep-morph'):
                 options[item] = True
             elif item == '--remove':
                 options.setdefault('--remove', [])
@@ -1319,7 +1320,7 @@ def parse_args(argv):
 
 def read_input(options):
     if '--file' in options:
-        with open(options['--file'], encoding='utf-8') as handle:
+        with open(options['--file'], encoding='utf-8-sig') as handle:   # (Windows PowerShell starts a UTF-8 file with a BOM: never part of the slide)
             return handle.read()
     if '--text' in options:
         return options['--text']
@@ -1775,12 +1776,15 @@ def cmd_move_slide(deck, command, rest, options):
     return 0
 
 
+NOTES_HTML = re.compile(r'''</?(?:p|ul|ol|li|b|strong|em|i|u|s|a|span|br|mark|code|kbd|sub|sup|small|div|blockquote|h[1-6])(?:\s+[\w:-]+(?:=(?:"[^"]*"|'[^']*'))?)*\s*/?>''', re.I)   # (a real tag; "a<b" in plain words is none)
+
+
 def cmd_set_notes(deck, command, rest, options):
     """set-notes: a slide's speaker notes."""
     edit = Edit(deck, options)
     slide = deck.slide(rest[0])
     value = read_input(options)
-    if '<' not in value:   # plain text: one paragraph per line; "2: text" lights up at click 2 (as the editor writes it)
+    if not NOTES_HTML.search(value):   # plain text: one paragraph per line; "2: text" lights up at click 2 (as the editor writes it)
         paragraphs = []
         for line in value.replace('\\n', '\n').splitlines():   # (a typed \n is a line break)
             line = line.strip()
@@ -2152,6 +2156,10 @@ def cmd_set_translations(deck, command, rest, options):
     unknown = [key for key in wanted if key not in rows]
     if unknown:
         raise SystemExit('Unknown id(s): %s (run: deck.py translations FILE %s --slide NAME)' % (', '.join(unknown), code))
+    if isinstance(given, list) and not options.get('--force'):   # (the ids count the texts of a slide: one added or removed since moves them all)
+        moved = [str(row['id']) for row in given if isinstance(row, dict) and isinstance(row.get('original'), str) and row.get(code) is not None and str(row.get('id')) in rows and row['original'].strip() != rows[str(row['id'])]['original'].strip()]
+        if moved:
+            raise SystemExit('Not written: the slides changed after this list was made, so %d id(s) now name another text: %s. Make the list again (deck.py translations FILE %s), or use --force.' % (len(moved), ', '.join(moved[:8]) + (', …' if len(moved) > 8 else ''), code))
     edit = Edit(deck, options)
     written = kept = 0
     for key, value in wanted.items():
@@ -2341,15 +2349,16 @@ COPY_POLICY = [
     ('new slidesOnly', 'attr', 'data-optional-chapters'),
     ('noNarration', 'attr', 'data-estimate', 'section.scene'),
     ('view slidesOnly noPresenter', 'attr', 'data-spotlight'),
-    ('view slideCopy', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'),
+    ('view new slideCopy', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'),
     ('view new slideCopy', 'attr', 'data-trans-state'),
-    ('view', 'attr', 'data-glossary'),
-    ('share slideCopy', 'attr', 'data-rid data-rid-next'),
+    ('view new', 'attr', 'data-glossary'),
+    ('share new slideCopy', 'attr', 'data-rid data-rid-next'),
     ('view new', 'attr', 'data-from-table data-from-column data-from-row data-block'),
     ('view preview', 'remove', '.speaker-notes [data-sample]'),
     ('view slidesOnly preview', 'attr', 'data-sample data-samples data-editor-step-added'),
-    ('slidesOnly slideCopy', 'attr', 'data-note-step data-speaker'),
-    ('narrated', 'attr', 'data-narration-tts', '[data-narration]'),
+    ('slideCopy', 'attr', 'data-note-step', '.speaker-notes '),
+    ('slidesOnly slideCopy', 'attr', 'data-speaker'),
+    ('narrated', 'spoken', 'data-narration-tts'),
     ('noNarration slideCopy', 'attrs', 'data-narration data-transcript', 'section.scene'),
     ('slideCopy', 'attr', 'data-advance data-branch data-rejoin data-estimate', 'section.scene'),
     ('slideCopy', 'attrs', 'data-tr', '.speaker-notes'),

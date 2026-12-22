@@ -83,6 +83,11 @@ const RINGS = `(() => { const probe = document.createElement('i'); probe.style.c
 
 /** A mobile screen of this size with a finger as the pointer, then the deck opened fresh (and a query for the address). */
 async function device(width, height, query = '') {
+  const started = await startDevice(width, height, query);
+  if (!started) problems.push(`the page did not start at ${width} x ${height} ${query}`);   // (the checks behind "if (await device(...))" are skipped: never a silent pass)
+  return started;
+}
+async function startDevice(width, height, query) {
   const self = ((await call('Target.getTargetInfo')).result || {}).targetInfo || {};
   for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && t.targetId !== self.targetId && /Presentation\.html|Viewer\.html/.test(t.url)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});   // (an earlier part may leave an audience or extra window open: the editor rightly will not open while one is)
   await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true, screenWidth: width, screenHeight: height });

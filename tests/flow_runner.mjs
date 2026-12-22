@@ -97,6 +97,7 @@ export function flowRunner({ label, onlyEnv, problems, errors, warnings = null, 
     }
     const shardAt = process.argv.indexOf('--shard'), shard = shardAt > 0 ? (([index, total]) => ({ index, total }))(process.argv[shardAt + 1].split('/').map(Number)) : null;
     const only = process.env[onlyEnv] ? process.env[onlyEnv].split(',') : null;
+    if (only) only.filter(name => !parts.some(p => p.name === name)).forEach(name => problems.push(`no part named ${name}`));   // (a typing mistake never passes as "0 problems")
     const failed = [];
     for (const one of parts) {
       if (shard && one.group % shard.total !== shard.index) continue;

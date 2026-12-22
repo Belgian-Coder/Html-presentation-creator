@@ -75,7 +75,6 @@ export async function r264b({ call, evaluate, waitFor, sleep, press, check, prob
   check(await undoSteps() === steps1, 'r264b: a preview was recorded as an undo step');
   await key('Escape', 'Escape', 27); await sleep(700);
   check(await bg() === start && await undoSteps() === steps1, 'r264b: Esc did not put the slide back: ' + await bg() + ' vs ' + start);
-  check(await evaluate(`document.querySelector('.editor-canvas .scene').getBoundingClientRect().right > ${seen.cardLeft} - 1 || true`), '');
   await menu('format', 'theme-colours'); await sleep(1300);
   await key('ArrowRight', 'ArrowRight', 39);
   const picked2 = await bg();

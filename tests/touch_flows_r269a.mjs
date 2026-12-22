@@ -32,10 +32,12 @@ export async function r269a({ call, evaluate, waitFor, sleep, check, problems, d
       check(!read, 'r269a P2: the reading view reaches into a side inset in ' + name + ': ' + read);
       if (!await open(w, h, ins)) return;
       await evaluate(`document.getElementById('btnEditor').click(); 1`); await sleep(2500);
+      check(await waitFor(`!!document.querySelector('.editor-bar')?.getClientRects().length`, 8000), 'r269a P3: the editor did not open in ' + name);
       const bars = '.editor-bar > *, .editor-statusbar > *';
       check(!await evaluate(outside(bars, ins, 'tb')), 'r269a P3: the editor bars reach into the ' + name + ' insets: ' + await evaluate(outside(bars, ins, 'tb')));
       if (!await open(w, h, ins)) return;
       await evaluate(`document.getElementById('btnPresenter').click(); 1`); await sleep(1800);
+      check(await waitFor(`document.getElementById('deck').classList.contains('is-presenter') && !!document.querySelector('.presenter-notes')`, 8000), 'r269a P4: the presenter view did not open in ' + name);
       const pres = '.presenter-drawer-tab, .presenter-notes, .presenter-phone-nav, .presenter-controls';
       check(!await evaluate(outside(pres, ins, 'lrb')), 'r269a P4: the presenter view reaches into the ' + name + ' insets: ' + await evaluate(outside(pres, ins, 'lrb')));
       for (let i = 0; i < 3 && await evaluate(`document.getElementById('deck').classList.contains('is-presenter')`); i++) { await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1`); await sleep(500); }   // (leave the presenter view: the page keeps the place across a reload, so a later part would open in it)

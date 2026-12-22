@@ -72,7 +72,8 @@
        lean (view and noPresenter together), all (every copy and the file's own save, also Settings' Save a copy).
      A row: [destinations that drop it, kind, what, only on (a selector, 'attr' and 'attrs' rows)]. 'attr' takes the attributes off every element (the deck too), 'attrs'
      every attribute that is one of the names or starts with one and "-" (its languages: data-narration-nl), 'json' empties a data block (or, 'empty', clears a text
-     block), 'remove' takes out the elements of a selector, 'texts' drops the interface texts whose key starts with one of the prefixes. */
+     block), 'remove' takes out the elements of a selector, 'texts' drops the interface texts whose key starts with one of the prefixes,
+     'spoken' the words of a computer voice where a recording in the same language plays. */
   const COPY_POLICY = [
     ['all', 'remove', 'script#deckUiTextsLang'],   // (the Dutch and French interface table of files saved before round 231: the interface is English only now)
     ['view slidesOnly noPresenter preview new', 'attr', 'data-rehearsal-audio'],   // (the author's own voice recordings)
@@ -84,15 +85,16 @@
     ['new slidesOnly', 'attr', 'data-optional-chapters'],   // (what may be left out when late: the presenter's planning)
     ['noNarration', 'attr', 'data-estimate', 'section.scene'],   // (round 295: planned seconds are the speaker's plan: not for an audience (slides only) or a reviewer; a narrated copy keeps them, a slide without narration waits that long)
     ['view slidesOnly noPresenter', 'attr', 'data-spotlight'],   // (round 295: the author's own pointer and spotlight settings of this browser: not in an audience, review or narrated copy; round 303: nor in any copy that goes to someone else (with notes, without the presenter view, a print copy): only Save, Save as and Play from here keep them)
-    ['view slideCopy', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'],
+    ['view new slideCopy', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'],
     ['view new slideCopy', 'attr', 'data-trans-state'],   // (which translations a machine made and what original they belong to: for the editor's review)
-    ['view', 'attr', 'data-glossary'],   // (the translation glossary: words never translated, word pairs, je or u)   // (notes and comments for the editor)
-    ['share slideCopy', 'attr', 'data-rid data-rid-next'],   // (the ids that tie a review comment to its element: only a copy for review carries them)
+    ['view new', 'attr', 'data-glossary'],   // (the translation glossary: words never translated, word pairs, je or u)   // (notes and comments for the editor)
+    ['share new slideCopy', 'attr', 'data-rid data-rid-next'],   // (the ids that tie a review comment to its element: only a copy for review carries them)
     ['view new', 'attr', 'data-from-table data-from-column data-from-row data-block'],   // (the marks that link a slide to a data table or a block)
     ['view preview', 'remove', '.speaker-notes [data-sample]'],   // (a starter's example tip, never edited: not the speaker's words, so not in a copy without the editor, nor in Play from here or a print; the exports drop it with notesWithoutSamples)
     ['view slidesOnly preview', 'attr', 'data-sample data-samples data-editor-step-added'],   // (example-text marks, and a click the editor added with an animation, only matter to the editor)
-    ['slidesOnly slideCopy', 'attr', 'data-note-step data-speaker'],   // (who presents which chapter is for the presenters, not for a copy without notes)
-    ['narrated', 'attr', 'data-narration-tts', '[data-narration]'],   // (spoken words made from the notes, on a slide whose recording is what plays)
+    ['slideCopy', 'attr', 'data-note-step', '.speaker-notes '],   // (only the notes': a chart's callout keeps its click)
+    ['slidesOnly slideCopy', 'attr', 'data-speaker'],   // (who presents which chapter is for the presenters, not for a copy without notes)
+    ['narrated', 'spoken', 'data-narration-tts'],   // (spoken words made from the notes, on a slide whose recording is what plays: in each language by itself)
     ['noNarration slideCopy', 'attrs', 'data-narration data-transcript', 'section.scene'],   // (a narration, its spoken words and transcript, in every language: made from the notes, so not in a copy without them nor for a reviewer)
     ['slideCopy', 'attr', 'data-advance data-branch data-rejoin data-estimate', 'section.scene'],   // (the copied slide's own place in the talk: its auto-advance, lesson branches and planned time; data-skip and data-backup stay on purpose: photos that overflow a skipped or backup slide stay skipped or backup with it)
     ['slideCopy', 'attrs', 'data-tr', '.speaker-notes'],   // (the notes' translations: the notes stay with the slide they were written for)
@@ -208,6 +210,7 @@
       const inAll = selector => scopes().flatMap(scope => (scope.matches && scope.matches(selector) ? [scope] : []).concat(Array.from(scope.querySelectorAll(selector))));   // (the layouts a copy keeps are part of it: the policy reaches into them too; `copy` may be one slide, which counts too)
       if (kind === 'attrs') inAll(only || '*').forEach(element => { let hit = false; Array.from(element.attributes).forEach(({ name }) => { if (list.some(prefix => name === prefix || name.startsWith(prefix + '-'))) { element.removeAttribute(name); hit = true; } }); if (hit) own(element); });
       else if (kind === 'attr') inAll(list.map(name => only + '[' + name + ']').join(', ')).forEach(element => { own(element); list.forEach(name => element.removeAttribute(name)); });
+      else if (kind === 'spoken') inAll('section.scene').forEach(scene => Array.from(scene.attributes).forEach(({ name }) => { if ((name === what || name.startsWith(what + '-')) && scene.getAttribute('data-narration' + name.slice(what.length))) { own(scene); scene.removeAttribute(name); } }));
       else if (kind === 'remove') inAll(what).forEach(element => { own(element); element.remove(); });
       else if (!copy.getElementById) return;   // (one slide: no data blocks, no interface texts)
       else if (kind === 'json' || kind === 'empty') list.forEach(id => { const block = copy.getElementById(id); if (!block) return; if (!isEmptyData(block.textContent)) count++; block.textContent = kind === 'json' ? '\n{}\n' : ''; });
@@ -291,8 +294,13 @@
     const routes = parseJsonOr(deckElement.getAttribute('data-routes'), []);
     if (version || !Array.isArray(routes)) deckElement.removeAttribute('data-routes');
     else {
-      const left = routes.map(route => Object.assign({}, route, { slides: (route.slides || []).filter(name => keep.has(name)) })).filter(route => route.slides.length);
+      const left = routes.map(route => Object.assign({}, route, { slides: (route.slides || []).filter(name => keep.has(name)) }, route.times && typeof route.times === 'object' ? { times: Object.fromEntries(Object.entries(route.times).filter(([name]) => keep.has(name))) } : {})).filter(route => route.slides.length);
       if (left.length) deckElement.setAttribute('data-routes', JSON.stringify(left)); else deckElement.removeAttribute('data-routes');
+    }
+    if (all.some(scene => !keep.has(scene.getAttribute('data-name')))) {   // (what was said on the slides that leave, and their names, leave too)
+      ['data-transcripts', 'data-rehearsal-audio'].forEach(name => deckElement.removeAttribute(name));
+      const optional = parseJsonOr(deckElement.getAttribute('data-optional-chapters'), []), stay = Array.isArray(optional) ? optional.filter(name => keep.has(name)) : [];
+      if (stay.length) deckElement.setAttribute('data-optional-chapters', JSON.stringify(stay)); else deckElement.removeAttribute('data-optional-chapters');
     }
     return cut;
   }

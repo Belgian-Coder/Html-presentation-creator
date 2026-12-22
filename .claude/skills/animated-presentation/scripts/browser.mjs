@@ -182,14 +182,17 @@ const timer = setInterval(() => {
   const { targetId } = (await send('Target.createTarget', { url: 'about:blank' })).result;
   const { sessionId } = (await send('Target.attachToTarget', { targetId, flatten: true })).result;
   const call = (method, params) => send(method, params, sessionId);
-  const errors = [];
+  const errors = [], others = new Set();   // (others: the sessions of windows the page opened, whose script errors count too)
   listeners.push(m => {
+    if (m.method === 'Target.attachedToTarget' && m.params.targetInfo.type === 'page' && m.params.targetInfo.targetId !== targetId) { others.add(m.params.sessionId); send('Runtime.enable', {}, m.params.sessionId); return; }
+    if (others.has(m.sessionId)) { if (m.method === 'Runtime.exceptionThrown') errors.push('second window: ' + (m.params.exceptionDetails.exception?.description?.split('\n')[0] || m.params.exceptionDetails.text)); return; }
     if (m.sessionId !== sessionId) return;
     if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description?.split('\n')[0] || m.params.exceptionDetails.text);
     if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map(a => a.value || a.description).join(' ').slice(0, 300));
     if (m.method === 'Page.javascriptDialogOpening') call('Page.handleJavaScriptDialog', { accept: true });
   });
   await call('Runtime.enable'); await call('Page.enable');
+  await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
   await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });   // (as most screens: animations on)
   const evaluate = async expression => { const r = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.error) throw new Error(r.error.message); if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || 'evaluate failed'); return r.result?.result?.value; };
