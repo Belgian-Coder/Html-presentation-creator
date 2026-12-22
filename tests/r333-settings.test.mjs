@@ -9,6 +9,7 @@ import { parseDocument } from './minidom.mjs';
 const probe = parseDocument('<p>x</p>').children[0];
 Object.defineProperty(Object.getPrototypeOf(probe.children[0]), 'nodeValue', { get() { return this.text; }, set(value) { this.text = value; } });
 Object.defineProperty(Object.getPrototypeOf(probe.children[0]), 'parentElement', { get() { return this.parent; } });
+Object.defineProperty(Object.getPrototypeOf(probe.children[0]), 'childNodes', { get() { return []; } });
 Object.defineProperty(Object.getPrototypeOf(probe), 'classList', { get() { return { contains: name => this.className.split(' ').includes(name) }; } });
 
 // (the tiny DOM knows no :not: the one closest() that asks it, for a label that follows its words, finds none here)
@@ -30,7 +31,7 @@ function page(lang, kept = {}, html = HTML) {
     location: { search: lang ? '?lang=' + lang : '', hash: '' }, parseJsonOr: (text, other) => (text ? JSON.parse(text) : other),
     storage: { read: key => store.get(key) ?? null, write: (key, value) => (value === null ? store.delete(key) : store.set(key, value)) },
     CONFIG: { storageKeys: { slideTexts: 'texts', language: 'language' } }, showToast() {}, ui: key => key,
-    asLanguage: (code, work) => work(), afterTextsChanged() {},
+    asLanguage: (code, work) => work(), afterTextsChanged() {}, textEditor: { markOutOfDate() {} },
   });
   context.deckLanguages.init();
   context.slideTexts.collect();
@@ -39,7 +40,7 @@ function page(lang, kept = {}, html = HTML) {
   return { context, store, scenes, item, texts: context.slideTexts };
 }
 /** The helpers of section 14 that exist (the old code lacks the new ones). */
-function sources() { return ['BLANK_TEXT', 'translatedUnit', 'itemsShownIn'].filter(name => { try { load([name]); return true; } catch (e) { return false; } }); }
+function sources() { return ['BLANK_TEXT', 'emptiedTexts', 'cloneWithEmptied', 'translatedUnit', 'itemsShownIn'].filter(name => { try { load([name]); return true; } catch (e) { return false; } }); }
 
 /** The file as a copy starts from it, with the browser's texts written in. */
 function copyOf(texts, onlyKeys) {
@@ -100,6 +101,35 @@ test('a text changed again in the Texts drawer after the editor took the first c
   texts.set(item('Same brand'), 'Again');
   take();
   assert.equal(brand(), 'Typed in the editor', 'words typed in the editor since are never overwritten');
+});
+
+test('a file that holds an emptied translation: later texts of the slide keep their own change, and the emptied one can be filled again', () => {
+  const html = HTML.replace(/data-tr-nl="Hallo wereld"/, 'data-tr-nl=" "').replace('</h1><p>', '</h1><p data-tr-nl="Ja">Yes</p><p data-tr-nl="Ja">Sure</p><p>');
+  const { texts, scenes, item } = page('nl', {}, html), dutch = () => { const file = parseDocument(html); texts.writeInto(file); return [file.querySelector('h1'), ...file.querySelectorAll('p')].slice(0, 3).map(element => element.getAttribute('data-tr-nl')); };
+  assert.equal(scenes[0].querySelector('h1').textContent, '');
+  texts.set(texts.items.filter(one => one.original === 'Ja')[1], 'Zeker');
+  assert.deepEqual(dutch(), [' ', 'Ja', 'Zeker']);
+  texts.set(texts.items.find(one => one.kind === 'text' && one.original === ''), 'Dag');
+  assert.deepEqual(dutch(), ['Dag', 'Ja', 'Zeker']);
+});
+
+test('a text of the original emptied and taken by the editor: later texts keep their own change, and it can be put back', () => {
+  const html = HTML.replace('</h1><p>', '</h1><p>Yes</p><p>'), { texts, item } = page('', {}, html), file = parseDocument(html), stage = file.getElementById('stage'), taken = {};
+  const take = () => { const saved = plain(texts.savedFor(taken)); texts.writeInto(file, Object.keys(saved), taken); Object.keys(saved).forEach(key => { taken[key] = JSON.stringify(saved[key]); }); };
+  const shown = () => stage.querySelectorAll('p').slice(0, 2).map(element => element.textContent);
+  texts.set(item('Yes'), ''); take();
+  texts.set(item('Same brand'), 'New brand'); take();
+  assert.deepEqual(shown(), ['', 'New brand']);
+  texts.set(item('Yes'), 'Yes'); take();
+  assert.deepEqual(shown(), ['Yes', 'New brand']);
+});
+
+test('a text put back in another tab goes back in this editor too', () => {
+  const { texts, item, store } = page(''), file = parseDocument(HTML), taken = {}, brand = () => file.getElementById('stage').querySelector('p').textContent;
+  const take = () => { const saved = plain(texts.savedFor(taken)); texts.writeInto(file, Object.keys(saved), taken); Object.keys(saved).forEach(key => { taken[key] = JSON.stringify(saved[key]); }); };
+  texts.set(item('Same brand'), 'New brand'); take();
+  store.delete('texts'); texts.reload(); take();
+  assert.equal(brand(), 'Same brand');
 });
 
 test('after a translation was emptied, later changes on that slide reach their own text, and words typed again come back', () => {

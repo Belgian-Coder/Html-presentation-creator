@@ -138,8 +138,8 @@
       record.disabled = !canRecordSound();   // (no microphone here: the line below says what to do instead)
       if (record.dataset.shown !== shown) { record.dataset.shown = shown; record.innerHTML = counting ? '<b class="narr-count">' + this.count + '</b>' : uiIcon(recording ? 'stop' : 'mic'); }
       set('.narr-rec-label', label);
-      box.querySelector('[data-narr-countin]').disabled = busy;
-      box.querySelector('.mic-select').disabled = busy;
+      box.querySelector('[data-narr-countin]').disabled = busy || !canRecordSound();
+      box.querySelector('.mic-select').disabled = busy || !canRecordSound();
       const language = box.querySelector('[data-narr-lang]');
       if (language) { language.disabled = busy; language.value = this.lang; }   // (the take belongs to the language it began in)
       if (!recording) set('.narr-time', this.clock(counting ? 0 : length));

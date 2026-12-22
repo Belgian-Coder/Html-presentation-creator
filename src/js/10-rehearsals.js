@@ -348,7 +348,7 @@
       const last = run || this.saved().filter(one => one.route === route.id).pop() || null;
       const bar = versionBarParts(sequence.map(index => ({ name: scenes[index].dataset.name, chapter: titleOf(scenes[index]), seconds: seconds[index] || 0 })), last && last.slides);
       const box = document.createElement('div');
-      box.className = 'version-runshow';
+      box.className = 'version-runshow' + (last ? ' has-run' : '');
       box.setAttribute('role', 'img');
       box.setAttribute('aria-label', ui(last ? 'rehearse.versionBarRun' : 'rehearse.versionBar', { version: route.name, plan: formatMinutesSeconds(bar.planSeconds), run: formatMinutesSeconds(bar.runSeconds) }));
       box.dataset.route = route.id;

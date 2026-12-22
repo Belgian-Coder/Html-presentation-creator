@@ -242,6 +242,15 @@ test('video export: an error while the recording ends, without a stop after it, 
   second.videoRecorder.end(0);
   second.timers.at(-1)();
   assert.equal(second.cards.length, 1, 'a recorder that cannot stop');
+  const third = await recording();
+  third.videoRecorder.recorder.stop = () => { throw new Error('broken'); };
+  third.videoRecorder.cancel();
+  assert.ok(['done', 'idle'].includes(third.videoRecorder.phase), 'Esc frees the share');
+  const fourth = await recording(), from = fourth.timers.length;
+  fourth.videoRecorder.recorder.stop = () => {};
+  fourth.listeners.error();
+  fourth.timers.slice(from).reverse().forEach(run => run());
+  assert.equal(fourth.cards.length, 1, 'an error with no stop after it');
 });
 
 test('video export: every way out takes the element capture mark off the deck', () => {

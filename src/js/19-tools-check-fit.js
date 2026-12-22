@@ -110,7 +110,7 @@
     /** What every slide's measurement depends on besides its own HTML: theme, custom CSS, deck settings, interface and slide language, and the files (name, length and end of each: cheap). */
     measureEnvironment() {
       const deckElement = editor.model.getElementById('deck'), custom = editor.model.getElementById('deckCustomCss');
-      const assets = editor.modelAssets(), files = Object.keys(assets).map(name => name + ':' + assets[name].length + ':' + assets[name].slice(-16)).join(' ');
+      const assets = editor.modelAssets(), files = Object.keys(assets).map(name => name + ':' + assets[name].length + ':' + assets[name].substr(assets[name].length >> 1, 16) + assets[name].slice(-16)).join(' ');
       return [editorLanguages.code(), editorLanguages.originalCode(), files, document.documentElement.getAttribute('style'), document.documentElement.className, custom ? custom.textContent : '',
         deckElement ? Array.from(deckElement.attributes).map(attribute => attribute.name + '=' + attribute.value).join(' ') : '', ui('editor.checkTextBox')].join('\n');
     },
