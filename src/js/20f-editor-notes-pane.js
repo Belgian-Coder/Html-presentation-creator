@@ -152,7 +152,7 @@
       if (inside && editorCanvas.typingRecorded && this.shownFor === scene) return;   // (typing: the row is ahead of the file)
       const text = editor.notesToText(scene);
       this.syncField();
-      if (!force && this.shownFor === scene && noteLinesText(this.collect()) === text) { this.showTime(); this.light(); return; }
+      if (!force && this.shownFor === scene && noteLinesText(this.collect().filter(line => !line.step || line.text.trim())) === text) { this.showTime(); this.light(); return; }
       const at = inside ? { line: Array.from(box.querySelectorAll('.notes-text')).indexOf(active), offset: textCaretOffset(active) } : null;
       const lines = noteLinesOf(text);
       let redrawn = false;

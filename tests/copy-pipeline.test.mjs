@@ -8,7 +8,7 @@ import { parseDocument } from './minidom.mjs';
 
 const base = load(['parseJsonOr', 'hasOwn']);
 const context = load(
-  ['COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'giveNewDeckId', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'escapeHtml', 'assetRefsOf', 'pruneAssetsOf',
+  ['COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'isEmptyData', 'applyCopyPolicy', 'giveNewDeckId', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'escapeHtml', 'assetRefsOf', 'pruneAssetsOf',
     'fontNamesIn', 'usedFontFaces', 'effectNamesIn', 'dropUnusedEffectCss',
     ...DATA_BLOCK_PIECES, 'readAssetsOf', 'assetLines', 'assetsBlockText', 'writeAssetsOf', 'salvageJsonLines', 'keepNewFilesOf', 'buildCopy', 'bakedLanguageOf', 'openLanguageOf', 'finishCopy', 'serialize'],
   {

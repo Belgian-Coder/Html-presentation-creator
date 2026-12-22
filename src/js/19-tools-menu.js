@@ -43,7 +43,7 @@
         (block.closest('table.data-table') ? item('table-add-row', 'editor.tableAddRow') + item('table-add-column', 'editor.tableAddColumn') + item('table-remove-row', 'editor.tableRemoveRow') + item('table-remove-column', 'editor.tableRemoveColumn') + '<hr>' : '') +
         item('select-like', 'editor.menuSelectLike', editorCanvas.isFree(block) && !block.parentElement.closest('.is-free')) + item('parent', 'editor.menuParent', block.parentElement !== editorCanvas.scene) + item('free', this.group.length > 1 && editorCanvas.groupLayoutMembers().length ? 'editor.menuFreeAll' : free ? 'editor.menuFixed' : 'editor.menuFree', !locked) +
         (free ? item('front', 'editor.menuFront') + item('back', 'editor.menuBack') : '') + '<hr>' +
-        item('copy-style', 'editor.menuCopyStyle') + item('paste-style', 'editor.menuPasteStyle', !!editorLayers.copiedStyle) + item('lock', block.hasAttribute('data-editor-locked') ? 'editor.menuUnlock' : 'editor.menuLock') + '<hr>' +
+        item('copy-style', 'editor.menuCopyStyle') + item('paste-style', 'editor.menuPasteStyle', !!editorLayers.copiedStyle) + item('lock', locked ? 'editor.menuUnlock' : 'editor.menuLock') + '<hr>' +
         (dataHost ? item('edit-data', 'editor.menuEditData') : '') + item('animations', 'editor.menuAnimations') + item('layers', 'editor.menuLayers') + '<hr>' + item('comment', 'editor.menuComment') +
         (editorCanvas.kindOf(block) === 'image' ? item('crop', 'editor.menuCrop') : '') + aiWriting.contextRowsHtml();
       editor.element.appendChild(menu);
@@ -141,7 +141,7 @@
         'group-make': () => this.groupSelection(), 'group-break': () => this.ungroupSelection(),
         'table-add-row': () => editorCanvas.editTable('add-row'), 'table-add-column': () => editorCanvas.editTable('add-column'),
         'table-remove-row': () => editorCanvas.editTable('remove-row'), 'table-remove-column': () => editorCanvas.editTable('remove-column'),
-        lock: () => { if (element) editorLayers.toggle(element, 'data-editor-locked'); },   // unlock: in the Layers tab (a locked element takes no clicks)
+        lock: () => { if (element) editorLayers.toggleLockKey(element); },   // (inside a locked container: the container is unlocked, as Ctrl+Alt+L does)
       };
       if (actions[action]) runSafely('editor menu: ' + action, actions[action]);
     },

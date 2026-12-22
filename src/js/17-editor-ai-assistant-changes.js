@@ -230,7 +230,7 @@
         const list = editorTools.biggestListOf(scene), [target] = list ? editorTools.canvasTwinsOf(scene, [list]) : [];
         if (!target) return;
         editorCanvas.selectElement(target);
-        editorTools.splitSlide();
+        if (!editorTools.splitSlide()) return;   // (nothing to split, or a locked list: said)
         run.record('split', { type: 'splitSlide' }, scene, { undo: false });   // (no Undo of its own: Ctrl+Z takes it back with the rest)
       },
     },

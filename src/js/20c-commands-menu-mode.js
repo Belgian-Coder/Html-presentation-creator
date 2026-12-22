@@ -68,6 +68,7 @@
       this.kept = 'full';
       const check = typeof byId === 'function' && byId('menuModeAll');
       if (check) check.checked = true;
+      if (editor.element) editor.renderPanel();   // (the Layers and Code tabs come with the full menus)
     },
     /** Switches between Simple and all menus. */
     toggle() { this.set(!this.isFull()); },

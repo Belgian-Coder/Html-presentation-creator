@@ -83,13 +83,13 @@
       if (event.key === 'ArrowUp' && collapsed && caret === 0 && index > 0) { event.preventDefault(); placeTextCaret(rows[index - 1].querySelector('.notes-text'), Infinity); return; }
       if (event.key === 'ArrowDown' && collapsed && caret === length && index < rows.length - 1) { event.preventDefault(); placeTextCaret(rows[index + 1].querySelector('.notes-text'), 0); }
     },
-    /** Draws `lines` again with the caret in line `index` at `offset`, and writes them. */
-    redraw(lines, index, offset) {
+    /** Draws `lines` again with the caret in line `index` at `offset`, and writes them (`unwritten`: only draws them). */
+    redraw(lines, index, offset, unwritten) {
       const box = this.element.querySelector('.notes-pane-lines');
       const html = lines.map((line, at) => this.lineHtml(line, at)).join('');
       try { box.innerHTML = html; } catch (error) { if (!error || error.name !== 'NotFoundError') throw error; box.innerHTML = html; }   // (a focused line goes: its focusout draws them in between)
       placeTextCaret(box.children[clamp(index, 0, box.children.length - 1)].querySelector('.notes-text'), offset);
-      this.write();
+      if (!unwritten) this.write();
       this.light();
     },
     /* ---- The list of clicks (round 251): the chip, or Alt+↓ at the start of a line ---- */
@@ -161,6 +161,7 @@
       if (all[index].step !== step) {
         runSafely('notes typing', () => editorCanvas.finishTyping());   // (the typing before it is a step of its own)
         all[index].step = step;
+        if (!all[index].text.trim()) { this.redraw(all, index, 0, true); return; }   // (the slide keeps no empty line: the chip waits in the row for its words)
         this.redraw(all, index, 0);
         runSafely('notes typing', () => editorCanvas.finishTyping());   // (the pick is its own undo step)
       } else placeTextCaret(this.element.querySelector('.notes-pane-lines').children[index].querySelector('.notes-text'), 0);

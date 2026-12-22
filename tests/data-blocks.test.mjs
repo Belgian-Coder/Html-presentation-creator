@@ -80,7 +80,7 @@ const textOf = (html, id) => (new RegExp('<script id="' + id + '">([\\s\\S]*?)</
 function pipeline() {
   const blocks = load([...DATA_BLOCK_PIECES], { parseJsonOr: base.parseJsonOr, document: parseDocument('') });
   return load(
-    ['COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'giveNewDeckId', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'assetRefsOf', 'pruneAssetsOf',
+    ['COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'isEmptyData', 'applyCopyPolicy', 'giveNewDeckId', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'assetRefsOf', 'pruneAssetsOf',
       'readAssetsOf', 'assetLines', 'assetsBlockText', 'writeAssetsOf', 'salvageJsonLines', 'keepNewFilesOf', 'applyGlobalSettingsTo', 'buildCopy', 'bakedLanguageOf', 'openLanguageOf', 'finishCopy', 'serialize', 'buildPresentationCopy', 'keepActiveThemeOnly', 'copyThemeNames', 'isDarkColor', 'effectNamesIn', 'dropUnusedEffectCss'],
     {
       parseJsonOr: base.parseJsonOr, hasOwn: base.hasOwn, dataBlocks: blocks.dataBlocks, Node: { TEXT_NODE: 3 }, DECK_ID: 'deck-1', Date, Math, JSON,

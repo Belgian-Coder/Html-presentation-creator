@@ -9,7 +9,7 @@ import { analyse } from './copy-texts.mjs';
 
 const base = load(['parseJsonOr', 'keptNamesOf', 'namesOf']);
 const { applyCopyPolicy, copyDestinations, COPY_UNUSED_TEXTS } = load(
-  [...DATA_BLOCK_PIECES, 'COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR'],
+  [...DATA_BLOCK_PIECES, 'COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'isEmptyData', 'applyCopyPolicy', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR'],
   { parseJsonOr: base.parseJsonOr, rehearsalAudio: { keptNamesOf: base.keptNamesOf } });
 
 /** The texts left in a copy of `table` made with `options`, after COPY_POLICY. */

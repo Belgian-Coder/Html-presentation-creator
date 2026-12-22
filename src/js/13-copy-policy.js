@@ -196,6 +196,8 @@
     return new Set(names);
   }
 
+  /** True when a data block's text holds nothing: empty, {} or one empty list ({"tables": []}, as the editor writes it after the last one went). */
+  function isEmptyData(text) { return /^\s*(\{\s*("\w+"\s*:\s*\[\s*\]\s*)?\})?\s*$/.test(text); }
   /** Takes everything COPY_POLICY lists for these destinations out of `copy`; returns what each row took out of the copy itself (not its layouts) as [{ row, count }], rows that found something only (round 249: the receipt of Save a copy reads it). */
   function applyCopyPolicy(copy, destinations) {
     const scopes = () => [copy, ...Array.from(copy.querySelectorAll('template')).map(template => template.content)], removed = [];
@@ -208,7 +210,7 @@
       else if (kind === 'attr') inAll(list.map(name => only + '[' + name + ']').join(', ')).forEach(element => { own(element); list.forEach(name => element.removeAttribute(name)); });
       else if (kind === 'remove') inAll(what).forEach(element => { own(element); element.remove(); });
       else if (!copy.getElementById) return;   // (one slide: no data blocks, no interface texts)
-      else if (kind === 'json' || kind === 'empty') list.forEach(id => { const block = copy.getElementById(id); if (!block) return; if (!/^\s*(\{\s*\})?\s*$/.test(block.textContent)) count++; block.textContent = kind === 'json' ? '\n{}\n' : ''; });
+      else if (kind === 'json' || kind === 'empty') list.forEach(id => { const block = copy.getElementById(id); if (!block) return; if (!isEmptyData(block.textContent)) count++; block.textContent = kind === 'json' ? '\n{}\n' : ''; });
       else {
         const block = copy.getElementById('deckUiTexts'), table = block && block.getAttribute('type') !== 'application/x-gzip-base64' && dataBlocks.readable('deckUiTexts', copy) ? dataBlocks.read('deckUiTexts', null, copy) : null;   // (a packed or broken block is left as it is: never emptied)
         if (table) { const keys = Object.keys(table), left = keys.filter(key => !list.some(prefix => key.startsWith(prefix))); count = keys.length - left.length; block.textContent = '\n' + JSON.stringify(Object.fromEntries(left.map(key => [key, table[key]])), null, 2).replace(/</g, '\\u003c') + '\n'; }   // (a "</script>" in a text never ends the block)

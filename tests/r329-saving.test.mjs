@@ -45,7 +45,7 @@ test('the editor takes no picture swap into a model whose ASSETS block cannot be
 
 test('a new presentation does not get the unreadable ASSETS block of the old one, the same file keeps it', () => {
   const dataBlocks = blocksOf();
-  const context = load(['COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'giveNewDeckId', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'escapeHtml', 'assetRefsOf', 'pruneAssetsOf',
+  const context = load(['COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'isEmptyData', 'applyCopyPolicy', 'giveNewDeckId', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'escapeHtml', 'assetRefsOf', 'pruneAssetsOf',
     'fontNamesIn', 'usedFontFaces', 'effectNamesIn', 'dropUnusedEffectCss', 'readAssetsOf', 'assetLines', 'assetsBlockText', 'writeAssetsOf', 'salvageJsonLines', 'keepNewFilesOf', 'buildCopy', 'bakedLanguageOf', 'openLanguageOf', 'finishCopy', 'serialize'], {
     parseJsonOr: base.parseJsonOr, hasOwn: base.hasOwn, dataBlocks, document: parseDocument(''), Node: { TEXT_NODE: 3 }, DECK_ID: 'deck-1', Date, Math,
     root: {}, getComputedStyle: () => ({ getPropertyValue: () => '' }), copyThemeOnly: { on: () => false }, rehearsalAudio: { keptNamesOf: () => [] },

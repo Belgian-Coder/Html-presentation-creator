@@ -49,7 +49,7 @@
   /** Round 253: true when the deck `doc` holds the private thing a SHARE_PRIVATE entry names (an attribute with a value that is not an empty list, a selector, or the deckTables block with rows); true without a deck to look at. */
   function shareHolds(doc, what) {
     if (!doc) return true;
-    if (what === 'deckTables') { const block = doc.getElementById ? doc.getElementById('deckTables') : doc.querySelector('#deckTables'); return !!block && !/^\s*(\{\s*\})?\s*$/.test(block.textContent); }
+    if (what === 'deckTables') { const block = doc.getElementById ? doc.getElementById('deckTables') : doc.querySelector('#deckTables'); return !!block && !isEmptyData(block.textContent); }
     if (!/^data-/.test(what)) return !!doc.querySelector(what);
     return Array.from(doc.querySelectorAll('[' + what + ']')).some(element => !/^\s*(\[\s*\]|\{\s*\})?\s*$/.test(element.getAttribute(what)));   // (an empty list, "[]", holds nothing)
   }

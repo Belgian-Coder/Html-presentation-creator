@@ -9,7 +9,7 @@ import { parseDocument } from './minidom.mjs';
 const CONFIG = { stage: { width: 1600, height: 900 }, editor: { keepOnSlidePx: 48 } };
 
 test('E1/E2: a gallery slide copied from a full slide keeps no transcript (any language), kept drawing or planned time; its heading and title stay', () => {
-  const { cleanCopiedSlide } = load([...DATA_BLOCK_PIECES, 'COPY_UNUSED_TEXTS', 'COPY_POLICY', 'applyCopyPolicy', ['cleanCopiedSlide', '19-tools-clipboard.js']]);
+  const { cleanCopiedSlide } = load([...DATA_BLOCK_PIECES, 'COPY_UNUSED_TEXTS', 'COPY_POLICY', 'isEmptyData', 'applyCopyPolicy', ['cleanCopiedSlide', '19-tools-clipboard.js']]);
   const doc = parseDocument('<section class="scene" data-name="a-2" data-title="Sales" data-estimate="45" data-transcript="said" data-transcript-nl="gezegd" data-narration-tts="x">' +
     '<div class="content"><h2>Sales</h2></div><svg class="ink-kept" data-ink=""><path d="M0 0"></path></svg><aside class="speaker-notes"></aside></section>');
   const scene = doc.querySelector('section');

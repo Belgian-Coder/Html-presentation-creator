@@ -67,7 +67,7 @@ test('"add a slide" takes the same route in English, Dutch and French (a bare ne
   }
 });
 
-const policy = load([...DATA_BLOCK_PIECES, 'COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy'], { parseJsonOr: (text, fallback) => { try { return JSON.parse(text); } catch (error) { return fallback; } } });
+const policy = load([...DATA_BLOCK_PIECES, 'COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'isEmptyData', 'applyCopyPolicy'], { parseJsonOr: (text, fallback) => { try { return JSON.parse(text); } catch (error) { return fallback; } } });
 const deckOf = () => parseDocument('<div id="deck" data-spotlight=\'{"sizePercent":20}\'><div id="stage"><section class="scene" data-name="a" data-estimate="45"><h1>A</h1></section></div></div>');
 const made = options => { const doc = deckOf(); policy.applyCopyPolicy(doc, policy.copyDestinations(options)); return { estimate: doc.querySelector('section.scene').getAttribute('data-estimate'), spotlight: doc.getElementById('deck').getAttribute('data-spotlight') }; };
 

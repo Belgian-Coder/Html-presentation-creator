@@ -134,6 +134,7 @@
       const translated = editorLanguages.list().map(({ code }) => [code, editor.sampleWord('New chapter', code)]);
       try {
         editor.edit(() => moving.forEach(scene => {
+          editor.changedNodes.add(scene);
           scene.setAttribute('data-title', title);
           translated.forEach(([code, name]) => {   // (the old chapter's translated name does not name the new one)
             if (name) scene.setAttribute('data-tr-' + code, name + title.slice(word.length)); else scene.removeAttribute('data-tr-' + code);
@@ -191,7 +192,7 @@
       editor.nextLabel = ui('editor.historyRenameChapter');
       try { editor.edit(() => slides.forEach(slide => { editorLanguages.writeTitle(slide, value); editor.changed(slide); }), { node: first }); } finally { editor.nextLabel = label; }
       if (wasFolded) { this.folds().add(first.getAttribute('data-name')); this.remember(); }
-      if (neighbour) showToast(ui('editor.chapterJoined', { name: value }), null, { label: ui('toast.undoAction'), run: () => editor.undo() });
+      if (neighbour) editor.undoToast(ui('editor.chapterJoined', { name: value }));
     },
     /** The Slide tab's choice of what its Chapter field renames: the whole chapter or only this slide (round 254); '' for a chapter of one slide. A slide still named after its layout (`placeholder`) renames only itself at first. */
     titleScopeHtml(scene, placeholder) {

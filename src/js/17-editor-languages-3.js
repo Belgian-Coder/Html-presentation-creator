@@ -32,7 +32,7 @@
     once(rows) { return this.twinFollowers ? rows.filter(row => !this.twinFollowers.has(row.element)) : rows; },
     /** Round 264: the rows of `code` as a person counts them (a group of the same words once), whichever language the window is showing. */
     countedRows(code, rows) {
-      if (code === this.target && this.twinFollowers) return this.once(rows);
+      if (code === this.target && this.twinFollowers && this.box) return this.once(rows);   // (window closed: its groups may be stale)
       const gone = new Set([].concat(...this.twinsOf(rows, code).values()).map(row => row.element));
       return rows.filter(row => !gone.has(row.element));
     },
@@ -144,8 +144,8 @@
     },
     /** One CSV cell: the text in double quotes. */
     csvCell(text) { return '"' + String(text).replace(/"/g, '""') + '"'; },
-    /** Text safe inside XML. */
-    xmlText(text) { return String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); },
+    /** Text safe inside XML (a vertical tab or form feed becomes a space; other characters XML cannot hold go). */
+    xmlText(text) { return String(text).replace(/[\x0B\x0C]/g, ' ').replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); },
     /** Downloads the translations of the chosen language as CSV or XLIFF. */
     exportFile(format) {
       if (!this.target) return;
@@ -200,13 +200,16 @@
       const header = table[0].map(cell => cell.trim().toLowerCase());
       const column = name => header.indexOf(name);
       const known = this.list().map(entry => entry.code);
-      let at = header.findIndex((cell, index) => index > 2 && known.includes(cell));
-      if (at < 0) at = column('translation');
-      if (at < 0) at = header.length - 1;
       const idColumn = column('id'), slideColumn = column('slide'), originalColumn = column('original');
+      const codes = header.map(cell => cell.replace(/_/g, '-'));   // (pt_BR is pt-br)
+      const spare = index => index !== idColumn && !['slide', 'kind', 'original'].includes(header[index]);   // (the "id" column of ids is not Indonesian)
+      let at = codes.findIndex((cell, index) => spare(index) && known.includes(cell));
+      if (at < 0) at = column('translation');
+      if (at < 0) at = codes.findIndex((cell, index) => spare(index) && deckLanguages.PATTERN.test(cell) && hasOwn(LANGUAGE_NAMES, cell.split('-')[0]));   // (a language this deck lacks, with a column after it)
+      if (at < 0) at = header.length - 1;
       if (at < 0 || (idColumn < 0 && originalColumn < 0)) return null;
       // the language a column names, even when this deck does not have it (the code of an export; not the words id or translation)
-      const named = known.includes(header[at]) ? header[at] : (at > 0 && header[at] !== 'id' && deckLanguages.PATTERN.test(header[at].replace(/_/g, '-')) ? header[at].replace(/_/g, '-') : '');
+      const named = known.includes(codes[at]) ? codes[at] : (at > 0 && at !== idColumn && deckLanguages.PATTERN.test(codes[at]) ? codes[at] : '');
       return { code: named, entries: table.slice(1).map(line => {
         const id = idColumn >= 0 ? (line[idColumn] || '').trim() : '';
         return { id, slide: slideColumn >= 0 ? (line[slideColumn] || '').trim() : id.split('#')[0], original: originalColumn >= 0 ? line[originalColumn] : undefined, text: line[at] || '' };

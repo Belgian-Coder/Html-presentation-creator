@@ -48,13 +48,13 @@
         rows = this.matchRows(state.all, query);
       }
       if (query.length >= 2) {   // the words typed, looked for in the slides: the last row (the Find bar opens on them) when there is a match; an open Find bar keeps its own matches
-        const { text, matches, current } = editorFind;
-        editorFind.text = query;
+        const { text, matches, current, thisSlide, matchCase, wholeWord } = editorFind, all = { thisSlide: false, matchCase: false, wholeWord: false };   // (every slide, however the Find bar was left)
+        Object.assign(editorFind, all, { text: query });
         editorFind.scan(false);
         const count = editorFind.matches.length;
-        Object.assign(editorFind, { text, matches, current });
+        Object.assign(editorFind, { text, matches, current, thisSlide, matchCase, wholeWord });
         rows.splice(59);   // (the cut to 60 below keeps this row)
-        if (count) rows[state.textFirst ? 'unshift' : 'push']({ id: 'find-words', group: 'find', label: ui('cmd.findWords', { text: query, count }), keys: '', words: '', run: () => { editorFind.text = query; editorFind.open(); }, reason: '' });
+        if (count) rows[state.textFirst ? 'unshift' : 'push']({ id: 'find-words', group: 'find', label: ui('cmd.findWords', { text: query, count }), keys: '', words: '', run: () => { Object.assign(editorFind, all); editorFind.open(query); }, reason: '' });
       }
       const groups = new Map();
       const shown = rows.slice(0, 60), later = query ? shown.filter((row, at) => row.reason && at > 0) : [];   // (a search: greyed rows come after every row that can run, in groups of their own; a greyed best fit stays first: Enter says what it needs, round 302)

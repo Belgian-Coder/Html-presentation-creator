@@ -275,7 +275,7 @@
     chooseLayout(textarea, result, index, kind) {
       const slide = result && result.slides[index];
       if (!slide) return;
-      const lines = textarea.value.split('\n'), next = result.slides[index + 1], end = next ? next.line : lines.length;
+      const lines = textarea.value.split('\n'), next = result.slides[index + 1], end = next ? next.line : result.end ?? lines.length;
       let at = -1;
       for (let line = slide.line; line < end && at < 0; line++) if (/^\s*layout\s*:/i.test(lines[line])) at = line;
       if (at >= 0) lines[at] = 'layout: ' + kind; else lines.splice(slide.titled ? slide.line + 1 : slide.line, 0, 'layout: ' + kind);

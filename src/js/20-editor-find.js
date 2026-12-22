@@ -13,15 +13,16 @@
     text: '', replaceText: '', notes: false, matchCase: false, wholeWord: false, thisSlide: false, replacing: true,   // (kept while the editor is open)
     matches: [],    // { spot, index }: the places where the words are, in slide order (index: which of them within that text)
     current: -1,    // the match the slide shows
-    SKIP: 'script, style, svg, .count-up, .break-timer time, .qr-code, [data-no-edit]',   // (numbers and drawings a script makes stay as they are)
+    SKIP: 'script, style, svg, .count-up, .break-timer time, .qr-code, [data-no-edit], [data-fx-runtime]',   // (numbers and drawings a script makes stay as they are)
 
     /** True while the Find bar shows. */
     isOpen() { return !!this.element && !this.element.hidden; },
-    /** Shows the bar with the keyboard in it; the words selected on the slide (one line) are what it looks for. */
-    open() {
+    /** Shows the bar with the keyboard in it; `words`, else the words selected on the slide (one line), are what it looks for. */
+    open(words) {
       if (!this.element) this.build();
       const picked = String(window.getSelection() || '').trim();
-      if (picked && picked.length < 80 && !/\n/.test(picked)) this.text = picked;
+      if (words) this.text = words;
+      else if (picked && picked.length < 80 && !/\n/.test(picked)) this.text = picked;
       const wasOpen = this.isOpen();
       editorCanvas.finishTyping();   // (words typed just now are looked in too)
       editorHelp.closeNew();   // (the What's new card would lie over the matches)

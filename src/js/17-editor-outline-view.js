@@ -185,8 +185,8 @@
       const lists = Array.from(scene.querySelectorAll('ul, ol')).filter(list => !list.parentElement.closest('li') && this.isPointList(list, scene));
       lists.forEach(list => {
         this.lists.add(list);
-        Array.from(list.children).forEach(item => {
-          points.push(Object.assign(this.pointOf(item), { level: 1 }));
+        Array.from(list.children).forEach((item, index) => {
+          points.push(Object.assign(this.pointOf(item), { level: index && item.getAttribute('data-level') === '2' ? 2 : 1 }));   // (data-level="2": a sub-point, as Slide view and imports write it)
           const nested = this.nestedOf(item);
           if (nested) { this.lists.add(nested); Array.from(nested.children).forEach(sub => points.push(Object.assign(this.pointOf(sub), { level: 2 }))); }
         });

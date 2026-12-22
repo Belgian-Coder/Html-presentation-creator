@@ -66,8 +66,11 @@
             return;
           }
           if (fix === 'delete') {
-            targets.map(target => editorCanvas.pathOf(target)).reverse().forEach(path => { const target = editorCanvas.elementAtPath(path); if (target) { editorCanvas.selectElement(target); editorCanvas.runAction('delete'); } });   // (last first: the paths of the others stay right, and a redraw after one delete cannot leave a stale element)
-            message = ui('editor.checkDeletedAll', { count: targets.length });
+            const held = target => editorLayers.isLocked(target) || !!target.querySelector('[data-editor-locked]');
+            const free = targets.filter(target => !held(target)), locked = targets.filter(held);
+            free.map(target => editorCanvas.pathOf(target)).reverse().forEach(path => { const target = editorCanvas.elementAtPath(path); if (target) { editorCanvas.selectElement(target); editorCanvas.runAction('delete'); } });   // (last first: the paths of the others stay right, and a redraw after one delete cannot leave a stale element)
+            if (locked.length) editorLayers.refusesRemoval(locked);   // (the locked message, and no "deleted" after it)
+            else message = ui('editor.checkDeletedAll', { count: targets.length });
             return;
           }
           let left = 0;   // (texts the fix could not repair: said honestly, as the single Fix does)

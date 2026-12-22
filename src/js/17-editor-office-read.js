@@ -90,7 +90,7 @@
     /** The XML text as a tree of { name, attrs, children } (children: elements and strings); forgiving with a missing end tag. */
     parse(text) {
       const root = { name: '#root', attrs: {}, children: [] }, stack = [root];
-      const tokens = /<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>|<\?[\s\S]*?\?>|<![^>]*>|<\/([^\s>]+)\s*>|<([^\s/>!?]+)([^>]*?)(\/?)>|([^<]+)/g;
+      const tokens = /<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>|<\?[\s\S]*?\?>|<![^>]*>|<\/([^\s>]+)\s*>|<([^\s/<>!?]+)(?=[\s/>])([^<>"']*(?:(?:"[^"<]*"|'[^'<]*')[^<>"']*)*|[^<>]*)>|([^<]+)/g;   // (a ">" inside quotes is part of the value; no part runs past the next "<", so a broken file stays quick)
       let found;
       while ((found = tokens.exec(String(text || '')))) {
         const top = stack[stack.length - 1];
@@ -104,8 +104,8 @@
           let pair;
           while ((pair = attributes.exec(found[4]))) node.attrs[pair[1]] = this.decode(pair[2] !== undefined ? pair[2] : pair[3]);
           top.children.push(node);
-          if (!found[5]) stack.push(node);
-        } else if (found[6] !== undefined && found[6][0] !== '<') top.children.push(this.decode(found[6]));
+          if (!found[4].endsWith('/')) stack.push(node);
+        } else if (found[5] !== undefined && found[5][0] !== '<') top.children.push(this.decode(found[5]));
       }
       return root;
     },

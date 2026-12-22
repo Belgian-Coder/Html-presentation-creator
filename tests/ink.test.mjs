@@ -32,7 +32,7 @@ test('lines from a message or the store are checked: kinds, points on the slide,
 });
 
 const base = load(['parseJsonOr', 'keptNamesOf']);
-const { applyCopyPolicy, copyDestinations } = load(['COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy'], { parseJsonOr: base.parseJsonOr, rehearsalAudio: { keptNamesOf: base.keptNamesOf } });
+const { applyCopyPolicy, copyDestinations } = load(['COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'isEmptyData', 'applyCopyPolicy'], { parseJsonOr: base.parseJsonOr, rehearsalAudio: { keptNamesOf: base.keptNamesOf } });
 const FIXTURE = '<div id="deck"><div id="stage"><section class="scene" data-name="a"><h1>Title</h1><svg class="ink-kept" data-ink="" viewBox="0 0 1600 900"><path class="ink-pen" d="M1 2 L3 4"/></svg></section></div></div>';
 const keptAfter = options => { const copy = parseDocument(FIXTURE); applyCopyPolicy(copy, copyDestinations(options)); return copy.querySelectorAll('svg[data-ink]').length; };
 

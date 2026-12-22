@@ -32,7 +32,7 @@ test('applyPlanSeconds: null or an empty text is no time (not 0 seconds)', () =>
 
 test('applyCopyPolicy: an interface text with "</script>" never ends its block in a copy', () => {
   const { parseJsonOr } = load(['parseJsonOr']);
-  const { applyCopyPolicy } = load([...DATA_BLOCK_PIECES, 'COPY_UNUSED_TEXTS', 'COPY_POLICY', 'applyCopyPolicy'], { parseJsonOr });
+  const { applyCopyPolicy } = load([...DATA_BLOCK_PIECES, 'COPY_UNUSED_TEXTS', 'COPY_POLICY', 'isEmptyData', 'applyCopyPolicy'], { parseJsonOr });
   const copy = parseDocument('<div id="deck"><div id="stage"></div><script id="deckUiTexts">{"editor.save":"x","nav.next":"Next \\u003c/script> <b>"}</script></div>');
   applyCopyPolicy(copy, new Set(['all', 'view']));
   const text = copy.getElementById('deckUiTexts').textContent;

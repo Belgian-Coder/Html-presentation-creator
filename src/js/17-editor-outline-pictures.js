@@ -68,7 +68,7 @@
       else if (event.altKey && plain && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && result) {
         event.preventDefault();
         const caret = textarea.value.slice(0, textarea.selectionStart).split('\n').length - 1;
-        const from = result.slides.findIndex((slide, index) => slide.line <= caret && !(result.slides[index + 1] && result.slides[index + 1].line <= caret));
+        const from = caret >= (result.end ?? Infinity) ? -1 : result.slides.findIndex((slide, index) => slide.line <= caret && !(result.slides[index + 1] && result.slides[index + 1].line <= caret));
         if (from >= 0) this.moveSlide(textarea, result, from, from + (event.key === 'ArrowUp' ? -1 : 1));
       } else if (event.key === 'Enter' && plain && !event.shiftKey && !event.altKey) this.continueLine(textarea, event);
     },
@@ -118,10 +118,11 @@
     moveSlide(textarea, result, from, to) {
       if (to < 0 || to >= result.slides.length || to === from) return;
       const lines = textarea.value.split('\n'), starts = result.slides.map(slide => slide.line);
-      const blocks = starts.map((start, index) => lines.slice(start, index + 1 < starts.length ? starts[index + 1] : lines.length));
+      const end = result.end ?? lines.length;   // (the slides past MAX stay at the end)
+      const blocks = starts.map((start, index) => lines.slice(start, index + 1 < starts.length ? starts[index + 1] : end));
       const [moved] = blocks.splice(from, 1);
       blocks.splice(to, 0, moved);
-      const head = lines.slice(0, starts[0]), value = head.concat(...blocks).join('\n');
+      const head = lines.slice(0, starts[0]), value = head.concat(...blocks, lines.slice(end)).join('\n');
       const caret = head.concat(...blocks.slice(0, to)).join('\n').length + (head.length || to ? 1 : 0);
       this.write(textarea, value, caret);
     },
@@ -257,7 +258,7 @@
       slides.forEach(slide => this.decide(slide));
       outlineVary(slides);   // (round 256)
       const total = slides.length;
-      return { slides: slides.slice(0, this.MAX), total, capped: total > this.MAX, skipped };
+      return { slides: slides.slice(0, this.MAX), total, capped: total > this.MAX, skipped, ...(total > this.MAX ? { end: slides[this.MAX].line } : {}) };   // (end: the first line of the slides left out)
     },
     /** The layout of one slide, from what it holds (an untitled slide takes its first point, or the chapter, as title). */
     decide(slide) {

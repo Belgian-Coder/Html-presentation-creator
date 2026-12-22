@@ -83,7 +83,7 @@ const FIXTURE = `
   </div>
 </div>`;
 const copyPieces = load(['parseJsonOr', 'slideBannerOf', 'placeSlide', 'narrowToSlides'], { Node: { TEXT_NODE: 3, COMMENT_NODE: 8 }, speakers: { namesOf: list => list.map(() => '') }, keepSpeakers: () => {}, remapSlideRefs: () => [] });
-const policy = load([...DATA_BLOCK_PIECES, 'COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy'], { parseJsonOr: copyPieces.parseJsonOr, rehearsalAudio: { keptNamesOf: () => [] } });
+const policy = load([...DATA_BLOCK_PIECES, 'COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'isEmptyData', 'applyCopyPolicy'], { parseJsonOr: copyPieces.parseJsonOr, rehearsalAudio: { keptNamesOf: () => [] } });
 const estimates = doc => Object.fromEntries(doc.querySelectorAll('section.scene').map(item => [item.getAttribute('data-name'), item.getAttribute('data-estimate')]));
 
 test('narrowToSlides: a version\'s own times go into its slides\' data-estimate, in its order, and its list of versions goes', () => {

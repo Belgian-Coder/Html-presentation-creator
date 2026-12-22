@@ -92,7 +92,7 @@ test('start a new chapter here: the old chapter\'s translated name does not stay
   });
   const { startHere } = load(['startHere'], { chapterRunAt: () => 0, ui: key => key, announce() {}, requestAnimationFrame() {}, showToast() {},
     editorLanguages: { originalCode: () => 'en', list: () => [{ code: 'nl' }, { code: 'fr' }] },
-    editor: { modelScenes: () => scenes, sampleWord: (text, code) => ({ en: 'New chapter', nl: 'Nieuw hoofdstuk' })[code] || null, edit: run => run() } });
+    editor: { modelScenes: () => scenes, sampleWord: (text, code) => ({ en: 'New chapter', nl: 'Nieuw hoofdstuk' })[code] || null, edit: run => run(), changedNodes: new Set() } });
   const chapters = { runs: () => [{ first: 0, last: 2 }], rename() {}, startHere };
   chapters.startHere(1);
   assert.equal(scenes[0].held['data-tr-nl'], 'Resultaten');

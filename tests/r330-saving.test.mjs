@@ -17,7 +17,7 @@ const blockOf = (html, id) => new RegExp('<script id="' + id + '">([\\s\\S]*?)</
 /** The editor's serialize on `file`; `change` edits the model after it was opened. */
 function saver(file, change, globals = () => {}, rehearsalAudio = { keptNamesOf: () => [] }) {
   const dataBlocks = blocksOf();
-  const names = ['COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'giveNewDeckId', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'escapeHtml', 'assetRefsOf', 'pruneAssetsOf',
+  const names = ['COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'isEmptyData', 'applyCopyPolicy', 'giveNewDeckId', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'escapeHtml', 'assetRefsOf', 'pruneAssetsOf',
     'fontNamesIn', 'usedFontFaces', 'effectNamesIn', 'dropUnusedEffectCss', 'readAssetsOf', 'assetLines', 'assetsBlockText', 'writeAssetsOf', 'buildCopy', 'bakedLanguageOf', 'openLanguageOf', 'finishCopy', 'serialize'];
   if (readFileSync(new URL('../src/js/15-images.js', import.meta.url), 'utf8').includes('function keepNewFilesOf(')) names.push('salvageJsonLines', 'keepNewFilesOf');   // (so the old code fails on the check, not on the load)
   const context = load(names, {

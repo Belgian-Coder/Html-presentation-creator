@@ -65,7 +65,7 @@ test('A2, A4, A5: one count everywhere: a group of the same words counts once, f
   assert.match(three, /translationReview\.lookRows\(shown\)\.length/, 'A2: Look at N counts the rows Show lists');
   assert.match(review, /editorLanguages\.once\(this\.openRows\(\)\)\.length/, 'A4: the texts to translate count once');
   assert.match(review, /if \(run\) editorLanguages\.renderCard\(code\);/, 'A5: the card redraws with the note');
-  assert.match(run, /!\(editorLanguages\.twinFollowers && editorLanguages\.twinFollowers\.has\(element\)\); \}\)\.length;/, 'the end line counts once');
+  assert.match(run, /!\(followers && followers\.has\(element\)\); \}\)\.length;/, 'the end line counts once');
   assert.doesNotMatch(review + three, /twins\.get\(row\)/, 'no twin lookup by a row object that a refresh replaced');
 });
 

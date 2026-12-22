@@ -28,13 +28,14 @@
     },
     /** Carries out a plan: new slides, titles, points (moved, new, changed, gone), the slide order. */
     apply(plan, rows) {
-      const touched = new Set(), lists = new Set();
+      const touched = new Set(), lists = new Set(), nested = new Set();   // (nested: the lists that hold sub-lists, before anything moves)
+      plan.slides.forEach(slide => { if (slide.ref) slide.ref.querySelectorAll('li').forEach(item => { if (this.nestedOf(item)) nested.add(item.parentElement); }); });
       plan.slides.forEach(slide => {
         if (slide.ref) { if (slide.titleChanged) { this.writeTitle(slide.ref, slide.title); touched.add(slide.ref); } return; }
         slide.ref = editor.insertSlide(outlineSlides.build({ kind: 'points', title: this.plain(slide.title), chapter: '', points: [], numbers: [], notes: [] }), null);
         if (slide.at >= 0) this.refs.set(rows[slide.at].row, slide.ref);
       });
-      plan.slides.forEach(slide => { if (slide.pointsChanged) { this.writePoints(slide.ref, slide.points, rows, touched, lists); touched.add(slide.ref); } });
+      plan.slides.forEach(slide => { if (slide.pointsChanged) { this.writePoints(slide.ref, slide.points, rows, touched, lists, nested); touched.add(slide.ref); } });
       plan.removed.forEach(point => {
         lists.add(point.item.parentElement);
         const scene = point.item.closest('section.scene');
@@ -71,26 +72,31 @@
       [point.unit, ...point.unit.querySelectorAll('[data-sample]')].forEach(element => element.removeAttribute('data-sample'));
     },
     /** The points of one slide in their order: each item is put in its place (a moved one comes from where it was), new ones are made like the item before them. */
-    writePoints(scene, points, rows, touched, lists) {
+    writePoints(scene, points, rows, touched, lists, nested) {
       const lastIn = new Map();
       let main = Array.from(scene.querySelectorAll('ul, ol')).find(list => this.lists.has(list) && !list.parentElement.closest('li')) || null;
-      let top = null;
+      let top = null, flatUnder = false;   // (flatUnder: a sub-point beside `top` was placed, so the next ones go there too: the order stays)
       points.forEach(point => {
         let ref = point.ref;
         const from = ref && ref.item.closest('section.scene');
         if (from && from !== scene) touched.add(from);
         if (ref) lists.add(ref.item.parentElement);
-        let list;
+        const own = ref && ref.item.parentElement;
+        let list, flat = false;
         if (point.level === 1 || !top) {
-          const own = ref && ref.item.parentElement;
+          flatUnder = false;
           list = own && this.lists.has(own) && own.closest('section.scene') === scene && !own.parentElement.closest('li') ? own : top ? top.item.parentElement : (main || (main = this.newList(scene)));
         } else {
-          const own = ref && ref.item.parentElement;
-          list = own && own.parentElement === top.item ? own : (this.nestedOf(top.item) || this.newList(top.item, true));
+          const under = top.item.parentElement;   // (a sub-point is written as its list already does: a sub-list, or data-level="2" beside its point)
+          flat = flatUnder || (own === under && ref.item.getAttribute('data-level') === '2') ||
+            (!(own && own.parentElement === top.item) && !nested.has(under) && (under.matches('.big-list') || !under.getAttribute('class')));
+          list = flat ? under : own && own.parentElement === top.item ? own : (this.nestedOf(top.item) || this.newList(top.item, true));
+          flatUnder = flat;
         }
         const after = lastIn.has(list) ? lastIn.get(list) : null;
         if (!ref) ref = point.ref = this.newPoint(list, after || (list === (top && top.item.parentElement) ? top.item : null), after);
         this.place(list, ref.item, after);
+        if (flat) ref.item.setAttribute('data-level', '2'); else ref.item.removeAttribute('data-level');
         lastIn.set(list, ref.item);
         if (point.level === 1 || !top) top = ref;
         if (point.changed) this.writePoint(ref, point.text);
@@ -115,7 +121,7 @@
     newPoint(list, like, previous) {
       const doc = list.ownerDocument, model = like || list.querySelector(':scope > li');
       const bare = element => {
-        Array.from(element.attributes).forEach(attribute => { if (/^(id|data-tr-.*|data-sample|data-rid|data-editor-note.*|data-review-ids|data-morph|data-trans-state)$/.test(attribute.name)) element.removeAttribute(attribute.name); });
+        Array.from(element.attributes).forEach(attribute => { if (/^(id|data-tr-.*|data-sample|data-rid|data-level|data-editor-note.*|data-review-ids|data-morph|data-trans-state)$/.test(attribute.name)) element.removeAttribute(attribute.name); });
         return element;
       };
       const item = model ? bare(model.cloneNode(false)) : doc.createElement('li');

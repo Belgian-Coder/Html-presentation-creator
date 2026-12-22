@@ -155,7 +155,7 @@ test('A11: the row summary says "Result: changed 5 of 5 words", not "Came back"'
 });
 
 test('A7: a share card lists only the private things the deck holds', () => {
-  const { shareHolds } = load(['shareHolds']);
+  const { shareHolds } = load(['isEmptyData', 'shareHolds']);
   const doc = (selectors, tables, values = {}) => ({ querySelector: selector => (selectors.includes(selector) ? {} : null), querySelectorAll: selector => (selectors.includes(selector) ? [{ getAttribute: name => (name in values ? values[name] : 'x') }] : []), getElementById: id => (id === 'deckTables' ? { textContent: tables } : null) });
   const deck = doc(['.speaker-notes', '[data-cues]', '[data-transcripts]'], '\n{}\n', { 'data-transcripts': '[]' });
   assert.equal(shareHolds(deck, '.speaker-notes'), true);

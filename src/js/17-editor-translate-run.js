@@ -142,7 +142,8 @@
       const controller = new AbortController(), source = aiBaseLanguage(editorLanguages.originalCode()), target = aiBaseLanguage(code);
       const translator = Promise.resolve().then(() => onDeviceAI.translatorFor({ sourceLanguage: source, targetLanguage: target, signal: controller.signal, onProgress }));   // (round 244: the local model when it is chosen; round 245: one that is not set up rejects)
       translator.catch(() => {});   // (looked at by run)
-      this.job = { controller, code, source, target, translator, stepId: 0, steps: [], before: new Map() };
+      const followers = code === editorLanguages.target ? editorLanguages.twinFollowers : null;   // (the window's groups of the same words as the run starts: the language shown may change)
+      this.job = { controller, code, source, target, translator, followers, stepId: 0, steps: [], before: new Map() };
       return this.job;
     },
     /** Stops the run in progress (what is done is kept). `undone`: Undo or Redo stopped it (the end line says so). */
@@ -188,7 +189,8 @@
       const now = deckLanguages.translationOf(element, job.code);
       if (now !== null && this.plainOf(now) === this.plainOf(value) && translationMarks.status(element, job.code) === 'machine') { job.same = (job.same || 0) + 1; return false; }   // (round 247: Try again got the same words back: nothing to store, no undo step)
       let stored = false;
-      const counts = !(editorLanguages.twinFollowers && editorLanguages.twinFollowers.has(element)) ? 1 : 0;   // (round 247: a group of the same words counts once, as the window counts it)
+      const followers = job.followers || editorLanguages.twinFollowers;
+      const counts = !(followers && followers.has(element)) ? 1 : 0;   // (round 247: a group of the same words counts once, as the window counts it)
       const change = () => { stored = editorLanguages.store(element, job.code, value, 'machine'); if (stored) editor.changedNodes.add(row.scene); };
       const last = editor.history[editor.history.length - 1], steps = job.steps || (job.steps = []);
       editor.listPictures = null;
@@ -206,6 +208,7 @@
     keptOf(job) {
       if (!job.stored || !job.stored.length) return 0;
       const now = new Map(editorLanguages.rows().map(row => [row.id + '|' + row.kind, row.element]));
-      return job.stored.filter(([key, value]) => { const element = now.get(key); return !!element && deckLanguages.translationOf(element, job.code) === value && !(editorLanguages.twinFollowers && editorLanguages.twinFollowers.has(element)); }).length;   // (round 247: a group of the same words once)
+      const followers = job.followers || editorLanguages.twinFollowers;
+      return job.stored.filter(([key, value]) => { const element = now.get(key); return !!element && deckLanguages.translationOf(element, job.code) === value && !(followers && followers.has(element)); }).length;   // (round 247: a group of the same words once)
     },
   };

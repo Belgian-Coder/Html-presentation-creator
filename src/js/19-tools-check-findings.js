@@ -132,7 +132,8 @@
         if (!measured || measured.ratio >= measured.need) return;
         let target = element;
         for (let node = element; node && node !== scene; node = node.parentElement) if (node.style && node.style.color) { target = node; break; }
-        if (!found.has(target)) found.set(target, { element, ratio: measured.ratio, need: measured.need });
+        if (!found.has(target)) found.set(target, { element, texts: [], ratio: measured.ratio, need: measured.need });
+        found.get(target).texts.push(element);
       });
       return found;
     },
@@ -198,24 +199,33 @@
       const box = element.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2;
       return pictures.some(([picture, rect]) => !element.contains(picture) && rect.width > 0 && rect.height > 0 && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom);
     },
-    /** Use text colour (Check my slides): the selected text in the theme's text colour, or in its background colour when
-        that reads better on the box behind it (a light box in a dark theme). One undo step. True when it reads well
-        then; `quiet`: no message (Text colour for all says it once for all). */
+    /** Use text colour (Check my slides): the selected element in the theme's text colour, or in its background colour when
+        that reads better, judged on the texts that are hard to read because of it. One undo step; none when neither colour
+        reads better. True when they read well then; `quiet`: no message (Text colour for all says it once for all). */
     fixContrast(quiet) {
       const element = editorCanvas.selected, scene = editorCanvas.scene;
       if (!element || !scene) return false;
       if (editorLayers.refuses([element])) return false;
+      const problem = this.contrastProblems(scene).get(element), texts = problem ? problem.texts : [element];
       const before = element.style.color;
-      const ratioWith = colour => { element.style.color = colour; const measured = this.contrastOf(element, scene); return measured ? measured.ratio : 21; };
-      const withText = ratioWith('var(--color-text)'), withBackground = ratioWith('var(--color-background)');
+      // the worst text's contrast against its need (1 or more reads well), -1 when one cannot be measured
+      const scoreWith = colour => {
+        element.style.color = colour;
+        return Math.min(...texts.map(text => { const measured = this.contrastOf(text, scene); return measured ? measured.ratio / measured.need : -1; }));
+      };
+      const now = scoreWith(before), withText = scoreWith('var(--color-text)'), withBackground = scoreWith('var(--color-background)');
       element.style.color = before;
-      const need = this.contrastNeedOf(getComputedStyle(element));
-      const colour = withText < need && withBackground > withText ? 'var(--color-background)' : 'var(--color-text)';
+      const colour = withText < 1 && withBackground > withText ? 'var(--color-background)' : 'var(--color-text)';
+      if (Math.max(withText, withBackground) <= now || Math.max(withText, withBackground) < 0) {
+        if (now >= 1) return true;
+        if (!quiet) showToast(ui('editor.contrastNoBetter'));
+        return false;
+      }
       editor.nextLabel = ui('editor.checkFixColour');
       try { editorCanvas.change(() => { element.style.color = colour; }); } finally { editor.nextLabel = null; }
-      if (!quiet) showToast(ui(colour === 'var(--color-text)' ? 'editor.contrastFixed' : 'editor.contrastFixedOther'));
-      const after = element.isConnected ? this.contrastOf(element, scene) : null;
-      return !after || after.ratio >= after.need;
+      const good = !element.isConnected || (!this.contrastProblems(scene).has(element) && (colour === 'var(--color-text)' ? withText : withBackground) >= 1);
+      if (!quiet) showToast(ui(!good ? 'editor.checkColourLeftSingle' : colour === 'var(--color-text)' ? 'editor.contrastFixed' : 'editor.contrastFixedOther'));
+      return good;
     },
     /** The biggest list of a slide (Split slide for a slide with too many words), or null. */
     biggestListOf(scene) {

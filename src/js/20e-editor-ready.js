@@ -54,14 +54,16 @@
           if (!groups.length) break;
           groups.forEach(group => runSafely('ready: clean up', () => {
             const name = group.scene.getAttribute('data-name');
-            if (seen.has(name) || !group.scene.isConnected) return;
-            seen.add(name);
+            if (seen.has(group.scene) || !group.scene.isConnected) return;   // (by the slide itself: two slides can share a name)
+            seen.add(group.scene);
             const fix = fixOf(group), elements = group.items.filter(item => (item[3] || []).includes(fix) && item[1] && item[1].isConnected && (group.kind !== 'sample' || editorTools.isSampleSafe(item[1]))).map(item => item[1]);   // (a numbered place-holder in a real list stays: the window lists it)
             if (!elements.length) return;
-            elements.forEach(element => { const text = element.textContent.replace(/\s+/g, ' ').trim(); if (text) done.items.push({ slide: name, text }); });   // (said before it goes: an empty text has nothing to name)
+            const named = elements.map(element => (group.kind === 'sample' && !editorTools.isSampleElement(element) ? editorTools.sampleInTranslation(element) : element.textContent).replace(/\s+/g, ' ').trim()).filter(Boolean);   // (read before it goes; only a translation's example words when the text is the author's own)
             const targets = editorTools.canvasTwinsOf(group.scene, elements).filter(Boolean);
             const result = group.kind === 'sample' ? editorTools.removeSampleTexts(targets) : editorTools.dropEmptyTexts(targets);
-            if (result) done[group.kind === 'sample' ? 'samples' : 'empty'] += group.kind === 'sample' ? result.removed + result.emptied : result.texts;
+            if (!result) return;   // (refused, a locked element: nothing is said to be removed)
+            done.items.push(...named.map(text => ({ slide: name, text })));
+            done[group.kind === 'sample' ? 'samples' : 'empty'] += group.kind === 'sample' ? result.removed + result.emptied : result.texts;
           }));
         }
       });

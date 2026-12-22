@@ -35,6 +35,17 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Undo** after adding, duplicating, pasting or importing slides takes back the new slides first. Ctrl+Z no longer changes the talk behind a window without Done.
 - **Change layout:** the slide keeps its own transition. Points that do not fit go into your notes, never on top of a map or chart.
 - **Shorter versions:** a talk version keeps its hidden and backup slides when Fit my talk or the assistant updates it.
+- **Shrink to fit** stops as soon as your text fits and never makes smaller words bigger.
+- **Check my slides** looks again after you switch the language of the slides or replace a picture. Use text colour changes the words that are hard to read, and says so when it cannot help. Locked pictures and texts are never counted as removed.
+- **Split slide** leaves the narration and comments with the first slide, numbers translated titles too and leaves locked content alone.
+- **Chapters:** Undo after Start a new chapter here, or after joining two chapters, takes back that step only.
+- **Notes:** a click you pick for an empty line stays while you type.
+- **Outline view:** sub-points made on the slide or by an import show as sub-points and stay so. In an outline of more than 60 slides, moving slide 60 leaves the later ones alone.
+- **Translations:** a CSV file is read from the right language column, wherever it stands. An exported XLIFF file can always be imported again. The number of texts without a translation is right after you close the window.
+- **PowerPoint and Word import:** nothing is lost after a picture whose description contains a ">".
+- **Find an action (Ctrl+K):** Find "…" in slides looks for the words you typed, in every slide. Find no longer lights up a total that a chart draws.
+- **Menus:** Unlock works on an element inside a locked one. More… also shows the Layers and Code tabs.
+- **Share and export** no longer lists data tables as private when the file has none.
 - **Texts drawer:** words you change while another slide language is on are kept in saved copies and in the editor. Reset removes them too.
 - **Language of the slides:** you can go back to the original in a presentation that opens in a translation.
 - **Colours:** the Undo of a colour no longer takes back a theme you chose right after it.

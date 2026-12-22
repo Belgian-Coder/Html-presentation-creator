@@ -246,8 +246,8 @@
     },
     /** The notes translation `before` with the lines of `text`: as it was when no line changed, else merged into it, so its bold words, links and lists stay. */
     notesValue(before, text) { return before && this.sameNotes(before, text) ? before : notesHtmlMerged(before, String(text).replace(/\r\n?/g, '\n')); },   // (line ends of a CSV from Windows)
-    /** True when two texts are the same words (spaces, line breaks and HTML escaping do not count). */
-    sameWords(a, b) { return String(a).replace(/\s+/g, ' ').trim() === String(b).replace(/\s+/g, ' ').trim(); },
+    /** True when two texts are the same words (spaces, line breaks and HTML escaping do not count). Characters an XLIFF file cannot hold do not count. */
+    sameWords(a, b) { const words = text => String(text).replace(/[^\t\n\x0B\x0C\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '').replace(/\s+/g, ' ').trim(); return words(a) === words(b); },
     /** True when two pieces of HTML are the same once the browser has written them the same way. */
     sameHtml(a, b) {
       if (a === b) return true;
