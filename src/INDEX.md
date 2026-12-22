@@ -100,7 +100,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-canvas.css [editor], 139 lines: Section 13, editor start: the canvas, example text, effect hints, selection handles, drag readouts and smart guides
 - css/editor-core-2.css [editor], 175 lines: Section 13, editor: editor panel, Element tab, picture tools, Crop, the draft and stalled-save questions, the template picker (second half of editor-core)
 - css/editor-help-versions.css [editor], 125 lines: Section 13, editor: Help and learning (shortcuts sheet, What's new, the pop-ups of the ⓘ), File › Earlier versions, the Layout tip chip, First steps
-- css/editor-dialogs.css [editor], 153 lines: Section 13: editor dialogs (versions, tables, grid tools, Fit my talk), first part; continues in editor-dialogs-export.css
+- css/editor-dialogs.css [editor], 154 lines: Section 13: editor dialogs (versions, tables, grid tools, Fit my talk), first part; continues in editor-dialogs-export.css
 - css/editor-dialogs-export.css [editor], 225 lines: Section 13: editor dialogs, second part: save slides as pictures, reading version, pictures and media, captions
 - css/editor-dialogs-2.css [editor], 195 lines: Section 13: editor dialogs: languages, narration, shrink pictures, compare talk versions, + New slide and New presentation starters, second half of editor-dialogs
 - css/editor-find-share.css [editor], 212 lines: Section 13: editor windows: Find and replace bar, outline, translations and talk versions polish, and the Share and export cards
@@ -308,7 +308,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-save-transaction.js [editor], 186 lines: Section 17: saveTransaction, one save of this tab: the file lock, the write and the moment the write is really over; after Save's reload: finishSaveAfterReload, restoreEditorPlace, savedPill, offerEarlierDrafts
 - js/17-editor-versions.js [editor], 429 lines: Section 17: editorVersions (File > Earlier versions: keep, pin, restore, download)
 - js/17-editor-routes.js [editor], 350 lines: Section 17: editorSpeakers, editorRoutes (talk versions, Fit my talk, compare)
-- js/17-editor-routes-2.js [editor], 300 lines: Section 17: editorRoutes continued: Compare… (two talk versions side by side), the window render, clicks and drag
+- js/17-editor-routes-2.js [editor], 301 lines: Section 17: editorRoutes continued: Compare… (two talk versions side by side), the window render, clicks and drag
 - js/17-editor-routes-view.js [editor], 296 lines: Section 17: talk versions while editing (round 304): editorTalkView, the version you work in (the top bar's switcher, left-out slides dimmed or hidden, version numbers and dots in the slide list, overview and slide strip, the status bar's time, plays that pass the version), the Slide tab's version pills and the slide menu's Versions group; pure helpers routePlace, routeMembership, routesWithSlides, routesWithCopies, routeMarksOf
 - js/17-editor-cues.js [editor], 141 lines: Section 17: editorCues (the Slide tab's Production cues: a form of one row per cue, with the lines as text under Edit as text), cueFormRow and cueFormLine (a cue line to the form's fields and back)
 - js/17-editor-core.js [editor], 461 lines: Section 17: file helpers and UNDO tables (the `editor` object starts in 17-editor-core-editor)
