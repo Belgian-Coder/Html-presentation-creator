@@ -98,7 +98,7 @@ test('Forget both files: no download starts until the files are gone', async () 
   go();
   await forget;
   await assert.rejects(modelDownload.start('m'), /started/);   // (from now on it may)
-  const twice = [modelDownload.discardAll(), modelDownload.discardAll(() => new Promise(done => { go = done; }))];
+  const twice = [modelDownload.discardAll(async () => {}), modelDownload.discardAll(() => new Promise(done => { go = done; }))];
   await twice[0]; await new Promise(done => setImmediate(done));
   await modelDownload.start('m');   // (pressed twice: the first one done, the second one not yet)
   go();
