@@ -139,8 +139,8 @@ class Worker:
             self.stop()
 
 
-def pool(jobs, places, laps, stagger=STAGGER):
-    """Runs `jobs` ((key, kind, name, command) with kind 'step' or a FLOWS key) in `places` places, the longest first; {key: (ok, seconds, output, lap)}."""
+def pool(jobs, places, laps, stagger=STAGGER, full=False):
+    """Runs `jobs` ((key, kind, name, command) with kind 'step' or a FLOWS key) in `places` places, the longest first; {key: (ok, seconds, output, lap)}. `full`: the parts keep every pause whole."""
     estimate = lambda job: (laps.get(job[0]) or {}).get('secs', UNKNOWN_LAP)
     pending = sorted(jobs, key=estimate, reverse=True)
     results, lock = {}, threading.Lock()
@@ -177,7 +177,7 @@ def pool(jobs, places, laps, stagger=STAGGER):
                 worker = None
             worker = worker or Worker(kind)
             limit = max(300, 4 * estimate(job)) + 60   # (+ a worker's start)
-            ok, seconds, output, lap, usable = worker.run(name, limit)
+            ok, seconds, output, lap, usable = worker.run(name + ' full' if full else name, limit)
             if not usable:
                 worker.stop()
                 worker = None
@@ -225,12 +225,12 @@ def run_browser(jobs):
     failed = [job for job in jobs if not results[job[0]][0]]
     if not failed:
         return True
-    again = pool(failed, RETRY_WORKERS, laps)
+    again = pool(failed, RETRY_WORKERS, laps, full=True)
     ok = True
-    for key, _, _, _ in failed:
+    for key, kind, _, _ in failed:
         passed, seconds, output, _ = again[key]
         if passed:
-            print('--- %s: FLAKY: failed in the full run, passed again in %.1f s (the first output is above)' % (key, seconds), flush=True)
+            print('--- %s: FLAKY: failed in the full run, passed again in %.1f s (the first output is above)%s' % (key, seconds, '' if kind == 'step' else '; each time? add it to tests/full-sleeps.txt'), flush=True)
         else:
             ok = False
             print('--- %s: FAILED again alone in %.1f s' % (key, seconds), flush=True)

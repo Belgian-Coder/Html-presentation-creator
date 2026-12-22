@@ -21,7 +21,14 @@ export async function timed(kind, work) {
   const before = { ...timing }, began = Date.now();
   try { return await work(); } finally { Object.assign(timing, before); timing[kind] += Date.now() - began; }
 }
-export const sleep = async ms => { const began = Date.now(); await pause(ms); timing.sleeps += Date.now() - began; };
+/** `settle(ms)`, when a test runner set it, takes the place of the pauses of 250 to 1500 ms (tests/flow_runner.mjs: until the page is quiet, at most `ms`). */
+export const pace = { settle: null };
+export const sleep = async ms => {
+  if (pace.settle && ms >= 250 && ms <= 1500) return pace.settle(ms);
+  const began = Date.now();
+  await pause(ms);
+  timing.sleeps += Date.now() - began;
+};
 /** Every browser call answers within this time (a page that hangs must never freeze the script). */
 const CALL_TIMEOUT_MS = 30000;
 /** How long a presentation may take to show its first slide. */

@@ -6,8 +6,16 @@
 //   A part that throws is recorded as a problem and the next part still runs. Each part starts from the browser's
 //   first state (size, touch, media; scripts a part added for new pages are removed after it), so no part leans on
 //   the one before. Each lap says where its time went: page loads, sleeps, waits (TEST_LAPS=1 prints it).
+//   Short pauses (round 317): a `sleep` of 250 to 1500 ms ends when the page is quiet, after a third of its time at the
+//   earliest. The parts in tests/full-sleeps.txt, a part run again after a failure (test.py sends "NAME full") and
+//   TEST_SLEEPS=full keep every pause whole.
 import { createInterface } from 'node:readline';
-import { timing } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
+import { readFileSync } from 'node:fs';
+import { pace, timing } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
+import { quiet } from './quiet.mjs';
+
+/** The parts that need their whole pauses ("ui_flows:NAME" a line, # a comment): what they wait for is not seen by `quiet` (a second window, a timer, a "nothing happens" check). */
+const FULL_SLEEPS = new Set(readFileSync(new URL('./full-sleeps.txt', import.meta.url), 'utf8').split('\n').map(line => line.replace(/#.*/, '').trim()).filter(Boolean));
 
 /** The parts runner of one script: `label` (ui_flows), `onlyEnv` (UI_FLOWS_ONLY), the shared `problems`, `errors` and
     `warnings` (a Map, or null), and `browser` (the launched browser's `call`) to put the first state back; `freshStart`
@@ -24,6 +32,14 @@ export function flowRunner({ label, onlyEnv, problems, errors, warnings = null, 
     if (method === 'Page.removeScriptToEvaluateOnNewDocument') added.delete(params?.identifier);
     return answer;
   };
+  /** A pause of `ms` that ends when the page is quiet, after a third of the time at the earliest; whole when the page cannot say (it loads, a question is open). */
+  async function settle(ms) {
+    const began = Date.now(), rest = () => ms - (Date.now() - began), pause = time => new Promise(done => setTimeout(done, Math.max(0, time)));
+    await pause(ms / 3);
+    timing.sleeps += Date.now() - began;
+    const calm = await Promise.race([quiet(evaluate, Math.max(1, rest()), 1), pause(rest()).then(() => true)]);
+    if (!calm) { const late = Date.now(); await pause(rest()); timing.sleeps += Date.now() - late; }
+  }
   /** The first part of each group (by name). */
   const firstOfGroup = () => new Set([...new Map(parts.slice().reverse().map(p => [p.group, p.name])).values()]);
   /** Registers one part (they run in the order they are registered). */
@@ -38,10 +54,11 @@ export function flowRunner({ label, onlyEnv, problems, errors, warnings = null, 
     await browser('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
   }
   /** Runs one part: its lap { name, ok, secs, loads, sleeps, waits, problems, warnings }. */
-  async function runOne({ name, body }) {
+  async function runOne({ name, body }, full = false) {
     const problemsBefore = problems.length, errorsBefore = errors.length, warningsBefore = warnings ? new Set(warnings.keys()) : null;
     const before = { ...timing }, began = Date.now();
     running = true;
+    pace.settle = evaluate && !full && process.env.TEST_SLEEPS !== 'full' && !FULL_SLEEPS.has(label + ':' + name) ? settle : null;
     try {
       if (beforePart) await beforePart();
       if (freshStart && (firstOfGroup().has(name) || await evaluate(`location.href === 'about:blank'`).catch(() => true))) await freshStart();
@@ -50,6 +67,7 @@ export function flowRunner({ label, onlyEnv, problems, errors, warnings = null, 
       problems.push(`${name}: stopped by an error: ${String(error && error.stack || error).split('\n').slice(0, 3).join(' | ')}`);
     }
     running = false;
+    pace.settle = null;
     if (errors.length > errorsBefore) problems.push('script errors: ' + errors.slice(errorsBefore, errorsBefore + 3).join(' | '));
     const secs = (Date.now() - began) / 1000, spent = kind => (timing[kind] - before[kind]) / 1000;
     const lap = { name, ok: problems.length === problemsBefore, secs, loads: spent('loads'), sleeps: spent('sleeps'), waits: spent('waits'),
@@ -65,10 +83,10 @@ export function flowRunner({ label, onlyEnv, problems, errors, warnings = null, 
       const byName = new Map(parts.map(p => [p.name, p]));
       console.log('@@READY');
       for await (const line of createInterface({ input: process.stdin })) {
-        const name = line.trim();
+        const [name, how] = line.trim().split(' ');
         if (!name) continue;
         const found = byName.get(name);
-        const lap = found ? await runOne(found) : { name, ok: false, secs: 0, loads: 0, sleeps: 0, waits: 0, problems: [`${label}: no part named ${name}`], warnings: [] };
+        const lap = found ? await runOne(found, how === 'full') : { name, ok: false, secs: 0, loads: 0, sleeps: 0, waits: 0, problems: [`${label}: no part named ${name}`], warnings: [] };
         console.log('@@DONE ' + JSON.stringify(lap));
       }
       return;
