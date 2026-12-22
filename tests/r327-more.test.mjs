@@ -43,3 +43,11 @@ test('teleprompter: words outside a paragraph are read out in their place, a sta
   assert.deepEqual(passage('<p>One</p>\n<ul><li>Two</li></ul>'), ['One', 'Two']);
   assert.deepEqual(passage('<p data-sample="x">Tip</p>'), []);
 });
+
+test('presenter view: Rehearsal started is said by its chip, also when the panel drew just before (the chip was not there yet)', () => {
+  const word = { textContent: 'Rehearsing', dataset: { ui: 'states.rehearse' } }, chip = { hidden: true, querySelector: () => word, getClientRects: () => (chip.hidden ? [] : [{}]) };
+  const { noteOnChip } = load([['noteOnChip', '10b-presenter-states.js']], { announce() {}, ui: key => key, CONFIG: { presenterNoteMs: 1 }, setTimeout: () => 1, clearTimeout() {} });
+  const states = { render: () => { chip.hidden = false; }, fold() {}, saidNow: () => false };
+  assert.equal(noteOnChip.call(states, { querySelector: () => chip }, 'rehearse', 'Rehearsal started'), true);
+  assert.equal(word.textContent, 'Rehearsal started');
+});

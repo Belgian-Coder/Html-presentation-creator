@@ -124,6 +124,7 @@
     saidNow(name) { const now = Date.now(), fresh = now - (this.said[name] || 0) < 1500; if (!fresh) this.said[name] = now; return fresh; },
     /** Round 307: the `name` chip says `text` in its own words for CONFIG.presenterNoteMs (said to a screen reader too), in the strip above the slide: never over the slide or the notes; false when that chip is not on screen. */
     noteOnChip(panel, name, text) {
+      this.render(panel);   // (the panel draws at most every 100 ms: a state that came on just now has no chip yet)
       const chip = panel.querySelector('.presenter-room .presenter-state[data-state="' + name + '"]'), word = chip && chip.querySelector('.presenter-state-word');
       if (!word || chip.hidden || !chip.getClientRects().length) return false;
       clearTimeout(this.noteTimer);
