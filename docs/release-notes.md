@@ -2,32 +2,14 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
-## 1.0.4 (22 December 2026)
+## Next release
 
 **While presenting**
 
-- **Production cues:** a cue that comes round again asks for a new Done. The operator window beeps for a go also when another line follows it. A cue with a time or web address shows in full.
-- **Broadcast overlay:** live captions stay on after you load the presenter window again.
-- **Phone as remote:** a spotlight you switch off on the laptop stays off. A pairing code that was read badly can be scanned again.
-- **Polls:** a phone keeps its vote when you change the language of the slides. An answer you removed gets no vote. Votes count on an empty or formatted number too.
-- **Microphone:** the test stops when you close its window. Switching quickly keeps the last one you chose.
-- **Clicker:** a button that sends a number does what you set it up to do. Before, it started Go to slide.
-- **K** plays the slide's video, also when an empty video place comes before it. A prize wheel with one name shows its disc.
-- **Narrated lessons:** Back while paused starts the computer voice again. Next at the end of a lesson shows how it went, also when you skip its last quiz. Ctrl+K no longer opens over the Start screen or the end card.
-- **Transcripts:** a line you correct stays, also while it is still being heard or when its translation comes in later. A translation you empty stays empty. Delete removes only the transcript on show, for good.
-- **Review copy:** a name you are typing stays when you click the slide to place a comment.
-- **Hold:** letting the audience go on no longer turns your camera off when there is no audience window.
-- **Black screen:** the first Next or Back, also a swipe, a tap, the spoken "next" or one on the phone, only brings the slide back.
-- **Confidence monitor, teleprompter and operator window** show the number of slides of your talk version. The teleprompter and the phone show all your notes, also words outside a paragraph.
-- **Charts:** `1 200, 1 500` and `42 %, 55 %` are read as two numbers. The axis keeps its € or % when the first cells are empty. A note on a negative bar no longer covers its number. Sankey traces add up.
-- **Applause meter and Share a screen on a slide:** leaving the slide while the browser asks for permission no longer breaks them or shares twice.
-- **Booth mode** starts each round after an opening break slide.
-- **Clicker with a laser (Logitech Spotlight):** a button the presentation does not know does nothing. Before, it went back a slide.
 - **Slide list on a phone or tablet:** the tap that closes it no longer presses a link or quiz answer under it.
 - **Stream Deck:** the Preview key shows the next slide before its clicks. Changing a small deck keeps the keys of a larger one.
 - **Audience window:** it reaches the projector also when it loads very quickly.
 - **Teleprompter and operator window:** they no longer say "Connection lost" when the presenter window is only busy.
-- **Presenter view in a square or tall window:** the tools no longer lie over Back and Next, so a press on Next never makes the screen black. Their names are whole.
 
 **In the editor**
 
@@ -60,6 +42,32 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Narration:** in a browser that cannot record, the red button is off and the window says what you can use instead.
 - **On a phone:** Pictures and media shows several files at once. Theme from a brand starts without empty boxes.
 - **Fit my talk:** the slider says what it does (Make a shorter version). Stretch is off when it would change nothing.
+
+## 1.0.4 (22 December 2026)
+
+**While presenting**
+
+- **Production cues:** a cue that comes round again asks for a new Done. The operator window beeps for a go also when another line follows it. A cue with a time or web address shows in full.
+- **Broadcast overlay:** live captions stay on after you load the presenter window again.
+- **Phone as remote:** a spotlight you switch off on the laptop stays off. A pairing code that was read badly can be scanned again.
+- **Polls:** a phone keeps its vote when you change the language of the slides. An answer you removed gets no vote. Votes count on an empty or formatted number too.
+- **Microphone:** the test stops when you close its window. Switching quickly keeps the last one you chose.
+- **Clicker:** a button that sends a number does what you set it up to do. Before, it started Go to slide.
+- **K** plays the slide's video, also when an empty video place comes before it. A prize wheel with one name shows its disc.
+- **Narrated lessons:** Back while paused starts the computer voice again. Next at the end of a lesson shows how it went, also when you skip its last quiz. Ctrl+K no longer opens over the Start screen or the end card.
+- **Transcripts:** a line you correct stays, also while it is still being heard or when its translation comes in later. A translation you empty stays empty. Delete removes only the transcript on show, for good.
+- **Review copy:** a name you are typing stays when you click the slide to place a comment.
+- **Hold:** letting the audience go on no longer turns your camera off when there is no audience window.
+- **Black screen:** the first Next or Back, also a swipe, a tap, the spoken "next" or one on the phone, only brings the slide back.
+- **Confidence monitor, teleprompter and operator window** show the number of slides of your talk version. The teleprompter and the phone show all your notes, also words outside a paragraph.
+- **Charts:** `1 200, 1 500` and `42 %, 55 %` are read as two numbers. The axis keeps its € or % when the first cells are empty. A note on a negative bar no longer covers its number. Sankey traces add up.
+- **Applause meter and Share a screen on a slide:** leaving the slide while the browser asks for permission no longer breaks them or shares twice.
+- **Booth mode** starts each round after an opening break slide.
+- **Clicker with a laser (Logitech Spotlight):** a button the presentation does not know does nothing. Before, it went back a slide.
+- **Presenter view in a square or tall window:** the tools no longer lie over Back and Next, so a press on Next never makes the screen black. Their names are whole.
+
+**In the editor**
+
 - **Undo:** a drag that you stop, or a new point or row you leave empty, never costs your oldest undo steps.
 - **Pictures:** a picture you chose for a place that was deleted meanwhile no longer lands in the place next to it.
 - **Check my slides:** Remove takes only the example words, never a heading you wrote. Two slides with the same name both get their fix.
