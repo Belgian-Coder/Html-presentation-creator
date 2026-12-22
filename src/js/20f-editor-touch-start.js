@@ -66,7 +66,7 @@
     secondFinger() {
       let first = null;
       return event => {
-        if (event.pointerType !== 'touch') return false;
+        if (event.pointerType !== 'touch' || event.isTrusted === false) return false;   // (cancelPointer's own event ends the drag: a pinch, a long press)
         if (event.type === 'pointerdown' && (first === null || event.isPrimary)) first = event.pointerId;   // (a new first finger: the end of the old one was lost)
         const other = first !== null && event.pointerId !== first;
         if (!other && (event.type === 'pointerup' || event.type === 'pointercancel')) first = null;

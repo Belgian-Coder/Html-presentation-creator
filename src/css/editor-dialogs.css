@@ -27,6 +27,7 @@
 .editor-route-slide label .editor-route-words { display: grid; gap: 1px; }   /* (round 305: the slide's own heading, its chapter and file number under it) */
 .editor-route-words > em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; font-size: var(--fs-xs); color: var(--color-text-muted); }
 @media (max-width: 600px) { .editor-route-slide label .editor-route-words > span { white-space: normal; } }   /* (round 320, a phone: the whole title, on a second line, not cut off) */
+@media (max-width: 600px) { .editor-route-tabs button { flex: 1 1 40%; min-width: 0; } .editor-route-head .editor-route-total { display: none; } }   /* (round 322, a phone: two versions beside each other; the time stands on the version's own card) */
 .editor-route-slide.is-out { opacity: .65; }
 .editor-route-slide[draggable="true"] { cursor: grab; }
 .editor-route-slide.is-dragging { opacity: .4; }

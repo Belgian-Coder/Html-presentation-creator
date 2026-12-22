@@ -220,18 +220,19 @@
       if (state.step !== step) goToStep(step);
       if (!narratedPlay.on) narratedPlay.start();
       const play = narratedPlay;
-      if (line.start !== null && play.on && play.audio) {
-        play.audio.currentTime = line.start;
+      const at = line.start !== null ? line.start : play.audioDone ? 0 : null;   // (a line without a time, after the recording ended or beside an answered quiz: from the beginning)
+      if (at !== null && play.on && play.audio) {
+        play.audio.currentTime = at;
         play.audioDone = false;
         play.finished = false;
         play.gapMs = 0;
-        play.due = play.plan.steps.filter(time => time <= line.start + 0.05).length;
+        play.due = play.plan.steps.filter(time => time <= at + 0.05).length;
         play.pressed = state.step;
         if (!play.paused && !play.waiting && !narratedLesson.holdsAnswer(scene)) { const again = play.audio.play(); if (again && again.catch) again.catch(() => {}); }
       }
       if (play.on && play.tts && play.scene === scene) {   // (a spoken narration: from the sentence that starts the line)
         const from = play.tts.findIndex(sentence => line.text.includes(sentence.text.replace(/\s+/g, ' ').trim()));
-        if (from >= 0) { play.ttsAt = from; if (!play.paused && !narratedLesson.holdsAnswer(scene)) play.speakFrom(from); }
+        if (from >= 0) { play.ttsAt = from; play.finished = false; if (!play.paused && !narratedLesson.holdsAnswer(scene)) play.speakFrom(from); }
       }
       this.setCurrent(line);
       if (this.fullScreen()) this.close();

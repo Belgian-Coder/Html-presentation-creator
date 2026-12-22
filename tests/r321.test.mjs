@@ -57,6 +57,9 @@ test('Editor on a tablet: a second finger or a palm neither moves nor ends a dra
   const { secondFinger } = load([['secondFinger', '20f-editor-touch-start.js']]);
   const second = secondFinger(), at = (type, pointerId, isPrimary = pointerId === 1, pointerType = 'touch') => second({ type, pointerId, isPrimary, pointerType });
   assert.deepEqual([at('pointerdown', 1), at('pointermove', 1), at('pointerdown', 2), at('pointermove', 2), at('pointerup', 2), at('pointermove', 1), at('pointerup', 1)], [false, false, true, true, true, false, false]);
+  at('pointerdown', 1);
+  assert.equal(second({ type: 'pointercancel', pointerId: 0, isPrimary: true, pointerType: 'touch', isTrusted: false }), false, 'the editor itself ends the drag when a pinch starts');
+  at('pointerup', 1);
   assert.equal(at('pointerdown', 3, false), false, 'nothing else is down');
   assert.equal(at('pointerdown', 4, true), false, 'a first finger whose lift was lost does not block the next one');
   assert.equal(at('pointermove', 9, true, 'mouse'), false);

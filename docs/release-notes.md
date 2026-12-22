@@ -76,6 +76,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Change layout:** a picture in a table or video is no longer copied out of it, and no comment is lost.
 - **Word import:** a title or chapter with a picture stays a title or chapter.
 - **Record a take:** when a part cannot be read or joined, the take stays and you can try again. Before, the video could miss that part.
+- **Find and replace:** the options and the Replace buttons have an edge, so you see what you can press. **Talk versions** explains itself in three short sentences, and on a phone two versions stand beside each other.
 - **On a tablet:** a second finger or a resting palm no longer moves or ends what you drag in the editor.
 - **Export as video:** a recording you start again right after Esc is no longer stopped by the cancelled one.
 - **Code tab:** a rule in front of an element's own rules is refused. It would change every slide and the editor.
