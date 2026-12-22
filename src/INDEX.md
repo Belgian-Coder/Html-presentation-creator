@@ -156,7 +156,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/01-config.js, 253 lines: Section 1, CONFIG: every timing, number, storage key and limit of the script in one object
 - js/01b-data-blocks.js, 89 lines: Section 1b: dataBlocks, the one rule of the JSON data blocks: a block that cannot be read is named once, the page runs on safe defaults, every save writes its own text back
 - js/02-state.js, 161 lines: Section 2: page elements (byId, deck, stage, scenes) and the shared state of the page
-- js/03-helpers.js, 408 lines: Section 3: small helpers, first part: safe calls, slide timeouts, the click steps of a slide, shown text, times and dates, file names, storage, picture credits, escapeHtml, hasEditor and hasPresenterView
+- js/03-helpers.js, 411 lines: Section 3: small helpers, first part: safe calls, slide timeouts, the click steps of a slide, shown text, times and dates, file names, storage, picture credits, escapeHtml, hasEditor and hasPresenterView
 - js/03-helpers-data.js, 158 lines: Section 3: small helpers for data and sound: packed JSON blocks, the browser database (IndexedDB), the microphone and the sound recorder, speech language codes, file sizes
 - js/03-helpers-slide-refs.js, 133 lines: Section 3: everything that names a slide (SLIDE_REFS, slideRefs, remapSlideRefs), the counted quiz letters and agenda numbers, the bridge lines and stage directions of the notes
 - js/03b-icons.js, 152 lines: Section 3b: UI_ICONS and uiIcon, the one set of small line icons of the interface
@@ -210,13 +210,13 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/08-picture-popout.js, 173 lines: Section 8: picturePopout, a picture of the slide opened full screen while presenting (a click, or Enter when it has the keyboard; Esc, a click, Next or Back closes it), followed by the other windows (message popout)
 - js/08-talk-end.js, 365 lines: Section 8: talkEnd, the calm closing moment: Next on the last slide of the talk zooms out to a grid of every slide, the last one lit
 - js/08-curtain-call.js, 52 lines: Section 8: curtainCall, the audience window's short thank-you summary (minutes presented, slides shown) when the talk ends; run-time only
-- js/09-controls-bar.js, 318 lines: Section 9: controls bar (chapter bar and its progress scrub, auto-hide of the bar and cursor), black and white screen
+- js/09-controls-bar.js, 321 lines: Section 9: controls bar (chapter bar and its progress scrub, auto-hide of the bar and cursor), black and white screen
 - js/09-controls-pointer.js, 220 lines: Section 9: spotlight, laser and zoom (pointerTools), after the blank screen of 09-controls-bar
 - js/09-controls-ink.js, 295 lines: Section 9: pen and highlighter while presenting (ink), setUpPointerTools and full screen (second half of the controls bar and input)
-- js/09-controls-modal.js, 400 lines: Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list
+- js/09-controls-modal.js, 407 lines: Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list
 - js/09-controls-input.js, 242 lines: Section 9: keyboard and presenter remotes, first part: the key table KEYS, keycap names, Letter keys off and the clicker set-up (clicker). The key handling is in 09-controls-keys.js
-- js/09-controls-keys.js, 323 lines: Section 9: keyboard, second part: a typed slide number (slideNumberEntry), Esc in the presenter view (escapeGuard), tool and command keys, and handleKeyDown with its key gating by window kind
-- js/09-controls-touch.js, 210 lines: Section 9: touch on the slide (swipe, tap, pinch and move), set up by setUpTouch
+- js/09-controls-keys.js, 324 lines: Section 9: keyboard, second part: a typed slide number (slideNumberEntry), Esc in the presenter view (escapeGuard), tool and command keys, and handleKeyDown with its key gating by window kind
+- js/09-controls-touch.js, 211 lines: Section 9: touch on the slide (swipe, tap, pinch and move), set up by setUpTouch
 - js/09-controls-tips.js, 72 lines: Section 9: controlTips, the quick tip over a button of the controls bar: its name and its key as a keycap ("Presenter view  P")
 - js/10-timer.js, 334 lines: Section 10: presenter timer, time plan, pace tracker, addNode
 - js/10-rehearsals.js, 413 lines: Section 10: rehearsals (kept runs): recording, the report view, average times as the plan
@@ -233,7 +233,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/10b-presenter-view-2.js [presenter], 267 lines: Section 10b: buildPresenterPanel and the presenter view HTML builders (continues the PRESENTER-ONLY block)
 - js/10b-presenter-view-3.js [presenter], 271 lines: Section 10b: the presenter view chapter list, tool wiring, record runs, labels, translate, reorder, hide (continues the PRESENTER-ONLY block)
 - js/10b-presenter-more.js [presenter], 195 lines: Section 10b: phone presenter extras, the More list, the speaker panel; time recovery and presenterView are in 10b-presenter-recovery
-- js/10b-presenter-recovery.js [presenter], 239 lines: Section 10b: chaptersToCut and timeRecovery (the presenter view's live time recovery: optional chapters to leave out when the talk runs late), and presenterView, what the rest of the file calls
+- js/10b-presenter-recovery.js [presenter], 241 lines: Section 10b: chaptersToCut and timeRecovery (the presenter view's live time recovery: optional chapters to leave out when the talk runs late), and presenterView, what the rest of the file calls
 - js/10b-presenter-states.js [presenter], 337 lines: Section 10b: the presenter view's status strip for the room (presenterStates: LIVE / HELD and the live states above the slide), the set-up box (presenterSetup: talk version, camera, record question) and its look (presenterLook: own dark colours or the slides')
 - js/10b-presenter-routes.js [presenter], 98 lines: Section 10b: the presenter view's talk version button and its popover (presenterRoutes): shown whenever the file has versions, usable at any time, nothing around it moves
 - js/10b-presenter-live.js [presenter], 156 lines: Section 10b: the presenter view's live break control (breakControl), the small picture of what the audience sees (audienceView) and the ready light (readyLight, round 256)
@@ -243,7 +243,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/11-presenter-drawers.js [presenter], 262 lines: Section 11: the four drawers of the presenter view (drawerAccess: their keyboard access)
 - js/11b-private-preview.js [presenter], 373 lines: Section 11b: private Q&A preview (find a slide and show it to the presenter only)
 - js/12-checks.js [presenter], 208 lines: Section 12: the audience window's connection (audienceConnection: ping, answer, reload, resync), the row of checks at the bottom of the presenter view, playTone
-- js/12-tech-check.js [presenter], 346 lines: Section 12: techCheck, the tech check (Settings › Tech check, presenter view › More › Tech check): clicker, audience window, cue, sound, microphone, captions, projector
+- js/12-tech-check.js [presenter], 347 lines: Section 12: techCheck, the tech check (Settings › Tech check, presenter view › More › Tech check): clicker, audience window, cue, sound, microphone, captions, projector
 - js/12b-hold-log.js [presenter], 284 lines: Section 12b: hold screen and event log
 - js/12c-extra-windows.js [presenter], 432 lines: Section 12c: extraWindows (open, follow and answer the extra windows) and splitHost
 - js/12c-confidence-prompter.js [presenter], 442 lines: Section 12c: confidence monitor and teleprompter windows
@@ -273,10 +273,10 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/14-texts.js, 508 lines: Section 14: the Texts drawer, change wording without touching the HTML
 - js/15-images.js, 322 lines: Section 15: swap an image without code; assetRefsOf, the one walk over file references
 - js/16-booth-captions.js, 210 lines: Section 16: boothMode (the presentation plays by itself, kiosk) and small helpers shared with narratedPlay
-- js/16-narrated-play.js, 459 lines: Section 16: narratedPlay (play a narrated copy: recorded or spoken narration, captions, click steps)
-- js/16-lesson-paths.js, 342 lines: Section 16: lessonPaths (branching) and narratedLesson (quiz checkpoints and progress)
+- js/16-narrated-play.js, 461 lines: Section 16: narratedPlay (play a narrated copy: recorded or spoken narration, captions, click steps)
+- js/16-lesson-paths.js, 351 lines: Section 16: lessonPaths (branching) and narratedLesson (quiz checkpoints and progress)
 - js/16-lesson-answers.js, 274 lines: Section 16 (part 2): narratedLesson, the answers, feedback box, summary, bar and keys (second half)
-- js/16-transcript-captions.js, 312 lines: Section 16: narratedTranscript, the captions of every slide as a searchable list
+- js/16-transcript-captions.js, 315 lines: Section 16: narratedTranscript, the captions of every slide as a searchable list
 - js/16-caption-stage.js, 123 lines: Section 16: captionStage (round 252), a narrated copy on an upright phone: the line being spoken large under the slide, the word being said underlined, the two lines before it fading above; a tap on a line plays from there
 - js/16-caption-helpers.js, 309 lines: Section 16: live captions' pure helpers: languages to translate to, caption lines, captionMode (on-device or server speech recognition) and its notices and waits
 - js/16-model-helpers.js, 201 lines: Section 16: on-device models' pure helpers: the browser's model APIs under their old and new names (modelApiOf, speechModelApi), language codes, an answer read as a state, and that state in plain words with its button (modelStateView)
@@ -287,17 +287,17 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/16-caption-controls.js, 208 lines: Section 16: captionControls (the captions state in Settings and the presenter view)
 - js/16-on-device-models.js, 232 lines: Section 16: onDeviceModels, the On-device models list (Settings › Speech › On-device models, and the editor's On-device AI window): every on-device API this page can use, the browser's own answer per language or pair, and a Download button each; modelSaysText
 - js/16-transcript-helpers.js, 148 lines: Section 16: the kept transcript's pure helpers: times, merging short lines, subtitle cues (42 characters, 2 lines), WebVTT, SRT and plain text, the slide at a time, a take's and a narration's timing
-- js/16-transcript-keeper.js, 451 lines: Section 16: transcriptKeeper, Keep a transcript: every line the live captions hear (shown or hidden) is kept with its time, slide, click and translations in this browser (IndexedDB), and the Transcripts window views, edits, deletes and exports it as subtitles (WebVTT, SRT, text)
+- js/16-transcript-keeper.js, 452 lines: Section 16: transcriptKeeper, Keep a transcript: every line the live captions hear (shown or hidden) is kept with its time, slide, click and translations in this browser (IndexedDB), and the Transcripts window views, edits, deletes and exports it as subtitles (WebVTT, SRT, text)
 - js/16-voice-follow.js, 197 lines: Section 16: voiceFollow, the slides follow your voice while live captions run: the note line you say lights up (presenter view, teleprompter), a quiet "Next?" after the last line, and an optional spoken phrase for Next
 - js/16b-custom-code.js, 133 lines: Section 16b: customCode (your own JavaScript through hooks)
 - js/16c-reading-text.js, 303 lines: Section 16c: readingText, one slide as reading text (the reading view and the editor's Save a reading version)
 - js/16c-reading-tables.js, 214 lines: Section 16c: readingText methods for tables, effects, charts and polls (second half of 16c-reading-text)
 - js/16c-reading-view.js, 416 lines: Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following)
 - js/16c-read-aloud.js, 456 lines: Section 16c: speech (the browser's own voices, speechSynthesis), readAloud (Read aloud of the slide, of the reading view, or of the words under or beside the slide with the word being said underlined) and their pure helpers
-- js/16c-notebook.js, 243 lines: Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML
+- js/16c-notebook.js, 247 lines: Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML
 - js/16c-viewer-place.js, 112 lines: Section 16c: viewerPlace (round 254), "Go on where you left off" in a copy for viewing: the slide, click and slides seen kept in this browser; a phone's first screen offers them in a row, other screens in a message at start-up; ⋯ › Forget my place
-- js/16c-phone-view.js, 237 lines: Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar
-- js/16c-phone-view-words.js, 146 lines: Section 16c (part 1a): phoneView continued: the words below the slide (draw, chartBars, bindNumbers), the live slide hidden from a phone's screen reader, the Next pulse and the names of the steps still to come (upcomingHtml)
+- js/16c-phone-view.js, 238 lines: Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar
+- js/16c-phone-view-words.js, 147 lines: Section 16c (part 1a): phoneView continued: the words below the slide (draw, chartBars, bindNumbers), the live slide hidden from a phone's screen reader, the Next pulse and the names of the steps still to come (upcomingHtml)
 - js/16c-phone-menu.js, 262 lines: Section 16c (part 1b): phoneView's ⋯ sheet (toggleMenu to closeMenu) and the answer strip of a screen lying down (paintStrip to turn)
 - js/16c-phone-play.js, 293 lines: Section 16c (part 2): phoneView poll and quiz answering: pollButtons to tapFeedback
 - js/16c-phone-take.js, 144 lines: Section 16c (part 2b): phoneView result card after an answer: takeCard to takeAdd, and the slide postcard (takePicture, postcardDraw)
@@ -305,7 +305,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/16c-zoom-reading.js, 54 lines: Section 16c (part 4): zoomReading, the words beside the slide on a laptop zoomed in (round 250): the phone view's words, at the side of a small slide
 - js/16c-phone-slide-view.js, 386 lines: Section 16c: phoneSlideView, the slide of a phone held upright opened full screen by a tap on its picture (turned to fill the screen, pinch to zoom, a tap at an end (a chevron shows it) or a swipe sideways goes back or on, upright, a swipe down closes it; turned, swipes along the slide move and the Close button, Esc or turning the phone close it)
 - js/17-editor-storage.js [editor], 204 lines: Section 17, editor start: opens the EDITOR-ONLY block; browser database for drafts and files, live pages, draft questions
-- js/17-editor-save-transaction.js [editor], 182 lines: Section 17: saveTransaction, one save of this tab: the file lock, the write and the moment the write is really over; after Save's reload: finishSaveAfterReload, restoreEditorPlace, savedPill, offerEarlierDrafts
+- js/17-editor-save-transaction.js [editor], 186 lines: Section 17: saveTransaction, one save of this tab: the file lock, the write and the moment the write is really over; after Save's reload: finishSaveAfterReload, restoreEditorPlace, savedPill, offerEarlierDrafts
 - js/17-editor-versions.js [editor], 429 lines: Section 17: editorVersions (File > Earlier versions: keep, pin, restore, download)
 - js/17-editor-routes.js [editor], 350 lines: Section 17: editorSpeakers, editorRoutes (talk versions, Fit my talk, compare)
 - js/17-editor-routes-2.js [editor], 300 lines: Section 17: editorRoutes continued: Compare… (two talk versions side by side), the window render, clicks and drag
@@ -512,11 +512,11 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20e-editor-share.js [editor], 243 lines: Section 20e: editorShare, File › Share and export…: one window of cards, one card per outcome, each running an existing save, print or export command
 - js/20e-editor-copy-receipt.js [editor], 116 lines: Section 20e: editorCopyReceipt (round 249), "What leaves with this copy" in each Save a copy… window and on the page cards of Share and export: the slides, files and languages a copy holds, the language it opens in, and what COPY_POLICY took out, row by row, counted on the copy as editor.finishCopy makes it for the save (round 250: the same steps serialize writes)
 - js/20e-editor-output-scope.js [editor], 146 lines: Section 20e: outputScope (round 304), which slides every output of the editor holds: All slides or one talk version, with or without the backup slides; the "Slides to output" bar of Share and export, the Print choice and the version field of Video and Record a take
-- js/20e-editor-video-export.js [editor], 476 lines: Section 20e: videoExport, File › Share and export… as video…: the deck plays by itself in a new tab that records its own slide (screen share of this tab, cut to the stage) into a WebM or MP4 file
+- js/20e-editor-video-export.js [editor], 479 lines: Section 20e: videoExport, File › Share and export… as video…: the deck plays by itself in a new tab that records its own slide (screen share of this tab, cut to the stage) into a WebM or MP4 file
 - js/20e-editor-take.js [editor], 521 lines: Section 20e: takeExport and takeRecorder, Record a take: you present the talk yourself in a new tab (keys, clicker, voice, a round camera bubble) and it becomes a video; Retake from a slide records on from there and the runs are joined. Pure helpers takeJoinPlan, takeRetakeCut, takeIsWhole
 - js/20e-editor-transcript.js [editor], 70 lines: Section 20e: editorTranscripts, the editor's part of Keep a transcript: Keep in the file (data-transcripts on #deck, one undo step) and Captions for the narration (each narrated slide's captions from its lines, one undo step); commands transcripts and export-transcript
 - js/20f-editor-touch.js [editor], 169 lines: Section 20f: editorFilmstrip, the slide strip for tablets and phones
-- js/20f-editor-touch-start.js [editor], 435 lines: Section 20f: editorTouch, tablets and phones, first part (the touch object: set-up, hit tests, taps). Continues in 20f-editor-touch-typing
+- js/20f-editor-touch-start.js [editor], 448 lines: Section 20f: editorTouch, tablets and phones, first part (the touch object: set-up, hit tests, taps). Continues in 20f-editor-touch-typing
 - js/20f-editor-touch-typing.js [editor], 266 lines: Section 20f: editorTouch methods for fingers on the canvas (pinch, tap, hold), typing with the on-screen keyboard and numbers typed in panel fields
 - js/20f-editor-touch-slides.js [editor], 289 lines: Section 20f: editorTouch, tablets and phones, last part (✓ Done, pan mode, Move to…, Download, the slide menu and holding slides in the slide list). Closes `editorTouch`
 - js/20f-editor-focus.js [editor], 61 lines: Section 20f: editorFocus, Focus mode (View › Focus mode, Ctrl+Shift+F): only the slide and a small floating bar; Esc brings everything back

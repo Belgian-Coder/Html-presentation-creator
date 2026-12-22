@@ -132,7 +132,7 @@
     /** The kept versions of other copies (not in this file's line): shown apart, with where they come from, never lost from view. */
     otherCopyPins(entries) {
       const line = this.lineOf(entries);
-      return entries.filter(meta => meta.pin && meta.kind !== 'gone' && meta.self && !line.has(meta.self));
+      return entries.filter(meta => meta.pin && meta.kind !== 'gone' && meta.self && !line.has(meta.self) && !line.has(meta.parent));   // (one made from a save of this line is in ofThisFile)
     },
     /** The first time the editor opens in this browser session: keeps the file as it is then ("When you opened it"). */
     keepWhenOpened(html) {

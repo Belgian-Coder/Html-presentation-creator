@@ -39,6 +39,7 @@
     });
     chapterBar.addEventListener('pointermove', event => {   // a finger dragged along the bar goes slide by slide (a segment alone is narrower than a finger)
       if (phoneScrub.active) { phoneScrub.move(event); return; }
+      if (event.isPrimary === false) return;   // (a second finger never moves the slide)
       const segment = segmentAt(event.clientX);
       if (chapterBar.classList.contains('is-dense') || event.pointerType === 'mouse') pointSegment(segment);   // (a mouse points at the nearest segment, also between two: css/controls)
       if (event.pointerType === 'touch' && segment && !segment.classList.contains('is-current')) segment.click();
@@ -62,9 +63,10 @@
     /** True for a moment after a scrub ended, so the tap that follows it is ignored. */
     justEnded() { return performance.now() - this.endedAt < 700; },
     /** A finger lands on the progress bar: remembers where it started. */
-    begin(event) { this.active = true; this.moved = false; this.vertical = false; this.startX = event.clientX; this.startY = event.clientY; this.target = segmentAt(event.clientX); this.showBubble(event.clientX); },   // (round 306: the bubble names the slide under the finger at once: a slide is narrower than a finger, so the viewer sees it before the lift and can slide to the one wanted)
+    begin(event) { if (this.active && !event.isPrimary) return; this.pointerId = event.pointerId; this.active = true; this.moved = false; this.vertical = false; this.startX = event.clientX; this.startY = event.clientY; this.target = segmentAt(event.clientX); this.showBubble(event.clientX); },   // (round 306: the bubble names the slide under the finger at once: a slide is narrower than a finger, so the viewer sees it before the lift and can slide to the one wanted)
     /** The finger moves: a mostly sideways drag becomes a scrub and shows the bubble. */
     move(event) {
+      if (event.pointerId !== this.pointerId) return;
       if (Math.abs(event.clientY - this.startY) - Math.abs(event.clientX - this.startX) > 16) { this.vertical = true; this.dropBubble(); }   // (a swipe up or down: the page's gesture, not a tap and not a scrub)
       if (this.vertical) return;
       if (!this.moved && Math.abs(event.clientX - this.startX) < 6) return;
@@ -93,6 +95,7 @@
     },
     /** The finger lifts (or is cancelled): goes to the slide the bubble named. */
     end(event, cancelled) {
+      if (event.pointerId !== this.pointerId) return;
       this.active = false;
       this.endedAt = performance.now();
       this.dropBubble();

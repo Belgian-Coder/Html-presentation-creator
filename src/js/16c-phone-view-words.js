@@ -9,7 +9,8 @@
       if (root.hasAttribute('data-fonts')) { this.fontsWaited = true; clearTimeout(this.drawTimer); this.drawTimer = setTimeout(() => this.draw(), 80); return; }   // (at start-up the slide waits unseen for its fonts: read it once it shows)
       if (this.fontsWaited) { this.fontsWaited = false; requestAnimationFrame(() => requestAnimationFrame(() => this.draw())); return; }   // (the slide just came into view: read it once its styles are in place)
       if (!this.box) this.makeBox();
-      if (this.wiHeld) return;   // (a finger on the what-if's slider in the words: they are drawn again when it lets go)
+      if (this.wiHeld && this.box.dataset.slide === scene.dataset.name) return;   // (a finger on the what-if's slider in the words: they are drawn again when it lets go)
+      this.wiHeld = false;   // (another slide: the slider goes, so nothing holds the words)
       const focused = document.activeElement && this.box.contains(document.activeElement) ? document.activeElement.closest('.phone-whatif input, .phone-whatif button') : null;
       const refocus = focused ? Array.from(this.box.querySelectorAll('.phone-whatif input, .phone-whatif button')).indexOf(focused) : -1;   // (the keyboard on a what-if control: it stays on it after the redraw)
       const reading = readingText.read(scene, true);

@@ -15,6 +15,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Share a screen on a slide:** an interrupted drag of the crop frame no longer crops later on.
 - **Charts in Dutch and French:** interval, sankey and small charts write `2,5`, not `2.5`. A corrected waterfall total keeps its €, k€ or %.
 - **Narrated copy:** Space, Esc and C work in Settings while the talk plays. Space presses the button the keyboard is on. A sound that has ended no longer starts again after a pause.
+- **Narrated lessons:** skipped slides no longer count. A right answer that was still hidden can be chosen. A quiz you answered before stays quiet, and the transcript shows the spoken words.
 - **Language in the address** (`#slide?lang=nl`): choosing the original language again in Settings now works.
 - **Read aloud** stops when you close the window.
 - **Live captions** stay off when you turn them off while their language is being checked. Unticking a caption language no longer starts its download.
@@ -27,7 +28,10 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Name in the video overlay:** it also shows when you jump into the middle of a chapter.
 - **Confidence monitor:** changed notes show at once.
 - **Extra windows** (a second language, side by side) follow **Hold the audience** also when they missed it the first time.
+- **Your notes on a talk** say so when the browser's storage is full, and stay until you close the page.
+- **On a phone:** a tap on the black screen only brings the slide back, and a double tap only fits it. With the slide full screen, no key moves the talk behind it.
 - **Trying a theme** in Settings, with the pointer on it, no longer shows on the audience screen or stays after a reload.
+- **Leaving out a chapter** of a talk version now counts as time won back, so the presenter view stops asking to leave out more.
 - **Esc and then Undo** in the presenter view no longer deletes your oldest rehearsal.
 - **Printing all slides** includes the chapters you left out for this run only.
 - **Charts:** negative values stay inside the chart, also in a chart that changes with each click. `42 %` with a space gives a difference in points, and `2,5; 3,5` works for the quadrant lines of a bubble chart. A row with empty cells no longer breaks the chart.
@@ -72,6 +76,12 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Change layout:** a picture in a table or video is no longer copied out of it, and no comment is lost.
 - **Word import:** a title or chapter with a picture stays a title or chapter.
 - **Record a take:** when a part cannot be read or joined, the take stays and you can try again. Before, the video could miss that part.
+- **On a tablet:** a second finger or a resting palm no longer moves or ends what you drag in the editor.
+- **Export as video:** a recording you start again right after Esc is no longer stopped by the cancelled one.
+- **Code tab:** a rule in front of an element's own rules is refused. It would change every slide and the editor.
+- **Save** also clears the times of talk versions that this browser kept. They are in the file.
+- **Earlier versions:** a pinned version is listed once.
+- **Start fresh and Save:** the old file no longer opens in the editor by itself later on.
 
 **In the skill (`deck.py`)**
 

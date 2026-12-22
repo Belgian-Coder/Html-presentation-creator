@@ -26,7 +26,7 @@ function isWholeFunction(line) {
 }
 
 /** The parts in the order of src/manifest.txt (the order of the built script); a part the manifest does not list goes last, by file name. */
-const manifestOrder = (() => {
+export const manifestOrder = (() => {
   const listed = readFileSync(join(JS, '..', 'manifest.txt'), 'utf8').split('\n').map(line => line.trim().replace(/^js\//, '')).filter(line => line.endsWith('.js'));
   const rank = name => { const at = listed.indexOf(name); return at < 0 ? listed.length : at; };
   return jsParts.slice().sort((a, b) => rank(a.name) - rank(b.name));

@@ -161,6 +161,10 @@
     try { sessionStorage.setItem(SESSION_KEYS.fileBound, reopen.savedAt); } catch (e) { /* no session storage */ }   // this tab's Save now knows its file (editor.handleBound)
     [CONFIG.storageKeys.estimates, CONFIG.storageKeys.talkMinutes, CONFIG.storageKeys.slideTexts, CONFIG.storageKeys.interfaceTexts, CONFIG.storageKeys.colors,
       CONFIG.storageKeys.theme, CONFIG.storageKeys.spotlight].forEach(key => storage.write(key, null));
+    talkRoutes.list.forEach(route => storage.write(timePlan.routeKey(route.id), null));   // (the versions' own times too)
+    if (reopen.draftDeck && reopen.draftDeck !== DECK_ID) try {   // (Start fresh gave the deck a new id: the same note under the old one would open the editor in the old file)
+      [SESSION_KEYS.reopenEditor, SESSION_KEYS.heldImports].forEach(key => sessionStorage.removeItem(key.replace(DECK_ID, reopen.draftDeck)));
+    } catch (e) { /* no session storage */ }
     editorLanguages.chosen = reopen.language || null;
     Object.assign(editorTalkView, { active: reopen.version || '', hide: !!reopen.versionHide });   // (round 304: the talk version you worked in)
     await editor.open(reopen.slide);   // (first: the page is hidden until the editor is up)

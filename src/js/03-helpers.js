@@ -333,6 +333,7 @@
       so localStorage is used: it stays on this computer and survives a restart. */
   const storage = {
     memory: new Map(),   // fallback when the browser blocks storage: settings then last until the page closes
+    unsaved: new Set(),  // the keys whose last write failed (blocked or full): their memory copy is the only one
 
     /** A saved value (parsed JSON), or null when there is none or storage is blocked. */
     read(key) {
@@ -346,10 +347,11 @@
     },
     /** True when this browser keeps nothing (storage blocked, or full): settings and rehearsals then last until the page closes. */
     blocked() {
+      if (this.unsaved.size) return true;   // (a full storage still takes the one-byte probe)
       try { localStorage.setItem('deck-storage-probe', '1'); localStorage.removeItem('deck-storage-probe'); return false; } catch (e) { return true; }
     },
-    /** Drops the in-memory copy, so the next read sees what another window saved. */
-    forget(key) { this.memory.delete(key); },
+    /** Drops the in-memory copy, so the next read sees what another window saved (never one that is not kept: it would be lost). */
+    forget(key) { if (!this.unsaved.has(key)) this.memory.delete(key); },
     /** Saves a value (null removes it); kept in memory too, so it also works when storage is blocked. */
     write(key, value) {
       if (value === null) this.memory.delete(key);
@@ -357,7 +359,8 @@
       try {
         if (value === null) localStorage.removeItem(key);
         else localStorage.setItem(key, JSON.stringify(value));
-      } catch (e) { /* storage blocked: the in-memory copy is used */ }
+        this.unsaved.delete(key);
+      } catch (e) { if (value !== null) this.unsaved.add(key); }   // (storage blocked or full: the in-memory copy is used)
     },
   };
 

@@ -22,7 +22,7 @@
       for (const style of Array.from(root.querySelectorAll('style'))) {
         if (place === 'slide' && style.parentElement === root && style.hasAttribute('data-element-css')) {   // rules of one element: kept when they stay on it
           const id = style.getAttribute('data-element-css');
-          const rules = (style.textContent.match(/\[data-css="([^"]*)"\]\s*\{([\s\S]*)\}\s*\}\s*$/) || []);
+          const rules = (style.textContent.trim().match(/^@scope\s*\{\s*\[data-css="([^"]*)"\]\s*\{([\s\S]*)\}\s*\}$/) || []);   // (the whole block: a rule in front of it would reach every slide and the editor)
           if (rules[1] === id && this.staysOnElement(rules[2])) continue;
           return { error: ui('editor.codeRulesBroken') };
         }

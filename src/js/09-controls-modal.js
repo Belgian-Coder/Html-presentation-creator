@@ -153,14 +153,21 @@
   /** A finger on `handle` pulls `sheet` along; on release finish(dy, far) decides (far: a long pull or a quick flick), and the sheet springs back first.
       allowed() says whether a pull may start now. */
   function pullSheet(handle, sheet, finish, allowed = () => true) {
+    let stop = null, pointer = null;   // (one finger pulls at a time)
     handle.addEventListener('pointerdown', event => {
+      if (pointer !== null && !event.isPrimary) return;
       if (!allowed() || event.target.closest('button, input, select') || (event.pointerType === 'mouse' && event.button)) return;
-      const startY = event.clientY, startTime = event.timeStamp, stop = new AbortController();
+      if (stop) stop.abort();   // (a new first finger: the old one's end was lost)
+      const startY = event.clientY, startTime = event.timeStamp;
+      stop = new AbortController();
+      pointer = event.pointerId;
       let dy = 0;
       handle.setPointerCapture(event.pointerId);
       sheet.classList.add('is-dragging');
-      handle.addEventListener('pointermove', moved => { dy = moved.clientY - startY; sheet.style.translate = '0 ' + (dy < 0 ? dy / 3 : dy) + 'px'; }, { signal: stop.signal });
+      handle.addEventListener('pointermove', moved => { if (moved.pointerId !== pointer) return; dy = moved.clientY - startY; sheet.style.translate = '0 ' + (dy < 0 ? dy / 3 : dy) + 'px'; }, { signal: stop.signal });
       const end = ended => {
+        if (ended.pointerId !== pointer) return;
+        pointer = null;
         stop.abort();
         sheet.classList.remove('is-dragging');
         if (ended.type === 'pointercancel') dy = 0;
@@ -372,7 +379,7 @@
       if (event.key === 'PageDown' || event.key === 'PageUp') { this.close(); return; }   // a remote: the list goes, the talk goes on
       if (active && active.matches('input')) {   // (the grid's filter box: typing stays in it)
         if (event.key === 'Tab') trapTab(this.element, event);
-        else if (event.key === 'Escape') { event.preventDefault(); if (active.value) { active.value = ''; this.filterText = ''; this.applyFilter(); this.showCurrent(); } else this.close(); }
+        else if (event.key === 'Escape') { event.preventDefault(); if (active.value) { active.value = ''; this.filterText = ''; this.applyFilter(); this.showCurrent(true); } else this.close(); }
         else if (event.key === 'ArrowDown' && buttons.length) { event.preventDefault(); buttons[0].focus(); }
         else if (event.key === 'Enter' && buttons.length) { event.preventDefault(); buttons[0].click(); }
         event.stopPropagation();

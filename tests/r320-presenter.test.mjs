@@ -101,12 +101,19 @@ test('phoneRemoteHost.disconnect: the timer that closes the pairing window is dr
   assert.ok(cleared.includes(7));
 });
 
-test('timeRecovery.recoveredMs: a slide left out of the talk version wins no time back', () => {
-  const scenes = ['a', 'b', 'c'];
-  const { recoveredMs } = load([['recoveredMs', '10b-presenter-recovery.js']], {
-    scenes, runSkips: new Set(['b', 'c']), talkPosition: index => index, paceTracker: { planSlide: () => 0 }, timePlan: { seconds: [10, 20, 30] }, talkRoutes: { isLeftOut: index => index === 1 },
-  });
+test('timeRecovery.recoveredMs: what is left out ahead counts, in the talk and in a version with its own order; a slide outside the version does not', () => {
+  const scenes = ['a', 'b', 'c', 'd'].map(name => ({ dataset: { name }, hasAttribute: () => false })), [a, b, c] = scenes, talkRoutes = { active: null }, runSkips = new Set([b, c]);
+  let from = 0;
+  const { recoveredMs } = load(['runShowOrder', ['recoveredMs', '10b-presenter-recovery.js']], { scenes, mainSlideCount: 4, runSkips, talkRoutes, paceTracker: { planSlide: () => from }, timePlan: { seconds: [10, 20, 30, 40] } });
+  assert.equal(recoveredMs(), 50000);
+  talkRoutes.active = { slides: ['a', 'c', 'd'] };
   assert.equal(recoveredMs(), 30000);
+  from = 3;
+  assert.equal(recoveredMs(), 0, 'nothing left out is ahead any more');
+  talkRoutes.active = { slides: ['d', 'c', 'a'], order: true };
+  assert.equal(recoveredMs(), 30000);
+  runSkips.add(a);
+  assert.equal(recoveredMs(), 40000);
 });
 
 test('a clicker unplugged with a button held: its hold ends; a forgotten one is heard until its buttons are back', async () => {

@@ -24,6 +24,8 @@
     persists() {
       try { localStorage.setItem(this.KEY + '.test', '1'); localStorage.removeItem(this.KEY + '.test'); return true; } catch (e) { return false; }
     },
+    /** True when the last write of the notebook did not reach the browser's storage. */
+    lost() { return !!storage.unsaved && storage.unsaved.has(this.KEY); },
     /** The kept items, oldest slide first: [{ name, step, title, marked, note, at }]. */
     items() {
       if (this.persists()) storage.forget(this.KEY);   // (another window of this viewer may have written meanwhile)
@@ -75,6 +77,7 @@
       if (!item) { item = { name: spot.name, step: spot.step, title: this.titleOf(spot.name), marked: false, note: '', at: '' }; list.push(item); }
       Object.assign(item, values, { title: this.titleOf(spot.name), at: new Date().toISOString() });
       this.write(list.filter(entry => entry.marked || entry.note.trim()));
+      if (this.lost() && !this.isOpen()) showToast(ui('notebook.notSaved'));   // (no window with its warning line: say it here)
       readingView.refreshMarks();
       phoneView.paintMarks();   // (the phone's progress bar stars, and its ⋯ list counts again when it opens)
       if (this.isOpen()) this.render();
@@ -87,7 +90,7 @@
       if (marked) this.items().filter(item => item.name === spot.name && item.marked).forEach(item => this.change({ name: item.name, step: item.step }, { marked: false }));   // (the slide's bookmark goes, at whatever click it was set)
       else this.change(spot, { marked: true });
       const title = this.headingOf(spot.name);   // (the slide's own heading, as My notes names it)
-      const message = ui(marked ? 'notebook.bookmarkRemoved' : 'notebook.bookmarkAdded', { title });
+      const message = this.lost() ? ui('notebook.notSaved') : ui(marked ? 'notebook.bookmarkRemoved' : 'notebook.bookmarkAdded', { title });
       showToast(message);   // (a screen reader hears it, too)
     },
     /** N and R in a view-only copy. True when the key was used. */
@@ -111,6 +114,7 @@
       if (!this.isOpen()) return;
       this.flushNote();
       modalWindow.hide(this.dialog);
+      if (this.lost()) showToast(ui('notebook.notSaved'));
     },
     /** Builds the notebook dialog once. */
     build() {
@@ -156,7 +160,7 @@
       const element = this.dialog;
       if (!element) return;
       const list = this.items(), spot = this.spotOpen, here = this.find(list, spot);
-      element.querySelector('.notebook-warn').hidden = this.persists();
+      element.querySelector('.notebook-warn').hidden = this.persists() && !this.lost();
       const title = element.querySelector('.notebook-here-title');
       title.textContent = spot ? ui('notebook.thisSlide', { title: this.label({ name: spot.name, step: spot.step, title: this.titleOf(spot.name) }, true) }).replace(/(\d+\.) /, '$1\u00a0') : '';   // (the slide's number stays with its first word)
       element.querySelector('.notebook-here').hidden = !spot;

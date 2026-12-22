@@ -279,6 +279,7 @@
       if (!liveCaptions.isSupported()) return { status: 'skip', detail: ui('tech.offlineNoSpeech') };
       await liveCaptions.checkLocal();
       await captionTranslation.check();
+      if (this.session !== id || !this.isOpen()) return { status: 'skip', detail: '' };   // (closed or run again meanwhile: no question on the window)
       const parts = () => {
         const speech = { name: liveCaptions.languageName(), state: liveCaptions.machine.local, get: () => liveCaptions.install() };
         const pairs = captionTranslation.supported() ? captionTranslation.targets().map(code => {

@@ -97,7 +97,7 @@
       if (!deck.hasAttribute('data-narrated') || sync.isAudience || !narratedPlay.hasAny()) return;
       this.on = true;
       this.info = lessonPaths.infoOf(scenes);
-      scenes.forEach((scene, index) => { if (index < mainSlideCount && !this.info.remedial.has(index)) this.mainNames.add(scene.dataset.name); });   // (extra help is not part of the progress)
+      scenes.forEach((scene, index) => { if (index < mainSlideCount && !this.info.remedial.has(index) && !isSkipped(scene)) this.mainNames.add(scene.dataset.name); });   // (extra help and skipped slides are not part of the progress)
       this.total = this.mainNames.size;
       this.load();
       deck.classList.add('is-lesson');
@@ -107,12 +107,20 @@
         quiz.cards[0].parentElement.setAttribute('role', 'group');
         quiz.cards[0].parentElement.setAttribute('aria-label', ui('lesson.answers'));
         quiz.cards.forEach(card => { card.setAttribute('data-lesson-card', ''); card.setAttribute('role', 'button'); card.setAttribute('tabindex', '-1'); });
+        this.showRightCard(scene, quiz);
       });
       this.buildBar();
       this.buildBox();
       document.addEventListener('click', event => this.onClick(event));
       narratedTranscript.setUp();
       this.onSlide();
+    },
+    /** A right answer that its click would bring only after the answer is due could never be chosen: in this copy it is there before its click, which then marks it. */
+    showRightCard(scene, quiz) {
+      const right = quiz.right;
+      if (right.matches(SHOWN_BEFORE_CLICK) || (Number(right.getAttribute('data-reveal-step')) || 0) <= this.answerStep(scene)) return;
+      right.setAttribute('data-reveal-effect', 'highlight');
+      cueAccess.apply(right);
     },
     /** The saved progress of this deck in this browser (names that are not slides any more are left out). */
     load() {
@@ -292,7 +300,8 @@
       const index = scenes.findIndex(scene => scene.dataset.name === this.progress.at);
       if (index < 0 || (index <= firstSlideOfTalk() && !Object.keys(this.progress.answers).length)) return null;
       const owner = this.branchAt(index);   // (left in extra help: it is said as the slide of its quiz)
-      return { index, slide: (owner ? owner.quiz : index) + 1, total: this.total };
+      const upTo = scenes.slice(0, (owner ? owner.quiz : index) + 1).filter(scene => this.mainNames.has(scene.dataset.name)).length;   // (numbered as the progress counts: without extra help and skipped slides)
+      return { index, slide: Math.max(1, upTo), total: this.total };
     },
     /** Continue where you left off: that slide (its answers are back). */
     resume(point) { if (point && point.index !== state.currentIndex) goToSlide(point.index); else this.onSlide(); },

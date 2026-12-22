@@ -63,9 +63,10 @@
       this.line = null;
       const last = (await this.stored()).filter(note => note.partial && note.lang === lang && Date.now() - note.updated < this.RESUME_MS).pop();
       if (this.session !== session) return;
-      if (last && !session.seq) {
-        const kept = await this.linesOf(last), seq = kept.length ? kept[kept.length - 1].seq + 1 : 0;   // (a line still being heard when the page was left counts too)
-        if (this.session !== session) return;   // (the captions stopped meanwhile)
+      const kept = last && !session.seq ? await this.linesOf(last) : null;
+      if (this.session !== session) return;   // (the captions stopped meanwhile)
+      if (kept && !session.seq) {   // (a line kept meanwhile is under the new id: then the new transcript goes on)
+        const seq = kept.length ? kept[kept.length - 1].seq + 1 : 0;   // (a line still being heard when the page was left counts too)
         Object.assign(session, { id: last.id, at: last.at, seq, ms: Math.max(last.ms, ...kept.map(line => line.end)), marks: last.marks.slice(), title: last.title || session.title });
         const unfinished = kept[kept.length - 1];
         if (unfinished && !Object.keys(unfinished.tr || {}).length) session.untranslated = Object.assign({}, unfinished, { tr: {} });   // (the line cut off by a reload was kept without its translations)
@@ -87,7 +88,7 @@
       clearInterval(this.timer);
       this.timer = 0;
       this.session = null;
-      if (session.ready && session.seq) this.journal(session, true);
+      if (session.seq) this.journal(session, true);   // (also when stopped before the start was done: its lines are a finished transcript)
       else if (session.ready) session.writes.then(() => this.forget(session));   // (nothing was said: no empty transcript is kept)
       this.render();
     },

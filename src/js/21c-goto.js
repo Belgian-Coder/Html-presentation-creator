@@ -57,7 +57,7 @@
     isOpen() { return !!this.element && !this.element.hidden; },
     /** Whether this window may open the box: a viewer's window, not the audience or an extra window, the presenter view, the editor, a kiosk, Settings or a held screen. */
     available() {
-      return !sync.isAudience && !sync.kind.follows && !presenter.panel && !editorIsOpen() && !settingsPanel.isOpen() && !audienceIsHeld() && !new URLSearchParams(location.search).has('booth');
+      return !sync.isAudience && !sync.kind.follows && !presenter.panel && !editorIsOpen() && !settingsPanel.isOpen() && !phoneSlideView.isOpen() && !audienceIsHeld() && !new URLSearchParams(location.search).has('booth');
     },
     /** Ctrl+K (Cmd+K): opens the box, or closes it when open; a key typed in a text field elsewhere stays the field's. True when the key was used. */
     onGlobalKey(event) {

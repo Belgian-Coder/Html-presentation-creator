@@ -61,7 +61,7 @@
       const info = narratedLesson.info;
       scenes.forEach((scene, index) => {
         const extra = !!info && info.remedial.has(index);   // (extra help: listed after its quiz, once the viewer has seen it)
-        if (index >= mainSlideCount && !extra) return;
+        if (!extra && (index >= mainSlideCount || isSkipped(scene))) return;
         const lines = this.linesOf(scene);
         if (lines.length) entries.push({ scene, index, title: slideHeadingOf(scene), chapter: titleOf(scene), lines, extra, order: extra ? info.owner.get(index) + .5 + index / 10000 : index });
       });
@@ -76,15 +76,18 @@
         const plan = narratedPlay.planOf(scene, length);
         return cues.map(cue => ({ start: cue.start, text: cue.text.replace(/\s+/g, ' ').trim(), step: plan.steps.filter(time => time <= cue.start + 0.05).length, button: null }));
       }
-      const spoken = scene.hasAttribute('data-narration') ? null : scene.getAttribute('data-narration-tts');   // (a spoken narration: its words, same "@2 " lines; a recording wins over it)
+      const spoken = this.spokenOf(scene);
       const translated = deckLanguages.code ? scene.getAttribute('data-transcript-' + deckLanguages.code) : null;   // (the notes in the language shown)
-      const baked = translated !== null ? translated : scene.hasAttribute('data-transcript') ? scene.getAttribute('data-transcript') : spoken;
+      const baked = spoken || (translated !== null ? translated : scene.getAttribute('data-transcript'));   // (spoken words are what is heard: they win over the notes)
       const raw = baked !== null
         ? baked.split('\n').map(text => { const found = /^@(\d+)\s+([\s\S]*)$/.exec(text); return found ? { step: Number(found[1]), text: found[2] } : { step: 0, text }; })
         : Array.from(scene.querySelectorAll('aside.speaker-notes p:not([data-sample]), aside.speaker-notes li:not([data-sample])')).map(item => ({ step: parseInt(item.getAttribute('data-note-step'), 10) || 0, text: ownNoteText(item) }));   // (round 246: a bridge line is the presenter's cue, not a caption; round 247: also one after a <br>)
       const top = stepsOf(scene);
       return raw.map(line => ({ start: null, text: line.text.replace(/\s+/g, ' ').trim(), step: clamp(line.step, 0, top), button: null })).filter(line => line.text);
     },
+
+    /** The words of a slide's spoken narration (same "@2 " lines), '' without one; a recording wins over it. */
+    spokenOf(scene) { return scene.hasAttribute('data-narration') ? '' : scene.getAttribute('data-narration-tts') || ''; },
 
     /** The panel from the lines that match the search (all of them without one), the words found marked. */
     render() {
@@ -149,7 +152,7 @@
     },
     /** The language of a slide's transcript lines: the language shown for its own translated transcript or a narration in it, else its narration's (the original's). */
     lineLang(scene) {
-      if (deckLanguages.code && scene.hasAttribute('data-transcript-' + deckLanguages.code)) return shownLanguage();
+      if (deckLanguages.code && scene.hasAttribute('data-transcript-' + deckLanguages.code) && !scene.getAttribute('data-narration-captions') && !this.spokenOf(scene)) return shownLanguage();
       return deckLanguages.hasNarration(scene, '') || deckLanguages.narrated.has(scene) ? deckLanguages.narrationCode(scene) || shownLanguage() : shownLanguage();
     },
     /** Puts `text` in `element` with the words of `query` (lower case) inside <mark>. */

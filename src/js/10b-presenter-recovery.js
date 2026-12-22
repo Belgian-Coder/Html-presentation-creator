@@ -68,8 +68,10 @@
     },
     /** The planned milliseconds of the slides left out for this run that are still ahead: the part of the delay that is won back already. */
     recoveredMs() {
-      const reference = talkPosition(paceTracker.planSlide());   // (the slide the pace plan counts from: the furthest reached, as deviationMs does)
-      return Array.from(runSkips).filter(scene => !talkRoutes.isLeftOut(scenes.indexOf(scene)) && talkPosition(scenes.indexOf(scene)) > reference).reduce((sum, scene) => sum + (timePlan.seconds[scenes.indexOf(scene)] || 0), 0) * 1000;
+      const main = scenes.slice(0, mainSlideCount), order = runShowOrder(main.map(scene => scene.dataset.name), main.map(scene => scene.hasAttribute('data-skip')), talkRoutes.active);   // (the talk or its version with the slides left out for this run still in it)
+      const from = paceTracker.planSlide();   // (the slide the pace plan counts from: the furthest reached, as deviationMs does)
+      const at = order.includes(from) ? order.indexOf(from) : order.reduce((last, index, place) => (index < from ? place : last), -1);
+      return order.slice(at + 1).filter(index => runSkips.has(scenes[index])).reduce((sum, index) => sum + (timePlan.seconds[index] || 0), 0) * 1000;
     },
     /** How far behind the plan the talk still is once what was left out is counted (ms; below zero: ahead). */
     lateMs() { return paceTracker.deviationMs() - this.recoveredMs(); },

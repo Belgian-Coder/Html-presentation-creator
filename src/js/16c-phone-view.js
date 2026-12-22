@@ -115,6 +115,7 @@
         stage.addEventListener('click', event => { if (event.target.closest('.fx-what-if button, .fx-adjust button')) redraw(); });
       }
       if (!on) {
+        this.wiHeld = false;
         phoneSlideView.close();   // (first: its putBack must not make the controls inert again)
         stage.querySelectorAll('.fx-what-if :is(.wi-controls, .wi-chips)[inert]').forEach(part => { part.inert = false; });   // (a click part held back by its cue stays inert)
         this.closeMenu(); this.hideStageWords(null); byId('btnNext').classList.remove('is-next-due'); readAloud.stopWords();   // (no words on screen: their reading stops)

@@ -116,8 +116,9 @@
       const scene = this.scene = currentScene();
       this.paused = false;
       this.showStatus('');
-      this.finished = false;
-      this.audioDone = false;
+      const answered = narratedLesson.on && !!narratedLesson.answerFor(scene);   // (an answered quiz reached again: quiet beside its feedback; a press on a transcript line still plays)
+      this.finished = answered;
+      this.audioDone = answered;
       this.gapMs = 0;
       this.silentMs = 0;
       this.due = 0;
@@ -133,14 +134,15 @@
         audio.addEventListener('loadedmetadata', () => { if (this.audio === audio && Number.isFinite(audio.duration) && audio.duration > 0) this.plan = this.planOf(scene, audio.duration); });   // (the decoded length counts, not the one written down)
         audio.src = String(assetUrl(name));
         audio.playbackRate = this.speed;
-        const started = audio.play();
+        const started = answered ? null : audio.play();
         if (started && started.catch) started.catch(error => { if (this.audio === audio && error && error.name === 'NotAllowedError') this.blocked(); });
       } else if (scene.getAttribute('data-narration-tts') && speech.supported()) {
         this.tts = speechScript(scene.getAttribute('data-narration-tts'), stepsOf(scene));
-        this.ttsDone = !this.tts.length;
+        this.ttsAt = answered ? this.tts.length : 0;
+        this.ttsDone = answered || !this.tts.length;
         this.plan = { steps: [], length: 0 };   // (the sentences press the click steps)
         this.cues = [];
-        this.speakFrom(0);
+        if (!answered) this.speakFrom(0);
         return;
       } else length = parseInt(scene.getAttribute('data-estimate'), 10) || this.DEFAULT_SECONDS;
       this.plan = this.planOf(scene, length);

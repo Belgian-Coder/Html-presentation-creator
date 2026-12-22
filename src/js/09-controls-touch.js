@@ -90,12 +90,13 @@
     /** A tap: zoomed in, a second tap soon after fits the slide again; else the sides go back and on, the middle shows or hides the controls.
         True when the browser's click must not follow (another slide or step, or the bar woke up). */
     tapped(x, y, time, target) {
+      if (isBlank()) { setBlank(false); return true; }   // (the first tap only shows the slide again: its click must not press what was under the black screen)
       if (picturePopout.takesTap(x, y)) return false;   // (a picture that opens, or the open one: its click does it, section 8)
       if (this.zoom > 1) {
-        if (time - this.lastTap < 320) this.fit();
+        const again = time - this.lastTap < 320;
         this.lastTap = time;
+        if (again) { this.fit(); return true; }   // (the second tap only fits: no click on what comes under the finger)
       }
-      else if (isBlank()) setBlank(false);
       else if (deck.classList.contains('is-phone-view') && phoneEdgeSide(x, innerWidth)) { if (x < 24) goBack(); else goNext(); return true; }   // (a phone held upright: the screen's edge still goes back and on)
       else if (deck.classList.contains('is-phone-view')) {   // (a phone held upright: a tap on the picture never moves the talk)
         const control = target && target.closest ? target.closest('button, input, label, li, select, [role="button"], .fx-poll') : null;
@@ -126,7 +127,7 @@
     /** Two fingers: the slide grows and shrinks with them, and the point between them stays between them. */
     beginPinch(touches) {
       const [a, b] = touches;
-      this.gesture = { kind: 'pinch', onSlide: true, size: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), zoom: this.zoom, x: this.x, y: this.y, centre: [(a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2] };
+      this.gesture = { kind: 'pinch', onSlide: true, size: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, zoom: this.zoom, x: this.x, y: this.y, centre: [(a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2] };
       this.paint(this.x, this.y, this.zoom);   // (a swipe's shift ends)
       if (!this.hinted && this.zoom === 1) { this.hinted = true; showToast(ui('touch.zoomHint'), 'search'); }
     },

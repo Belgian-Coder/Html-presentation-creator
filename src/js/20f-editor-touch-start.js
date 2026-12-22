@@ -25,6 +25,8 @@
       this.handlePx = CONFIG.editor.handlePx;
       this.coarse = window.matchMedia ? window.matchMedia('(pointer: coarse)') : null;
       if (this.coarse && this.coarse.addEventListener) this.coarse.addEventListener('change', () => { if (editor.isOpen()) editorCommands.applyLayout(); });
+      const second = this.secondFinger();
+      ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, event => { if (editor.isOpen() && second(event)) event.stopImmediatePropagation(); }, true));   // (a pinch uses touch events)
       const canvas = element.querySelector('.editor-canvas');
       canvas.addEventListener('touchstart', event => this.onTouchStart(event), { passive: false });
       canvas.addEventListener('touchmove', event => this.onTouchMove(event), { passive: false });
@@ -59,6 +61,17 @@
         window.visualViewport.addEventListener('resize', later);
         window.visualViewport.addEventListener('scroll', later);
       }
+    },
+    /** Tells whether a pointer event is of a second finger (or a resting palm) while another finger is down: a drag follows one finger only. */
+    secondFinger() {
+      let first = null;
+      return event => {
+        if (event.pointerType !== 'touch') return false;
+        if (event.type === 'pointerdown' && (first === null || event.isPrimary)) first = event.pointerId;   // (a new first finger: the end of the old one was lost)
+        const other = first !== null && event.pointerId !== first;
+        if (!other && (event.type === 'pointerup' || event.type === 'pointercancel')) first = null;
+        return other;
+      };
     },
     /** The screen and the pointer decide the layout (called by applyLayout, js 20c); returns the sides that must be drawers. */
     update() {

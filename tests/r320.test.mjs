@@ -99,7 +99,8 @@ test('a recording that another window writes to now is not deleted with the othe
 });
 
 test('a recording deleted while it loads does not start to play', () => {
-  const { release } = load([['release', '10-timer-rehearsal-audio.js']]), box = { wanted: 'a', heard: '', playToken: 4 };
+  const { rehearsalAudio } = load(['rehearsalAudio'], { storage: { read: () => 'yes' }, CONFIG: { storageKeys: {} } }), { release } = rehearsalAudio, box = { loading: 'a', heard: '', playToken: 4 };
+  assert.equal(typeof rehearsalAudio.wanted, 'function', 'the question whether the voice is wanted keeps its name');
   release.call(box, 'b');
   assert.equal(box.playToken, 4);
   release.call(box, 'a');

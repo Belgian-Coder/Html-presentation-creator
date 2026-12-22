@@ -25,7 +25,7 @@
     heard: '',            // the id of the recording the player holds
     heardUrl: '',
     token: 0,             // the latest redraw of a report: an older one stops
-    wanted: '',           // the recording that press asked for
+    loading: '',          // the recording that press asked for
     playToken: 0,         // the latest press on a recording: an older one stops loading (round 319)
 
     /** True when the voice is asked for in the next rehearsal. */
@@ -252,7 +252,7 @@
     /** Plays recording `item` from `startMs`; `text` says where (shown under the player). */
     async playAt(item, startMs, text, inEditor) {
       const player = this.ensurePlayer(), token = ++this.playToken;
-      this.wanted = item.id;   // (round 319: a later press wins; checked after every wait)
+      this.loading = item.id;   // (round 319: a later press wins; checked after every wait)
       if (this.heard !== item.id) {
         const url = await this.urlOf(item, inEditor);
         if (token !== this.playToken) { if (/^blob:/.test(url)) URL.revokeObjectURL(url); return; }
@@ -291,7 +291,7 @@
     },
     /** Stops the player and lets go of its recording (it was deleted). */
     release(id) {
-      if (this.wanted === id) this.playToken++;   // (it may still be loading)
+      if (this.loading === id) this.playToken++;   // (it may still be loading)
       if (this.heard !== id || !this.player) return;
       this.player.pause();
       this.player.removeAttribute('src');

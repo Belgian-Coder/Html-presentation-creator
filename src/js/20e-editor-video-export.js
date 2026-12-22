@@ -318,7 +318,7 @@
       this.showBar();
       this.played = false;
       this.timer = setInterval(() => runSafely('video export', () => this.tick()), 50);
-      setTimeout(() => runSafely('video export', () => this.play()), this.LEAD_MS);
+      this.next = setTimeout(() => runSafely('video export', () => this.play()), this.LEAD_MS);
     },
     /** Cuts the shared tab to the stage: Region Capture (the pixels under the stage: the glows behind it too), else Element Capture, else nothing ('tab').
         elementFirst (Record a take): Element Capture first, so what lies over the stage outside it (the status bar, messages) stays out. */
@@ -375,7 +375,8 @@
       if (this.phase !== 'recording') return;
       this.phase = 'ending';
       if (narratedPlay.on) narratedPlay.stop();
-      setTimeout(() => { clearInterval(this.timer); if (this.recorder && this.recorder.state !== 'inactive') this.recorder.stop(); else this.finish(); }, tailMs);
+      clearTimeout(this.next);
+      this.next = setTimeout(() => { clearInterval(this.timer); if (this.recorder && this.recorder.state !== 'inactive') this.recorder.stop(); else this.finish(); }, tailMs);
     },
     /** Esc: the recording stops and nothing is saved. */
     cancel() {
@@ -383,12 +384,14 @@
       this.cancelled = true;
       if (this.phase === 'asking' && !this.recorder) return;   // (the share prompt is open: its answer is dropped by record)
       this.phase = 'ending';
+      clearTimeout(this.next);   // (its start or its end: a new recording is not stopped by the one before)
       clearInterval(this.timer);
       if (narratedPlay.on) narratedPlay.stop();
       if (this.recorder && this.recorder.state !== 'inactive') this.recorder.stop(); else this.finish();
     },
     /** The recorder has stopped: the file downloads (or, cancelled, nothing). */
     finish() {
+      clearTimeout(this.next);
       clearInterval(this.timer);
       this.release();
       deck.classList.remove('is-video-recording', 'is-video-element');
