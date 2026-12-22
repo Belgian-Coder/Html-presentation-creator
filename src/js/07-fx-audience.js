@@ -1,5 +1,5 @@
 //@ Effects: exercise timer and prize wheel (audience interaction; scratch, poll, emoji rain and checklist are in 07-fx-audience-poll.js).
-//@ uses: chartPart, stage, state, clamp, ui, effects, effectSend, runSeed, seededRandom, burstConfettiNow, slideText, markSlideText (from 06-behaviours, 02-state, 03-helpers, 04-texts, 07-effects-registry, 07-chart-helpers, 04b-languages)
+//@ uses: chartPart, stage, state, clamp, ui, effects, effectSend, runSeed, seededRandom, burstConfettiNow, slideText, markSlideText, writeNumberText (from 06-behaviours, 02-state, 03-helpers, 04-texts, 07-effects-registry, 07-chart-helpers, 04b-languages)
 //@ where: shared
   /* ---- fx-timer: exercise countdown ring; real time from timestamps, rose in the last 10 s, pulse and burst at zero ---- */
   effects.push({
@@ -15,7 +15,7 @@
       read(el) { const node = el.querySelector('.timer-minutes'); return clamp(parseInt(node && node.textContent, 10) || 5, 1, 60); },
       /** Writes new minutes into the ring's number. */
       write(el, value) { const node = el.querySelector('.timer-minutes');
-        if (node && node.firstChild) node.firstChild.nodeValue = String(clamp(Math.round(value), 1, 60)); },
+        if (node && node.firstChild) writeNumberText(node, String(clamp(Math.round(value), 1, 60))); },
       min: 1, max: 60, step: 1, label: 'fx.adjustMinutes',
     },
     runs: new WeakMap(),   // live timer element -> { start, total }: when it started this run (memory only, never saved), so Back resumes it

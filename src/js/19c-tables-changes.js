@@ -72,7 +72,7 @@
     /** Adds to `info` the columns and rows of `old` that `now` does not have any more (and that were not renamed): their links go. */
     addLost(info, old, now) {
       const columns = (info.removedColumns || []).slice(), rows = (info.removedRows || []).slice();
-      old.columns.slice(1).forEach(column => { if (!now.columns.includes(column) && !hasOwn(info.columnRenames || {}, column) && !columns.includes(column)) columns.push(column); });
+      old.columns.slice(1).forEach(column => { if (!now.columns.slice(1).includes(column) && !hasOwn(info.columnRenames || {}, column) && !columns.includes(column)) columns.push(column); });
       old.rows.forEach(row => { if (row[0] && !now.rows.some(other => other[0] === row[0]) && !hasOwn(info.rowRenames || {}, row[0]) && !rows.includes(row[0])) rows.push(row[0]); });
       if (columns.length) info.removedColumns = columns;
       if (rows.length) info.removedRows = rows;
@@ -84,7 +84,7 @@
       const info = {};
       if (old.columns.length === now.columns.length) {
         const renames = {};
-        old.columns.forEach((column, at) => { if (at && old.columns.indexOf(column) === at && renamed(column, now.columns[at], old.columns, now.columns)) renames[column] = now.columns[at]; });   // (a link reads the first of that name)
+        old.columns.forEach((column, at) => { if (at && old.columns.indexOf(column, 1) === at && renamed(column, now.columns[at], old.columns.slice(1), now.columns.slice(1))) renames[column] = now.columns[at]; });   // (a link reads the first data column of that name; the first column holds the row names)
         if (Object.keys(renames).length) info.columnRenames = renames;
       }
       if (old.rows.length === now.rows.length) {

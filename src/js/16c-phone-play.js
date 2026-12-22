@@ -1,6 +1,6 @@
 //@ Section 16c (part 2): phoneView poll and quiz answering: pollButtons to tapFeedback.
 //@ inside: const phoneView = { ... } (from 16c-phone-menu)
-//@ uses: narratedLesson, phoneView, slideHeadingOf, ui, announce, showToast, hapticTick, sync, deck, escapeHtml, byId, isTouchScreen, phoneSlideView, currentScene, cueAccess, readingText, motion, whatIfPop, whatIfBubble, whatIfTrackShare, WHAT_IF_THUMB_PX, labelledValue, numberLanguage, pointerHintKey (from 16-lesson-paths, 16c-phone-view, 05b-numbers, 07-fx-what-if-touch, 16c-phone-view, 16c-phone-slide-view and earlier parts, 04-texts, 03c-interface, 03-helpers, 05-sync, 02-state, 16c-phone-slide-view, 06-behaviours, 16c-reading-text)
+//@ uses: narratedLesson, phoneView, slideHeadingOf, ui, announce, showToast, hapticTick, sync, deck, escapeHtml, byId, isTouchScreen, phoneSlideView, currentScene, cueAccess, readingText, motion, whatIfPop, whatIfBubble, whatIfTrackShare, WHAT_IF_THUMB_PX, labelledValue, numberLanguage, pointerHintKey, deckLanguages (from 16-lesson-paths, 16c-phone-view, 05b-numbers, 07-fx-what-if-touch, 16c-phone-view, 16c-phone-slide-view and earlier parts, 04-texts, 03c-interface, 03-helpers, 05-sync, 02-state, 16c-phone-slide-view, 06-behaviours, 16c-reading-text, 04b-languages)
 //@ where: shared
     /** A poll whose results wait for their click: its answers as buttons; this device has one vote, a tap on another answer moves it (the + and − of those rows on the slide). */
     pollButtons(scene) {
@@ -35,8 +35,8 @@
       list.appendChild(hint);
       return list;
     },
-    /** The picks this phone kept (round 279): { poll: {slide: answer}, quiz: {slide: index}, row: {slide: the voted poll row} }, kept in this browser only (memory when storage is blocked), never in the file. */
-    picks() { const kept = storage.read(CONFIG.storageKeys.phonePicks); return { poll: Object.assign({}, kept && kept.poll), quiz: Object.assign({}, kept && kept.quiz), row: Object.assign({}, kept && kept.row) }; },
+    /** The picks this phone kept (round 279): { poll: {slide: answer}, quiz: {slide: index}, row: {slide: the voted poll row}, lang: {slide: the slide language of that vote} }, kept in this browser only (memory when storage is blocked), never in the file. */
+    picks() { const kept = storage.read(CONFIG.storageKeys.phonePicks); return { poll: Object.assign({}, kept && kept.poll), quiz: Object.assign({}, kept && kept.quiz), row: Object.assign({}, kept && kept.row), lang: Object.assign({}, kept && kept.lang) }; },
     /** Keeps one pick of this phone: kind 'poll' or 'quiz', the slide's name, the answer. */
     keepPick(kind, name, value) { const kept = this.picks(); kept[kind][name] = value; storage.write(CONFIG.storageKeys.phonePicks, kept); },
     /** Gives the slide's vote back from an earlier visit once (the answer goes into the slide's own count again, as when it was given). */
@@ -44,6 +44,7 @@
       this.votes = this.votes || new Map();   // (slide name -> the answer this device voted for)
       const name = scene.dataset.name, kept = this.picks(), saved = kept.poll[name];
       if (this.votes.has(name) || typeof saved !== 'string' || this.castVote(scene, saved)) return;
+      if (!kept.lang[name] || kept.lang[name] === (deckLanguages.code || deckLanguages.originalCode)) return;   // (same language: an answer that is gone gets no vote)
       const row = [...scene.querySelectorAll('.fx-poll')][kept.row[name]];   // (voted in another slide language: the same row)
       if (row) this.castVote(scene, readingText.text(row.querySelector('.poll-label')));
     },
@@ -114,6 +115,7 @@
       this.votes.set(name, label);
       this.keepPick('poll', name, label);
       this.keepPick('row', name, [...scene.querySelectorAll('.fx-poll')].indexOf(rowOf(label)));
+      this.keepPick('lang', name, deckLanguages.code || deckLanguages.originalCode);
       return true;
     },
     /** A quiz slide: its answers as buttons (the letter, the words) in place of the lines; a tap picks one and says right or wrong, Next still moves on (the slide's own click shows the right answer, set by the cue state as always, never from here). */

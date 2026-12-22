@@ -196,7 +196,7 @@
     dropFreshPoint(point) {
       const last = editor.history[editor.history.length - 1], madeIt = last && last.label === ui('editor.historyNewPoint');
       this.removePoint(point);
-      if (madeIt && editor.history.length > 1) editor.history.splice(-2);   // (the new-point step and the Delete just made: the slide is as it was before both)
+      if (madeIt && editor.history.length > 1) { editor.takeStepBack(); editor.takeStepBack(); }   // (the new-point step and the Delete just made: the slide is as it was before both)
     },
     /** An empty point goes; the point above it (if any) is selected, so the keyboard keeps its place. */
     removePoint(point) {

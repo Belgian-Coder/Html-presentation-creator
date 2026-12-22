@@ -46,7 +46,7 @@ test('the editor takes no picture swap into a model whose ASSETS block cannot be
 test('a new presentation does not get the unreadable ASSETS block of the old one, the same file keeps it', () => {
   const dataBlocks = blocksOf();
   const context = load(['COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'giveNewDeckId', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'escapeHtml', 'assetRefsOf', 'pruneAssetsOf',
-    'fontNamesIn', 'usedFontFaces', 'effectNamesIn', 'dropUnusedEffectCss', 'readAssetsOf', 'assetLines', 'assetsBlockText', 'writeAssetsOf', 'buildCopy', 'bakedLanguageOf', 'openLanguageOf', 'finishCopy', 'serialize'], {
+    'fontNamesIn', 'usedFontFaces', 'effectNamesIn', 'dropUnusedEffectCss', 'readAssetsOf', 'assetLines', 'assetsBlockText', 'writeAssetsOf', 'salvageJsonLines', 'keepNewFilesOf', 'buildCopy', 'bakedLanguageOf', 'openLanguageOf', 'finishCopy', 'serialize'], {
     parseJsonOr: base.parseJsonOr, hasOwn: base.hasOwn, dataBlocks, document: parseDocument(''), Node: { TEXT_NODE: 3 }, DECK_ID: 'deck-1', Date, Math,
     root: {}, getComputedStyle: () => ({ getPropertyValue: () => '' }), copyThemeOnly: { on: () => false }, rehearsalAudio: { keptNamesOf: () => [] },
     applyGlobalSettingsTo() {}, renumberSlideBanners() {}, editorRoutes: { writeIds() {} }, editorLanguages: { code: () => '', bake() {} },
@@ -162,9 +162,9 @@ function poll(labels) {
 }
 
 /** The phone's vote methods with `kept` as this browser's storage. */
-function phone(kept) {
+function phone(kept, code = 'en') {
   const context = load(['picks', 'keepPick', 'restoreVote', 'castVote'], {
-    storage: { read: () => kept.value, write: (key, value) => { kept.value = value; } }, CONFIG: { storageKeys: {} }, readingText: { text: node => node },
+    storage: { read: () => kept.value, write: (key, value) => { kept.value = value; } }, CONFIG: { storageKeys: {} }, readingText: { text: node => node }, deckLanguages: { code, originalCode: 'en' },
   });
   return { votes: new Map(), picks: context.picks, keepPick: context.keepPick, restoreVote: context.restoreVote, castVote: context.castVote };
 }
@@ -173,7 +173,7 @@ test('a vote given in one language is still this phone\'s vote in another', () =
   const kept = {}, english = poll(['Slides', 'Demo']);
   phone(kept).castVote(english.scene, 'Demo');
   assert.equal(plain(kept.value).poll.q, 'Demo', 'the released version still reads the answer');
-  const dutch = poll(['Dia\'s', 'Proef']), after = phone(kept);
+  const dutch = poll(['Dia\'s', 'Proef']), after = phone(kept, 'nl');
   after.restoreVote(dutch.scene);
   assert.deepEqual(dutch.counts, [0, 1], 'the same row is this phone\'s vote again');
   after.castVote(dutch.scene, 'Dia\'s');

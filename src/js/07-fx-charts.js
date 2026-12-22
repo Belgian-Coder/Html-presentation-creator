@@ -1,5 +1,5 @@
 //@ Effects: odometer, donut, bar race, waffle (number and chart effects). Starts the EFFECTS block.
-//@ uses: chartSvg, chartPart, effects, parseWrittenNumber, formatWrittenNumber, chartGroupFor, chartGroupFrom, clamp, setPlainText, numberGroupFrom (from 07-effects-registry, 05b-numbers, 07-chart-helpers, 03-helpers)
+//@ uses: chartSvg, chartPart, effects, parseWrittenNumber, formatWrittenNumber, chartGroupFor, chartGroupFrom, clamp, setPlainText, numberGroupFrom, writeNumberText (from 07-effects-registry, 05b-numbers, 07-chart-helpers, 03-helpers)
 //@ where: shared
   /* ==== EFFECTS START (one block per effect; see the list above) ==== */
   /* ---- fx-odometer: one big number whose digits roll like a slot machine and land left to right ---- */
@@ -21,7 +21,7 @@
         const valueText = el.querySelector('.fx-odometer-value');
         if (!valueText) return;
         const text = formatWrittenNumber(Math.max(0, Number(value) || 0), parseWrittenNumber(valueText.textContent));   // (its decimals, decimal sign and thousands sign)
-        if (valueText.firstChild) valueText.firstChild.nodeValue = text; else valueText.appendChild(document.createTextNode(text));
+        writeNumberText(valueText, text);
       },
     },
     /** The state kept on the element: running animations and the digit columns. */
@@ -539,7 +539,7 @@
         const number = el.querySelector('.fx-waffle-big b');
         if (!number) return;
         const text = String(Math.round(clamp(Number(value) || 0, 0, 100)));
-        if (number.firstChild) number.firstChild.nodeValue = text; else number.appendChild(document.createTextNode(text));
+        writeNumberText(number, text);
       },
     },
     /** The state kept on the element. */

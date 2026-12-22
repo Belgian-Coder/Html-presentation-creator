@@ -59,6 +59,7 @@
     },
     editor: {                                         // the editor (E)
       escapeAgainMs: 3000,                            // Esc with nothing left to close: a second Esc within this time closes the editor
+      lostClickMs: 50,                                // Form view: a button drawn anew under the press gets its click after this long, when the browser sent none
       undoSteps: 200,                                 // how many changes Undo can take back (a step keeps only what changed: small)
       outlinePauseMs: 700,                            // the Outline view writes the typed rows into the slides after this pause (one undo step)
       storageWaitMs: 3000,                            // a browser database that does not answer is given up on after this long (the editor opens without drafts)

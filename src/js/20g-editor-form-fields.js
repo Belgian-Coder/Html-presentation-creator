@@ -84,11 +84,13 @@
         return html ? { type: 'effect', node: host, html, path: at(host) } : null;
       }).filter(Boolean);
     },
+    /** Settings' HTML without the numbers of its notes' ids: they count on at every drawing, and are no change (a card drawn anew under a press loses that press). */
+    plainIds(html) { return html.replace(/fieldNote\d+/g, 'fieldNote'); },
     /** What a plan group shows, as one text: the card is drawn anew when it changes. */
     groupKey(group, at) {
       if (group.type === 'field') return group.part.key;
       if (group.type === 'list') return 'L:' + group.path + '(' + Array.from(group.rows.entries()).map(([item, row]) => at(item) + '=' + row.map(part => part.key).join('+')).join(';') + ')';
-      if (group.type === 'effect') return 'F:' + group.path + '=' + group.html;
+      if (group.type === 'effect') return 'F:' + group.path + '=' + this.plainIds(group.html);
       if (group.type === 'picture') return 'P:' + group.path;
       if (group.type === 'chart') return 'C:' + group.path + '=' + group.rows;
       return group.type.charAt(0) + ':' + group.path + '(' + group.parts.map(part => part.key).join('+') + ')';

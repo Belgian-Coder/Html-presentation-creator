@@ -207,9 +207,13 @@
           await this.drop(current.cut);
           delete segment.retakes;
           await this.ask('readwrite', store => store.put(segment));
-        } else if (this.stores && (current.unkept || !noted)) {   // (storage full at a first recording: the stored pieces stay, their note says only that much)
+        } else if (this.stores && (current.unkept || !noted)) {   // (storage full at a first recording: the pieces up to the first that did not fit stay, their note says only that much)
           this.storeIsOld = true;
-          await this.ask('readwrite', store => store.put(Object.assign({}, segment, { partial: true, ms: Math.min(segment.ms, (current.kept || 0) * 1000) })));
+          const part = Object.assign({}, segment, { partial: true, ms: Math.min(segment.ms, (current.kept || 0) * 1000) });
+          if (!current.kept || (!(await this.ask('readwrite', store => store.put(part))) && !current.noted)) {   // (nothing the list could show stays in the store: this tab keeps its copy)
+            await this.forget([segment.id]);
+            this.blobs.set(segment.id, blob);
+          }
           showToast(ui('take.notKept'));
         }
         this.segments.push(segment);
@@ -459,13 +463,17 @@
     saveChunk(current, blob) {
       current.chunks.push(blob);
       const seq = current.seq++;
-      current.writes = current.writes.then(() => this.ask('readwrite', store => store.put({ id: current.segment.id, seq, blob }), 'chunks')).then(written => { if (!written) current.unkept = true; else if (!current.unkept) current.kept = (current.kept || 0) + 1; });
+      current.writes = current.writes.then(() => current.unkept ? null : this.ask('readwrite', store => store.put({ id: current.segment.id, seq, blob }), 'chunks')).then(written => { if (!written) current.unkept = true; else if (!current.unkept) current.kept = (current.kept || 0) + 1; });   // (no piece after a gap)
       this.journal(current);
     },
     /** Writes the note of the segment being recorded (its length and cues so far). */
     journal(current) {
       const note = Object.assign({}, current.segment, { cues: current.segment.cues.slice(), ms: current.segment.ms || Math.round(performance.now() - current.started) });
-      current.writes = current.writes.then(() => this.ask('readwrite', store => store.put(note)));
+      current.writes = current.writes.then(async () => {
+        if (current.unkept && !current.kept) { await this.ask('readwrite', store => store.delete(note.id)); return; }   // (no video stored: no note)
+        if (current.unkept) note.ms = Math.min(note.ms, current.kept * 1000);
+        if (await this.ask('readwrite', store => store.put(note))) current.noted = true;
+      });
     },
     /** The take kept in this browser: its segments in order (one the tab left while recording counts up to its last stored second). */
     async stored() {

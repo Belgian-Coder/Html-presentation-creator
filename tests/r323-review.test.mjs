@@ -10,7 +10,7 @@ function takeStub(more = {}) {
     ui: (key, values) => key + (values && values.error ? ' ' + values.error : ''), ...more });
   Object.assign(takeRecorder, { phase: 'recording', options: { height: 1080 }, blobs: new Map(), showList() { this.phase = 'list'; }, card: { querySelector: () => ({}) }, showCard() {}, bar: null,
     segments: [{ id: 'a', ms: 5000, cues: [] }, { id: 'b', ms: 4000, cues: [] }], forget: async ids => { forgotten.push(...ids); ids.forEach(id => stored.delete(id)); },
-    ask: async (mode, make) => ({ value: await make({ put: note => { stored.set(note.id, JSON.parse(JSON.stringify(note))); }, getAll: () => [...stored.values()] }) }) });
+    ask: async (mode, make) => ({ value: await make({ put: note => { stored.set(note.id, JSON.parse(JSON.stringify(note))); }, delete: id => { stored.delete(id); }, getAll: () => [...stored.values()] }) }) });
   return { takeRecorder, forgotten, stored, words };
 }
 const retake = chunks => ({ segment: { id: 'new', mime: 'video/webm', ms: 1000, cues: [], retakes: { keep: [['a', 2000]], drop: ['b'] } }, chunks, writes: Promise.resolve(), started: 0, cut: { keep: [{ id: 'a', ms: 5000, cut: 2000, cues: [] }], drop: ['b'] } });

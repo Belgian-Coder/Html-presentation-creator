@@ -45,4 +45,33 @@ test('a stopped drag on a full undo list keeps the oldest step', () => {
   assert.deepEqual(names(), ['a', 'b', 'c']);
   editor.takeStepBack();   // (only the step that pushed one out brings it back)
   assert.deepEqual(names(), ['a', 'b']);
+  ['c', 'new row', 'row gone'].forEach(name => editor.pushStep({ name }));
+  assert.deepEqual(names(), ['c', 'new row', 'row gone']);
+  editor.takeStepBack();
+  editor.takeStepBack();   // (an empty row that was made and went: two steps, both oldest ones come back)
+  assert.deepEqual(names(), ['a', 'b', 'c']);
+});
+
+test('Form view: an effect card stays as it is when only the ids of its notes count on; a changed setting draws it anew', () => {
+  const { groupKey, plainIds } = load([['groupKey', '20g-editor-form-fields.js'], ['plainIds', '20g-editor-form-fields.js']], {});
+  const key = html => groupKey.call({ plainIds }, { type: 'effect', path: '1', html }, () => '');
+  assert.equal(key('<input value="3" aria-describedby="fieldNote3"><small id="fieldNote3">'), key('<input value="3" aria-describedby="fieldNote40"><small id="fieldNote40">'));
+  assert.notEqual(key('<input value="3">'), key('<input value="4">'));
+  assert.match(sourceOf('fillCard', '20g-editor-form-2.js'), /const shape = this\.plainIds\(html\)/);
+});
+
+test('Form view: a button drawn anew under the press still gets its click, once', async () => {
+  const page = parseDocument('<html><body><article class="editor-form-card"><button>A</button><button>Edit data</button></article></body></html>');
+  const card = page.querySelector('article'), clicks = [];
+  const fresh = () => { card.querySelectorAll('button').forEach(button => { button.isConnected = false; }); card.innerHTML = '<button>A</button><button>Edit data</button>'; card.querySelectorAll('button').forEach((button, at) => { button.isConnected = true; button.click = () => clicks.push(at); }); };
+  fresh();
+  const { pressOf, keepPress } = load([['pressOf', '20g-editor-form.js'], ['keepPress', '20g-editor-form.js']], { FORM_PRESS: 'button', CONFIG: { editor: { lostClickMs: 1 } }, setTimeout });
+  const form = { pressOf, keepPress, pressed: null }, button = at => card.querySelectorAll('button')[at], wait = () => new Promise(done => setTimeout(done, 20));
+  const press = (from, change, to, native) => { form.pressed = form.pressOf(button(from)); if (change) fresh(); form.keepPress(button(to)); if (native) form.pressed = null; return wait(); };
+  await press(1, true, 1);
+  assert.deepEqual(clicks, [1]);
+  await press(1, false, 1);   // (not drawn anew: the browser's own click)
+  await press(1, true, 0);    // (let go on another button)
+  await press(1, true, 1, true);   // (the browser's click came after all)
+  assert.deepEqual(clicks, [1]);
 });

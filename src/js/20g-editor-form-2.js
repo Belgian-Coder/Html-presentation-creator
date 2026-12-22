@@ -9,7 +9,7 @@
       const plan = this.plan(scene), signature = plan.keys.join(',');
       if (card.drawn && card.signature === signature) { this.refreshValues(card); return; }
       const body = card.element.querySelector('.editor-form-body'), html = this.bodyHtml(plan, card);
-      const shape = html.replace(/ data-form-(?:key|list|row|host|fx)="[^"]*"/g, '');   // (the same fields, wherever they sit in the slide)
+      const shape = this.plainIds(html).replace(/ data-form-(?:key|list|row|host|fx)="[^"]*"/g, '');   // (the same fields, wherever they sit in the slide)
       const adopt = card.drawn && card.shape === shape;
       const active = document.activeElement;
       const key = adopt ? null : this.focusKey || (active && body.contains(active) && active.dataset.formKey) || null;
@@ -204,6 +204,7 @@
         editor.passing = open !== own;   // (only passing by: the example lines of the open slide stay)
         try {
           this.activate(element);
+          card.shape = card.signature = '';   // (drawn anew after this: a refused value goes back to what the slide has)
           const host = editor.selected === own && this.atPath(hostPath);
           editor.nextLabel = label ? historyLabel((label.querySelector('span') || label).textContent) : null;
           if (host && !editorLayers.refuses([host])) editorEffects.apply(input, host);

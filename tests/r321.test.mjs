@@ -35,7 +35,7 @@ test('Export as video: a recording started again is not stopped by the end of th
 test('After Save: the times of the talk versions kept in the browser go (they are in the file), and the note under the old deck id too', async () => {
   const kept = new Map([['e:v1', { a: 1 }], ['e', {}]]), session = new Map([['old-deck.reopen', '1'], ['old-held', '1'], ['new-deck.reopen', '2']]);
   const { finishSaveAfterReload } = load(['finishSaveAfterReload'], {
-    hasEditor: () => true, deck: { getAttribute: () => 'stamp' }, DECK_ID: 'new', SESSION_KEYS: { fileBound: 'new-bound', reopenEditor: 'new-deck.reopen', heldImports: 'new-held' }, CONFIG: { storageKeys: { estimates: 'e' } },
+    hasEditor: () => true, dataBlocks: { keptFor: () => new Map() }, deck: { getAttribute: () => 'stamp' }, DECK_ID: 'new', SESSION_KEYS: { fileBound: 'new-bound', reopenEditor: 'new-deck.reopen', heldImports: 'new-held' }, CONFIG: { storageKeys: { estimates: 'e' } },
     sessionStorage: { setItem: (key, value) => session.set(key, value), removeItem: key => session.delete(key) }, storage: { write: (key, value) => (value === null ? kept.delete(key) : kept.set(key, value)) },
     talkRoutes: { list: [{ id: 'v1' }] }, timePlan: { routeKey: id => 'e:' + id }, editorLanguages: {}, editorTalkView: {}, editor: { open: async () => {} }, restoreEditorPlace() {}, imageSwaps: { clearStore: async () => {} },
     whenIdle() {}, savedPill() {}, editorHeldImports: { afterReload: () => '' }, colorSettings: { auto: () => false }, showToast() {},

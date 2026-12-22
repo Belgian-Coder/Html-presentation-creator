@@ -1,5 +1,5 @@
 //@ Effects: gauge and line draw (number and chart effects; the line draw has story steps: a focus per click).
-//@ uses: effects, chartSvg, chartPart, clamp, parseWrittenNumber, percentText, setPlainText, revealStepOf, chartText, escapeHtml, countUpRange, countUpText, stopCountUp (from 07-effects-registry, 03-helpers, 05b-numbers, 05c-count-ups, 07-chart-helpers)
+//@ uses: effects, chartSvg, chartPart, clamp, parseWrittenNumber, percentText, setPlainText, revealStepOf, chartText, escapeHtml, countUpRange, countUpText, stopCountUp, writeNumberText (from 07-effects-registry, 03-helpers, 05b-numbers, 05c-count-ups, 07-chart-helpers)
 //@ where: shared
   /* ---- fx-gauge: a half-circle gauge; the needle swings, overshoots and settles while the colour zones fill ---- */
   effects.push({
@@ -18,7 +18,7 @@
         const number = el.querySelector('.fx-gauge-value b');
         if (!number) return;
         const text = String(Math.round(clamp(Number(value) || 0, 0, 100)));
-        if (number.firstChild) number.firstChild.nodeValue = text; else number.appendChild(document.createTextNode(text));
+        writeNumberText(number, text);
       },
     },
     /** The state kept on the element. */

@@ -6,22 +6,20 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **While presenting**
 
-- **Transcripts:** a correction you type while the line is still being heard stays.
-- **Production cues:** a cue that comes round again asks for a new Done. The operator window beeps for a go also when another line follows it. A translated cue with a time or web address shows in full.
+- **Production cues:** a cue that comes round again asks for a new Done. The operator window beeps for a go also when another line follows it. A cue with a time or web address shows in full.
 - **Broadcast overlay:** live captions stay on after you load the presenter window again.
 - **Phone as remote:** a spotlight you switch off on the laptop stays off. A pairing code that was read badly can be scanned again.
-- **Polls:** a phone keeps its vote when you change the language of the slides. A vote on an empty count is kept.
+- **Polls:** a phone keeps its vote when you change the language of the slides. It never votes for another answer after you changed the answers. Votes count on an empty or formatted number too.
 - **Microphone:** the test stops when you close its window. Switching quickly keeps the last one you chose.
-- **Black screen:** a swipe, a tap on your own slide and the spoken "next" also only bring the slide back first.
 - **Clicker:** a button that sends a number does what you set it up to do. Before, it started Go to slide.
 - **K** plays the slide's video, also when an empty video place comes before it. A prize wheel with one name shows its disc.
-- **Narrated lessons:** Back while paused starts the computer voice again. Next at the end of a lesson shows how it went. Ctrl+K no longer opens over the Start screen or the end card.
-- **Transcripts:** a line you correct is kept when its translation comes in later. Delete never removes the transcript you looked at before.
+- **Narrated lessons:** Back while paused starts the computer voice again. Next at the end of a lesson shows how it went, also when you skip its last quiz. Ctrl+K no longer opens over the Start screen or the end card.
+- **Transcripts:** a line you correct stays, also while it is still being heard or when its translation comes in later. A translation you empty stays empty. Delete removes only the transcript on show, for good.
 - **Review copy:** a name you are typing stays when you click the slide to place a comment.
 - **Hold:** letting the audience go on no longer turns your camera off when there is no audience window.
-- **Black screen:** the first Next or Back, also on the phone, only brings the slide back.
+- **Black screen:** the first Next or Back, also a swipe, a tap, the spoken "next" or one on the phone, only brings the slide back.
 - **Confidence monitor, teleprompter and operator window** show the number of slides of your talk version. The teleprompter and the phone show all your notes, also words outside a paragraph.
-- **Charts:** `1 200, 1 500` and `42 %, 55 %` are read as two numbers. The axis keeps its € or % when the first cell is empty. A note on a negative bar no longer covers its number. Sankey traces add up.
+- **Charts:** `1 200, 1 500` and `42 %, 55 %` are read as two numbers. The axis keeps its € or % when the first cells are empty. A note on a negative bar no longer covers its number. Sankey traces add up.
 - **Applause meter and Share a screen on a slide:** leaving the slide while the browser asks for permission no longer breaks them or shares twice.
 - **Booth mode** starts each round after an opening break slide.
 - **Clicker with a laser (Logitech Spotlight):** a button the presentation does not know does nothing. Before, it went back a slide.
@@ -76,20 +74,17 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **In the editor**
 
-- **Form view:** Edit data… opens for effects too, not only for charts.
-- **Edit data:** an empty value stays empty, so the numbers after it keep their place.
-- **Data tables:** a new name for the second of two rows with the same name no longer moves the links of the first.
-- **Undo:** a drag that you stop never costs your oldest undo step.
+- **Undo:** a drag that you stop, or a new point or row you leave empty, never costs your oldest undo steps.
 - **Pictures:** a picture you chose for a place that was deleted meanwhile no longer lands in the place next to it.
 - **Check my slides:** Remove takes only the example words, never a heading you wrote. Two slides with the same name both get their fix.
 - **Record a take:** it says so when the browser has no room to keep a first recording. A recording that cannot start turns off the microphone, camera and screen share.
-- **Damaged picture data:** a swapped picture is never dropped from the saved file, and a new presentation starts without the damaged part.
-- **Picture from the web:** a picture lands on the slide you chose it for.
+- **Damaged picture data:** pictures you add, swap or replace are no longer lost when you save. A new presentation starts without the damaged part.
+- **Picture from the web:** a picture lands on the slide you chose it for. A failed download no longer hides the message of a newer search.
 - **Themes:** a theme picked just before you close Settings can be undone. Undo after a reset of the talk times shows the same times everywhere. Brand kit keeps your newest choice.
-- **Form view:** Edit data changes the slide and chart you opened it for, also when other slides have the same kind of field. Chart rows keep a pasted unit and target line.
+- **Form view:** the first press on a button of an effect works, also right after typing. Edit data… opens for effects too. Edit data changes the slide and chart you opened it for, also when other slides have the same kind of field. Chart rows keep a pasted unit and target line.
 - **Two pictures at once:** a second picture chosen while the first still loads goes to its own place, also with Replace. A background still loading stays when you undo something.
 - **PowerPoint and Word files:** a subtitle beside a picture, points or a table is imported too. Export to PowerPoint no longer stops on a damaged character.
-- **Data tables:** deleting one of two rows with the same name keeps linked numbers linked. A pasted column of 1s on a chart is a second series.
+- **Data tables:** deleting or renaming one of two rows with the same name keeps linked numbers linked. A pasted column of 1s on a chart is a second series.
 - **Clearer buttons:** Make this file smaller puts the button that helps in colour. Transcripts opens the setting it needs. Slides from an outline says that its sample is an example; on a phone, *How to write an outline* opens the marks.
 - **File names with `%`:** a file such as `100%.html` saves and exports.
 - **A picture, video or sound that is still loading** goes to the slide you chose it for, also when you open another slide meanwhile.
@@ -97,7 +92,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Reset the layout** leaves rows with a locked part alone and keeps a copy where it is.
 - **Animations tab:** the play line follows the pointer when you drag it. A path you draw keeps its last point.
 - **A number or time the editor cannot read** no longer adds an empty undo step.
-- **Edit data:** values with a space in them stay in one cell.
+- **Edit data:** values with a space in them stay in one cell. An empty value stays empty, so the numbers after it keep their place.
 - **Slide list:** click a slide, then Ctrl+C, Ctrl+X, Ctrl+V or Ctrl+D copies, cuts, pastes or duplicates it. Before, these keys did nothing, or pasted something you had copied earlier. A slide you cut and paste keeps its name, title and own rules, so links to it keep working.
 - **Find and replace** says **Whole word** and **Notes too**. On a phone the count stands in the field, so all options fit on one row.
 - **Talk versions:** Delete this version is a quiet button beside the link, away from the name.

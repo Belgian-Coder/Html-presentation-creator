@@ -1,5 +1,5 @@
 //@ Effects: scratch card, poll, emoji rain, checklist (audience interaction; timer and wheel are in 07-fx-audience.js).
-//@ uses: chartPart, clamp, ui, percentText, pollVotes, pollFigures, effects, effectSend, fxRuntimeVars, longestWordLength, motion, slideText (from 05-sync, 03-helpers, 04-texts, 05b-numbers, 07-chart-helpers, 07-effects-registry, 04b-languages)
+//@ uses: chartPart, clamp, ui, percentText, pollVotes, pollFigures, effects, effectSend, fxRuntimeVars, longestWordLength, motion, slideText, writeNumberText (from 05-sync, 03-helpers, 04-texts, 05b-numbers, 07-chart-helpers, 07-effects-registry, 04b-languages)
 //@ where: shared
   /* ---- fx-scratch: silver foil over the answer; click 1 scratches it away along a path, the mouse can scratch too ---- */
   effects.push({
@@ -189,7 +189,7 @@
       write(el, value) {
         const node = el.querySelector('.poll-votes'), before = pollVotes(node && node.textContent);
         const count = String(Math.max(0, Math.round(value)));
-        if (node && node.firstChild) node.firstChild.nodeValue = count; else if (node) node.textContent = count;   // (an empty count gets its first text)
+        if (node && node.firstChild) writeNumberText(node, count); else if (node) node.textContent = count;   // (an empty count gets its first text)
         const effect = effects.find(item => item.name === 'poll');
         if (effect) effect.refreshRows(el);
         if (effect && Math.round(value) > before) effect.bump(el, Math.round(value) - before);

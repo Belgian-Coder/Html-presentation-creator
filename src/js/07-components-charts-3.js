@@ -219,7 +219,7 @@
     if (old) cancelAnimationFrame(old.run);
     const sort = kind === 'hbar' && figure.getAttribute('data-sort') === 'value', names = series.map(item => item.name);
     const valuesOf = k => rows.map(row => row.values[k].value), all = series.flatMap((x, k) => valuesOf(k)), ticks = chartTicks(Math.min(0, ...all), Math.max(1, ...all));
-    chartGroupAdd([{ value: ticks.high, text: chartSampleText(rows.map(row => row.valueText), unit) }]);
+    chartGroupAdd([{ value: ticks.high, text: chartSampleText(rows.flatMap(row => row.values).map(value => value.valueText), unit) }]);   // (every column: the first may be empty)
     const target = k => { const values = valuesOf(k); return { values, ranks: chartStoryRanks(values, sort), from: k, to: k, mix: 1 }; };
     const model = {
       rows, ticks, kind, low: ticks.low, high: ticks.high, textOf: (i, k) => chartShown(rows[i].values[k], unit),

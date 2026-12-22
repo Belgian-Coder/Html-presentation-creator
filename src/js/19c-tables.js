@@ -198,7 +198,7 @@
       const wanted = (host.getAttribute('data-from-column') || '').split('|').map(part => part.trim()).filter(Boolean);
       const columns = kind.many ? (wanted.length ? wanted : table.columns.slice(1)) : wanted.slice(0, 1);
       if (!columns.length) return { problem: ui('data.noColumn') };
-      const indexes = columns.map(column => table.columns.indexOf(column));
+      const indexes = columns.map(column => table.columns.indexOf(column, 1));
       const gone = columns.find((column, at) => indexes[at] < 1);
       if (gone !== undefined) return { problem: ui('data.missingColumn', { name: gone, table: name }) };
       let rows = table.rows;

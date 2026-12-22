@@ -144,11 +144,11 @@
       if (session.untranslated === record) session.untranslated = null;
       const written = session.writes;
       return Promise.all(codes.map(code => captionTranslation.item(code).translator.translate(record.text).then(words => [code, String(words || '').trim()], () => null))).then(results => {
-        results.forEach(result => { if (result && result[1] && result[0] !== record.skip) record.tr[result[0]] = result[1]; });
+        results.forEach(result => { if (result && result[1]) record.tr[result[0]] = result[1]; });
         if (!Object.keys(record.tr).length) return;
         return this.amend(async () => {   // (onto the line as it is now: words edited meanwhile stay, a deleted line stays deleted)
           await written;
-          await this.rewrite(record.id, record.seq, line => { line.tr = Object.assign({}, record.tr, line.tr); });
+          await this.rewrite(record.id, record.seq, line => { line.tr = Object.assign({}, record.tr, line.tr); (line.cleared || []).forEach(code => delete line.tr[code]); });   // (a translation the person emptied stays empty)
         });
       });
     },
@@ -158,10 +158,11 @@
       this.amending = done.catch(() => {});
       return done;
     },
-    /** Reads a stored line, lets `change` alter it and writes it back; a line that is not there is written from `missing`, else left out. */
+    /** Reads a stored line, lets `change` alter it and writes it back; a line that is not there is written from `missing` (never into a deleted transcript), else left out. */
     async rewrite(id, seq, change, missing) {
       const got = await this.ask('readonly', store => store.get([id, seq]), 'lines');
-      const line = got && got.value ? got.value : missing;
+      let line = got && got.value;
+      if (!line && missing) { const note = await this.ask('readonly', store => store.get(id)); if (!note || note.value) line = missing; }
       if (!line) return;
       change(line);
       await this.ask('readwrite', store => store.put(Object.assign({}, line, { id })), 'lines');
@@ -243,7 +244,14 @@
       const line = lines.find(entry => entry.seq === seq);
       if (!line) return Promise.resolve();
       const session = this.session, original = !code || code === item.lang, shown = this.closeCorrected(item, line);
-      const change = target => { if (shown !== null) target.text = shown; if (original) target.text = text; else { target.tr = Object.assign({}, target.tr); if (text) target.tr[code] = text; else delete target.tr[code]; } };
+      const change = target => {
+        if (shown !== null) target.text = shown;
+        if (original) { target.text = text; return; }
+        target.tr = Object.assign({}, target.tr);
+        if (text) target.tr[code] = text; else delete target.tr[code];
+        const cleared = (target.cleared || []).filter(other => other !== code).concat(text ? [] : [code]);   // (kept with the line: a late translation leaves it empty)
+        if (cleared.length) target.cleared = cleared; else delete target.cleared;
+      };
       change(line);
       const written = this.session && this.session.id === item.id ? this.session.writes : null;
       const done = this.amend(async () => {
@@ -251,7 +259,7 @@
         await written;
         await this.rewrite(item.id, seq, change, line);   // (only the words changed: translations made since the window opened stay)
       });
-      if (shown !== null) this.translate(session, { id: item.id, seq, text: line.text, tr: {}, skip: !original && !text ? code : '' });   // (the other languages of the ended line)
+      if (shown !== null) this.translate(session, { id: item.id, seq, text: line.text, tr: {} });   // (the other languages of the ended line)
       return done;
     },
     /** A correction of the line still being heard ends that line as the person saw it (its words, else null); words heard since go on in a new one. */
@@ -261,7 +269,7 @@
       const rest = this.record(session, open, open.text).text.split(' ').slice(line.text.split(' ').filter(Boolean).length).join(' ');
       session.seq++;
       session.ms = Math.max(session.ms, line.end);
-      this.line = rest || open.interim ? Object.assign({}, open, { text: rest, start: open.end }) : null;
+      this.line = rest || open.interim ? Object.assign({}, open, { text: rest, start: Math.min(open.end, line.end) }) : null;
       if (rest && session.ready) this.write(session, this.record(session, this.line, rest));
       this.journal(session);
       this.render();

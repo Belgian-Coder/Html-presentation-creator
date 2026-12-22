@@ -26,8 +26,8 @@
       applyGlobalSettingsTo(copy, options && options.theme, copyDestinations(options).size === 1);   // (only 'all': a file the author keeps (Save, Save as) keeps its interface texts packed)
       if (scope) narrowToSlides(copy, scope.names, !!scope.version, scope.times);   // only the slides chosen (Save a copy with the slides only…); their pictures stay, the others' go with the pruning
       if (narrated && notesTranscript) editorNarration.bakeTranscripts(copy);   // (a slide with a narration but no captions keeps its notes as its transcript, before the notes go)
-      dataBlocks.restore(copy, broken, held.map(item => item.element.id));   // (before the policy: a private block still leaves a shared copy; a block held out as a marker comes back with its own text)
       const destinations = copyDestinations(options);
+      if (!destinations.has('new')) dataBlocks.restore(copy, broken, held.map(item => item.element.id));   // (a new presentation keeps the blocks just written for it; before the policy: a private block still leaves a shared copy; a block held out as a marker comes back with its own text)
       const removed = applyCopyPolicy(copy, destinations);   // (what left, row by row: the receipt of a Save a copy window shows it, editorCopyReceipt)
       editorRoutes.writeIds(copy.getElementById('deck'));   // talk versions from before ids get theirs
       renumberSlideBanners(copy);
@@ -67,6 +67,7 @@
       let assets;
       if (assetsBlock && broken.has('deckAssets') && !destinations.has('new')) {   // (an ASSETS block that could not be read: its own text, every picture in it kept; a new presentation takes only the files it uses)
         if (heldAssets) parts.push([heldAssets.marker, broken.get('deckAssets')]); else assetsBlock.textContent = broken.get('deckAssets');
+        keepNewFilesOf(copy, files || readAssetsOf(this.model), broken.get('deckAssets'));   // (pictures added or replaced since: on their slides themselves)
       } else if (assetsBlock && heldAssets) parts.push([heldAssets.marker, assetsBlockText(assets = pruneAssetsOf(copy, files || readAssetsOf(this.model), this.model))]);   // (unused files dropped; the text is built from the saved lines)
       else writeAssetsOf(copy, assets = pruneAssetsOf(copy, files || readAssetsOf(copy), this.model));
       if (newFile || previewCopy || view || noPresenter || destinations.has('new')) giveNewDeckId(copy, destinations.has('new'));

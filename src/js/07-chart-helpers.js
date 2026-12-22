@@ -91,6 +91,12 @@
     const best = Math.max(0, ...counts);
     return { total, best, lengths: counts.map(count => (best ? count / best : 0)), percents: counts.map(count => (total ? Math.round(count / total * 100) : 0)), winners: counts.map(count => best > 0 && count === best) };
   }
+  /** Writes a number an effect changes into its element: into the first text, also inside a <b> or a span that holds it all. */
+  function writeNumberText(node, text) {
+    let at = node;
+    while (at.firstChild && at.firstChild.nodeType === 1 && at.firstChild === at.lastChild) at = at.firstChild;
+    if (at.firstChild && at.firstChild.nodeType === 3) at.firstChild.nodeValue = text; else at.textContent = text;   // (text on an element's nodeValue would be lost)
+  }
   /** A row's value as written, with the figure's unit ("42%" with data-unit="%" stays "42%"; money as the language writes it). */
   function chartShown(row, unit) { const text = chartNiceText(row.valueText, row.decimals); return moneyText(unit && text.endsWith(unit) ? text : text + (unit === '%' ? percentText('') : unit)); }   // (data-unit="%": "25 %" in French)
   /** A value label in the word of its axis: a number counted in k, k€ or M (in its cell or by data-unit) under an axis that steps up to a bigger word (`top`, the axis' highest number) is written in that word, two decimals at most ("1,2 mln." under "1 mln.", never "1.200k"); else chartShown. */

@@ -126,7 +126,7 @@
       editorCanvas.selected = cell;   // (no selectElement: the panel and the caret are not touched)
       editorCanvas.editTable('remove-row');
       const removed = editor.history[editor.history.length - 1] !== previous;   // (a step was made)
-      if (removed && fresh.step && editor.history[editor.history.length - 2] === fresh.step) { editor.history.splice(-2); editor.renderStatus(); }   // (the add-row step and the remove just made: the table is as it was before both; a real older step is never dropped)
+      if (removed && fresh.step && editor.history[editor.history.length - 2] === fresh.step) { editor.takeStepBack(); editor.takeStepBack(); editor.renderStatus(); }   // (the add-row step and the remove just made: the table is as it was before both; a real older step is never dropped)
       this.restoreFocus(keep);
     },
     /** What the author had before the row went: the selected element and the text with the caret (paths on the slide, moved up by the removed row) and the caret's offset. */

@@ -1,5 +1,5 @@
 //@ Section 17: saveTransaction, one save of this tab: the file lock, the write and the moment the write is really over; after Save's reload: finishSaveAfterReload, restoreEditorPlace, savedPill, offerEarlierDrafts.
-//@ uses: isTouchScreen, CONFIG, ui, showToast, editor, textFingerprint, DECK_ID, currentFileName, deck, SESSION_KEYS, whenIdle, storage, editorDrafts, readDrafts, draftKey, isDraft, fileFingerprint, editorCanvas, editorLanguages, editorHeldImports, editorVersions, imageSwaps, editorTalkView (from 01-config, 04-texts, 03c-interface, 17-editor-core-editor, 17-editor-core, 02-state, 03-helpers, 17-editor-storage, 18-editor-canvas, 17-editor-languages, 17-editor-shrink, 17-editor-versions, 15-images, 17-editor-routes-view)
+//@ uses: isTouchScreen, CONFIG, ui, showToast, editor, textFingerprint, DECK_ID, currentFileName, deck, SESSION_KEYS, whenIdle, storage, editorDrafts, readDrafts, draftKey, isDraft, fileFingerprint, editorCanvas, editorLanguages, editorHeldImports, editorVersions, imageSwaps, editorTalkView, dataBlocks (from 01b-data-blocks, 01-config, 04-texts, 03c-interface, 17-editor-core-editor, 17-editor-core, 02-state, 03-helpers, 17-editor-storage, 18-editor-canvas, 17-editor-languages, 17-editor-shrink, 17-editor-versions, 15-images, 17-editor-routes-view)
 //@ where: editor-only
   /** The latest save of this tab (the next one starts when it is released), and the texts that a cancelled write may still have put into a file. */
   const saves = { last: null, maybeLanded: new Set() };
@@ -169,7 +169,7 @@
     Object.assign(editorTalkView, { active: reopen.version || '', hide: !!reopen.versionHide });   // (round 304: the talk version you worked in)
     await editor.open(reopen.slide);   // (first: the page is hidden until the editor is up)
     restoreEditorPlace(reopen);
-    await imageSwaps.clearStore();
+    if (!dataBlocks.keptFor(editor.model).has('deckAssets')) await imageSwaps.clearStore();   // (an unreadable ASSETS block got no swap: they stay in this browser)
     if (reopen.draftKey) {   // the draft of the page before the save (another fingerprint)
       // it is removed when the save holds all of it; work it has beyond the save is kept as a draft of the saved file (offered)
       const drafts = reopen.draftDeck && reopen.draftDeck !== DECK_ID ? editorStore('drafts', reopen.draftDeck) : editorDrafts;   // (Start fresh gave the deck a new id: the draft is kept under the old one)

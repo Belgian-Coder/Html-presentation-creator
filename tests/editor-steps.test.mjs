@@ -66,7 +66,7 @@ test('form card key: each kind of group says what it shows, so a change draws th
   assert.equal(groupKey({ type: 'field', part: { key: 't:0.1' } }, at), 't:0.1');
   assert.equal(groupKey({ type: 'picture', path: '0.2' }, at), 'P:0.2');
   assert.equal(groupKey({ type: 'chart', path: '0.3', rows: 'A: 1' }, at), 'C:0.3=A: 1');
-  assert.equal(groupKey({ type: 'effect', path: '0.4', html: '<b>x</b>' }, at), 'F:0.4=<b>x</b>');
+  assert.equal(groupKey.call(load([['plainIds', '20g-editor-form-fields.js']]), { type: 'effect', path: '0.4', html: '<b>x</b>' }, at), 'F:0.4=<b>x</b>');
   assert.equal(groupKey({ type: 'item', path: '0.5', parts: [{ key: 't:0.5.0' }, { key: 'n:0.5.1' }] }, at), 'i:0.5(t:0.5.0+n:0.5.1)');
   const rows = new Map([[{ path: '0.6.0' }, [{ key: 't:0.6.0' }]], [{ path: '0.6.1' }, [{ key: 't:0.6.1' }, { key: 'a:0.6.1.0' }]]]);
   assert.equal(groupKey({ type: 'list', path: '0.6', rows }, at), 'L:0.6(0.6.0=t:0.6.0;0.6.1=t:0.6.1+a:0.6.1.0)');

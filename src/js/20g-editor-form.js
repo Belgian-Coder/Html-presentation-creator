@@ -23,6 +23,7 @@
                               the field being typed in stays above the keyboard (the editor shrinks to the room above it, js 20f).
      =========================================================================== */
   const FORM_FIELDS = '.editor-form-input, [data-fx-setting], [data-fx-row]';   // (what Enter and the keyboard move between)
+  const FORM_PRESS = 'button, [role="button"], input[type="checkbox"]';   // (what a press works on by the browser's click)
   const FORM_KEYS = ['data-form-key', 'data-form-list', 'data-form-row', 'data-form-host', 'data-form-fx'];   // (the attributes that say where a field lives in the canvas copy)
   const editorForm = {
     on: false,          // the form shows instead of the slide
@@ -70,7 +71,10 @@
         else if (event.target.matches('[data-form-chart]')) this.onChartRows(event.target);
       });
       element.addEventListener('focusout', event => { if (event.target.matches('.editor-form-input')) this.onLeave(); });
-      element.addEventListener('pointerdown', event => this.activate(event.target.closest('.editor-form-card')));   // (a card touched: its slide is the current one)
+      element.addEventListener('pointerdown', event => { this.pressed = this.pressOf(event.target); this.activate(event.target.closest('.editor-form-card')); });   // (a card touched: its slide is the current one)
+      element.addEventListener('pointerup', event => this.keepPress(event.target));
+      element.addEventListener('pointercancel', () => { this.pressed = null; });
+      element.addEventListener('click', event => { if (event.target.closest(FORM_PRESS)) this.pressed = null; }, true);   // (the browser's own click came)
       element.addEventListener('focusin', event => {
         this.activate(event.target.closest('.editor-form-card'));
         if (event.target.matches(FORM_FIELDS)) setTimeout(() => this.keepInView(event.target), 320);   // (after the keyboard came up)
@@ -163,6 +167,17 @@
     currentCard() { return this.cards.find(card => card.element.classList.contains('is-current')) || null; },
     /** The slide of the file that a card shows. */
     modelOf(card) { return editor.modelScenes().find(scene => scene.getAttribute('data-name') === card.name) || null; },
+    /** The button of a card at `target` as { control, card, at }: its card and its place among that card's buttons; null: none. */
+    pressOf(target) {
+      const control = target.closest(FORM_PRESS), card = control && control.closest('.editor-form-card');
+      return card ? { control, card, at: Array.from(card.querySelectorAll(FORM_PRESS)).indexOf(control) } : null;
+    },
+    /** A mouse button let go: when the card was drawn anew under the press (a field left, another slide made current), the browser sends no click; the same button gets it here. */
+    keepPress(target) {
+      const pressed = this.pressed, now = pressed && !pressed.control.isConnected && this.pressOf(target);
+      if (!now || now.card !== pressed.card || now.at !== pressed.at || now.control.textContent !== pressed.control.textContent) { if (pressed && !pressed.control.isConnected) this.pressed = null; return; }
+      setTimeout(() => { if (this.pressed !== pressed) return; this.pressed = null; if (now.control.isConnected && !now.control.disabled) now.control.click(); }, CONFIG.editor.lostClickMs);   // (a finger: the browser's click still comes)
+    },
     /** A card of another slide was touched (a field, a tool, its picture): that slide becomes the current one. */
     activate(element) {
       if (this.activating) return;   // (the keyboard put back in a card that is drawn anew opens no other slide)

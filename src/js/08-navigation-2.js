@@ -139,10 +139,11 @@
     const index = state.currentIndex;
     const next = narratedLesson.routeNext(index, nextSlideIndex(index));   // (-1: the end; skipped slides passed over; a branching lesson's extra help decides here)
     // a chapter opened from an agenda slide goes back to the agenda at its end (section 7)
-    if (held === 'skipped') { if (next >= 0) goToSlide(next); }
+    const lessonEnd = () => { if (narratedLesson.on && (!narratedPlay.on || narratedPlay.paused) && !narratedLesson.summary && automatic !== true) { narratedPlay.stop(); narratedLesson.showSummary(); } };   // (the end of a lesson, on its last slide or the last extra help: how it went; while it plays, narratedPlay says so)
+    if (held === 'skipped') { if (next >= 0) goToSlide(next); else lessonEnd(); }
     else if (!advanceWithinScene(currentScene()) && !agenda.takeNext() && !talkEnd.takeNext(automatic === true)) {
       if (next >= 0) goToSlide(next);   // (the last slide of the talk: the closing grid, 08-talk-end)
-      else if (narratedLesson.on && (!narratedPlay.on || narratedPlay.paused) && !narratedLesson.summary && automatic !== true) { narratedPlay.stop(); narratedLesson.showSummary(); }   // (the end of a lesson, on its last slide or the last extra help: how it went; while it plays, narratedPlay says so)
+      else lessonEnd();
     }
     rehearsals.follow();
     updatePresenterView();

@@ -1,5 +1,5 @@
 //@ Section 15: swap an image without code; assetRefsOf, the one walk over file references.
-//@ uses: dataBlocks, assetUrl, root, escapeHtml, stage, presenter, deckAssets, hasOwn, showToast, fileSlug, djb2, narrationLanguagesOf (from 01b-data-blocks, 02-state, 03-helpers, 10-timer, 03c-interface, 04b-languages)
+//@ uses: dataBlocks, salvageJsonLines, assetUrl, root, escapeHtml, stage, presenter, deckAssets, hasOwn, showToast, fileSlug, djb2, narrationLanguagesOf (from 01b-data-blocks, 02-state, 03-helpers, 10-timer, 03c-interface, 04b-languages)
 //@ where: shared
   /* ===========================================================================
      15. IMAGES: SWAP AN IMAGE WITHOUT CODE
@@ -100,6 +100,18 @@
     }
     Object.keys(assets).forEach(path => { if (!used.has(path)) delete assets[path]; });
     return assets;
+  }
+
+  /** An ASSETS block that cannot be read is written back as `text`: a file it does not hold goes into the element that shows it, so a save keeps it. */
+  function keepNewFilesOf(copy, assets, text) {
+    const held = salvageJsonLines(text);
+    assetRefsOf(copy).forEach(({ name, attribute, element }) => {
+      if (!element || !hasOwn(assets, name) || held[name] === assets[name]) return;
+      if (attribute === 'data-asset') element.setAttribute('src', assets[name]);
+      if (attribute === 'data-asset-poster') element.setAttribute('poster', assets[name]);
+      if (attribute === 'data-asset' || attribute === 'data-asset-poster') element.removeAttribute(attribute);
+      else element.setAttribute(attribute, assets[name]);   // (a name that is not in the block is used as the address itself: assetUrl)
+    });
   }
 
   /** Which image an element shows in the file: its asset name and size (or its src), to notice a change. */

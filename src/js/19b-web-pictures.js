@@ -175,7 +175,7 @@
       let picture = null;
       try { picture = await this.download(item); } finally { this.downloading = false; }
       if (round === this.round) results.removeAttribute('aria-busy');
-      if (!picture) { message.textContent = ui('web.downloadFailed'); return; }
+      if (!picture) { if (round === this.round) message.textContent = ui('web.downloadFailed'); return; }   // (never over a newer search's words)
       if (results.isConnected && !results.closest('.editor-dialog').hidden) editor.closeDialog();   // (never a window opened since)
       if (!(await editor.whenModelFree())) { editorCanvas.importLost(item.title); return; }   // (not while a save writes; the page reloads)
       if (editorCanvas.backForImport(slide, item.title)) this.insert(item, picture);   // (on the slide it was chosen for)
