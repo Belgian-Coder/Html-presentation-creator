@@ -200,15 +200,16 @@
       if (api === 'prompt' && this.usingLocal()) return this.createLocal(options);
       const global = this.globalOf(api);
       if (!global) throw new Error(ui('ai.missing'));
-      const { onProgress, ...asked } = options;
+      const { onProgress, ...asked } = options, attempts = this.attempts || (this.attempts = {}), mine = attempts[api] = {};   // (Try again: the attempt it replaces no longer touches the download line)
       if (isOffline() && (await this.available(api, asked)) !== 'available') throw new Error(ui('ai.offline'));   // (a first download needs the internet: say so)
       asked.monitor = monitor => monitor.addEventListener('downloadprogress', event => {
+        if (attempts[api] !== mine) return;
         const share = event.total > 1 ? event.loaded / event.total : event.loaded;
         this.downloads[api] = Math.max(0, Math.min(1, Number(share) || 0));
         this.changed();   // (the assistant's model line and the window's bar follow the download)
         if (onProgress) runSafely('ai progress', () => onProgress(this.downloads[api]));
       });
-      try { return await global.create(asked); } finally { if (api in this.downloads) { delete this.downloads[api]; this.changed(); } }
+      try { return await global.create(asked); } finally { if (attempts[api] === mine && api in this.downloads) { delete this.downloads[api]; this.changed(); } }
     },
     /** A session of the local model (the Prompt API's shape): its system guide is warmed in the background. Throws the plain reason when it is not set up. */
     async createLocal(options = {}) {

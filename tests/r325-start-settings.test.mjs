@@ -188,3 +188,11 @@ test('The first steps pill adds its page listeners once, however often it is dra
   context.update.call(pill);
   assert.equal(added, 2);
 });
+
+test('Undo of Reset talk: a time changed on the Slide tab after the one in Settings is the one that comes back', () => {
+  const slideTimes = { a: 95 }, made = talkReset({ editorDeck: 25, slideTimes });   // (this browser still holds a: 30)
+  made.reset();
+  made.undo();
+  assert.equal(slideTimes.a, 95);
+  assert.deepEqual(plain(made.storage.kept.get('est')), { a: 30 });
+});

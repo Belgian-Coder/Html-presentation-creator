@@ -55,7 +55,7 @@
         if (times) {   // (written here, not by setMany: with a talk version presented that would give it the full talk's times)
           storage.write(CONFIG.storageKeys.estimates, Object.assign(storage.read(CONFIG.storageKeys.estimates) || {}, times));
         }
-        if (editorIsOpen()) editor.writeEstimates(Object.assign(inSlides, times || {}));
+        if (editorIsOpen()) editor.writeEstimates(Object.assign({}, times || {}, inSlides));   // (the slides' own times first: one changed on the Slide tab is newer than this browser's)
         versions.forEach(([key, kept]) => storage.write(key, kept));
         if (minutes !== null) storage.write(CONFIG.storageKeys.talkMinutes, minutes);
         if (inFile !== null) this.fileLength(inFile);

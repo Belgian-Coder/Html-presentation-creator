@@ -130,3 +130,22 @@ test('change layout: a name given by Design ideas stays the undo step\'s name', 
   assert.equal(names[1], 'editor.historyChangeLayout');
   assert.equal(editor.nextLabel, null);
 });
+
+test('output scope: "the version is gone" is said once, never beside another version\'s slides', () => {
+  const routes = versions(), said = [], { outputScope, view } = scopeWith(routes, said);
+  const opened = () => {   // (Share and export opened: the bar drawn, nothing pressed)
+    outputScope.current();
+    const line = { classList: { toggle() {} } }, bar = { querySelector: query => (query === '.share-scope-count' ? line : null), querySelectorAll: () => [] };
+    outputScope.bindBar({ querySelector: () => bar }, () => {});
+    return line.textContent;
+  };
+  view.active = 'a';
+  pick(outputScope, '1');
+  routes.splice(1, 1);
+  assert.match(opened(), /is gone/);
+  assert.doesNotMatch(opened(), /is gone/, 'not again at the next opening');
+  view.active = 'a';
+  outputScope.bar = { choice: 'a', backups: false, active: 'a', gone: true };
+  view.active = '';
+  assert.doesNotMatch(opened(), /is gone/, 'the editor works in All slides now');
+});
