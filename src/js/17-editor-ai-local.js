@@ -150,9 +150,10 @@
           const kind = aiLocalFileKind(file.name);
           if (!kind) { ignored.push(file.name); continue; }
           if (kept.length === 0) { this.unload(); this.cpuForced = false; this.lastError = ''; }   // (the old model goes before the new file is stored)
+          const before = this.files[kind];
           this.files[kind] = { blob: file, name: file.name, size: file.size };
           if (kind === 'runtime') this.forgetRuntime();
-          if (db) await idbRun(db, AI_LOCAL.store, 'readwrite', store => store.put(this.files[kind], kind)).catch(() => { unsaved.push(file.name); });
+          if (db) await idbRun(db, AI_LOCAL.store, 'readwrite', store => store.put(this.files[kind], kind)).catch(() => { unsaved.push(file.name); (this.replaced || (this.replaced = {}))[kind] = before; });
           kept.push(kind);
         }
         if (kept.length && db && !unsaved.length) { try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (error) { /* the browser may still clear it when space is short */ } }
@@ -177,11 +178,11 @@
       if (this.wasmUrl) { URL.revokeObjectURL(this.wasmUrl); this.wasmUrl = ''; }
       this.wasmMaking = null; this.wasmLibrary = null;   // (an unpack still running for the old pack keeps its URL to itself)
     },
-    /** Round 255: a downloaded file this browser could not keep (`kind`: model or runtime) is let go from memory too, so the window never says it is kept. */
+    /** Round 255: a downloaded file this browser could not keep (`kind`: model or runtime) is let go from memory too, so the window never says it is kept; the file it replaced is back. */
     dropUnsaved(kind) {
       this.unload();
-      this.files[kind] = null;
-      if (kind === 'runtime') this.forgetRuntime(); else { this.modelName = ''; this.ownName = ''; }
+      this.files[kind] = (this.replaced && this.replaced[kind]) || null;
+      if (kind === 'runtime') this.forgetRuntime(); else { this.modelName = this.files.model ? aiLocalModelName('', this.files.model.name) : ''; this.ownName = ''; if (this.files.model) this.readName(); }
       this.settle();
       onDeviceAI.changed();
     },

@@ -13,7 +13,7 @@
     const data = element.dataset, own = countUpMarks(element);
     const biggest = Math.max(Math.abs(parseFloat(data.to)) || 0, Math.abs(parseFloat(data.from)) || 0, Math.abs(value));
     const group = own.group !== undefined ? own.group : Math.trunc(biggest).toString().length >= numberGroupFrom() ? numberGroupMark() : '';
-    return numberText(Number(value), { decimals: parseInt(data.decimals || '0', 10), groupFrom: 4, group, decimal: own.decimal || documentDecimalMark(), unit: data.unit || '' });
+    return numberText(Number(value), { decimals: Math.min(20, Math.max(0, parseInt(data.decimals, 10) || 0)), groupFrom: 4, group, decimal: own.decimal || documentDecimalMark(), unit: data.unit || '' });
   }
   /** The marks chosen in a count-up's Separator field: { group, decimal } (one missing: the shown language's). data-separator "" is None; a mark that is
       the own of `written` (the language the slides are written in; older files stored it so) is no choice, so that number follows the language it is shown in too. */
@@ -82,6 +82,7 @@
     const stagger = counting ? cssTimeMs(items[0], '--reveal-stagger') : NaN, enter = counting ? cssTimeMs(items[0], '--scene-enter-delay') : NaN;
     items.forEach(element => {
       const { from, target } = countUpRange(element);
+      if (!Number.isFinite(target)) return;   // (no number to count to: its words stay as written)
       if (!element.closest('.editor-canvas')) adoptCountUpUnit(element);   // ("95<small>%</small>": "95 %" in French)
       fitCountUp(element, countUpText(element, target));   // (a big end number in a card: smaller, never past the card's edge)
       const waiting = !showEndState && !onClick && cueAccess.hidden(element);   // it counts on its click (not an item on screen before it)

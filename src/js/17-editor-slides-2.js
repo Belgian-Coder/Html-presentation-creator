@@ -183,7 +183,7 @@
       if (clip) {   // (round 302: Ctrl+A picks every slide, Ctrl+C / Ctrl+X / Ctrl+V copy, cut and paste slides, each one undo step)
         event.preventDefault();
         event.stopPropagation();
-        if (clip === 'all') this.pickAllSlides(); else if (clip === 'paste') this.pasteSlides(); else this.copySlides(clip === 'cut');
+        if (clip === 'all') this.pickAllSlides(); else if (clip === 'paste') this.pasteSlides(); else if (this.copySlides(clip === 'cut')) editorTools.markSystemClipboard(this.slideClipboardMark);
         const line = list.querySelector('li[tabindex="0"]');
         if (line) line.focus({ preventScroll: false });
         return;

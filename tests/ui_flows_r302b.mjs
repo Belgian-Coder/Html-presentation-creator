@@ -26,6 +26,7 @@ export async function r302b({ call, evaluate, waitFor, sleep, press, check, prob
   const slides = `document.querySelectorAll('.editor-slide-list > li[data-index]').length`;
   const shapes = `document.querySelectorAll('.editor-canvas .shape').length`;
   const openSlide = `(document.querySelector('.editor-slide-list li[aria-current="true"], .editor-slide-list li.is-current') || {}).dataset?.index`;
+  const openName = `(document.querySelector('.editor-canvas .scene') || { dataset: {} }).dataset.name`;
   const toasts = `[...document.querySelectorAll('.toast')].filter(t => t.getClientRects().length).map(t => t.textContent).join(' | ')`;
 
   if (!await startEditor(1920, 1080, false)) { problems.push('r302b: the editor did not open'); return; }
@@ -132,6 +133,23 @@ export async function r302b({ call, evaluate, waitFor, sleep, press, check, prob
   const uncut = await evaluate(slides);
   await key('z', ['ctrl'], 900);
   check(uncut === count + 1 && await evaluate(slides) === count, 'r302b P5: the cut and the paste are not one undo step each: ' + JSON.stringify({ count, uncut, now: await evaluate(slides) }));
+
+  // (loop round 12: the same after a click on a slide, which leaves the keyboard on the page)
+  const clickSlide = async at => {
+    const spot = await evaluate(`(b => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 }))(document.querySelectorAll('.editor-slide-list > li[data-index]')[${at}].getBoundingClientRect())`);
+    for (const type of ['mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, x: spot.x, y: spot.y, button: 'left', clickCount: 1 });
+    check(await waitFor(`${openName} === document.querySelectorAll('.editor-slide-list > li[data-index]')[${at}].dataset.name || document.querySelectorAll('.editor-slide-list > li[data-index]')[${at}].matches('.is-selected')`, 3000), 'r302b P5: a click did not open slide ' + (at + 1));
+  };
+  await clickSlide(1);
+  const moved = await evaluate(openName);
+  await key('x', ['ctrl'], 300);
+  check(await waitFor(`${slides} === ${count - 1}`, 3000), 'r302b P5: Ctrl+X after a click on a slide did not cut it');
+  await clickSlide(2);
+  await key('v', ['ctrl'], 300);
+  check(await waitFor(`${slides} === ${count} && ${openName} === ${JSON.stringify(moved)}`, 3000), 'r302b P5: Ctrl+V after a click on a slide did not paste the cut slide with its name: ' + JSON.stringify({ moved, now: await evaluate(openName), toast: await evaluate(toasts) }));
+  await key('d', ['ctrl'], 300);
+  check(await waitFor(`${slides} === ${count + 1}`, 3000), 'r302b P5: Ctrl+D right after did not duplicate the slide');
+  for (const left of [count, count - 1, count]) { await key('z', ['ctrl'], 300); check(await waitFor(`${slides} === ${left}`, 3000), 'r302b P5: Undo does not take these steps back one by one: ' + left); }
 
   // ---- P9: Check my slides ----
   await evaluate(`document.activeElement && document.activeElement.blur(); 1`);

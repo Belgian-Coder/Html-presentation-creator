@@ -111,6 +111,10 @@ export function slideStub(name, attributes = {}) {
 }
 
 /** Plain data from a value made inside the context (so deepStrictEqual compares it). */
+/** Waits until `ready()` is true, at most `ms`: use it before a check that something HAS happened, never a fixed pause (a busy machine makes that one too short). */
+export async function until(ready, ms = 10000) {
+  for (const end = Date.now() + ms; !ready() && Date.now() < end;) await new Promise(done => setTimeout(done, 5));
+}
 export const plain = value => JSON.parse(JSON.stringify(value === undefined ? null : value));
 
 /** A page stub whose language and decimal mark can be set. */

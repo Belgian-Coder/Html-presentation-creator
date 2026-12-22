@@ -9,7 +9,7 @@
       if (!code || !box) return;
       if (aiBaseLanguage(code) === aiBaseLanguage(editorLanguages.originalCode())) { this.tell(ui('editor.aiSameLanguage')); return; }
       if (!rows.length) { this.tell(ui('editor.transMachineNothing')); return; }
-      const bar = box.querySelector('.trans-run-bar'), name = editorLanguages.nameOf(code), id = 'tr-edit-' + code, run = this.run = { rows, all };   // (Try again starts a new run: this one then ends quietly)
+      const bar = box.querySelector('.trans-run-bar'), name = editorLanguages.nameOf(code), id = 'tr-edit-' + code, run = this.run = { rows, all, code };   // (Try again starts a new run: this one then ends quietly)
       let said = 0;   // (when the status line last spoke: a run says how far it is at most every few seconds, CONFIG.models.translateSayMs)
       const progress = (words, share, often) => { if (!this.box) return; if (!often || Date.now() - said >= CONFIG.models.translateSayMs) { said = Date.now(); this.tell(words); } bar.hidden = share === undefined; if (share === null) bar.removeAttribute('value'); else if (share !== undefined) bar.value = share; };
       let watch = null;   // (the language pair's download, followed once it starts: a stall or a failure is said in plain words, with Try again)
@@ -87,14 +87,14 @@
     downloadChanged(id, run) {
       if (!this.box || this.run !== run) return;
       const stuck = downloadWatch.needsRetry(id), retry = this.box.querySelector('[data-trans="retry-download"]');
-      retry.hidden = !stuck;
+      retry.hidden = !stuck || run.code !== this.target();
       retry.textContent = ui('download.retry');
-      if (stuck) this.tell(downloadWatch.note(id));
+      if (!retry.hidden) this.tell(downloadWatch.note(id));
     },
     /** Try again after a stuck or failed download: the run is started again from this click (the browser needs one for a download). */
     retryDownload() {
       const run = this.run;
-      if (!run) return;
+      if (!run || run.code !== this.target()) return;   // (another language is shown: never translated into that one)
       machineTranslation.stop();
       this.translate(run.rows.filter(row => row.element.isConnected && /^(missing|outdated)$/.test(this.statusOf(row))), run.all);
     },

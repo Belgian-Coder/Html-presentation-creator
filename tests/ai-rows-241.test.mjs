@@ -2,7 +2,7 @@
 // where formatting goes in a rewrite (aiPlaceFormatting), and the local model's idle wait, activity words and quiet answers (17-editor-ai-local.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, plain, uiStub } from './helpers.mjs';
+import { load, plain, uiStub, until } from './helpers.mjs';
 
 const TEXTS = { 'ai.removed': 'removed:', 'ai.added': 'added:', 'ai.tTitle': 'Title', 'ai.tPoint': 'Point {number}', 'ai.tPointText': 'Point {number} text', 'ai.tCardText': 'Card {number} text', 'ai.tCardTitle': 'Card {number} title',
   'ai.tEyebrow': 'Eyebrow', 'ai.tSubtitle': 'Subtitle', 'ai.tText': 'Text {number}', 'ai.tNotes': 'Speaker notes', 'ai.tTwins': '{name} (keyboard and touch)', 'ai.thisText': 'this text',
@@ -90,7 +90,7 @@ test('localAI.idle: a stopped request still in the worker keeps Ask waiting unti
   let release;
   const { ai } = engine(async function* () { await new Promise(done => { release = done; }); yield { choices: [{ delta: { content: '{}' } }] }; });
   const stop = new AbortController(), asked = ai.complete({ messages: [{ role: 'user', content: 'Hi' }], signal: stop.signal });
-  await new Promise(done => setTimeout(done, 20));
+  await until(() => release);
   stop.abort();
   await assert.rejects(asked, error => error.name === 'AbortError', 'Stop answers at once');
   assert.equal(ai.active, 1, 'the worker is still on it');
@@ -99,7 +99,7 @@ test('localAI.idle: a stopped request still in the worker keeps Ask waiting unti
   await new Promise(done => setTimeout(done, 10));
   assert.equal(idle, false, 'not idle while the worker is on it');
   release();
-  await new Promise(done => setTimeout(done, 20));
+  await until(() => idle);
   assert.equal(idle, true, 'idle once the request has left the worker');
   assert.equal(ai.active, 0);
 });

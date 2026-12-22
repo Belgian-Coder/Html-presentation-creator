@@ -1,5 +1,5 @@
 //@ Section 16c: phoneSlideView, the slide of a phone held upright opened full screen by a tap on its picture (turned to fill the screen, pinch to zoom, a tap at an end (a chevron shows it) or a swipe sideways goes back or on, upright, a swipe down closes it; turned, swipes along the slide move and the Close button, Esc or turning the phone close it).
-//@ uses: deck, stage, state, CONFIG, hapticTick, goNext, goBack, currentScene, stepsOf, shownLanguage, readingText, makeStillCopy, fitHeroTitles, runSafely, trapTab, ui, uiIcon, markInterface, announce, phoneClickText, phoneView, byId, PHONE_LIVE (from 16c-phone-view, 02-state, 01-config, 10-stills-print, 07-cover-title, 03-helpers, 04-texts, 03b-icons, 03c-interface, 08-navigation-2, 04b-languages, 16c-reading-text)
+//@ uses: deck, stage, state, CONFIG, hapticTick, goNext, goBack, currentScene, stepsOf, finishQuietly, shownLanguage, readingText, makeStillCopy, fitHeroTitles, runSafely, trapTab, ui, uiIcon, markInterface, announce, phoneClickText, phoneView, byId, PHONE_LIVE (from 16c-phone-view, 02-state, 01-config, 10-stills-print, 07-cover-title, 03-helpers, 04-texts, 03b-icons, 03c-interface, 08-navigation-2, 04b-languages, 16c-reading-text)
 //@ where: shared
   /* ---- Phone slide view ----
      In the phone view a tap on the slide's picture never moves the talk: it opens the slide full screen over everything (a still copy
@@ -151,6 +151,7 @@
       this.inerted = Array.from(deck.children).filter(part => part !== layer && !part.inert);   // (the page behind is out of reach of Tab and screen readers)
       this.inerted.forEach(part => { part.inert = true; });
       this.paint();
+      if (this.lifted) finishQuietly(this.lifted);   // (moving a slide starts its entrances anew: what it showed is finished at once; it is on the page only now)
       close.focus({ preventScroll: true });
       this.wake();
       announce(ui(this.turned ? 'phone.slideViewOpenedTurned' : 'phone.slideViewOpened'), true);
@@ -251,7 +252,9 @@
       document.removeEventListener('keydown', this.keys, true);
       this.keys = null;
       const touchOpened = this.layer.classList.contains('is-touch-opened');   // (round 245: a finger opened it and no key was pressed since; a turn of the phone that closes it is no key either)
+      const lifted = this.lifted;
       this.putBack();   // (a live slide goes home first)
+      if (lifted) finishQuietly(lifted);   // (moved back: no entrance plays again)
       this.layer.remove();
       this.inerted.forEach(part => { part.inert = false; });
       this.inerted = [];

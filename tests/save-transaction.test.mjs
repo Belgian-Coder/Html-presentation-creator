@@ -2,6 +2,7 @@
 // Stubs: a file handle whose close() the test releases, a Web Locks object, and the editor's "Still saving… Cancel" window.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { until } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
@@ -99,7 +100,7 @@ test('a close that never settles: the lock is let go after saveLockGiveUpMs, wit
   await later();
   p.log.stalled();
   await assert.rejects(save);
-  await new Promise(resolve => setTimeout(resolve, 200));
+  await until(() => !p.isHeld());
   assert.equal(p.isHeld(), false);
   assert.deepEqual(p.log.toasts, ['editor.saveLockGaveUp']);
 });

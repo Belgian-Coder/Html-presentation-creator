@@ -168,15 +168,16 @@
         if (list[index]) this.select(list[index]);
       }
     },
-    /** Round 255: a slide just clicked in the list (no element selected): ↑ ↓ Home End go to another slide, ← → fold and open its chapter, F2 renames the chapter, as with the
+    /** Round 255: a slide just clicked in the list (no element selected): ↑ ↓ Home End go to another slide, ← → fold and open its chapter, F2 renames the chapter, Ctrl+D copies the slide, as with the
         keyboard in the list, which gets it now. True when the key was one of them. */
     listKeyAfterClick(event) {
       const moves = event.altKey && !event.shiftKey && ['ArrowUp', 'ArrowDown'].includes(event.key);   // (Alt+↑ / Alt+↓ right after a click moves the slide)
-      if (editorCanvas.selected || event.ctrlKey || event.metaKey || (event.altKey && !moves) || event.shiftKey || !['ArrowUp', 'ArrowDown', 'Home', 'End', 'ArrowLeft', 'ArrowRight', 'F2'].includes(event.key)) return false;
+      const copies = !!(event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'd';
+      if (editorCanvas.selected || ((event.ctrlKey || event.metaKey) && !copies) || (event.altKey && !moves) || event.shiftKey || !copies && !['ArrowUp', 'ArrowDown', 'Home', 'End', 'ArrowLeft', 'ArrowRight', 'F2'].includes(event.key)) return false;
       const list = this.element.querySelector('.editor-slide-list'), line = list && list.querySelector(':scope > li[tabindex="0"]');
       if (!line || !line.getClientRects().length) return false;
       line.focus({ preventScroll: true });
-      this.onSlideListKey({ key: event.key, target: line, shiftKey: false, ctrlKey: false, metaKey: false, altKey: moves, preventDefault: () => event.preventDefault(), stopPropagation: () => event.stopPropagation() }, list);
+      this.onSlideListKey({ key: event.key, target: line, shiftKey: false, ctrlKey: copies, metaKey: false, altKey: moves, preventDefault: () => event.preventDefault(), stopPropagation: () => event.stopPropagation() }, list);
       event.preventDefault();
       return true;
     },

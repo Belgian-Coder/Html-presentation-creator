@@ -98,15 +98,17 @@
       if (scene.attributes) Array.from(scene.attributes).map(attribute => attribute.name).filter(isOwn).forEach(name => scene.removeAttribute(name));
       else bases.forEach(name => scene.removeAttribute(name));
     },
-    /** Ctrl+C / Ctrl+X in the slide list (round 302): the picked slides (or the open one) are kept for Ctrl+V in this editor; Ctrl+X then deletes them (one undo step). */
+    /** Ctrl+C / Ctrl+X in the slide list (round 302): the picked slides (or the open one) are kept for Ctrl+V in this editor; Ctrl+X then deletes them (one undo step). True when they are kept. */
     copySlides(cut) {
-      if (!this.selected) return;
+      if (!this.selected) return false;
       const sources = this.pickedSlides() || [this.selected];
-      if (cut && sources.length >= this.modelScenes().length) { showToast(ui('editor.lastSlideStays')); return; }
+      if (cut && sources.length >= this.modelScenes().length) { showToast(ui('editor.lastSlideStays')); return false; }
+      this.slideClipboardMark = 'slides ' + Date.now().toString(36);   // (goes on the system clipboard, so Ctrl+V knows that slides were copied last)
       const routes = editorRoutes.routes(), marks = editorRoutes.optionalStored();
       this.slideClipboardMemberships = cut ? sources.map(scene => { const name = scene.getAttribute('data-name'); return { routes: routes.filter(route => route.slides.includes(name)).map(route => ({ id: route.id, time: route.times ? route.times[name] : undefined })), optional: marks.includes(name) }; }) : null;   // (round 314: a cut slide goes back into its talk versions when pasted)
       this.slideClipboard = sources.map(scene => scene.cloneNode(true));
       if (cut) { const label = this.nextLabel; this.nextLabel = ui('editor.historyCutSlides', { count: sources.length }); try { this.deleteSlide({ quiet: true }); } finally { this.nextLabel = label; } this.undoToast(ui('editor.slidesCut', { count: sources.length }), 'cut'); } else showToast(ui('editor.slidesCopiedKeys', { count: sources.length }));
+      return true;
     },
     /** Ctrl+V in the slide list: the slides kept by Ctrl+C or Ctrl+X go in after the open slide (one undo step), and the first one opens; a cut slide whose name is still free is the move itself (marks and talk versions kept), any other paste is a copy. */
     pasteSlides() {

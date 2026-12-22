@@ -193,7 +193,7 @@
     cinematicOpening.finish();   // (a title opening still running ends at its end state)
     runSafely('morph', () => slideMorph.stop());   // (a glide still running, e.g. Back during it: cancelled, no part left half faded or marked)
     const leaving = state.currentIndex >= 0 ? currentScene() : null;
-    if (leaving && phoneSlideView.lifted === leaving) phoneSlideView.putBack();   // (a live slide lifted into the phone's full-screen view goes home before it is measured and left)
+    if (leaving && phoneSlideView.lifted === leaving) { phoneSlideView.putBack(); finishQuietly(leaving); }   // (a live slide lifted into the phone's full-screen view goes home before it is measured and left)
     const chapterPlan = runSafely('morph', () => (chapterMorph.applies(leaving, index) ? chapterMorph.plan(leaving, scenes[index]) : null), null);   // Next within a chapter: its shared parts glide (08-chapter-morph)
     const header = !chapterPlan && keepsHeader(leaving, index);   // (the same eyebrow and chapter: only the header glides, the body comes in)
     const morphPlan = chapterPlan || runSafely('morph', () => slideMorph.plan(leaving, scenes[index], scenes[index].dataset.transition === 'morph' || picksTransition(index) || header, header ? slideMorph.HEADER : ''), null);

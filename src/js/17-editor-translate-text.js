@@ -177,8 +177,14 @@
     if (!parts.length || parts.length !== slots.filter(slot => slot.kind === 'g').length) return null;
     for (const [inner, entry] of parts) {
       const words = new RegExp('(?<![\\p{L}\\p{N}])' + translateEscapeRegExp(inner) + '(?![\\p{L}\\p{N}])', 'giu');
-      if ((html.match(words) || []).length !== 1) return null;
-      html = html.replace(words, match => entry.html + match + entry.close);
+      let depth = 0, hits = 0;
+      html = html.split(/(<!--[\s\S]*?-->|<[^>]*>)/).map((piece, at) => {   // (only in the words: never in a tag, a comment, code or a key)
+        if (!(at % 2)) return depth ? piece : piece.replace(words, match => { hits++; return entry.html + match + entry.close; });
+        const tag = /^<(\/?)([a-zA-Z][\w-]*)/.exec(piece);
+        if (tag && TRANSLATE_KEEP_WHOLE.test(tag[2]) && !/\/>$/.test(piece)) depth = Math.max(0, depth + (tag[1] ? -1 : 1));
+        return piece;
+      }).join('');
+      if (hits !== 1) return null;
     }
     return html;
   }

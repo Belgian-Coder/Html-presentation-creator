@@ -1,5 +1,5 @@
 //@ Section 7: break timer, video and sound (sync, narration mix, captions); agenda and morph are in 07-components-agenda-morph.js.
-//@ uses: chartPart, CONFIG, byId, assetUrl, stage, scenes, runSafely, slideTimeout, currentScene, formatDuration, formatClockTime, storage, showToast, ui, motion, sync, peerWindow, sendToPeer, presenter, logPresenterEvent, wcagContrast, playsByItself (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 10-timer, 10-presenter-bridges, 13-themes, 16-booth-captions, 07-chart-helpers)
+//@ uses: chartPart, CONFIG, byId, assetUrl, stage, scenes, runSafely, slideTimeout, currentScene, state, formatDuration, formatClockTime, storage, showToast, ui, motion, sync, peerWindow, sendToPeer, presenter, logPresenterEvent, wcagContrast, playsByItself (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 10-timer, 10-presenter-bridges, 13-themes, 16-booth-captions, 07-chart-helpers)
 //@ where: shared
   /* ---- Break timer: "Back at 14:30" and a countdown ----
      <div class="break-timer"> with <time class="break-time" data-minutes="10">; the minutes can be
@@ -149,7 +149,8 @@
       if (!video || (video.classList.contains('slide-bg-video') && !backgroundVideo.ready(video))) return;   // (this window shows the poster of a background clip: less motion, a data saver)
       const off = Math.abs((video.currentTime || 0) - payload.time);
       if (off > (payload.playing ? 0.75 : 0.1)) { try { video.currentTime = Math.max(0, payload.time); } catch (e) { /* not loaded yet */ } }
-      video.playRequested = true;   // (a pause made in the presenter window stays: the next click does not start it again, updateVideos)
+      // (a pause made in the presenter window stays: the next click does not start it again, updateVideos; before its own click, a pause is only the step back's reset)
+      if (payload.playing || state.step >= playStepOf(video)) video.playRequested = true;
       if (payload.playing && video.paused) {
         const playing = video.play();
         if (playing && playing.catch) playing.catch(() => { video.playRequested = false; });

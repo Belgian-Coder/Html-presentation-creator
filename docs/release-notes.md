@@ -164,6 +164,22 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Rehearsal recording:** Keep in the file also works when the browser's storage was too full to finish the recording.
 - **Formulas:** `\{` and `\}` work inside `\text`, and an `\end` that does not match is reported.
 
+**Round 12**
+
+- **Slide list:** click a slide, then Ctrl+C, Ctrl+X, Ctrl+V or Ctrl+D copies, cuts, pastes or duplicates it. Before, these keys did nothing, or pasted something you had copied earlier.
+- **Make this file smaller on a phone:** the names of pictures are readable again. **Fit my talk** no longer runs off the screen.
+- **Transcripts:** without a transcript, the window only says how to get one. On a touch screen its buttons are large enough.
+- **Videos and sounds:** after a step back, one that starts on a click starts again on that click in the audience window too.
+- **On a phone:** opening or closing the full-screen slide no longer replays its animations.
+- **Numbers that count up:** without a number to count to, the words stay. Before, "NaN" showed.
+- **Translations:** a translation that arrives while you type no longer replaces your words. Links, code and slide titles stay whole. Try again keeps to the language that failed.
+- **On-device AI:** when a new model cannot be stored, the one you had stays. Try again no longer hangs at 0%.
+- **Share and export:** the talk version you chose stays that version when others are deleted or moved. When it is gone, the window says so.
+- **Remove the fonts of themes I do not use** keeps the fonts of your reusable blocks.
+- **Design ideas** keep a minus sign in front of a number. **Start a new chapter here** no longer keeps the old name in other languages.
+- **Remove background** no longer erases the black parts of a see-through picture.
+- **Export as video** no longer starts on a break slide.
+
 ## 1.0.2 (22 December 2026)
 
 **While presenting**

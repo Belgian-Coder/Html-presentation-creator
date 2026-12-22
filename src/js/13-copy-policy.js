@@ -137,7 +137,7 @@
   function usedFontFaces(cssText, copy, customCss) {
     const theme = getComputedStyle(root), block = id => (copy.getElementById(id) || {}).outerHTML || '';
     const custom = customCss === undefined ? block('deckCustomCss') : customCss;
-    const named = fontNamesIn(['--font-display', '--font-numbers', '--font-body', '--font-mono'].map(token => theme.getPropertyValue(token)).join(',') + ',' + block('deck') + ',' + block('deckTextStyles') + ',' + block('deckThemes') + ',' + custom);
+    const named = fontNamesIn(['--font-display', '--font-numbers', '--font-body', '--font-mono'].map(token => theme.getPropertyValue(token)).join(',') + ',' + block('deck') + ',' + block('deckTextStyles') + ',' + block('deckThemes') + ',' + block('deckBlocks') + ',' + custom);
     ['Red Hat Display', 'Red Hat Text', 'Red Hat Mono'].forEach(name => named.add(name));   // (Settings › Look can still switch to any theme the copy keeps; Easy reading's fonts always stay)
     return cssText.replace(/@font-face\s*\{[^}]*\}\s*/g, rule => { const family = (rule.match(/font-family:\s*'([^']+)'/) || [])[1]; return !family || named.has(family) ? rule : ''; });
   }

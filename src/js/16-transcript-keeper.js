@@ -366,7 +366,7 @@
       const dialog = this.dialog;
       if (!dialog.open) dialog.showModal();
       await this.fill();
-      dialog.querySelector('.tx-export').focus();
+      dialog.querySelector(this.item ? '.tx-export' : '.tx-close').focus();
     },
     /** Makes the window (once). */
     makeDialog() {
@@ -429,6 +429,7 @@
       langs.value = this.view.code;
       dialog.querySelector('.tx-format').value = this.view.format;
       ['.tx-session', '.tx-lang', '.tx-search', '.tx-export', '.tx-save-one', '.tx-format', '.tx-delete'].forEach(selector => { dialog.querySelector(selector).disabled = !item; });
+      dialog.classList.toggle('is-empty', !item);   // (nothing kept yet: only the line that says how to get one)
       const tools = dialog.querySelector('.tx-editor');
       tools.replaceChildren();
       if (item && this.editorHooks && editorIsOpen()) this.editorHooks.tools(tools, item, this.lines, () => this.fill());

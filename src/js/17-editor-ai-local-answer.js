@@ -85,6 +85,7 @@
     /** Warms the model with the guide: the guide, as the first message, is read once (cache_prompt keeps it), in the background; what the model read of it is kept in this browser and put back on the next load (keepGuide, restoreGuide). */
     warm(system) {
       if (!system || (this.warmKey === system && (this.warmingNow || this.slotSystem === system))) return;   // (warm already, unless another prompt has used the slot since)
+      if (this.active) { const at = this.generation; this.idle().then(() => { if (this.generation === at) this.warm(system); }); return; }   // (the one slot is answering: after that; a request never waits for this)
       if (this.warmStop) this.warmStop.abort();
       const own = this.generation, stop = this.warmStop = new AbortController(), mine = () => this.generation === own && this.warmStop === stop;   // (unload, Forget or CPU only meanwhile: this warm-up says nothing more)
       this.warmKey = system;

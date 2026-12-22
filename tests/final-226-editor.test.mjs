@@ -47,7 +47,7 @@ test('the interface texts never read a translated table', () => {
 test('Change layout: a title with no place goes into the first text place; one undo step named Change layout', () => {
   const text = read('src/js/17-editor-slides.js');
   assert.ok(/titleAsText = oldHeading/.test(text) && /\[\{ key: titleAsText, parts: \[titleAsText\] \}\]/.test(text));
-  assert.ok(/this\.nextLabel = ui\('editor\.historyChangeLayout'\)/.test(text));
+  assert.ok(/this\.nextLabel = label \|\| ui\('editor\.historyChangeLayout'\)/.test(text));
   assert.ok(/"editor\.historyChangeLayout"/.test(read('src/data/ui-texts.html')));
 });
 

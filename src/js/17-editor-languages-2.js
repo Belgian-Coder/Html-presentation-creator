@@ -259,10 +259,12 @@
           made.add(state.section);
         }
         const done = state.at >= queue.length;
+        if (done) this.building = null;
         this.filterRows(made, !done);   // (the live status is said once, after the last piece)
         return done;
       };
       this.renderProgress(rows);
+      this.drawing = rows;   // (the rows the pieces are drawn from)
       if (drawSome(14)) return;
       const next = () => setTimeout(() => { if (this.building !== token || this.box !== box) return; if (!drawSome(10)) next(); }, 0);
       next();
@@ -329,8 +331,7 @@
       shown.querySelectorAll('a').forEach(link => link.removeAttribute('href'));   // (the original is for reading: its links do not open)
       const field = line.querySelector('textarea'), translation = deckLanguages.translationOf(row.element, this.target);
       const text = translation === null ? '' : this.toText(row.kind, translation);
-      if (field !== document.activeElement || field.dataset.shown !== field.value) { if (field.value !== text) field.value = text; }
-      field.dataset.shown = field.value;
+      if (field !== document.activeElement || field.dataset.shown === field.value) { if (field.value !== text) field.value = text; field.dataset.shown = field.value; }   // (words being typed stay)
       this.chipField(line, row, translation);   // (a translation with formatting: its tags as chips)
       const missing = this.missing(row, this.target), same = !missing && this.same(row, this.target);
       line.classList.toggle('is-missing', missing);

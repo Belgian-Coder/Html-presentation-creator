@@ -1,5 +1,5 @@
 //@ Section 20e: videoExport, File › Share and export… as video…: the deck plays by itself in a new tab that records its own slide (screen share of this tab, cut to the stage) into a WebM or MP4 file.
-//@ uses: outputScope, isTouchScreen, editor, editorCanvas, editorLanguages, deckLanguages, narratedPlay, stepsOf, clicksLeft, goNext, goToSlide, nextPlayedIndex, isBreakSlide, firstSlideOfTalk, currentScene, state, stage, deck, scenes, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle (from 20e-editor-output-scope, 17-editor-core-editor, 18-editor-canvas, 16-booth-captions, 03-helpers, 10-timer, 08-navigation, 10-talk-routes, 02-state, 13-files-import, 03b-icons, 03c-interface, 17-editor-languages, 04b-languages, 16-narrated-play, 08-navigation-2, 04-texts)
+//@ uses: outputScope, isTouchScreen, editor, editorCanvas, editorLanguages, deckLanguages, narratedPlay, stepsOf, clicksLeft, goNext, goToSlide, nextPlayedIndex, isBreakSlide, currentScene, state, stage, deck, scenes, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle (from 20e-editor-output-scope, 17-editor-core-editor, 18-editor-canvas, 16-booth-captions, 03-helpers, 10-timer, 08-navigation, 10-talk-routes, 02-state, 13-files-import, 03b-icons, 03c-interface, 17-editor-languages, 04b-languages, 16-narrated-play, 08-navigation-2, 04-texts)
 //@ where: editor-only
   /* ---- Export as video ----
      The editor's window (videoExport.open) picks the size (1080p, 720p), the file type (MP4 or WebM, as this browser can write them)
@@ -263,7 +263,7 @@
       const tip = tipText ? Object.assign(document.createElement('p'), { className: 'video-card-tip', textContent: tipText }) : null;
       const buttons = [];
       if (kind === 'start' || kind === 'denied' || kind === 'wrongSurface' || kind === 'failed') buttons.push([kind === 'start' ? 'video.startRecording' : 'video.tryAgain', () => this.begin(), false, 'video']);
-      if (kind === 'cancelled' || kind === 'done') buttons.push(['video.recordAgain', () => { goToSlide(firstSlideOfTalk()); this.showCard('start'); }, kind === 'done', 'video']);
+      if (kind === 'cancelled' || kind === 'done') buttons.push(['video.recordAgain', () => { goToSlide(Math.max(0, nextPlayedIndex(-1))); this.showCard('start'); }, kind === 'done', 'video']);
       if (kind === 'done' && window.showSaveFilePicker) buttons.push(['video.saveCopy', () => this.saveCopy(), true]);
       buttons.push(['video.closeTab', () => window.close(), true]);
       this.card = recordingCard('', ui('video.title'), texts[0], texts[1], tip, buttons);
@@ -306,7 +306,8 @@
       this.recorder.addEventListener('stop', () => runSafely('video export', () => this.finish()));
       track.addEventListener('ended', () => { if (this.phase === 'recording') { this.reason = 'video.shareEnded'; this.end(0); } });   // (Stop sharing in the browser's bar: what is recorded so far is kept)
       deck.classList.add('is-video-recording');
-      goToSlide(firstSlideOfTalk());
+      const first = Math.max(0, nextPlayedIndex(-1));   // (the first slide filmed: not a break slide)
+      goToSlide(first);
       await new Promise(resolve => setTimeout(resolve, this.SETTLE_MS));
       if (this.phase !== 'asking' || this.stream !== stream) return;   // (cancelled, or started again meanwhile)
       if (track.readyState === 'ended') { this.finish(); return; }   // (round 319: Stop sharing while the stage settled: nothing to record)
@@ -314,7 +315,7 @@
       this.phase = 'recording';
       this.startedAt = performance.now();
       const order = [];
-      for (let index = firstSlideOfTalk(), guard = 0; index >= 0 && guard <= scenes.length; index = nextPlayedIndex(index), guard++) order.push(videoSlideInfo(scenes[index]));
+      for (let index = first, guard = 0; index >= 0 && guard <= scenes.length; index = nextPlayedIndex(index), guard++) order.push(videoSlideInfo(scenes[index]));
       this.timeline = videoTimeline(order, videoPace(this.options.pace, this.narrated));
       this.showBar();
       this.played = false;

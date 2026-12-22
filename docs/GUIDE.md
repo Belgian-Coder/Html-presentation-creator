@@ -601,7 +601,7 @@ On a large screen the editor's words, buttons and panels grow by themselves (a q
 
 ## 8. Layouts and effects
 
-**In the slide list.** Click a slide and press **Delete** to remove it (**Undo** is in the message). Right-click a slide for *Duplicate*, *Hide slide* and *Delete*. A copy (Duplicate, or Ctrl+C then Ctrl+V) leaves the review notes and the narration with the original. Ctrl+X then Ctrl+V moves the slide: it keeps its notes and goes back into its talk versions. A deleted slide also leaves the list of chapters that can be left out.
+**In the slide list.** Click a slide and press **Delete** to remove it (**Undo** is in the message). **Ctrl+C**, **Ctrl+X**, **Ctrl+V** and **Ctrl+D** copy, cut, paste and duplicate the slide you clicked. Right-click a slide for *Duplicate*, *Hide slide* and *Delete*. A copy (Duplicate, or Ctrl+C then Ctrl+V) leaves the review notes and the narration with the original. Ctrl+X then Ctrl+V moves the slide: it keeps its notes and goes back into its talk versions. A deleted slide also leaves the list of chapters that can be left out.
 
 **+ New slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 99 templates (100 layouts with the empty slide).
 - **Tabs.** *Basics*, *Text*, *Big numbers*, *Charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects*, and your own *My layouts*. *All* shows every one. On a narrow screen a **Show** list replaces the row of tabs.

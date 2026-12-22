@@ -104,8 +104,8 @@
         button.disabled = true;
         this.downloads[api] = 0;
         const watch = downloadWatch.begin('ai-' + api, redraw);   // (a stall or a failure shows in plain words with Try again)
-        this.session(api, language, want, { onProgress: share => { watch.progress(share); redraw(); } })   // (the click lets the browser start the download: no await before create())
-          .then(() => { watch.done(); this.checkedAt = 0; this.refresh(redraw, 0); showToast(ui('ai.downloaded', { name: ui(AI_APIS.find(entry => entry.id === api).name) })); })
+        this.session(api, language, want, { onProgress: share => { watch.progress(share); redraw(); }, signal: watch.signal })   // (the click lets the browser start the download: no await before create())
+          .then(() => { if (!watch.current()) return; watch.done(); delete this.downloads[api]; redraw(); this.checkedAt = 0; this.refresh(redraw, 0); showToast(ui('ai.downloaded', { name: ui(AI_APIS.find(entry => entry.id === api).name) })); })
           .catch(error => { if (!watch.current()) return; delete this.downloads[api]; watch.fail(error); redraw(); showToast(aiFailedText(error)); });
         draw();
       });

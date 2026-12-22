@@ -1,5 +1,5 @@
 //@ Section 20e: outputScope (round 304), which slides every output of the editor holds: All slides or one talk version, with or without the backup slides; the "Slides to output" bar of Share and export, the Print choice and the version field of Video and Record a take.
-//@ uses: editor, editorRoutes, editorTalkView, exportScope, exportStem, fileSlug, escapeHtml, formatMinutesSeconds, lessonPaths, narratedLesson, ui (from 17-editor-core-editor, 17-editor-routes, 17-editor-routes-view, 17-editor-export, 17-editor-core, 03-helpers, 16-lesson-paths, 04-texts)
+//@ uses: editor, editorRoutes, editorTalkView, exportScope, exportStem, fileSlug, escapeHtml, formatMinutesSeconds, lessonPaths, narratedLesson, showToast, ui (from 17-editor-core-editor, 17-editor-routes, 17-editor-routes-view, 17-editor-export, 17-editor-core, 03-helpers, 16-lesson-paths, 03c-interface, 04-texts)
 //@ where: editor-only
   /* ---- Which slides the outputs hold ----
      A choice is { choice, backups }: choice '' is All slides, else the number of a talk version in editorRoutes.routes() (as exportScope counts them);
@@ -7,7 +7,7 @@
      (editorTalkView.active, '' = All slides). Share and export's bar changes it for the cards (kept while the editor works in the same version);
      a card runs its command with the bar's choice (run), and every window it opens starts on it (exportScope.html). Nothing here changes the deck. */
   const outputScope = {
-    bar: null,      // { choice, backups, active }: the choice made in the bar of Share and export, while the editor works in version `active`
+    bar: null,      // { choice (a version's id, '' All slides), backups, active, gone }: the choice made in the bar of Share and export, while the editor works in version `active`
     forced: null,   // { choice, backups }: the choice a card of Share and export runs its command with (only while the command starts)
 
     /** The id of the version the editor works in ('' = All slides): editorTalkView's, while that version still exists. */
@@ -20,10 +20,23 @@
     /** The choice the outputs use now: the card's, else the bar's (for the same version of the editor), else the editor's version. */
     choice() {
       if (this.forced) return this.forced;
-      const bar = this.bar;
-      if (bar && bar.active === this.activeId() && (bar.choice === '' || editorRoutes.routes()[Number(bar.choice)])) return { choice: bar.choice, backups: bar.backups };
+      let bar = this.bar;
+      const active = this.activeId(), routes = editorRoutes.routes(), number = id => routes.findIndex(route => route.id === id);
+      if (bar && bar.active && number(bar.active) < 0) bar.active = active;   // (the editor's version was deleted, not switched: the bar's choice stands)
+      if (bar && bar.active === active) {
+        if (bar.choice !== '' && number(bar.choice) < 0) {   // (the chosen version was deleted: never another one without saying so)
+          bar = this.bar = { choice: active, backups: bar.backups, active, gone: true };
+          showToast(this.goneText());
+        }
+        return { choice: bar.choice === '' ? '' : String(number(bar.choice)), backups: bar.backups };
+      }
       const choice = this.activeChoice();
       return { choice, backups: choice === '' };
+    },
+    /** "The version you chose is gone": what the outputs hold instead (the bar's choice). */
+    goneText() {
+      const routes = editorRoutes.routes(), at = routes.findIndex(route => route.id === this.bar.choice);
+      return ui('output.gone', { name: at < 0 ? ui('route.allSlides') : routes[at].name || ui('route.newName', { number: at + 1 }) });
     },
     /** A choice worked out: { choice, backups, route (null: All slides), scenes (model slides in the order presented), names, whole (the file as it is) }. */
     picked(wanted) {
@@ -84,10 +97,15 @@
       const backups = bar.querySelector('.share-scope-backups-box'), value = () => (bar.querySelector('.share-scope-radio:checked') || { value: '' }).value;
       const count = () => {
         const line = bar.querySelector('.share-scope-count'), picked = this.current(), onPill = picked.route ? editorRoutes.playedOf(picked.route).length : editorRoutes.talkScenes().filter(scene => !scene.hasAttribute('data-skip')).length;
-        line.textContent = this.countText(picked);
-        line.classList.toggle('sr-only', picked.scenes.length === onPill);   // (round 318: the chosen pill already says it: the line shows only when backup or hidden slides make a difference)
+        const gone = !!(this.bar && this.bar.gone);
+        line.textContent = (gone ? this.goneText() + ' ' : '') + this.countText(picked);
+        line.classList.toggle('sr-only', !gone && picked.scenes.length === onPill);   // (round 318: the chosen pill already says it: the line shows only when backup or hidden slides make a difference)
       };
-      const keep = () => { this.bar = { choice: value(), backups: backups ? backups.checked : false, active: this.activeId() }; count(); changed(); };
+      const keep = () => {
+        const route = value() === '' ? null : editorRoutes.routes()[Number(value())];
+        this.bar = { choice: route ? route.id : '', backups: backups ? backups.checked : false, active: this.activeId() };   // (the version's id: its number moves when versions are deleted or reordered)
+        count(); changed();
+      };
       bar.querySelectorAll('.share-scope-radio').forEach(radio => radio.addEventListener('change', () => { if (backups) backups.checked = value() === ''; keep(); }));   // (a version: its own slides; the backups are one tick away)
       if (backups) backups.addEventListener('change', keep);
       count();

@@ -125,7 +125,8 @@
       if (!old) return;
       let made = null, pictured = 0, unplaced = [];
       const targets = finish ? [old] : this.slideTargets(old);   // (round 284: several picked slides get the layout in one undo step)
-      this.nextLabel = ui('editor.historyChangeLayout');
+      const label = this.nextLabel;   // (Design ideas and the assistant name the step themselves)
+      this.nextLabel = label || ui('editor.historyChangeLayout');
       try {
         this.edit(() => targets.forEach(one => {
           const result = this.remakeSlide(one, source, one === old ? finish : undefined);
@@ -133,7 +134,7 @@
           this.detachSlide(one);   // (the old slide goes, with its banner comment)
           if (one === old) ({ made, pictured, unplaced } = result);
         }), { render: false });
-      } finally { this.nextLabel = null; }
+      } finally { this.nextLabel = label; }
       this.select(made);
       this.closeDialog();
       if (targets.length > 1) { showToast(ui('editor.layoutPicked', { count: targets.length })); return; }

@@ -67,6 +67,8 @@
       const ready = !!this.target() && editorLanguages.list().length > 0, need = ready ? onDeviceAI.localSetUpNeeded() : '';
       if (ready && onDeviceAI.localPending()) localAI.init().then(() => { if (this.box) this.renderTools(); });   // (round 245: no word on the local model until its kept files are read)
       setup.hidden = !need;
+      const retry = this.box.querySelector('[data-trans="retry-download"]');   // (Try again belongs to the language of the run that failed)
+      if (retry && this.run) retry.hidden = this.run.code !== this.target() || !downloadWatch.needsRetry('tr-edit-' + this.run.code);
       setup.classList.toggle('is-primary', !!need);   // (round 246: the only way on is the main button)
       setup.textContent = ui('editor.aiSetUpLocal');
       const done = this.box.closest('.editor-dialog') && this.box.closest('.editor-dialog').querySelector('[data-action="close-dialog"]');
@@ -251,6 +253,7 @@
       if (event.altKey && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) { event.preventDefault(); go(event.key === 'ArrowDown' ? 1 : -1); return; }
       if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key === 'Enter') {   // (round 246: Ctrl+Shift+Enter translates this text again)
         event.preventDefault();
+        field.dataset.shown = field.value;   // (translating again replaces what is in the field)
         const row = editorLanguages.rowList[Number(field.closest('.trans-row').dataset.row)];
         if (row && machineTranslation.has() && !machineTranslation.job) this.translate(editorLanguages.withTwins(row), false);
         return;
@@ -260,6 +263,7 @@
         const line = field.closest('.trans-row'), row = editorLanguages.rowList[Number(line.dataset.row)];
         if (!row) return;
         const fields = this.shownFields(), next = fields[fields.indexOf(field) + 1];
+        field.dataset.shown = field.value;   // (stored now: the field may show it as stored)
         editorLanguages.commit(row, field.value, false);
         if (/^(machine|outdated)$/.test(this.statusOf(row))) this.approve(editorLanguages.withTwins(row), line);
         if (next && next.isConnected) this.focusField(next);

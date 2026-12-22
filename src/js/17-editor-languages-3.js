@@ -1,6 +1,6 @@
 //@ Section 17: editorLanguages methods for the Translations window's refresh, CSV and XLIFF files, save one language, third part of 17-editor-languages.
 //@ inside: const editorLanguages = { ... } (from 17-editor-languages-2; the object ends here)
-//@ uses: outputScope, editor, deckLanguages, showToast, LANGUAGE_NAMES, currentFileName, scenes, translationMarks, translationReview, machineTranslation, splitFormatting, formattingChipLabels, joinFormatting (from 20e-editor-output-scope, 17-editor-core-editor, 17-editor-core, 04b-languages, 03c-interface, 02-state, 17-editor-translate-run, 17-editor-translate-review, 17-editor-translate-text)
+//@ uses: outputScope, editor, deckLanguages, showToast, LANGUAGE_NAMES, currentFileName, scenes, translationMarks, translationReview, machineTranslation, splitFormatting, formattingChipLabels, joinFormatting, translateDecode (from 20e-editor-output-scope, 17-editor-core-editor, 17-editor-core, 04b-languages, 03c-interface, 02-state, 17-editor-translate-run, 17-editor-translate-review, 17-editor-translate-text)
 //@ where: editor-only
     /** After a change made elsewhere (undo, a typed text, an import): the numbers and the texts that changed. `quiet`: the status line is left alone (a run of Translate everything). */
     refresh(quiet) {
@@ -8,6 +8,7 @@
       if (machineTranslation.job) quiet = true;   // (round 246: while Translate everything runs, only the run speaks, at most every few seconds)
       const rows = this.rows();
       if (this.signatureOf(rows) !== this.signature || (!machineTranslation.job && this.twinsSplit(rows))) { this.render(); return; }   // (a run translates twins one by one: looked at when it ends)
+      if (this.building && rows.some((row, at) => row.element !== this.drawing[at].element)) { this.render(); return; }   // (undo while the rows are still drawn: the rest would be from the old slides)
       this.rowList = rows;
       const changed = new Set();   // (only the rows whose words, translation or state changed are drawn again: one typed text is one row and its twins)
       this.box.querySelectorAll('.trans-row').forEach(line => { const row = rows[Number(line.dataset.row)]; if (line.dataset.stamp !== this.rowStamp(row)) { this.fillRow(line, row); changed.add(line.closest('.trans-slide')); } });
@@ -106,7 +107,7 @@
       const target = event.target;
       if (target.matches('[data-trans="filter"]')) { this.filter = target.value; translationReview.message = ''; this.filterRows(); return; }
       if (translationReview.onChange(target)) return;
-      if (target.matches('.trans-row textarea')) { const row = this.rowList[Number(target.closest('.trans-row').dataset.row)]; if (row) this.commit(row, target.value, false); }
+      if (target.matches('.trans-row textarea')) { const row = this.rowList[Number(target.closest('.trans-row').dataset.row)]; target.dataset.shown = target.value; if (row) this.commit(row, target.value, false); }
     },
     /** A translation typed (or copied) in a row: one undo step. */
     commit(row, text, copied) {
@@ -114,12 +115,13 @@
       const notes = row.kind === 'notes', before = deckLanguages.translationOf(row.element, this.target) || '';
       if (notes && !copied && before && this.sameNotes(before, text)) return;   // (Ctrl+Enter with no word changed: the notes stay as they are)
       if (this.target.split('-')[0] === 'fr' && !copied) text = row.kind === 'text' ? frenchTypographyHtml(text) : frenchTypography(text);   // (French spacing and apostrophes, as on the slide)
-      const value = !notes ? this.fromText(row.kind, text) : copied ? deckLanguages.readUnit(row.element) : this.notesValue(before, text);   // (notes keep their formatting)
+      const was = this.shownTranslation(row), twins = this.withTwins(row).slice(1).filter(twin => twin.element.isConnected && this.shownTranslation(twin) === was);   // (the same words elsewhere: the same translation)
+      const words = kind => kind !== 'text' && twins.length && this.INLINE_TAG_TEST.test(text) ? translateDecode(text.replace(/<br\b[^>]*>/gi, ' ').replace(new RegExp(this.INLINE_TAG_TEST.source, 'gi'), '')) : text;   // (a title twin of a formatted heading: the words, no tags)
+      const value = !notes ? this.fromText(row.kind, words(row.kind)) : copied ? deckLanguages.readUnit(row.element) : this.notesValue(before, text);   // (notes keep their formatting)
       if (before === value || (value && this.sameHtml(before, value))) return;
       editor.nextLabel = ui(copied ? 'editor.historyTranslationCopy' : 'editor.historyTranslation');
-      const was = this.shownTranslation(row), twins = this.withTwins(row).slice(1).filter(twin => twin.element.isConnected && this.shownTranslation(twin) === was);   // (the same words elsewhere: the same translation)
       try {
-        editor.edit(() => { this.store(row.element, this.target, value); twins.forEach(twin => { if (this.store(twin.element, this.target, this.fromText(twin.kind, text))) editor.changedNodes.add(twin.scene); }); }, { node: row.element });
+        editor.edit(() => { this.store(row.element, this.target, value); twins.forEach(twin => { if (this.store(twin.element, this.target, this.fromText(twin.kind, words(twin.kind)))) editor.changedNodes.add(twin.scene); }); }, { node: row.element });
       } finally { editor.nextLabel = null; }
     },
     /** Every text without a translation gets the original as its translation (names, numbers, words that stay): one undo step. */

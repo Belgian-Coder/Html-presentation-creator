@@ -68,7 +68,7 @@
     /** Puts the window above the chip, inside the screen. */
     place() {
       const box = this.box, chip = this.chip && this.chip.isConnected ? this.chip.getBoundingClientRect() : null;
-      const width = Math.min(420, window.innerWidth - 16);
+      const width = Math.min(454, window.innerWidth - 16);
       box.style.width = width + 'px';
       box.style.left = Math.max(8, Math.min(window.innerWidth - width - 8, chip ? chip.left + chip.width / 2 - width / 2 : 8)) + 'px';
       box.style.bottom = (chip ? Math.max(8, window.innerHeight - chip.top + 8) : 48) + 'px';

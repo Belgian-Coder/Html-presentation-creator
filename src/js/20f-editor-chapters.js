@@ -131,7 +131,15 @@
       for (let number = 2; taken.has(title); number++) title = word + ' ' + number;
       const moving = scenes.slice(index, run.last + 1);
       editor.nextLabel = ui('editor.historyChapterStart');
-      try { editor.edit(() => moving.forEach(scene => scene.setAttribute('data-title', title))); } finally { editor.nextLabel = null; }
+      const translated = editorLanguages.list().map(({ code }) => [code, editor.sampleWord('New chapter', code)]);
+      try {
+        editor.edit(() => moving.forEach(scene => {
+          scene.setAttribute('data-title', title);
+          translated.forEach(([code, name]) => {   // (the old chapter's translated name does not name the new one)
+            if (name) scene.setAttribute('data-tr-' + code, name + title.slice(word.length)); else scene.removeAttribute('data-tr-' + code);
+          });
+        }));
+      } finally { editor.nextLabel = null; }
       announce(ui('editor.chapterStarted'), true);
       requestAnimationFrame(() => runSafely('chapter name', () => this.rename(index)));   // (its name typed at once; F2 renames it later)
     },

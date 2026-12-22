@@ -1,7 +1,7 @@
 // Unit test of the local AI model helpers (17-editor-ai-local.js): the provider choice, the kinds of picked files, the model info shape, the GPU to CPU fallback decision.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, plain } from './helpers.mjs';
+import { load, plain, until } from './helpers.mjs';
 
 const ctx = load(['aiProviderChoice', 'aiLocalFileKind', 'aiLocalMissing', 'aiLocalModelName', 'aiShouldFallBackToCpu', 'aiLocalTokens', 'aiModelInfoOf', 'aiLocalBytes', 'aiLocalTooLong', 'aiStopped'], { atob });
 
@@ -173,7 +173,7 @@ test('round 233: an unload during the warm-up stops it; its late progress does n
   let late = null, seen = null;
   ai.answer = (wllama, request) => new Promise((resolve, reject) => { late = request.onProgress; seen = request.signal; request.signal.addEventListener('abort', () => reject(new DOMException('Stopped', 'AbortError'))); });
   ai.warm('guide');
-  await new Promise(resolve => setTimeout(resolve, 40));
+  await until(() => late && seen);
   assert.ok(late && seen, 'the warm-up asks the model with a signal');
   ai.setCpuOnly(true);   // (unloads the model)
   assert.ok(seen.aborted, 'unload calls the warm-up off');

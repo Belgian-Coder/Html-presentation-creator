@@ -38,7 +38,9 @@
     const colourAt = index => [data[index * 4], data[index * 4 + 1], data[index * 4 + 2]];
     const corners = [0, width - 1, (height - 1) * width, height * width - 1];
     const alike = (index, reference) => data[index * 4 + 3] < 16 || colourDistance(colourAt(index), reference) <= tolerance;
-    const reference = corners.map(colourAt).reduce((best, colour) => (corners.filter(index => alike(index, colour)).length > corners.filter(index => alike(index, best)).length ? colour : best));
+    const solid = corners.filter(index => data[index * 4 + 3] >= 16);
+    if (!solid.length) return 0;   // (the background is see-through already: its corners' "black" is no colour to remove)
+    const reference = solid.map(colourAt).reduce((best, colour) => (corners.filter(index => alike(index, colour)).length > corners.filter(index => alike(index, best)).length ? colour : best));
     const state = new Uint8Array(width * height);   // 0 = not reached, 1 = cleared, 2 = on the border of the cleared area
     const stack = corners.filter(index => alike(index, reference));
     stack.forEach(index => { state[index] = 1; });
@@ -102,6 +104,7 @@
       const context = pad.getContext('2d', { willReadFrequently: true });
       const draw = () => {
         if (!this.cutout.base) {
+          if (!image.complete) return;   // (not loaded: a blank copy must not be kept)
           context.drawImage(image, 0, 0, width, height);
           this.cutout.base = context.getImageData(0, 0, width, height);
         }
@@ -136,7 +139,7 @@
         finish();
       });
       const range = body.querySelector('[data-cutout="tolerance"]');
-      range.addEventListener('input', () => { Object.assign(this.cutout, { level: Number(range.value), tolerance: cutoutTolerance(range.value) }); range.nextElementSibling.textContent = range.value; draw(); });
+      range.addEventListener('input', () => { Object.assign(this.cutout, { level: Number(range.value), tolerance: cutoutTolerance(range.value) }); range.nextElementSibling.textContent = range.value; finish(); });
       const refocus = this.cutout.refocus;
       if (refocus) {   // (just opened or picked: Apply comes into view and the keyboard stays where it was; after the panel folds its sections, which moves the parts)
         this.cutout.refocus = null;
@@ -183,12 +186,17 @@
       const canvas = document.createElement('canvas');
       Object.assign(canvas, this.cutoutSize(image));
       const context = canvas.getContext('2d', { willReadFrequently: true });
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
-      if (!this.clearPixels(pixels, cutout)) { showToast(ui('editor.cutoutNothing')); return; }
-      context.putImageData(pixels, 0, 0);
-      const dataUrl = canvas.toDataURL('image/png');
-      canvas.width = canvas.height = 0;
+      let dataUrl = '';
+      try {
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+        if (!this.clearPixels(pixels, cutout)) { showToast(ui('editor.cutoutNothing')); return; }
+        context.putImageData(pixels, 0, 0);
+        dataUrl = canvas.toDataURL('image/png');
+      } catch (error) {   // (a picture from another site that may not be read, or too big for a canvas)
+        showToast(ui('editor.cutoutBlocked'));
+        return;
+      } finally { canvas.width = canvas.height = 0; }
       const old = (image.getAttribute('data-asset') || 'picture').replace(/^img\//, '').replace(/\.[^.]+$/, '').replace(/-transparent(-\d+)?$/, '');
       this.cutout = null;
       const fresh = new Image();

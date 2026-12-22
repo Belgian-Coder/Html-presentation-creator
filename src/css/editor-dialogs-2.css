@@ -131,7 +131,7 @@
 .media-shrink-options label { display: grid; gap: 2px; font-size: var(--fs-md); min-width: 0; }
 .media-shrink-options input[type="range"] { width: 160px; }
 .media-shrink-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.media-shrink-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 6px 8px; border: 1px solid var(--color-line); border-radius: var(--r-sm); background: var(--color-background); }
+.media-shrink-list li { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(60%); gap: 2px 12px; padding: 6px 8px; border-width: 1px; border-style: solid; border-color: var(--color-line); border-radius: var(--r-sm); background-color: var(--color-background); }
 .media-shrink-list .media-name { overflow-wrap: anywhere; }
 .media-shrink-list small { grid-column: 1 / -1; color: var(--color-text-muted); }
 .media-shrink-list .is-gain { color: var(--color-teal); font-weight: 600; }

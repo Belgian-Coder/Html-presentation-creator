@@ -1,7 +1,7 @@
 // Translated live captions (src/js/16-caption-translation.js): a translator made with a followed download stays usable after it is ready.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { load } from './helpers.mjs';
+import { load, until } from './helpers.mjs';
 
 /** captionTranslation with a fake browser Translator that ends a translator when the signal given to create() is aborted (as Chrome does). */
 function setUp() {
@@ -42,7 +42,7 @@ test('a translator that becomes ready translates the line on show at once', asyn
   const { h, asked } = setUp();
   h.captionTranslation.item('nl').state = 'downloadable';
   await h.captionTranslation.prepare('nl');
-  await new Promise(done => setTimeout(done, 20));
+  await until(() => h.captionTranslation.pair && h.captionTranslation.pair.lines.length);
   assert.deepEqual(asked, ['hello there']);
   assert.deepEqual(JSON.parse(JSON.stringify(h.captionTranslation.pair.lines)), [{ lang: 'nl', text: 'HELLO THERE' }]);
 });

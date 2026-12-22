@@ -29,7 +29,13 @@
       editor.element.querySelector('.editor-panel-body').addEventListener('scroll', () => this.closeMenu());
       const usable = () => editor.isOpen() && !this.keyboardIsElsewhere() && editor.element.querySelector('.editor-dialog').hidden && !settingsPanel.isOpen();
       ['copy', 'cut'].forEach(type => document.addEventListener(type, event => {
-        if (!usable() || !editorCanvas.selected) return;
+        if (!usable()) return;
+        if (!editorCanvas.selected) {   // (a slide just clicked in the list: that slide, as with the keyboard in the list)
+          if (!editor.picksInHand || String(window.getSelection())) return;
+          event.preventDefault();
+          if (editor.copySlides(type === 'cut') && event.clipboardData) event.clipboardData.setData('text/plain', CLIPBOARD_MARK + editor.slideClipboardMark);
+          return;
+        }
         event.preventDefault();
         if (this.playStep >= 0) this.stopPlaying();   // also a cut from a menu (no key press): never from the playing slide
         this.copy(type === 'cut');
@@ -44,6 +50,7 @@
         const ours = text.startsWith(CLIPBOARD_MARK);
         const item = this.clipboardItem();
         const matches = item && (!text || text.slice(CLIPBOARD_MARK.length) === item.label);   // the marker names what was copied
+        if (ours && editor.slideClipboardMark && text.slice(CLIPBOARD_MARK.length).trim() === editor.slideClipboardMark) { event.preventDefault(); editor.pasteSlides(); editor.picksInHand = true; return; }   // (slides were copied last; the next key is for the pasted one)
         if (otherFiles) { event.preventDefault(); showToast(ui('editor.pasteFileKind')); }   // (a PDF or another file: nothing, never the picture copied before)
         else if (image) { event.preventDefault(); this.pastePicture(image); }   // (with text too (Excel, PowerPoint): the text, unless the text only names the picture)
         else if ((ours || !text) && matches) { event.preventDefault(); this.paste(); }

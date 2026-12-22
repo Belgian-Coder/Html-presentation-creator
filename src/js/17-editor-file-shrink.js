@@ -39,7 +39,8 @@
   function fontsWithoutUnusedThemes(model) {
     const block = model.getElementById('deckFonts'), css = block ? block.textContent : '';
     const text = id => (model.getElementById(id) || {}).outerHTML || '';
-    const named = fontNamesIn(themeFontNames().join(',') + ',' + text('deck') + ',' + text('deckTextStyles') + ',' + text('deckCustomCss'));
+    const named = fontNamesIn(themeFontNames().join(',') + ',' + text('deck') + ',' + text('deckTextStyles') + ',' + text('deckCustomCss') + ',' +
+      ['deckBlocks', 'deckCustomJs', 'deckAnimations', 'slideTemplates'].map(text).join(','));   // (a reusable block or own code puts its font on a slide later)
     ['Red Hat Display', 'Red Hat Text', 'Red Hat Mono'].forEach(name => named.add(name));   // (Easy reading's fonts always stay)
     const kept = css.replace(/@font-face\s*\{[^}]*\}\s*/g, rule => { const family = (rule.match(/font-family:\s*'([^']+)'/) || [])[1]; return !family || named.has(family) ? rule : ''; });
     return { css: kept, before: css.length, after: kept.length };

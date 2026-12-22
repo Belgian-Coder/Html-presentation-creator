@@ -36,3 +36,8 @@
 .deck.is-editing ~ .transcripts-dialog :is(button, select) { min-height: 28px; padding: 4px 10px; border-radius: var(--r-sm); background: var(--color-surface); font-size: var(--fs-md); }
 .deck.is-editing ~ .transcripts-dialog button.is-primary { background: var(--color-accent); color: var(--on-accent); }
 .deck.is-editing ~ .transcripts-dialog .tx-search { min-height: 28px; background: var(--color-surface); font-size: var(--fs-md); }
+/* no transcript yet: only the line that says how to get one */
+.transcripts-dialog.is-empty :is(.tx-bar, .tx-actions) { display: none; }
+.transcripts-dialog.is-empty .tx-lines { min-height: 16px; }
+.transcripts-dialog.is-empty .tx-status { margin-top: 12px; opacity: 1; }
+@media (pointer: coarse) { .transcripts-dialog :is(button, select, .tx-search), .deck.is-editing ~ .transcripts-dialog :is(button, select, .tx-search) { min-height: 44px; } .transcripts-dialog .tx-close { min-width: 44px; } }
