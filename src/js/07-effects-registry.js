@@ -174,6 +174,27 @@
     const pair = scene && effectsIn(scene)[payload.index];
     if (pair && pair[0].message) runSafely('effect ' + pair[0].name + ' (message)', () => pair[0].message(pair[1], payload.data));
   }
+  /* What an effect must not lose when a window joins later or the page reloads (the exercise timer's start, the wheel's rounds): effect.kept(element) gives it as plain
+     data (null: nothing to keep), effect.keep(element, data) takes it back before the slide comes on. It travels in the snapshot and in talkResume. */
+  const effectRuns = {
+    /** Every effect element that has something to keep: { name, slideName, index (among that slide's elements of the effect), data }. */
+    list() {
+      const runs = [];
+      effects.filter(effect => effect.kept).forEach(effect => scenes.forEach(scene => scene.querySelectorAll(effect.selector).forEach((element, index) => {
+        const data = runSafely('effect ' + effect.name + ' (kept)', () => effect.kept(element), null);
+        if (data) runs.push({ name: effect.name, slideName: scene.dataset.name, index, data });
+      })));
+      return runs;
+    },
+    /** Puts a kept list back. */
+    apply(list) {
+      (Array.isArray(list) ? list : []).forEach(run => {
+        const effect = run && effects.find(item => item.name === run.name && item.keep), scene = run && scenes.find(item => item.dataset.name === run.slideName);
+        const element = effect && scene && scene.querySelectorAll(effect.selector)[run.index];
+        if (element) runSafely('effect ' + effect.name + ' (keep)', () => effect.keep(element, run.data));
+      });
+    },
+  };
   /** The info every enter and step gets. */
   function effectInfo(showEndState) { return { showEndState: !!showEndState, reduced: motion.reduced }; }
 

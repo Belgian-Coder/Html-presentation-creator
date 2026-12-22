@@ -37,13 +37,14 @@
       paceTracker.reset(state.currentIndex);
     },
     /** The clock as a reload keeps it: elapsed time, paused, waiting for the first Next. */
-    snapshot() { return { ms: this.elapsedMs(), paused: this.paused, waiting: this.waitingForFirstAdvance, pace: paceTracker.snapshot() }; },
+    snapshot() { return { ms: this.elapsedMs(), paused: this.paused, waiting: this.waitingForFirstAdvance, resume: this.resumeOnAdvance, pace: paceTracker.snapshot() }; },
     /** Puts a kept clock back (the presenter view is open): a running clock went on while the page reloaded. */
     restoreClock(clock, goneMs) {
       this.accumulatedMs = clock.ms + (clock.paused ? 0 : goneMs);
       this.startedAt = Date.now();
       this.paused = clock.paused;
       this.waitingForFirstAdvance = clock.waiting;
+      this.resumeOnAdvance = clock.paused && clock.resume === true;
       if (clock.pace) paceTracker.restore(clock.pace);   // (the plan keeps its start slide, so the time left does not jump)
       if (!clock.paused && !clock.waiting) transcriptKeeper.talkStarted();   // (a reload mid-talk: the transcript goes on)
       this.render();

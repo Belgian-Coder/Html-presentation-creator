@@ -230,6 +230,7 @@
       media: slideComponents.mediaPlaces(scene),   // (videos and sounds of the slide: where they are, playing or paused)
       talkEnd: !!talkEnd.element,                  // (the closing grid is open: a window that joins later shows it too)
       breaks: breakTimers.endTimes(),              // (the countdowns go on, they do not start again)
+      effects: effectRuns.list(),              // (a running exercise timer, the wheel's rounds)
       values: adjustableValues.changedList(),   // (numbers changed on the slides, section 7: the slides there start with them)
       camera: onlyWindow || !peerWindow() ? null : liveCamera.snapshot() });   // (the camera bubble: a camera running here moves to the audience window; with none it stays here)
     pointerTools.send();          // a spotlight that is on also shows in the new window
@@ -252,6 +253,7 @@
     agenda.returnTo = payload.agendaReturn || null;
     (Array.isArray(payload.values) ? payload.values : []).forEach(value => adjustableValues.receive(value));   // (before the slide: it starts with them)
     (Array.isArray(payload.breaks) ? payload.breaks : []).forEach(end => breakTimers.apply(end));   // (the countdown goes on from the presenter's end time)
+    effectRuns.apply(payload.effects);
     if (payload.slideIndex === state.currentIndex) {   // the same slide: it starts again here
       runSafely('slide components', () => slideComponents.leave(currentScene()));
       state.currentIndex = -1;
@@ -282,7 +284,7 @@
       const scene = currentScene();
       if (sync.isAudience || !scene || editorIsOpen()) return;
       try {
-        sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), presenter: deck.classList.contains('is-presenter'), blank: isBlank(), white: isWhite(), hold: heldForResume(), rehearsal: rehearsals.snapshot(), clock: presenterTimer.initialized ? presenterTimer.snapshot() : null, skips: Array.from(runSkips).map(left => left.dataset.name), savedAt: Date.now() }));
+        sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), effects: effectRuns.list(), seed: runSeed.value, presenter: deck.classList.contains('is-presenter'), blank: isBlank(), white: isWhite(), hold: heldForResume(), rehearsal: rehearsals.snapshot(), clock: presenterTimer.initialized ? presenterTimer.snapshot() : null, skips: Array.from(runSkips).map(left => left.dataset.name), savedAt: Date.now() }));
       } catch (e) { /* no session storage */ }
     },
     /** At start-up: the kept place when it fits the slide the address names and says something (a click, a video, a break,
@@ -293,6 +295,8 @@
       const scene = scenes[index];
       if (sync.isAudience || !place || !scene || place.slide !== scene.dataset.name || !(Date.now() - place.savedAt < CONFIG.presenter.placeMaxAgeMs)) return null;
       (Array.isArray(place.breaks) ? place.breaks : []).forEach(end => breakTimers.apply(end));   // (the countdown goes on from its end time)
+      if (typeof place.seed === 'string' && place.seed) runSeed.value = place.seed;   // (the same wheel winners after the reload)
+      effectRuns.apply(place.effects);
       if (Array.isArray(place.skips) && place.skips.length) { applyRunSkips(place.skips); sendRunSkips(); }   // (round 256: the chapters left out for this run stay out; the audience window hears it, and its snapshot carries them)
       const gone = Math.max(0, (Date.now() - place.savedAt) / 1000);
       const media = (Array.isArray(place.media) ? place.media : []).map(item => ({ time: (Number(item.time) || 0) + (item.playing ? gone : 0), playing: !!item.playing }));   // (a playing video went on meanwhile)
@@ -300,7 +304,7 @@
       const running = scene.querySelector('.break-timer') && (place.breaks || []).some(end => end.slideName === place.slide);
       const presenter = place.presenter === true && hasPresenterView(), blank = place.blank === true || place.white === true, white = place.white === true;
       const hold = presenter && place.hold && place.hold.on === true ? { on: true, message: typeof place.hold.message === 'string' ? place.hold.message : '' } : null;   // (the audience stays on hold across the reload)
-      const kept = place.clock, clock = presenter && kept && Number.isFinite(kept.ms) ? { ms: Math.max(0, kept.ms), paused: kept.paused === true, waiting: kept.waiting === true, goneMs: gone * 1000, pace: kept.pace && typeof kept.pace === 'object' ? kept.pace : null } : null;
+      const kept = place.clock, clock = presenter && kept && Number.isFinite(kept.ms) ? { ms: Math.max(0, kept.ms), paused: kept.paused === true, waiting: kept.waiting === true, resume: kept.resume === true, goneMs: gone * 1000, pace: kept.pace && typeof kept.pace === 'object' ? kept.pace : null } : null;
       const rehearsal = presenter && place.rehearsal && typeof place.rehearsal === 'object' ? place.rehearsal : null;   // (round 276: a rehearsal that was running goes on)
       return step > 0 || media.some(item => item.time > 0 || item.playing) || running || presenter || blank ? { step, media, presenter, blank, white, hold, clock, rehearsal } : null;
     },

@@ -187,7 +187,7 @@ function resume(place, ago = 1000) {
     sessionStorage: { getItem: key => (store.has(key) ? store.get(key) : null), setItem: (key, value) => store.set(key, value), removeItem: key => store.delete(key) },
     scenes: [{ dataset: { name: 'a' }, querySelector: () => null }, { dataset: { name: 'b' }, querySelector: () => null }],
     sync: { isAudience: false },
-    breakTimers: { apply() {} },
+    effectRuns: { list: () => [], apply() {} }, breakTimers: { apply() {} },
     hasPresenterView: () => true,
     CONFIG: { presenter: { placeMaxAgeMs: 1800000 } },
   });

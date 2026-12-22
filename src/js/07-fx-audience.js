@@ -18,7 +18,11 @@
         if (node) writeNumberText(node, String(clamp(Math.round(value), 1, 60))); },
       min: 1, max: 60, step: 1, label: 'fx.adjustMinutes',
     },
-    runs: new WeakMap(),   // live timer element -> { start, total }: when it started this run (memory only, never saved), so Back resumes it
+    runs: new WeakMap(),   // live timer element -> { start, total }: when it started this run (the clock's time; never saved in the file), so Back resumes it
+    /** The run of a started clock, for a window that joins later and a reload (effectRuns). */
+    kept(el) { return this.runs.get(el) || null; },
+    /** Takes a kept run back. */
+    keep(el, run) { if (Number.isFinite(run.start) && Number.isFinite(run.total)) this.runs.set(el, { start: run.start, total: run.total }); },
     /** Adds the live ring, the MM:SS readout and the burst holder. */
     build(el) {
       if (el._fx) this.stop(el);   // an old loop of an earlier build must not survive
@@ -68,13 +72,13 @@
       this.stop(el);
       const total = this.total(el);
       let run = this.runs.get(el);
-      if (!run || run.total !== total) { run = { start: performance.now(), total }; this.runs.set(el, run); }
+      if (!run || run.total !== total) { run = { start: Date.now(), total }; this.runs.set(el, run); }
       fx.start = run.start;
       fx.state = 'running';
       let first = true;
       const tick = () => {
         if (el._fx !== fx || fx.state !== 'running') return;
-        let left = clamp(total - (performance.now() - fx.start), 0, total);
+        let left = clamp(total - (Date.now() - fx.start), 0, total);
         if (noMotion) left = Math.min(total, Math.ceil(left / 1000) * 1000);
         if (left <= 0) { this.finish(el, noMotion || first); return; }   // (ran out while the slide was away: the end state, no burst)
         first = false;
@@ -154,6 +158,10 @@
     names(el) {
       return Array.from(el.querySelectorAll('.wheel-names li')).map(item => item.textContent.trim()).filter(Boolean).slice(0, 10);
     },
+    /** Its rounds after a New round, for a window that joins later and a reload (effectRuns): the same winners there. */
+    kept(el) { return el._fx && el._fx.rounds && el._fx.rounds.length > 1 ? el._fx.rounds : null; },
+    /** Takes kept rounds back, at the next enter (the wheel may still have to be built). */
+    keep(el, rounds) { if (Array.isArray(rounds) && rounds.length && rounds.every(round => round && ['round', 'base', 'angle'].every(key => Number.isFinite(round[key])))) el._keptRounds = rounds; },
     /** Builds the wheel (SVG), the pointer and the result box. */
     build(el) {
       el._fx = { timers: [], angle: 0, shown: 0, spinning: false, rounds: [{ round: 0, base: 0, angle: 0 }] };   // (rounds: memory only; each starts at click `base` and wheel angle `angle`)
@@ -311,6 +319,8 @@
     /** The slide comes on: from its start every name is open again; with Back the rounds of this visit stay. */
     enter(el, scene, info) {
       if (el._fx && !(info && info.showEndState)) el._fx.rounds = [{ round: 0, base: 0, angle: 0 }];
+      else if (el._fx && el._keptRounds) el._fx.rounds = el._keptRounds.map(round => Object.assign({}, round));
+      el._keptRounds = null;
       this.clear(el);
       this.inks(el);
     },

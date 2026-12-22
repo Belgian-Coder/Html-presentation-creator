@@ -16,7 +16,7 @@
       const oneForward = step === (this.lastStep.get(scene) ?? 0) + 1 && !this.quiet && !this.restoring;
       this.lastStep.set(scene, step);
       // the cue state (click items, dimming, marks, effects) is applyCueState's; what follows is only what a live slide does on top of it
-      const { changed, newlyShown } = applyCueState(scene, step, { live: true, end: this.showingEnd, enter: true });
+      const { changed, newlyShown } = applyCueState(scene, step, { live: true, end: this.showingEnd || this.restoring, enter: true });
       // its count-ups: count on the click, back to their start on Back (section 5)
       // (coming back to the slide: its end, not a count)
       changed.forEach(element => countOnClick(element, newlyShown.has(element), !!(this.showingEnd || this.restoring)));

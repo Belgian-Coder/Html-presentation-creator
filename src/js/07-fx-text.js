@@ -213,7 +213,7 @@
       el._fx = null;
       const lines = flapLines(Array.from(el.querySelectorAll(':scope > p')).map(line => line.textContent));
       const longest = Math.max(0, ...lines.map(line => Array.from(line).length));
-      const columns = clamp(longest, 8, 26);
+      const columns = Math.max(longest, 8);   // (a longer line gets smaller tiles, never cut)
       const letters = Array.from(new Set(Array.from(FLAP_LETTERS + lines.join(''))));
       const board = document.createElement('div');
       board.className = 'fx-flap-board';
