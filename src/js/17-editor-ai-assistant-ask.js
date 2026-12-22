@@ -72,7 +72,7 @@
       const blockOf = element => { let block = element; for (let node = element.parentElement; node && node !== scene; node = node.parentElement) { if (pool.every(other => node.contains(other))) break; block = node; } return block; };   // (the biggest part around it that does not hold all the slide's texts: a column, a card)
       const blocks = [];
       elements.forEach(element => { const block = blockOf(element); if (block !== element && elements.filter(other => block.contains(other)).length > 1 && !blocks.includes(block)) blocks.push(block); });
-      const notesOf = each => { const aside = each.querySelector(':scope > aside.speaker-notes'); return aside ? this.wordsOf(aside, code) : ''; };
+      const notesOf = each => { const aside = speakerNotesOf(each); return aside ? this.wordsOf(aside, code) : ''; };
       const slideLanguage = AI_LANGUAGE_ENGLISH[aiBaseLanguage(onDeviceAI.language() || 'en')] || 'English';
       const slide = { name: scene ? scene.getAttribute('data-name') : '', title: scene ? editorLanguages.titleOf(scene) : '', seconds: scene ? Number(scene.getAttribute('data-estimate')) || 0 : 0, language: slideLanguage,
         texts: elements.map((element, at) => ({ id: targets[at], block: blocks.includes(blockOf(element)) ? 'b' + (blocks.indexOf(blockOf(element)) + 1) : '', text: this.wordsOf(element, code), step: holder(element) ? holder(element).getAttribute('data-reveal-step') : '', effect: holder(element) ? holder(element).getAttribute('data-reveal-effect') || '' : '' })),

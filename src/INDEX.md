@@ -127,7 +127,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-brand.css [editor], 42 lines: Section 13: Brand kit (js 20h brandKit): Theme from a brand and Make it mine: the drop place, the three theme tiles, the start screen's Make it mine button and the canvas's reveal
 - css/editor-notes-pane.css [editor], 54 lines: Section 13: the speaker notes under the slide (round 250, js 20f editorNotesPane): a row at the foot of the slide area with the notes as lines, "At click N" chips and the time to say them
 - css/editor-slide-list.css [editor], 90 lines: Section 13: the slide list on a laptop window, the + between slides and the ⋯ of a slide (round 253, js 20f slideGaps, js 20c applyLayout)
-- css/editor-form.css [editor], 131 lines: Section 13: the Form view (js 20g editorForm), accessibility targets, form view polish, phone and tablet polish; closes the EDITOR-ONLY block
+- css/editor-form.css [editor], 134 lines: Section 13: the Form view (js 20g editorForm), accessibility targets, form view polish, phone and tablet polish; closes the EDITOR-ONLY block
 - data/custom.html, 17 lines: Closes the CSS and holds the CUSTOM CSS and CUSTOM JAVASCRIPT blocks (the user's own code)
 - shell/stage-start.html, 14 lines: Start of #deck and #stage: glows, logo
 - slides/ (27 files, one slide each, order in slides/order.txt): title, three-in-one, agenda, chapter-1, numbers, every-word, what-if, race, every-screen, process, local-ai, quiz, chapter-2, cockpit, cockpit-timer, coach, captions, languages, poll, in-the-room, versions, chapter-3, share, compare, myth-fact, next, thanks
@@ -221,7 +221,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/10-timer.js, 345 lines: Section 10: presenter timer, time plan, pace tracker, addNode
 - js/10-rehearsals.js, 414 lines: Section 10: rehearsals (kept runs): recording, the report view, average times as the plan
 - js/10-rehearsal-view.js, 319 lines: Section 10: rehearsals methods that draw the report view (second half of 10-rehearsals)
-- js/10-timer-rehearsal-audio.js, 511 lines: Section 10: rehearsalAudio, the voice recorded during a rehearsal (IndexedDB, player)
+- js/10-timer-rehearsal-audio.js, 516 lines: Section 10: rehearsalAudio, the voice recorded during a rehearsal (IndexedDB, player)
 - js/10-rehearsal-coach.js, 325 lines: Section 10: rehearsalCoach, the Presenter Coach: speech recognised on this computer during a rehearsal (pace, filler words, slide read aloud, long pauses, silent slides), its report lines and the live pace hint
 - js/10-talk-routes.js, 307 lines: Section 10: talk versions (talkRoutes), the place in the talk, slides left out for this run (runSkips), Next and Back order
 - js/10-speakers-cues.js, 172 lines: Section 10: speakers of the chapters, production cues, the cue sheet rows and table
@@ -500,7 +500,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20d-editor-timeline-2.js [editor], 506 lines: Section 20d: editorTimeline methods for right-click easing, zoom, snapping, drags (bar, keyframe, box, dot) and writing, second half of 20d-editor-timeline
 - js/20e-editor-code.js [editor], 191 lines: Section 20e: the Code tab helpers (snippets, value hints); editorCode continues in 20e-editor-code-tab
 - js/20e-editor-code-tab.js [editor], 275 lines: Section 20e: editorCode, the Code tab (CSS and JS of an element, slide, presentation); continues in 20e-editor-code-2
-- js/20e-editor-code-2.js [editor], 326 lines: Section 20e: editorCode continued: HTML fields (parse, check, preview), change handlers, rules kept on elements and slides, deck CSS, open and close
+- js/20e-editor-code-2.js [editor], 330 lines: Section 20e: editorCode continued: HTML fields (parse, check, preview), change handlers, rules kept on elements and slides, deck CSS, open and close
 - js/20e-editor-help.js [editor], 191 lines: Section 20e: editorHelp, the keyboard shortcuts sheet, the What's new card and the "what is this" pop-ups of the panel
 - js/20e-editor-skill.js [editor], 123 lines: Section 20e: editorSkill, Help › Use with an AI assistant…: how to add the animated-presentation skill to Claude, Codex, Gemini CLI and Antigravity, and the skill itself as a .zip (from the deckAiSkill block)
 - js/20e-editor-welcome.js [editor], 205 lines: Section 20e: editorWelcome, the first minute: a start screen (an animated hero and four tiles), then up to three coach marks
@@ -528,7 +528,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20h-brand-kit.js [editor], 195 lines: Section 20h: the brand kit's pure helpers: the main colours of a logo (brandColours, median cut), the theme it is shown in first (brandLookOf), a brand's name from a logo's file name (brandNameOf), the brand read from them (brandOfColours), three themes from a brand (brandThemes: light, dark, bold), an Office theme read from theme1.xml (officeThemeOf), fonts for it (brandFontStack), and a small zip reader (zipEntriesOf, zipEntryText)
 - js/20h-brand-kit-window.js [editor], 299 lines: Section 20h: brandKit, the Theme from a brand window (a logo or a PowerPoint theme: three themes to choose from, used as one undo step) and Make it mine (your logo: its theme, the logo in the corner, your name and today's date on the title slide, one undo step, a calm reveal)
 - js/20g-editor-form.js [editor], 260 lines: Section 20g: editorForm, the form view: the start of the object (set-up, views, the cards). Continues in 20g-editor-form-fields
-- js/20g-editor-form-fields.js [editor], 223 lines: Section 20g: editorForm methods for what a card shows: the plan of a slide's texts in reading order and the fields' HTML (lists, tables, items, notes)
+- js/20g-editor-form-fields.js [editor], 224 lines: Section 20g: editorForm methods for what a card shows: the plan of a slide's texts in reading order and the fields' HTML (lists, tables, items, notes)
 - js/20g-editor-form-2.js [editor], 381 lines: Section 20g: editorForm methods for showing and updating the cards. Closes the EDITOR-ONLY block, last part of editorForm (after 20g-editor-form-fields)
 - js/21-audience-window.js, 195 lines: Section 21: the audience window (?audience=1)
 - js/21-audience-settle.js, 39 lines: Section 21: slideSettle, the audience window's side of the ready light (round 256): when its slide or click has finished building it tells the presenting window, whose presenter view lights it (through presenterSlideBuilding)

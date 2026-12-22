@@ -163,7 +163,7 @@
     planTimes(total, say) {
       const live = editor.presentedScenes();
       const times = live.map(scene => {
-        const notes = scene.querySelector(':scope > aside.speaker-notes'), words = aiWordCount(scene.textContent) - aiWordCount(notes ? notes.textContent : '');
+        const notes = speakerNotesOf(scene), words = aiWordCount(scene.textContent) - aiWordCount(notes ? notes.textContent : '');
         return { slide: scene.getAttribute('data-name'), seconds: 10 + words * 0.4 + aiWordCount(notes ? notes.textContent : '') * 0.6 + scene.querySelectorAll('[data-reveal-step]').length * 2 };
       });
       const ctx = this.context('deck', '');

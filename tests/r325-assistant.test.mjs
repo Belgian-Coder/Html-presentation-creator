@@ -30,7 +30,7 @@ const editorOf = scenes => ({ modelScenes: () => scenes, presentedScenes: () => 
 
 test('notes for every slide: a replaced run lists no rows over the newer question', async () => {
   const run = runOf(), assistant = newerAssistant(run), scenes = [slide('a'), slide('b')];
-  const { write } = load([['write', '17-editor-ai-notes-deck.js']], { aiAssistant: assistant, ui, editor: editorOf(scenes), editorLanguages: { headingOf: () => 'H', titleOf: () => 'T' },
+  const { write } = load([['write', '17-editor-ai-notes-deck.js']], { aiAssistant: assistant, ui, speakerNotesOf: () => null, editor: editorOf(scenes), editorLanguages: { headingOf: () => 'H', titleOf: () => 'T' },
     aiOutlineContext: () => '', aiNotesPrompt: () => '', aiAskedOf: () => ({}), AI_LANGUAGE_ENGLISH: {}, aiFailedText: String });
   let asked = 0;
   const deck = { schema: () => ({}), linesOf: () => [], async askOne() { if (++asked > 1) { assistant.replace(); return null; } return { action: { type: 'setNotes', text: 'x' }, lost: [] }; } };

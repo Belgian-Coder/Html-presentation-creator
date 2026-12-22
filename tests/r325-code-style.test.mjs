@@ -130,6 +130,14 @@ test('a reusable block of a picture gives its rules to the slide, and leaves no 
   assert.match(scene.querySelector('style').textContent, /opacity/);
 });
 
+test('a picture with rules inside a bigger block: its newer rules take the place of the older ones', () => {
+  const document = parseDocument('<html><body><div><p><img data-css="c1" data-carried-css="c1" data-carried-rules="new"></p><style data-carried-css="c1">old</style></div></body></html>');
+  const { unpackCarried } = load([['unpackCarried', '20e-editor-code-2.js']], { document }), box = document.querySelector('div');
+  unpackCarried(box);
+  assert.deepEqual(box.querySelectorAll('style').map(style => style.textContent), ['new']);
+  assert.equal(box.querySelector('img').hasAttribute('data-carried-rules'), false);
+});
+
 test('Enter on a text locked in the Layers tab says so and does not start typing', () => {
   let focused = 0, said = 0;
   const picked = { isContentEditable: true, matches: () => false, focus() { focused += 1; } };

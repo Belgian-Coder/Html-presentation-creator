@@ -206,7 +206,7 @@
           this.activate(element);
           const host = editor.selected === own && this.atPath(hostPath);
           editor.nextLabel = label ? historyLabel((label.querySelector('span') || label).textContent) : null;
-          if (host) editorEffects.apply(input, host);
+          if (host && !editorLayers.refuses([host])) editorEffects.apply(input, host);
           const next = open !== own && this.cards.find(item => this.modelOf(item) === open);
           if (next) this.activate(next.element);
         } finally { editor.nextLabel = null; editor.passing = false; }

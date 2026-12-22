@@ -107,7 +107,7 @@
         run.record('notes', action, scene, { node: notes, before, after: notes.outerHTML });
       },
       undo(change, scene, label) {
-        const notes = scene.querySelector(':scope > aside.speaker-notes');
+        const notes = speakerNotesOf(scene);
         if ((notes ? notes.outerHTML : '') !== change.after) return 'ai.cannotUndo';
         this.withLabel(label, () => editor.edit(() => {
           if (!change.before) { if (notes) removeSpeakerNotes(scene); return; }

@@ -53,6 +53,7 @@ test('a recording the store is too full to put together is still listed and play
   assert.equal((await audio.stored()).map(item => item.id).join(), 'a');
   assert.equal(chunks.length, 1, 'its pieces stay');
   assert.match(await audio.urlOf({ id: 'a', browser: true }), /^blob:/);
+  assert.equal((await audio.soundOf({ id: 'a', partial: true })).size, 1, 'Keep in the file takes the same sound');
 });
 
 test('in a browser without a store no rehearsal keeps the name of a recording that does not exist', async () => {

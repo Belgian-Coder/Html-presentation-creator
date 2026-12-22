@@ -233,8 +233,8 @@
     /** The count, the buttons, and the matches lit on the slide on the canvas, or in the fields of the form view (`quiet`: nothing scrolls). */
     paint(quiet) {
       const count = this.matches.length, line = this.element.querySelector('.editor-find-count');
-      const slides = new Set(this.matches.map(match => match.spot.scene)).size;   // (the count says how many slides hold the matches)
-      line.textContent = !this.text ? '' : count ? ui(slides > 1 ? 'editor.findOfSlides' : 'editor.findOf', { number: this.current + 1, count, slides }) : ui('editor.findNone');
+      const slides = new Set(this.matches.map(match => match.spot.scene)).size;   // (the count says how many slides hold the matches; not on a phone, where it stands inside the field)
+      line.textContent = !this.text ? '' : count ? ui(slides > 1 && !this.element.closest('.is-narrow') ? 'editor.findOfSlides' : 'editor.findOf', { number: this.current + 1, count, slides }) : ui('editor.findNone');
       line.classList.toggle('is-none', !!this.text && !count);
       this.element.querySelector('[data-find-field="find"]').classList.toggle('is-none', !!this.text && !count);
       ['prev', 'next', 'replace', 'replace-all'].forEach(what => { this.element.querySelector('[data-find="' + what + '"]').disabled = !count; });

@@ -54,7 +54,7 @@ test('Paste style and Paste how it appears leave a locked element alone', () => 
 test('Form view: an effect field is written into the slide of its own card, also when another slide is open by then', () => {
   let later = null;
   const written = [], cards = [{ element: 'card one', slide: 'one' }, { element: 'card two', slide: 'two' }];
-  const editor = { selected: 'two' }, { onEffectChange } = load(['onEffectChange'], { editor, editorEffects: { apply: (input, host) => written.push(host) }, historyLabel: text => text, setTimeout: run => { later = run; } });
+  const editor = { selected: 'two' }, { onEffectChange } = load(['onEffectChange'], { editor, editorLayers: { refuses: () => false }, editorEffects: { apply: (input, host) => written.push(host) }, historyLabel: text => text, setTimeout: run => { later = run; } });
   const input = { closest: selector => (selector === '.editor-form-card' ? 'card one' : null) };
   const form = { on: true, cards, modelOf: card => card.slide, activate: element => { editor.selected = cards.find(card => card.element === element).slide; }, atPath: () => editor.selected };
   onEffectChange.call(form, input); later();

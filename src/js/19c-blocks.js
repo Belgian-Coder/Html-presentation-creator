@@ -170,7 +170,7 @@
             this.keepInnerMarks(node, fresh);
             changed = true;
           });
-          if (changed) this.dropCarriedRules(content.firstElementChild);
+          if (changed) { editorCode.unpackCarried(content.firstElementChild); this.dropCarriedRules(content.firstElementChild); }
           return changed;
         });
       });

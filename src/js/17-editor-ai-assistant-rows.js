@@ -24,7 +24,7 @@
           item.facts = after && after.kind === 'point' ? { kind: 'point', number: after.number + 1, last: true } : { kind: 'point', number: 0 };
           item.targets = [element]; item.before = ''; item.after = action.text; item.body = diff('', action.text, lang);
         } else if (action.type === 'setNotes') {
-          const own = action.slide ? this.sceneNamed(action.slide) : scene, aside = own ? own.querySelector(':scope > aside.speaker-notes') : null;
+          const own = action.slide ? this.sceneNamed(action.slide) : scene, aside = own ? speakerNotesOf(own) : null;
           const holder = aside && ctx.code ? Object.assign(document.createElement('template'), { innerHTML: aside.getAttribute('data-tr-' + ctx.code) || '' }).content : aside;   // (round 253: with a translation on the canvas, that language's notes are the ones before)
           const paragraphs = !holder ? [] : (holder.children.length ? Array.from(holder.children).filter(part => !part.matches('[data-sample]')).map(part => part.textContent.trim()) : [holder.textContent.trim()]).filter(Boolean);
           item.before = paragraphs.length ? paragraphs.join('\n') : action.slide ? '' : ctx.notes || ''; item.after = action.text;

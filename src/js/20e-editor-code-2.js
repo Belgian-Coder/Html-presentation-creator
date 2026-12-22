@@ -190,15 +190,19 @@
         copy.appendChild(carried);
       });
     },
-    /** Rules carried as attributes (a picture) made a child like the others: carryRules the other way round, before the carried rules are read. */
+    /** Rules carried as attributes (by a picture: the copy itself, or one in it, such as a block in a block) made a child of the copy like the others,
+        in place of older ones under that name: carryRules the other way round, before the carried rules are read. */
     unpackCarried(node) {
-      if (!node.hasAttribute('data-carried-rules')) return;
-      const carried = document.createElement('style');
-      carried.setAttribute('data-carried-css', node.getAttribute('data-carried-css'));
-      carried.textContent = node.getAttribute('data-carried-rules');
-      node.removeAttribute('data-carried-css');
-      node.removeAttribute('data-carried-rules');
-      node.appendChild(carried);
+      [node].concat(Array.from(node.querySelectorAll('[data-carried-rules]'))).forEach(holder => {
+        if (!holder.hasAttribute('data-carried-rules')) return;
+        const id = holder.getAttribute('data-carried-css'), carried = document.createElement('style');
+        carried.setAttribute('data-carried-css', id);
+        carried.textContent = holder.getAttribute('data-carried-rules');
+        holder.removeAttribute('data-carried-css');
+        holder.removeAttribute('data-carried-rules');
+        Array.from(node.querySelectorAll('style[data-carried-css]')).filter(older => older.getAttribute('data-carried-css') === id).forEach(older => older.remove());
+        node.appendChild(carried);
+      });
     },
     /** Paste: carried rules become this slide's blocks, under a new name (the copy and the original never share by accident). */
     adoptRules(node, scene) {

@@ -53,7 +53,7 @@
     },
     /** Speaker notes asked for one selected text are added after the notes the slide has (the model wrote only the new ones). */
     keepOldNotes(actions, ctx) {
-      const aside = !ctx.code && ctx.scene ? ctx.scene.querySelector(':scope > aside.speaker-notes') : null;
+      const aside = !ctx.code && ctx.scene ? speakerNotesOf(ctx.scene) : null;
       const old = (aside ? Array.from(aside.children, part => part.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n') : String(ctx.notes || '')).trim();   // (one line a part: a list or a line break in a part never splits it)
       if (!old) return;
       const same = text => aiPlainWords(text).toLowerCase();   // (round 244: the old notes given back with ' for ’ are still the old notes)

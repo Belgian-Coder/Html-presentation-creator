@@ -210,13 +210,18 @@
       this.kept(inEditor).forEach(item => { const own = byId.get(item.id); if (own) { own.file = true; own.asset = item.asset; } else byId.set(item.id, item); });
       return Array.from(byId.values()).sort((first, second) => first.at - second.at);
     },
+    /** The sound of a recording's record: put together, or (a store too full for that) made of its pieces; null when there is none. */
+    async soundOf(record) {
+      if (!record || record.blob) return record ? record.blob : null;
+      const pieces = await this.chunksOf(record.id);
+      return pieces && pieces.length ? new Blob(pieces, { type: record.mime || 'audio/webm' }) : null;
+    },
     /** What can be played for a recording: a blob address (this browser) or the file's sound. */
     async urlOf(item, inEditor) {
       if (item.browser) {
         const got = await this.ask('readonly', store => store.get(item.id));
-        if (got && got.value && got.value.blob) return URL.createObjectURL(got.value.blob);
-        const pieces = got && got.value ? await this.chunksOf(item.id) : null;   // (a store too full to put it together: played from its pieces)
-        if (pieces && pieces.length) return URL.createObjectURL(new Blob(pieces, { type: got.value.mime || 'audio/webm' }));
+        const sound = await this.soundOf(got && got.value);
+        if (sound) return URL.createObjectURL(sound);
       }
       if (item.file) {
         const table = inEditor && editorIsOpen() ? editor.modelAssets() : deckAssets;
@@ -464,9 +469,9 @@
     async keep(item, redraw) {
       if (!editorIsOpen()) return;
       const got = await this.ask('readonly', store => store.get(item.id));
-      const record = got && got.value;
-      if (!record || !record.blob) { showToast(ui('rehearse.recMissing')); return; }
-      const dataUrl = editorNarration.normalized(await blobToDataUrl(record.blob));
+      const sound = await this.soundOf(got && got.value);
+      if (!sound) { showToast(ui('rehearse.recMissing')); return; }
+      const dataUrl = editorNarration.normalized(await blobToDataUrl(sound));
       if (!dataUrl) { showToast(ui('rehearse.voiceNoRecorder')); return; }
       const free = await editor.whenModelFree();
       if (!free) { showToast(ui('editor.narrationBusy')); return; }
