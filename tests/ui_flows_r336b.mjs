@@ -35,22 +35,20 @@ export async function r336b({ evaluate, waitFor, check, startEditor, call, error
   // ---- A1: write the three copies ----
   await evaluate(`window.onbeforeunload = null; window.__r336 = {}; window.showSaveFilePicker = async options => ({ kind: 'file', name: options.suggestedName, queryPermission: async () => 'granted', requestPermission: async () => 'granted',
     getFile: async () => new File([], options.suggestedName), createWritable: async () => { const parts = []; return { write: async x => { parts.push(x); }, close: async () => { window.__r336[options.suggestedName] = await new Blob(parts).text(); }, abort: async () => {} }; } }); 1`);
-  const palette = async words => {
-    await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`);
-    for (const type of ['rawKeyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 });
-    await waitFor(`document.activeElement?.tagName === 'INPUT'`, 4000);
-    await call('Input.insertText', { text: words });
-    const OPTION = `[...document.querySelectorAll('[role="option"]')].find(o => o.textContent.includes(${JSON.stringify(words)}))`;   // (the command itself: Share and export may stand above it)
-    if (await waitFor(`!!${OPTION}`, 4000)) await evaluate(`${OPTION}.click(); 1`); else check(false, 'r336b A1: Ctrl+K does not find "' + words + '"');
+  /** Share and export › the button of a card, as people do it. */
+  const share = async card => {
+    const ITEM = `[...document.querySelectorAll('[role^=menuitem]')].find(e => /Share and export/.test(e.textContent))`;
+    if (await evaluate(`!!document.querySelector('.editor-dialog:not([hidden])')`)) { await press('Escape'); await waitFor(`!document.querySelector('.editor-dialog:not([hidden])')`, 3000); }
+    await evaluate(`document.getElementById('editorMenu-file').click(); 1`); await waitFor(`!!${ITEM}`, 4000);
+    await evaluate(`${ITEM}?.click(); 1`);
+    const GO = `document.querySelector('.share-card[data-card=${card}] [data-go]')`;
+    if (await waitFor(`!!${GO}`, 6000)) await evaluate(`${GO}.click(); 1`); else check(false, 'r336b A1: Share and export has no button for ' + card);
   };
   const made = suffix => `Object.keys(window.__r336).find(name => name.endsWith(${JSON.stringify(suffix)}))`;
   const copies = {};
-  for (const [kind, words, suffix] of [['audience', 'Save a copy for the audience', null], ['review', 'Save a copy for review', '-review.html'], ['narrated', 'Save a narrated lesson', '-narrated.html']]) {
+  for (const [kind, card, suffix] of [['audience', 'audience', null], ['review', 'feedback', '-review.html'], ['narrated', 'selfrunning', '-narrated.html']]) {
     const known = await evaluate(`Object.keys(window.__r336)`);
-    if (kind === 'audience') {   // (its window asks which slides first: all of them)
-      await act('export-slides-only');
-      if (await waitFor(`!!document.querySelector('.editor-dialog:not([hidden]) .is-primary')`, 6000)) await evaluate(`document.querySelector('.editor-dialog:not([hidden]) .is-primary').click(); 1`);
-    } else await palette(words);
+    await share(card);
     const fresh = `Object.keys(window.__r336).find(name => !${JSON.stringify(known)}.includes(name)${suffix ? ` && name.endsWith(${JSON.stringify(suffix)})` : ''})`;
     if (kind === 'narrated' && await waitFor(`!!(${fresh}) || !!document.querySelector('.editor-dialog:not([hidden]) [data-answer="no"]')`, 15000)) await evaluate(`document.querySelector('.editor-dialog:not([hidden]) [data-answer="no"]')?.click(); 1`);
     if (!await waitFor(`!!(${fresh})`, 20000)) { check(false, 'r336b A1: no ' + kind + ' copy was written; on screen: ' + await evaluate(`[...document.querySelectorAll('.toast, .draft-ask-card, .editor-dialog:not([hidden]), [role="option"][aria-selected="true"]')].map(e => e.className + ': ' + e.textContent.slice(0, 90)).join(' | ')`) + ' ' + await evaluate(`JSON.stringify(Object.keys(window.__r336))`)); continue; }
