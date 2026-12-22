@@ -89,7 +89,8 @@
         const names = [].concat(storeNames), transaction = database.transaction(names, mode);
         const request = work(...names.map(name => transaction.objectStore(name)));
         transaction.oncomplete = () => resolve(request && request.result);
-        transaction.onerror = transaction.onabort = () => reject(transaction.error || new Error('aborted'));
+        transaction.onerror = event => reject((event && event.target && event.target.error) || transaction.error || new Error('aborted'));   // (a failed request says why before the transaction does)
+        transaction.onabort = () => reject(transaction.error || new Error('aborted'));
       } catch (error) { reject(error); }
     });
   }

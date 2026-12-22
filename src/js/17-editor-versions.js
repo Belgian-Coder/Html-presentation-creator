@@ -63,7 +63,7 @@
         const meta = { id: kind === 'opened' ? 'opened:' + line.self : now, kind, at: now, self: line.self, parent: line.parent, file: currentFileName(), slides: scenes.length, title: scenes[0] ? (scenes[0].getAttribute('data-title') || scenes[0].getAttribute('data-name') || '') : '', gzip: packed.gzip,
           marks: scenes.map(scene => [scene.getAttribute('data-name') || '', scene.getAttribute('data-title') || '', this.hashOf(scene.outerHTML)]) };   // (what changed since the version before: changeText)
         const write = drop => idbRun(database, ['meta', 'data'], 'readwrite', (metaStore, dataStore) => {
-          if (drop) this.forget(drop, metaStore, dataStore);
+          drop.forEach(old => this.forget(old, metaStore, dataStore));
           dataStore.put(packed.bytes, meta.id);
           if (kind !== 'opened') { metaStore.put(meta); return; }
           const held = metaStore.get(meta.id);   // (the same file opened again: a kept copy of it stays kept)
@@ -79,11 +79,13 @@
         if (database) database.close();
       }
     },
-    /** Writes the new copy. Full storage only: as many unpinned copies go, oldest first, as the new one needs; when it still does not
-        fit they are put back. The newest save goes only in the transaction that writes the new one. An opened copy never costs a save. */
+    /** Writes the new copy. Full storage only: as many unpinned copies go, oldest first, as the new one needs. First in the transaction that
+        writes it (it fails: nothing is lost); Chrome counts the room only once they are gone (measured, round 16), so then apart, and they are
+        put back when the new one still does not fit. The newest save goes only in the same transaction. An opened copy never costs a save. */
     async writeWithRoom(database, meta, size, write) {
       const full = error => !!error && error.name === 'QuotaExceededError', run = (mode, work) => idbRun(database, ['meta', 'data'], mode, work);
-      try { return await write(); } catch (error) { if (!full(error)) throw error; }
+      const fits = async drop => { try { await write(drop); return true; } catch (error) { if (!full(error)) throw error; return false; } };
+      if (await fits([])) return;
       const all = await run('readonly', metaStore => metaStore.getAll());
       const unpinned = kind => (all || []).filter(old => old.kind === kind && !old.pin && old.id !== meta.id).sort((a, b) => a.at - b.at);
       const saves = meta.kind === 'save' ? unpinned('save') : [], newest = saves.pop(), out = [];
@@ -94,15 +96,17 @@
         out.push([old, bytes]);
         freed += (bytes && bytes.byteLength) || 0;
       }
+      const older = out.map(([old]) => old);
       if (freed >= size) {
-        await run('readwrite', (metaStore, dataStore) => out.forEach(([old]) => this.forget(old, metaStore, dataStore)));
-        try { return await write(); } catch (error) {
-          await run('readwrite', (metaStore, dataStore) => out.forEach(([old, bytes]) => { metaStore.put(old); dataStore.put(bytes, old.id); })).catch(() => {});
-          throw error;
+        if (await fits(older)) return;
+        await run('readwrite', (metaStore, dataStore) => older.forEach(old => this.forget(old, metaStore, dataStore)));
+        let kept = false;
+        try { kept = await fits([]); } finally {
+          if (!kept) await run('readwrite', (metaStore, dataStore) => out.forEach(([old, bytes]) => { metaStore.put(old); dataStore.put(bytes, old.id); })).catch(() => {});
         }
+        if (kept) return;
       }
-      if (!newest) throw new Error('full');
-      return write(newest);
+      if (!newest || !(await fits(older.concat(newest)))) throw new Error('full');
     },
     /** A save that could not be added to Earlier versions is said once in this tab. */
     tellNotKept() {

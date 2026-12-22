@@ -94,6 +94,20 @@ test('a new save that never fits costs no older version', async () => {
   assert.equal(toasts.length, 1);
 });
 
+test('a full store that reports it at the request (Firefox, Safari), or counts room in the same transaction', async () => {
+  const { idbRun } = load(['idbRun']);
+  const transaction = { error: null, objectStore: () => ({}) };
+  const failed = idbRun({ transaction: () => transaction }, ['a'], 'readwrite', () => null);
+  transaction.onerror({ target: { error: { name: 'QuotaExceededError' } } });
+  await assert.rejects(failed, error => error.name === 'QuotaExceededError');
+  const db = memoryDatabase(21);
+  filled(db, [['a', 'save'], ['b', 'save']]);
+  const { editorVersions } = versions(db);
+  editorVersions.pack = async () => ({ gzip: false, bytes: new ArrayBuffer(21) });
+  assert.equal(await editorVersions.keep(page(['x']), 'save', 'stamp'), true, 'a grown file takes the place of both');
+  assert.equal(liveIds(db).length, 1);
+});
+
 test('the same file opened again keeps the pin of its copy', async () => {
   const db = memoryDatabase();
   filled(db, [['opened:line', 'opened', 'Approved']]);

@@ -74,3 +74,16 @@ test('a locked element keeps its colour and its picture settings', () => {
 test('Copy to other slides makes its copies as Paste does: no glide name the slide already has', () => {
   assert.match(sourceOf('copyToSlides'), /editorCanvas\.freshCopy\(block, scene\)/);
 });
+
+test('Start after previous on a locked element says only that it is locked', () => {
+  const said = [];
+  const { startAfterPrevious } = load([['startAfterPrevious', '18-editor-canvas-2.js']], {
+    editorLayers: { refuses: () => { said.push('locked'); return true; } }, showToast: text => said.push(text), ui: key => key, editorCommands: { applySetting() {} },
+  });
+  startAfterPrevious.call({ scene: { querySelectorAll: () => [] } }, {});
+  assert.deepEqual(said, ['locked']);
+});
+
+test('an easing for a locked element is not said to be done', () => {
+  assert.match(sourceOf('openEaseMenu'), /if \(this\.applyEase\(targets, item\.dataset\.tlEase\)\) showToast/);
+});

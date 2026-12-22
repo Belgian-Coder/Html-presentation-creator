@@ -254,6 +254,7 @@
         wrongSurface: [ui('video.deniedTitle'), ui('video.wrongSurface')],
         unsupported: [ui('video.unsupportedTitle'), ui('video.unsupported')],
         failed: [ui('video.failedTitle'), ui('video.failed', { error: detail || '' })],
+        broken: [ui('video.brokenTitle'), ui('video.recordFailed')],
         cancelled: [ui('video.cancelledTitle'), ui('video.cancelled')],
         done: [ui('video.doneTitle'), detail || ''],
       }[kind];
@@ -262,7 +263,7 @@
         kind === 'done' && this.mode === 'tab' ? ui('video.wholeTab') : '';
       const tip = tipText ? Object.assign(document.createElement('p'), { className: 'video-card-tip', textContent: tipText }) : null;
       const buttons = [];
-      if (kind === 'start' || kind === 'denied' || kind === 'wrongSurface' || kind === 'failed') buttons.push([kind === 'start' ? 'video.startRecording' : 'video.tryAgain', () => this.begin(), false, 'video']);
+      if (kind === 'start' || kind === 'denied' || kind === 'wrongSurface' || kind === 'failed' || kind === 'broken') buttons.push([kind === 'start' ? 'video.startRecording' : 'video.tryAgain', () => this.begin(), false, 'video']);
       if (kind === 'cancelled' || kind === 'done') buttons.push(['video.recordAgain', () => { goToSlide(Math.max(0, nextPlayedIndex(-1))); this.showCard('start'); }, kind === 'done', 'video']);
       if (kind === 'done' && window.showSaveFilePicker) buttons.push(['video.saveCopy', () => this.saveCopy(), true]);
       buttons.push(['video.closeTab', () => window.close(), true]);
@@ -405,7 +406,7 @@
       const seconds = (performance.now() - this.startedAt) / 1000;
       this.phase = 'done';
       this.recorder = null;
-      if (this.cancelled || !this.chunks.length) { this.chunks = []; this.showCard(!this.cancelled && this.reason === 'video.recordFailed' ? 'failed' : 'cancelled', this.reason && ui(this.reason)); return; }
+      if (this.cancelled || !this.chunks.length) { this.chunks = []; this.showCard(!this.cancelled && this.reason === 'video.recordFailed' ? 'broken' : 'cancelled', this.reason && ui(this.reason)); return; }
       this.blob = new Blob(this.chunks, { type: this.choice.type.split(';')[0] });
       this.chunks = [];
       this.fileName = exportFileName('video', this.choice.extension, exportStem());

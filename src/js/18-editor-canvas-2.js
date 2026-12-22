@@ -50,7 +50,7 @@
     /** ⏭ After the one before: its own animation starts when the last one before it (on the slide, coming with the slide)
         has ended, as "After previous" in PowerPoint. Its Delay field gets that time (one undo step). */
     startAfterPrevious(element) {
-      if (!element || !this.scene) return;
+      if (!element || !this.scene || editorLayers.refuses([element])) return;
       let end = 0;
       Array.from(this.scene.querySelectorAll('.reveal, [data-animation]')).forEach(other => {
         if (other === element || other.contains(element) || element.contains(other)) return;

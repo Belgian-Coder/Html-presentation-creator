@@ -48,7 +48,7 @@
         EASE_CHOICES.map(([value, label]) => '<button role="menuitem" data-tl-ease="' + escapeHtml(value) + '">' + easeCurveSvg(segmentEasing(value) || 'ease-out', 26) + '<span>' + escapeHtml(ui(label)) + '</span></button>').join('');
       editor.element.appendChild(menu);
       placeMenuAt(menu, x, y);
-      menu.addEventListener('click', event => { const item = event.target.closest('[data-tl-ease]'); if (item) { this.closeEaseMenu(); this.applyEase(targets, item.dataset.tlEase); showToast(ui('editor.tlEaseDone', { name: item.textContent.trim() })); } });
+      menu.addEventListener('click', event => { const item = event.target.closest('[data-tl-ease]'); if (item) { this.closeEaseMenu(); if (this.applyEase(targets, item.dataset.tlEase)) showToast(ui('editor.tlEaseDone', { name: item.textContent.trim() })); } });
       this.easeOutside = event => { if (!menu.contains(event.target)) this.closeEaseMenu(); };
       this.easeKeys = event => {
         const items = Array.from(menu.querySelectorAll('button')), index = items.indexOf(document.activeElement);
@@ -76,7 +76,7 @@
       document.removeEventListener('pointerdown', this.easeOutside, true);
       window.removeEventListener('keydown', this.easeKeys, true);
     },
-    /** The chosen easing on those segments (one undo step); '' = the animation's own. */
+    /** The chosen easing on those segments (one undo step); '' = the animation's own. True when it was done. */
     applyEase(targets, value) {
       const definitions = editor.animations();
       const list = targets.filter(target => definitions[target.row.name]);
@@ -91,6 +91,7 @@
       this.selectionStamp = this.stamp();   // our own change: the selected ◆ stay selected
       editor.changed(editor.selected);
       editor.renderAll();
+      return true;
     },
 
     /** ◆ at the playhead: a keyframe there for the selected element (its own animation). */

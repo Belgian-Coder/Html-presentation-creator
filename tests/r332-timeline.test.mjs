@@ -181,15 +181,18 @@ test('A Layers row that settles after Undo or another slide moves nothing', () =
   const scene = {}, parent = {};
   const element = { parentElement: parent, isConnected: true, nextElementSibling: null, contains: () => false };
   const before = { parentElement: parent, contains: node => node === before };
-  const editor = { selected: scene };
+  const editor = { selected: scene }, editorCanvas = { scene: { contains: () => true } };
   const item = el => ({ el, offsetTop: 0, offsetHeight: 10, style: { getPropertyValue: () => '' }, getBoundingClientRect: () => ({ top: 0, height: 10 }), querySelector: () => el });
   const row = { querySelector: () => element, parentElement: { querySelectorAll: () => [item(before), item(element)] } };
-  const { startRowDrag } = load([['startRowDrag', '20-extras-layers.js']], { editor, editorTools: { dragRow: (event, dragged, find) => { where = find; } } });
+  const { startRowDrag } = load([['startRowDrag', '20-extras-layers.js']], { editor, editorCanvas, editorTools: { dragRow: (event, dragged, find) => { where = find; } } });
   startRowDrag.call({ elementOf: label => label, moveRow: () => { moves++; } }, { button: 0, pointerType: 'mouse', target: { closest: selector => (selector === '.layer-row' ? row : null) } });
   const spot = where(0);
-  editor.selected = {};
+  editor.selected = {};   // (words typed just before are written into a new node of the slide: the row still moves)
   spot.apply();
-  assert.equal(moves, 0);
+  assert.equal(moves, 1);
+  editorCanvas.scene = { contains: () => false };
+  spot.apply();
+  assert.equal(moves, 1, 'another slide, or this one drawn anew');
 });
 
 test('Alt+arrow in the Layers list swaps with the next row, not with notes or code between them', () => {

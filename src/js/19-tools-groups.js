@@ -367,10 +367,10 @@
     /** The grip of a row "with the slide": drag it up or down (one undo step, as ▲ ▼). */
     startRowDrag(event, grip) {
       event.preventDefault();
-      const row = grip.closest('.anim-row'), scene = editor.selected;
+      const row = grip.closest('.anim-row'), place = () => editor.modelScenes().indexOf(editor.selected), at = place();   // (by its place: words typed just before are written into a new node of the slide)
       const rows = Array.from(row.closest('.anim-card').querySelectorAll('.anim-row')).filter(item => item.querySelector(':scope > .anim-grip'));   // (the ones whose order can change, as shown)
       this.dragRow(event, row, rows, (from, to) => {
-        if (editor.selected !== scene) return;   // (another slide opened while the row settled)
+        if (place() !== at) return;   // (another slide opened while the row settled)
         const paths = rows.map(item => item.dataset.path);
         paths.splice(to, 0, paths.splice(from, 1)[0]);
         if (this.playStep >= 0) this.stopPlaying();   // a new still canvas: find the elements in it

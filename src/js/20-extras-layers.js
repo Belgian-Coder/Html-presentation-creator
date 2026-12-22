@@ -151,7 +151,6 @@
       if (!row || event.button !== 0 || event.target.closest('.layer-toggle, .layer-act, .layer-rename') || (event.pointerType !== 'mouse' && !event.target.closest('.layer-grip'))) return;
       const element = this.elementOf(row.querySelector('.layer-label'));
       if (!element) return;
-      const scene = editor.selected;
       const rows = () => Array.from(row.parentElement.querySelectorAll('.layer-row:not([hidden])')).map(item => ({ item, element: this.elementOf(item.querySelector('.layer-label')) }));
       editorTools.dragRow(event, row, y => {
         // the line: before the first other element of the same box whose row middle is below the pointer; else after the last one (and what it holds)
@@ -162,7 +161,7 @@
         const last = all.filter(entry => entry.element && same[same.length - 1].element.contains(entry.element)).pop().item;
         return { top: next ? next.item.offsetTop : last.offsetTop + last.offsetHeight, depth: (next || same[same.length - 1]).item.style.getPropertyValue('--depth'), apply: () => {
           // (Undo or another slide while the row settled: nothing moves)
-          if (editor.selected === scene && element.isConnected && (!before || before.parentElement === element.parentElement)) this.moveRow(element, before);
+          if (editorCanvas.scene && editorCanvas.scene.contains(element) && (!before || before.parentElement === element.parentElement)) this.moveRow(element, before);
         } };
       });
     },
