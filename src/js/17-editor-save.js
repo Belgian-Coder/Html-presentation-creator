@@ -42,13 +42,15 @@
       const copyMade = !!options && !options.newDeck && !savedAt && !this.bakedLanguageOf(options) && !!(view || noPresenter || options.review || options.narrated);   // (a copy without the editor, for someone else)
       return copyMade ? editorLanguages.code() : '';
     },
+    /** How many slides of a document hold a transcript, in the original or only in a translation. */
+    transcriptSlides(doc) { return Array.from(doc.querySelectorAll('#stage > section.scene')).filter(scene => Array.from(scene.attributes).some(attribute => /^data-transcript(-|$)/.test(attribute.name))).length; },
     /** The copy for `options` as serialize writes it, before it becomes text: buildCopy, then the language baked in, the unused files, the marks of the destination, the other themes and fonts.
         Gives buildCopy's answer plus `assets` (the files kept; null: an ASSETS block that could not be read keeps them all) and `left` (what these steps took out: { translations, languages, themes, faces, transcripts, effects, effectBytes }); the receipt reads it (editorCopyReceipt). */
     finishCopy(options) {
       const { newFile, savedAt, previewCopy, review, narrated, showPack } = options || {};
       const built = this.buildCopy(options), { copy, held, parts, destinations, broken, files } = built;
       const bakedLanguage = this.bakedLanguageOf(options), left = { translations: 0, languages: [], themes: 0, faces: 0, transcripts: 0, effects: 0, effectBytes: 0 };
-      if (narrated && options.notesTranscript) left.transcripts = copy.querySelectorAll('#stage > section.scene[data-transcript]').length - this.model.querySelectorAll('#stage > section.scene[data-transcript]').length;   // (notes kept as the transcript of a narration without captions)
+      if (narrated && options.notesTranscript) left.transcripts = this.transcriptSlides(copy) - this.transcriptSlides(this.model);   // (notes kept as the transcript of a narration without captions)
       const copyDeck = copy.getElementById('deck'), view = destinations.has('view'), noPresenter = destinations.has('noPresenter');
       if (savedAt) copyDeck.setAttribute('data-saved-at', savedAt);   // to check after the reload
       copyDeck.removeAttribute('data-open-language');   // (an author's file never keeps it: only the copy made now may carry it)

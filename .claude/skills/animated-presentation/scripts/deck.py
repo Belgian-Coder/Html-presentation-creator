@@ -1455,7 +1455,7 @@ def cmd_assets(deck, command, rest, options):
         print(json.dumps(rows, indent=1))
     else:
         for row in rows:
-            print('%-28s %-16s %7d KB  %s' % (row['name'], row['type'], row['kb'], ', '.join(row['used_by']) or 'NOT USED'))
+            print('%-28s %-16s %7d KB  %s' % (row['name'], row['type'], row['kb'], ', '.join(row['used_by']) or ('unknown (the reusable blocks cannot be read)' if deck.unreadable('blocks') else 'NOT USED')))
     return 0
 
 
@@ -2131,6 +2131,8 @@ def cmd_translations(deck, command, rest, options):
 def cmd_set_translations(deck, command, rest, options):
     """set-translations: write data-tr-<code> on the units of a filled-in translations list, and list the language on #deck."""
     code = language_code(deck, rest[0] if rest else '')
+    if not options.get('--file'):
+        raise SystemExit('set-translations FILE LANGUAGE --file list.json (the filled-in list that "translations" prints)')
     with open(options['--file'], encoding='utf-8-sig') as handle:   # (a BOM is fine)
         try:
             given = json.load(handle)

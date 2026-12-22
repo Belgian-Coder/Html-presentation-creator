@@ -188,3 +188,9 @@ test('Record: a browser that cannot record lets the microphone go again', async 
   await editorNarration.record();
   assert.deepEqual(closed, ['stream']);
 });
+
+test('The receipt of a narrated copy counts a slide whose transcript is only a translation', () => {
+  const { transcriptSlides } = load([['transcriptSlides', '17-editor-save.js']]);
+  const slide = (...names) => ({ attributes: names.map(name => ({ name })) });
+  assert.equal(transcriptSlides({ querySelectorAll: () => [slide('data-name', 'data-transcript'), slide('data-transcript-nl'), slide('data-name')] }), 2);
+});

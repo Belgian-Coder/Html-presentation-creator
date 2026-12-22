@@ -85,6 +85,8 @@ try {
       const names = (await evaluate(paneButton ? `[...document.querySelectorAll('[data-action="pick-theme"]')].map(tile => tile.dataset.name)` : `[...document.querySelectorAll('#themePane .gallery-tile')].map(tile => tile.dataset.name)`)) || [];
       if (!paneButton) { await evaluate(`document.getElementById('btnCloseSettings').click(); true`); await sleep(400); }
       if (!names.length) { console.error('The theme gallery has no themes.'); process.exitCode = 2; }
+      const unknown = Array.from(onlyThemeNames || []).filter(name => !names.includes(name));
+      if (names.length && unknown.length) { console.error('No theme ' + unknown.map(name => '"' + name + '"').join(', ') + '. Themes: ' + names.join(', ')); process.exitCode = 2; }
       console.log(`${slideCount} slides${withTemplates && target !== page ? ' (with the layouts)' : ''}, ${names.length} themes.`);
       for (const name of slideCount ? names : []) {
         if (onlyThemeNames && !onlyThemeNames.has(name)) continue;

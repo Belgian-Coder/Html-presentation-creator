@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import unittest
+import unittest.mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = os.path.join(ROOT, '.claude', 'skills', 'animated-presentation', 'scripts')
@@ -22,7 +23,7 @@ SOUND = 'data:audio/mpeg;base64,AAAA'
 # browser.mjs for theme_check.mjs without a browser: one theme, and a check that finishes only when DONE is "1"
 FAKE_BROWSER = r"""
 export const sleep = async () => {};
-export const parseOptions = () => ({ flag: (name, other) => other, withTemplates: false, width: 800, height: 600 });
+export const parseOptions = () => ({ flag: (name, other) => (name === '--theme' && process.env.THEME) || other, withTemplates: false, width: 800, height: 600 });
 export const openDeck = async () => true;
 export async function launch() {
   const evaluate = async expression => {
@@ -185,6 +186,12 @@ class Round323ThemeCheck(DeckFile):
         self.assertNotIn('no problems', said)
         self.assertIn('Light: NOT CHECKED', said)
 
+    def test_a_theme_that_is_not_there_is_not_a_pass(self):
+        with unittest.mock.patch.dict(os.environ, THEME='Light,Nope'):
+            code, said = self.theme_check('1')
+        self.assertEqual(code, 2, said)
+        self.assertIn('No theme "Nope". Themes: Light', said)
+
     def test_4_a_finished_check_passes(self):
         code, said = self.theme_check('1')
         self.assertEqual(code, 0, said)
@@ -221,6 +228,19 @@ class Round323Damaged(DeckFile):
         text = re.sub(r'(<div[^>]*id="deck")', r"""\1 data-rehearsal-audio='[{"id": "r1", "asset": "audio/r1.webm"}]'""", text)
         self.write(text)
         self.assertNotIn('is not a sound', self.said('validate', self.path))
+
+    def test_set_translations_without_a_list_says_how(self):
+        self.write(page([slide('one', '<h2>Hi</h2>')]))
+        self.assertIn('--file', self.said('set-translations', self.path, 'nl'))
+
+    def test_assets_does_not_call_a_file_unused_when_the_blocks_cannot_be_read(self):
+        text = page([slide('one', '<h2>Hi</h2>')]).replace('id="deckAssets">{}<', 'id="deckAssets">{"img/a.png": "data:image/png;base64,AAAA"}<')
+        self.write(text)
+        self.assertIn('NOT USED', self.said('assets', self.path))
+        self.write(text.replace('id="deckBlocks">{}<', 'id="deckBlocks">{broken<'))
+        said = self.said('assets', self.path)
+        self.assertNotIn('NOT USED', said)
+        self.assertIn('cannot be read', said)
 
     def test_a_key_name_stays_in_its_sentence(self):
         self.write(page([slide('one', '<p>Press <kbd>E</kbd> to edit</p>')]))
