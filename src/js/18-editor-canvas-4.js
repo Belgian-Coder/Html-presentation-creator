@@ -70,6 +70,7 @@
         cursor in it. `tag`: what was typed in, the point itself (LI) or its one wrapper (a SPAN). */
     newPointAfter(point, tag, caret, target) {
       const own = target && point.contains(target) ? target : tag === 'LI' ? point : point.querySelector(':scope > ' + tag) || point;   // (the part typed in: a step's description, not its title)
+      if (editorLayers.refuses([point])) return;   // (locked: asked before the words after the caret are cut out)
       const inside = target ? Array.from(point.querySelectorAll('*')).indexOf(target) : -1;
       const tail = caret >= 0 && caret < own.textContent.length ? this.takeTail(own, caret) : '';   // (Enter in the middle: the words after the caret move to the new point)
       this.selectElement(point);

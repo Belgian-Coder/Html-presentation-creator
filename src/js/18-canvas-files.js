@@ -29,8 +29,9 @@
       if (file.size > CONFIG.editor.largeFileBytes && !askToConfirm(ui('editor.largeFile', { size: Math.round(file.size / 1048576) }))) { onSkip(); return; }
       const reader = new FileReader();
       const take = dataUrl => editor.whenModelFree().then(free => {   // (not while a save writes)
-        if (free) onDataUrl(dataUrl);
-        else { editorHeldImports.hold(replay, file.name, dataUrl); onSkip(); }   // the page reloads: kept for after it
+        if (!free) { editorHeldImports.hold(replay, file.name, dataUrl); onSkip(); }   // the page reloads: kept for after it
+        else if (replay && replay.kind === 'insert-media' && !this.backForImport(replay.slide, file.name)) onSkip();   // (a new video or sound goes on the slide it was chosen on, also when another one was opened meanwhile)
+        else onDataUrl(dataUrl);
       });
       // a picture this browser cannot show (an iPhone HEIC, a damaged PNG) is refused with a message: the placeholder or old picture stays
       // a picture is saved small first (pictureOptimiser: at most 2560 px, 3840 when it fills the slide, WebP or PNG, the original when that is not smaller); a logo is shown small;
@@ -48,6 +49,23 @@
       reader.onload = () => { if (this.isPictureFile(file)) this.decodePicture(reader.result).then(shown => shown && small(reader.result)).then(dataUrl => { if (dataUrl) take(dataUrl); else onSkip(); }); else take(reader.result); };
       reader.onerror = () => { showToast(ui('editor.pictureCannotShow')); onSkip(); };
       reader.readAsDataURL(file);
+    },
+    /** True when slide `name` is the open one again (another may have been opened while `fileName` was read); else a message asks to choose the file again. */
+    backForImport(name, fileName) {
+      if (editorTools.backToSlide(name)) return true;
+      this.importLost(fileName);
+      return false;
+    },
+    /** A chosen file whose place went away meanwhile is named, never dropped without a word. */
+    importLost(fileName) { showToast(ui('editor.importPlaceGone', { names: fileName })); },
+    /** Where a file read for `element` goes: the same element, or after a redraw the one at its place on its slide (`replay`: slide, tag, index, asset); null, with a message, when that is gone. */
+    importTarget(element, replay, fileName) {
+      if (!this.backForImport(replay.slide, fileName)) return null;
+      if (element.isConnected && this.scene.contains(element)) return element;
+      const found = this.scene.querySelectorAll(replay.tag)[replay.index];
+      if (found && (replay.asset === undefined || (found.getAttribute('data-asset') || '') === replay.asset)) return found;
+      this.importLost(fileName);
+      return null;
     },
     picturesBusy: 0,   // pictures being made smaller now (readFile): a paste of another picture waits until they are in
     /** True when the picture `replay` names fills the slide (a background, or a placeholder or picture at least 90% of the slide wide): kept up to 3840 px. */
@@ -87,24 +105,31 @@
       switch (entry.kind) {
         case 'replace-everywhere': if (!hasOwn(editor.modelAssets(), entry.name)) return false; mediaInventory.replaceEverywhere(entry.name, dataUrl); return true;
         case 'relink': mediaInventory.relink(entry.name, dataUrl); return true;
-        case 'replace-media': if (!target || (target.getAttribute('data-asset') || '') !== entry.asset) return false; this.useReplacementMedia(target, file, dataUrl, entry.captions ? { mode: entry.captions, fileName: entry.captionFile, cues: entry.captionCues } : undefined); return true;
+        case 'replace-media': if (!target || (target.getAttribute('data-asset') || '') !== entry.asset) return false; this.useReplacementMedia(target, file, dataUrl, entry.captions ? { mode: entry.captions, fileName: entry.captionFile, cues: entry.captionCues } : undefined, entry); return true;
         case 'logo': if (!editor.modelStage().querySelector(':scope > .logo img')) return false; this.useLogoFile(dataUrl, entry.fileName); return true;
-        case 'placeholder': if (!target) return false; this.useForPlaceholder(target, file, dataUrl); return true;
+        case 'placeholder': if (!target) return false; this.useForPlaceholder(target, file, dataUrl, entry); return true;
         case 'insert-media': this.insertMediaFile(entry.media, file, dataUrl, () => this.newBlock(entry.media)); return true;
         case 'background': editorTools.setBackgroundPicture(editor.selected, dataUrl); return true;
         case 'background-video': editorTools.setBackgroundVideo(editor.selected, dataUrl, entry.size); return true;
+        case 'device-screen': if (!target) return false; this.useDeviceScreen(target, file, dataUrl, entry); return true;
         case 'paste': editorTools.pasteImageData(file, dataUrl); return true;
         default: return false;
       }
     },
-    /** The replay of a media element on the slide: which one it is among its kind (a picture: img) and what it shows now. */
+    /** Screen…: the file chosen for the device around `element`, with its place on the slide kept for later. */
+    chooseDeviceScreen(element, file) {
+      const part = element.closest('.fx-laptop, .fx-phone-wrap') || element.closest('.fx-device') || element.querySelector('.fx-device');
+      if (!part) return;
+      const tag = '.fx-device, .fx-laptop, .fx-phone-wrap';
+      const replay = { kind: 'device-screen', slide: editor.selected.getAttribute('data-name'), tag, index: Array.from(this.scene.querySelectorAll(tag)).indexOf(part) };
+      this.readFile(file, dataUrl => this.useDeviceScreen(part, file, dataUrl, replay), replay);
+    },
     /** A screenshot or clip becomes the screen of the device around `element` (one undo step): of both screens, or of the one the
         selection is in. A picture scrolls as the drawn page did; a clip fills the screen and loops without sound with the slide. */
-    useDeviceScreen(element, file, dataUrl) {
-      const device = element && (element.closest('.fx-device') || element.querySelector('.fx-device'));
-      if (!device) return;
-      const isClip = /^data:video\//i.test(dataUrl), only = element.closest('.fx-laptop, .fx-phone-wrap');
-      const put = () => this.change(() => {
+    useDeviceScreen(element, file, dataUrl, replay) {
+      const isClip = /^data:video\//i.test(dataUrl);
+      let device = null, only = null;
+      const write = () => this.change(() => {
         const assets = editor.modelAssets();
         const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-screen-' + file.name.replace(/\.[^.]+$/, ''));
         writeAssetsOf(editor.model, assets);
@@ -118,6 +143,13 @@
           screen.replaceChildren(page);
         });
       }, { rerender: true });
+      const put = () => {
+        const part = this.importTarget(element, replay, file.name);
+        if (!part) return;
+        device = part.closest('.fx-device') || part.querySelector('.fx-device');
+        only = part.closest('.fx-laptop, .fx-phone-wrap');
+        if (device) write();
+      };
       if (isClip) put(); else this.decodePicture(dataUrl).then(shown => { if (shown) put(); });
     },
     /** What a Save's reload needs to put a new file back into `media`: its slide, tag, place among its kind and asset. */
@@ -129,11 +161,11 @@
     replaceMedia(media, file) {
       if (!media) return;
       const hasCaptions = media.matches('video, audio') && !!media.querySelector(':scope > track[data-asset]');
-      if (!hasCaptions) { this.readFile(file, dataUrl => this.useReplacementMedia(media, file, dataUrl), this.mediaReplay(media)); return; }
+      if (!hasCaptions) { const replay = this.mediaReplay(media); this.readFile(file, dataUrl => this.useReplacementMedia(media, file, dataUrl, undefined, replay), replay); return; }
       // the old clip has captions: keep them, choose new ones, or clear them (asked first; the clip and the captions are one undo step)
       this.askCaptionsOfReplaced(media, captions => {
         const replay = Object.assign(this.mediaReplay(media), { captions: captions.mode, captionFile: captions.fileName || '', captionCues: captions.cues || null });
-        this.readFile(file, dataUrl => this.useReplacementMedia(media, file, dataUrl, captions), replay);
+        this.readFile(file, dataUrl => this.useReplacementMedia(media, file, dataUrl, captions, replay), replay);
       });
     },
     /** A clip with captions is replaced: Keep, Choose new captions or Remove. `done` gets { mode: 'keep' | 'replace' | 'clear', fileName, cues }; closing the window cancels. */
@@ -171,13 +203,14 @@
     },
     /** The new file becomes the picture or video of `media` (one undo step). `captions` (a clip that had captions): { mode: 'keep' | 'replace' | 'clear', fileName, cues }.
         A picture is decoded first, so its frame can fit the slide inside the same step; one over largePictureBytes offers Make smaller…. */
-    useReplacementMedia(media, file, dataUrl, captions) {
-      if (!media.matches('img')) { this.applyReplacement(media, file, dataUrl, captions); return; }
-      this.decodePicture(dataUrl).then(shown => {
-        if (!shown || !media.isConnected) return;
-        this.applyReplacement(media, file, dataUrl, captions);
-        mediaShrink.offerFor(dataUrl);
-      });
+    useReplacementMedia(media, file, dataUrl, captions, replay) {
+      const put = () => {
+        const target = this.importTarget(media, replay, file.name);
+        if (target) this.applyReplacement(target, file, dataUrl, captions);
+        return !!target;
+      };
+      if (!media.matches('img')) { put(); return; }
+      this.decodePicture(dataUrl).then(shown => { if (shown && put()) mediaShrink.offerFor(dataUrl); });
     },
     /** Writes the new file into `media` (its asset, size and captions) and draws the slide again; a picture crossfades. */
     applyReplacement(media, file, dataUrl, captions) {

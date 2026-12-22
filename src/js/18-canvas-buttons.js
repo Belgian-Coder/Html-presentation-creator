@@ -51,7 +51,7 @@
         'replace-image': () => { const image = element.matches('img') ? element : element.querySelector('img'); this.pickFile('image/*', file => this.replaceMedia(image, file), () => { if (image.getAttribute('data-asset') === 'img/placeholder.svg' && image.isConnected) showToast(ui('editor.pictureNotChosen')); }); },   // (round 306: no file chosen: say where the picture can be chosen later)
         'replace-video': () => this.pickFile('video/mp4,video/webm', file => this.replaceMedia(element.matches('video') ? element : element.querySelector('video'), file)),
         'replace-sound': () => this.pickFile('audio/*', file => this.replaceMedia(element.querySelector('audio'), file)),
-        'device-screen': () => this.pickFile('image/*,video/mp4,video/webm', file => this.readFile(file, dataUrl => this.useDeviceScreen(element, file, dataUrl), { kind: 'device-screen', slide: editor.selected.getAttribute('data-name') })),
+        'device-screen': () => this.pickFile('image/*,video/mp4,video/webm', file => this.chooseDeviceScreen(element, file)),
         captions: () => editorCaptions.choose(editorCaptions.mediaOf(element)),
         'captions-remove': () => editorCaptions.remove(editorCaptions.mediaOf(element)),
         'captions-edit': () => captionEditor.open(editorCaptions.mediaOf(element)),

@@ -252,21 +252,25 @@
       const moved = Array.from(this.scene.querySelectorAll('.is-free')).filter(element => element.parentElement !== this.scene && !element.closest('[data-group]') && !element.parentElement.closest('.is-free') && !editorLayers.isLocked(element));   // (a locked layer stays as it is)
       // rows and columns whose order was changed by dragging (data-editor-home: each part's first place)
       const homes = Array.from(this.scene.querySelectorAll('[data-editor-home]')).filter(element => !editorLayers.isLocked(element));
-      if (!moved.length && !homes.length) { showToast(ui('editor.resetNothing')); return; }
+      // a row or column with a locked part keeps its order (and the first places, for a reset after unlocking)
+      const rows = Array.from(new Set(homes.map(element => element.parentElement))).filter(parent => !Array.from(parent.children).some(child => editorLayers.isLocked(child)));
+      if (!moved.length && !rows.length) { showToast(ui('editor.resetNothing')); return; }
       this.selectElement(null);
       editor.nextLabel = ui('editor.historyResetLayout');
       try {
         // (its turn and its place in front of or behind the others go too: back in the layout, a z-index could hide it behind the slide)
         this.change(() => {
           moved.forEach(element => { this.setFree(element, false); ['rotate', 'z-index'].forEach(name => element.style.removeProperty(name)); if (!element.getAttribute('style')) element.removeAttribute('style'); });
-          new Set(homes.map(element => element.parentElement)).forEach(parent => {
-            const children = Array.from(parent.children);
-            if (children.every(child => child.hasAttribute('data-editor-home'))) children.sort((a, b) => Number(a.getAttribute('data-editor-home')) - Number(b.getAttribute('data-editor-home'))).forEach(child => parent.appendChild(child));
+          rows.forEach(parent => {   // (the parts with a first place go back in that order; a copy made since keeps its spot)
+            const children = Array.from(parent.children), place = child => Number(child.getAttribute('data-editor-home'));
+            const first = children.filter(child => child.hasAttribute('data-editor-home')).sort((a, b) => place(a) - place(b));
+            let next = 0;
+            children.map(child => (child.hasAttribute('data-editor-home') ? first[next++] : child)).forEach(child => parent.appendChild(child));
+            first.forEach(child => child.removeAttribute('data-editor-home'));
           });
-          homes.forEach(element => element.removeAttribute('data-editor-home'));
         }, { rerender: true });
       } finally { editor.nextLabel = null; }
-      editor.undoToast(ui('editor.resetDone', { count: moved.length + new Set(homes.map(element => element.parentElement)).size }));
+      editor.undoToast(ui('editor.resetDone', { count: moved.length + rows.length }));
     },
     /** Where a text's size and line height go: a shape's text takes them from its shape (so they scale from its 28 px). */
     /** Gets circled draws its ring as the element's ::after, outside its box: not on a picture, a frame that cuts what

@@ -87,7 +87,8 @@
     /** Drags the playhead along the Animations tab's ruler; the slide shows that moment. */
     startScrub(event, ruler) {
       const total = Number(ruler.dataset.total) || 1000;
-      const at = clientX => { const box = ruler.getBoundingClientRect(); return clamp(Math.round((clientX - box.left) / box.width * total / 10) * 10, 0, total); };
+      const first = ruler.getBoundingClientRect();   // (the first scrub draws the panel again: the old ruler is gone then)
+      const at = clientX => { const now = editor.element.querySelector('.anim-ruler'), box = now && now.isConnected ? now.getBoundingClientRect() : first; return clamp(Math.round((clientX - box.left) / box.width * total / 10) * 10, 0, total); };
       this.scrubTo(at(event.clientX));
       const onMove = moveEvent => this.scrubTo(at(moveEvent.clientX), true);
       const onUp = () => { window.removeEventListener('pointermove', onMove); ['pointerup', 'pointercancel'].forEach(type => window.removeEventListener(type, onUp)); editor.renderPanel(); };

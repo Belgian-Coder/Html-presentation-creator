@@ -104,7 +104,7 @@
           if (exact && index === points.length - 1 && Math.hypot(point.x - start.x, point.y - start.y) < 1) frame.rotate = Math.round(lastTurn / 360) * 360;
         }
         return frame;
-      }).filter((frame, index, list) => index === 0 || frame.at > list[index - 1].at);   // never two keyframes at the same moment
+      }).filter((frame, index, list) => index === 0 || index === list.length - 1 || (frame.at > list[index - 1].at && frame.at < 100));   // never two keyframes at the same moment (the end point always stays)
       editor.nextLabel = ui('editor.historyDrawPath');
       editorCanvas.change(() => {
         if (prepare) prepare();

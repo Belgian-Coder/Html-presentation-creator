@@ -180,7 +180,7 @@
         this.dragging = false;
         this.box().querySelector('.tl-readout').hidden = true;
         this.snapLine(null);
-        done(moved && upEvent.type !== 'pointercancel', last);
+        done(moved && upEvent.type !== 'pointercancel', last, upEvent.type === 'pointercancel');
       };
       window.addEventListener('pointermove', move, true);
       window.addEventListener('pointerup', up, true);
@@ -251,8 +251,9 @@
           bar.style.width = (span * px) + 'px';
           this.readout(moveEvent, ui('editor.tlTakes', { s: (span / repeat / 1000).toFixed(2) }) + (repeat > 1 ? ' × ' + repeat : '') + (pulled.text ? ' = ' + pulled.text : ''));
         }
-      }, moved => {
+      }, (moved, last, cancelled) => {
         bar.classList.remove('is-dragging');
+        if (cancelled) { if (result) this.render(); return; }   // (taken over by the browser: the bar goes back, no easing menu)
         if (!moved || !result) {
           if (segment && row.definition) editorMotion.openEase(segment, row.element, Number(segment.dataset.index));   // a click on the line between two ◆
           return;   // (no redraw: a double-click on the bar still reaches it)
@@ -385,6 +386,7 @@
         ['pointerup', 'pointercancel'].forEach(type => window.removeEventListener(type, up, true));
         this.dragging = false;
         this.box().querySelector('.tl-readout').hidden = true;
+        this.snapLine(null);
         if (!changed || upEvent.type === 'pointercancel') { this.render(); return; }   // (taken over by the browser: nothing is written)
         frames[index][lane] = value;
         times[index] = time;

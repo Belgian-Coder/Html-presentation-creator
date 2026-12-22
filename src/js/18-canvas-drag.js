@@ -49,17 +49,23 @@
       // that changes nothing at all leaves no empty undo step (dragEnd)
       drag.alsoChanged = (drag.members || []).map(({ child }) => child).concat(drag.followers.map(({ other }) => other));
       drag.othersBefore = drag.alsoChanged.map(other => other.getAttribute('style') || '');
-      const onMove = moveEvent => { if (copies.length) this.copyBadge(moveEvent); this.dragMove(drag, moveEvent); };   // (a copying drag: a "+" beside the pointer)
-      const onUp = () => {
+      const onMove = moveEvent => {   // (a copying drag: a "+" beside the pointer)
+        if (moveEvent.pointerType === 'mouse' && !(moveEvent.buttons & 1)) { onUp(); return; }   // its release was lost (outside the window)
+        if (copies.length) this.copyBadge(moveEvent);
+        this.dragMove(drag, moveEvent);
+      };
+      const finish = end => {
         this.copyBadge(null);
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
-        window.removeEventListener('pointercancel', onUp);
-        this.dragEnd(drag);
+        window.removeEventListener('pointercancel', onCancel);
+        end.call(this, drag);
       };
+      const onUp = () => finish(this.dragEnd);
+      const onCancel = () => finish(this.dragCancel);
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
-      window.addEventListener('pointercancel', onUp);   // touch: the browser may take the gesture over; the drag ends there
+      window.addEventListener('pointercancel', onCancel);   // touch: the browser may take the gesture over; nothing of the drag stays
       return true;
     },
     /** The "+" badge beside the pointer while a drag leaves a copy (Ctrl or Alt at its start): placed at `event`'s pointer; null takes it away. */
@@ -273,18 +279,32 @@
       const low = Math.min(from, keep - size - origin), high = Math.max(from, slideSize - keep - origin);
       return Math.max(low, Math.min(high, x));
     },
-    /** The end of a drag: the bar and guides back, a recorded keyframe, copies and unlinked arrows settled, no empty undo step, then everything redrawn. */
-    dragEnd(drag) {
-      const { element, mode, start, rotation, copies, connected, together, freeFirst, members, moved } = drag;
+    /** The bar, the guides and the drag's readout back, after any drag. */
+    dragTidy(drag) {
       if (editor.element) editor.element.classList.remove('is-moving', 'is-dragging-handle');   // a body drag (armBodyDrag), any drag
       requestAnimationFrame(() => editorCommands.placeBar());   // the selection bar comes back where the element is now
       if (drag.readout) drag.readout.hidden = true;
       this.showGuides(null, null);
       if (drag.rotateLabel) delete drag.rotateLabel.dataset.angle;
+    },
+    /** A drag the browser took over: its undo step is taken back, Redo kept, and the slide drawn again from the file (places, sizes, copies and arrows as before). */
+    dragCancel(drag) {
+      this.dragTidy(drag);
+      editor.history.pop();
+      editor.future = drag.future;
+      editor.renderAll();
+    },
+    /** The end of a drag: the bar and guides back, a recorded keyframe, copies and unlinked arrows settled, no empty undo step, then everything redrawn. */
+    dragEnd(drag) {
+      const { element, mode, start, rotation, copies, connected, together, freeFirst, members, moved } = drag;
+      this.dragTidy(drag);
       if (!element.getAttribute('style')) element.removeAttribute('style');
       if (moved && editorMotion.records(mode)) {   // Record (section 20b): the move becomes a keyframe at the playhead
         editor.history.pop();   // that keyframe is the undo step
+        editor.future = drag.future;   // (a refused keyframe keeps Redo; a new one empties it again)
+        if (connected) element.setAttribute('data-connect', connected);
         editorMotion.recordDrag(element, mode, { left: start.left, top: start.top, rotate: rotation.from, styleRotate: rotation.from }, drag.styleBefore);
+        if (freeFirst) editor.renderAll(); else this.drawSelection();   // (refused: the outline goes back with the element)
         return;
       }
       const stayed = this.freeValue(element, '--x') === start.left && this.freeValue(element, '--y') === start.top;

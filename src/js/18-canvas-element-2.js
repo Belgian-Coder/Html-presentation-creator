@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for the Element tab: video and sound switches, animation triggers, the panel change handler, media, chart and content changes; continues in 18-canvas-element-place.
 //@ inside: const editorCanvas = { ... } (from 18-canvas-element-sections)
-//@ uses: editor, playStepOf, uiIcon, escapeHtml, ui, hasOwn, EXTRA_KEYFRAME_FIELDS, KEYFRAME_DEFAULTS, editorEffects, editorTables, editorCaptions, editorLayers, showToast, splitCountUpTyped, writeTextItem, clamp, CONFIG, countUpText, chartColour, chartHeaderRow, chartRows, editorTools, deck, followQrLink, LIST_BULLETS, picturePopout, videoTrim (from 17-editor-core-editor, 07-components-media, 03b-icons, 03-helpers, 04-texts, 18-editor-canvas, 07-components-motion, 18-canvas-effects, 19c-tables, 17-editor-captions, 20-editor-extras, 03c-interface, 14-texts, 01-config, 05c-count-ups, 07-fx-charts-3, 07-components-charts, 19-tools-animations-2, 02-state, 07-qr-code, 08-picture-popout, 18-canvas-video-trim)
+//@ uses: editor, playStepOf, uiIcon, escapeHtml, ui, hasOwn, EXTRA_KEYFRAME_FIELDS, KEYFRAME_DEFAULTS, editorEffects, editorTables, editorCaptions, editorLayers, showToast, splitCountUpTyped, trimTimeParse, writeTextItem, clamp, CONFIG, countUpText, chartColour, chartHeaderRow, chartRows, editorTools, deck, followQrLink, LIST_BULLETS, picturePopout, videoTrim (from 17-editor-core-editor, 07-components-media, 03b-icons, 03-helpers, 04-texts, 18-editor-canvas, 07-components-motion, 18-canvas-effects, 19c-tables, 17-editor-captions, 20-editor-extras, 03c-interface, 14-texts, 01-config, 05c-count-ups, 07-fx-charts-3, 07-components-charts, 19-tools-animations-2, 02-state, 07-qr-code, 08-picture-popout, 18-canvas-video-trim, 07-media-trim)
 //@ where: editor-only
     /* ---- Element changes ---- */
     /** The switches of a video or sound in the Element tab, as small chips with a picture: Sound (not muted), Loop, Autoplay
@@ -52,7 +52,7 @@
       if (['free', '--x', '--y', '--w', '--h'].includes(field) && editorLayers.refuses([element])) { editor.renderPanel(); return; }
       const value = input.type === 'checkbox' ? input.checked : input.value;
       const linkAddress = field === 'linkUrl' ? this.checkedLinkAddress(element, value) : '';
-      if (linkAddress === null) return;
+      if (linkAddress === null || this.refusedTyped(field, value)) return;
       const context = { element, input, value, linkAddress };
       const changes = Object.assign({}, this.mediaChanges(context), this.chartChanges(context), this.contentChanges(context), this.lessonAndLinkChanges(context), this.placeAndAppearChanges(context));
       const change = changes[field] && this.withPlaceFollowUps(element, field, changes[field]);
@@ -86,6 +86,16 @@
         linkAddress = 'https://' + linkAddress;
       }
       return linkAddress;
+    },
+    /** A typed number or clip time that cannot be read is refused before anything is recorded (no empty undo step, Redo stays): true, with a message. */
+    refusedTyped(field, value) {
+      let message = '';
+      if (field === 'countUp' && !splitCountUpTyped(value)) message = this.badNumberText();
+      if ((field === 'trimStart' || field === 'trimEnd') && String(value).trim() !== '' && trimTimeParse(value) === null) message = ui('editor.trimBadTime');
+      if (!message) return false;
+      showToast(message);
+      editor.renderPanel();
+      return true;
     },
     /** The Element tab's changes to a picture, video or sound and to a counted number, by field name. */
     mediaChanges({ element, value }) {

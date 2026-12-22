@@ -273,8 +273,9 @@
       const place = () => this.newBlock(kind, at);
       if (kind === 'video' || kind === 'sound') {
         showToast(ui(kind === 'video' ? 'editor.chooseVideo' : 'editor.chooseSound'));   // (the file chooser comes next: say what to choose)
+        const slide = editor.selected.getAttribute('data-name');
         this.pickFile(kind === 'video' ? 'video/mp4,video/webm' : 'audio/*', file => this.readFile(file, dataUrl => this.insertMediaFile(kind, file, dataUrl, place),
-          { kind: 'insert-media', slide: editor.selected.getAttribute('data-name'), media: kind }));
+          { kind: 'insert-media', slide, media: kind }));
         return;
       }
       let room = true, smart = false;   // (round 249: a shape or icon goes to the biggest free part of the slide; no room: Make room is offered, js 20e smartPlace)

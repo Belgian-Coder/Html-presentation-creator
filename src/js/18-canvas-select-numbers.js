@@ -95,14 +95,14 @@
     fillPlaceholder(placeholder, file) {
       if (!placeholder) return;
       const replay = { kind: 'placeholder', slide: editor.selected.getAttribute('data-name'), tag: '.image-placeholder', index: Array.from(this.scene.querySelectorAll('.image-placeholder')).indexOf(placeholder) };
-      const use = chosen => this.readFile(chosen, dataUrl => this.useForPlaceholder(placeholder, chosen, dataUrl, replay.index), replay);
+      const use = chosen => this.readFile(chosen, dataUrl => this.useForPlaceholder(placeholder, chosen, dataUrl, replay), replay);
       if (file) use(file); else this.pickFile('image/*', use);
     },
     /** The chosen picture takes the placeholder's place (one undo step). */
-    useForPlaceholder(placeholder, file, dataUrl, index) {
+    useForPlaceholder(placeholder, file, dataUrl, replay) {
       this.decodePicture(dataUrl).then(shown => {   // (decoded first: its height is known when it is fitted on the slide; one it cannot show leaves the placeholder)
         if (!shown) return;
-        const target = placeholder.isConnected ? placeholder : this.scene && index >= 0 ? this.scene.querySelectorAll('.image-placeholder')[index] : null;   // (the slide was redrawn meanwhile: the same placeholder by its place)
+        const target = this.importTarget(placeholder, replay, file.name);   // (another slide opened or a redraw meanwhile: the same placeholder on its own slide)
         if (target) { this.placeholderPicture(target, file, dataUrl); mediaShrink.offerFor(dataUrl); }   // (a phone photo: Make smaller is offered)
       });
     },

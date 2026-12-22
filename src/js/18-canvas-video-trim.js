@@ -94,13 +94,15 @@
       state.strip.querySelector('[data-trim-handle="' + name + '"]').focus({ preventScroll: true });
       state.strip.setPointerCapture(event.pointerId);
       state.strip.classList.add('is-dragging');
+      const was = { start: state.start, end: state.end };
       if (!own) this.move(state, name, at);
       const onMove = moveEvent => this.move(state, name, timeAt(moveEvent.clientX));
-      const onEnd = () => {
+      const onEnd = endEvent => {
         state.strip.removeEventListener('pointermove', onMove);
         state.strip.removeEventListener('pointerup', onEnd);
         state.strip.removeEventListener('pointercancel', onEnd);
         state.strip.classList.remove('is-dragging');
+        if (endEvent.type === 'pointercancel') { Object.assign(state, was); this.place(state); this.show(state, state[name]); return; }   // (taken over by the browser: the times go back)
         this.commit(state);
       };
       state.strip.addEventListener('pointermove', onMove);
