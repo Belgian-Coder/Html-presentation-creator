@@ -11,7 +11,9 @@
       const assets = editor.modelAssets(), files = {};
       const label = this.clipboardLabel() + ' #' + (++this.copyCount).toString(36) + Date.now().toString(36).slice(-4);   // unique per copy
       this.lastCopyLabel = label;
-      this.clipboard = { html: members.map(member => this.copyHtml(member, assets, files)).join(''), files, label };
+      const cells = this.copiedCells(members);   // (cells or rows of a table: a table of their own, never a bare cell)
+      this.clipboard = { html: (cells ? [cells.table] : members).map(member => this.copyHtml(member, assets, files)).join(''), files, label };
+      if (cells) Object.assign(this.clipboard, { cells: cells.texts, wholeRows: cells.wholeRows });
       try { sessionStorage.setItem(DECK_ID + '-editor.clipboard', JSON.stringify(this.clipboard)); }   // survives the reload after Save
       catch (e) { try { sessionStorage.removeItem(DECK_ID + '-editor.clipboard'); } catch (e2) { /* no session storage */ } }   // too large: never leave an older copy there
       const blocked = cut && editorLayers.refusesRemoval(members);   // copied, but a locked element stays (the message says why)
@@ -92,10 +94,57 @@
       if (points && point.matches('li') && point.parentElement.matches('ul, ol')) return point;
       return editorCanvas.insertAnchor(after);
     },
+    /** Copied parts of a table (cells, rows, its head or body) as { table: a table of only those, texts: the words row by row, wholeRows }; null for anything else. */
+    copiedCells(members) {
+      const source = members[0].closest('table.data-table');
+      if (!source || !members.every(item => item !== source && item.closest('table.data-table') === source)) return null;
+      const picked = cell => members.some(item => item.contains(cell)), rows = Array.from(source.rows).filter(row => Array.from(row.cells).some(picked));
+      if (!rows.length || members.some(item => item.closest('td, th') && !item.matches('td, th'))) return null;   // (words inside a cell are a text, as ever)
+      const table = document.createElement('table');
+      table.className = 'data-table';
+      rows.forEach(row => {
+        const part = row.parentElement.matches('thead') ? 'thead' : 'tbody', body = table.querySelector(part) || table.appendChild(document.createElement(part)), copy = row.cloneNode(false);
+        copy.removeAttribute('data-reveal-step');
+        Array.from(row.cells).filter(picked).forEach(cell => copy.appendChild(cell.cloneNode(true)));
+        body.appendChild(copy);
+      });
+      return { table, texts: rows.map(row => Array.from(row.cells).filter(picked).map(cell => cell.textContent.trim())), wholeRows: members.every(item => !item.matches('td, th')) };
+    },
+    /** Pastes copied cells: into the table that has a cell or row selected (rows of the same width as new rows under it, cells over its cells from there on), one cell elsewhere as a text; false: the copy goes in as a table of its own. */
+    pasteCells(item) {
+      const selected = editorCanvas.selected, table = selected && selected.closest('table.data-table');
+      if (!table || selected === table) {
+        if (item.cells.length > 1 || item.cells[0].length > 1) return false;
+        if (item.cells[0][0]) this.pasteText(item.cells[0][0], true);
+        return true;
+      }
+      if (editorLayers.refuses([selected])) return true;
+      const row = selected.closest('tr') || table.rows[0], body = table.tBodies[0];
+      if (item.wholeRows && body && row.cells.length === item.cells[0].length) {
+        this.pasteChange(() => {
+          const holder = document.createElement('template');
+          holder.innerHTML = item.html;
+          const fresh = Array.from(holder.content.querySelectorAll('tr')).map(each => {
+            const copy = editorCanvas.freshCopy(each);
+            Array.from(copy.cells).filter(cell => cell.matches('th') && each.parentElement.matches('thead')).forEach(cell => { const plain = document.createElement('td'); plain.innerHTML = cell.innerHTML; cell.replaceWith(plain); });   // (a heading row pasted as a row)
+            return copy;
+          });
+          if (row.parentElement === body) row.after(...fresh); else body.prepend(...fresh);
+          editorCanvas.selected = fresh[0];
+          this.group = [];
+        });
+        return true;
+      }
+      const cell = selected.closest('td, th') || row.cells[0];
+      editor.nextLabel = ui('cmd.paste');
+      try { if (cell) editorGrid.fillTable(cell, item.cells); } finally { editor.nextLabel = null; }
+      return true;
+    },
     /** Paste: the copied elements go after the selection, or freely on the slide, in one undo step. */
     paste() {
       const item = this.clipboardItem();
       if (!item || !item.html) { showToast(ui('cmd.needsClipboardLong')); return; }
+      if (item.cells && this.pasteCells(item)) return;
       // a block in the layout goes after the selection: never into a container locked in the Layers tab
       const probe = document.createElement('template');
       probe.innerHTML = item.html;

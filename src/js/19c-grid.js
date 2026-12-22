@@ -165,7 +165,12 @@
     pasteIntoTable(event) {
       const cell = event.target.closest('table.data-table :is(td, th)'), text = (event.clipboardData || window.clipboardData).getData('text');
       if (!cell || !text.includes('\t')) return false;
-      const lines = editorTables.parseText(text), rows = Array.from(cell.closest('table').rows), row0 = rows.indexOf(cell.parentElement);
+      this.fillTable(cell, editorTables.parseText(text));
+      return true;
+    },
+    /** Writes `lines` (rows of cell texts) into the table from `cell` on, one undo step; rows are added when they are too few, and what falls outside its columns is said. */
+    fillTable(cell, lines) {
+      const rows = Array.from(cell.closest('table').rows), row0 = rows.indexOf(cell.parentElement);
       let cut = false;
       editorCanvas.change(() => {
         const body = cell.closest('table').tBodies[0], made = new Set();   // (more lines than rows: rows are added like the last one, empty)
@@ -184,7 +189,6 @@
       }));
       });
       if (cut) showToast(ui('grid.cut'));
-      return true;
     },
 
     /* ---- Edit data ---- */

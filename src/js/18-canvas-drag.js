@@ -173,7 +173,7 @@
       // A corner of a picture keeps its proportions (Shift frees them); of anything else Shift keeps them. A text without a
       // height of its own keeps growing with its text, until you drag its top or bottom (or a corner downwards)
       const sx = dir.includes('e') ? 1 : dir.includes('w') ? -1 : 0, sy = dir.includes('s') ? 1 : dir.includes('n') ? -1 : 0;
-      const local = { x: dx * turn.cos + dy * turn.sin, y: -dx * turn.sin + dy * turn.cos };
+      const [ownX, ownY] = this.alongGroup(element, dx, dy), local = { x: ownX * turn.cos + ownY * turn.sin, y: -ownX * turn.sin + ownY * turn.cos };
       const fromMiddle = moveEvent.ctrlKey || moveEvent.metaKey, factor = fromMiddle ? 2 : 1;
       const corner = sx !== 0 && sy !== 0;
       const keepRatio = corner && (start.keepsRatio ? !moveEvent.shiftKey : moveEvent.shiftKey);

@@ -27,7 +27,7 @@
       if (!this.selected || !this.scene || !this.scene.contains(this.selected)) { drawHints(); this.drawDuplicateGhost(); this.typedBox = null; outline.hidden = true; this.arrivedAt = null; editorMotion.drawPath(); editorCommands.placeBar(); return; }
       let box = this.boxInStage(this.selected);
       // a turned element: the outline is its own box, turned the same way (the handles turn with it)
-      const angle = parseFloat(this.selected.style.rotate) || 0;
+      const angle = (parseFloat(this.selected.style.rotate) || 0) + this.turnAbove(this.selected);   // (in a turned group: turned with it)
       if (angle) {
         const width = this.selected.offsetWidth, height = this.selected.offsetHeight;
         box = { left: box.left + box.width / 2 - width / 2, top: box.top + box.height / 2 - height / 2, width, height };

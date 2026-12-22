@@ -21,6 +21,7 @@
       else if (kind === 'chapter') {
         setText(one('.section-number'), String(slide.number).padStart(2, '0'));
         setText(heading, slide.title);
+        if (slide.subtitle && heading) heading.after(Object.assign(scene.ownerDocument.createElement('p'), { className: 'subtitle reveal', textContent: slide.subtitle, style: '--order:2' }));   // (a PowerPoint section header's second text)
       } else if (kind === 'quote' || kind === 'statement') {
         setText(one('blockquote'), kind === 'quote' ? slide.quote : slide.title);
         const source = one('.quote-source');

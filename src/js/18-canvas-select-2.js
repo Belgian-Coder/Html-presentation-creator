@@ -138,8 +138,9 @@
     /** A block dragged out of the layout: placed freely where it was, moved by the drag (dx, dy in slide pixels), one undo step.
         copying: a copy stays in the layout, and Ctrl+D then repeats the same move (smart duplicate). */
     dropFreely(element, dx, dy, copying) {
-      editor.nextLabel = ui(copying ? 'editor.historyDragCopy' : 'editor.historyPlaceFreely');
       const unit = this.frameOf(element);   // (a framed picture: its frame goes, or the frame would cut it away)
+      if (this.turnAbove(unit)) { showToast(ui('editor.alignTurnedGroup')); return; }   // (its place would count along the turned box)
+      editor.nextLabel = ui(copying ? 'editor.historyDragCopy' : 'editor.historyPlaceFreely');
       this.change(() => {
         const measured = this.measureForFree(unit);   // (before the copy goes in front of it)
         if (copying) editorLayers.leaveCopies([unit]).forEach(node => node.nodeType === Node.ELEMENT_NODE && node.removeAttribute('data-editor-home'));

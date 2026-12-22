@@ -90,6 +90,7 @@
       canvas.addEventListener('paste', event => {   // only plain text comes in
         if (!event.target.closest || !event.target.closest('[contenteditable="true"]')) return;
         event.preventDefault();
+        if (editorLayers.refuses([event.target])) return;   // (reached with Tab: a click does not start typing in a locked text)
         if (this.pasteFileInText(event)) return;   // (a screenshot: a picture placed freely, not into the text)
         if (editorGrid.pasteIntoTable(event)) return;   // (cells from Excel into a table: the grid fills from this cell)
         const raw = (event.clipboardData || window.clipboardData).getData('text/plain');
@@ -108,12 +109,13 @@
         this.finishTyping();   // (and the words typed after it are a new step; round 243 final: with the end of typing's own work, Keep fitting, the slide name that follows its heading, the slide list)
       });
       canvas.addEventListener('keydown', event => this.onTypingKey(event));
-      canvas.addEventListener('beforeinput', event => this.codeBeforeInput(event));   // (round 290: typing, a drop or a spelling fix over several lines of a code window)
+      canvas.addEventListener('beforeinput', event => { if (event.target.isContentEditable && editorLayers.refuses([event.target])) { event.preventDefault(); event.stopPropagation(); } else this.codeBeforeInput(event); });   // (round 290: typing, a drop or a spelling fix over several lines of a code window)
       canvas.addEventListener('cut', event => {   // (round 290: a cut of several lines of a code window: the lines go to the clipboard, then out of the code, one undo step)
         const body = event.target.closest && event.target.closest('.fx-code-body'), at = body && this.codeSpansRows() && codeSelectionIn(body);
         if (!at) return;
         event.preventDefault();
         event.stopPropagation();
+        if (editorLayers.refuses([event.target])) return;
         if (event.clipboardData) event.clipboardData.setData('text/plain', codeTextOf(body.closest('.fx-code')).slice(Math.min(...at), Math.max(...at)));
         this.codeEdit(event.target, '', ui('cmd.cut'));
       });
@@ -231,6 +233,12 @@
     /** A key in a text of the slide: Enter finishes the text (or makes the next point), Shift+Enter a new line, Tab and Backspace act on points, Ctrl+B/I/U format. */
     onTypingKey(event) {
       if (!event.target.isContentEditable || event.isComposing || event.keyCode === 229) return;   // typing with an input method: leave it alone
+      if (editorLayers.isLocked(event.target)) {   // (reached with Tab: the keyboard may pass, nothing changes)
+        const command = event.ctrlKey || event.metaKey;
+        if (event.key === 'Tab' && !command && !event.altKey) { editorTools.onKey(event); return; }
+        if (['Backspace', 'Delete', 'Enter'].includes(event.key) || (command && ['b', 'i', 'u'].includes(event.key.toLowerCase()))) { event.preventDefault(); editorLayers.refuses([event.target]); return; }
+        if (event.key.length === 1 && !command) return;   // (beforeinput refuses it)
+      }
       if (this.codeKey(event)) return;   // (a code window: Ctrl+A takes all its lines)
       if (editorGrid.onTableKey(event)) return;   // (a table cell: Enter and the arrows go to the next cell)
       if (event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey && this.indentPoint(event)) return;   // (a point of a list: Tab makes it a sub-point, Shift+Tab takes it out)

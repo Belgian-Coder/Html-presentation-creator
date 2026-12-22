@@ -48,9 +48,9 @@
         if (title.getAttribute('style') === '') title.removeAttribute('style');
       });
       copy.querySelectorAll('[class=""]').forEach(element => element.removeAttribute('class'));
-      // Chrome types a non-breaking space at the end of a word; a normal space reads better in the file (French typography's before : and inside « » stays)
+      // Chrome types a non-breaking space at the end of a word; a normal space reads better in the file (French typography's before : and inside « » stays, and the one that holds a number together: 10 000, 5 %)
       const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
-      while (walker.nextNode()) if (walker.currentNode.nodeValue.includes('\u00a0')) walker.currentNode.nodeValue = walker.currentNode.nodeValue.replace(/(?<!«)\u00a0(?![:;?!»])/g, ' ');
+      while (walker.nextNode()) if (walker.currentNode.nodeValue.includes('\u00a0')) walker.currentNode.nodeValue = walker.currentNode.nodeValue.replace(/(?<!«)\u00a0(?![:;?!»])/g, (space, at, text) => (/\d/.test(text[at - 1] || '') && /[\p{L}\d%‰€$£¥°]/u.test(text[at + 1] || '') ? space : ' '));
       // a title read out as one word ("IDEA", "Thank you") follows its edited letters
       copy.querySelectorAll('h1[aria-label], h2[aria-label]').forEach(title => {
         if (!title.hasAttribute('data-edit-attr') && title.textContent.trim()) title.setAttribute('aria-label', title.textContent.replace(/\s+/g, ' ').trim());
