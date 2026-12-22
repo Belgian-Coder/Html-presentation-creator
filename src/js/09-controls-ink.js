@@ -210,14 +210,14 @@
       this.render();
       this.sendAll();
     },
-    /** A copy of the lines of every slide, by slide name (what Keep drawings in the file took: its Undo gives them back). */
-    taken() { return Array.from(this.strokes, ([index, lines]) => [scenes[index].dataset.name, lines.map(line => Object.assign({}, line, { points: line.points.slice() }))]); },
-    /** Lines taken before (taken()) come back on their slides, in both windows and in this browser. */
+    /** A copy of the slides' own lines, by slide name, of the slides `names` (all of them without): what Keep drawings in the file takes. */
+    taken(names) { return Array.from(this.byName()).filter(([name]) => !names || names.includes(name)).map(([name, lines]) => [name, lines.map(line => Object.assign({}, line, { points: line.points.slice() }))]); },
+    /** Lines taken before (taken()) come back on their slides, under the lines drawn since, in both windows and in this browser. */
     bringBack(list) {
       list.forEach(([name, lines]) => {
         const index = scenes.findIndex(scene => scene.dataset.name === name);
         if (index < 0) return;
-        this.strokes.set(index, inkLines(lines));
+        this.strokes.set(index, inkLines(lines).concat(this.strokes.get(index) || []));
         sendToPeer('ink', { slideIndex: index, strokes: this.strokes.get(index) });
         this.keep(index);
       });
@@ -231,12 +231,21 @@
       this.store().then(db => db && idbRun(db, 'slides', 'readwrite', store => store.clear())).catch(() => {});
       this.render();
     },
-    /** The slides' own lines go (Keep drawings in the file took them), in both windows and in this browser; the boards' lines stay. */
-    forgetSlideLines() {
+    /** The lines in `list` (taken(); without it, all the slides' own lines) go, in both windows and in this browser; every other line, a board's too, stays. */
+    forgetSlideLines(list) {
+      const gone = list && new Map(list);
       Array.from(this.strokes.keys()).forEach(index => {
-        const board = (this.strokes.get(index) || []).filter(line => line.board === true);
-        if (board.length) this.strokes.set(index, board); else this.strokes.delete(index);
-        sendToPeer('ink', { slideIndex: index, strokes: board });
+        if (gone && !(scenes[index] && gone.has(scenes[index].dataset.name))) return;
+        let left = this.strokes.get(index) || [];
+        if (gone) {
+          left = left.slice();
+          inkLines(gone.get(scenes[index].dataset.name)).forEach(line => {
+            const text = JSON.stringify(line), at = left.findIndex(other => JSON.stringify(inkLines([other])[0]) === text);
+            if (at >= 0) left.splice(at, 1);
+          });
+        } else left = left.filter(line => line.board === true);
+        if (left.length) this.strokes.set(index, left); else this.strokes.delete(index);
+        sendToPeer('ink', { slideIndex: index, strokes: left });
         this.keep(index);
       });
       this.render();

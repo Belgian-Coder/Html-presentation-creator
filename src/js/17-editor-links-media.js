@@ -1,5 +1,5 @@
 //@ Section 17: mediaInventory, the Pictures and media window (the files in ASSETS with their size and uses, Merge duplicates, Remove unused, Replace everywhere, Relink).
-//@ uses: fileSizeText, editor, deckAssets, ui, escapeHtml, assetRefsOf, editorCanvas, mediaShrink, emptyState, pictureCreditsOf, creditHtml, runSafely, editorBlocks, writeAssetsOf, showToast, addAsset (from 03-helpers-data, 17-editor-core-editor, 02-state, 04-texts, 03-helpers, 15-images, 18-editor-canvas, 17-editor-shrink, 20-editor-gallery, 19c-blocks, 03c-interface)
+//@ uses: fileSizeText, editor, deckAssets, ui, dataBlocks, escapeHtml, assetRefsOf, editorCanvas, mediaShrink, emptyState, pictureCreditsOf, creditHtml, runSafely, editorBlocks, writeAssetsOf, showToast, addAsset (from 03-helpers-data, 17-editor-core-editor, 02-state, 04-texts, 03-helpers, 15-images, 18-editor-canvas, 17-editor-shrink, 20-editor-gallery, 19c-blocks, 03c-interface, 01b-data-blocks)
 //@ where: editor-only
   /* ---- Pictures and media… (File menu, and All slides › Pictures and media) ----
      Every file kept in the ASSETS block (pictures, videos, sounds) with its size in the file, its kind and the slides
@@ -54,6 +54,8 @@
       const groups = Array.from(byData.values()).filter(list => list.length > 1);
       return { assets, uses, groups };
     },
+    /** False when the reusable blocks cannot be read: a file that looks unused may be a block's, so none is removed or renamed away. */
+    blocksRead() { return dataBlocks.readable('deckBlocks', editor.model); },
     /** What kind of file an element wants from its asset attribute: 'image', 'video', 'audio' or '' (any). */
     expectedKind(element, attribute) {
       if (/^data-narration-captions(-|$)/.test(attribute)) return '';   // (its captions, in any language)
@@ -105,8 +107,9 @@
       const fontFamilies = new Set((fontsText.match(/font-family:\s*['"]?[^;'"]+/g) || []).map(found => found.replace(/font-family:\s*['"]?/, '')));
       const sameAs = new Map();
       groups.forEach(group => { const keeper = this.keeperOf(group, uses); group.forEach(name => { if (name !== keeper) sameAs.set(name, keeper); }); });
-      const unused = Object.keys(assets).filter(name => this.isUnused(uses.get(name)));
-      const merges = this.mergeable(groups, uses);
+      const blocksRead = this.blocksRead();
+      const unused = blocksRead ? Object.keys(assets).filter(name => this.isUnused(uses.get(name))) : [];
+      const merges = blocksRead ? this.mergeable(groups, uses) : [];
       const shrinkable = mediaShrink.candidates({ assets, uses }).length;   // Make smaller…
       const mediaSize = Object.keys(assets).reduce((sum, name) => sum + String(assets[name]).length, 0);
       const rows = Object.keys(assets).map(name => ({ name, size: String(assets[name]).length })).sort((a, b) => b.size - a.size);
@@ -120,6 +123,7 @@
         (merges.length ? '<button type="button" class="media-merge" title="' + escapeHtml(ui('media.mergeTooltip')) + '">' + escapeHtml(ui('media.merge', { count: merges.length })) + '</button>' : '') +
         (unused.length ? '<button type="button" class="media-remove" title="' + escapeHtml(ui('media.removeTooltip')) + '">' + escapeHtml(ui('media.remove', { count: unused.length })) + '</button>' : '') +
         (shrinkable ? '<button type="button" class="media-shrink" title="' + escapeHtml(ui('media.shrinkTooltip')) + '">' + escapeHtml(ui('media.shrink', { count: shrinkable })) + '</button>' : '') + '</div>' +
+        (blocksRead ? '' : '<p class="editor-note is-warning">' + escapeHtml(ui('media.blocksUnread')) + '</p>') +
         (missing.length ? '<p class="editor-note is-warning">' + escapeHtml(ui('media.missingNote', { count: missing.length })) + '</p>' : '') +
         (rows.length || missing.length ? '<p class="editor-note is-tip">' + escapeHtml(ui('media.intro')) + '</p>' : emptyState('media', 'media.noneTitle', 'media.none')) +
         '<ul class="media-list">' + list + '</ul>' + this.creditsHtml(scenesNow) + '</div>';
@@ -142,7 +146,7 @@
         '<div class="media-text"><b class="media-name">' + escapeHtml(name) + '</b>' +
         '<span class="media-meta">' + escapeHtml(ui('media.kind_' + kind) + (format ? ' · ' + format : '') + ' · ' + this.kilobytes(size)) + '</span>' +
         (where ? '<span class="media-uses"><span>' + escapeHtml(ui('media.usedOn')) + '</span>' + where + '</span>' : '') +
-        (this.isUnused(use) ? '<span class="media-flag is-unused">' + escapeHtml(ui('media.unused')) + '</span>' : '') +
+        (this.isUnused(use) && this.blocksRead() ? '<span class="media-flag is-unused">' + escapeHtml(ui('media.unused')) + '</span>' : '') +
         (sameAs.has(name) ? '<span class="media-flag is-same">' + escapeHtml(ui('media.sameAs', { name: sameAs.get(name) })) + '</span>' : '') + '</div>' +
         (!/^data:text\/vtt/i.test(String(assets[name])) && (use.slides.length || use.logo) ? '<button type="button" class="media-replace" title="' + escapeHtml(ui('media.replaceTooltip')) + '">' + escapeHtml(ui('media.replace')) + '</button>' : '') + '</li>';
     },
@@ -261,6 +265,7 @@
     },
     /** Merges copies of the same file into one (one undo step) and says how many. */
     mergeDuplicates() {
+      if (!this.blocksRead()) { showToast(ui('media.blocksUnread')); return; }
       const merged = this.change(ui('media.historyMerge'), () => {
         const { assets, uses, groups } = this.scan();
         const pairs = this.mergeable(groups, uses);
@@ -275,6 +280,7 @@
     },
     /** Removes the files nothing uses (one undo step) and says how many. */
     removeUnused() {
+      if (!this.blocksRead()) { showToast(ui('media.blocksUnread')); return; }
       const removed = this.change(ui('media.historyRemove'), () => {
         const { assets, uses } = this.scan();
         const names = Object.keys(assets).filter(name => this.isUnused(uses.get(name)));
@@ -330,7 +336,7 @@
         } else {
           const newName = addAsset(assets, dataUrl, name.replace(/^img\//, '').replace(/\.[^.]+$/, '') + '-new');
           count = this.repoint(name, newName);
-          if (!use.templates && !use.elsewhere) delete assets[name];
+          if (!use.templates && !use.elsewhere && this.blocksRead()) delete assets[name];
         }
         writeAssetsOf(editor.model, assets);
         return count;

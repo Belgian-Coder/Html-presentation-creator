@@ -110,6 +110,7 @@
       const list = this.list, choice = this.options;
       const widthOption = (value, key) => '<option value="' + value + '"' + (choice.width === value ? ' selected' : '') + '>' + escapeHtml(ui(key)) + '</option>';
       mediaInventory.grid.innerHTML = '<div class="media-box media-shrink-box"><p class="editor-note is-tip">' + escapeHtml(ui('media.shrinkNote')) + '</p>' +
+        (mediaInventory.blocksRead() ? '' : '<p class="editor-note is-warning">' + escapeHtml(ui('media.blocksUnread')) + '</p>') +
         '<div class="media-shrink-options">' +
         '<label><span>' + escapeHtml(ui('media.shrinkWidth')) + '</span><select data-shrink="width">' + widthOption(1920, 'media.shrinkWidth1920') + widthOption(2560, 'media.shrinkWidth2560') + widthOption(0, 'media.shrinkWidthKeep') + '</select></label>' +
         '<label><span>' + escapeHtml(ui('media.shrinkQuality')) + ': <b class="shrink-quality-value">' + choice.quality + '</b></span><input type="range" min="40" max="95" step="5" value="' + choice.quality + '" data-shrink="quality"></label>' +
@@ -140,6 +141,7 @@
         let result;
         try { result = await this.encode(this.source[item.name], this.options); } catch (error) { result = { failed: true }; }
         if (result.after && result.after.length >= item.size * 0.95) result = { stays: true, from: result.from, to: result.to };   // (under 5% saved: not worth a new file)
+        if (result.after && this.wouldRename(this.source[item.name], result.after)) result = { stays: true, from: result.from, to: result.to };
         if (round !== this.round) return;
         this.results.set(item.name, result);
         this.paint();
@@ -172,6 +174,8 @@
       if (total) total.textContent = waiting ? ui('media.shrinkWorking') : count ? ui('media.shrinkTotal', { size: kb(before - after), percent: Math.round((1 - after / before) * 100), before: kb(before), after: kb(after) }) : ui('media.shrinkNoGain');
       box.querySelector('.shrink-apply').disabled = !!waiting || !count;
     },
+    /** True when the smaller file has another type (so a new name) while the blocks cannot be read: the picture then stays. */
+    wouldRename(before, after) { return this.mimeOf(before) !== this.mimeOf(after) && !mediaInventory.blocksRead(); },
     /** Puts the smaller file in place of `name` in `assets` (the same name, or a new one when the type changed or a layout still names the old file); gives the bytes saved. Call inside an undo step. */
     putIn(assets, use, name, after) {
       const saved = String(assets[name]).length - after.length;
@@ -181,7 +185,7 @@
       } else {
         const newName = addAsset(assets, after, name.replace(/^img\//, '').replace(/\.[^.]+$/, ''));
         mediaInventory.repoint(name, newName);
-        if (!use.templates && !use.elsewhere) delete assets[name];
+        if (!use.templates && !use.elsewhere && mediaInventory.blocksRead()) delete assets[name];   // (an unread block may use the old file)
       }
       return saved;
     },

@@ -6,7 +6,7 @@
      `<svg class="ink-kept" data-ink>`: ONE undo step. A line drawn at click N goes in a `<g data-reveal-step="N">`, so it appears at
      that click again (applyCueState shows it, as any click item). A slide that kept lines before gets the new ones added. The talk's
      lines are then cleared (they are in the file now: shown twice they would look darker); Undo brings them back (the undo step
-     carries them: inkTaken), Redo clears them again. COPY_POLICY drops the layer from a copy for review, unless the copy is made With drawings. */
+     carries them: inkTaken), Redo clears those lines again (never one drawn since). COPY_POLICY drops the layer from a copy for review, unless the copy is made With drawings. */
   const editorInk = {
     /** True when a slide of the file holds kept drawings. */
     hasKept() { return editor.modelScenes().some(scene => scene.querySelector(':scope > svg[data-ink]')); },
@@ -37,15 +37,15 @@
           editor.changedNodes.add(scene);
         }));
       } finally { editor.nextLabel = null; }
-      const step = editor.history[editor.history.length - 1];
-      if (step) step.inkTaken = ink.taken();   // (Undo gives the talk its lines back)
-      ink.forgetSlideLines();   // (the boards' lines were not kept: they stay with the talk)
+      const step = editor.history[editor.history.length - 1], taken = ink.taken(slides.map(scene => scene.dataset.name));
+      if (step) step.inkTaken = taken;   // (Undo gives the talk these lines back)
+      ink.forgetSlideLines(taken);   // (only the lines written: a board's lines and a slide not kept stay with the talk)
       showToast(ui('editor.inkKept', { count: slides.length }));
     },
     /** Undo or Redo of Keep drawings: `snapshot.inkTaken` (Undo) gives the talk its lines back, `snapshot.inkAgain` (Redo) clears them again. */
     afterRestore(snapshot) {
       if (snapshot.inkTaken) ink.bringBack(snapshot.inkTaken);
-      if (snapshot.inkAgain) ink.forgetSlideLines();
+      if (snapshot.inkAgain) ink.forgetSlideLines(snapshot.inkAgain);
     },
     /** Slide › Drawings from the talk › Remove kept drawings: the layers leave every slide, or only the selected slide (`thisSlide`); ONE undo step. */
     remove(thisSlide) {

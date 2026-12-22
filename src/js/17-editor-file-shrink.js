@@ -192,6 +192,7 @@
     draw() {
       const any = this.items.length > 0;
       this.grid.innerHTML = '<div class="media-shrink-box shrink-file-box"><p class="editor-note is-tip">' + escapeHtml(ui('shrinkFile.note')) + '</p>' +
+        (this.blocksRead() ? '' : '<p class="editor-note is-warning">' + escapeHtml(ui('media.blocksUnread')) + '</p>') +
         '<p class="editor-note shrink-file-parts">' + escapeHtml(this.partsText(this.parts, null)) + '</p>' +
         (any ? '<p class="media-shrink-total" role="status" aria-live="polite"></p>' : '<p class="editor-note">' + escapeHtml(ui('shrinkFile.none')) + '</p>') + this.dropFontsHtml() +
         this.sectionHtml('picture', 'shrinkFile.secPictures') + this.sectionHtml('unused', 'shrinkFile.secUnused') + this.sectionHtml('media', 'shrinkFile.secMedia') + this.fontsHtml() +
@@ -244,7 +245,7 @@
         let result;
         try {
           const made = await pictureOptimiser.shrink(this.source[item.name], { fills: this.fills(editor.model, item.name) });   // (a slide's background or a slide-wide picture: kept up to 3840 px, as when it was chosen)
-          result = made.changed && made.dataUrl.length < item.size ? { after: made.dataUrl, from: made.from, to: made.to } : { stays: true };
+          result = made.changed && made.dataUrl.length < item.size && !mediaShrink.wouldRename(this.source[item.name], made.dataUrl) ? { after: made.dataUrl, from: made.from, to: made.to } : { stays: true };
         } catch (error) { result = { failed: true }; }
         if (round !== this.round) return;
         this.results.set(item.name, result);
@@ -290,12 +291,12 @@
       let saved = 0;
       mediaInventory.change(ui('shrinkFile.history'), () => {
         const { assets, uses } = mediaInventory.scan();
+        unused.forEach(item => {   // (before the pictures: a smaller picture may take the name of a file with the same data, which must then stay)
+          if (hasOwn(assets, item.name) && mediaInventory.isUnused(uses.get(item.name))) { saved += String(assets[item.name]).length; delete assets[item.name]; }
+        });
         pictures.forEach(([name, result]) => {
           const use = uses.get(name);
           if (use && hasOwn(assets, name) && !mediaInventory.isUnused(use)) saved += mediaShrink.putIn(assets, use, name, result.after);
-        });
-        unused.forEach(item => {
-          if (hasOwn(assets, item.name) && mediaInventory.isUnused(uses.get(item.name))) { saved += String(assets[item.name]).length; delete assets[item.name]; }
         });
         writeAssetsOf(editor.model, assets);
       });

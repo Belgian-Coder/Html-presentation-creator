@@ -1,6 +1,6 @@
 //@ Section 17: editorNarration, second half: recording, keeping and removing a narration, captions, the preview player, transcripts; then editorLesson (branching lessons).
 //@ inside: const editorNarration = { ... } (from 17-editor-narration; the object ends here)
-//@ uses: outputScope, editor, showToast, lessonPaths, state, escapeHtml, editorCanvas, mediaCaptions, microphone, listenToLevel, titleOf, narratedPlay, deckLanguages, editorLanguages, canRecordSound, makeRecorder, stopRecorder, ui, blobToDataUrl, editorTalkView (from 17-editor-core-editor, 03c-interface, 16-lesson-paths, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 16-microphone, 04b-languages, 17-editor-languages, 04-texts, 03-helpers-data, 16-narrated-play, 17-editor-routes-view)
+//@ uses: outputScope, editor, showToast, lessonPaths, state, dataBlocks, escapeHtml, editorCanvas, mediaCaptions, microphone, listenToLevel, titleOf, narratedPlay, deckLanguages, editorLanguages, canRecordSound, makeRecorder, stopRecorder, ui, blobToDataUrl, editorTalkView (from 17-editor-core-editor, 03c-interface, 16-lesson-paths, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 16-microphone, 04b-languages, 17-editor-languages, 04-texts, 03-helpers-data, 16-narrated-play, 17-editor-routes-view, 01b-data-blocks)
 //@ where: editor-only
     /* ---- Recording ---- */
     /** Starts recording: the browser asks for the microphone now, not before; then the 3-2-1 count-in (it can be switched off). */
@@ -12,7 +12,7 @@
       if (!stream) { showToast(ui('editor.narrationNoMic')); return; }
       if (!this.box || !this.box.isConnected || this.state !== 'idle') { microphone.close(stream); return; }   // (the window closed while the browser asked)
       const recorder = makeRecorder(stream);
-      if (!recorder) { showToast(ui('editor.narrationNoRecorder')); return; }
+      if (!recorder) { microphone.close(stream); showToast(ui('editor.narrationNoRecorder')); return; }
       this.stream = stream;
       this.recorder = recorder;
       this.steps = [];
@@ -112,12 +112,14 @@
     },
     /** The slide and the language the window works on now. */
     target() { return { name: this.name, lang: this.lang }; },
-    /** Runs `work(assets)` on the model as ONE undo step named by `labelKey`, on the slide and language of `target` (asked for now: a sound may be read for a moment while the window goes on); files no slide names any more are dropped from the block. */
-    change(labelKey, work, target = this.target()) {
+    /** Runs `work(assets)` on the model as ONE undo step named by `labelKey`, on the slide and language of `target` (asked for now: a sound may be read for a moment while the window goes on); files no slide names any more are dropped from the block. `done` runs only when the step was made. */
+    change(labelKey, work, target = this.target(), done = null) {
       editor.whenModelFree().then(free => {
         const shown = this.target();
         this.name = target.name; this.lang = target.lang;
-        try { this.changeNow(labelKey, work, free); } finally { this.name = shown.name; this.lang = shown.lang; }
+        let made = false;
+        try { made = this.changeNow(labelKey, work, free); } finally { this.name = shown.name; this.lang = shown.lang; }
+        if (made && done) done();
         this.draw();
       });
     },
@@ -133,13 +135,16 @@
         editor.edit(() => {
           const assets = editor.modelAssets();
           work(assets, scene);
-          before.forEach(name => { if (name && hasOwn(assets, name) && !this.stillUsed(name)) delete assets[name]; });
+          before.forEach(name => { if (name && hasOwn(assets, name) && !this.stillUsed(name) && dataBlocks.readable('deckBlocks', editor.model)) delete assets[name]; });   // (an unread block may use the old file)
           writeAssetsOf(editor.model, assets);
         }, { node: scene });
       } finally { editor.nextLabel = null; editor.nextWhere = undefined; }
+      return true;
     },
+    /** A message about the change just made; its Undo takes back that step only (undo draws the window again). */
+    said(message) { if (editor.undoToast) editor.undoToast(message); },
     /** Undo or Redo with the window open: the sound and its waveform are read again. */
-    afterRestore() { this.stopPlayer(); this.peaks = {}; this.draw(); },
+    afterRestore() { this.stopPlayer(); this.peaks = {}; this.ttsFor = ''; this.draw(); },
     /** The slide gets this sound (steps: the marked click times; none: they are cleared) and loses the old sound and captions. */
     keep(dataUrl, length, steps, labelKey, target) {
       const shown = target.name === this.name && target.lang === this.lang;   // (else the window went on: what it plays and says there stays)
@@ -151,18 +156,16 @@
         scene.setAttribute(this.at('data-narration'), addAsset(assets, dataUrl, hint));
         scene.setAttribute(this.at('data-narration-length'), String(length));
         if (steps.length) scene.setAttribute(this.at('data-narration-steps'), steps.join(',')); else scene.removeAttribute(this.at('data-narration-steps'));
-      }, target);
+      }, target, () => this.said(ui('editor.narrationSaved', { length: this.secondsText(length) })));
       if (shown) this.note = '';
-      showToast(ui('editor.narrationSaved', { length: this.secondsText(length) }), null, { label: ui('toast.undoAction'), run: () => { editor.undo(); this.draw(); } });
     },
     /** Delete narration: the sound, its times and its captions leave the slide (one undo step). */
     remove() {
       const slide = this.sceneNow();
       if (!slide || !slide.hasAttribute(this.at('data-narration'))) return;
       this.stopPlayer();
-      this.change('editor.narrationHistoryDelete', (assets, scene) => [this.at('data-narration'), this.at('data-narration-length'), this.at('data-narration-steps'), this.at('data-narration-captions'), this.lang ? '' : 'data-narration-media'].forEach(name => name && scene.removeAttribute(name)));   // (how the slide's clips share the sound is for every language)
+      this.change('editor.narrationHistoryDelete', (assets, scene) => [this.at('data-narration'), this.at('data-narration-length'), this.at('data-narration-steps'), this.at('data-narration-captions'), this.lang ? '' : 'data-narration-media'].forEach(name => name && scene.removeAttribute(name)), this.target(), () => this.said(ui('editor.narrationDeleted')));   // (how the slide's clips share the sound is for every language)
       this.note = '';
-      showToast(ui('editor.narrationDeleted'), null, { label: ui('toast.undoAction'), run: () => editor.undo() });
     },
     /** Use an audio file instead of recording. */
     importFile() {
@@ -249,21 +252,23 @@
       this.player = null;
     },
 
-    /** True when a slide has a recorded narration without captions in some language: its notes are its transcript. */
-    needsTranscript(scene) { return ['', ...editorLanguages.list().map(entry => entry.code)].some(code => scene.hasAttribute(deckLanguages.narrationName('data-narration', code)) && !scene.hasAttribute(deckLanguages.narrationName('data-narration-captions', code))); },
+    /** The transcripts a narrated copy writes on `scene`: [{ code, items }] ('' = the original notes), one for each language whose narration is a recording without captions, from that language's notes (else the original's). */
+    transcriptPlan(scene) {
+      const aside = scene.querySelector('aside.speaker-notes'), codes = new Set();
+      ['', ...editorLanguages.list().map(entry => entry.code)].forEach(code => {
+        const source = deckLanguages.narrationSource(scene, code);
+        if (source === null || !scene.hasAttribute(deckLanguages.narrationName('data-narration', source)) || scene.hasAttribute(deckLanguages.narrationName('data-narration-captions', source))) return;
+        codes.add(code && aside && deckLanguages.translationOf(aside, code) !== null ? code : '');
+      });
+      return Array.from(codes, code => ({ code, items: this.transcriptNotes(scene, code).filter(item => item.text.trim()) })).filter(entry => entry.items.length);
+    },
     /** A narrated copy (no notes): such a slide keeps its speaker notes as data-transcript, one line each ("@2 " in front: the line
         belongs to click step 2), so the Transcript panel has words for it; translated notes as data-transcript-<code>. */
     bakeTranscripts(copy) {
       copy.querySelectorAll('section.scene').forEach(scene => {
-        if (!this.needsTranscript(scene)) return;
-        const aside = scene.querySelector('aside.speaker-notes');
-        ['', ...editorLanguages.list().map(entry => entry.code)].forEach(code => {
-          if (code && (!aside || deckLanguages.translationOf(aside, code) === null)) return;
-          const lines = this.transcriptNotes(scene, code).map(item => {
-            const text = item.text.replace(/\s+/g, ' ').trim();
-            return text && item.step ? '@' + item.step + ' ' + text : text;
-          }).filter(Boolean);
-          if (lines.length) scene.setAttribute(code ? 'data-transcript-' + code : 'data-transcript', lines.join('\n'));
+        this.transcriptPlan(scene).forEach(({ code, items }) => {
+          const lines = items.map(item => (item.step ? '@' + item.step + ' ' : '') + item.text.replace(/\s+/g, ' ').trim());
+          scene.setAttribute(code ? 'data-transcript-' + code : 'data-transcript', lines.join('\n'));
         });
       });
     },
@@ -280,7 +285,7 @@
       const kept = scope ? new Set(scope.names) : null, extras = scope ? scope.names.length - picked.names.length : 0;
       const name = exportStem(picked.route) + '-narrated.html';
       // speaker notes are private: a slide without captions gets its notes as the transcript only when the author says yes
-      const noteSlides = editor.modelScenes().filter(scene => !kept || kept.has(scene.getAttribute('data-name'))).filter(scene => this.needsTranscript(scene) && this.transcriptNotes(scene, '').some(item => item.text.trim()));
+      const noteSlides = editor.modelScenes().filter(scene => !kept || kept.has(scene.getAttribute('data-name'))).filter(scene => this.transcriptPlan(scene).length);
       let notesTranscript = false;
       if (noteSlides.length) {
         notesTranscript = await this.askNotes(noteSlides);
@@ -295,7 +300,8 @@
         const dialog = editor.openDialog(ui('editor.narrationNotesTitle'), { icon: 'mic' });
         const grid = dialog.querySelector('.editor-template-grid'), scenes = editor.modelScenes();
         const preview = list.map(scene => '<li><b>' + escapeHtml(ui('editor.narrationNotesSlide', { number: scenes.indexOf(scene) + 1, title: titleOf(scene) })) + '</b>' +
-          this.transcriptNotes(scene, '').map(item => item.text.replace(/\s+/g, ' ').trim()).filter(Boolean).map(text => '<span>' + escapeHtml(text) + '</span>').join('') + '</li>').join('');
+          this.transcriptPlan(scene).map(({ code, items }) => (editorLanguages.list().length ? '<i>' + escapeHtml(editorLanguages.nameOf(code)) + '</i>' : '') +
+            items.map(item => '<span>' + escapeHtml(item.text.replace(/\s+/g, ' ').trim()) + '</span>').join('')).join('') + '</li>').join('');
         grid.innerHTML = '<div class="narr-ask"><p>' + escapeHtml(ui(list.length === 1 ? 'editor.narrationNotesAskOne' : 'editor.narrationNotesAsk', { count: list.length })) + '</p>' +
           '<ul class="narr-notes-preview" aria-label="' + escapeHtml(ui('editor.narrationNotesPreview')) + '">' + preview + '</ul><div class="editor-buttons"><button type="button" class="is-primary" data-answer="no">' + escapeHtml(ui('editor.narrationNotesNo')) + '</button><button type="button" data-answer="yes">' + escapeHtml(ui('editor.narrationNotesYes')) + '</button></div></div>';
         const answer = value => { watcher.disconnect(); if (!dialog.hidden) editor.closeDialog(); resolve(value); };
