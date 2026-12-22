@@ -79,7 +79,7 @@
       this.renderRow();
     },
     /** Tells an overlay window whether it shows the live captions. */
-    sendConfig(item) { postToWindow(item.win, 'overlay', { cmd: 'config', captions: this.options.captions }); },
+    sendConfig(item) { this.loadOptions(); postToWindow(item.win, 'overlay', { cmd: 'config', captions: this.options.captions }); },
     /** More › Broadcast overlay…: opens it, or brings the open one forward. */
     open() {
       this.loadOptions();

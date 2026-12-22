@@ -268,7 +268,7 @@
         if (newTexts.length) slideTexts.writeInto(this.model, newTexts);
         newTexts.forEach(key => { applied.texts[key] = JSON.stringify(texts[key]); });
         const newSwaps = Array.from(imageSwaps.swapped.keys()).filter(key => applied.swaps[key] !== imageSwaps.swapped.get(key).dataUrl.length + '|' + imageSwaps.swapped.get(key).fileName);
-        if (newSwaps.length) imageSwaps.writeInto(this.model, newSwaps);
+        if (newSwaps.length && !dataBlocks.keptFor(this.model).has('deckAssets')) imageSwaps.writeInto(this.model, newSwaps);   // (an ASSETS block that cannot be read: a swap stays in this browser)
         newSwaps.forEach(key => { applied.swaps[key] = imageSwaps.swapped.get(key).dataUrl.length + '|' + imageSwaps.swapped.get(key).fileName; });
       });
       this.htmlCache = new WeakMap();   // the logo and slides may have changed: the next snapshot reads them again

@@ -173,7 +173,7 @@
     /** The colours of theme `name`, or null when there is no such theme. */
     colorsOf(name) {
       const themes = this.all();
-      return name && hasOwn(themes, name) && themes[name] && typeof themes[name] === 'object' ? themes[name] : null;
+      return name && hasOwn(themes, name) && themes[name] && typeof themes[name] === 'object' && !Array.isArray(themes[name]) ? themes[name] : null;
     },
     /** Keeps theme `name` with `colors` in this browser. */
     save(name, colors) {
@@ -260,11 +260,16 @@
     },
     /** True while the device asks for dark colours (prefers-color-scheme). */
     systemDark() { return !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); },
+    /** True when theme `name` shows a dark page: a theme without a #rrggbb background shows the style sheet's own. */
+    isDarkTheme(name) {
+      const background = (themeLibrary.colorsOf(name) || {})['--color-background'];
+      return isDarkColor(isHexColor(background) ? background : this.cssDefaults['--color-background']);
+    },
     /** Match the system on: the theme for the device's mode now; off: the theme on screen now stays as the chosen one. */
     setAuto(on) {
       this.choose();
       if (!on) { const name = this.activeThemeName(); this.write(CONFIG.storageKeys.themeAuto, null); if (name) this.write(CONFIG.storageKeys.theme, name); this.apply(); return; }
-      const now = this.activeThemeName(), usable = themeLibrary.usableNames(), side = dark => (now && isDarkColor(themeLibrary.colorsOf(now)['--color-background']) === dark ? now : usable.find(name => name === (dark ? 'Dark' : 'Light')) || usable.find(name => isDarkColor(themeLibrary.colorsOf(name)['--color-background']) === dark) || now);
+      const now = this.activeThemeName(), usable = themeLibrary.usableNames(), side = dark => (now && this.isDarkTheme(now) === dark ? now : usable.find(name => name === (dark ? 'Dark' : 'Light')) || usable.find(name => this.isDarkTheme(name) === dark) || now);
       this.write(CONFIG.storageKeys.themeAuto, { light: side(false), dark: side(true) });
       this.write(CONFIG.storageKeys.colors, null);
       this.apply();
@@ -272,9 +277,9 @@
     /** Match the system on: theme `name` becomes the light or the dark side, whichever kind it is. */
     chooseSide(name) {
       this.choose();
-      const kept = this.auto(), colours = themeLibrary.colorsOf(name);
-      if (!kept || !colours) return;
-      kept[isDarkColor(colours['--color-background']) ? 'dark' : 'light'] = name;
+      const kept = this.auto();
+      if (!kept || !themeLibrary.colorsOf(name)) return;
+      kept[this.isDarkTheme(name) ? 'dark' : 'light'] = name;
       this.write(CONFIG.storageKeys.themeAuto, kept);
       this.write(CONFIG.storageKeys.colors, null);
       this.apply();
@@ -351,8 +356,9 @@
     tryOut(values) {
       const look = this.trialLook = {};
       this.trial = true;   // (a try-out writes nothing and leaves the editor's own colours alone: apply skips the --chrome-* ones)
-      if (typeof values === 'string') this.useTheme(values); else this.set(values);
-      this.trial = false;
+      try {
+        if (typeof values === 'string') this.useTheme(values); else this.set(values);
+      } finally { this.trial = false; }
       return () => {
         if (this.trialLook !== look) return;   // (a real choice, or a newer try-out, took its place)
         this.trialLook = null;

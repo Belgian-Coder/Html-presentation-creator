@@ -193,7 +193,10 @@
     },
     /** The times of the file again (with the editor open: in its slides too); the versions' times kept in this browser go too. */
     reset() {
-      if (editorIsOpen()) editor.writeEstimates(Object.fromEntries(scenes.map((scene, index) => [scene.dataset.name, this.defaultSeconds[index]])));
+      if (editorIsOpen()) {   // (a slide that had no time and has none keeps none)
+        const written = editor.writtenTimes();
+        editor.writeEstimates(Object.fromEntries(scenes.map((scene, index) => [scene.dataset.name, this.defaultSeconds[index]]).filter(([name], index) => hasOwn(written, name) || scenes[index].dataset.estimate !== undefined)));
+      }
       storage.write(CONFIG.storageKeys.estimates, null);
       talkRoutes.list.forEach(route => storage.write(this.routeKey(route.id), null));
       this.load();

@@ -5,8 +5,8 @@ import { readRepo as read } from './helpers.mjs';
 
 test('operator desk: vibrate sits inside the stand by / go branch', () => {
   const text = read('src/js/12c-operator-desk.js'), at = text.indexOf('navigator.vibrate(');
-  const branch = text.lastIndexOf("if (newest.event === 'standby' || newest.event === 'go') {", at);
-  assert.ok(at > 0 && branch > 0 && text.slice(branch, at).indexOf('this.heard = newest.n') < 0, 'vibrate outside the stand by / go branch');
+  const branch = text.lastIndexOf("const event = ['go', 'standby'].find(", at);   // (round 329: the newest stand by or go of all new lines, not only the last line)
+  assert.ok(at > 0 && branch > 0 && text.slice(branch, at).indexOf('if (event) {') > 0 && text.slice(branch, at).indexOf('this.heard = newest.n') < 0, 'vibrate outside the stand by / go branch');
 });
 
 test('reading window: its own class and a shared rule for the larger rem', () => {

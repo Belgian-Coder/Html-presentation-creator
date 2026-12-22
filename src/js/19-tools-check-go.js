@@ -116,8 +116,8 @@
         only in a translation loses them there; the link written beside a QR code that has its address shows that address.
         One change; { removed, emptied }, or null when refused. */
     removeSampleTexts(targets, label) {
-      // (examples left only in a translation; a heading among them with only little words is the lead-in of an example heading, "Voici": it is emptied)
-      const translated = targets.filter(target => !this.isSampleElement(target) && !(target.matches('h1, h2, h3') && this.onlyLittleWords(target.textContent)));
+      // (examples left only in a translation: the text itself is the person's own, also a heading of little words such as "See all")
+      const translated = targets.filter(target => !this.isSampleElement(target) || this.isSampleInShownTranslationOnly(target));
       const linked = targets.filter(target => !translated.includes(target) && this.qrCodeOfLink(target));
       targets = Array.from(new Set(targets.filter(target => !translated.includes(target) && !linked.includes(target)).map(target => this.soleLineOf(target) || this.exampleHeadingOf(target) || target)));
       const emptied = targets.filter(target => this.sampleKeepsPlace(target)), removed = targets.filter(target => !emptied.includes(target));
@@ -159,6 +159,14 @@
         if (html || attribute.name === 'data-tr-orig') attribute.value = html; else element.removeAttribute(attribute.name);
       });
       if (element.hasAttribute('data-tr-orig') && element.querySelector('[data-sample]')) element.innerHTML = strip(element.innerHTML);
+    },
+    /** True on a canvas showing a translation that has example words while the text behind it (data-tr-orig) is the person's own. */
+    isSampleInShownTranslationOnly(element) {
+      const original = element.getAttribute('data-tr-orig');
+      if (original === null || original.includes('data-sample') || element.closest('[data-sample]') || !element.querySelector('[data-sample]')) return false;
+      const box = document.createElement('template');
+      box.innerHTML = original;
+      return !this.isSampleText(box.content.textContent, true);
     },
     /** The example words still in an element's translations (their data-sample parts), or '': Check my slides looks in every language. */
     sampleInTranslation(element) {

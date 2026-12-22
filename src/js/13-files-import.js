@@ -166,7 +166,7 @@
 
   /** Saves the theme of an imported file in this browser and uses it; returns what the toast says. */
   function importTheme(data) {
-    if (!data.colors || typeof data.colors !== 'object') throw new Error('the file has no colours');
+    if (!data.colors || typeof data.colors !== 'object' || Array.isArray(data.colors)) throw new Error('the file has no colours');
     if (colorSettings.hasOverrides() && !askToConfirm(ui('confirm.importThemeLosesColours'))) return ui('import.cancelled');
     const colors = {};
     let missing = 0;

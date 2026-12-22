@@ -77,6 +77,7 @@
     withCaption: true,       // a visible credit line under the picture
     results: [],
     round: 0,                // counts the searches, so an old answer is dropped
+    downloading: false,      // a picked picture is on its way (a search keeps its own busy mark)
 
     /** Opens the window: the note of what is sent, the search box (the slide's heading words), the source, the grid. */
     open() {
@@ -165,14 +166,19 @@
     /** A picture was picked: download it (a smaller rendition when the large one fails), then insert it and close the window. */
     async pick(item, results, message) {
       if (!item || results.getAttribute('aria-busy')) return;
+      if (this.downloading) { message.textContent = ui('web.downloading'); return; }
       if (isOffline()) { message.textContent = ui('web.offline'); return; }
+      const slide = editor.selected && editor.selected.getAttribute('data-name'), round = this.round;
+      this.downloading = true;
       results.setAttribute('aria-busy', 'true');
       message.textContent = ui('web.downloading');
-      const picture = await this.download(item);
-      results.removeAttribute('aria-busy');
+      let picture = null;
+      try { picture = await this.download(item); } finally { this.downloading = false; }
+      if (round === this.round) results.removeAttribute('aria-busy');
       if (!picture) { message.textContent = ui('web.downloadFailed'); return; }
       if (results.isConnected && !results.closest('.editor-dialog').hidden) editor.closeDialog();   // (never a window opened since)
-      this.insert(item, picture);
+      if (!(await editor.whenModelFree())) { editorCanvas.importLost(item.title); return; }   // (not while a save writes; the page reloads)
+      if (editorCanvas.backForImport(slide, item.title)) this.insert(item, picture);   // (on the slide it was chosen for)
     },
     /** The picture as a data: URL, at most WIDTH wide (Make smaller's way): { dataUrl, width, height }; null when no rendition could be fetched. */
     async download(item) {

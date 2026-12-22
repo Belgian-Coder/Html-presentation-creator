@@ -33,7 +33,7 @@
     }
     if (Number.isFinite(talk) && copyDeck) { if (talk) copyDeck.setAttribute('data-talk-minutes', talk); else copyDeck.removeAttribute('data-talk-minutes'); }
     slideTexts.writeInto(copy);
-    imageSwaps.writeInto(copy);
+    if (dataBlocks.readable('deckAssets', copy)) imageSwaps.writeInto(copy);   // (an ASSETS block that cannot be read is written back as it was: a swap would lose its file, so it stays in this browser)
   }
 
   /** The settings of the whole presentation written into `copy`: all themes (the one on screen as "active"),

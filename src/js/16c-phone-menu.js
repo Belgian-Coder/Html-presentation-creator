@@ -115,7 +115,7 @@
     /** Auto follows the device's light or dark mode (Match the system); Light or Dark puts one theme of that kind on (comfortTheme), and the theme it leaves is kept as the one to come back to for its kind (round 250: Editorial, Dark, Light gives Editorial again). */
     useComfort(want) {
       if (want === 'auto') { colorSettings.setAuto(true); return; }
-      const dark = theme => isDarkColor((themeLibrary.colorsOf(theme) || {})['--color-background']), active = colorSettings.activeThemeName(), kept = Object.assign({}, storage.read(CONFIG.storageKeys.comfortReturn));
+      const dark = theme => colorSettings.isDarkTheme(theme), active = colorSettings.activeThemeName(), kept = Object.assign({}, storage.read(CONFIG.storageKeys.comfortReturn));
       if (active && !colorSettings.auto()) { kept[dark(active) ? 'dark' : 'light'] = active; storage.write(CONFIG.storageKeys.comfortReturn, kept); }
       const name = comfortTheme(want, { auto: colorSettings.auto(), active, usable: themeLibrary.usableNames(), dark, kept, file: themeLibrary.builtIn.active });
       if (name) colorSettings.useTheme(name);

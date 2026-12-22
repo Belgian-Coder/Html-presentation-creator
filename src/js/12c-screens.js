@@ -354,7 +354,7 @@
         this.renderShareSize(choice);
       };
       element.querySelector('.screen-share').addEventListener('change', saveShare);
-      element.querySelector('.screen-share-open').addEventListener('click', () => { saveShare(); this.closeDialog(); this.openShare(); });
+      element.querySelector('.screen-share-open').addEventListener('click', () => { saveShare(); modalWindow.after.delete(this.dialog); this.closeDialog(); this.openShare(); });   // (opened from Connect: no way back to it, the presenter view shows)
       element.addEventListener('click', event => { if (event.target === element) this.closeDialog(); });
     },
     /** The dialog's state, screens, windows and the saved preset. */

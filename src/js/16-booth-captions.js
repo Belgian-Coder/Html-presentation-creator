@@ -82,7 +82,7 @@
 
     /** Starts booth mode: the slides and their clicks go on by themselves (never behind the editor or in the audience window). */
     start() {
-      if (this.on || sync.isAudience || editorIsOpen()) return;   // never behind the editor
+      if (this.on || sync.isAudience || editorIsOpen() || !scenes.length) return;   // never behind the editor, nor for a file without slides
       if (narratedPlay.on) narratedPlay.stop();   // (one automatic show at a time)
       this.on = true;
       this.startedAt = performance.now();

@@ -10,12 +10,14 @@
     box: null,      // the window's content while it is open
     found: null,    // what the dropped file gave: { name, themes: { light, dark, bold }, picked, logo: { dataUrl, fileName } | null, notes: [] }
     mine: false,    // Make it mine (a logo, your name) rather than a theme only
+    readSeq: 0,     // counts the choices (a window, a file, a colour): a slow file that is not the latest is ignored
 
     /** Opens the window; `mine`: Make it mine; `file`: a file already dropped (on the start screen). */
     open(mine, file) {
       editorCanvas.finishTyping();
       this.mine = !!mine;
       this.found = null;
+      this.readSeq++;
       const dialog = editor.openDialog(ui(mine ? 'brand.mineTitle' : 'brand.title'), { icon: mine ? 'star' : 'palette' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="brand-kit"><p class="editor-note is-tip"></p><button type="button" class="brand-drop">' + uiIcon('upload') + '<b></b><small></small></button>' +
@@ -33,7 +35,7 @@
         let colourFrame = 0;
         colourField.addEventListener('input', () => {   // (a drag in the picker fires many times: the three previews are drawn once per frame, with the latest colour)
           if (colourFrame) return;
-          colourFrame = requestAnimationFrame(() => { colourFrame = 0; runSafely('brand colour', () => this.fromColour(colourField.value)); });
+          colourFrame = requestAnimationFrame(() => { colourFrame = 0; if (this.box === box) runSafely('brand colour', () => this.fromColour(colourField.value)); });
         });
       }
       box.querySelector('.brand-variants').setAttribute('aria-label', ui('brand.variants'));
@@ -77,6 +79,7 @@
     /** One picked colour as the brand: the same three themes as from a logo (no logo, no other colours). */
     fromColour(hex) {
       if (!this.isOpen() || !isHexColor(hex)) return;
+      this.readSeq++;
       const colours = [{ hex, share: 1 }], brand = brandOfColours(colours);
       this.found = { name: ui('brand.defaultName'), themes: brandThemes(brand), brand, picked: this.found && this.found.picked || 'light', logo: null, notes: [], colours, summary: ui('brand.fromColour', { hex }) };
       this.say(this.found.summary);
@@ -87,17 +90,18 @@
       const office = /\.(potx|pptx|thmx)$/i.test(file.name || '');
       if (this.mine && office) { this.say(ui('brand.mineNeedsLogo')); return; }
       if (!office && !editorCanvas.isPictureFile(file)) { this.say(ui('brand.unknownFile', { file: file.name })); return; }
-      this.say(ui('brand.reading', { file: file.name }));
-      (office ? this.fromOffice(file) : this.fromPicture(file)).then(found => {
-        if (!found || !this.isOpen()) return;
+      const seq = ++this.readSeq, say = text => { if (seq === this.readSeq) this.say(text); };
+      say(ui('brand.reading', { file: file.name }));
+      (office ? this.fromOffice(file, say) : this.fromPicture(file, say)).then(found => {
+        if (!found || seq !== this.readSeq || !this.isOpen()) return;
         found.picked = found.picked || 'light';
         this.found = found;
-        this.say(found.summary + (found.notes.length ? ' ' + found.notes.join(' ') : ''));
+        say(found.summary + (found.notes.length ? ' ' + found.notes.join(' ') : ''));
         this.drawVariants();
-      }).catch(() => this.say(ui('brand.unreadable', { file: file.name })));
+      }).catch(() => say(ui('brand.unreadable', { file: file.name })));
     },
     /** A logo: its main colours (a copy at most 96 pixels wide, median cut) and three themes from them; the logo is kept for Make it mine. */
-    fromPicture(file) {
+    fromPicture(file, say) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = reject;
@@ -111,25 +115,25 @@
             const context = canvas.getContext('2d', { willReadFrequently: true });
             context.drawImage(picture, 0, 0, canvas.width, canvas.height);
             const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data, colours = brandColours(pixels, 4);
-            if (!colours.length) { this.say(ui('brand.noColours', { file: file.name })); resolve(null); return; }
+            if (!colours.length) { say(ui('brand.noColours', { file: file.name })); resolve(null); return; }
             const brand = brandOfColours(colours), themes = brandThemes(brand);
             resolve({ name: brandNameOf(editorCanvas.logoNameOf(file.name)) || ui('brand.defaultName'), themes, brand, picked: brandLookOf(pixels, colours), logo: { dataUrl: reader.result, fileName: file.name }, notes: [], colours,
               summary: countText(colours.length, 'brand.foundColoursOne', 'brand.foundColours', { file: file.name }) });
           };
-          picture.onerror = () => { this.say(ui('editor.pictureCannotShow')); resolve(null); };
+          picture.onerror = () => { say(ui('editor.pictureCannotShow')); resolve(null); };
           picture.src = reader.result;
         };
         reader.readAsDataURL(file);
       });
     },
     /** A PowerPoint file or Office theme: the colour scheme and fonts of its theme, as three themes; a font that is neither built in nor on this computer gets the closest built-in one (said in the notes). */
-    fromOffice(file) {
+    fromOffice(file, say) {
       return file.arrayBuffer().then(buffer => {
         const bytes = new Uint8Array(buffer), path = officeThemePath(zipEntriesOf(bytes).map(entry => entry.name));
-        if (!path) { this.say(ui('brand.noTheme', { file: file.name })); return null; }
+        if (!path) { say(ui('brand.noTheme', { file: file.name })); return null; }
         return zipEntryText(bytes, path).then(xml => {
           const theme = xml && officeThemeOf(xml);
-          if (!theme || !Object.keys(theme.colors).length) { this.say(ui('brand.noTheme', { file: file.name })); return null; }
+          if (!theme || !Object.keys(theme.colors).length) { say(ui('brand.noTheme', { file: file.name })); return null; }
           const themes = brandThemes(brandOfOffice(theme)), notes = [], look = {};
           [['major', ['--font-display', '--font-numbers']], ['minor', ['--font-body']]].forEach(([kind, tokens]) => {
             const font = theme[kind];

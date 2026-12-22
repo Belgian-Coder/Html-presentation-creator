@@ -93,7 +93,7 @@
     moved(item, was, now) {
       if (item.cue.overlay) { if (now === 'go') broadcastOverlay.fromCue(item); return; }
       const acks = this.acks[item.id] || (this.acks[item.id] = {});
-      if (now === 'wait' || (now === 'standby' && was === 'done')) { delete this.acks[item.id]; if (now === 'wait') return; }
+      if (now === 'wait' || (was === 'done' && now !== 'done')) { delete this.acks[item.id]; if (now === 'wait') return; }   // (a cue that comes again needs a new answer)
       if (now === 'standby') { delete acks.go; this.note(item, 'standby'); }
       else if (now === 'go') this.note(item, 'go');
       else if (now === 'done' && was === 'go' && !acks.go) this.note(item, 'missed');
@@ -301,9 +301,11 @@
         const newest = lines.length ? lines[lines.length - 1] : null;
         if (!this.primed) { this.primed = true; this.heard = newest ? newest.n : 0; }   // (what was there when the window opened makes no sound)
         else if (newest && newest.n > this.heard) {   // (a new stand by or go: a sound when Beep is ticked)
-          if (newest.event === 'standby' || newest.event === 'go') {
-            if (this.settings.beep) { playTone(newest.event === 'go' ? 880 : 520, .22, .15); if (newest.event === 'go') setTimeout(() => playTone(880, .22, .15), 300); }
-            if (isTouchScreen() && navigator.vibrate) navigator.vibrate(newest.event === 'go' ? [220, 90, 220] : 220);   // (a phone used as the operator's desk buzzes too: only for a stand by or go, never for its own Ready or Done)
+          const fresh = lines.filter(line => line.n > this.heard);   // (one move logs several lines: a go among them counts first)
+          const event = ['go', 'standby'].find(name => fresh.some(line => line.event === name));
+          if (event) {
+            if (this.settings.beep) { playTone(event === 'go' ? 880 : 520, .22, .15); if (event === 'go') setTimeout(() => playTone(880, .22, .15), 300); }
+            if (isTouchScreen() && navigator.vibrate) navigator.vibrate(event === 'go' ? [220, 90, 220] : 220);   // (a phone used as the operator's desk buzzes too: only for a stand by or go, never for its own Ready or Done)
           }
           this.heard = newest.n;
         }

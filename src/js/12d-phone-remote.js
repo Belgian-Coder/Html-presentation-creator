@@ -251,7 +251,7 @@
       let body;
       if (chunk) {
         if (chunk.kind !== 'A' || chunk.id !== this.id) { this.say('error', chunk.kind === 'O' ? 'remote.ownCode' : 'remote.otherCode'); return; }
-        if (!this.scanned.some(known => known.index === chunk.index)) this.scanned.push(chunk);
+        this.scanned = this.scanned.filter(known => known.index !== chunk.index).concat(chunk);   // (read again: the new one replaces a misread one)
         body = remoteCodec.join(this.scanned, 'A', this.id);
         if (!body) { this.say('wait', 'remote.scanMore', { number: this.scanned.length, count: chunk.count }); return; }
       } else body = remoteCodec.bodyOfTyped(text);
@@ -319,7 +319,7 @@
       if (!action.on) {
         if (!this.pointerOn) return;
         this.pointerOn = false;
-        pointerTools.spotlight = this.spotlightBefore;
+        if (pointerTools.spotlight) pointerTools.spotlight = this.spotlightBefore;   // (turned off on the laptop meanwhile: it stays off)
         pointerTools.changed(true);
         return;
       }

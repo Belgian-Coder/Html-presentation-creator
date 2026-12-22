@@ -35,15 +35,17 @@
       list.appendChild(hint);
       return list;
     },
-    /** The picks this phone kept (round 279): { poll: {slide: answer}, quiz: {slide: index} }, kept in this browser only (memory when storage is blocked), never in the file. */
-    picks() { const kept = storage.read(CONFIG.storageKeys.phonePicks); return { poll: Object.assign({}, kept && kept.poll), quiz: Object.assign({}, kept && kept.quiz) }; },
+    /** The picks this phone kept (round 279): { poll: {slide: answer}, quiz: {slide: index}, row: {slide: the voted poll row} }, kept in this browser only (memory when storage is blocked), never in the file. */
+    picks() { const kept = storage.read(CONFIG.storageKeys.phonePicks); return { poll: Object.assign({}, kept && kept.poll), quiz: Object.assign({}, kept && kept.quiz), row: Object.assign({}, kept && kept.row) }; },
     /** Keeps one pick of this phone: kind 'poll' or 'quiz', the slide's name, the answer. */
     keepPick(kind, name, value) { const kept = this.picks(); kept[kind][name] = value; storage.write(CONFIG.storageKeys.phonePicks, kept); },
     /** Gives the slide's vote back from an earlier visit once (the answer goes into the slide's own count again, as when it was given). */
     restoreVote(scene) {
       this.votes = this.votes || new Map();   // (slide name -> the answer this device voted for)
-      const name = scene.dataset.name, saved = this.picks().poll[name];
-      if (!this.votes.has(name) && typeof saved === 'string') this.castVote(scene, saved);
+      const name = scene.dataset.name, kept = this.picks(), saved = kept.poll[name];
+      if (this.votes.has(name) || typeof saved !== 'string' || this.castVote(scene, saved)) return;
+      const row = [...scene.querySelectorAll('.fx-poll')][kept.row[name]];   // (voted in another slide language: the same row)
+      if (row) this.castVote(scene, readingText.text(row.querySelector('.poll-label')));
     },
     /** Shows which answer is this device's vote (a check chip, aria-pressed) and the one hint line that fits. */
     paintVotes(list, scene) {
@@ -111,6 +113,7 @@
       plus.click();
       this.votes.set(name, label);
       this.keepPick('poll', name, label);
+      this.keepPick('row', name, [...scene.querySelectorAll('.fx-poll')].indexOf(rowOf(label)));
       return true;
     },
     /** A quiz slide: its answers as buttons (the letter, the words) in place of the lines; a tap picks one and says right or wrong, Next still moves on (the slide's own click shows the right answer, set by the cue state as always, never from here). */

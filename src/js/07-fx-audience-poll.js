@@ -188,7 +188,8 @@
       /** Writes a new vote count; the other rows of the poll are refreshed (percent, bar length, winner). */
       write(el, value) {
         const node = el.querySelector('.poll-votes'), before = pollVotes(node && node.textContent);
-        if (node && node.firstChild) node.firstChild.nodeValue = String(Math.max(0, Math.round(value)));
+        const count = String(Math.max(0, Math.round(value)));
+        if (node && node.firstChild) node.firstChild.nodeValue = count; else if (node) node.textContent = count;   // (an empty count gets its first text)
         const effect = effects.find(item => item.name === 'poll');
         if (effect) effect.refreshRows(el);
         if (effect && Math.round(value) > before) effect.bump(el, Math.round(value) - before);

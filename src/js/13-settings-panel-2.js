@@ -5,7 +5,7 @@
     /** The theme, palette and font tiles (the pointer or keyboard on one shows it for real until it leaves; a click keeps it). */
     buildThemePane() {
       const panes = [   // [id, the tile's value, keep it, try it out, [its card's name, its own name] for the Undo message]
-        ['themePane', tile => tile.dataset.name, name => glide(() => { this.stopThemePreview(); return colorSettings.auto() ? colorSettings.chooseSide(name) : colorSettings.useTheme(name); }),   // (a try-out begun while the fade waited, e.g. Tab to the next tile, ends first: the pick reads Match the system as it really is)
+        ['themePane', tile => tile.dataset.name, name => glide(() => this.keepTheme(name)),   // (a try-out begun while the fade waited, e.g. Tab to the next tile, ends first: the pick reads Match the system as it really is)
         name => colorSettings.tryOut(name), tile => [ui('settings.themeHeading'), themeLibrary.labelOf(tile.dataset.name)]],
         ['palettePane', tile => this.palettes()[tile.dataset.index].colors, colors => colorSettings.set(colors), colors => colorSettings.tryOut(colors), tile => [ui('theme.paletteHeading'), this.palettes()[tile.dataset.index].name]],
         ['fontPane', tile => fontPairingTokens(FONT_PAIRINGS[tile.dataset.index]), tokens => colorSettings.set(tokens), tokens => colorSettings.tryOut(tokens), tile => [ui('theme.fontsHeading'), fontPairingName(FONT_PAIRINGS[tile.dataset.index])]],
@@ -21,6 +21,7 @@
         if (id === 'themePane' && colorSettings.hasOverrides() && !askToConfirm(ui('confirm.switchThemeLosesColours', { name: value }))) return;
         const before = this.themeState();
         await keep(value);
+        if (!this.isOpen()) return;   // (closed while the fade ran: no redraw, focus or message)
         this.render();
         const query = byId('settingsSearch').value;
         if (query.trim()) this.search(query);   // (chosen from the search with Enter: the tiles were drawn again, the results stay and the keyboard stays in the field)
@@ -35,6 +36,15 @@
       byId('paletteAccent').addEventListener('click', event => colorPicker.open(event.currentTarget, this.paletteSource().accent, value => startFrom(value, this.paletteSource().dark)));
       byId('paletteDark').addEventListener('click', () => startFrom(this.paletteSource().accent, true));
       byId('paletteLight').addEventListener('click', () => startFrom(this.paletteSource().accent, false));
+    },
+
+    /** A picked theme kept; when Settings closed before the fade reached it, the open editor gets it as an undo step of its own. */
+    keepTheme(name) {
+      this.stopThemePreview();
+      const keep = () => (colorSettings.auto() ? colorSettings.chooseSide(name) : colorSettings.useTheme(name));
+      if (!editorIsOpen() || this.isOpen()) { keep(); return; }
+      editor.ownThemeStep(keep);
+      editor.themeStep = null;
     },
 
     /** Easy reading: one press sets what helps most people read slides with ease (the High contrast theme, a plain open font, Calm motion); Undo puts it all back. Nothing is fetched. */
@@ -160,9 +170,9 @@
           input.classList.remove('is-invalid');
           input.setAttribute('aria-invalid', 'false');
         });
-        input.addEventListener('change', () => {
+        input.addEventListener('change', event => {
           const seconds = parseMinutesSeconds(input.value);
-          if (seconds === null) return;          // keep the old value until the text is valid
+          if (seconds === null) { event.stopPropagation(); return; }   // (keep the old value until the text is valid: nothing changed, so no Undo message)
           input.value = formatMinutesSeconds(seconds);   // "90" becomes "1:30"
           timePlan.setMany({ [name]: seconds });   // (with the editor open: in its slides too, one undo step)
           this.render();

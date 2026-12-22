@@ -17,9 +17,10 @@
       const groups = [], byKey = new Map(), kinds = Object.keys(this.CHECK_KINDS);
       findings.forEach(finding => {
         const [scene, , , , kind] = finding;
-        const key = (scene ? scene.getAttribute('data-name') : '') + ' ' + kind;
-        if (!byKey.has(key)) { byKey.set(key, { scene, kind, items: [] }); groups.push(byKey.get(key)); }
-        byKey.get(key).items.push(finding);
+        if (!byKey.has(scene)) byKey.set(scene, new Map());   // (the slide itself, not its name: two slides can share one)
+        const rows = byKey.get(scene);
+        if (!rows.has(kind)) { rows.set(kind, { scene, kind, items: [] }); groups.push(rows.get(kind)); }
+        rows.get(kind).items.push(finding);
       });
       return groups.map((group, order) => [group, order]).sort((a, b) => kinds.indexOf(a[0].kind) - kinds.indexOf(b[0].kind) || a[1] - b[1]).map(pair => pair[0]);
     },

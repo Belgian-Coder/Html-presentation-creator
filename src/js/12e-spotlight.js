@@ -161,9 +161,19 @@
       const key = device + ':' + feature + ':' + fn;
       deviceLog.add(entry, 'out', '11 ' + deviceLog.hex(data));
       return new Promise(resolve => {
-        const timer = setTimeout(() => { entry.hidpp.pending.delete(key); resolve(null); }, 400);
-        entry.hidpp.pending.set(key, message => { clearTimeout(timer); entry.hidpp.pending.delete(key); resolve(message.error ? null : message); });
-        entry.device.sendReport(HIDPP.LONG, data).catch(error => { clearTimeout(timer); entry.hidpp.pending.delete(key); deviceLog.add(entry, 'error', error.message); resolve(null); });
+        const pending = entry.hidpp.pending, waiting = pending.get(key) || [];   // (the same request twice: each keeps its own wait, answered in the order sent)
+        const done = answer => {
+          clearTimeout(timer);
+          const at = waiting.indexOf(reply);
+          if (at >= 0) waiting.splice(at, 1);
+          if (!waiting.length && pending.get(key) === waiting) pending.delete(key);
+          resolve(answer);
+        };
+        const reply = message => done(message.error ? null : message);
+        const timer = setTimeout(() => done(null), 400);
+        waiting.push(reply);
+        pending.set(key, waiting);
+        entry.device.sendReport(HIDPP.LONG, data).catch(error => { deviceLog.add(entry, 'error', error.message); done(null); });
       });
     },
     /** The index of a feature (root getFeature), or 0 when the device has none. */
@@ -268,7 +278,7 @@
         return;
       }
       const waiting = h.pending.get(message.device + ':' + message.feature + ':' + message.fn);
-      if (message.sw === HIDPP.SW_ID && waiting) { waiting(message); return; }
+      if (message.sw === HIDPP.SW_ID && waiting) { waiting[0](message); return; }
       if (entry.detached || message.feature !== h.features[HIDPP.REPROG] || message.sw !== 0) return;
       if (message.fn === 0) this.buttons(entry, hidppHeldButtons(message.params));
       else if (message.fn === 1) this.motion(entry, hidppRawXY(message.params));

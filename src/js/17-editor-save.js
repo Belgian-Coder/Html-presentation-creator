@@ -65,7 +65,7 @@
       }
       const assetsBlock = copy.getElementById('deckAssets'), heldAssets = held.find(item => item.element.id === 'deckAssets');
       let assets;
-      if (assetsBlock && broken.has('deckAssets')) {   // (an ASSETS block that could not be read: its own text, every picture in it kept)
+      if (assetsBlock && broken.has('deckAssets') && !destinations.has('new')) {   // (an ASSETS block that could not be read: its own text, every picture in it kept; a new presentation takes only the files it uses)
         if (heldAssets) parts.push([heldAssets.marker, broken.get('deckAssets')]); else assetsBlock.textContent = broken.get('deckAssets');
       } else if (assetsBlock && heldAssets) parts.push([heldAssets.marker, assetsBlockText(assets = pruneAssetsOf(copy, files || readAssetsOf(this.model), this.model))]);   // (unused files dropped; the text is built from the saved lines)
       else writeAssetsOf(copy, assets = pruneAssetsOf(copy, files || readAssetsOf(copy), this.model));

@@ -194,5 +194,5 @@ test('Undo of Reset talk: a time changed on the Slide tab after the one in Setti
   made.reset();
   made.undo();
   assert.equal(slideTimes.a, 95);
-  assert.deepEqual(plain(made.storage.kept.get('est')), { a: 30 });
+  assert.deepEqual(plain(made.storage.kept.get('est')), { a: 95 });   // (round 329: the browser says what the slide says, or Settings showed 30 beside a slide of 95)
 });

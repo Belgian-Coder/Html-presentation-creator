@@ -123,6 +123,11 @@
   /** The colours and fonts of an Office theme (the text of theme1.xml): { name, colors: { dk1, lt1, dk2, lt2, accent1 … accent6 } as #rrggbb, major, minor } (fonts '' when none). */
   function officeThemeOf(xml) {
     const text = String(xml || ''), colors = {};
+    const words = value => value.replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|amp|lt|gt|quot|apos);/gi, (whole, code) => {   // (an XML attribute's &amp; and numbered characters as themselves)
+      if (code[0] !== '#') return { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[code.toLowerCase()];
+      const point = /^#x/i.test(code) ? parseInt(code.slice(2), 16) : Number(code.slice(1));
+      return point <= 0x10ffff ? String.fromCodePoint(point) : whole;
+    });
     const scheme = (/<(?:\w+:)?clrScheme\b[^>]*>([\s\S]*?)<\/(?:\w+:)?clrScheme>/.exec(text) || [])[1] || '';
     ['dk1', 'lt1', 'dk2', 'lt2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6'].forEach(slot => {
       const body = (new RegExp('<(?:\\w+:)?' + slot + '>([\\s\\S]*?)</(?:\\w+:)?' + slot + '>').exec(scheme) || [])[1] || '';
@@ -132,7 +137,7 @@
     });
     const font = kind => { const block = (new RegExp('<(?:\\w+:)?' + kind + 'Font>([\\s\\S]*?)</(?:\\w+:)?' + kind + 'Font>').exec(text) || [])[1] || ''; return ((/<(?:\w+:)?latin\b[^>]*\btypeface="([^"]*)"/.exec(block) || [])[1] || '').trim(); };
     const name = ((/<(?:\w+:)?clrScheme\b[^>]*\bname="([^"]*)"/.exec(text) || [])[1] || (/<(?:\w+:)?theme\b[^>]*\bname="([^"]*)"/.exec(text) || [])[1] || '').trim();
-    return { name, colors, major: font('major'), minor: font('minor') };
+    return { name: words(name).trim(), colors, major: words(font('major')).trim(), minor: words(font('minor')).trim() };
   }
 
   /** The brand of an Office theme (officeThemeOf): accent1 leads, accent2 to accent4 follow; dk1 is the ink, lt1 the paper, dk2 (when dark) the night page. */

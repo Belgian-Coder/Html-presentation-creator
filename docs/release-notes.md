@@ -6,6 +6,11 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **While presenting**
 
+- **Production cues:** a cue that comes round again asks for a new Done. The operator window beeps for a go also when another line follows it. A translated cue with a time or web address shows in full.
+- **Broadcast overlay:** live captions stay on after you load the presenter window again.
+- **Phone as remote:** a spotlight you switch off on the laptop stays off. A pairing code that was read badly can be scanned again.
+- **Polls:** a phone keeps its vote when you change the language of the slides. A vote on an empty count is kept.
+- **Microphone:** the test stops when you close its window. Switching quickly keeps the last one you chose.
 - **Black screen:** a swipe, a tap on your own slide and the spoken "next" also only bring the slide back first.
 - **Clicker:** a button that sends a number does what you set it up to do. Before, it started Go to slide.
 - **K** plays the slide's video, also when an empty video place comes before it. A prize wheel with one name shows its disc.
@@ -70,6 +75,11 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **In the editor**
 
+- **Check my slides:** Remove takes only the example words, never a heading you wrote. Two slides with the same name both get their fix.
+- **Record a take:** it says so when the browser has no room to keep a first recording. A recording that cannot start turns off the microphone, camera and screen share.
+- **Damaged picture data:** a swapped picture is never dropped from the saved file, and a new presentation starts without the damaged part.
+- **Picture from the web:** a picture lands on the slide you chose it for.
+- **Themes:** a theme picked just before you close Settings can be undone. Undo after a reset of the talk times shows the same times everywhere. Brand kit keeps your newest choice.
 - **Form view:** Edit data changes the slide and chart you opened it for, also when other slides have the same kind of field. Chart rows keep a pasted unit and target line.
 - **Two pictures at once:** a second picture chosen while the first still loads goes to its own place, also with Replace. A background still loading stays when you undo something.
 - **PowerPoint and Word files:** a subtitle beside a picture, points or a table is imported too. Export to PowerPoint no longer stops on a damaged character.

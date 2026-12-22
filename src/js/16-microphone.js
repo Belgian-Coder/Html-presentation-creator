@@ -135,10 +135,13 @@
         this.switched();
       }, 400);   // (a receiver plugged in fires several changes: wait until they settle)
     },
+    switches: 0,          // counts the switches, so a slower older one is dropped
     /** Moves every listener to the microphone to use now: the recordings' mixes, the captions and a test. */
     async switched() {
+      const turn = ++this.switches;
       for (const [stream, entry] of [...this.live]) {
         const raw = await this.open();
+        if (turn !== this.switches) { releaseMicrophone(raw); return; }   // (a newer switch does the rest)
         if (!raw) continue;
         if (!this.live.has(stream)) { releaseMicrophone(raw); continue; }   // (closed meanwhile)
         try { entry.source.disconnect(); } catch (error) { /* already off */ }
@@ -207,13 +210,14 @@
       const test = this.test = { box, stream: null, stopMeter: null, recognition: null, timer: 0 };
       this.renderPickers();
       this.preview(box, '');
+      const gone = () => !box.isConnected || !!box.closest('[hidden], dialog:not([open])');   // (Settings and windows close by hiding)
       await this.list(true);
       const stream = this.test === test ? await this.open() : null;
-      if (this.test !== test) { releaseMicrophone(stream); return; }
+      if (this.test !== test || gone()) { releaseMicrophone(stream); if (this.test === test) this.stopTest(); return; }
       if (!stream) { this.stopTest(); this.preview(box, ui('mic.noAccess')); return; }
       test.stream = stream;
       const meter = box.querySelector('.mic-meter');
-      test.stopMeter = listenToLevel(stream, level => { if (!box.isConnected) this.stopTest(); else meter.style.setProperty('--level', level.toFixed(2)); });
+      test.stopMeter = listenToLevel(stream, level => { if (gone()) this.stopTest(); else meter.style.setProperty('--level', level.toFixed(2)); });
       this.preview(box, ui('mic.saySomething'));
       if (!liveCaptions.on && liveCaptions.isSupported()) test.recognition = this.listenOnce(test);   // (captions that run show their words here by heard())
       test.timer = setTimeout(() => { if (this.test === test) this.stopTest(); }, 20000);

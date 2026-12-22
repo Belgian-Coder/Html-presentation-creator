@@ -83,7 +83,7 @@
         retake.addEventListener('click', () => runSafely('take', () => this.retake(visit)));
         list.appendChild(line);
       });
-      this.showCard(ui('take.listTitle', { length: formatMinutesSeconds(plan.total / 1000) }), ui(this.stores ? 'take.listNote' : 'take.listNoteMemory'), list,
+      this.showCard(ui('take.listTitle', { length: formatMinutesSeconds(plan.total / 1000) }), ui(this.stores && !this.storeIsOld ? 'take.listNote' : 'take.listNoteMemory'), list,
         [['take.save', () => this.save(), false, 'download'], ['take.discard', () => this.discard(), true], ['take.closeTab', () => window.close(), true]]);
     },
 
@@ -91,7 +91,7 @@
     /** The recording did not start: the Start card says why; after a retake (`cut`) the take is still whole, so its list comes back with the reason. */
     notStarted(problem, detail, cut) {
       this.phase = 'idle';
-      if (!cut) { this.showStart(problem, detail); return; }
+      if (!cut) { this.release(); this.showStart(problem, detail); return; }   // (nothing records: the share, microphone and camera go off)
       this.showList();
       showToast(ui(problem, { error: detail || '' }));
     },
@@ -111,6 +111,7 @@
       if (!videoIsTab(track)) { display.getTracks().forEach(item => item.stop()); this.notStarted('take.wrongSurface', '', cut); return; }
       if (this.display !== display) {
         if (this.mixer) { this.mixer.context.close().catch(() => {}); this.mixer = null; }   // (round 319: the old mix hears only the old share)
+        if (this.display && this.display.getTracks) this.display.getTracks().forEach(item => item.stop());
         this.display = display;
         this.mode = await videoRecorder.narrow(track, true);
         track.addEventListener('ended', () => { if (this.phase === 'recording') this.stop(); });   // (Stop sharing in the browser's bar: what is recorded is kept)
@@ -206,6 +207,10 @@
           await this.drop(current.cut);
           delete segment.retakes;
           await this.ask('readwrite', store => store.put(segment));
+        } else if (this.stores && (current.unkept || !noted)) {   // (storage full at a first recording: the stored pieces stay, their note says only that much)
+          this.storeIsOld = true;
+          await this.ask('readwrite', store => store.put(Object.assign({}, segment, { partial: true, ms: Math.min(segment.ms, (current.kept || 0) * 1000) })));
+          showToast(ui('take.notKept'));
         }
         this.segments.push(segment);
       } else {
@@ -454,7 +459,7 @@
     saveChunk(current, blob) {
       current.chunks.push(blob);
       const seq = current.seq++;
-      current.writes = current.writes.then(() => this.ask('readwrite', store => store.put({ id: current.segment.id, seq, blob }), 'chunks')).then(written => { if (!written) current.unkept = true; });
+      current.writes = current.writes.then(() => this.ask('readwrite', store => store.put({ id: current.segment.id, seq, blob }), 'chunks')).then(written => { if (!written) current.unkept = true; else if (!current.unkept) current.kept = (current.kept || 0) + 1; });
       this.journal(current);
     },
     /** Writes the note of the segment being recorded (its length and cues so far). */

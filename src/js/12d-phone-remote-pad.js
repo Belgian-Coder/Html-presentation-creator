@@ -118,7 +118,7 @@
         this.offerId = chunk.id;
         this.chunks = kept && kept.id === chunk.id && Date.now() - kept.at < CONFIG.phoneRemote.keepChunksMs && Array.isArray(kept.chunks) ? kept.chunks.filter(item => item && item.kind === 'O') : [];
       }
-      if (!this.chunks.some(known => known.index === chunk.index)) this.chunks.push(chunk);
+      this.chunks = this.chunks.filter(known => known.index !== chunk.index).concat(chunk);   // (read again: the new one replaces a misread one)
       storage.write(this.storeKey(), { id: chunk.id, at: Date.now(), chunks: this.chunks });
       const body = remoteCodec.join(this.chunks, 'O', chunk.id);
       if (!body) { this.say('remote.scanNext', { number: this.chunks.length, count: chunk.count }); return; }

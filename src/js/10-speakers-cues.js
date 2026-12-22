@@ -82,14 +82,19 @@
         return [own ? own[2].trim() : parts[0]].concat(rest).join(' | ');
       }).join('\n');
     },
+    /** "Kind: text" split as a match ([1] the kind, [2] the text), else null: a clock time or a web address is not a kind. */
+    kindAndText(text) {
+      const found = /^([^:]{1,24}):\s*(.*)$/.exec(text);
+      return found && /\p{L}/u.test(found[1]) && !found[1].includes('//') && !found[2].startsWith('//') ? found : null;
+    },
     /** The cues of a text, one a line: { raw, kind, text, click ('start', a number or 'end'), standN, standUnit ('click' or 'slide'), overlay (a lower third), problems: [{ key, part }] }. */
     parse(text) {
       return String(text || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(raw => {
         const parts = raw.split('|').map(part => part.trim());
         if (!parts[0]) return null;   // (a line with nothing before its first bar, such as "|||", is no cue)
         const cue = { raw, kind: 'Cue', text: '', click: 'start', standN: 1, standUnit: 'click', overlay: false, problems: [] };
-        const first = /^([^:]{1,24}):\s*(.*)$/.exec(parts[0]);
-        if (first && /\p{L}/u.test(first[1]) && !first[1].includes('//') && !first[2].startsWith('//')) { cue.kind = first[1].trim() || 'Cue'; cue.text = first[2].trim(); } else cue.text = parts[0];
+        const first = this.kindAndText(parts[0]);
+        if (first) { cue.kind = first[1].trim() || 'Cue'; cue.text = first[2].trim(); } else cue.text = parts[0];
         cue.overlay = this.LOWER_THIRD.test(cue.kind);
         if (!cue.text && !cue.overlay) cue.problems.push({ key: 'cues.problemNoText', part: '' });
         parts.slice(1).forEach(part => {
@@ -100,7 +105,7 @@
           else if (/^no\s+stand[ -]?by$/i.test(part)) cue.standN = 0;
           else if ((match = /^stand[ -]?by\s+(\d{1,2})\s+(slide|click|step)s?(?:\s+before)?$/i.exec(part))) { cue.standN = Number(match[1]); cue.standUnit = match[2].toLowerCase() === 'slide' ? 'slide' : 'click'; }
           else if ((match = /^([a-z]{2,3}(?:-[a-z0-9]+)?)\s*=\s*(.+)$/i.exec(part))) {   // ("nl = Geluid: zachte muziek": the cue in the language the page shows; without "Kind:" the words are the text)
-            const lang = match[1].toLowerCase(), words = /^([^:]{1,24}):\s*(.*)$/.exec(match[2]);
+            const lang = match[1].toLowerCase(), words = this.kindAndText(match[2]);
             if (!this.knownLanguages().includes(lang)) cue.problems.push({ key: 'cues.problemUnknown', part });
             else if (lang === String(deckLanguages.code).toLowerCase()) { if (words) { cue.kind = words[1].trim() || cue.kind; cue.text = words[2].trim(); } else cue.text = match[2].trim(); }
           }
