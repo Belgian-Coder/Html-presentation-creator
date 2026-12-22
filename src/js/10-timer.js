@@ -172,6 +172,10 @@
       const own = route ? versionTimes(secondsByName, talkRoutes.sequence.map(at => scenes[at].dataset.name)) : {};
       const left = route && !toVersion ? Object.fromEntries(Object.entries(secondsByName).filter(([name]) => !hasOwn(own, name))) : {};   // (slides the version leaves out: their time is the full talk's)
       if (Object.keys(left).length) {
+        if (Object.keys(own).length && editorIsOpen() && !editor.oneStep) {   // (the version's times and the full talk's: one Undo takes both back)
+          editor.asOneStep(label, () => this.setMany(secondsByName, label));
+          return null;
+        }
         if (Object.keys(own).length) this.setMany(own, label);
         secondsByName = left;
         route = null;
