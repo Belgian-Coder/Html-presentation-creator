@@ -90,7 +90,7 @@
 .editor .editor-present-more .ic.is-down { width: 14px; height: 14px; rotate: 90deg; }
 /* the top bar's buttons: an icon (js/03 UI_ICONS) before the name; where the room is short the name goes and only the icon stays (still read by a screen reader) */
 .editor-bar :is([data-action="undo"], [data-action="redo"], .editor-insert-button, .editor-find-button, [data-action="play"], [data-action="save"], [data-action="close"]) { display: inline-flex; align-items: center; gap: 6px; }
-.editor .editor-bar .editor-bar-slide { display: none; }   /* round 318: New slide in the bar, only while the slide list is folded to its tab (a tall or narrow window): its own button is out of sight then */
+.editor .editor-bar .editor-bar-group .editor-bar-slide { display: none; }   /* round 318: New slide in the bar, only while the slide list is folded to its tab (a tall or narrow window): its own button is out of sight then */
 .editor.left-unpinned:not(.is-compact) .editor-bar .editor-bar-slide { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .editor.left-unpinned:not(.is-compact) .editor-bar .editor-bar-slide .ic { color: var(--color-accent-text, var(--color-accent)); }
 @media (max-width: 1059px), (min-width: 1200px) and (max-width: 1279px) { .editor .editor-bar .editor-bar-slide .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }   /* (+ alone where its words would make a second row; from 1200 px on Present, Save and Find have their words) */

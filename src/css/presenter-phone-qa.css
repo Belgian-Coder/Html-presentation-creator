@@ -27,7 +27,7 @@
   .deck.is-presenter .presenter-recover.is-open [data-recover="review"] { display: none; }
   .deck.is-presenter .presenter-recover [data-recover="review"] { display: inline-flex; }   /* (round 221: the time-recovery suggestion is one line on a phone, its late amount and Review; Review opens the words and the buttons, so the notes keep their room) */
   .deck.is-presenter .presenter-head { order: -2; }
-  .deck.is-presenter .presenter-top { order: -1; padding: 6px 12px 18px; }   /* (the time bar and its 11 px tick stay clear of the stopwatch line) */
+  .deck.is-presenter .presenter-top { order: -1; padding: 3px 12px 18px; }   /* (the time bar and its 11 px tick stay clear of the stopwatch line) */
   .deck.is-presenter .presenter-countdown { font-size: 1.8rem; }
   .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }
   .deck.is-presenter .presenter-next-words { display: none; }   /* (round 244: a phone keeps the one Next line; the notes are below) */
