@@ -171,7 +171,12 @@
     setMany(secondsByName, label, toVersion) {
       let route = talkRoutes.active && (toVersion || this.ownTimes(talkRoutes.active)) ? talkRoutes.active : null;
       const own = route ? versionTimes(secondsByName, talkRoutes.sequence.map(at => scenes[at].dataset.name)) : {};
-      if (route && !toVersion && !Object.keys(own).length) route = null;   // (a slide the version leaves out: its time is the full talk's)
+      const left = route && !toVersion ? Object.fromEntries(Object.entries(secondsByName).filter(([name]) => !hasOwn(own, name))) : {};   // (slides the version leaves out: their time is the full talk's)
+      if (Object.keys(left).length) {
+        if (Object.keys(own).length) this.setMany(own, label);
+        secondsByName = left;
+        route = null;
+      }
       if (route) {
         if (editorIsOpen()) editor.writeEstimates(own, label, route.id);   // (no browser key while the editor is open: the file is the source)
         else storage.write(this.routeKey(route.id), Object.assign(storage.read(this.routeKey(route.id)) || {}, own));

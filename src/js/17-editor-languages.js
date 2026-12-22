@@ -242,7 +242,7 @@
       return lines(this.toText('notes', html)) === lines(text);
     },
     /** The notes translation `before` with the lines of `text`: as it was when no line changed, else merged into it, so its bold words, links and lists stay. */
-    notesValue(before, text) { return before && this.sameNotes(before, text) ? before : notesHtmlMerged(before, text); },
+    notesValue(before, text) { return before && this.sameNotes(before, text) ? before : notesHtmlMerged(before, String(text).replace(/\r\n?/g, '\n')); },   // (line ends of a CSV from Windows)
     /** True when two texts are the same words (spaces, line breaks and HTML escaping do not count). */
     sameWords(a, b) { return String(a).replace(/\s+/g, ' ').trim() === String(b).replace(/\s+/g, ' ').trim(); },
     /** True when two pieces of HTML are the same once the browser has written them the same way. */

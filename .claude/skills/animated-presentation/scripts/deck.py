@@ -837,7 +837,7 @@ def check_deck_lists(deck, slides, errors, warnings):
                 errors.append('data-rehearsal-audio on #deck: must be a list of {"id": "...", "asset": "audio file in the assets block"}')
             else:
                 assets_now = deck.assets()
-                for r in listed:
+                for r in listed if not deck.unreadable('assets') else []:   # (a damaged block has its own error)
                     if r['asset'] not in assets_now or not str(assets_now[r['asset']]).startswith('data:audio/'):
                         errors.append('data-rehearsal-audio on #deck: "%s" is not a sound (audio) in the assets block' % r['asset'])
         except ValueError as error:
@@ -1086,12 +1086,12 @@ def check_assets(deck, slides, errors, warnings):
             errors.append('asset "%s": not a base64 data: URL of an image, video, sound, captions file (.vtt) or font' % name)
         elif len(value) * 3 / 4 > 8 * 1024 * 1024:
             warnings.append('asset "%s" is %.0f MB: the file opens and saves slowly (make it smaller)' % (name, len(value) * 3 / 4 / 1048576))
-    uses = deck.asset_uses()
+    uses, assets_read, blocks_read = deck.asset_uses(), not deck.unreadable('assets'), not deck.unreadable('blocks')
     for name, where in uses.items():
-        if not deck.unreadable('assets') and name not in assets and not name.startswith(('data:', 'blob:')):
+        if assets_read and name not in assets and not name.startswith(('data:', 'blob:')):
             errors.append('asset "%s" is used (%s) but not in the assets block' % (name, ', '.join(sorted(set(where)))))
     for name in assets:
-        if name not in uses and not name.startswith('font') and not deck.unreadable('blocks'):
+        if name not in uses and not name.startswith('font') and blocks_read:
             warnings.append('asset "%s" is not used by any slide (it only makes the file bigger)' % name)
 
 
@@ -1493,7 +1493,11 @@ def cmd_extract_asset(deck, command, rest, options):
     value = deck.block_json('assets').get(rest[0])
     if not value:
         raise SystemExit('No asset "%s".' % rest[0])
-    write_atomic(rest[1], base64.b64decode(value.split(',', 1)[1]))
+    try:
+        data = base64.b64decode(value.split(',', 1)[1])
+    except (AttributeError, IndexError, ValueError):
+        raise SystemExit('Asset "%s" is damaged: it holds no file.' % rest[0])
+    write_atomic(rest[1], data)
     print('wrote ' + rest[1])
     return 0
 
@@ -1940,6 +1944,8 @@ def cmd_set_theme_color(deck, command, rest, options):
     if not variable.startswith('--'):
         variable = '--' + variable
     known = themes['themes'][name]
+    if not isinstance(known, dict):
+        raise SystemExit('Theme "%s" is damaged: it is not a list of colours.' % name)
     if variable.startswith('--color-') and not re.fullmatch(r'#[0-9a-fA-F]{6}', str(value)):
         raise SystemExit('"%s" is not a colour: write it as #rrggbb, like #e86a92.' % value)
     if variable not in known and variable not in OPTIONAL_THEME_KEYS:
@@ -1962,6 +1968,8 @@ def cmd_activate_theme(deck, command, rest, options):
     name = rest[0] if rest else ''
     if name not in themes_of(themes):
         raise SystemExit('No theme "%s". Themes: %s' % (name, ', '.join(themes_of(themes))))
+    if not isinstance(themes['themes'][name], dict):
+        raise SystemExit('Theme "%s" is damaged: it is not a list of colours.' % name)
     themes['active'] = name
     edit.replace(node.open_end, node.close_start, '\n' + script_json(themes, indent=2, ensure_ascii=False) + '\n')
     write_backdrop(deck, edit, themes['themes'][name].get('--color-background'))
@@ -2022,7 +2030,8 @@ def cmd_add_chart(deck, command, rest, options):
 TRANSLATE_SKIP_TAGS = ('svg', 'style', 'script', 'template')
 TRANSLATE_SKIP_CLASSES = ('count-up', 'qr-code', 'slide-footer')
 TRANSLATE_SKIP_ATTRS = ('data-no-edit', 'data-edit-attr', 'data-fx-runtime', 'data-editor-wrap')
-INLINE_TAGS = ('span', 'b', 'i', 'em', 'strong', 'small', 'br', 'sup', 'sub', 'mark', 'code', 'a', 's', 'u')
+INLINE_TAGS = ('span', 'b', 'i', 'em', 'strong', 'small', 'br', 'sup', 'sub', 'mark', 'code', 'a', 's', 'u',
+               'abbr', 'bdi', 'bdo', 'cite', 'del', 'dfn', 'ins', 'kbd', 'q', 'samp', 'var', 'wbr')   # (not time and data: in the agenda layouts they are cells of their own)
 LANGUAGE_NAMES = {'en': 'English', 'nl': 'Nederlands', 'fr': 'Français', 'de': 'Deutsch', 'es': 'Español', 'it': 'Italiano', 'pt': 'Português',
                   'pt-br': 'Português (Brasil)', 'da': 'Dansk', 'sv': 'Svenska', 'nb': 'Norsk bokmål', 'fi': 'Suomi', 'pl': 'Polski', 'cs': 'Čeština'}
 
@@ -2326,7 +2335,7 @@ COPY_POLICY = [
     ('new slidesOnly', 'attr', 'data-optional-chapters'),
     ('noNarration', 'attr', 'data-estimate', 'section.scene'),
     ('view slidesOnly noPresenter', 'attr', 'data-spotlight'),
-    ('view slideCopy', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'),
+    ('view slideCopy', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides data-editor-step-added'),
     ('view new slideCopy', 'attr', 'data-trans-state'),
     ('view', 'attr', 'data-glossary'),
     ('share slideCopy', 'attr', 'data-rid data-rid-next'),
@@ -2452,7 +2461,7 @@ def export_text(deck, kind, stamp):
         text = re.sub(r'/\* ' + part + r'-ONLY-START[\s\S]*?' + part + r'-ONLY-END \*/|<!-- ' + part + r'-ONLY-START -->[\s\S]*?<!-- ' + part + r'-ONLY-END -->', '', text)
     if 'view' in destinations:
         text = only_used_fonts(text, deck.path)   # (round 254: a copy for others keeps the active theme and only the fonts it uses, as the app's keepActiveThemeOnly and usedFontFaces)
-    return without_unused_assets(text, deck.path)
+    return without_unused_assets(text, deck.path, deck)
 
 
 EASY_READING_FONTS = ('Red Hat Display', 'Red Hat Text', 'Red Hat Mono')   # the app's default fonts and Easy reading's: they stay in every copy
@@ -2572,18 +2581,25 @@ def drop_unused_effect_css(text, path):
     return text, len(gone), sum(node.end - node.start for node in gone)
 
 
-def without_unused_assets(text, path):
+def without_unused_assets(text, path, source=None):
     """The text of a copy with the ASSETS entries nothing in it uses any more left out (as the app drops unused files from a copy: round 253, a rehearsal recording whose
-    data-rehearsal-audio went, a narration of a copy without narration); fonts stay (validate's asset-usage scan, Deck.asset_uses, decides)."""
+    data-rehearsal-audio went, a narration of a copy without narration); fonts stay (validate's asset-usage scan, Deck.asset_uses, decides).
+    When the masters of the reusable blocks cannot be read, only the files go that `source` used and the copy does not, unless the masters' text names them (as the app's pruneAssetsOf)."""
     copy = Deck.__new__(Deck)
     copy.path, copy.text = path, text
     copy.parse()
     node = next((n for n in copy.nodes if n.get('id') == 'deckAssets' and n.tag == 'script' and not n.in_template), None)
     assets = copy.assets() if node is not None else {}
-    if not assets or copy.unreadable('blocks'):   # (as the app's pruneAssetsOf: what the masters use is not known, so nothing goes)
+    if not assets:
         return text
     uses = copy.asset_uses()
-    kept = {name: value for name, value in assets.items() if name in uses or name.startswith('font')}
+    if copy.unreadable('blocks'):
+        words = ''.join(copy.text[n.open_end:n.close_start] for n in copy.nodes if n.get('id') == 'deckBlocks' and n.tag == 'script' and n.close_start is not None)
+        named = lambda name: any(form in words for form in (name, html.escape(name), json.dumps(name)[1:-1], json.dumps(name, ensure_ascii=False)[1:-1]))
+        before = source.asset_uses() if source is not None else {}
+        kept = {name: value for name, value in assets.items() if name in uses or name not in before or name.startswith('font') or named(name)}
+    else:
+        kept = {name: value for name, value in assets.items() if name in uses or name.startswith('font')}
     if len(kept) == len(assets):
         return text
     return text[:node.open_end] + '\n' + assets_body(kept) + '\n' + text[node.close_start:]

@@ -63,7 +63,7 @@ test('Translations: an imported notes file keeps the formatting of the translati
   languages.importText('x', 'x.csv');
   assert.equal(made.edits, 0);
   assert.equal(notes.translations.nl, BOLD);
-  languages.readFile = () => ({ code: 'nl', entries: [{ id: 's#1', slide: 's', text: 'Salut à tous\nUn' }] });
+  languages.readFile = () => ({ code: 'nl', entries: [{ id: 's#1', slide: 's', text: 'Salut à tous\r\nUn' }] });
   languages.importText('x', 'x.csv');
   assert.equal(notes.translations.nl, 'merged');
   assert.deepEqual(made.merged, [[BOLD, 'Salut à tous\nUn']]);

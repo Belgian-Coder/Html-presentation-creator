@@ -5,6 +5,7 @@
     /* ---- Slides ---- */
     select(scene, redrawLater) {
       editorCanvas.finishTyping();
+      if (scene && !scene.isConnected) scene = this.modelScenes().find(item => item.getAttribute('data-name') === scene.getAttribute('data-name')) || this.selected;   // (typing made the slide's elements anew: a kept one, such as a match of Find, is no longer in the file)
       editorLayoutChip.hide();
       if (editorMotion.drawing) editorMotion.setDrawing(false);   // Draw a path belongs to one element on one slide
       if (this.selected && scene !== this.selected && this.selected.isConnected && !this.passing) runSafely('example lines', () => this.dropLeftoverSamples(this.selected));

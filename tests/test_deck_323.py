@@ -3,6 +3,7 @@ says which JSON block is damaged instead of crashing, writes "<" as \\u003c in J
 theme_check.mjs never passes a theme whose check did not finish."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -81,6 +82,19 @@ class Round323(DeckFile):
         self.assertEqual(code, 1, said)
         self.assertEqual(self.assets_left(self.path), ['img/master.png'])
         self.assertNotIn('not used by any slide', self.run_deck('validate', self.path, '--all')[1])
+
+    def test_2_unreadable_blocks_do_not_keep_a_private_recording(self):
+        self.deck(assets={'img/master.png': PNG, 'audio/voice.webm': SOUND}, blocks='{"blocks": [')
+        with open(self.path, encoding='utf-8') as file:
+            text = file.read()
+        kept = json.dumps([{'id': 'r1', 'asset': 'audio/voice.webm', 'at': 1, 'ms': 1000, 'size': 3, 'cues': []}])
+        with open(self.path, 'w', encoding='utf-8', newline='') as file:
+            file.write(text.replace('id="deck"', "id=\"deck\" data-rehearsal-audio='" + kept + "'", 1))
+        for kind in ('no-presenter', 'view'):
+            out = self.path + '.' + kind + '.html'
+            code, said = self.run_deck('export', self.path, '--kind', kind, '--out', out)
+            self.assertEqual(code, 0, said)
+            self.assertNotIn('audio/voice.webm', self.assets_left(out), kind)
 
     def test_2_a_blocks_narration_is_used(self):
         master = ('<div data-narration="a/s.mp3" data-narration-captions="a/s.vtt"><i data-narration-nl="a/nl.mp3"></i></div>')
@@ -175,6 +189,42 @@ class Round323ThemeCheck(DeckFile):
         code, said = self.theme_check('1')
         self.assertEqual(code, 0, said)
         self.assertIn('Light: no problems', said)
+
+
+class Round323Damaged(DeckFile):
+    """From the long review: a damaged theme or file gives a message, not a traceback."""
+
+    def said(self, *arguments):
+        """What deck.py says on standard error or as its exit message; it must stop by itself."""
+        run = subprocess.run([sys.executable, os.path.join(SCRIPTS, 'deck.py')] + list(arguments), capture_output=True, text=True, encoding='utf-8', timeout=60, env=dict(os.environ, PYTHONIOENCODING='utf-8'))
+        self.assertNotIn('Traceback', run.stderr)
+        return run.stdout + run.stderr
+
+    def test_a_damaged_theme(self):
+        text = page([slide('one', '<h2>Hi</h2>')])
+        self.write(re.sub(r'(id="deckThemes">)[^<]*<', r'\1{"active": "Dark", "themes": {"Dark": null}}<', text))
+        before = self.read()
+        self.assertIn('damaged', self.said('set-theme-color', self.path, '--color-accent', '#112233'))
+        self.assertIn('damaged', self.said('activate-theme', self.path, 'Dark'))
+        self.assertEqual(self.read(), before)
+
+    def test_a_damaged_file_is_not_written(self):
+        text = page([slide('one', '<h2>Hi</h2>')])
+        out = os.path.join(self.folder.name, 'out.png')
+        for value in ('123', '"not-a-data-url"', '"data:image/png;base64,a"'):
+            self.write(text.replace('id="deckAssets">{}<', 'id="deckAssets">{"img/a.png": %s}<' % value))
+            self.assertIn('damaged', self.said('extract-asset', self.path, 'img/a.png', out))
+            self.assertFalse(os.path.exists(out))
+
+    def test_a_damaged_assets_block_blames_no_recording(self):
+        text = page([slide('one', '<h2>Hi</h2>')]).replace('id="deckAssets">{}<', 'id="deckAssets">{broken<')
+        text = re.sub(r'(<div[^>]*id="deck")', r"""\1 data-rehearsal-audio='[{"id": "r1", "asset": "audio/r1.webm"}]'""", text)
+        self.write(text)
+        self.assertNotIn('is not a sound', self.said('validate', self.path))
+
+    def test_a_key_name_stays_in_its_sentence(self):
+        self.write(page([slide('one', '<p>Press <kbd>E</kbd> to edit</p>')]))
+        self.assertIn('Press <kbd>E</kbd> to edit', self.said('translations', self.path, 'nl'))
 
 
 if __name__ == '__main__':

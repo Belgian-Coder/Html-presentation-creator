@@ -37,6 +37,13 @@ test('Find: Replace all right after typing works on the words the slides hold no
   assert.equal(now.replaced, 2);
 });
 
+test('Find: words typed on a slide without a match until now are found by Replace all', () => {
+  const slide = name => ({ scene: { isConnected: true, name }, replaced: 0, replace() { this.replaced++; } }), one = slide('one'), two = slide('two'), editor = { selected: 'two', edit: work => work(), modelScenes: () => [one.scene, two.scene], changedNodes: new Set() };
+  const { replaceAll, foundAgain } = load([['replaceAll', '20-editor-find.js'], ['foundAgain', '20-editor-find.js']], { ui: key => key, showToast() {}, translationMarks: { of: () => ({}) }, deckLanguages: { readUnit: () => '' }, editorCanvas: { finishTyping() { editor.selected = 'two again'; } }, editor });
+  replaceAll.call({ foundAgain, current: 0, shown: true, replaceText: 'x', matches: [{ spot: one, index: 0 }], pattern: () => /a/g, scan() { this.matches = [{ spot: one, index: 0 }, { spot: two, index: 0 }]; }, translatedOriginals: () => new Map(), readTitles() {}, search() {}, paint() {}, element: { querySelector: () => ({ focus() {} }) } });
+  assert.deepEqual([one.replaced, two.replaced], [1, 1]);
+});
+
 /** talkPosition of a talk of `count` slides, some left out for this run. */
 const talk = (count, left = []) => {
   const scenes = Array.from({ length: count }, (_, at) => ({ dataset: { name: 's' + at } }));
@@ -68,6 +75,9 @@ test('Slide times: a slide the talk version leaves out keeps the time typed for 
   setMany.call(plan, { b: 90 });
   setMany.call(plan, { a: 20 });
   assert.deepEqual(plain(written), { plan: { b: 90 }, 'plan:short': { a: 20 } });
+  plan.setMany = setMany;
+  plan.setMany({ a: 30, b: 95 });   // (both at once: each to its own plan)
+  assert.deepEqual(plain(written), { plan: { b: 95 }, 'plan:short': { a: 30 } });
 });
 
 test('Reading view: the Live pill follows the order of the talk version', () => {

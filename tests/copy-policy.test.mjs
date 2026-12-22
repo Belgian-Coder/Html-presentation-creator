@@ -8,7 +8,7 @@ import { parseDocument } from './minidom.mjs';
 
 const base = load(['parseJsonOr', 'keptNamesOf', 'namesOf']);
 const { applyCopyPolicy, copyDestinations, assetRefsOf, pruneAssetsOf, keepSpeakers } = load(
-  [...DATA_BLOCK_PIECES, 'COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'assetRefsOf', 'pruneAssetsOf', 'keepSpeakers'],
+  [...DATA_BLOCK_PIECES, 'COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'escapeHtml', 'assetRefsOf', 'pruneAssetsOf', 'keepSpeakers'],
   { parseJsonOr: base.parseJsonOr, rehearsalAudio: { keptNamesOf: base.keptNamesOf } });
 
 const FIXTURE = `
@@ -92,6 +92,14 @@ test('pruning follows the policy: a file only a removed thing used leaves with i
   assert.deepEqual(kept({ review: true }), ['img/slide.png']);
   assert.deepEqual(kept({ narrated: true }), ['audio/narration.webm', 'audio/nl.vtt', 'img/slide.png']);
   assert.deepEqual(kept({ previewCopy: true }), ['audio/narration.webm', 'audio/nl.vtt', 'img/block.png', 'img/layout.png', 'img/slide.png']);
+});
+
+test('blocks that cannot be read: a private recording and the picture of a slide left out still leave a copy; a file nobody can place stays', () => {
+  const FIXTURE_BROKEN = FIXTURE.replace(/(<script id="deckBlocks">).*?(<\/script>)/, '$1{"blocks":[{"html":"<img data-asset=\\"img/block.png\\">BLOCK-private"$2');
+  const left = options => { const source = parseDocument(FIXTURE_BROKEN), copy = parseDocument(FIXTURE_BROKEN); applyCopyPolicy(copy, copyDestinations(options)); return plain(Object.keys(pruneAssetsOf(copy, FILES(), source)).sort()); };
+  const all = Object.keys(FILES()).sort();
+  assert.deepEqual(left({}), all, 'the own file keeps everything');
+  assert.deepEqual(left({ withoutPresenter: true }), all.filter(name => name !== 'audio/rehearsal.webm'));
 });
 
 test('a talk version that starts after the speaker was named keeps the speaker', () => {

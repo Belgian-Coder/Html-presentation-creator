@@ -6,7 +6,7 @@
     chooseAnimation(element, value, withSlide = false) {
       if (!value) {
         element.removeAttribute('data-animation');
-        if (element.hasAttribute('data-editor-step-added')) { element.removeAttribute('data-reveal-step'); element.removeAttribute('data-editor-step-added'); }   // (the click it got with the animation)
+        if (element.hasAttribute('data-editor-step-added')) ['data-reveal-step', 'data-reveal-effect', 'data-editor-step-added'].forEach(name => element.removeAttribute(name));   // (the click it got with the animation)
         return;
       }
       const keepsClick = element.hasAttribute('data-reveal-step') && !element.hasAttribute('data-editor-step-added');   // (as applyQuick: an item a person put on a click keeps it)

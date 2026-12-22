@@ -160,8 +160,7 @@ class Round317(DeckFile):
         out = os.path.join(self.folder.name, 'a.png')
         with open(out, 'wb') as handle:
             handle.write(b'older')
-        with self.assertRaises(ValueError):
-            self.run_deck('extract-asset', self.path, 'a.png', out)
+        self.assertIn('damaged', str(self.run_deck('extract-asset', self.path, 'a.png', out)))
         with open(out, 'rb') as handle:
             self.assertEqual(handle.read(), b'older')
         self.no_leftovers('deck.html', 'a.png')

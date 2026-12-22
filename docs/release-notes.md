@@ -94,12 +94,19 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Numbers:** `1.234.567` is read as more than a million, and `(100)` as minus 100, in tables and charts.
 - **Edit data:** the comparison only changes when you keep the rows. Removing a note can be undone, and Redo drops the target line again.
 - **Reusable blocks** follow a merged or replaced picture whose name has a special character, such as `&`.
-- **Record a take:** Retake keeps the old end until the new recording holds something. A video that breaks off while it is put together is not saved, and your take stays.
+- **Record a take:** Retake keeps the old end until the new recording holds something. With a full browser storage it says so, and nothing recorded is deleted. A video that breaks off while it is put together is not saved, and your take stays.
+- **Record a take:** on a busy computer the list shows every slide, and Retake cuts at the right moment.
+- **Record a take:** a first recording that holds nothing brings you back to Start, not to an empty list.
+- **Find and replace:** Next and Replace all also count the words you just typed.
+- **Animation › None** keeps a click number you chose yourself.
+- **Translations:** a sentence with a key name or an abbreviation in it (`<kbd>`, `<abbr>`) is one text, in the window and in `deck.py`.
+- **Talk versions with an order of their own:** the plan and the pace stay right when you leave out a chapter during the talk. The reading view shows the new number of slides at once.
 - **Edit data:** pasting series in another order keeps the comparison and the highlight on the same series. Undo also brings back a target line you dropped after Keep.
-- **Comments and Find and replace** work right after you typed on the slide. Before, a reply or a replacement could get lost.
+- **Comments and Find and replace** work right after you typed on the slide. **Next** in Find and **Go to** in Find an action no longer bring back the words from before. Before, a reply or a replacement could get lost.
 - **Translations:** approving, editing, copying or importing speaker notes keeps their bold words, links and lists. Esc keeps what you were typing. Keys, abbreviations and quotes keep their formatting.
 - **Animation: None** also takes away the click that came with the animation.
 - **Copy for review:** pressing Change name and then not OK keeps your name.
+- **Copies without the presenter view** never hold a kept voice recording, also when the reusable blocks of the file are damaged.
 - **Texts import:** texts you did not change are no longer counted as changed on a phone.
 - **On-device AI:** Forget also works while a download is being put together.
 - **Find** closes the What's new card, which lay over the word it found.
@@ -120,6 +127,20 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **A damaged file:** the script says which part is damaged and never writes over it.
 - **Theme check** waits until the check has finished. Before, it could report "no problems" too early.
 - **Translations from a wrongly formed file** give a clear message.
+
+**Round 10**
+
+- **Outline view:** words you just typed are no longer lost when you save, export, use a shortcut or leave the page. Leaving the view no longer jumps to another slide.
+- **PowerPoint and reading version:** pictures have their description, and notes inside a layout's box are included when you ask for notes. Photos get no black patches.
+- **A finished export** no longer closes a window you opened meanwhile.
+- **Rehearsals:** your voice recording stays when you resume a rehearsal and open the report. With a full browser storage, the parts already saved are kept.
+- **Start rehearsal** begins at the first slide of your talk. Plan from uses only rehearsals of the version you show.
+- **Timer:** after Reset on the first slide of a paused talk, Next starts it again.
+- **Microphone:** it goes off when the browser cannot record or listen with it.
+- **Pictures and media:** when the reusable blocks in a file cannot be read, no file is removed or renamed. Make this file smaller no longer loses a picture that is also stored as an unused file.
+- **Keep drawings in the file** takes only the drawings it saves. Undo and Redo leave the lines you drew later alone.
+- **Narrated copy:** before you agree, you see all the notes that go into it, in every language.
+- **Narration:** words you are typing stay when the voices finish loading. Undo in a message takes back only that change.
 
 ## 1.0.2 (22 December 2026)
 

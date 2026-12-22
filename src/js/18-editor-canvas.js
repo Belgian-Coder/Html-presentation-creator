@@ -19,7 +19,7 @@
      words. Every change is written back into the editor's model at once.
      =========================================================================== */
 
-  const INLINE_TAGS = new Set(['SPAN', 'B', 'I', 'EM', 'STRONG', 'SMALL', 'BR', 'SUP', 'SUB', 'MARK', 'CODE', 'A', 'S', 'U']);
+  const INLINE_TAGS = new Set(['SPAN', 'B', 'I', 'EM', 'STRONG', 'SMALL', 'BR', 'SUP', 'SUB', 'MARK', 'CODE', 'A', 'S', 'U', 'ABBR', 'BDI', 'BDO', 'CITE', 'DEL', 'DFN', 'INS', 'KBD', 'Q', 'SAMP', 'VAR', 'WBR']);   // (not TIME and DATA: in the agenda layouts they are cells of their own)
   const INK_WHOLE_BOXES = '.image-placeholder, .image-frame, .video-frame, .card, table, figure, img, svg, video, canvas, math, .chart, .fx-webcam';   // what a free picture keeps away from as a whole box, not by its words (inkBoxesOf)
   /** The opacity (0 to 1) of a computed CSS colour `colour` ("rgba(0, 0, 0, 0)", "color(srgb 1 0 0 / 0.5)", "transparent"); 1 when it names none. */
   function cssAlpha(colour) {

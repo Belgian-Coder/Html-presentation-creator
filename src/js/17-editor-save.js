@@ -65,8 +65,8 @@
       let assets;
       if (assetsBlock && broken.has('deckAssets')) {   // (an ASSETS block that could not be read: its own text, every picture in it kept)
         if (heldAssets) parts.push([heldAssets.marker, broken.get('deckAssets')]); else assetsBlock.textContent = broken.get('deckAssets');
-      } else if (assetsBlock && heldAssets) parts.push([heldAssets.marker, assetsBlockText(assets = pruneAssetsOf(copy, files || readAssetsOf(this.model)))]);   // (unused files dropped; the text is built from the saved lines)
-      else writeAssetsOf(copy, assets = pruneAssetsOf(copy, files || readAssetsOf(copy)));
+      } else if (assetsBlock && heldAssets) parts.push([heldAssets.marker, assetsBlockText(assets = pruneAssetsOf(copy, files || readAssetsOf(this.model), this.model))]);   // (unused files dropped; the text is built from the saved lines)
+      else writeAssetsOf(copy, assets = pruneAssetsOf(copy, files || readAssetsOf(copy), this.model));
       if (newFile || previewCopy || view || noPresenter || destinations.has('new')) giveNewDeckId(copy, destinations.has('new'));
       if (narrated) {   // (a narrated copy plays by itself after a Start click)
         copyDeck.setAttribute('data-narrated', '');
