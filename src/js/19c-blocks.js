@@ -189,7 +189,6 @@
       const list = this.list();
       let count = 0;
       list.forEach(entry => {
-        if (!entry.html.includes(from)) return;
         entry.html = this.markupEdit(entry.html, content => {
           const refs = assetRefsOf(content).filter(ref => ref.name === from);
           refs.forEach(ref => ref.element.setAttribute(ref.attribute, to));

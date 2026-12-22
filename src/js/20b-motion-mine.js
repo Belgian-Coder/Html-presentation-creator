@@ -57,7 +57,7 @@
         const definitions = editor.animations();
         let use = animationName(name) || 'mine';
         // the same name in this file but another animation: a name of its own (the file's one stays as it is)
-        const same = key => JSON.stringify(this.cleanDefinition(definitions[key])) === JSON.stringify(definition);
+        const same = key => !(Number(definitions[key] && definitions[key].delay) > 0) && JSON.stringify(this.cleanDefinition(definitions[key])) === JSON.stringify(definition);   // (Mine starts at once: a delayed one is another)
         if (hasOwn(definitions, use) && !same(use)) {
           let n = 2;
           while (hasOwn(definitions, use + '-' + n) && !same(use + '-' + n)) n++;   // its copy from an earlier click is used again

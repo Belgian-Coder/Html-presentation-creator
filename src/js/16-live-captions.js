@@ -163,13 +163,16 @@
     async install() {
       const api = this.speechApi();
       if (!api || stopWhenOffline()) return false;
+      const language = this.language(), locale = this.checkedFor === language ? this.locale : '';   // (a language just chosen is not checked yet)
       const watch = downloadWatch.begin('speech', () => captionControls.render());
       let done = false, failure = null;
-      const asked = (() => { try { return api.install(this.locale || modelLanguageTag(this.language()) || this.language()); } catch (error) { return Promise.reject(error); } })();   // (now, inside the click)
+      const asked = (() => { try { return api.install(locale || modelLanguageTag(language) || language); } catch (error) { return Promise.reject(error); } })();   // (now, inside the click)
       this.feed({ type: 'local', local: 'downloading' });
       try { done = await asked; } catch (error) { failure = error; }
       if (!watch.current()) return false;   // (Download pressed again meanwhile: that try decides)
       await this.checkLocal();
+      if (!watch.current()) return false;
+      if (this.language() !== language) { watch.done(); return false; }   // (another language was chosen meanwhile: its own state shows)
       if (done !== false && this.machine.local === 'available') { watch.done(); return true; }   // (an old browser answers undefined: the new state decides)
       watch.fail(failure || new Error(done === false ? ui('models.refused') : 'download'));
       if (this.machine.local === 'downloading') this.feed({ type: 'local', local: 'downloadable' });   // (the browser still says downloading: Download may be pressed again)
@@ -185,7 +188,7 @@
       else {
         if (next.notice) this.notify(next.notice);
         if (next.mode === 'off') {   // (stopped by itself: no microphone, a language it cannot hear, or it keeps failing)
-          this.on = false; this.micBlocked = next.notice === 'no-microphone'; this.quiet(); this.show(''); rehearsalCoach.captionsChanged(); transcriptKeeper.listening(false);
+          this.on = false; this.micBlocked = next.notice === 'no-microphone'; this.quiet(); this.dropMicrophone(); this.show(''); rehearsalCoach.captionsChanged(); transcriptKeeper.listening(false);
           if (settingsPanel.isOpen()) settingsPanel.renderBoothAndCaptions();   // (the switch, the card's state and the top chip say it at once)
         }
         else if (next.restart) this.listen();
@@ -340,6 +343,7 @@
       const track = this.track && this.track.readyState === 'live' ? this.track : null;
       try { if (track) recognition.start(track); else recognition.start(); }
       catch (e) {   /* (a browser that refuses the track: the default input; one that refuses both: tried again in a moment) */
+        this.dropMicrophone();
         try { recognition.start(); } catch (again) { this.feed({ type: 'end', quick: true, away: true }); }
       }
     },

@@ -216,7 +216,7 @@
     /** The chosen theme kept (in this browser now, in the file's THEMES block at the next save) and used: one undo step. */
     useTheme() {
       if (!this.found) return;
-      const name = this.themeName(this.found.picked), colors = this.found.themes[this.found.picked];
+      const name = this.themeName(this.found.picked), colors = this.found.themes[this.found.picked], notes = this.found.notes;   // (the window may be opened again before the theme is in)
       editor.closeDialog();
       glide(() => {
         editor.nextLabel = ui('brand.historyTheme', { name });
@@ -227,7 +227,7 @@
       }).then(() => {
         editor.changed();
         editor.renderPanel();
-        editor.undoToast(ui('brand.themeUsed', { name }) + (this.found.notes.length ? ' ' + this.found.notes.join(' ') : ''));
+        editor.undoToast(ui('brand.themeUsed', { name }) + (notes.length ? ' ' + notes.join(' ') : ''));
       });
     },
     /** Make it mine: the logo's theme, the logo in the corner of every slide and your name with today's date on the title slide, all one undo step; then the reveal. */

@@ -1,5 +1,5 @@
 //@ Section 7: effectSettings(), the fields of an effect in the editor Element tab.
-//@ uses: chartText, effects, ui, clamp, lineFocusRange, revealStepOf, stepsOf (from 07-chart-helpers, 07-effects-registry, 04-texts, 03-helpers, 07-fx-charts-2)
+//@ uses: chartText, effects, ui, clamp, lineFocusRange, revealStepOf, stepsOf, editorCanvas, editorTools (from 07-chart-helpers, 07-effects-registry, 04-texts, 03-helpers, 07-fx-charts-2, 18-editor-canvas, 19-tools-animations-2)
 //@ where: editor-only
   /* EDITOR-ONLY-START: "Export without editor" leaves the effect settings out (only the editor's Effect section uses them) */
   /* ==== EFFECT SETTINGS: the fields of an effect in the editor's Element tab (section Effect) ====
@@ -34,6 +34,13 @@
     const bar = String(line).indexOf('|');
     return bar >= 0 ? [line.slice(0, bar).trim(), line.slice(bar + 1).trim()] : fxPair(line, true);
   }
+  /** A copy of a list item as a new one: no translations, comments, review ids or example marks of the item it copies. */
+  function fxNewCopy(model) {
+    const copy = editorCanvas.freshCopy(model);
+    editorCanvas.stripTranslations(copy);
+    editorTools.unmarkSample(copy);
+    return copy;
+  }
   /** Makes the elements `items` as many as `lines` (extra ones go, new ones are copies of the last), then fill(item, line, index) each; gives the items. */
   function fxWriteItems(items, lines, fill) {
     if (!items.length) return [];
@@ -41,7 +48,7 @@
     const gap = model.previousSibling && model.previousSibling.nodeType === Node.TEXT_NODE && !model.previousSibling.nodeValue.trim() ? model.previousSibling.nodeValue : '';
     const kept = items.slice(0, Math.max(1, lines.length));
     while (kept.length < lines.length) {
-      const copy = model.cloneNode(true);
+      const copy = fxNewCopy(model);
       kept[kept.length - 1].after(copy);
       if (gap) copy.before(model.ownerDocument.createTextNode(gap));   // (the same line break and indent as the others)
       kept.push(copy);
@@ -53,8 +60,8 @@
     kept.forEach((item, index) => { if (index < lines.length) fill(item, lines[index], index); });
     return kept;
   }
-  /** The click of the first of `items` (1 when it has none). */
-  function fxFirstStep(items) { return (items.length && Number(items[0].getAttribute('data-reveal-step'))) || 1; }
+  /** The earliest click of `items`, in whatever order they stand (1 when none has one). */
+  function fxFirstStep(items) { const steps = items.map(item => Number(item.getAttribute('data-reveal-step'))).filter(step => step > 0); return steps.length ? Math.min(...steps) : 1; }
   /** Numbers the clicks of `items` one after another, from `first`. */
   function fxNumberSteps(items, first) { items.forEach((item, index) => item.setAttribute('data-reveal-step', first + index)); }
   /** A list of plain texts: the items `itemSelector` (their text in `textSelector`, or themselves); `steps`: one click each. */

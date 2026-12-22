@@ -12,7 +12,7 @@
   function dataParse(text, table) {
     const clean = String(text).replace(/^﻿/, '').replace(/\r\n?/g, '\n').replace(/\n+$/, '');
     if (!clean.trim()) return { rows: [], mark: '\t' };
-    const lines = clean.split('\n').slice(0, 6);
+    const lines = clean.replace(/(^|[,;\t\n])"(?:""|[^"])*"/g, '$1').split('\n').slice(0, 6);   // (a ; or tab inside "quotes" picks no separator; a quote with no end stays)
     const mark = table || lines.some(line => line.includes('\t')) ? '\t' : (lines.every(line => line.includes(';')) ? ';' : ',');
     const rows = [];
     let row = [], cell = '', quoted = false;
@@ -169,12 +169,14 @@
   }
   /** A cell's text with its numbers in plain digits and a point: "1,200.5", "12,5" (a decimal comma still being typed) and "1.234,5" too. */
   function dataPlainText(cell) {
-    return String(cell || '').replace(/\d{1,3}(?:\.\d{3})+,\d+/g, number => number.replace(/\./g, '').replace(',', '.')).replace(/(?<![\d.,])[1-9]\d{0,2}(?:,\d{3})+(?![\d,])/g, number => number.replace(/,/g, '')).replace(/(\d),(?=\d)/g, '$1.');
+    return String(cell || '').replace(/\d{1,3}(?:\.\d{3})+,\d+/g, number => number.replace(/\./g, '').replace(',', '.')).replace(/(?<![\d.,])[1-9]\d{0,2}(?:,\d{3})+(?![\d,])/g, number => number.replace(/,/g, '')).replace(/(?<![\d.,])[1-9]\d{0,2}(?:\.\d{3}){2,}(?![\d,]|\.\d)/g, number => number.replace(/\./g, '')).replace(/(\d),(?=\d)/g, '$1.');
   }
   /** The number a cell holds as written in the grid ("12.5%", "€1,200", "−3", "Q4" is 4), or NaN. */
   function dataPlainNumber(cell) {
     const match = /[-−]?\d+(?:\.\d+)?/.exec(dataPlainText(cell));
-    return match ? Number(match[0].replace('−', '-')) : NaN;
+    if (!match) return NaN;
+    const value = Number(match[0].replace('−', '-'));
+    return /^\([^()a-z]*\d[^()]*\)$/i.test(String(cell).trim()) ? -Math.abs(value) : value;   // (a number in brackets is negative, as dataNumber reads it)
   }
   /** The order of `values` (their places) sorted `how`: 'az', 'za' (words, numbers in them in number order) or 'asc', 'desc' (numbers); empty cells (and cells without a number for 'asc' and 'desc') go last, ties keep their order. */
   function dataSortOrder(values, how) {

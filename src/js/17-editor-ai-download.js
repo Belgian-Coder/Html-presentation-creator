@@ -207,6 +207,8 @@
       const next = [...box.querySelectorAll('.ai-dl button')].find(button => !button.hidden && !button.disabled && button.getClientRects().length);
       if (next) next.focus({ preventScroll: true });
     },
+    /** Ends a download whose files were forgotten meanwhile, before it keeps or loads anything more. */
+    stopIfForgotten(job) { if (job.forgotten) throw new DOMException('forgotten', 'AbortError'); },
     /** Stops the download running (what came is kept: Resume goes on from there). */
     stop() { if (this.job && this.job.phase !== 'joining') this.job.stop.abort(); },
     /** Downloads model `id` (with the runtime pack when it is not kept yet), or only the runtime pack ('runtime'); keeps them as picked files and loads the model. */
@@ -244,10 +246,12 @@
           await this.fetchModel(model, job, job.done - have);
           job.phase = 'joining'; this.redraw();
           const file = await this.joined(model);
+          this.stopIfForgotten(job);
           const result = await localAI.choose([file]);
           if (result.unsaved.length) { localAI.dropUnsaved('model'); throw aiDlError('unsaved'); }   // (round 255: never "In this browser" for a file it did not keep; the chunks stay, so Resume joins them again without the internet)
           await this.discard(id);
         }
+        this.stopIfForgotten(job);
         onDeviceAI.setProvider('local');
         this.note = model ? ui('ai.dlDone', { name: model.name }) : ui('ai.dlRuntimeDone');
         if (localAI.files.runtime && localAI.files.model) runSafely('ai download load', () => localAI.ensure().catch(() => { /* the window shows why */ }));   // (loads at once: the first question needs no wait)
@@ -371,6 +375,7 @@
     /** Stops a download and deletes every part kept (Forget both files); round 252: after the stopped download wrote its last chunk, so none is left behind. */
     async discardAll() {
       const job = this.job;
+      if (job) job.forgotten = true;   // (the parts being joined can no longer be stopped)
       this.stop();
       if (job && job.finished) await job.finished;
       for (const model of this.sources.models) await this.discard(model.id);

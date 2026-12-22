@@ -21,6 +21,7 @@ test('a lone mark before three digits: the deck decimal mark decides', () => {
   assert.equal(nl.parseChartNumber('€ 1.245.300,00'), 1245300);
   assert.equal(en.parseChartNumber('1.200'), 1.2);
   assert.equal(en.parseChartNumber('2,100'), 2100);
+  assert.deepEqual(['(100)', '(€ 1,200)', '(1.5k)', '100 (est)'].map(text => en.parseChartNumber(text)), [-100, -1200, -1500, 100]);   // (a number in brackets is negative)
   assert.equal(enComma.parseChartNumber('2,100'), 2.1);
   assert.equal(fr.parseChartNumber('1 200,5'), 1200.5);
 });

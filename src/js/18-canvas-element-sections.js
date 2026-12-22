@@ -40,7 +40,7 @@
       if (appear === 'slide') html += field('editor.order', '<input type="number" min="0" max="40" data-element-field="order" value="' + escapeHtml(String(parseFloat(element.style.getPropertyValue('--order')) || 0)) + '">', ui('editor.orderNote'));
       if (appear === 'click') {
         html += celebrateField +   // 🎉 right under Appears (a beginner looks for it there)
-          field('editor.clickNumber', '<input type="number" min="1" max="20" data-element-field="step" value="' + (step || 1) + '">') +
+          field('editor.clickNumber', '<input type="number" min="1" max="40" data-element-field="step" value="' + (step || 1) + '">') +
           field('editor.effect', '<select data-element-field="effect">' + this.effectChoices(element).map(effect => option(effect, effectLabel(effect), element.getAttribute('data-reveal-effect') || '')).join('') + '</select>') +
           this.elementCheckHtml('focus', element.hasAttribute('data-focus'), 'editor.focus') +
           field('editor.stepZoomIn', '<select data-element-field="zoomIn">' + ['', '1.3', '1.6', '2', '2.5'].map(value => option(value, value ? value + ' ×' : ui('editor.stepZoomNone'), element.hasAttribute('data-zoom-in') ? element.getAttribute('data-zoom-in') : '')).join('') +

@@ -35,7 +35,7 @@
       const chunks = [], take = recorder.take = Object.assign(this.target(), { chunks, steps: this.steps, startedAt: 0, stoppedAt: 0 });   // (its own sound, times and slide: the window may be on another slide or a new take before it is saved)
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) chunks.push(event.data); });
       recorder.addEventListener('stop', () => this.recorded(recorder, take));
-      recorder.start(500);
+      try { recorder.start(500); } catch (error) { this.discard(); this.draw(); showToast(ui('editor.narrationNoRecorder')); return; }   // (the microphone went during the count-in)
       this.startedAt = take.startedAt = performance.now();
       this.state = 'recording';
       if (this.keyHandler) document.removeEventListener('keydown', this.keyHandler, true);

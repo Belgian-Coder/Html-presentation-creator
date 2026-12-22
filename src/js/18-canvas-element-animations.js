@@ -1,10 +1,11 @@
 //@ Section 18: editorCanvas methods for own animations (choose, change, set the trigger, preview).
 //@ inside: const editorCanvas = { ... } (from 18-canvas-element-place)
-//@ uses: editor, hasOwn, editorLayers, CONFIG, animationName, ANIMATION_PRESETS, EMPHASIS_EFFECTS, sortedKeyframes, originShift, state, webAnimation (from 17-editor-core-editor, 03-helpers, 20-editor-extras, 01-config, 07-components-motion, 18-editor-canvas, 02-state)
+//@ uses: editor, hasOwn, editorLayers, CONFIG, animationName, ANIMATION_PRESETS, EMPHASIS_EFFECTS, sortedKeyframes, originShift, state, webAnimation, SHOWN_BEFORE_CLICK, SHOWN_BY_LAYOUT (from 17-editor-core-editor, 03-helpers, 20-editor-extras, 01-config, 07-components-motion, 18-editor-canvas, 02-state)
 //@ where: editor-only
     /** Gives the element animation `value` (none: taken away); one that others use with another trigger gets a copy of its own. */
-    chooseAnimation(element, value) {
+    chooseAnimation(element, value, withSlide = false) {
       if (!value) { element.removeAttribute('data-animation'); return; }
+      const keepsClick = element.hasAttribute('data-reveal-step') && !element.hasAttribute('data-editor-step-added');   // (as applyQuick: an item a person put on a click keeps it)
       const definitions = editor.animations();
       let name = value;
       if (value.startsWith('preset:')) {
@@ -26,12 +27,19 @@
       element.removeAttribute('data-split'); element.removeAttribute('data-split-effect'); element.removeAttribute('data-split-order');   // its own animation decides how it appears (not word by word)
       element.style.removeProperty('--split-stagger');
       if (definitions[name].trigger === 'click') this.dropHidingEffect(element);
+      else if (withSlide) this.dropHoldingClick(element);
+      else if (keepsClick) this.setAnimationTrigger(element, 'click');
       if (!element.getAttribute('style')) element.removeAttribute('style');
     },
     /** An animation on the element's click replaces a click effect that hides it (it would hide the animation). */
     dropHidingEffect(element) {
       if (this.clickAnimationOf(element) && ['leave', 'fade-out'].includes(element.getAttribute('data-reveal-effect'))) element.removeAttribute('data-reveal-effect');
       if (element.hasAttribute('data-animation') && EMPHASIS_EFFECTS.includes(element.getAttribute('data-reveal-effect'))) element.removeAttribute('data-reveal-effect');   // its shake, pulse or jump would stop its own animation
+    },
+    /** "With the slide": a click that only holds the element back goes (the animation would play unseen); one that changes a shown element stays. */
+    dropHoldingClick(element) {
+      if (!element.hasAttribute('data-reveal-step') || element.matches(SHOWN_BEFORE_CLICK + ', ' + SHOWN_BY_LAYOUT)) return;
+      ['data-reveal-step', 'data-reveal-effect', 'data-editor-step-added'].forEach(attribute => element.removeAttribute(attribute));
     },
     /** True when the element has an animation that plays on its click. */
     clickAnimationOf(element) {
@@ -60,7 +68,7 @@
         else if (field === 'duration' || field === 'delay') definition[field] = Math.max(0, parseInt(input.value, 10) || 0);
         else if (field === 'origin') { if (originShift(input.value)) definition.origin = input.value; else delete definition.origin; }   // (the middle: none)
         else definition[field] = input.value;
-        if (field === 'trigger') this.setTriggerForAll(name, input.value);
+        if (field === 'trigger') { editor.saveAnimations(definitions); this.setTriggerForAll(name, input.value); }   // (saved first: the elements are judged by the new trigger)
       }
       editor.saveAnimations(definitions);
       editor.changed(editor.selected);
@@ -70,9 +78,9 @@
     setTriggerForAll(name, trigger) {
       const users = scope => Array.from(scope.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]'));
       const fix = element => {
-        if (trigger === 'click' && !element.hasAttribute('data-reveal-step')) element.setAttribute('data-reveal-step', this.nextClickStep(element.closest('.scene') || this.scene));
+        if (trigger === 'click' && !element.hasAttribute('data-reveal-step')) { element.setAttribute('data-reveal-step', this.nextClickStep(element.closest('.scene') || this.scene)); element.setAttribute('data-editor-step-added', ''); }
         if (trigger === 'click') this.dropHidingEffect(element);
-        if (trigger === 'slide' && !element.hasAttribute('data-reveal-effect')) element.removeAttribute('data-reveal-step');
+        if (trigger === 'slide') this.dropHoldingClick(element);
       };
       users(this.scene).forEach(fix);
       this.writeBack();

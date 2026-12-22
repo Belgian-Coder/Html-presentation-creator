@@ -242,12 +242,12 @@
         item.failures = 0;
         return { lang: code, text: String(words || '') };
       }, () => {
-        if (item.translator === translator && ++item.failures >= 2) {
+        if (item.translator === translator && this.items[code] === item && ++item.failures >= 2) {   // (not when the languages changed meanwhile)
           item.translator = null;
           item.failures = 0;
           item.state = 'available';   // (it was made before: made again at once, no click or download needed)
           runSafely('translator', () => translator.destroy && translator.destroy());
-          this.prepare(code);
+          if (this.targets().includes(code)) this.prepare(code);
         }
         return null;
       }).finally(() => clearTimeout(timer));

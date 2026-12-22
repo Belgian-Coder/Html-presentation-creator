@@ -158,7 +158,7 @@
       const lines = this.parseText(editor.element.querySelector('[data-dt-paste]').value);
       const made = this.fromLines(lines);
       if (!made) { showToast(ui('data.pasteEmpty')); return; }
-      if (kind === 'paste-replace') this.edit(name, 'data.historyPaste', { name }, table => { Object.assign(table, made); return {}; });
+      if (kind === 'paste-replace') this.edit(name, 'data.historyPaste', { name }, table => { const old = JSON.parse(JSON.stringify(table)); Object.assign(table, made); return this.diffRenames(old, table, true); });
       else {
         const created = this.freshName(ui('data.pastedName'), this.tables().map(table => table.name));
         this.edit('', 'data.historyNew', { name: created }, (table, tables) => { tables.push(Object.assign({ name: created }, made)); return { created }; });
@@ -216,7 +216,7 @@
           });
         });
         this.uniqueColumns(current);
-        return this.diffRenames(old, current);
+        return this.diffRenames(old, current, true);
       });
       this.focus = { row: Math.max(row0, 0), column: column0 };
       this.render();

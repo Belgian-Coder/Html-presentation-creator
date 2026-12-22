@@ -7,9 +7,10 @@
     makeRoomForClick(next, scene = this.scene) {
       scene.querySelectorAll('[data-reveal-step], [data-play-step]').forEach(node => {
         if (node.closest('.speaker-notes')) return;
-        const attribute = node.hasAttribute('data-reveal-step') ? 'data-reveal-step' : 'data-play-step';
-        const value = parseInt(node.getAttribute(attribute), 10) || 0;
-        if (value >= next) node.setAttribute(attribute, value + 1);
+        ['data-reveal-step', 'data-play-step'].forEach(attribute => {   // (a video can have both: it appears, then plays)
+          const value = parseInt(node.getAttribute(attribute), 10) || 0;
+          if (value >= next) node.setAttribute(attribute, value + 1);
+        });
       });
       scene.querySelectorAll('.speaker-notes [data-note-step]').forEach(line => { const value = parseInt(line.getAttribute('data-note-step'), 10) || 0; if (value >= next) line.setAttribute('data-note-step', value + 1); });
     },

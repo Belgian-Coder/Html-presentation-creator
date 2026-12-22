@@ -34,18 +34,17 @@ test('the Start screen numbers the slide left as the progress counts, never past
 function card(step, effect) {
   const attributes = { 'data-reveal-step': step };
   if (effect) attributes['data-reveal-effect'] = effect;
-  return { attributes, matches: () => !!effect, getAttribute: key => (key in attributes ? attributes[key] : null), setAttribute(key, value) { attributes[key] = value; } };
+  return { attributes, matches: () => attributes['data-reveal-effect'] === 'highlight', getAttribute: key => (key in attributes ? attributes[key] : null), setAttribute(key, value) { attributes[key] = value; }, removeAttribute(key) { delete attributes[key]; } };
 }
 
-test('a right answer that only its click would bring is on the slide before that click', () => {
-  const applied = [], { showRightCard } = load([['showRightCard', PATHS]], { SHOWN_BEFORE_CLICK: 'x', cueAccess: { apply: element => applied.push(element) } });
-  const late = card('1'), inTurn = card('1'), early = card('1', 'highlight');
-  showRightCard.call({ answerStep: () => 0 }, {}, { right: late });
-  showRightCard.call({ answerStep: () => 2 }, {}, { right: inTurn });   // (all answers showing at step 2 hold it already)
-  showRightCard.call({ answerStep: () => 0 }, {}, { right: early });
-  assert.equal(late.attributes['data-reveal-effect'], 'highlight');
-  assert.equal(inTurn.attributes['data-reveal-effect'], undefined);
-  assert.deepEqual(applied, [late]);
+test('a right answer that only its click would bring comes with the last of the others, not before', () => {
+  const state = { step: 0 }, { showRightCard } = load([['showRightCard', PATHS]], { SHOWN_BEFORE_CLICK: 'x', cueAccess: { apply() {} }, state });
+  const effectAt = (right, open, step) => { state.step = step; showRightCard.call({ on: true, answerStep: () => open, quizOf: () => ({ right }) }, {}); return right.attributes['data-reveal-effect']; };
+  const late = card('3', 'zoom'), inTurn = card('1'), early = card('1', 'highlight'), alone = card('1');
+  assert.deepEqual([effectAt(late, 2, 0), effectAt(late, 2, 1), effectAt(late, 2, 2), effectAt(late, 2, 3), effectAt(late, 2, 1)], ['zoom', 'zoom', 'highlight', 'highlight', 'zoom']);
+  assert.equal(effectAt(inTurn, 2, 2), undefined);   // (all answers showing at step 2 hold it already)
+  assert.equal(effectAt(alone, 0, 0), 'highlight');
+  assert.deepEqual([effectAt(early, 0, 0), 'data-lesson-shown' in early.attributes], ['highlight', false]);
 });
 
 test('transcript of a spoken narration shows the spoken words, not the baked notes, in their own language', () => {

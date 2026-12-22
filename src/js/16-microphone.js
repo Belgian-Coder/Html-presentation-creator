@@ -221,7 +221,7 @@
     /** A speech recognition for the test only (the captions' language; on this computer when it is downloaded). */
     listenOnce(test) {
       const Recognition = liveCaptions.Recognition(), recognition = new Recognition();
-      const local = liveCaptions.machine.local === 'available';
+      const local = liveCaptions.machine.local === 'available' && liveCaptions.checkedFor === liveCaptions.language();   // (a language just chosen is not checked yet)
       recognition.lang = local ? liveCaptions.locale || liveCaptions.language() : liveCaptions.language();
       if ('processLocally' in recognition) recognition.processLocally = local;
       recognition.continuous = true;

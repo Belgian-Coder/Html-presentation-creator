@@ -220,6 +220,7 @@
       if (!table) return;
       const rows = Array.from(table.tBodies[0] ? table.tBodies[0].rows : []);
       if (mode === 'plain') {
+        if (editorLayers.refuses(rows)) return;
         this.change(() => { rows.forEach(row => this.setAppear(row, 'always')); });
         return;
       }

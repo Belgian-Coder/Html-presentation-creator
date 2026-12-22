@@ -4,12 +4,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-test('nextClickStep: one after the slide\'s last click step, at most 20', () => {
+test('nextClickStep: one after the slide\'s last click step, at most 40', () => {
   const { nextClickStep } = load([['nextClickStep', '18-canvas-element-place.js']], { stepsOf: scene => scene.steps });
   assert.equal(nextClickStep.call({ scene: { steps: 0 } }), 1);
   assert.equal(nextClickStep.call({ scene: { steps: 3 } }), 4);
   assert.equal(nextClickStep.call({ scene: { steps: 0 } }, { steps: 6 }), 7);   // (another slide of the model)
-  assert.equal(nextClickStep.call({ scene: { steps: 20 } }), 20);
+  assert.equal(nextClickStep.call({ scene: { steps: 40 } }), 40);
 });
 
 /** A slide with a data-estimate and, when given, a break timer or an exercise countdown of `minutes`. */

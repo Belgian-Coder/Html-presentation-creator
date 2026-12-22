@@ -116,9 +116,11 @@ test('live screen: a drag the browser takes away leaves no listener and no crop'
   const { dragStart } = load([['dragStart', '07-fx-live-screen.js'], 'clamp'], { window });
   const view = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 50 }) };
   const el = { classList: { contains: () => true }, querySelector: selector => (/view/.test(selector) ? view : { style: {} }) };
-  dragStart.call({ cropMode: (at, on) => calls.push('crop mode ' + on), setCrop: () => calls.push('crop') }, el, { button: 0, clientX: 10, clientY: 10, stopPropagation() {}, preventDefault() {} });
+  dragStart.call({ cropMode: (at, on) => calls.push('crop mode ' + on), setCrop: () => calls.push('crop') }, el, { button: 0, pointerId: 1, clientX: 10, clientY: 10, stopPropagation() {}, preventDefault() {} });
   assert.equal(heard.size, 3);
-  heard.get('pointercancel')();
+  heard.get('pointercancel')({ pointerId: 2 });
+  assert.equal(heard.size, 3);   // (another finger ends nothing)
+  heard.get('pointercancel')({ pointerId: 1 });
   assert.equal(heard.size, 0);
   assert.deepEqual(calls, ['crop mode true']);
 });

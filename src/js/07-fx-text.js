@@ -477,7 +477,7 @@
       const divider = el.querySelector('.ba-divider');
       if (!divider) return;
       const fx = el._fx = { frame: 0, listeners: [], fromEnd: !!info.showEndState };
-      let dragging = false;
+      let dragging = false, finger = null;   // (the finger that drags)
       const on = (type, handler) => { divider.addEventListener(type, handler); fx.listeners.push([type, handler]); };
       let lastSent = 0;
       // Sets the divider from the pointer and tells the other window (at most every 50 ms, and always on release).
@@ -503,13 +503,15 @@
       });
       on('pointerdown', event => {
         event.stopPropagation();
+        if (dragging && !event.isPrimary) return;   // (a second finger moves nothing)
         dragging = true;
+        finger = event.pointerId;
         cancelAnimationFrame(fx.frame);
         try { divider.setPointerCapture(event.pointerId); } catch (error) { /* the pointer is already gone */ }
         moveTo(event);
       });
-      on('pointermove', event => { if (dragging) { event.stopPropagation(); moveTo(event); } });
-      ['pointerup', 'pointercancel'].forEach(type => on(type, event => { if (dragging) moveTo(event, true); dragging = false; event.stopPropagation(); }));
+      on('pointermove', event => { if (dragging) { event.stopPropagation(); if (event.pointerId === finger) moveTo(event); } });
+      ['pointerup', 'pointercancel'].forEach(type => on(type, event => { event.stopPropagation(); if (event.pointerId !== finger) return; if (dragging) moveTo(event, true); dragging = false; }));
       ['click', 'dblclick', 'mousedown'].forEach(type => on(type, event => { event.stopPropagation(); if (type === 'mousedown') event.preventDefault(); }));   // (a mouse drag leaves no focus on the divider: the arrow keys go on changing slides; Tab still reaches it)
       this.announce(el);
     },

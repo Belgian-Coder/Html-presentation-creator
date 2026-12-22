@@ -264,7 +264,7 @@
       if (!message) return;
       const h = entry.hidpp;
       if (event.reportId === HIDPP.SHORT && data[1] === 0x41) {   // (HID++ 1.0 device connection: a wake-up)
-        if (!(data[3] & 0x40) && h.diverted) setTimeout(() => this.divert(entry, true), 600);
+        if (!(data[3] & 0x40) && h.diverted) setTimeout(() => { if (h.diverted && !entry.detached && hidDevices.settings().gestures !== false) this.divert(entry, true); }, 600);   // (gestures may be turned off meanwhile)
         return;
       }
       const waiting = h.pending.get(message.device + ':' + message.feature + ':' + message.fn);

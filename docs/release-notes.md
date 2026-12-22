@@ -15,10 +15,12 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Share a screen on a slide:** an interrupted drag of the crop frame no longer crops later on.
 - **Charts in Dutch and French:** interval, sankey and small charts write `2,5`, not `2.5`. A corrected waterfall total keeps its €, k€ or %.
 - **Narrated copy:** Space, Esc and C work in Settings while the talk plays. Space presses the button the keyboard is on. A sound that has ended no longer starts again after a pause.
-- **Narrated lessons:** skipped slides no longer count. A right answer that was still hidden can be chosen. A quiz you answered before stays quiet, and the transcript shows the spoken words.
+- **Narrated lessons:** skipped slides no longer count. A right answer that was still hidden comes with the other answers, so it can be chosen. A quiz you answered before stays quiet, and the transcript shows the spoken words.
 - **Language in the address** (`#slide?lang=nl`): choosing the original language again in Settings now works.
 - **Read aloud** stops when you close the window.
 - **Live captions** stay off when you turn them off while their language is being checked. Unticking a caption language no longer starts its download.
+- **Phone as remote:** the webcam goes off when you close the window while the browser still asks for it. A failed pairing makes a new code when you open the window again. Reading a code twice is no longer an error.
+- **Live captions** let the microphone go when they stop by themselves, and Download gets the language you just chose.
 - **Reset everything kept in this browser** also turns Calm motion off.
 - **Phone and zoomed view:** Enter on a link opens the link, not the next slide.
 - **Rehearsals:** the oldest kept rehearsal stays when you reload the page during a new one. A recording no longer loses its rehearsal when the browser cannot read its storage for a moment.
@@ -77,7 +79,17 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Word import:** a title or chapter with a picture stays a title or chapter.
 - **Record a take:** when a part cannot be read or joined, the take stays and you can try again. Before, the video could miss that part.
 - **Find and replace:** the options and the Replace buttons have an edge, so you see what you can press. **Talk versions** explains itself in three short sentences, and on a phone two versions stand beside each other.
-- **On a tablet:** a second finger or a resting palm no longer moves or ends what you drag in the editor.
+- **On a touch screen:** a second finger or a resting palm no longer moves or ends what you drag in the editor, a before and after slider, a scratch card or the pointer on the phone remote.
+- **Animations:** an item you put on a click keeps that click when you give it an animation. Changing an animation to On a click or With the slide no longer leaves it hidden or unseen. The click number goes up to 40.
+- **Videos and sounds** still play in the right order when clicks are renumbered or a slide item is duplicated.
+- **Code window:** changing the language or the lit lines keeps its clicks.
+- **Effects:** a new row no longer takes over the translations or comments of the row above. An empty Emojis field brings the standard emojis back.
+- **Groups:** Ungroup keeps what is in front in front. Appear leaves locked items alone.
+- **Data tables:** links stay with their column or row when you replace or paste rows in another order. Bar race translations follow their names. A `;` or tab inside quotes no longer splits or joins cells.
+- **Numbers:** `1.234.567` is read as more than a million, and `(100)` as minus 100, in tables and charts.
+- **Edit data:** the comparison only changes when you keep the rows. Removing a note can be undone, and Redo drops the target line again.
+- **Reusable blocks** follow a merged or replaced picture whose name has a special character, such as `&`.
+- **On-device AI:** Forget also works while a download is being put together.
 - **Export as video:** a recording you start again right after Esc is no longer stopped by the cancelled one.
 - **Code tab:** a rule in front of an element's own rules is refused. It would change every slide and the editor.
 - **Save** also clears the times of talk versions that this browser kept. They are in the file.

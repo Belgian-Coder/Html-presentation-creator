@@ -51,7 +51,7 @@
         until: () => { if (value) element.setAttribute('data-until', value); else element.removeAttribute('data-until'); },
         appear: () => this.setAppear(element, value),
         order: () => element.style.setProperty('--order', clamp(parseInt(value, 10) || 0, 0, 40)),
-        step: () => element.setAttribute('data-reveal-step', clamp(parseInt(value, 10) || 1, 1, 20)),
+        step: () => element.setAttribute('data-reveal-step', clamp(parseInt(value, 10) || 1, 1, 40)),
         effect: () => { if (value) element.setAttribute('data-reveal-effect', value); else element.removeAttribute('data-reveal-effect'); this.dropHidingEffect(element); },
         speed: () => editorLayers.setSpeed(element, value),
         ease: () => editorLayers.setEase(element, value),
@@ -105,8 +105,8 @@
     nextOrder() {
       return Array.from(this.scene.querySelectorAll('[style*="--order"]')).reduce((highest, element) => Math.max(highest, parseFloat(element.style.getPropertyValue('--order')) || 0), -1) + 1;
     },
-    /** The next click of the slide (one after its last click step, at most 20): a new "on a click" item comes after the ones already there. */
-    nextClickStep(scene = this.scene) { return Math.min(stepsOf(scene) + 1, 20); },
+    /** The next click of the slide (one after its last click step, at most 40): a new "on a click" item comes after the ones already there. */
+    nextClickStep(scene = this.scene) { return Math.min(stepsOf(scene) + 1, 40); },
     /** An attribute set to `value`, or taken away when the value is empty. */
     setOrRemove(element, name, value) { if (value) element.setAttribute(name, value); else element.removeAttribute(name); },
     /** The table of a chart written from the Rows field. One line "label: value" per row (a * in front: amber); with several series the first line is the header "| Ours | *Rival A" and the rows are "label | 12 | 9". */

@@ -107,7 +107,6 @@
         quiz.cards[0].parentElement.setAttribute('role', 'group');
         quiz.cards[0].parentElement.setAttribute('aria-label', ui('lesson.answers'));
         quiz.cards.forEach(card => { card.setAttribute('data-lesson-card', ''); card.setAttribute('role', 'button'); card.setAttribute('tabindex', '-1'); });
-        this.showRightCard(scene, quiz);
       });
       this.buildBar();
       this.buildBox();
@@ -115,11 +114,20 @@
       narratedTranscript.setUp();
       this.onSlide();
     },
-    /** A right answer that its click would bring only after the answer is due could never be chosen: in this copy it is there before its click, which then marks it. */
-    showRightCard(scene, quiz) {
-      const right = quiz.right;
-      if (right.matches(SHOWN_BEFORE_CLICK) || (Number(right.getAttribute('data-reveal-step')) || 0) <= this.answerStep(scene)) return;
-      right.setAttribute('data-reveal-effect', 'highlight');
+    /** A right answer that its click would bring only after the answer is due could never be chosen: it comes with the last of the others, and its click then marks it. */
+    showRightCard(scene) {
+      const quiz = this.on && this.quizOf(scene);
+      if (!quiz) return;
+      const right = quiz.right, open = this.answerStep(scene), due = state.step >= open, was = right.getAttribute('data-lesson-shown');   // (its own effect, while this shows it)
+      if (due === (was !== null)) return;
+      if (due) {
+        if (right.matches(SHOWN_BEFORE_CLICK) || (Number(right.getAttribute('data-reveal-step')) || 0) <= open) return;
+        right.setAttribute('data-lesson-shown', right.getAttribute('data-reveal-effect') || '');
+        right.setAttribute('data-reveal-effect', 'highlight');
+      } else {   // (back to the answers that appear one by one)
+        right.removeAttribute('data-lesson-shown');
+        if (was) right.setAttribute('data-reveal-effect', was); else right.removeAttribute('data-reveal-effect');
+      }
       cueAccess.apply(right);
     },
     /** The saved progress of this deck in this browser (names that are not slides any more are left out). */
@@ -263,6 +271,7 @@
       scenes.forEach(other => { const quiz = this.quizOf(other); if (quiz) quiz.cards.forEach(card => card.setAttribute('tabindex', other === scene && !this.answerFor(other) ? '0' : '-1')); });
       const quiz = this.quizOf(scene);
       if (quiz) {
+        this.showRightCard(scene);
         const answer = this.answerFor(scene);
         if (answer) { this.markCards(quiz, answer); this.revealAnswer(scene); this.showFeedback(quiz, answer, false); }
         else if (this.wasSkipped(scene)) this.clearCards(quiz);   // (passed without an answer: it stays open, nothing is held)

@@ -261,7 +261,7 @@
       });
       box.addEventListener('click', event => {
         if (!event.target.closest('[data-note-clear]') || !this.noteCell(state, state.at)) return;
-        (state.rows[state.at.r].notes || [])[state.at.c] = null;
+        if ((state.rows[state.at.r].notes || [])[state.at.c]) { this.snap(state); state.rows[state.at.r].notes[state.at.c] = null; }
         box.querySelector('[data-r="' + state.at.r + '"][data-c="' + state.at.c + '"]').closest('td').classList.remove('has-note');
         this.noteShow(state);
         this.later(state);

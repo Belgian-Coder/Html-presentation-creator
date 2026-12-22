@@ -14,15 +14,15 @@
     /** The grid's data as a copy that nothing else changes. */
     copyOf(state) { return JSON.parse(JSON.stringify({ spec: state.spec, rows: state.rows, columns: state.columns, heads: state.heads, unitWas: this.unitOf(state), targetWas: null, compareWas: this.comparedWith(state) })); },
     /** The series the selected chart is compared with (data-compare; null: none), or undefined when the grid is not a chart's. */
-    comparedWith(state) { const figure = state.spec.chart && editorCanvas.selected; return figure && figure.matches('.chart') ? figure.getAttribute('data-compare') : undefined; },
+    comparedWith(state) { const figure = state.spec.chart && editorCanvas.selected; return figure && figure.matches('.chart') ? (state.compare !== undefined ? state.compare : figure.getAttribute('data-compare')) : undefined; },
     /** Takes a snapshot back into the grid: its data, and the chart's unit (written again, so a pasted unit goes with the paste) and the target line a paste dropped (written back). */
     apply(state, snapshot) {
-      const { unitWas, targetWas, compareWas } = snapshot, figure = editorCanvas.selected;
-      if (compareWas !== undefined && figure && figure.matches('.chart')) { if (compareWas === null) figure.removeAttribute('data-compare'); else figure.setAttribute('data-compare', compareWas); }   // (a paste may have moved the comparison)
+      const { unitWas, targetWas, compareWas, drop } = snapshot;
       Object.assign(state, JSON.parse(JSON.stringify(snapshot)), { typing: null });
-      delete state.unitWas; delete state.targetWas; delete state.compareWas;
+      delete state.unitWas; delete state.targetWas; delete state.compareWas; delete state.drop;
+      state.compare = compareWas;   // (a paste may have moved the comparison)
       if (typeof unitWas === 'string') { state.unit = unitWas; state.dirtyUnit = true; }
-      state.dropTarget = false;
+      state.dropTarget = !!drop;   // (a redo drops the target line again)
       state.restoreTarget = targetWas && targetWas.undo ? targetWas : null;
     },
     /** The grid goes back to `snapshot` (the one a paste took), dropping the steps after it; when it is gone, one step back. */
@@ -39,8 +39,11 @@
       const active = document.activeElement;
       if (active && state.box.contains(active) && active.matches('[data-c]')) active.blur();   // (its change is written now, not after the grid went back)
       if (!from.length) return;
-      (back ? state.redo : state.undo).push(this.copyOf(state));
-      this.apply(state, from.pop());
+      const next = from.pop(), now = this.copyOf(state);
+      if (next.targetWas && next.targetWas.undo) now.drop = next.targetWas;   // (going back over a dropped target line: going forward drops it again)
+      if (next.drop) now.targetWas = next.drop;
+      (back ? state.redo : state.undo).push(now);
+      this.apply(state, next);
       const at = state.at || { r: 0, c: 0 };
       this.render(state, { row: Math.min(at.r, state.rows.length - 1), column: Math.min(at.c, state.columns - 1) });
       this.later(state);
@@ -98,13 +101,17 @@
     /** Writes the rows back as the lines of the field and lets the field's own change take it. The first write is the one undo step; later ones take its place. Nothing when nothing changed or too few rows are left. */
     commit(state, final) {
       const lines = state.rows.map(row => this.join(row, state.spec)).filter(Boolean).join('\n'), min = state.spec.min || 1;
-      if (lines === state.last && !state.dirtyUnit && !state.paste && !state.dropTarget && !state.restoreTarget && !state.setDecimal) return;
+      const figure = state.compare !== undefined && editorCanvas.selected && editorCanvas.selected.matches('.chart') ? editorCanvas.selected : null;
+      const compare = figure && state.compare !== figure.getAttribute('data-compare');
+      if (lines === state.last && !state.dirtyUnit && !state.paste && !state.dropTarget && !state.restoreTarget && !state.setDecimal && !compare) return;
       if (lines.split('\n').length < min || !lines) { if (final) showToast(ui('fx.set.tooFew', { min })); return; }   // (the field keeps its lines)
       const field = state.locate(), top = editor.history[editor.history.length - 1];
       if (state.percentOnly && String(this.unitOf(state) || '').trim() === '%' && this.highest(state) > 100) { state.percentOnly = false; state.unit = ''; const unitInput = state.box.querySelector('[data-grid-unit]'); if (unitInput) unitInput.value = ''; this.say(state, ui('grid.percentReset')); }
       field.value = lines;
       if (state.unit !== undefined) field.dataset.gridUnit = state.unit;   // (the Rows change writes the unit with the rows: one undo step)
       state.dirtyUnit = false;
+      if (compare) { if (state.compare === null) figure.removeAttribute('data-compare'); else figure.setAttribute('data-compare', state.compare); }   // (in the same undo step)
+      state.compare = undefined;
       if (state.dropTarget) { field.dataset.gridDrop = '1'; state.dropTarget = false; }   // (the chart drops its target line in the same undo step)
       if (state.restoreTarget) { field.dataset.gridTarget = JSON.stringify({ value: state.restoreTarget.value, label: state.restoreTarget.label }); state.restoreTarget = null; }   // (Keep: the chart gets its target line back in the same undo step)
       if (state.remark) { field.dataset.gridSamples = '1'; state.remark = false; }   // (the layout's example subtitle is an example again)

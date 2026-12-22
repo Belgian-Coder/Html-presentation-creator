@@ -307,7 +307,7 @@
       deck.classList.add('is-video-recording');
       goToSlide(firstSlideOfTalk());
       await new Promise(resolve => setTimeout(resolve, this.SETTLE_MS));
-      if (this.phase !== 'asking') return;
+      if (this.phase !== 'asking' || this.stream !== stream) return;   // (cancelled, or started again meanwhile)
       if (track.readyState === 'ended') { this.finish(); return; }   // (round 319: Stop sharing while the stage settled: nothing to record)
       this.recorder.start(1000);
       this.phase = 'recording';

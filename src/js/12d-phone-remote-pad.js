@@ -137,7 +137,7 @@
     async answer(body) {
       if (!remoteSupport.webrtc()) { this.say('remote.noWebrtc'); return; }
       const connection = this.connection = new RTCPeerConnection({ iceServers: [] });
-      connection.addEventListener('datachannel', event => this.wireChannel(event.channel));
+      connection.addEventListener('datachannel', event => { if (connection === this.connection) this.wireChannel(event.channel); });
       connection.addEventListener('connectionstatechange', () => {
         if (connection !== this.connection) return;
         if (connection.connectionState === 'failed') this.lost('remote.noRoute');
@@ -151,6 +151,7 @@
         await remoteGathered(connection);
         if (connection !== this.connection) return;
         const answer = await remoteCodec.encode(connection.localDescription.sdp);
+        if (connection !== this.connection) return;
         this.answerCodes = remoteCodec.split('A', this.offerId, answer, CONFIG.phoneRemote.chunkSize) || [];
         this.typed = remoteCodec.typedCode(answer);
         this.screen('answer');
@@ -159,6 +160,7 @@
         this.showAnswer(0);
         this.say('remote.waitLaptop');
       } catch (error) {
+        if (connection !== this.connection) return;   // (Pair again was pressed meanwhile)
         this.connection = null;
         try { connection.close(); } catch (e) { /* closed */ }
         this.say('remote.badCode');
@@ -178,6 +180,7 @@
     wireChannel(channel) {
       this.channel = channel;
       channel.addEventListener('open', () => {
+        if (this.channel !== channel) return;
         clearTimeout(this.cycleTimer);
         this.screen('pad');
         this.send({ t: 'hello' });
@@ -185,7 +188,7 @@
         this.clockTimer = setInterval(() => this.renderClock(), 500);
         this.keepAwake();
       });
-      channel.addEventListener('message', event => this.receive(event.data));
+      channel.addEventListener('message', event => { if (this.channel === channel) this.receive(event.data); });
       channel.addEventListener('close', () => { if (this.channel === channel) this.lost('remote.lostHint'); });
     },
     /** Asks the phone to keep its screen on (a locked phone ends the link); where it cannot, the note "Keep this screen on" shows. */
@@ -281,17 +284,17 @@
     },
     /** The touch pointer: the finger's place on the pad (0..1 of the slide) while it touches, at most once per screen frame. */
     wirePointer(pad) {
-      let pending = null;
+      let pending = null, finger = null;   // (one finger points; a second one is left alone)
       const place = event => { const box = pad.getBoundingClientRect(); return { t: 'pointer', on: true, x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height }; };
       const flush = () => { this.pointerSent = 0; if (pending) this.send(pending); pending = null; };
       const move = event => {
-        if (!pad.hasPointerCapture(event.pointerId)) return;
+        if (event.pointerId !== finger) return;
         pending = place(event);
         if (!this.pointerSent) this.pointerSent = requestAnimationFrame(flush);
       };
-      pad.addEventListener('pointerdown', event => { pad.setPointerCapture(event.pointerId); this.send(place(event)); });
+      pad.addEventListener('pointerdown', event => { if (finger !== null && !event.isPrimary) return; finger = event.pointerId; pad.setPointerCapture(event.pointerId); this.send(place(event)); });
       pad.addEventListener('pointermove', move);
-      const end = () => { pending = null; this.send({ t: 'pointer', on: false }); };
+      const end = event => { if (event.pointerId !== finger) return; finger = null; pending = null; this.send({ t: 'pointer', on: false }); };
       pad.addEventListener('pointerup', end);
       pad.addEventListener('pointercancel', end);
     },

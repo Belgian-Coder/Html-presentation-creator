@@ -1,5 +1,5 @@
 //@ Section 7: the code window's colours (codeTokens, a small offline tokenizer: comments, strings, numbers, keywords) and its editor fields (language, title, lines lit per click, Replace code), the guess of a pasted code's language and a paste that keeps lines and indents.
-//@ uses: effectSettings, fxTextSetting, fxFirstStep, revealStepOf, escapeHtml, ui (from 07-effect-settings, 03-helpers, 04-texts)
+//@ uses: effectSettings, fxTextSetting, revealStepOf, escapeHtml, ui (from 07-effect-settings, 03-helpers, 04-texts)
 //@ where: editor-only
   /* EDITOR-ONLY-START: "Export without editor" leaves the code colouring out (the colours are written in the slide's markup, the copy needs no script) */
   /* ---- fx-code: the colours of a code window ----
@@ -92,15 +92,6 @@
     copy.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
     return whole ? copy.textContent.replace(/\n$/, '') : copy.textContent;
   }
-  /** Writes the code again in its language's colours (a row per line); `groups` (from codeHighlightGroups) are the lines each click lights, from `first`. */
-  function codeRewrite(el, groups, first) {
-    const body = el.querySelector('.fx-code-body');
-    if (!body) return;
-    const html = codeLinesHtml(codeTextOf(el), el.getAttribute('data-lang') || '');
-    body.innerHTML = html.map(line => '<span class="code-line">' + line + '</span>').join('');
-    const rows = body.querySelectorAll('.code-line');
-    groups.forEach((lines, index) => lines.forEach(line => { if (rows[line - 1]) rows[line - 1].setAttribute('data-reveal-step', first + index); }));
-  }
   /** The click steps on a window's rows, one per row (0: no click). */
   function codeRowSteps(el) { return Array.from(el.querySelectorAll('.code-line')).map(row => revealStepOf(row)); }
   /** Writes `text` as the window's rows in its language's colours; `steps` (one per line, 0: none) are the clicks that light each row. */
@@ -179,16 +170,18 @@
       options: () => [['', ui('fx.set.codePlain')]].concat(Object.keys(CODE_LANGUAGES).map(code => [code, CODE_LANGUAGES[code].name])),
       read: el => el.getAttribute('data-lang') || '',
       write(el, value) {   // (also colours the code again after typing in it)
-        const rows = Array.from(el.querySelectorAll('.code-line')), steps = codeRowSteps(el);
+        const steps = Array.from(el.querySelectorAll('.code-line')).flatMap(row => codeRowText(row).split('\n').map(() => revealStepOf(row)));   // (a line typed inside a row keeps the row's click)
         codeSetLanguage(el, value);
-        codeRewrite(el, codeHighlightGroups(codeHighlightText(steps), codeTextOf(el).split('\n').length), fxFirstStep(rows.filter(row => row.hasAttribute('data-reveal-step'))));
+        codeWriteRows(el, codeTextOf(el), steps);
       } },
     { key: 'highlight', label: 'fx.set.codeHighlight', note: 'fx.set.codeHighlightNote', type: 'text',
       read: el => codeHighlightText(codeRowSteps(el)),
       write(el, text) {
-        const rows = Array.from(el.querySelectorAll('.code-line')), first = fxFirstStep(rows.filter(row => row.hasAttribute('data-reveal-step')));
+        const rows = Array.from(el.querySelectorAll('.code-line'));
+        const used = Array.from(new Set(codeRowSteps(el).filter(Boolean))).sort((a, b) => a - b);   // (the window keeps its own clicks: others may come between them)
         rows.forEach(row => row.removeAttribute('data-reveal-step'));
-        codeHighlightGroups(text, rows.length).forEach((lines, index) => lines.forEach(line => rows[line - 1].setAttribute('data-reveal-step', first + index)));
+        let step = 0;
+        codeHighlightGroups(text, rows.length).forEach((lines, index) => { step = used[index] || step + 1; lines.forEach(line => rows[line - 1].setAttribute('data-reveal-step', step)); });
       } },
     { key: 'replace', label: 'fx.set.codeReplace', note: 'fx.set.codeReplaceNote', type: 'code',
       read: () => '',

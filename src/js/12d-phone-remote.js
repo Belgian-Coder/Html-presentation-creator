@@ -43,11 +43,13 @@
     stream: null,
     video: null,
     timer: 0,
+    token: 0,   // the latest start or stop: a camera that comes after it is let go
     /** Starts the camera (facing: 'user' for the laptop, 'environment' for the phone) and calls onText with each code read; rejects without a camera. */
     async start(video, facing, onText) {
       this.stop();
-      const detector = new BarcodeDetector({ formats: ['qr_code'] });
+      const token = this.token, detector = new BarcodeDetector({ formats: ['qr_code'] });
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: false });
+      if (token !== this.token) { stream.getTracks().forEach(track => track.stop()); return; }   // (closed or started again while the browser asked)
       this.stream = stream;
       this.video = video;
       video.srcObject = stream;
@@ -62,6 +64,7 @@
     },
     /** Stops the camera. */
     stop() {
+      this.token++;
       clearTimeout(this.timer);
       if (this.stream) this.stream.getTracks().forEach(track => track.stop());
       this.stream = null;
@@ -99,7 +102,7 @@
         if (!this.element) this.build();
         modalWindow.show(this.element, this.element.querySelector('.phone-remote-close'));
         if (!this.isConnected() && !this.connection) this.pair();
-        else this.render();
+        else { this.render(); this.showCode(this.codeAt || 0); }   // (codes that take turns go on)
       });
       remoteSupport.scanner().then(can => {
         this.element.querySelector('.phone-remote-camera').hidden = !can;
@@ -206,11 +209,12 @@
         await connection.setLocalDescription(await connection.createOffer());
         await remoteGathered(connection);
         if (connection !== this.connection) return;
-        if (!/a=candidate:/.test(connection.localDescription.sdp)) { this.say('error', 'remote.noNetwork'); this.render(); return; }
+        if (!/a=candidate:/.test(connection.localDescription.sdp)) { this.failed('remote.noNetwork'); return; }
         const body = await remoteCodec.encode(connection.localDescription.sdp), typed = remoteCodec.typedCode(body);
+        if (connection !== this.connection) return;
         this.id = remoteCodec.pairId(body);
         const base = this.linkBase(), chunks = remoteCodec.split('O', this.id, body, CONFIG.phoneRemote.chunkSize - base.length);
-        if (!chunks) { this.say('error', 'remote.tooLarge'); this.render(); return; }
+        if (!chunks) { this.failed('remote.tooLarge'); return; }
         this.codes = chunks.map(chunk => base + chunk);
         // the code to type (or send and paste) on a phone that reads no QR codes in the page; a file on this computer says first that the phone needs its own copy
         const text = this.element.querySelector('.phone-remote-text');
@@ -223,13 +227,14 @@
         this.render();
         this.showCode(0);
       } catch (error) {
-        this.say('error', 'remote.failed');
-        this.render();
+        if (connection === this.connection) this.failed('remote.failed');   // (else New code was pressed meanwhile)
       }
     },
+    /** An offer or a link that failed: it goes, so opening the window again makes a new one, and the reason shows. */
+    failed(key) { this.disconnect(); this.say('error', key); this.render(); },
     /** Shows QR code `index` of the offer; several take turns by themselves (by hand: they wait a little longer). */
     showCode(index, byHand) {
-      if (!this.codes.length || !this.element) return;
+      if (!this.codes.length || !this.connection || !this.isOpen()) return;   // (closed: the codes stop taking turns)
       this.codeAt = (index + this.codes.length) % this.codes.length;
       const count = this.codes.length;
       this.element.querySelector('.phone-remote-qr').innerHTML = remoteQrSvg(this.codes[this.codeAt], ui('remote.codeLabel', { number: this.codeAt + 1, count }));
@@ -241,7 +246,7 @@
     /** The phone's answer: a QR chunk read by the webcam or a code typed (or pasted). */
     async takeAnswer(text) {
       const connection = this.connection;
-      if (!connection || connection.signalingState !== 'have-local-offer') return;
+      if (!connection || connection.signalingState !== 'have-local-offer' || this.answered === connection) return;   // (the webcam may read the same code twice)
       const chunk = remoteCodec.parseChunk(text);
       let body;
       if (chunk) {
@@ -251,12 +256,16 @@
         if (!body) { this.say('wait', 'remote.scanMore', { number: this.scanned.length, count: chunk.count }); return; }
       } else body = remoteCodec.bodyOfTyped(text);
       if (!body) { this.say('error', 'remote.badCode'); return; }
+      this.answered = connection;
       try {
         await connection.setRemoteDescription({ type: 'answer', sdp: await remoteCodec.decode(body) });
       } catch (error) {
+        if (connection !== this.connection) return;
+        this.answered = null;
         this.say('error', 'remote.badCode');
         return;
       }
+      if (connection !== this.connection) return;
       remoteScanner.stop();
       this.say('wait', 'remote.connecting');
       clearTimeout(this.connectTimer);
@@ -265,7 +274,7 @@
     /** The connection's state: a failure explains why it may be. */
     onConnectionState(connection) {
       if (connection !== this.connection) return;
-      if (connection.connectionState === 'failed') { this.say('error', 'remote.noRoute'); this.render(); }
+      if (connection.connectionState === 'failed') { if (this.stateTimer) this.lost(); this.failed('remote.noRoute'); }
       else if (connection.connectionState === 'disconnected' && this.isConnected()) this.say('wait', 'remote.unstable');
       else if (connection.connectionState === 'connected' && this.isConnected()) this.say('ok', 'remote.connected');
     },
@@ -284,7 +293,7 @@
         this.stateTimer = setInterval(() => this.sendState(), CONFIG.phoneRemote.stateMs);
         if (this.isOpen()) this.closeTimer = setTimeout(() => this.close(), CONFIG.phoneRemote.closeAfterMs);
       });
-      channel.addEventListener('message', event => this.receive(event.data));
+      channel.addEventListener('message', event => { if (this.channel === channel) this.receive(event.data); });
       channel.addEventListener('close', () => { if (this.channel === channel) this.lost(); });
       this.channel = channel;
     },

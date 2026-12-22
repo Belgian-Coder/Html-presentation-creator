@@ -77,17 +77,19 @@
       if (columns.length) info.removedColumns = columns;
       if (rows.length) info.removedRows = rows;
     },
-    /** Which columns and row names got other names between two copies of a table (only when the number of columns or rows is the same). */
-    diffRenames(old, now) {
+    /** Which columns and row names got other names between two copies of a table (only when the number of columns or rows is the same). `moved`: many cells changed at once, so a name that is only in another place is no rename. */
+    diffRenames(old, now, moved) {
+      const renamed = (from, to, before, after) => from !== to && !(moved && (after.includes(from) || before.includes(to)));
+      const oldRows = old.rows.map(row => row[0]), newRows = now.rows.map(row => row[0]);
       const info = {};
       if (old.columns.length === now.columns.length) {
         const renames = {};
-        old.columns.forEach((column, at) => { if (at && column !== now.columns[at]) renames[column] = now.columns[at]; });
+        old.columns.forEach((column, at) => { if (at && renamed(column, now.columns[at], old.columns, now.columns)) renames[column] = now.columns[at]; });
         if (Object.keys(renames).length) info.columnRenames = renames;
       }
       if (old.rows.length === now.rows.length) {
         const renames = {};
-        old.rows.forEach((row, at) => { if (row[0] !== now.rows[at][0] && row[0]) renames[row[0]] = now.rows[at][0]; });
+        old.rows.forEach((row, at) => { if (renamed(row[0], now.rows[at][0], oldRows, newRows) && row[0]) renames[row[0]] = now.rows[at][0]; });
         if (Object.keys(renames).length) info.rowRenames = renames;
       }
       return info;

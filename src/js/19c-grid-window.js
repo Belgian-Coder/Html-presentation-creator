@@ -82,12 +82,12 @@
       const looksHeader = count > 1 && this.isHeader(state, matrix), header = force && force.header !== undefined ? force.header && count > 1 : looksHeader, kept = replace ? this.notesByName(state) : null;
       const figure = spec.chart && editorCanvas.selected && editorCanvas.selected.matches('.chart') ? editorCanvas.selected : null;
       const oldNames = replace && spec.series && state.rows.length ? state.rows[0].cells.map(cell => this.bare(cell)) : [], oldLead = replace && spec.series && state.rows.length ? state.rows[0].cells.map(cell => /^\*/.test(cell)) : [];   // (the highlighted series and the one compared with stay in their columns)
-      const compareBefore = force && 'compareBefore' in force ? force.compareBefore : (figure ? figure.getAttribute('data-compare') : null);
+      const compareBefore = force && 'compareBefore' in force ? force.compareBefore : (figure ? this.comparedWith(state) : null);
       const oldCompare = figure ? oldNames.indexOf((compareBefore || '').trim()) : -1;
       let { row, column } = at;
       if (replace) {   // (a table of series takes as many series as the paste has; two columns are one series)
         state.rows = []; row = 0; column = 0;
-        if (spec.series && spec.chart && width < 3) { this.toSingle(state); spec = state.spec; }
+        if (spec.series && spec.chart && width < 3) { this.toSingle(state); spec = state.spec; if (figure) state.compare = null; }   // (one series has nothing to compare with)
         else if (spec.series) { state.columns = clamp(width, 3, 8); state.heads = Array.from({ length: state.columns }, (x, c) => (c ? String.fromCharCode(65 + c) : state.heads[0])); }
       }
       const highlight = spec.flag && column + width > 2 && this.isFlagColumn(matrix, 2 - column, header);   // (a third column is the highlight column only when it looks like one)
@@ -119,7 +119,7 @@
       if (cutRows) notes.push(ui('grid.cutRows', { count: this.rowsOf(cutRows), max: this.rowsOf(max) }));
       if (cutColumns) notes.push(ui('grid.cutColumns', { count: this.colsOf(cutColumns) }));
       this.render(state, { row: Math.min(Math.max(row, 0), state.rows.length - 1), column });
-      const redo = (change) => { this.restore(state, mine); if (figure) { if (compareBefore === null) figure.removeAttribute('data-compare'); else figure.setAttribute('data-compare', compareBefore); } this.fill(state, parsed, at, replace, Object.assign({}, force, { compareBefore }, change)); };   // (the decision is taken back, the paste is read again the other way)
+      const redo = (change) => { this.restore(state, mine); this.fill(state, parsed, at, replace, Object.assign({}, force, { compareBefore }, change)); };   // (the decision is taken back, the paste is read again the other way)
       const buttons = [];
       if (dropped) buttons.push([ui('grid.keepTarget'), () => { state.dropTarget = false; state.restoreTarget = dropped; delete mine.targetWas; this.commit(state, false); this.keptNote(state, dropped); }]);
       if ((figure || (spec.numbers && !spec.chart)) && comma && !document.getElementById('deck').hasAttribute('data-decimal') && documentDecimalMark() !== ',' && numbers.some(value => /\d,\d{1,2}(?!\d)/.test(value) && !dataLoneMark(value))) buttons.push([ui('grid.writeComma'), () => { state.setDecimal = ','; this.commit(state, false); editorCanvas.syncDecimal(); this.render(state, state.at ? { row: state.at.r, column: state.at.c } : undefined); this.say(state, ui('grid.decimalSet')); }]);
@@ -153,7 +153,7 @@
     keepSeriesMarks(state, figure, oldLead, oldCompare) {
       const head = state.rows[0].cells;
       oldLead.forEach((lead, c) => { if (lead && c && head[c] && !/^\*/.test(head[c]) && !head.some(cell => /^\*/.test(cell))) head[c] = '*' + head[c]; });
-      if (figure && oldCompare > 0 && head[oldCompare]) figure.setAttribute('data-compare', this.bare(head[oldCompare])); else if (figure && oldCompare < 0) figure.removeAttribute('data-compare');
+      if (figure && oldCompare > 0 && head[oldCompare]) state.compare = this.bare(head[oldCompare]); else if (figure && oldCompare < 0) state.compare = null;   // (the chart gets it when the rows are written)
     },
     /** What the status line says after Keep: the target line is back; a target far off the numbers (10 times the largest or more) is said, with a button to drop it again. */
     keptNote(state, kept) {

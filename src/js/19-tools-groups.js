@@ -68,7 +68,6 @@
         const order = box.classList.contains('reveal') ? (parseFloat(box.style.getPropertyValue('--order')) || 0) : null;
         const step = Number(box.getAttribute('data-reveal-step')) || 0, effect = box.getAttribute('data-reveal-effect');
         const speed = editorLayers.speedOf(box), ease = editorLayers.easeOf(box), layer = box.style.zIndex;
-        const ownLayer = !!(turn || layer || box.hasAttribute('data-animation'));   // it was a layer of its own: its members lay inside it
         children = Array.from(box.children).filter(child => !child.matches('style, script'));
         children.forEach(child => {
           if (editorCanvas.isFree(child)) {
@@ -98,9 +97,7 @@
               if (speed && !editorLayers.speedOf(child)) editorLayers.setSpeed(child, speed);
             }
           }
-          // a group that was a layer of its own (turned, To the front, animated) kept its members inside it: they take its layer
-          if (ownLayer) { if (layer) child.style.zIndex = layer; else child.style.removeProperty('z-index'); }
-          else if (layer && !child.style.zIndex) child.style.zIndex = layer;
+          if (layer) child.style.zIndex = layer;   // a group on a layer of its own (To the front, To the back) kept its members inside it: they take it (else their own stays)
           if (!child.getAttribute('style')) child.removeAttribute('style');
           box.before(child);
         });
@@ -172,8 +169,9 @@
       const members = this.readingOrder(this.group.filter(item => !item.hasAttribute('data-animation')));   // their own animation decides for those
       const skipped = this.group.length - members.length;
       if (!members.length) { showToast(ui('editor.groupAppearSkipped', { count: skipped })); return; }
+      if (editorLayers.refuses(members)) return;
       const scene = editorCanvas.scene;
-      const stepOf = node => revealStepOf(node) || playStepOf(node);
+      const stepOf = node => Math.max(revealStepOf(node), playStepOf(node));
       const others = Array.from(scene.querySelectorAll('[data-reveal-step], [data-play-step]')).filter(node => !members.some(member => member === node || member.contains(node) || node.contains(member)));   // (not a block they sit in: its click stays)
       // on clicks: where the group's first click was (the later clicks of the slide move up to make room), else after the slide's own clicks
       const held = members.map(member => revealStepOf(member)).filter(Boolean);
@@ -186,7 +184,7 @@
           // the later clicks move up to make room, their speaker-note lines with them
           const moves = new Map();   // a member's old click -> its new click (its speaker-note line goes along)
           members.forEach((member, index) => { const step = revealStepOf(member); if (step && !moves.has(step)) moves.set(step, mode === 'clicks' ? first + index : first); });
-          others.filter(node => stepOf(node) >= first).forEach(node => node.setAttribute(node.hasAttribute('data-reveal-step') ? 'data-reveal-step' : 'data-play-step', stepOf(node) + needed));
+          others.forEach(node => ['data-reveal-step', 'data-play-step'].forEach(attribute => { const step = parseInt(node.getAttribute(attribute), 10) || 0; if (step >= first) node.setAttribute(attribute, step + needed); }));
           scene.querySelectorAll('.speaker-notes [data-note-step]').forEach(line => {
             const step = parseInt(line.getAttribute('data-note-step'), 10) || 0;
             if (moves.has(step)) line.setAttribute('data-note-step', moves.get(step));
@@ -194,12 +192,19 @@
           });
         }
         members.forEach((member, index) => {
+          // a video or sound that plays on a click stays as many clicks after its member as before
+          const before = revealStepOf(member), media = [member, ...member.querySelectorAll('[data-play-step]')].filter(node => playStepOf(node));
           if (mode === 'sequence') {
             editorCanvas.setAppear(member, 'slide');
             member.style.setProperty('--order', clamp(firstOrder + index, 0, 40));
           } else {
             editorCanvas.setAppear(member, 'click');
             member.setAttribute('data-reveal-step', clamp(mode === 'clicks' ? first + index : first, 1, 40));
+            media.forEach(node => {
+              const play = playStepOf(node);
+              if (before) node.setAttribute('data-play-step', clamp(revealStepOf(member) + Math.max(0, play - before), 1, 40));
+              else if (held.length && play >= first) node.setAttribute('data-play-step', play + needed);
+            });
           }
         });
       });
@@ -211,11 +216,12 @@
     closeClickGaps(scene) {
       if (ownStepsOf(scene)) return false;
       const items = Array.from(scene.querySelectorAll('[data-reveal-step], [data-play-step]')).filter(node => !node.closest('.speaker-notes'));
-      const attributeOf = node => (node.hasAttribute('data-reveal-step') ? 'data-reveal-step' : 'data-play-step');
-      const used = Array.from(new Set(items.map(node => parseInt(node.getAttribute(attributeOf(node)), 10) || 0).filter(step => step > 0))).sort((a, b) => a - b);
+      // a video or sound can have both: the click it appears on and the click it plays on
+      const marks = items.flatMap(node => ['data-reveal-step', 'data-play-step'].map(attribute => ({ node, attribute, step: parseInt(node.getAttribute(attribute), 10) || 0 }))).filter(mark => mark.step > 0);
+      const used = Array.from(new Set(marks.map(mark => mark.step))).sort((a, b) => a - b);
       const rank = step => used.filter(value => value <= step).length;   // 1, 2, 3, ... for the clicks in use
       if (used.every((step, index) => step === index + 1)) return false;
-      items.forEach(node => { const step = parseInt(node.getAttribute(attributeOf(node)), 10) || 0; if (step > 0) node.setAttribute(attributeOf(node), rank(step)); });
+      marks.forEach(mark => mark.node.setAttribute(mark.attribute, rank(mark.step)));
       scene.querySelectorAll('.speaker-notes [data-note-step]').forEach(line => { const step = parseInt(line.getAttribute('data-note-step'), 10) || 0; if (step > 0) line.setAttribute('data-note-step', Math.max(1, rank(step))); });
       // narration times: one per click (the first is click 1); only the clicks still in use keep theirs, in the new order
       if (scene.hasAttribute('data-narration-steps')) {

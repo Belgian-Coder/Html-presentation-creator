@@ -1,5 +1,5 @@
 //@ Section 7: effectSettings() fields continued: balance, waterfall and small multiples, sankey, decision, what-if and uncertainty.
-//@ uses: effectSettings, chartText, fxFirstStep, fxWriteItems, fxSetText, fxParts, clamp, fxListSetting, fxTextSetting, fxNumberSteps, fxAdjustSetting, fxClicksSetting, fxPair, parseWrittenNumber, waterfallTotal, ui, formatChartNumber, chartLocal, waterfallRows, fxOptionalText, editorGrid, multiplesLabels, multiplesPanels, multiplesPair, sankeyLines, sankeyLineText, sankeySkippedNote, sankeyEstimateNote, sankeyFlows, sankeySources, whatIfChecks, whatIfLook, whatIfDecimals, whatIfParts, whatIfModel, intervalRows, intervalProblems, fxAttributeSetting (from 07-effect-settings, 07-chart-helpers, 03-helpers, 05b-numbers, 07-fx-analysis, 04-texts, 19c-grid, 07-fx-sankey-decision, 07-fx-what-if, 07-fx-interval)
+//@ uses: effectSettings, chartText, fxFirstStep, fxWriteItems, fxSetText, fxParts, fxNewCopy, clamp, fxListSetting, fxTextSetting, fxNumberSteps, fxAdjustSetting, fxClicksSetting, fxPair, parseWrittenNumber, waterfallTotal, ui, formatChartNumber, chartLocal, waterfallRows, fxOptionalText, editorGrid, multiplesLabels, multiplesPanels, multiplesPair, sankeyLines, sankeyLineText, sankeySkippedNote, sankeyEstimateNote, sankeyFlows, sankeySources, whatIfChecks, whatIfLook, whatIfDecimals, whatIfParts, whatIfModel, intervalRows, intervalProblems, fxAttributeSetting (from 07-effect-settings, 07-chart-helpers, 03-helpers, 05b-numbers, 07-fx-analysis, 04-texts, 19c-grid, 07-fx-sankey-decision, 07-fx-what-if, 07-fx-interval)
 //@ where: editor-only
   /** The balance's items in click order. */
   const balanceItems = el => Array.from(el.querySelectorAll('.bal-item')).sort((a, b) => (Number(a.getAttribute('data-reveal-step')) || 0) - (Number(b.getAttribute('data-reveal-step')) || 0));
@@ -110,7 +110,7 @@
           message.classList.remove('me', 'them');
           message.classList.add(side);
           const avatar = message.querySelector('.fx-avatar');
-          if (avatar && avatars[side]) avatar.replaceWith(avatars[side].cloneNode(true));
+          if (avatar && avatars[side]) avatar.replaceWith(fxNewCopy(avatars[side]));
         }
         fxSetText(message.querySelector('.fx-bubble'), match ? match[2].trim() : line);
       }), first);
@@ -155,7 +155,7 @@
   effectSettings('emoji-rain', [
     { key: 'emojis', label: 'fx.set.emojis', note: 'fx.set.emojisNote', type: 'text',
       read: el => (el.getAttribute('data-emojis') || '').trim(),
-      write(el, text) { const list = text.split(/\s+/).filter(Boolean).join(' '); if (list) el.setAttribute('data-emojis', list); } },
+      write(el, text) { const list = text.split(/\s+/).filter(Boolean).join(' '); if (list) el.setAttribute('data-emojis', list); else el.removeAttribute('data-emojis'); } },
     fxClicksSetting('fx.set.showers', '.rain-go', 'rain-go', 20),
   ]);
 

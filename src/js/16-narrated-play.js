@@ -175,6 +175,7 @@
     },
     /** A click step was shown or taken back (showCurrentStep): Back inside a slide starts its narration again. */
     afterStep() {
+      narratedLesson.showRightCard(currentScene());
       if (narratedLesson.on && narratedLesson.box && !narratedLesson.box.hidden) narratedLesson.drawChoices();   // (an answer that came by its click joins a phone's big answers)
       if (!this.on || this.scene !== currentScene()) return;
       if (state.step < this.lastStep) this.restartSlide();

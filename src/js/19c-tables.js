@@ -104,7 +104,9 @@
     { id: 'bar-race', selector: '.fx-bar-race', label: 'data.kindBarRace', owned: 'th, td', max: 12, many: true,
       write(host, data) {
         const lines = [[data.heading].concat(data.columns)].concat(data.rows.map(entry => [entry.label].concat(entry.cells)));
-        fxWriteItems(Array.from(host.querySelectorAll('table tr')), lines, (row, texts, index) => {
+        const old = Array.from(host.querySelectorAll('table tr'));
+        const rowNames = dataLabelWriter(old.slice(1).map(row => row.children[0]), data.rows.map(entry => entry.label)), heads = dataLabelWriter(old.length ? Array.from(old[0].children) : [], lines[0]);   // (translations follow the names)
+        fxWriteItems(old, lines, (row, texts, index) => {
           const cells = Array.from(row.children);
           texts.forEach((text, column) => {
             const tag = index === 0 || column === 0 ? 'th' : 'td';   // the first row and the first column are names
@@ -117,6 +119,7 @@
             fxSetText(cell, text);
           });
           cells.slice(texts.length).forEach(cell => cell.remove());
+          if (index) rowNames(row.children[0], index - 1); else Array.from(row.children).forEach(heads);
         });
       } },
     { id: 'donut', selector: '.fx-donut', label: 'data.kindDonut', owned: '.fx-donut-data > li b, .fx-donut-data > li span', max: 6,

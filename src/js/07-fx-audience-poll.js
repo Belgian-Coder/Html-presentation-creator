@@ -21,8 +21,9 @@
       };
       canvas.addEventListener('pointerdown', event => {
         event.stopPropagation();
-        if (fx.open) return;
+        if (fx.open || (fx.down && !event.isPrimary)) return;   // (one finger scratches: a second one would draw a line between them)
         fx.down = true;
+        fx.finger = event.pointerId;
         fx.moved = false;
         fx.from = position(event);
         fx.last = fx.from;
@@ -33,12 +34,13 @@
       canvas.addEventListener('pointermove', event => {
         if (!fx.down) return;
         event.stopPropagation();
+        if (event.pointerId !== fx.finger) return;
         const point = position(event);
         if (Math.hypot(point.x - fx.from.x, point.y - fx.from.y) > 6) fx.moved = true;
         this.scratchTo(el, point.x, point.y);
         if (performance.now() - fx.sentAt > 60) { fx.sentAt = performance.now(); this.tell(el, { type: 'move', x: point.x / fx.w, y: point.y / fx.h }); }
       });
-      ['pointerup', 'pointercancel'].forEach(type => canvas.addEventListener(type, event => { event.stopPropagation(); fx.down = false; }));
+      ['pointerup', 'pointercancel'].forEach(type => canvas.addEventListener(type, event => { event.stopPropagation(); if (event.pointerId === fx.finger) fx.down = false; }));
       canvas.addEventListener('click', event => {   // a drag is scratching; a plain click still goes on to the slide
         if (fx.moved) { event.stopPropagation(); fx.moved = false; }
       });

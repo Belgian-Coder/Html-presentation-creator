@@ -306,10 +306,12 @@
         select.style.width = Math.abs(end.x - start.x) * 100 + '%';
         select.style.height = Math.abs(end.y - start.y) * 100 + '%';
       };
-      const move = e => { end = at(e); draw(); };
+      const mine = e => e.pointerId === event.pointerId;   // (a second finger neither moves nor ends the frame)
+      const move = e => { if (!mine(e)) return; end = at(e); draw(); };
       const release = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel); };
-      const cancel = () => { release(); if (el.classList.contains('is-cropping')) this.cropMode(el, true); };   // (the browser took the finger: the frame goes, drag again)
+      const cancel = e => { if (!mine(e)) return; release(); if (el.classList.contains('is-cropping')) this.cropMode(el, true); };   // (the browser took the finger: the frame goes, drag again)
       const up = e => {
+        if (!mine(e)) return;
         release();
         if (!el.classList.contains('is-cropping')) return;   // (stopped, or the slide went, during the drag)
         end = at(e);

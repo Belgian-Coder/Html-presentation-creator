@@ -30,7 +30,7 @@
       const same = (a, b) => JSON.stringify(Object.assign({}, a, { trigger: '' })) === JSON.stringify(Object.assign({}, b, { trigger: '' }));
       const base = name.replace(/(-\d+)+$/, '');
       const twin = Object.keys(definitions).find(other => other !== name && (other === base || other.startsWith(base + '-')) && definitions[other].trigger === trigger && same(definitions[other], definitions[name]));   // (a copy made before: used again, no rise-3, rise-4…)
-      if (twin) { this.chooseAnimation(element, twin); return; }
+      if (twin) { this.chooseAnimation(element, twin, trigger === 'slide'); return; }
       if (users(editor.model) - users(editor.selected) + users(this.scene) > 1) {
         let copy = base + '-2';
         for (let n = 3; hasOwn(definitions, copy); n++) copy = base + '-' + n;
@@ -39,7 +39,7 @@
       }
       definitions[name].trigger = trigger;
       editor.saveAnimations(definitions);
-      this.chooseAnimation(element, name);   // (its click is added or taken away there)
+      this.chooseAnimation(element, name, trigger === 'slide');   // (its click is added or taken away there)
     },
     /** A field of the Element tab changed: the matching change runs on the selected element in one undo step. */
     onPanelChange(event) {
