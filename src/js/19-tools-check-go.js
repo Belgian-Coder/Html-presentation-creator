@@ -16,7 +16,7 @@
     /** Go: that slide, the row's first element selected. */
     checkGo(index) {
       const group = this.checkTargets && this.checkTargets[index];
-      if (group && group.kind === 'translation') editorLanguages.openWindow(false);   // (texts not translated: the Translations window)
+      if (group && group.kind === 'translation') editorLanguages.openWindow(false, group.items[0][6]);   // (texts not translated: the Translations window, on the first unfinished language)
       else if (group) this.goToFinding(group.items[0][0], group.items[0][1]);
     },
     /** A finding's slide shown and its element (a model element, or null) selected on the canvas. */

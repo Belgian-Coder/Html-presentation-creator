@@ -303,7 +303,10 @@
       const box = grid.querySelector('.ai-deck'), from = box.querySelector('.ai-deck-from'), to = box.querySelector('.ai-deck-to');
       const setup = box.querySelector('.ai-deck-setup');
       setup.textContent = ui('editor.aiSetUpLocal');
-      setup.addEventListener('click', () => onDeviceAI.openStatus({ back: { label: ui('editor.aiTranslateTitle'), open: () => this.openTranslate({ back: true }) } }));   // (round 246: back to this window, by ‹, Done or once the files are kept)
+      setup.addEventListener('click', () => {   // (round 246: back to this window, by ‹, Done or once the files are kept; with what was chosen here)
+        const chosen = { back: true, target: to.value, keep: box.querySelector('.ai-deck-keep').checked };
+        onDeviceAI.openStatus({ back: { label: ui('editor.aiTranslateTitle'), open: () => this.openTranslate(chosen) } });
+      });
       box.querySelector('[data-t="from"]').textContent = ui('editor.aiFrom');
       box.querySelector('[data-t="to"]').textContent = ui('editor.aiTo');
       box.querySelector('[data-t="keep"]').textContent = ui('editor.aiKeep');
@@ -318,6 +321,7 @@
       fill(from, sources, original);
       fillTargets();
       if (wanted && Array.from(to.options).some(option => option.value === wanted)) to.value = wanted;
+      if (options && options.keep === false) box.querySelector('.ai-deck-keep').checked = false;
       from.addEventListener('change', fillTargets);
       const view = this.view(box);
       box.querySelector('.ai-deck-go').addEventListener('click', () => runSafely('ai translate', () => this.translateDeck(from.value, to.value, box.querySelector('.ai-deck-keep').checked, view, box)));

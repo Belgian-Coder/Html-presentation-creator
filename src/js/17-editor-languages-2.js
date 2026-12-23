@@ -135,15 +135,16 @@
       const list = this.list();
       if (!list.length) return [];
       const rows = this.rows(), parts = [];
-      let missing = 0;
+      let missing = 0, first = '';
       list.forEach(entry => {
         const progress = this.progress(entry.code, this.countedRows(entry.code, rows));   // (round 264: texts with the same words count once, as the Translations window lists them)
         if (progress.done >= progress.total) return;
         missing += progress.total - progress.done;
+        first = first || entry.code;   // (Go opens the Translations window on it)
         const slides = Array.from(new Set(rows.filter(row => this.missing(row, entry.code)).map(row => (row.scene.getAttribute('data-title') || '').trim() || row.scene.getAttribute('data-name'))));
         parts.push(ui('editor.checkTranslationLine', { name: entry.name, count: progress.total - progress.done, total: progress.total, slides: slides.slice(0, 3).join(', ') + (slides.length > 3 ? ', …' : '') }));
       });
-      return missing ? [[null, null, ui('editor.checkTranslations', { list: parts.join('; ') }), [], 'translation', missing]] : [];
+      return missing ? [[null, null, ui('editor.checkTranslations', { list: parts.join('; ') }), [], 'translation', missing, first]] : [];
     },
 
     /* ---- The Translations window ---- */

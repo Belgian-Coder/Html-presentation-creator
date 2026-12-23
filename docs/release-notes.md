@@ -7,7 +7,8 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 **Slide languages**
 
 - **Show** after translating the whole deck opens the translated language, also a regional one such as nl-BE.
-- **Translate first** in Save one language opens the language you chose.
+- **Translate first** and **Set up** keep the language you chose.
+- **Check my slides** opens the translations on a language that is not finished.
 - **Untranslated picture descriptions** in a one-language copy are read in the original language.
 
 **Make this file smaller**
