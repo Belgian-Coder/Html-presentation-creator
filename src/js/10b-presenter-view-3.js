@@ -1,5 +1,5 @@
 //@ Section 10b: the presenter view chapter list, tool wiring, record runs, labels, translate, reorder, hide (continues the PRESENTER-ONLY block).
-//@ uses: readAloud, readingText, speechSentences, announce, currentScene, showToast, hapticTick, deck, presenter, DEFAULT_TITLE, ui, captionControls, narratedPlay, prompter, stage, editor, soloScreen, qaPreview, drawerAccess, slideWordsSpan, markInterface, shownLanguage, slidesNotEnglish, liveCaptions, audienceWindowOpen, closePrivatePreview (from 02-state, 10-timer, 04-texts, 16-caption-translation, 12c-confidence-prompter, 17-editor-core-editor, 11b-private-preview, 11-presenter-drawers, 04b-languages, 03c-interface, 03-helpers, 16-narrated-play, 10b-presenter-preview)
+//@ uses: escapeKeepsHold, isBlank, closePresenterView, readAloud, readingText, speechSentences, announce, currentScene, showToast, hapticTick, deck, presenter, DEFAULT_TITLE, ui, captionControls, narratedPlay, prompter, stage, editor, soloScreen, qaPreview, drawerAccess, slideWordsSpan, markInterface, shownLanguage, slidesNotEnglish, liveCaptions, audienceWindowOpen, closePrivatePreview (from 02-state, 10-timer, 04-texts, 16-caption-translation, 12c-confidence-prompter, 17-editor-core-editor, 11b-private-preview, 11-presenter-drawers, 04b-languages, 03c-interface, 03-helpers, 16-narrated-play, 10b-presenter-preview)
 //@ where: presenter-only
   /** Fills the presenter view's chapter list: a button per slide under a heading per chapter (its name, and its used and planned time:
       updatePace), backup slides under their own heading, arrow keys along it. */
@@ -116,7 +116,7 @@
     notesView.applySize();
     phoneNav.setUp(panel);
     onToolClick('.presenter-settings', () => settingsPanel.open());
-    onToolClick('.presenter-exit', closePresenterView);
+    onToolClick('.presenter-exit', exitPresenterView);
     // Back, Next and Full screen of the compact row and the phone layout (they give the keyboard back to the slides), a drawer shown as a sheet closes with its button
     const onNavClick = (selector, action) => panel.querySelectorAll(selector).forEach(button => button.addEventListener('click', event => { if (event.detail) event.currentTarget.blur(); if (button.closest('.presenter-phone-nav') && navigator.vibrate) { try { navigator.vibrate(12); } catch (e) { /* no vibration */ } } action(); }));   // (the thumb bar of a phone ticks, where the device can)
     onNavClick('.presenter-phone-back, .presenter-nav-back', () => moveUnlessBlank(goBack));
@@ -201,6 +201,12 @@
     if (presenter.panel) presenter.panel.querySelectorAll('.presenter-chapter-head').forEach(head => { head.querySelector('.chapter-name').replaceChildren(slideWordsSpan(titleOf(scenes[+head.dataset.first]))); });
   }
 
+  /** The Exit button: like Esc, it keeps a held audience and a black screen as they are (a hint says how to end them), else closes the presenter view. */
+  function exitPresenterView() {
+    if (escapeKeepsHold()) return;
+    if (isBlank()) { showToast(ui('blank.escHint')); return; }
+    closePresenterView();
+  }
   /** Closes the presenter view: the slide goes back to the page, its timers and the hold stop. */
   function hidePresenterView() {
     if (!presenter.panel) return;

@@ -13,7 +13,7 @@
      Built-in themes live in the HTML (<script id="deckThemes">). Themes you save or import are
      kept in this browser. A built-in theme always wins over a browser theme with the same name.
      "Save a copy with these settings" writes all of them into a new file. */
-  const isHexColor = value => /^#[0-9a-f]{6}$/i.test(String(value));
+  const isHexColor = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
   /** A safe value for a theme's look (THEME_STYLE_TOKENS): a font list in plain words, or a number (with em or %). */
   const isStyleValue = (token, value) => typeof value === 'string' && value.length <= 200 &&
     (token === '--color-accent-text' ? isHexColor(value) : token.startsWith('--font-') ? /^[\w\s"',.-]+$/.test(value) : token === '--title-scale' ? /^\d*\.?\d+$/.test(value) && Number(value) >= .5 && Number(value) <= 1.5 : /^-?\d*\.?\d+(em|%)?$/.test(value));

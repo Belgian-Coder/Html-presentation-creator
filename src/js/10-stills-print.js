@@ -1,5 +1,5 @@
 //@ Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides.
-//@ uses: slideFiles, printOnWhite, talkRoutes, isBackupSlide, ui, mainSlideCount, deck, scenes, runSafely, fitHeroTitles, slideComponents, effects, stepsOf, ink, inkSvgHtml, pictureCreditsOf, creditHtml, slideFooter (from 02-state, 13-themes, 10-talk-routes, 02-state, 04-texts, 03-helpers, 07-cover-title, 07-cover-title, 07-effects-registry, 03-helpers, 09-controls-ink)
+//@ uses: VIEW_BOX_WORKS, cropStill, viewBoxPending, slideFiles, printOnWhite, talkRoutes, isBackupSlide, ui, mainSlideCount, deck, scenes, runSafely, fitHeroTitles, slideComponents, effects, stepsOf, ink, inkSvgHtml, pictureCreditsOf, creditHtml, slideFooter (from 02-state, 13-themes, 10-talk-routes, 02-state, 04-texts, 03-helpers, 07-cover-title, 07-cover-title, 07-effects-registry, 03-helpers, 09-controls-ink)
 //@ where: shared
   /** "5" for slide 5, "B2" for the second backup slide. */
   function slideNumberText(index, fileOrder) {
@@ -26,11 +26,13 @@
     slideFiles.put(scenes[index]);   // (its pictures in place first: a slide not shown yet has none)
     slideComponents.settle(scenes[index]);   // (measured for the fonts first)
     const copy = scenes[index].cloneNode(true);
+    if (!VIEW_BOX_WORKS) { const originals = scenes[index].querySelectorAll('img'); copy.querySelectorAll('img').forEach((image, at) => cropStill(image, originals[at])); }
+    copy.querySelectorAll(':scope > .scene-opening').forEach(element => element.remove());   // (a cinematic opening still running: its veil is black without its animation)
     copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
     copy.querySelectorAll('.speaker-notes').forEach(element => element.remove());
     copy.querySelectorAll(':scope > .scene-bg-video').forEach(element => element.remove());   // a background clip: its poster (the slide's background picture) under the veil
     copy.querySelectorAll('.is-text-target').forEach(element => element.classList.remove('is-text-target'));   // the Texts drawer's outline
-    copy.classList.remove('is-leaving', 'is-playing', 'is-finished', 'is-fast-forward', 'is-returning', 'is-warming', 'is-warm-show', 'is-step-zoomed');
+    copy.classList.remove('is-leaving', 'is-playing', 'is-finished', 'is-fast-forward', 'is-returning', 'is-warming', 'is-warm-show', 'is-step-zoomed', 'is-opening');
     copy.classList.add('is-active');
     copy.inert = true;
     copy.setAttribute('aria-hidden', 'true');
@@ -104,8 +106,8 @@
     }
     const cleanUp = buildPrintPages(withNotes, onWhite, withInk);
     settingsPanel.close();
-    const pictures = Array.from(document.querySelectorAll('.print-pages img[src]')).map(picture => picture.decode ? picture.decode().catch(() => {}) : null);   // (a slide's pictures were put in place just now: printed once they are ready)
-    const ready = Promise.race([Promise.all(pictures), new Promise(done => setTimeout(done, CONFIG.print.pictureWaitMs))]);
+    const decoded = () => Promise.all(Array.from(document.querySelectorAll('.print-pages img[src]')).map(picture => picture.decode ? picture.decode().catch(() => {}) : null));   // (a slide's pictures were put in place just now: printed once they are ready)
+    const ready = Promise.race([Promise.all(Array.from(viewBoxPending)).then(decoded), new Promise(done => setTimeout(done, CONFIG.print.pictureWaitMs))]);
     return ready.then(() => new Promise(done => setTimeout(() => {   // a moment for the copies to lay out
       try {
         window.print();

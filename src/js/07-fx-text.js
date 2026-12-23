@@ -533,6 +533,8 @@
     step(el, step, scene, info) {
       const fx = el._fx;
       if (!fx) return;
+      if (step >= 1 && fx.swept) return;   // (a later click: the divider stays where the presenter put it, or the sweep goes on)
+      fx.swept = step >= 1;
       cancelAnimationFrame(fx.frame);
       const instant = fx.fromEnd || info.reduced;
       fx.fromEnd = false;

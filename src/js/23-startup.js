@@ -93,19 +93,19 @@
     const unknownSlide = sayUnknownSlide();   // (#name of no slide: a toast, the talk starts at its first slide; round 295: read before the first slide writes its own #name into the address)
     goToSlide(firstIndex, false, keptPlace || undefined);
     if (unknownSlide) announce(unknownSlide, true);   // (the first slide's own announcement would cancel the toast's: said again after it)
-    emptyDeck.show();              // (a file without slides: a calm line instead of a blank page)
-    if (keptPlace) resumeKeptPlace(keptPlace);
-    reopenSettingsAfterLanguage();
-    boothMode.setUp();             // ?booth=20 starts it at once
-    narratedLesson.setUp();        // a narrated copy: progress, quiz answers and the transcript
-    narratedPlay.setUp();          // a narrated copy asks for its Start click
-    reviewMode.start();            // a review copy: the comment bar
-    startPresenterDevices();       // Stream Deck and Logitech Spotlight over WebHID (section 12e, through its bridge)
-    readAloud.init();              // Settings › Read aloud: voice and rate
-    viewerPlace.setUp();           // a copy for viewing: "Go on where you left off" (section 16c)
-    captionTranslation.armAtStart();   // chosen caption languages: their translators are made at the first clicks, before the captions start
-    readingView.init();            // the reading view: its Settings buttons, and its window when this page is one
-    phoneRemote.init();            // Phone as remote: its Settings buttons, and the phone's remote page at ?view=remote
+    runSafely('empty deck', () => emptyDeck.show());   // (a file without slides: a calm line instead of a blank page)
+    if (keptPlace) runSafely('kept place', () => resumeKeptPlace(keptPlace));
+    runSafely('reopening settings', reopenSettingsAfterLanguage);
+    runSafely('booth mode', () => boothMode.setUp()); // ?booth=20 starts it at once
+    runSafely('lesson', () => narratedLesson.setUp()); // a narrated copy: progress, quiz answers and the transcript
+    runSafely('narrated copy', () => narratedPlay.setUp()); // a narrated copy asks for its Start click
+    runSafely('review copy', () => reviewMode.start()); // a review copy: the comment bar
+    runSafely('presenter devices', () => startPresenterDevices()); // Stream Deck and Logitech Spotlight over WebHID (section 12e, through its bridge)
+    runSafely('read aloud', () => readAloud.init()); // Settings › Read aloud: voice and rate
+    runSafely('viewer place', () => viewerPlace.setUp()); // a copy for viewing: "Go on where you left off" (section 16c)
+    runSafely('caption translation', () => captionTranslation.armAtStart()); // chosen caption languages: their translators are made at the first clicks, before the captions start
+    runSafely('reading view', () => readingView.init()); // the reading view: its Settings buttons, and its window when this page is one
+    runSafely('phone remote', () => phoneRemote.init()); // Phone as remote: its Settings buttons, and the phone's remote page at ?view=remote
   }
 
 

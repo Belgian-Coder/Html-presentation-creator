@@ -95,6 +95,18 @@
     });
     root.querySelectorAll('.chart-drawing [data-until]').forEach(part => part.classList.toggle('is-superseded', Number(part.getAttribute('data-until')) <= at));   // (a stacked chart's running total: the next section's click replaces it; a takeaway: the next focus replaces it)
     chartFocusStep(root, at);
+    if (previewing === undefined) (root.matches('.chart') ? [root] : Array.from(root.querySelectorAll('.chart'))).forEach(figure => chartTableCue(figure, at));
+  }
+  /** The chart's table is read aloud though not seen: its columns whose click has not come are not (data-cue-hidden: taken off again in saved and still copies). */
+  function chartTableCue(figure, at) {
+    const story = figure.hasAttribute('data-story'), series = figure.hasAttribute('data-reveal-series') && figure.getAttribute('data-chart') !== 'pie';
+    if (!story && !series) return;
+    const storyAt = parseInt(figure.getAttribute('data-story-at'), 10);
+    const shown = story ? (Number.isFinite(storyAt) ? storyAt + 1 : Infinity) : Math.max(1, at - revealStepOf(figure) + 1);
+    figure.querySelectorAll('table tr').forEach(row => Array.from(row.children).forEach((cell, column) => {
+      if (column > shown && !cell.hasAttribute('aria-hidden')) { cell.setAttribute('aria-hidden', 'true'); cell.setAttribute('data-cue-hidden', 'aria'); }
+      else if (column <= shown && cell.hasAttribute('data-cue-hidden')) { cell.removeAttribute('aria-hidden'); cell.removeAttribute('data-cue-hidden'); }
+    }));
   }
   /** A stacked chart's running total (data-count-from, data-count-to, data-count-token, data-count-decimals, data-count-group): counted up from the sum before this section when `animate`, else its final text at once. */
   function chartTotalCount(total, animate) {

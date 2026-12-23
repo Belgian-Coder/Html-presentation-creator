@@ -75,7 +75,7 @@
     const exp = /^\s*(-?\d+(?:\.\d+)?)e([-+]?\d+)\s*$/i.exec(String(text));   // (round 264: "1e3" is 1000, not 13)
     if (exp) return Number(exp[1]) * Math.pow(10, Number(exp[2]));
     const scale = CHART_SCALE[(String(text).trim().match(/\d\s*(k|K|M|bn)\s*[$€£¥]?$/) || [])[1]] || 1;   // ("34k", "1.2M", "3bn": thousands, millions, billions)
-    let clean = String(text).replace(/\u2212/g, '-').replace(/[^\d.,-]/g, '');   // (the minus sign − is a minus)
+    let clean = String(text).replace(/\u2212|(?<![\p{L}\p{N}])[\u2010-\u2013\uFE63\uFF0D](?=\s?[$€£¥]?\s?[.,]?\d)/gu, '-').replace(/[^\d.,-]/g, '');   // (the minus sign − is a minus, and so is a dash typed before a number)
     const decimal = writtenDecimalSign(clean);
     clean = clean.replace(decimal === ',' ? /\./g : decimal === '.' ? /,/g : /[.,]/g, '').replace(',', '.');
     return (parseFloat(clean) || 0) * scale;

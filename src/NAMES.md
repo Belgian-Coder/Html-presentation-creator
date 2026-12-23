@@ -91,7 +91,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - data/tables-blocks.html: deckTables, deckBlocks
 - js/01-config.js: CONFIG, COLOR_SETTINGS, THEME_STYLE_TOKENS
 - js/01b-data-blocks.js: DATA_BLOCK_IDS, DATA_BLOCK_NAMES, DATA_BLOCK_LINES, salvageJsonLines, dataBlocks
-- js/02-state.js: byId, root, deckAssets, assetUrl, VIEW_BOX_WORKS, viewBoxCuts, viewBoxCutCache, viewBoxSides, wholePictureOf, showViewBox, resolveAssets, slideFiles, deck, stage, +14 more
+- js/02-state.js: byId, root, deckAssets, assetUrl, VIEW_BOX_WORKS, viewBoxCuts, viewBoxCutCache, viewBoxPending, viewBoxSides, wholePictureOf, showViewBox, cropStill, resolveAssets, slideFiles, +16 more
 - js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, labelValue, clamp, longestText, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, +49 more
 - js/03-helpers-data.js: packedJsonCache, isPackedJsonText, gunzipText, unpackGzipBase64, fromBase85, readPackedJson, packedJsonNow, openIdb, idbRun, canRecordSound, releaseMicrophone, makeRecorder, stopRecorder, audioContextClass, +5 more
 - js/03-helpers-slide-refs.js: SLIDE_REFS, addressFileName, slideNameOf, slideRefs, countedMarkText, countedMark, remapSlideRefs, isBridgeLine, dropBridgeLines, isPresenterHint, isStageDirection, isPresenterOnlyLine, ownNoteText
@@ -101,14 +101,14 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/04-texts.js: interfaceTexts, SHORTCUT_HINT, KEYLESS_SCREEN, COUNTED_NOUNS, COUNTED, ONE_VERBS, singular, ui, shownTitle, settleTitle, INTERFACE_CONTROLS, applyInterfaceTexts
 - js/04b-languages.js: LANGUAGE_NAMES, NARRATION_LANGUAGE, narrationLanguagesOf, deckLanguages, slideTextTable, shownLanguage, asLanguage, slidesNotEnglish, slideTextCode, slideText, slideTextLang, markSlideText, slideWordsSpan, slideWordsHtml, +8 more
 - js/05-sync.js: reducedMotionQuery, motion, isMotionForced, isCalmMotion, setForceMotion, calmMotion, MESSAGE_SOURCE, SYNC_ORIGIN, WINDOW_KINDS, PAGE_PARAMS, EXTRA_VIEW, EXTRA_CODE, sync, peerWindow, +9 more
-- js/05-sync-messages.js: handlePeerMessage, answerProtocolMessage, ignoresPeerMessage, followPeerSlide, followPeerStep, markAudienceTalking, applyPeerMessage, sendSnapshot, applySnapshot, talkResume
+- js/05-sync-messages.js: handlePeerMessage, answerProtocolMessage, ignoresPeerMessage, followPeerSlide, followPeerStep, markAudienceTalking, applyPeerMessage, sendSnapshot, applySnapshot, agendaNames, agendaFromNames, talkResume
 - js/05b-numbers.js: documentDecimalMark, writtenLanguage, writtenDecimalSign, numberLanguage, numberGroupFrom, sampleNumberIn, percentText, numberGroupMark, numberText, moneyText, parseWrittenNumber, formatWrittenNumber
 - js/05c-count-ups.js: countUpText, countUpMarks, fitCountUp, adoptCountUpUnit, fittedFontPx, countUpRange, holdCountUpRoom, stopCountUp, animateCountUps, clipsTextBackground, rollCountUp, revealOrderOf, flashKeyFigure
 - js/06-behaviours.js: revealStepsBehaviour, SHOWN_BY_LAYOUT, CUE_HELD_BACK, cueAccess, countOnClick, CONFETTI_GLYPHS, celebrateOnStep, clickItemsAround, burstConfetti, celebrateWithSlide, burstConfettiNow, FOCUS_KEEPS, FOCUS_KEEPS_AROUND, focusOnStep, +5 more
 - js/07-chart-helpers.js: chartText, chartSvg, chartPart, chartScopedStyle, chartNiceMax, formatChartNumber, chartCompact, chartInstant, CHART_SCALE, parseChartNumber, effectNumber, pollVotes, pollFigures, writeNumberText, +18 more
 - js/07-components-charts.js: CHART_SIZE, chartHeaderRow, chartRowsOf, chartSeriesOf, chartFocusOf, chartRowsText, chartSeriesLastStep, CHART_LABEL, chartMeasureContext, chartBodyFonts, svgTextMeters, chartTextWidth, chartEllipsis, chartWrapLabel, +17 more
 - js/07-qr-code.js: qrEncoder, qrShortLink, followQrLink, drawQrCode
-- js/07-components-charts-2.js: chartCrowded, chartUnits, chartAmount, chartAmountText, chartExactStep, chartTargetText, chartStagger, chartSeriesColours, chartSpread, chartPointsText, chartDeltaOf, chartTargetWords, chartSeriesStep, chartTotalCount, +11 more
+- js/07-components-charts-2.js: chartCrowded, chartUnits, chartAmount, chartAmountText, chartExactStep, chartTargetText, chartStagger, chartSeriesColours, chartSpread, chartPointsText, chartDeltaOf, chartTargetWords, chartSeriesStep, chartTableCue, +12 more
 - js/07-components-charts-multi.js: chartColumnRooms, multiColumnScale, multiLineEnd, multiColumnSeries, multiColumnTarget, drawMultiColumns, chartRowLabels, drawMultiHBars, drawMultiChart
 - js/07-components-charts-3.js: chartStoryless, chartStories, CHART_STORY_MS, chartNoteSplit, chartCellText, chartNotesOf, chartTakeawaysOf, chartStoryRanks, chartMixed, chartStoryState, chartEase, chartLabelBox, chartStoryAmount, chartNotePlace, +15 more
 - js/07-components-charts-4.js: chartCleanColour, chartResolve, chartSeriesShown, chartStackSpans, chartRoundedBox, chartRoomBelow, chartStackDecimals, chartStackTotals, chartStackFrame, stackedScale, stackedSections, stackedOutsideLabels, stackedTarget, drawStackedBars
@@ -167,7 +167,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/10b-presenter-preview.js: talkPlanKey, talkTimeText, nextPreviewCache, renderNextSlidePreview, drawAllSlidesPreview, markNextClicks, crossFadePreview, notesView, plannedTimeLeftMs, countdownText, bigTimeHtml, updateCountdown, previewBoxWidth, soloHintWanted, +18 more
 - js/10b-presenter-open.js: audienceUrl, presentFromPreviewTab, presentFromPreviewMessage, showPresenterView, closeSoloHint, endSoloHint, showSoloHint, soloMirror, soloScreen
 - js/10b-presenter-view-2.js: buildPresenterPanel, presenterPanelHtml, presenterHeadHtml, presenterNextHtml, presenterTopHtml, presenterRoomHtml, presenterStatesHtml, presenterSetupHtml, presenterRowsHtml, presenterWindowPopHtml, presenterInfoHtml, presenterToolHtml, presenterControlsHtml, presenterMoreHtml, +4 more
-- js/10b-presenter-view-3.js: fillChapterList, lastTabAt, markKeyFocus, wirePresenterTools, askToRecordRuns, translatePresenterView, reorderChapterList, retitleChapterList, hidePresenterView, earTalk
+- js/10b-presenter-view-3.js: fillChapterList, lastTabAt, markKeyFocus, wirePresenterTools, askToRecordRuns, translatePresenterView, reorderChapterList, retitleChapterList, exitPresenterView, hidePresenterView, earTalk
 - js/10b-presenter-more.js: phoneNav, presenterMore, speakerPanel
 - js/10b-presenter-recovery.js: chaptersToCut, timeRecovery, closeOpenBox, presenterView
 - js/10b-presenter-states.js: presenterRefocus, presenterStates, foldLevels, PHONE_PRESENTER_QUERY, presenterSetup, closeSetUpBox, presenterLook

@@ -235,6 +235,8 @@
     /** Click 1 plays the sequence; arriving already past it (Back, less motion) shows the finished page at once. */
     step(el, step, scene, info) {
       const state = el._fx || (el._fx = { fresh: true });
+      if (step >= 1 && state.ran) return;   // (a later click: the page stays as it is, it does not load again)
+      state.ran = step >= 1;
       const jump = state.fresh || info.showEndState || info.reduced;
       state.fresh = false;
       el.classList.toggle('fx-done', step >= 1 && jump);

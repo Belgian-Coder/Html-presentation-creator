@@ -27,6 +27,7 @@
   const viewBoxCuts = new WeakMap();
   /** Cut-outs made, by file and sides: a redraw of the same picture uses the same one. */
   const viewBoxCutCache = new Map();
+  const viewBoxPending = new Set();   // the cut-outs still being made (print waits for them)
 
   /** The picture's view box as [top, right, bottom, left] in %, from its style attribute (also an older object-view-box); null for none. */
   function viewBoxSides(image) {
@@ -48,24 +49,43 @@
     if (!sides) { if (image.getAttribute('src') !== whole) image.setAttribute('src', whole); viewBoxCuts.delete(image); return; }
     const key = whole + '#' + sides.join(' '), use = made => { if (wholePictureOf(image).whole === whole) { viewBoxCuts.set(image, made); image.setAttribute('src', made.cut); } };
     if (viewBoxCutCache.has(key)) { use(viewBoxCutCache.get(key)); return; }
-    const picture = new Image();
-    picture.onload = () => {
-      const [top, right, bottom, left] = sides, w = picture.naturalWidth, h = picture.naturalHeight;
-      if (!(w > 0 && h > 0)) return;   // (an SVG without a size: the whole picture stays)
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(w * (100 - left - right) / 100));
-      canvas.height = Math.max(1, Math.round(h * (100 - top - bottom) / 100));
-      try {   // (a picture the canvas may not read, such as a file:// one in Firefox: the whole picture stays)
-        canvas.getContext('2d').drawImage(picture, -w * left / 100, -h * top / 100, w, h);
-        canvas.toBlob(blob => {
-          if (!blob) return;
-          const made = { whole, cut: URL.createObjectURL(blob), w, h };
-          viewBoxCutCache.set(key, made);
-          use(made);
-        });
-      } catch (error) { /* tainted canvas */ }
-    };
-    picture.src = whole;
+    const done = new Promise(finish => {
+      const picture = new Image();
+      picture.onerror = finish;
+      picture.onload = () => {
+        const [top, right, bottom, left] = sides, w = picture.naturalWidth, h = picture.naturalHeight;
+        if (!(w > 0 && h > 0)) { finish(); return; }   // (an SVG without a size: the whole picture stays)
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(w * (100 - left - right) / 100));
+        canvas.height = Math.max(1, Math.round(h * (100 - top - bottom) / 100));
+        try {   // (a picture the canvas may not read, such as a file:// one in Firefox: the whole picture stays)
+          canvas.getContext('2d').drawImage(picture, -w * left / 100, -h * top / 100, w, h);
+          canvas.toBlob(blob => {
+            if (blob) {
+              const made = { whole, cut: URL.createObjectURL(blob), w, h };
+              viewBoxCutCache.set(key, made);
+              use(made);
+            }
+            finish();
+          });
+        } catch (error) { finish(); /* tainted canvas */ }
+      };
+      picture.src = whole;
+    });
+    viewBoxPending.add(done);
+    done.then(() => viewBoxPending.delete(done));
+    return done;
+  }
+  /** A still copy's cropped picture (`original`: the slide's own): never the whole file while its cut-out is being made (it stays unseen until then). */
+  function cropStill(image, original) {
+    if (!viewBoxSides(image)) return;
+    const made = original && viewBoxCuts.get(original);
+    if (made) viewBoxCuts.set(image, made);
+    const pending = showViewBox(image);
+    if (!pending) return;
+    const shown = image.style.visibility;
+    image.style.visibility = 'hidden';
+    pending.then(() => { image.style.visibility = shown; });
   }
 
   /** Puts the files of every data-asset element inside `container` in place (`skip`: elements to leave as they are). */

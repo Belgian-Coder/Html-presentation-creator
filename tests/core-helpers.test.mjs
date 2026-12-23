@@ -188,7 +188,7 @@ function resume(place, ago = 1000) {
     scenes: [{ dataset: { name: 'a' }, querySelector: () => null }, { dataset: { name: 'b' }, querySelector: () => null }],
     sync: { isAudience: false },
     effectRuns: { list: () => [], apply() {} }, breakTimers: { apply() {} },
-    hasPresenterView: () => true,
+    hasPresenterView: () => true, agenda: {}, agendaNames: () => null, agendaFromNames: () => null, 
     CONFIG: { presenter: { placeMaxAgeMs: 1800000 } },
   });
   if (place) store.set('place', JSON.stringify(Object.assign({ savedAt: Date.now() - ago }, place)));

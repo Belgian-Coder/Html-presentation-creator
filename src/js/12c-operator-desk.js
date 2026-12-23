@@ -91,7 +91,11 @@
     },
     /** A cue changed state: what to note, and what an acknowledgement is worth now. */
     moved(item, was, now) {
-      if (item.cue.overlay) { if (now === 'go') broadcastOverlay.fromCue(item); return; }
+      if (item.cue.overlay) {
+        if (now === 'go') broadcastOverlay.fromCue(item);
+        else if (now !== 'done' && broadcastOverlay.heldCue && broadcastOverlay.heldCue.id === item.id) broadcastOverlay.heldCue = null;   // (its click was undone while on hold: it does not come at the release)
+        return;
+      }
       const acks = this.acks[item.id] || (this.acks[item.id] = {});
       if (now === 'wait' || (was === 'done' && now !== 'done')) { delete this.acks[item.id]; if (now === 'wait') return; }   // (a cue that comes again needs a new answer)
       if (now === 'standby') { delete acks.go; this.note(item, 'standby'); }

@@ -1,5 +1,5 @@
 //@ Section 21: the audience window (?audience=1).
-//@ uses: deck, root, CONFIG, sync, stage, phoneView, editorIsOpen, windowSize, peerWindow, sendToPeer, presenter, DEFAULT_TITLE, PAGE_PARAMS, ui, markInterface (from 02-state, 01-config, 05-sync, 10-timer, 04-texts, 03-helpers, 03c-interface, 16c-phone-view)
+//@ uses: readingView, deck, root, CONFIG, sync, stage, phoneView, editorIsOpen, windowSize, peerWindow, sendToPeer, presenter, DEFAULT_TITLE, PAGE_PARAMS, ui, markInterface (from 02-state, 01-config, 05-sync, 10-timer, 04-texts, 03-helpers, 03c-interface, 16c-phone-view)
 //@ where: shared
   /* ===========================================================================
      21. AUDIENCE WINDOW (opened by the presenter view with ?audience=1)
@@ -137,6 +137,8 @@
       showAudienceWaiting(false);
       sync.waitingForSnapshot = false;   // (shown by hand, or the presenter is gone: the messages that come are taken)
       if (!sync.snapshotApplied) deck.classList.remove('is-blank');
+      readingView.renderedKey = '';
+      readingView.update();
     }, CONFIG.audience.helloAgainMs);
   }
   /** The note "Waiting for the presenter window" over the black audience screen, or none. */

@@ -67,6 +67,7 @@
     reset(el) {
       const fx = el._fx;
       if (!fx) return;
+      this.hideAnswer(el, true);
       cancelAnimationFrame(fx.raf);
       fx.raf = 0;
       fx.auto = false;
@@ -125,6 +126,14 @@
       fx.down = false;
       el.classList.toggle('is-instant', !!instant);
       el.classList.add('is-open');
+      this.hideAnswer(el, false);
+    },
+    /** A screen reader does not find the answer under the foil (data-cue-hidden: taken off again in saved and still copies). */
+    hideAnswer(el, hidden) {
+      const answer = el.querySelector('.scratch-answer');
+      if (!answer) return;
+      if (hidden && !answer.hasAttribute('aria-hidden')) { answer.setAttribute('aria-hidden', 'true'); answer.setAttribute('data-cue-hidden', 'aria'); }
+      else if (!hidden && answer.hasAttribute('data-cue-hidden')) { answer.removeAttribute('aria-hidden'); answer.removeAttribute('data-cue-hidden'); }
     },
     /** Scratches the foil away by itself, in a zig-zag over about 1.8 seconds. */
     autoScratch(el) {
@@ -168,7 +177,7 @@
       if (!fx) return;
       const kept = el._keptOpen;
       el._keptOpen = false;
-      if (step < 1) { if (kept && info.showEndState) this.open(el, true); else if (fx.auto || fx.open) this.reset(el); return; }
+      if (step < (effectFirstClick(this, el) || 1)) { if (kept && info.showEndState) this.open(el, true); else if (fx.auto || fx.open) this.reset(el); return; }
       if (info.showEndState || info.reduced) { this.open(el, true); return; }
       if (!fx.auto) this.autoScratch(el);
     },
@@ -289,10 +298,10 @@
     },
     /** Click 1 grows the bars; the percents count up with them (at once with Back or less motion). */
     step(el, step) {
-      const grown = el.classList.contains('is-grown');
-      el.classList.toggle('is-grown', step >= 1);
-      if (step >= 1 && !grown && !el.classList.contains('is-instant')) this.countUp(el);
-      else if (step < 1) this.stopCount(el);
+      const grown = el.classList.contains('is-grown'), reached = step >= (effectFirstClick(this, el) || 1);   // (its own click, which need not be the first)
+      el.classList.toggle('is-grown', reached);
+      if (reached && !grown && !el.classList.contains('is-instant')) this.countUp(el);
+      else if (!reached) this.stopCount(el);
     },
     /** The slide goes: the counting stops and the bars are empty again. */
     leave(el) {

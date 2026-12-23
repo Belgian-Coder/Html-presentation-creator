@@ -245,8 +245,8 @@
     fire() {
       this.timer = null;
       if (editorIsOpen() || deck.classList.contains('is-blank')) { this.schedule(); return; }   // (it waits, then tries again)
-      if (typeof boothMode !== 'undefined' && boothMode.on) return;   // booth mode (section 16) leads with its own times: one of them only
-      if (narratedPlay.on) return;   // Play narrated leads with the recorded times
+      if (typeof boothMode !== 'undefined' && boothMode.on) { this.schedule(); return; }   // booth mode (section 16) leads with its own times; after it the slide's own wait starts again
+      if (narratedPlay.on || narratedPlay.startBox) { this.schedule(); return; }   // Play narrated leads with the recorded times; a narrated copy waits for its Start
       const scene = currentScene();
       const atTheEnd = state.currentIndex < mainSlideCount && nextSlideIndex(state.currentIndex) < 0 && state.step >= stepsOf(scene);
       if (atTheEnd && deck.hasAttribute('data-loop')) { startOver(); updatePresenterView(); return; }

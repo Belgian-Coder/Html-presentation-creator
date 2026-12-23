@@ -59,7 +59,8 @@
   function liveCropWithin(picked, base) {
     const b = base || LIVE_WHOLE, x = Math.max(picked.x, b.x), y = Math.max(picked.y, b.y);
     const w = Math.min(picked.x + picked.w, b.x + b.w) - x, h = Math.min(picked.y + picked.h, b.y + b.h) - y;
-    return w > 0.001 && h > 0.001 ? { x, y, w, h } : null;
+    const crop = { x, y, w, h };
+    return w > 0 && h > 0 && parseLiveCrop(liveCropText(crop)) ? crop : null;   // (only what the other window reads back as the same crop: else it would show the whole screen)
   }
   /** The CSS that cuts the picture off at the crop's edges ('' for the whole picture): beside a crop of another shape than its box, the rest would show. */
   function liveCropClip(crop) {

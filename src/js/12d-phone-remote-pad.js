@@ -331,7 +331,12 @@
     init() {
       const pair = document.getElementById('btnPhoneRemote'), be = document.getElementById('btnBePhoneRemote');
       if (pair) pair.addEventListener('click', () => { settingsPanel.close(); phoneRemoteHost.open(); });
-      if (be) be.addEventListener('click', () => { settingsPanel.close(); phoneRemotePad.start(''); });
+      if (be) be.addEventListener('click', () => {   // (the page loads again as a remote: no slide, video or auto-advance runs behind it)
+        const url = new URL(location.href);
+        url.searchParams.set('view', 'remote');
+        url.hash = '';
+        location.assign(url.href);
+      });
       if (PAGE_PARAMS.get('view') === 'remote') phoneRemotePad.start(REMOTE_START_HASH);
     },
   };

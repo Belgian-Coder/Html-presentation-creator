@@ -189,6 +189,7 @@
       const url = new URL(audienceUrl());
       const mine = deckLanguages.code || deckLanguages.originalCode;
       url.searchParams.set('view', view);
+      if (audienceHold.on) url.hash = '';   // (on hold the new window is not told the private slide, not even in its address)
       url.searchParams.set('lang', mine);
       if (WINDOW_KINDS[view].code) url.searchParams.set(WINDOW_KINDS[view].code, code);   // (the second window's language, the side-by-side window's pair)
       const single = WINDOW_KINDS[view].single;

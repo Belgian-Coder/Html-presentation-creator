@@ -266,7 +266,7 @@
         The nodes stay when the words are the same. */
     draw(settled) {
       const index = this.shownIndex(), scene = scenes[index];
-      if (!this.box || !scene) return;
+      if (!this.box || !scene || sync.waitingForSnapshot) return;   // (no words of a slide before the talk says which one: the audience may be on hold)
       const live = this.onLive(index);
       let source = scene;
       slideFiles.put(scene);   // (a slide not shown yet: its pictures first)

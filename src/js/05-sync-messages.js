@@ -1,5 +1,5 @@
 //@ Section 5: window sync, receiving: messages from the other window (handlePeerMessage, applyPeerMessage), the snapshot and talkResume (a reload keeps the talk's place).
-//@ uses: state, CONFIG, presenter, deck, currentScene, breakTimers, prompter, readAloud (from 02-state, 01-config, 10-timer, 03-helpers, 07-components-media, 12c-confidence-prompter, 13-settings-panel, 16c-read-aloud)
+//@ uses: hasPresenterView, agenda, picturePopout, state, CONFIG, presenter, deck, currentScene, breakTimers, prompter, readAloud (from 02-state, 01-config, 10-timer, 03-helpers, 07-components-media, 12c-confidence-prompter, 13-settings-panel, 16c-read-aloud)
 //@ where: shared
   /* ---- Messages from the other window: apply exactly what happened there ---- */
   function handlePeerMessage(event) {
@@ -231,6 +231,7 @@
       blank: isBlank(), white: isWhite(), hold: holdForSnapshot(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), calm: isCalmMotion(), seed: runSeed.value, route: talkRoutes.activeId(), skips: Array.from(runSkips).map(scene => scene.dataset.name), lang: deckLanguages.code,
       media: slideComponents.mediaPlaces(scene),   // (videos and sounds of the slide: where they are, playing or paused)
       talkEnd: !!talkEnd.element,                  // (the closing grid is open: a window that joins later shows it too)
+      popout: picturePopout.snapshot(),            // (a picture shown full screen)
       back: state.returnIndex,                     // (where Back on the first backup slide goes)
       breaks: breakTimers.endTimes(),              // (the countdowns go on, they do not start again)
       effects: effectRuns.list(),              // (a running exercise timer, the wheel's rounds)
@@ -269,10 +270,23 @@
     showBlank(payload.blank, payload.white);
     ink.strokes.clear(); ink.render();   // (every line there is follows the snapshot, ink.sendAll: lines erased under the hold screen do not come back)
     if (payload.talkEnd === true && sync.kind.audience) talkEnd.open();
+    if (payload.popout) picturePopout.apply(payload.popout);
     if (payload.camera) liveCamera.fromPresenter(payload.camera);
     showAudienceWaiting(false);
     keepHeldAudienceQuiet();   // (a video that started under the hold screen stops again)
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
+  }
+
+  /** The way back to the agenda (agenda.returnTo, with the ones around it) by slide names, for the kept place. */
+  function agendaNames(back) {
+    const name = index => (scenes[index] ? scenes[index].dataset.name : '');
+    return back ? { agenda: name(back.agendaIndex), first: name(back.firstIndex), until: name(back.untilIndex), outer: agendaNames(back.outer) } : null;
+  }
+  /** agendaNames read back; null for none, or when a slide it names is gone. */
+  function agendaFromNames(kept) {
+    if (!kept || typeof kept !== 'object') return null;
+    const [agendaIndex, firstIndex, untilIndex] = [kept.agenda, kept.first, kept.until].map(name => scenes.findIndex(scene => scene.dataset.name === name));
+    return agendaIndex < 0 || firstIndex < 0 || untilIndex < 0 ? null : { agendaIndex, firstIndex, untilIndex, outer: agendaFromNames(kept.outer) };
   }
 
   /* ---- A reload of the presenting window keeps the talk's place ----
@@ -291,7 +305,7 @@
       if (sync.isAudience || !scene) return;
       if (editorIsOpen()) { try { sessionStorage.removeItem(this.key()); } catch (e) { /* no session storage */ } return; }   // (a reload while editing brings back no presenter view and no old clock)
       try {
-        sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), effects: effectRuns.list(), values: adjustableValues.changedList(), back: scenes[state.returnIndex] ? scenes[state.returnIndex].dataset.name : '', seed: runSeed.value, presenter: deck.classList.contains('is-presenter'), blank: isBlank(), white: isWhite(), hold: heldForResume(), rehearsal: rehearsals.snapshot(), clock: presenterTimer.initialized ? presenterTimer.snapshot() : null, skips: Array.from(runSkips).map(left => left.dataset.name), savedAt: Date.now() }));
+        sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), effects: effectRuns.list(), values: adjustableValues.changedList(), back: scenes[state.returnIndex] ? scenes[state.returnIndex].dataset.name : '', seed: runSeed.value, presenter: deck.classList.contains('is-presenter'), blank: isBlank(), white: isWhite(), hold: heldForResume(), agenda: agendaNames(agenda.returnTo), rehearsal: rehearsals.snapshot(), clock: presenterTimer.initialized ? presenterTimer.snapshot() : null, skips: Array.from(runSkips).map(left => left.dataset.name), savedAt: Date.now() }));
       } catch (e) { /* no session storage */ }
     },
     /** At start-up: the kept place when it fits the slide the address names and says something (a click, a video, a break,
@@ -307,17 +321,18 @@
       effectRuns.apply(place.effects);
       const back = place.back ? scenes.findIndex(item => item.dataset.name === place.back) : -1;
       if (back >= 0) state.returnIndex = back;   // (Back on a backup slide still goes where you came from)
+      agenda.returnTo = agendaFromNames(place.agenda);
       if (Array.isArray(place.skips) && place.skips.length) { applyRunSkips(place.skips); sendRunSkips(); }   // (round 256: the chapters left out for this run stay out; the audience window hears it, and its snapshot carries them)
       const gone = Math.max(0, (Date.now() - place.savedAt) / 1000);
       const media = (Array.isArray(place.media) ? place.media : []).map(item => ({ time: (Number(item.time) || 0) + (item.playing ? gone : 0), playing: !!item.playing }));   // (a playing video went on meanwhile)
       const step = Math.max(0, Math.round(Number(place.step) || 0));
       const running = scene.querySelector('.break-timer') && (place.breaks || []).some(end => end.slideName === place.slide);
       const presenter = place.presenter === true && hasPresenterView(), blank = place.blank === true || place.white === true, white = place.white === true;
-      const hold = presenter && place.hold && place.hold.on === true ? { on: true, message: typeof place.hold.message === 'string' ? place.hold.message : '' } : null;   // (the audience stays on hold across the reload)
+      const hold = hasPresenterView() && place.hold && place.hold.on === true ? { on: true, message: typeof place.hold.message === 'string' ? place.hold.message : '' } : null;   // (the audience stays on hold across the reload)
       const kept = place.clock, clock = presenter && kept && Number.isFinite(kept.ms) ? { ms: Math.max(0, kept.ms), paused: kept.paused === true, waiting: kept.waiting === true, resume: kept.resume === true, goneMs: gone * 1000, pace: kept.pace && typeof kept.pace === 'object' ? kept.pace : null } : null;
       const rehearsal = presenter && place.rehearsal && typeof place.rehearsal === 'object' ? place.rehearsal : null;   // (round 276: a rehearsal that was running goes on)
       const effectKept = (Array.isArray(place.effects) ? place.effects : []).some(run => run && run.slideName === place.slide);   // (a slider or a scratch card at step 0)
-      return step > 0 || media.some(item => item.time > 0 || item.playing) || running || effectKept || presenter || blank ? { step, media, presenter, blank, white, hold, clock, rehearsal } : null;
+      return step > 0 || media.some(item => item.time > 0 || item.playing) || running || effectKept || presenter || blank || hold || agenda.returnTo ? { step, media, presenter, blank, white, hold, clock, rehearsal } : null;
     },
   };
 

@@ -4,6 +4,28 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+**Presenting**
+
+- **A cropped picture** stays cropped when it is enlarged, printed or shown as a preview.
+- **A slide with a cinematic opening** is no longer black when copied while it opens.
+- **The browser effect and before/after** play once; a later click does not restart them.
+- **A self-advancing slide** goes on after booth mode or Play narrated, and waits for a narrated copy's Start.
+- **A step that fails at start-up** no longer shows "could not start".
+- **Cropping a shared screen again** never shows the whole screen by mistake.
+- **A damaged theme colour** no longer stops the presentation.
+- **A poll or scratch card** waits for its own click; screen readers no longer hear the hidden answer or chart series early.
+- **A negative number typed with a dash** is negative in charts.
+- **A window that joins later** shows the enlarged picture.
+- **A reload** keeps the way back to the agenda, the language from the link and the Hold screen.
+
+**Presenter view**
+
+- **Exit** keeps a held audience and a black screen, like Esc.
+- **A reading view opened while on hold** shows nothing of the private slide.
+- **A lower third** for a click you undid on hold is not sent.
+- **Arrow keys on a slider** in Settings change its value, not the slide.
+- **Use this device as the remote** stops the presentation behind it.
+
 **Numbers you paste**
 
 - **A pasted table as a chart** keeps units such as M, k and ms, and draws "2M" and "500k" on one scale.

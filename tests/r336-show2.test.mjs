@@ -187,7 +187,7 @@ test('a reload keeps the changed numbers and where Back on a backup slide goes',
     sessionStorage: { getItem: key => store.get(key) || null, setItem: (key, value) => store.set(key, value), removeItem: key => store.delete(key) },
     adjustableValues: { changedList: () => values, receive: value => got.push(value) }, effectRuns: { list: () => [], apply() {} }, breakTimers: { endTimes: () => [], apply() {} },
     slideComponents: { mediaPlaces: () => [] }, runSeed: {}, runSkips: new Set(), deck: { classList: classes() }, isBlank: () => false, isWhite: () => false, heldForResume: () => null,
-    rehearsals: { snapshot: () => null }, presenterTimer: { initialized: false }, hasPresenterView: () => false,
+    rehearsals: { snapshot: () => null }, presenterTimer: { initialized: false }, hasPresenterView: () => false, agenda: {}, agendaNames: () => null, agendaFromNames: () => null,
   });
   talkResume.save();
   state.returnIndex = -1;

@@ -51,7 +51,7 @@ test('a cropped picture without a size or one the canvas may not read stays whol
   const show = (w, draw) => {
     const image = { getAttribute: () => 'a.svg', setAttribute() {}, currentSrc: '' };
     const { showViewBox } = load(['showViewBox'], {
-      VIEW_BOX_WORKS: false, viewBoxCuts: new Map(), viewBoxCutCache: new Map(), viewBoxSides: () => [10, 0, 0, 0], wholePictureOf: () => ({ whole: 'a.svg' }),
+      VIEW_BOX_WORKS: false, viewBoxCuts: new Map(), viewBoxCutCache: new Map(), viewBoxPending: new Set(), viewBoxSides: () => [10, 0, 0, 0], wholePictureOf: () => ({ whole: 'a.svg' }),
       Image: class { constructor() { picture = this; } },
       document: { createElement: () => ({ getContext: () => ({ drawImage: draw }), toBlob() {} }) },
     });

@@ -120,7 +120,7 @@ test('a slider moved by hand keeps its place in a late window', () => {
 
 test('a scratched card and counted votes are kept for a reload', () => {
   const set = [];
-  const effects = effectsOf('07-fx-audience-poll.js', { adjustableValues: { set: (effect, el, value) => set.push(value) } });
+  const effects = effectsOf('07-fx-audience-poll.js', { adjustableValues: { set: (effect, el, value) => set.push(value) }, effectFirstClick: () => 0 });
   const opened = [], card = { _fx: {} };
   effects.scratch.open = () => opened.push(true);
   effects.scratch.keep(card, plain(effects.scratch.kept({ _fx: { open: true } })));
@@ -159,7 +159,7 @@ test('the kept place goes while the editor is open, and an effect alone is enoug
   const stubs = {
     SESSION_KEYS: { talkPlace: 'place' }, sync: { isAudience: false }, currentScene: () => ({}), editorIsOpen: () => true,
     sessionStorage: { getItem: key => store.get(key) || null, setItem: (key, value) => store.set(key, value), removeItem: key => store.delete(key) },
-    scenes: [{ dataset: { name: 'a' }, querySelector: () => null }], effectRuns: { apply() {} }, breakTimers: { apply() {} }, hasPresenterView: () => false, CONFIG: { presenter: { placeMaxAgeMs: 1e6 } },
+    scenes: [{ dataset: { name: 'a' }, querySelector: () => null }], effectRuns: { apply() {} }, breakTimers: { apply() {} }, hasPresenterView: () => false, CONFIG: { presenter: { placeMaxAgeMs: 1e6 } }, agenda: {}, agendaNames: () => null, agendaFromNames: () => null,
   };
   const { talkResume } = load(['parseJsonOr', 'talkResume'], stubs);
   talkResume.save();

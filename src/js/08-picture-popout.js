@@ -1,5 +1,5 @@
 //@ Section 8: picturePopout, a picture of the slide opened full screen while presenting (a click, or Enter when it has the keyboard; Esc, a click, Next or Back closes it), followed by the other windows (message popout).
-//@ uses: uiIcon, stage, CONFIG, ui, motion, calmMotion, sync, sendToPeer, currentScene, cueAccess, editorIsOpen, ink, pointerTools, deck, updatePresenterView, isKey, runSafely (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 06-behaviours, 09-controls-input, 10-presenter-bridges, 03b-icons, 09-controls-ink, 09-controls-pointer)
+//@ uses: uiIcon, stage, CONFIG, ui, motion, calmMotion, sync, sendToPeer, currentScene, cueAccess, editorIsOpen, ink, pointerTools, deck, updatePresenterView, isKey, runSafely, viewBoxSides, VIEW_BOX_WORKS (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 06-behaviours, 09-controls-input, 10-presenter-bridges, 03b-icons, 09-controls-ink, 09-controls-pointer)
 //@ where: shared
   /* ---- Picture pop-out ----
      While presenting, a click on a picture of the slide (or Enter when it has the keyboard) shows it over the whole slide: it
@@ -92,7 +92,8 @@
     /** Where the open picture sits: as large as the slide allows with a margin, in its own proportions. */
     fullBox(image) {
       const margin = 40, room = [CONFIG.stage.width - 2 * margin, CONFIG.stage.height - 2 * margin];
-      const ratio = (image.naturalWidth || image.width || 4) / (image.naturalHeight || image.height || 3);
+      const sides = VIEW_BOX_WORKS && viewBoxSides(image), [top, right, bottom, left] = sides || [0, 0, 0, 0];   // (a cropped picture has the shape of the part it keeps)
+      const ratio = (image.naturalWidth || image.width || 4) * (100 - left - right) / ((image.naturalHeight || image.height || 3) * (100 - top - bottom));
       const width = Math.min(room[0], room[1] * ratio), height = width / ratio;
       return { left: (CONFIG.stage.width - width) / 2, top: (CONFIG.stage.height - height) / 2, width, height };
     },
@@ -112,6 +113,7 @@
       big.className = 'picture-popout-image';
       big.src = image.currentSrc || image.src;
       big.alt = image.getAttribute('alt') || '';
+      ['--view-box', 'object-view-box'].forEach(name => { const value = image.style.getPropertyValue(name); if (value) big.style.setProperty(name, value); });   // (the large copy is cropped like the slide's: never the cut-off part)
       const close = document.createElement('button');
       close.type = 'button';
       close.className = 'picture-popout-close';
@@ -164,6 +166,11 @@
       if (this.layer) this.layer.remove();
       this.layer = null;
       this.source = null;
+    },
+    /** The open picture as the message popout names it, for a window that joins later; null for none. */
+    snapshot() {
+      const scene = this.layer && this.source && this.source.closest('.scene');
+      return scene ? { open: true, slideName: scene.dataset.name, index: Array.from(scene.querySelectorAll('img')).indexOf(this.source) } : null;
     },
     /** The other window opened or closed a picture: this one does the same. */
     apply(payload) {

@@ -13,6 +13,7 @@ const MIXED_LINES = ['Heading', 'loose words', 'A quote', 'point'];
 test('sendSnapshot: with no audience window a camera running here stays here', () => {
   let asked = 0, other = null;
   const { sendSnapshot } = load(['sendSnapshot'], {
+    picturePopout: { snapshot: () => null },
     currentScene: () => ({ classList: { contains: () => false } }), state: { step: 0, currentIndex: 0 }, stepsOf: () => 0, sendToPeer() {}, postToWindow() {}, peerWindow: () => other,
     isBlank: () => false, isWhite: () => false, holdForSnapshot: () => null, agenda: {}, isMotionForced: () => false, isCalmMotion: () => false, runSeed: {}, talkRoutes: { activeId: () => '' },
     runSkips: new Set(), deckLanguages: {}, slideComponents: { mediaPlaces: () => [] }, talkEnd: {}, effectRuns: { list: () => [], apply() {} }, breakTimers: { endTimes: () => [] }, adjustableValues: { changedList: () => [] },

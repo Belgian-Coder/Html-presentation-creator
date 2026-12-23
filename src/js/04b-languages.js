@@ -147,6 +147,9 @@
       const inAddress = /[?&]lang=/.test(location.search + location.hash);   // (asked in the address: said even when the deck has no other language)
       if (wanted && !code && wanted.toLowerCase() !== this.originalCode && (this.list().length || inAddress)) showToast(ui('lang.unknown', { code: wanted }));
       this.code = code;
+      if (/[?&]lang=/.test(location.hash) && !/[?&]lang=/.test(location.search) && (code || wanted.toLowerCase() === this.originalCode)) {   // (the next slide rewrites the hash: the address keeps the language in its query, so a reload has it)
+        try { const url = new URL(location.href); url.searchParams.set('lang', code || this.originalCode); history.replaceState(null, '', url.href); } catch (e) { /* the address cannot be changed here */ }
+      }
       document.querySelectorAll('.controls, #settingsPanel').forEach(element => element.setAttribute('lang', 'en'));   // (the interface is English whatever language the slides show: a screen reader speaks it so)
       if (!code) return;
       slideTexts.rememberOriginals(scenes);   // (the Texts drawer's keys of texts without a translation, section 14)
