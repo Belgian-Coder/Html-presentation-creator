@@ -248,6 +248,7 @@
       if (!fresh || !fresh.id) return;
       this.freshDeckId = fresh.id;
       this.freshNameSlide = fresh.slide;
+      if (fresh.downloaded) this.downloadedDeck = fresh.downloaded;   // (its earlier versions are under its own id)
       if (!fresh.file) return;
       const there = editorStore('files', fresh.file.replace(/[^\w-]/g, '') || 'deck');
       const handle = await there.get('file'), record = fresh.record || {};   // (the save the draft goes on from, never the file's last one: a newer save there is then seen as changed, and asked about)

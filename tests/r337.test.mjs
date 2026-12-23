@@ -1,7 +1,7 @@
 // Round 21 of the improvement loop (round 337): saving after a new talk, and what follows from the full check of round 20.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { load, plain, sourceOf, uiStub } from './helpers.mjs';
+import { load, plain, readRepo, sourceOf, uiStub } from './helpers.mjs';
 
 test('a new talk never saves into the file of another talk, nor into the example', async () => {
   let bound = null, named = '';
@@ -39,6 +39,8 @@ test('a copy picked over the page of a new talk with its own file: the page gets
   assert.equal(answer, 'page');
   await editor.putBackOpenFile(page, answer === 'page');
   await editor.putBackOpenFile(mine, false);
+  const unsaved = load([['isOpenFile', '17-editor-save.js']], { boundFreshFile: () => null, freshFileName: () => 'talk-2.html', currentFileName: () => 'Presentation.html', ui: uiStub(), askChoice: async () => 'open' });
+  assert.equal(await unsaved.isOpenFile.call({ ownHandle: async () => null }, page), 'page', 'a new talk not saved yet is never written into the example');
   assert.deepEqual(plain(written), [['Presentation.html', '<!doctype html><html>the page</html>'], ['talk-1.html', 'the talk']]);
 });
 
@@ -46,7 +48,7 @@ test('Undo of Start fresh brings the review id counter back, never a lower one',
   const values = { 'data-deck-id': 'a', 'data-rid-next': '40' }, modelDeck = { getAttribute: name => values[name] ?? null, setAttribute: (name, value) => { values[name] = value; } };
   const review = load([['keepCounter', '17-editor-review.js'], ['putCounter', '17-editor-review.js']], { editor: { model: { getElementById: () => modelDeck } } });
   review.keepCounter();
-  values['data-deck-id'] = 'new'; delete values['data-rid-next']; review.putCounter();
+  values['data-deck-id'] = 'new'; delete values['data-rid-next']; review.putCounter(); review.keepCounter();
   assert.equal(values['data-rid-next'], undefined, 'not on the new talk');
   values['data-deck-id'] = 'a'; review.putCounter();
   assert.equal(values['data-rid-next'], '40');
@@ -63,4 +65,14 @@ test('Earlier versions of a new talk that was downloaded are read where they wer
   now = 'deck-example'; await versions.openDatabase();
   await versions.openDatabase('own');
   assert.deepEqual(opened, ['deck-new', undefined, 'own']);
+});
+
+test('a file this page wrote itself is never "changed outside", and Delete the rehearsals takes a recovered voice recording with it at once', async () => {
+  const file = { size: 5, lastModified: 9, text: async () => 'mine' };
+  const { freshFileCheck } = load([['freshFileCheck', '17-editor-save.js']], { textFingerprint: String, saves: { maybeLanded: new Set(['mine']) } });
+  const editor = { allowWriting: async () => true, readHandle: async () => file };
+  assert.equal(await freshFileCheck.call(editor, {}, { size: 1, modified: 1, print: 'older' }), 'same');
+  file.text = async () => 'someone else';
+  assert.equal(await freshFileCheck.call(editor, {}, { size: 1, modified: 1, print: 'older' }), 'changed');
+  assert.match(readRepo('src/js/10-rehearsal-view.js'), /voices\.filter\(id => !rehearsalAudio\.isMaking\(id\)\)\.map\(id => \{ rehearsalAudio\.release\(id\); return rehearsalAudio\.forget\(id\); \}\)/);
 });

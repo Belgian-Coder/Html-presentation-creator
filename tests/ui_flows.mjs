@@ -76,6 +76,7 @@
 //  32za. Round 318 (r318, tests/ui_flows_r318.mjs): a language in the address gives way to the choice in Settings, the line under Slides to output, Redo after a click on a handle.
 //  32zb. Round 319 (r319, tests/ui_flows_r319.mjs): Find over a line break, Duplicate with an element's own rules, a cancelled drag of a number.
 //  32ze. (r336b, tests/ui_flows_r336b.mjs): the audience, review and narrated copies the editor writes are opened and work; Update all changes the block's other use.
+//  32zf. (r337, tests/ui_flows_r337.mjs): the first Save into the open file, which the browser empties when it is picked, is a real save: same deck id, no draft offered.
 //  32zd. Round 336 (r336, tests/ui_flows_r336.mjs): unsaved work comes back after a reload, review comments come in once, a PowerPoint file becomes slides.
 //  32zc. Round 320 (r320, tests/ui_flows_r320.mjs): a theme that is only tried out, Talk versions, a marked Share card.
 //  32z. Round 306 A (r306a, tests/ui_flows_r306a.mjs): the editor daily-use review: a new slide's title without the text bar over its eyebrow, a list's real text size and Points appear pills, Rotation under Layout, Insert › Picture asks for the file first, alt and full screen of a new picture, Esc and messages, Save's tooltip and the fresh file name.
@@ -219,6 +220,7 @@ import { r319 } from './ui_flows_r319.mjs';
 import { r320 } from './ui_flows_r320.mjs';
 import { r336 } from './ui_flows_r336.mjs';
 import { r336b } from './ui_flows_r336b.mjs';
+import { r337 } from './ui_flows_r337.mjs';
 import { r287a } from './ui_flows_r287a.mjs';
 import { r287b } from './ui_flows_r287b.mjs';
 import { r288b } from './ui_flows_r288b.mjs';
@@ -554,6 +556,7 @@ try {
     await part('r320', 20, () => r320({ call, evaluate, waitFor, check, freshPage, startEditor, page }));   // (round 320, a theme tried out writes nothing, Talk versions' keyboard and arrows, a marked Share card; tests/ui_flows_r320.mjs)
     await part('r336', 20, () => r336({ evaluate, waitFor, check, startEditor, page }));   // (round 336, unsaved work comes back, review comments come in once, a PowerPoint file becomes slides; tests/ui_flows_r336.mjs)
     await part('r336b', 20, () => r336b(ctx));   // (round 336, the copies the editor writes are opened and work; Update all of a reusable block; tests/ui_flows_r336b.mjs)
+    await part('r337', 20, () => r337(ctx));   // (round 337, the first Save into the open file, which the browser empties when it is picked; tests/ui_flows_r337.mjs)
     await part('r287a', 8, () => r287a({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 287, fixer A: Share and export opens with three cards and More formats..., Ctrl+K finds it for the folded copies; tests/ui_flows_r287a.mjs)
     await part('r287b', 2, () => r287b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 287, fixer B: the Simple menus for a new browser, View › Show all menus, the All menus chip in Ctrl+K, a used feature's row, no tip toast over the AI assistant; tests/ui_flows_r287b.mjs)
     await part('r288b', 12, () => r288b({ call, evaluate, waitFor, sleep, check, problems, startEditor, leavePage, page, folder, press, click }));   // (round 288, fixer B: the Code layout lights its lines per click, First steps as actions, "code" finds Code first, no false Text does not fit for code, code parts named in the Animations tab, Theme and settings on Look, Share and export button weights; tests/ui_flows_r288b.mjs)

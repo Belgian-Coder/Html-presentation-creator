@@ -63,8 +63,9 @@
         const others = rehearsals.stored().filter(run => (run.route || '') !== talkRoutes.activeId() && (!run.route || talkRoutes.list.some(route => route.id === run.route)));   // (other talk versions keep their runs)
         const voice = rehearsals.stored().filter(run => !others.some(other => other.at === run.at)).some(run => run.audio && !inFile.has(run.audio));   // (their recordings go with them: the question says so)
         if (!askToConfirm(ui(voice ? 'rehearse.confirmClearVoice' : 'rehearse.confirmClear'))) return;
+        const voices = rehearsals.stored().map(run => run.audio).filter(id => id && !inFile.has(id) && !others.some(run => run.audio === id));
         storage.write(CONFIG.storageKeys.rehearsals, others.length ? others : null);
-        this.renderView(box, inEditor);
+        Promise.all(voices.filter(id => !rehearsalAudio.isMaking(id)).map(id => { rehearsalAudio.release(id); return rehearsalAudio.forget(id); })).finally(() => this.renderView(box, inEditor));   // (at once, also one put together after a crash: prune would let that one wait a day)
       });
       addNode(box, 'div', 'rehearsal-numbers').hidden = true;
       this.renderOptions(box);

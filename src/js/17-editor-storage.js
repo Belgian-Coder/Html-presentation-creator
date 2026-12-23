@@ -60,7 +60,7 @@
   /** A new talk made from the example is kept with its draft: which talk it is and where it was saved. */
   function freshTalkDraft(draft) {
     if (!editor.freshDeckId) return draft;
-    return Object.assign({}, draft, { fresh: { id: editor.freshDeckId, slide: editor.freshNameSlide, file: editor.freshFile && editor.freshFile.deckId, record: editor.freshFile && editor.freshFile.record } });   // (record: the save this work goes on from)
+    return Object.assign({}, draft, { fresh: { id: editor.freshDeckId, slide: editor.freshNameSlide, file: editor.freshFile && editor.freshFile.deckId, record: editor.freshFile && editor.freshFile.record, downloaded: editor.downloadedDeck || undefined } });   // (record: the save this work goes on from)
   }
   const putDraft = editorDrafts.set;
   editorDrafts.set = (key, draft) => putDraft(key, freshTalkDraft(draft));

@@ -131,7 +131,7 @@
     /** Whether `handle`, just picked in the save window, is the file that is open here: the one Save writes into, or one with this file's name that holds this page. An empty one with that name may be the open file (the browser empties a file as soon as it is picked) or a new one for somebody else: the person says which ('stop': neither, nothing is written). */
     async isOpenFile(handle) {
       try {
-        const own = await this.ownHandle(), talk = !!boundFreshFile();   // (talk: the work is a new talk with its own file; this page's file is then another one, answered as 'page')
+        const own = await this.ownHandle(), talk = !!boundFreshFile() || !!freshFileName();   // (talk: the work is a new talk, with its own file or not saved yet; this page's file is then another one, answered as 'page')
         if (own && this.handleBound(own)) { if (await own.isSameEntry(handle)) return true; if (!talk) return false; }
         if (own && own.name === currentFileName() && await own.isSameEntry(handle)) return true;   // (not the same one: it may be remembered from another folder)
         if (handle.name !== currentFileName()) return false;
@@ -159,7 +159,8 @@
       const file = await this.readHandle(handle);
       if (!file) return 'none';
       if (record.size === file.size && record.modified === file.lastModified) return 'same';
-      return textFingerprint(await file.text()) === record.print ? 'same' : 'changed';
+      const print = textFingerprint(await file.text());
+      return print === record.print || saves.maybeLanded.has(print) ? 'same' : 'changed';   // (or a write of this page that the record does not know)
     },
     /** The file behind a handle (its text is read only when needed), or null when it cannot be read. */
     async readHandle(handle) {
@@ -305,6 +306,7 @@
       this.downloadedRevision = this.revision || 0;   // (the status bar says the work was downloaded, until the next change)
       this.downloadedName = name;   // (and under which name: round 291, G2)
       this.downloadedDeck = fresh ? this.model.getElementById('deck').getAttribute('data-deck-id') : null;   // (a new talk's versions are kept under its own id: Earlier versions reads them there)
+      if (fresh) runSafely('draft', () => this.flushDraft());   // (the draft knows it too: after a reload)
       runSafely('first steps', () => editorFirstRun.update());
       // (a download is never bound: a fresh talk's toast says this page stays the example and the downloaded file is the one to open)
       showToast(fresh ? ui('editor.downloadedFresh', { file: name, current: currentFileName() }) : instead ? ui('editor.savedToDownloads', { file: name }) : ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: name }));

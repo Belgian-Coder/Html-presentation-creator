@@ -224,7 +224,7 @@
         It is a Save: the page opens it again, so drafts and the next Save know the file. `page`: the work is a new talk with a file of its own, and this is the page's file: it gets its own text back. */
     async putBackOpenFile(handle, page) {
       editorShare.pending = null;   // (Share and export made nothing)
-      const said = ui('editor.copyOverSource', { file: handle.name });
+      const said = ui(page ? 'editor.copyOverPage' : 'editor.copyOverSource', { file: handle.name });
       let done = false;
       if (page || editorNarration.state !== 'idle' || editorNarration.taking) try {   // (a recording runs: no reload)
         const whole = page ? '<!doctype html>' + originalHtml() : await packedTextsOf(this.serialize());
@@ -250,7 +250,7 @@
       const handle = await this.pickFile(suggestedName);
       if (!handle) return false;
       const open = handle !== PICKER_FAILED && await this.isOpenFile(handle);
-      if (open === 'stop') { editorShare.pending = null; showToast(ui('editor.sameNameStopped', { file: handle.name })); return false; }
+      if (open === 'stop') { editorShare.pending = null; showToast(ui(boundFreshFile() || freshFileName() ? 'editor.sameNameStoppedTalk' : 'editor.sameNameStopped', { file: handle.name })); return false; }
       if (open) return this.putBackOpenFile(handle, open === 'page');
       html = await packedTextsOf(html);   // (after the save window: it needs the click behind it)
       if (handle === PICKER_FAILED) {   // (the browser would not open its save window: the copy goes to the Downloads folder)

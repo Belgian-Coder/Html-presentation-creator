@@ -60,8 +60,8 @@
     },
     /** Start fresh takes the id counter off the deck: it is remembered here, so an Undo brings it back (putCounter) and no id is given twice. */
     keepCounter() {
-      const modelDeck = editor.model.getElementById('deck');
-      this.counter = { deck: modelDeck.getAttribute('data-deck-id'), next: parseInt(modelDeck.getAttribute('data-rid-next'), 10) || 0 };
+      const modelDeck = editor.model.getElementById('deck'), next = parseInt(modelDeck.getAttribute('data-rid-next'), 10) || 0;
+      if (next > 0) this.counter = { deck: modelDeck.getAttribute('data-deck-id'), next };   // (a second Start fresh has none: the first one's stays)
     },
     /** The remembered counter goes back on the same deck when it has a lower one, or none. */
     putCounter() {
