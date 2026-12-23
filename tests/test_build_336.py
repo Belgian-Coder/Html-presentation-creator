@@ -55,6 +55,23 @@ class Extract336(unittest.TestCase):
         self.extract(self.saved([section('two'), section('one')]), ['slides/order.txt'])
         self.assertEqual(self.slide('order.txt'), 'two.html\none.html\n')
 
+    def test_an_older_save_never_writes_over_newer_source(self):
+        deck = DECK.replace(' data-sample-deck', ' data-built-from="%s"' % build.source_stamp())
+        newer = section('one').replace('<p>one', '<p>newer')
+        build.write(os.path.join(self.src, 'slides', 'one.html'), newer.encode('utf-8'))
+        saved = self.saved([section('one'), section('two').replace('<p>two', '<p>edited')], deck=deck)
+        with self.assertRaises(SystemExit) as stopped:
+            self.extract(saved)
+        self.assertIn('slides/one.html', str(stopped.exception))
+        self.assertNotIn('slides/two.html', str(stopped.exception))
+        self.assertEqual(self.slide('two.html'), section('two'))
+        self.extract(saved, ['slides/two.html'])
+        self.assertIn('edited', self.slide('two.html'))
+        self.assertIn('newer', self.slide('one.html'))
+        with redirect_stdout(io.StringIO()):
+            build.extract(saved, [], force=True)
+        self.assertNotIn('newer', self.slide('one.html'))
+
     def test_a_file_saved_by_the_editor_is_recognised(self):
         fresh = DECK
         self.assertTrue(build.saved_by_editor(DECK.replace('>', ' data-saved-at="x">'), fresh))

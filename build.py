@@ -3,7 +3,7 @@
 
   python build.py                 write Presentation.html (stops when the editor saved that file; --force writes over it)
   python build.py --check         exit 1 when Presentation.html is not what a fresh build gives
-  python build.py --extract FILE [PREFIX ...]
+  python build.py --extract FILE [PREFIX ...] [--force]
                                   take a Presentation.html saved by the editor back into src/
                                   (only the parts whose path starts with a PREFIX, e.g. slides data)
   python build.py --index         write src/INDEX.md (one line per part: size, summary, names it defines); a plain build writes it too
@@ -717,7 +717,36 @@ def refresh_skill_part():
 
 def build():
     """The whole file as bytes (the PACKED_IDS blocks, the style sheet and the main script packed)."""
-    return pack_code(pack_blocks(join_parts().decode('utf-8'))).encode('utf-8')
+    page = join_parts().decode('utf-8')
+    return pack_code(pack_blocks(page.replace(DECK_ID_MARK, '%s data-built-from="%s"' % (DECK_ID_MARK, source_stamp()), 1))).encode('utf-8')
+
+
+DECK_ID_MARK = '<div class="deck" id="deck"'
+BUILT_FROM = re.compile(r' data-built-from="([^"]*)"')
+
+
+def short_print(text, length):
+    return hashlib.sha1(text.replace(b'\r\n', b'\n')).hexdigest()[:length]
+
+
+def part_print(path):
+    """(the key, the print) of a part of src/ in the source stamp; the print is '' when the part is not there."""
+    full = os.path.join(SRC, path)
+    return short_print(path.encode('utf-8'), 4), short_print(read_part(full), 6) if os.path.exists(full) else ''
+
+
+def source_stamp():
+    """Which text every part that --extract writes had when the file was built, so an older save never writes over newer source."""
+    paths = [item for item in manifest_items() if item != '@slides'] + ['slides/' + name for name in slide_files()] + ['slides/order.txt']
+    return ' '.join(':'.join(part_print(path)) for path in paths)
+
+
+def newer_parts(stamp, paths):
+    """The parts of `paths` that src/ changed or added after the file with `stamp` was built (none for a file without a stamp)."""
+    then = dict(entry.split(':') for entry in stamp.split())
+    if not then:
+        return []
+    return [path for path in paths if then.get(part_print(path)[0], '') != part_print(path)[1]]
 
 
 def join_parts():
@@ -766,7 +795,7 @@ def clean_saved(text):
     """The saved text without the editor's formatting of the file and the settings it bakes in."""
     text = text.replace('<!doctype html>\n<html', '<!doctype html><html', 1)
     text = text.replace('</script></body></html>', '</script>\n</body></html>')
-    text = re.sub(r' data-(?:saved-at|spotlight)="[^"]*"', '', text)
+    text = re.sub(r' data-(?:saved-at|spotlight|built-from)="[^"]*"', '', text)
     if ' data-sample-deck' not in text:   # (every file the page writes drops the sample's mark; the source is the sample: it keeps it)
         text = text.replace('<div class="deck" id="deck"', '<div class="deck" id="deck" data-sample-deck', 1)
     return text
@@ -822,9 +851,14 @@ def check_slide_names(sections):
     return names
 
 
-def extract(saved_path, prefixes):
-    """Write what a file saved by the editor changed back into src/ (only the folders in prefixes, when given)."""
-    saved = clean_saved(read(saved_path).decode('utf-8').replace('\r\n', '\n'))   # (a file that went through a tool with Windows line ends)
+def extract(saved_path, prefixes, force=False):
+    """Write what a file saved by the editor changed back into src/ (only the folders in prefixes, when given).
+    It stops when a part it would write changed in src/ after the file was built; `force` writes over it."""
+    text = read(saved_path).decode('utf-8').replace('\r\n', '\n')   # (a file that went through a tool with Windows line ends)
+    tag = DECK_TAG.search(text)
+    found = tag and BUILT_FROM.search(tag.group(0))
+    stamp = found.group(1) if found else ''
+    saved = clean_saved(text)
     page = unpack_page(saved)
     if UNPACK_SCRIPT.search(saved):
         page = restore_code(page, join_parts().decode('utf-8'))
@@ -884,6 +918,11 @@ def extract(saved_path, prefixes):
     unknown = [prefix for prefix in prefixes if not any(path.startswith(prefix) for path in known)]
     if unknown:
         raise SystemExit('extract: nothing written. No part of src/ starts with %s' % ', '.join(unknown))
+    if not force:
+        newer = newer_parts(stamp, changed + ['slides/' + name for name in gone_slides])
+        if newer:
+            raise SystemExit('extract: nothing written. src/ changed after this file was built, and extract would write over it:\n  %s\n'
+                             'Extract the other parts by prefix, or add --force to take the file\'s text.' % '\n  '.join(newer))
     for path, data in pending:   # (in order: order.txt is written before a slide file goes, so it never names a file that is gone)
         write(path, data)
     for gone in gone_slides:
@@ -896,6 +935,7 @@ def extract(saved_path, prefixes):
             plain = re.sub(r' data-saved-at="[^"]*"', '', tag.group(0))
             if ' data-sample-deck' not in plain:
                 plain = plain.replace('id="deck"', 'id="deck" data-sample-deck', 1)
+            plain = BUILT_FROM.sub(lambda _: ' data-built-from="%s"' % source_stamp(), plain)   # (src/ is what the file holds now)
             write(OUTPUT, (data[:tag.start()] + plain + data[tag.end():]).encode('utf-8'))
     print('extract: %d part(s) changed%s' % (len(changed), ''.join('\n  ' + path for path in changed)))
 
@@ -1130,7 +1170,7 @@ def write_index(infos):
 def main(args):
     """Run the command the arguments name; return the exit code."""
     if args[:1] == ['--extract'] and len(args) >= 2:
-        extract(args[1], args[2:])
+        extract(args[1], [arg for arg in args[2:] if arg != '--force'], '--force' in args[2:])
     elif args == ['--index', '--check']:
         problems = index_problems(part_info())
         print('\n'.join(problems) or 'src/INDEX.md and the headers are current')

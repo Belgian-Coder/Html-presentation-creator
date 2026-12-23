@@ -116,7 +116,7 @@ class PackedBlocks(unittest.TestCase):
             self.assertIn('<script type="application/x-gzip-base64" id="%s">' % block_id, data)
         source = build.join_parts().decode('utf-8')
         self.assertTrue(build.code_is_current(build.unpack_page(data), source))   # (the code as packed: without comments)
-        self.assertEqual(build.restore_code(build.unpack_page(data), source), source)
+        self.assertEqual(build.BUILT_FROM.sub('', build.restore_code(build.unpack_page(data), source)), source)
 
 
 class PackedCode(unittest.TestCase):
@@ -213,7 +213,7 @@ class PackedCode(unittest.TestCase):
             with open(os.path.join(folder, 'Presentation.html'), encoding='utf-8') as handle:
                 rebuilt = handle.read()
             self.assertIn('Changed title', rebuilt)
-            self.assertEqual(build.unpack_page(rebuilt).replace('Changed title', slide.group(1), 1), build.unpack_page(build.build().decode('utf-8')))
+            self.assertEqual(build.BUILT_FROM.sub('', build.unpack_page(rebuilt).replace('Changed title', slide.group(1), 1)), build.BUILT_FROM.sub('', build.unpack_page(build.build().decode('utf-8'))))   # (the stamp names the changed source)
         finally:
             shutil.rmtree(folder, ignore_errors=True)
 
