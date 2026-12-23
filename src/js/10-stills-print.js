@@ -133,6 +133,9 @@
     Object.entries({ display: 'block', position: 'fixed', left: '-99999px', top: '0', visibility: 'hidden', 'pointer-events': 'none' }).forEach(([name, value]) => pages.style.setProperty(name, value));
     try { runSafely('print titles', () => fitHeroTitles(pages)); } finally { look.forEach((name, at) => saved[at] ? pages.style.setProperty(name, saved[at]) : pages.style.removeProperty(name)); }
   }
+  /** Words on a printed page outside the stage: marked with the language of `marked` (a translated element) when it has one. */
+  function printWords(text, marked) { const code = marked && marked.getAttribute('lang'); return code ? '<span lang="' + escapeHtml(code) + '">' + escapeHtml(text) + '</span>' : escapeHtml(text); }
+
   /** Builds the print pages (every slide as a still copy, with notes for the handout or writing lines for 'lines', with its drawn lines for withInk) and the page size; returns the clean-up, also run after printing. */
   function buildPrintPages(withNotes, onWhite, withInk) {
     const withLines = withNotes === 'lines';
@@ -153,7 +156,7 @@
       const scene = scenes[index];
       const page = document.createElement('section');
       page.className = 'print-page';
-      if (withNotes) { const heading = slideHeadingOf(scene), chapter = titleOf(scene); page.innerHTML = '<p class="print-heading"><b>' + escapeHtml(slideNumberText(index, talkRoutes.printAll)) + '</b>' + escapeHtml(heading) + (chapter && chapter !== heading ? '<small>' + escapeHtml(chapter) + '</small>' : '') + '</p>'; }   // (the slide's own heading; its chapter as a small tag)
+      if (withNotes) { const heading = slideHeadingOf(scene), chapter = titleOf(scene); page.innerHTML = '<p class="print-heading"><b>' + escapeHtml(slideNumberText(index, talkRoutes.printAll)) + '</b>' + printWords(heading, scene.querySelector('h1[lang], h2[lang]')) + (chapter && chapter !== heading ? '<small>' + printWords(chapter, deckLanguages.code && scene.hasAttribute('data-tr-' + deckLanguages.code) ? root : null) + '</small>' : '') + '</p>'; }   // (the slide's own heading; its chapter as a small tag)
       const slide = document.createElement('div');
       slide.className = 'print-slide still-slide';
       const printStage = document.createElement('div');

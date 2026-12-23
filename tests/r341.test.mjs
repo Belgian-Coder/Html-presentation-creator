@@ -3,6 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { load, plain } from './helpers.mjs';
+import { parseDocument } from './minidom.mjs';
+
+const asideOf = html => parseDocument('<aside>' + html + '</aside>').querySelector('aside');
 
 const languages = { code: '', originalCode: 'en', list: () => [{ code: 'nl' }, { code: 'fr' }] };
 
@@ -39,4 +42,34 @@ test('print pages and the reading view keep the written language for words witho
   assert.match(print, /pages\.lang = stage\.getAttribute\('lang'\)/);
   assert.match(print, /notes\.lang = aside\.getAttribute\('lang'\)/);
   assert.match(readFileSync(new URL('../src/js/16c-reading-view.js', import.meta.url), 'utf8'), /page\.setAttribute\('lang', stage\.getAttribute\('lang'\) \|\|/);
+});
+
+test('numbers are read in the written language while a file is made in another one', () => {
+  const stubs = { document: { documentElement: { lang: 'en' }, getElementById: () => ({ getAttribute: () => null }) }, shownLanguage: { as: 'fr' } };
+  const { writtenLanguage, writtenDecimalSign } = load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage'], stubs);
+  assert.equal(writtenLanguage(), 'en');
+  assert.equal(writtenDecimalSign('1,200'), '', 'a thousands mark, not a decimal one');
+});
+
+test('a copy saved in one language keeps a lower third a lower third, and a cue its kind', () => {
+  const { productionCues } = load(['productionCues'], { deckLanguages: languages });
+  assert.equal(productionCues.bake('Lower third: Anna / Lead | fr = Anna / Direction | at click 2', 'fr'), 'Lower third: Anna / Direction | at click 2');
+  assert.equal(productionCues.bake('Overlay: Anna | fr = Bandeau: Anna', 'fr'), 'Overlay: Anna');
+  assert.equal(productionCues.bake('Sound: soft | fr = Son: doux', 'fr'), 'Son: doux');
+  assert.equal(productionCues.bake('Sound: soft | fr = doux', 'fr'), 'Sound: doux');
+});
+
+test('cue sheet notes without a translation are marked with the written language, and the print launcher opens the pack language', () => {
+  let how;
+  const { editorShowPack } = load(['editorShowPack', 'NOTE_LINE_TAGS', 'NOTE_BOX_TAGS', 'isNoteBlock', 'holdsNoteBlock', 'wrapLooseNoteWords', 'noteLineNodes', 'noteLinesOfNotes'], {
+    editorLanguages: { code: () => 'fr', originalCode: () => 'en', bakedScene: scene => scene }, deckLanguages: { translationOf: () => null }, asLanguage: (code, work) => work(),
+    cueRowsOf: (talk, source) => { how = source; throw new Error('enough'); }, ui: key => key, escapeHtml: text => text, slideWordsHtml: text => '<span lang="fr">' + text + '</span>', formatMinutesSeconds: String, editorTitle: () => 'Talk'
+  });
+  editorShowPack.slideLists = () => ({ talk: [], backups: [] });
+  editorShowPack.titleIn = () => '';
+  assert.throws(() => editorShowPack.cueSheet({}, 0), /enough/);
+  editorShowPack.notesIn = () => asideOf('Say hello');
+  const html = how.notes({ querySelector: () => ({}) });
+  assert.match(html, /^<div lang="en"><p>Say hello<\/p><\/div>$/);
+  assert.match(editorShowPack.printLauncher('talk-audience.html'), /talk-audience\.html\?lang=fr#print-pdf/);
 });

@@ -51,7 +51,7 @@ test('round 251 S2: the cue sheet gives the notes the room: no speaker column, n
 
 test('round 251 C1: the show pack\'s cue sheet shows the slide\'s own heading, the chapter under it, as the presenter\'s does', () => {
   const sheet = sourceOf('cueSheetPage', '17-editor-export.js');
-  assert.match(sheet, /title: scene => slideHeadingOf\(scene, editorLanguages\.code\(\)\), chapter: slideTitle/);
+  assert.match(sheet, /title: scene => slideHeadingOf\(editorLanguages\.bakedScene\(scene\), editorLanguages\.code\(\)\), chapter: slideTitle/);
 });
 
 test('round 251 S4: the no-audience hint makes the Set up box it covers inert, and the box comes back when the hint goes', () => {

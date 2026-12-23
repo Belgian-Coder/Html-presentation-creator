@@ -47,7 +47,7 @@ test('reading version notes: every line of the notes', () => {
 
 test('cue sheet notes: bare words stay and each list item is a line of its own', () => {
   let notes;
-  const { editorShowPack } = load(['editorShowPack', ...NOTES], { formatMinutesSeconds: String, cueRowsOf: (talk, how) => { notes = how.notes; throw new Error('enough'); }, slideWordsHtml: text => text, escapeHtml: text => text, ui: (key, values) => 'click ' + values.step });
+  const { editorShowPack } = load(['editorShowPack', ...NOTES], { editorLanguages: { code: () => '', originalCode: () => 'en' }, formatMinutesSeconds: String, cueRowsOf: (talk, how) => { notes = how.notes; throw new Error('enough'); }, slideWordsHtml: text => text, escapeHtml: text => text, ui: (key, values) => 'click ' + values.step });
   editorShowPack.slideLists = () => ({ talk: [], backups: [] });
   editorShowPack.titleIn = () => '';
   assert.throws(() => editorShowPack.cueSheetPage({}, 0), /enough/);

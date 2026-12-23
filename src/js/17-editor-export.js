@@ -250,7 +250,7 @@
 
     /** The print copy: a small page that opens the audience copy at its print address (the audience copy prints itself there). */
     printLauncher(audience) {
-      const link = encodeURI(audience) + '#print-pdf';
+      const link = encodeURI(audience) + '?lang=' + encodeURIComponent(editorLanguages.code() || editorLanguages.originalCode()) + '#print-pdf';   // (the pack's language, not the one this browser last chose)
       return '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
         '<title>' + escapeHtml(editorTitle()) + ' · ' + escapeHtml(ui('editor.pack.printTitle')) + '</title>\n<meta http-equiv="refresh" content="0; url=' + escapeHtml(link) + '">\n' +
         '<style>body { font: 18px/1.5 system-ui, sans-serif; max-width: 30em; margin: 12vh auto; padding: 2em; border: 1px solid #d7d8de; border-radius: 16px; box-shadow: 0 12px 40px rgb(0 0 0 / .08); } h1 { margin-top: 0; letter-spacing: -.02em; } a { display: inline-block; padding: .5em 1.2em; border-radius: 99px; background: #0b57d0; color: #fff; text-decoration: none; }</style>\n</head>\n<body>\n' +
@@ -292,15 +292,17 @@
       const { talk, backups } = this.slideLists(picked);
       const slideTitle = scene => this.titleIn(scene);
       const rows = cueRowsOf(talk, {
-        number: (scene, at) => at + 1, title: scene => slideHeadingOf(scene, editorLanguages.code()), chapter: slideTitle, seconds: scene => editorRoutes.secondsOf(scene, picked.route), by: formatMinutesSeconds,   // (round 304: a version plans its own times)
+        number: (scene, at) => at + 1, title: scene => slideHeadingOf(editorLanguages.bakedScene(scene), editorLanguages.code()), chapter: slideTitle, seconds: scene => editorRoutes.secondsOf(scene, picked.route), by: formatMinutesSeconds,   // (round 304: a version plans its own times)
         speaker: scene => editorSpeakers.inForce(scene),   // (from the whole talk: a version may start after the name was given)
         clicks: scene => stepCues(editorLanguages.bakedScene(scene), this.clickCue),
         notes: scene => {   // (the starter's example tips are not the speaker's words; round 246: nor the bridge lines, notesWithoutSamples; round 319: every line, also bare words and each list item)
-          const notes = this.notesIn(scene);
-          return (notes ? noteLinesOfNotes(notes) : []).map(line => {
+          const notes = this.notesIn(scene), code = editorLanguages.code(), aside = code && scene.querySelector('.speaker-notes');
+          const written = code && !(aside && deckLanguages.translationOf(aside, code)) ? editorLanguages.originalCode() : '';   // (no translation: these words are not in the file's language)
+          const lines = (notes ? noteLinesOfNotes(notes) : []).map(line => {
             const text = line.text.replace(/\s+/g, ' ').trim();
-            return text ? '<p>' + (line.step ? '<b class="at">' + escapeHtml(ui('editor.pack.clickN', { step: line.step })) + '</b> ' : '') + slideWordsHtml(text) + '</p>' : '';
+            return text ? '<p>' + (line.step ? '<b class="at">' + escapeHtml(ui('editor.pack.clickN', { step: line.step })) + '</b> ' : '') + (written ? escapeHtml(text) : slideWordsHtml(text)) + '</p>' : '';
           }).join('');
+          return written && lines ? '<div lang="' + escapeHtml(written) + '">' + lines + '</div>' : lines;
         },
       });
       const total = rows.reduce((sum, row) => sum + row.seconds, 0);

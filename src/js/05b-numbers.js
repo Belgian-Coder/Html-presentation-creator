@@ -24,7 +24,7 @@
   /** The language the slides are written in: the stage's own while the page shows a translation (deckLanguages.init), else the page's. Numbers are read in it and written in the shown one. */
   function writtenLanguage() {
     const stage = typeof document !== 'undefined' && document.getElementById('stage');
-    return (stage && (stage.getAttribute('data-written-lang') || stage.getAttribute('lang'))) || numberLanguage();   // (data-written-lang: a copy saved in one other language keeps the numbers as written)
+    return (stage && (stage.getAttribute('data-written-lang') || stage.getAttribute('lang'))) || ((typeof document !== 'undefined' && document.documentElement && document.documentElement.lang) || 'en').toLowerCase().split('-')[0];   // (data-written-lang: a copy saved in one other language keeps the numbers as written; never the language a file is being made in)
   }
   /** The decimal sign of a written number `body` (digits with points and commas, a minus allowed): '.', ',' or '' (none), by the rules above.
       Charts read their cells with it too, so "1.200" is 1200 in a Dutch deck and 1.2 in an English one, wherever it is written. */

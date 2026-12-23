@@ -79,7 +79,12 @@
         const parts = line.split('|').map(part => part.trim());
         const own = code && parts.slice(1).map(part => mark.exec(part)).find(found => found && found[1].toLowerCase() === String(code).toLowerCase());
         const rest = parts.slice(1).filter(part => !mark.test(part));
-        return [own ? own[2].trim() : parts[0]].concat(rest).join(' | ');
+        let first = parts[0];
+        if (own) {   // (the translation's words; the kind stays when it gives none, and "Lower third" always: the overlay knows that word)
+          const base = this.kindAndText(parts[0]), words = this.kindAndText(own[2].trim()), keep = base && (!words || this.LOWER_THIRD.test(base[1].trim()));
+          first = keep ? base[1].trim() + ': ' + (words ? words[2] : own[2]).trim() : own[2].trim();
+        }
+        return [first].concat(rest).join(' | ');
       }).join('\n');
     },
     /** "Kind: text" split as a match ([1] the kind, [2] the text), else null: a clock time or a web address is not a kind. */
