@@ -354,3 +354,22 @@ test('the carousel does not choose a talk version without slides', () => {
   carouselExport.pickFitting({ querySelectorAll: () => inputs }, { picked: () => ({ scenes: Array(30) }) });
   assert.deepEqual(inputs.map(input => input.checked), [false, false, false, true]);   // (a version of hidden slides only holds none)
 });
+
+test('Restore does nothing when the editor was closed, or the work discarded, while the version was read', async () => {
+  for (const leave of [editor => { editor.open = false; }, editor => { editor.model = null; }, editor => { editor.openTicket++; }]) {
+    const done = [], editor = { model: {}, open: true, openTicket: 1, isOpen() { return this.open; }, record: () => done.push('record'), restore: () => done.push('restore'), closeDialog() {} };
+    const { restore } = load([['restore', '17-editor-versions.js']], { editor, showToast: () => done.push('toast'), ui: uiStub(), DOMParser: class { parseFromString() { done.push('parse'); return null; } } });
+    await restore.call({ load: async () => { leave(editor); return '<html>'; } }, {}, {});
+    assert.deepEqual(done, []);
+  }
+});
+
+test('a save that comes before the copy of the save before it was written writes that copy first', async () => {
+  const db = memoryDatabase(), idle = [], { editorVersions } = versions(db, { whenIdle: work => idle.push(work) });
+  let writes = 0;
+  editorVersions.keepLater(() => { writes++; editorVersions.running = Promise.resolve(); });
+  await editorVersions.idle();   // (the next Save, before the browser had a free moment)
+  assert.equal(writes, 1);
+  idle.forEach(work => work());
+  assert.equal(writes, 1);
+});

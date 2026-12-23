@@ -85,7 +85,7 @@ async function clearedAfterSave(assets) {
     dataBlocks, hasEditor: () => true, deck: { getAttribute: () => 'stamp' }, sessionStorage: { setItem() {}, removeItem() {} }, SESSION_KEYS: {},
     CONFIG: { storageKeys: {} }, storage: { write() {} }, talkRoutes: { list: [] }, DECK_ID: 'deck-1', editorLanguages: {}, editorTalkView: {},
     editor: { model, open: async () => {} }, restoreEditorPlace() {}, imageSwaps: { clearStore: async () => { cleared = true; } },
-    whenIdle() {}, savedPill() {}, editorHeldImports: { afterReload: () => '' }, colorSettings: { auto: () => false },
+    whenIdle() {}, editorVersions: { keepLater() {} }, savedPill() {}, editorHeldImports: { afterReload: () => '' }, colorSettings: { auto: () => false },
   });
   await context.finishSaveAfterReload({ savedAt: 'stamp' });
   return cleared;

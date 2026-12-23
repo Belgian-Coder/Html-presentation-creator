@@ -9,7 +9,7 @@ function reload(events, more) {
   return load([['finishSaveAfterReload', '17-editor-save-transaction.js']], Object.assign({
     dataBlocks: { keptFor: () => ({ has: () => false }) }, hasEditor: () => true, deck: { getAttribute: () => 'stamp' }, sessionStorage: { setItem() {}, removeItem() {} }, SESSION_KEYS: {}, document: {},
     CONFIG: { storageKeys: {} }, storage: { write() {} }, talkRoutes: { list: [] }, DECK_ID: 'new', editorLanguages: {}, editorTalkView: {},
-    editor: { model: {}, open: async () => {} }, restoreEditorPlace() {}, imageSwaps: { clearStore: async () => events.push('swaps') }, editorVersions: { keep: () => events.push('version') }, originalHtml: () => '', whenIdle: work => work(),
+    editor: { model: {}, open: async () => {} }, restoreEditorPlace() {}, imageSwaps: { clearStore: async () => events.push('swaps') }, editorVersions: { keep: () => events.push('version'), keepLater: work => work() }, originalHtml: () => '', whenIdle: work => work(),
     savedPill() {}, editorHeldImports: { afterReload: () => '' }, colorSettings: { auto: () => false }, showToast: text => events.push(text), ui: key => key,
     isDraft: () => true, fileFingerprint: () => 'fp', saveFileName: () => 'talk.html', draftText: async draft => draft.html, downloadFile: (name, text) => events.push('download ' + text), draftKey: () => 'k'
   }, more));

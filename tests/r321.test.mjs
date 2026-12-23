@@ -38,7 +38,7 @@ test('After Save: the times of the talk versions kept in the browser go (they ar
     hasEditor: () => true, dataBlocks: { keptFor: () => new Map() }, deck: { getAttribute: () => 'stamp' }, DECK_ID: 'new', SESSION_KEYS: { fileBound: 'new-bound', reopenEditor: 'new-deck.reopen', heldImports: 'new-held' }, CONFIG: { storageKeys: { estimates: 'e' } },
     sessionStorage: { setItem: (key, value) => session.set(key, value), removeItem: key => session.delete(key) }, storage: { write: (key, value) => (value === null ? kept.delete(key) : kept.set(key, value)) },
     talkRoutes: { list: [{ id: 'v1' }] }, timePlan: { routeKey: id => 'e:' + id }, editorLanguages: {}, editorTalkView: {}, editor: { open: async () => {} }, restoreEditorPlace() {}, imageSwaps: { clearStore: async () => {} },
-    whenIdle() {}, savedPill() {}, editorHeldImports: { afterReload: () => '' }, colorSettings: { auto: () => false }, showToast() {},
+    whenIdle() {}, editorVersions: { keepLater() {} }, savedPill() {}, editorHeldImports: { afterReload: () => '' }, colorSettings: { auto: () => false }, showToast() {},
   });
   await finishSaveAfterReload({ savedAt: 'stamp', draftDeck: 'old' });
   assert.deepEqual([...kept.keys()], []);

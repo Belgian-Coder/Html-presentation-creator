@@ -89,8 +89,17 @@
     },
     /** keepNow, remembered while it runs: a save waits for it before the page reloads (idle). */
     keep(...copy) { return (this.running = this.keepNow(...copy)); },
-    /** Waits until no copy is being written, 4 s at most. */
-    idle() { return Promise.race([this.running, new Promise(resolve => setTimeout(resolve, 4000))]); },
+    /** Writes a copy in a free moment (`copy` calls keep). A save that comes first writes it then (idle): its reload would drop it. */
+    keepLater(copy) {
+      const run = () => { if (this.due !== run) return; this.due = null; copy(); };
+      this.due = run;
+      whenIdle(run, 10000);
+    },
+    /** Waits until no copy is being written or waiting to be, 4 s at most. */
+    idle() {
+      if (this.due) this.due();
+      return Promise.race([this.running, new Promise(resolve => setTimeout(resolve, 4000))]);
+    },
     /** How many bytes must go before `size` new ones fit: as many, or more when the browser holds more than it may. */
     async needFor(size) {
       try { const { usage, quota } = await navigator.storage.estimate(); return Math.max(size, usage + size - quota || 0); } catch (error) { return size; }
@@ -480,7 +489,9 @@
     /** Restore: the version becomes the work in the editor, as ONE undo step (an unsaved change). The model is read the
         way Undo reads a step: a snapshot of that file, put in through editor.restore, after recording the present state. */
     async restore(meta, row) {
+      const model = editor.model, opening = editor.openTicket;
       const html = await this.load(meta);
+      if (!editor.isOpen() || editor.model !== model || editor.openTicket !== opening) return;   // (the editor was closed, or the work discarded, while the version was read)
       const other = html === null ? null : new DOMParser().parseFromString(html, 'text/html');
       if (!other || !other.getElementById('deck') || !other.getElementById('stage') || !other.querySelector('#stage > section.scene')) { showToast(ui('editor.versionsUnreadable')); return; }
       editorCanvas.finishTyping();

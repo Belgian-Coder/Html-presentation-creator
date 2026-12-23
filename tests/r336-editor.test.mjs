@@ -13,7 +13,7 @@ test('Earlier versions: Restore takes the theme of the version along, as part of
   other.querySelector = selector => query(plainly(selector));
   other.querySelectorAll = selector => queryAll(plainly(selector));
   const used = [], saved = {}, recorded = [];
-  const editor = { model: parseDocument('<div id="deck"></div>'), selected: null, closeDialog() {}, record() { recorded.push(this.nextThemeChange); }, restore() {}, snapshot: () => ({ deckAttributes: [] }) };
+  const editor = { model: parseDocument('<div id="deck"></div>'), selected: null, isOpen: () => true, closeDialog() {}, record() { recorded.push(this.nextThemeChange); }, restore() {}, snapshot: () => ({ deckAttributes: [] }) };
   const themes = { Light: { '--color-text': '#000000' } };
   const pieces = [['restore', '17-editor-versions.js']];
   try { load([['themeToTake', '17-editor-versions.js']]); pieces.push(['themeToTake', '17-editor-versions.js']); } catch { /* (code without it) */ }

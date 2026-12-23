@@ -188,7 +188,7 @@
     if (reopen.draftKey && !(reopen.draftDeck && reopen.draftDeck !== DECK_ID)) noteDraftLineage(reopen.draftKey.slice('draft-'.length).split('~')[0], fileFingerprint());   // (drafts other tabs kept of the file before this save)
     const keepSaved = async page => {   // (also after Discard: the file is saved, so its picture swaps are in it and Earlier versions keeps it)
       if (!dataBlocks.keptFor(page).has('deckAssets')) await imageSwaps.clearStore();   // (an unreadable ASSETS block got no swap: they stay in this browser)
-      whenIdle(() => editorVersions.keep('<!doctype html>' + originalHtml(), 'save', reopen.savedAt, reopen.parent), 10000);   // (not before the reload: compressing a big file made Save wait)
+      editorVersions.keepLater(() => editorVersions.keep('<!doctype html>' + originalHtml(), 'save', reopen.savedAt, reopen.parent));   // (not before the reload: compressing a big file made Save wait)
     };
     if (reopen.discarded) { await keepSaved(document); return; }
     editorLanguages.chosen = reopen.language || null;

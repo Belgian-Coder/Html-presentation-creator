@@ -74,7 +74,7 @@ test('Earlier versions: a restored version gets the id of the opened file, never
   other.querySelector = selector => query(plainly(selector));
   other.querySelectorAll = selector => queryAll(plainly(selector));
   let restored = null;
-  const editor = { model: own, freshDeckId: started, freshFile: bound && { deckId: bound }, selected: null, closeDialog() {}, record() {}, restore: step => { restored = step; }, snapshot() { return { deckAttributes: ['x', this.model.getElementById('deck').getAttribute('data-deck-id')] }; } };
+  const editor = { model: own, freshDeckId: started, freshFile: bound && { deckId: bound }, selected: null, isOpen: () => true, closeDialog() {}, record() {}, restore: step => { restored = step; }, snapshot() { return { deckAttributes: ['x', this.model.getElementById('deck').getAttribute('data-deck-id')] }; } };
   const { restore } = load([['restore', '17-editor-versions.js']], { editor, deck, UNDO_DECK_ATTRIBUTES: ['style', 'data-deck-id'], DOMParser: class { parseFromString() { return other; } }, editorCanvas: { finishTyping() {} }, showToast() {}, ui: key => key });
   await restore.call({ load: async () => '<html>', labelOf: () => '' }, {}, { isConnected: false });
   return restored.deckAttributes[1];

@@ -2,15 +2,12 @@
 //@ uses: takeDeckOf, wakeSound, takeLetGo, takeJoinPlan, takeRetakeCut, takeIsWhole, outputScope, cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, titleOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui (from 20e-editor-take-window, 20e-editor-output-scope, 07-fx-live-camera, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts, 03-helpers-data)
 //@ where: editor-only
   /* ---- Record a take ----
-     The editor's window (takeExport.open) picks the size, the file type and the corner of the camera bubble, then opens a preview copy of the
-     work at #?take=1080&format=auto&camera=bottom-right. That tab (takeRecorder) shows a Start card with the microphone picker. Start shares the
-     tab ITSELF (cut to the stage with Element Capture first, so the status bar stays out of the video), asks for the microphone (and the camera
-     when the bubble is on) and records while you present as usual: Next, Back, your clicker, your voice. The bubble is part of the stage, so it is
-     in the video. Each run of the recorder is a segment with cues [slide name, click, ms]; its pieces are written to this browser's store
-     (IndexedDB) at once, so a closed tab loses nothing. Stop (or Esc) shows the slides of the take with their times. Retake from this slide cuts the
-     take where that slide began and records on from there. Save video joins the segments by playing them one after the other into one new
-     recording (real time; a take of one whole run is its own file), downloads it and empties the store; Discard empties it. Nothing is uploaded
-     and nothing is saved in the presentation. */
+     The editor's window (takeExport.open) picks size, file type and camera corner, then opens a preview copy at
+     #?take=1080&format=auto&camera=bottom-right. That tab (takeRecorder) shares itself (cut to the stage with Element Capture first, so the status
+     bar stays out), asks for the microphone (and camera) and records while you present; the bubble is part of the stage. Each run is a segment with
+     cues [slide name, click, ms], written to IndexedDB at once, so a closed tab loses nothing. Retake cuts where a slide began and records on.
+     Save video plays the segments one after the other into one new recording (one whole run is its own file), downloads it and empties the store;
+     Discard empties it. Nothing is uploaded or saved in the file. */
 
   const TAKE_STORES = { segments: { keyPath: 'id' }, chunks: { keyPath: ['id', 'seq'] } };
 
@@ -130,7 +127,7 @@
         recorder = new MediaRecorder(new MediaStream([track].concat(sound ? [sound] : [])), { mimeType: choice.type, videoBitsPerSecond: videoBitrate(height), audioBitsPerSecond: VIDEO_AUDIO_BITS });
       } catch (error) { this.notStarted('take.failed', error && error.message, cut); return; }
       const segment = { id: 'take-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), ms: 0, cut: null, cues: [], mime: choice.type, partial: true };
-      const session = this.segments.length ? this.segments[0].session : segment.id;   // (a retake stays in its take; another tab's recording is another take)
+      const session = this.segments.length ? this.segments[0].session : segment.id;   // (a retake stays in its take; another tab records another)
       if (session) segment.session = session;
       if (cut) segment.retakes = { keep: cut.keep.map(kept => [kept.id, kept.cut]), drop: cut.drop };   // (the old end goes once the new one is there)
       const current = this.current = { segment, recorder, cut, chunks: [], seq: 0, writes: Promise.resolve(), started: performance.now() };
