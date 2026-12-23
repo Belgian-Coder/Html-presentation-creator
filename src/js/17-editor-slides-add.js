@@ -140,7 +140,7 @@
       const held = { mark: this.slideClipboardMark, slides: this.slideClipboard.map(scene => scene.outerHTML), memberships: this.slideClipboardMemberships, files, animations };
       const key = DECK_ID + '-editor.slideClipboard';
       try { sessionStorage.setItem(key, JSON.stringify(held)); }
-      catch (e) { try { sessionStorage.setItem(key, JSON.stringify(Object.assign(held, { files: {} }))); } catch (e2) { try { sessionStorage.removeItem(key); } catch (e3) { /* no session storage */ } } }   // (too large: without the files, never an older copy)
+      catch (e) { try { sessionStorage.setItem(key, JSON.stringify(Object.assign(held, { files: {}, incomplete: Object.keys(files || {}).length > 0 }))); } catch (e2) { try { sessionStorage.removeItem(key); } catch (e3) { /* no session storage */ } } }   // (too large: without the files, never an older copy)
     },
     /** After a reload: the slides copied or cut before it. */
     restoreSlideClipboard() {
@@ -151,7 +151,7 @@
         this.slideClipboard = held.slides.map(html => { const holder = this.model.createElement('template'); holder.innerHTML = html; return holder.content.firstElementChild; });
         this.slideClipboardMark = held.mark;
         this.slideClipboardMemberships = held.memberships;
-        this.slideClipboardTakes = { files: held.files || {}, animations: held.animations || {} };
+        this.slideClipboardTakes = { files: held.files || {}, animations: held.animations || {}, incomplete: !!held.incomplete };
       });
     },
     /** Ctrl+V in the slide list: the slides kept by Ctrl+C or Ctrl+X go in after the open slide (one undo step), and the first one opens; a cut slide whose name is still free is the move itself (marks and talk versions kept), any other paste is a copy. */
@@ -182,6 +182,7 @@
         editorTalkView.joinCut(entries);
         editorTalkView.joinActive(entries.filter(entry => !entry.memberships).map(entry => entry.scene));
       }, { render: false }); } finally { this.nextLabel = label; }
+      if (this.slideClipboardTakes && this.slideClipboardTakes.incomplete) setTimeout(() => showToast(ui('editor.slidesPastedNoFiles')), 0);   // (after the usual "pasted" message)
       this.stepAt(added);
       this.slidePicks = null;
       this.select(added);

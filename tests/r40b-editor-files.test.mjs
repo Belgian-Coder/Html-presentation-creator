@@ -45,9 +45,9 @@ test('ids inside a copied drawing get a new name and what points at them follows
   const gradient = node({ id: 'glow' }, { closest: () => ({}) }), use = node({ fill: 'url(#glow)', href: '#glow' });
   const { ownDrawingIds } = load(['ownDrawingIds']);
   ownDrawingIds(node({}, { querySelectorAll: selector => (selector === '[id]' ? [gradient] : [gradient, use]) }), 'ab12');
-  assert.equal(gradient.getAttribute('id'), 'glow-cab12');
-  assert.equal(use.getAttribute('fill'), 'url(#glow-cab12)');
-  assert.equal(use.getAttribute('href'), '#glow-cab12');
+  assert.equal(gradient.getAttribute('id'), 'glow--copy-ab12');
+  assert.equal(use.getAttribute('fill'), 'url(#glow--copy-ab12)');
+  assert.equal(use.getAttribute('href'), '#glow--copy-ab12');
 });
 
 test('a built slide is never named like a layout, so its notes stay', () => {

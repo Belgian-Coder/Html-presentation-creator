@@ -440,7 +440,7 @@
     scene.querySelectorAll('[id]').forEach(element => {
       if (!element.closest('svg') || !element.getAttribute('id')) return;
       const id = element.getAttribute('id');
-      renamed.set(id, id.replace(/-c[a-z0-9]{4}$/, '') + '-c' + suffix);
+      renamed.set(id, id.replace(/--copy-[a-z0-9]{4}$/, '') + '--copy-' + suffix);
       element.setAttribute('id', renamed.get(id));
     });
     if (!renamed.size) return;
