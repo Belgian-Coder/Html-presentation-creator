@@ -97,7 +97,7 @@ async function startDevice(width, height, query) {
   if (!await timed('loads', async () => {
   if (query.startsWith('?')) {   // (a language or ?templates=1 in the address: the file's own address, as the browser writes it; openDeck would take the query for part of the file name and wait out its 60 s)
     await call('Page.navigate', { url: pathToFileURL(page).href + query });
-    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector(${JSON.stringify(query.includes('view=remote') ? '.remote-page' : '#stage > section.scene.is-active')})`, 60000)) return false;   // (the phone remote's page shows no slide)
   } else if (!await openDeck({ call, waitFor }, hash ? page : page + query)) return false;
   return true;
   })) return false;

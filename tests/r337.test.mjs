@@ -83,3 +83,16 @@ test('a new talk called Presentation, or named without Latin letters, still gets
     assert.equal(freshFileName(), 'my-presentation.html');
   }
 });
+
+test('keys on a page without a slide (the phone remote) do nothing', () => {
+  const { handleKeyDown } = load(['handleKeyDown'], { state: { currentIndex: -1 }, keyTakenFirst: () => assert.fail('a key was read') });
+  handleKeyDown({ key: 'ArrowRight' });
+});
+
+test('a layout\'s example number or title is no author text until it is typed over', () => {
+  const { isUntouchedExample } = load(['isUntouchedExample'], {});
+  const node = (kept, now) => { const holder = { getAttribute: () => kept, textContent: now }; return { closest: () => (kept === null ? null : holder) }; };
+  assert.equal(isUntouchedExample(node('12,400', ' 12,400 ')), true);
+  assert.equal(isUntouchedExample(node('12,400', '15')), false);
+  assert.equal(isUntouchedExample(node(null, '15')), false);
+});

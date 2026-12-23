@@ -20,7 +20,7 @@ export async function r308a({ call, evaluate, waitFor, sleep, check, problems, s
   const openPalette = async words => { await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`); await key('k', 'KeyK', 75, 2); await sleep(300); await call('Input.insertText', { text: words }); await sleep(600); };
   const firstRow = () => evaluate(`(r => r ? r.querySelector('.palette-label').firstChild.textContent.trim() : '')(document.querySelector('.palette-row'))`);
   const command = async words => { await openPalette(words); await key('Enter', 'Enter', 13); await sleep(900); };
-  const closeDialog = () => evaluate(`(b => b && b.click())(document.querySelector('.editor-dialog .close-x, .editor-dialog [data-action="close"]')); 1`).then(() => sleep(500));
+  const closeDialog = () => evaluate(`(b => b && b.click())(document.querySelector('.editor-dialog:not([hidden]) [data-action="close-dialog"]')); 1`).then(() => sleep(500));
   const { result: { identifier: added } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_308 });
   try {
     if (!await startEditor(1366, 768, false, page)) { problems.push('r308a: the editor did not open at 1366x768'); return; }

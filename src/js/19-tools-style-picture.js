@@ -125,14 +125,17 @@
       }
       return (!patternsOnly && this.samples.layoutTexts.has(text)) || this.samples.patterns.some(pattern => pattern.test(text));
     },
+    /** A number or a title that still is the layout's example one (markLayoutSamples keeps its words). */
+    isUntouchedExample(element) { const holder = element.closest('[data-sample-was]'); return !!holder && holder.getAttribute('data-sample-was') === holder.textContent.trim(); },
     /** A slide just made from a layout: each of its texts that is still the layout's example gets data-sample (`prompts`: a starter's texts, such as "Your name", examples too); never the slide's own title. */
     markLayoutSamples(scene, prompts) {
       let marked = false;
       scene.querySelectorAll('*').forEach(element => {
         if (element.children.length || element.closest('.speaker-notes, svg, script, style, .quiz-correct')) return;   // (a quiz's ✓ Correct mark is no example text)
         const text = element.textContent.trim();
-        if (text === scene.getAttribute('data-title')) return;
+        if (text === scene.getAttribute('data-title')) { if (this.isSampleText(text)) element.setAttribute('data-sample-was', text); return; }
         if (this.isSampleText(text) || (prompts && prompts.has(text))) { element.setAttribute('data-sample', ''); marked = true; }
+        else if (/^[\d\s.,:%+-]+$/.test(text)) element.setAttribute('data-sample-was', text);   // (an example number, or above an example title: kept as it was, so typed words are never taken for it)
       });
       if (marked) scene.setAttribute('data-samples', '');   // (the slide knows it came with examples: what is typed in later is never matched by its words)
     },

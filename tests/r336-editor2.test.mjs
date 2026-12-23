@@ -59,7 +59,7 @@ test('review ids are unique over the whole deck, and a copied slide leaves them'
 });
 
 test('Change layout does not take the old layout\'s classes and clicks along', () => {
-  const context = load(['remakeSlide'], { editorTools: { isSampleElement: () => false, closeClickGaps() {} }, editorLanguages: {}, editorCanvas: {}, designIdeas: {} });
+  const context = load(['remakeSlide'], { editorTools: { isSampleElement: () => false, isUntouchedExample: () => false, closeClickGaps() {} }, editorLanguages: {}, editorCanvas: {}, designIdeas: {} });
   const slide = (classes, attributes) => Object.assign(element(attributes), { classList: Object.assign([...classes], { add(name) { this.push(name); } }), querySelector: () => null, querySelectorAll: () => [] });
   const old = slide(['scene', 'hero-split', 'my-look'], { 'data-name': 'a', 'data-steps': '3' }), made = slide(['scene'], {});
   const content = () => ({ querySelector: () => null, querySelectorAll: () => [], append() {}, matches: () => false });

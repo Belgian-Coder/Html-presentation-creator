@@ -178,7 +178,7 @@
     remakeSlide(old, source, finish) {
       const content = scene => this.layoutContent(scene);
       const heading = scene => content(scene).querySelector('h1, h2');
-      const sample = node => editorTools.isSampleElement(node) || (!old.hasAttribute('data-samples') && this.isSampleHeading(node));   // (a layout's example words are no author text: they stay behind with the old layout; only a slide without marks is matched by the words)
+      const sample = node => editorTools.isSampleElement(node) || editorTools.isUntouchedExample(node) || ((!old.hasAttribute('data-samples') || !!node.querySelector('[data-sample]')) && this.isSampleHeading(node));   // (a layout's example words are no author text: they stay behind with the old layout; a slide with marks is matched by the words only while one of them is still there, as a heading with plain words beside its marked ones)
       const pieces = scene => this.layoutPieces(scene).filter(node => scene !== old || !sample(node));
       let titleAsText = null;
       const unplaced = [];   // words of the old slide with no place in the new layout: they go into its speaker notes

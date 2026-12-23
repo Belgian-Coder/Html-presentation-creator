@@ -137,7 +137,7 @@ test('Extra points never go into a map, a line chart, an equation or the notes; 
 });
 
 test('Change layout keeps the slide\'s own transition, also the usual one, and a Backup layout still makes a backup slide', () => {
-  const context = load(['remakeSlide'], { editorTools: { isSampleElement: () => false, closeClickGaps() {} }, editorLanguages: {}, editorCanvas: {}, designIdeas: {} });
+  const context = load(['remakeSlide'], { editorTools: { isSampleElement: () => false, isUntouchedExample: () => false, closeClickGaps() {} }, editorLanguages: {}, editorCanvas: {}, designIdeas: {} });
   const remake = (old, made) => context.remakeSlide.call({ layoutContent: () => contentOf(), layoutPieces: () => [], layoutGroups: () => [], isSampleHeading: () => false, insertSlide: () => made,
     carryClicks() {}, pointList: () => null, layoutLeftovers: () => [], carryPictures: () => 0, carryNotes() {}, homelessNotes: () => [], templateScenes: () => [] }, Object.assign(old, { querySelector: () => null, querySelectorAll: () => [], classList: [] }), {});
   const made = () => Object.assign(slide('x', { 'data-transition': 'fade', 'data-backup': '' }), { querySelector: () => null, querySelectorAll: () => [] });

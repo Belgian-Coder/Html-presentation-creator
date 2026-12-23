@@ -66,7 +66,7 @@ test('run-time styles reach only their element in a browser without @scope', () 
 
 test('a slide that moves on by itself waits again after it closed a picture', () => {
   let scheduled = 0, closed = 0;
-  const { goNext } = load(['goNext'], {
+  const { goNext } = load(['goNext'], { state: { currentIndex: 0 },
     scenes: [{}], nextWaitsForSlide: () => false, picturePopout: { layer: {}, close: () => closed++ }, playsByItself: () => false, selfRunning: { schedule: () => scheduled++ },
   });
   goNext(true);

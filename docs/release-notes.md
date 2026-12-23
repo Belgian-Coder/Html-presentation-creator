@@ -32,6 +32,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **In the editor**
 
+- **Change layout** leaves the old layout's example words and numbers behind, also when you change it again.
 - **Form view:** a chart or effect change made just before Save, Undo or Close is no longer lost.
 - **On the slide:** Cut takes the whole card, Esc cancels a drag, and Bold switches off again. Backspace in a list keeps every word. Elements in a turned group follow the mouse and the arrow keys. Locked texts can no longer be changed with the keyboard.
 - **Slide list:** a slide dropped between two slides goes there, not to the end. On a touch screen a folded chapter moves as a whole.
