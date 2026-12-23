@@ -363,7 +363,10 @@
           open.pictures.push(picture);
         });
       });
-      return slides.filter(slide => slide.title || slide.subtitle || slide.points.length || slide.pictures.length || slide.notes.length || slide.table);
+      const used = slides.filter(slide => slide.title || slide.subtitle || slide.points.length || slide.pictures.length || slide.notes.length || slide.table);
+      const [intro, next] = used;   // (a long introduction before the first heading is only notes: they go to the slide after it, not away)
+      if (next && !intro.title && !intro.subtitle && !intro.points.length && !intro.pictures.length && !intro.table) { next.notes.unshift(...intro.notes); used.shift(); }
+      return used;
     },
     /** A Word table into the open record `open`: its table when it holds no points, pictures or table yet (else a new record with the same title); a list-like table as points. */
     addTable(block, open, start) {

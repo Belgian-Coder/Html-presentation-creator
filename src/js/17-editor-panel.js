@@ -149,14 +149,8 @@
         const { scenes, assets, animations, withoutCss } = this.foreignSlidesOf(other);
         if (!scenes.length) { showToast(ui('editor.importNone', { file: file.name })); return; }
         if (!askToConfirm(ui('editor.openCopyConfirm', { file: file.name, count: scenes.length }) + this.cssLeftWords(withoutCss))) return;
-        const themes = dataBlocks.read('deckThemes', null, other);
-        const name = themes && typeof themes.active === 'string' ? cleanThemeName(themes.active, '') : '';
-        if (name && !themeLibrary.colorsOf(name) && themes.themes && themes.themes[themes.active] && typeof themes.themes[themes.active] === 'object') {   // (a theme this file does not have: kept in this browser)
-          const colours = {};
-          Object.entries(themes.themes[themes.active]).forEach(([token, value]) => { if (/^--[\w-]+$/.test(token) && (isHexColor(value) || isStyleValue(token, value))) colours[token] = value; });
-          themeLibrary.save(name, colours);
-        }
-        this.insertForeignSlides(scenes, assets, animations, other, this.modelScenes(), name && themeLibrary.colorsOf(name) ? name : '', true);
+        const name = editorVersions.themeToTake(other) || '';   // (its theme: under another name when this browser has another one of that name; '' when the look is the same)
+        this.insertForeignSlides(scenes, assets, animations, other, this.modelScenes(), name, true);
         this.sharedName = file.name;   // (Save as suggests a name from it)
         this.select(this.modelScenes()[0]);
       }).catch(() => showToast(ui('editor.importUnreadable'))));

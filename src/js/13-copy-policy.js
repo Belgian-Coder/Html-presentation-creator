@@ -226,6 +226,13 @@
       }
       if (count) removed.push({ row, count });
     });
+    // (a translation holds its words as HTML in an attribute: the private attributes go from that text too)
+    const hidden = new Set(COPY_POLICY.filter(row => row[1] === 'attr' && !row[3] && row[0].split(' ').some(name => destinations.has(name))).flatMap(row => row[2].split(' ')));
+    if (hidden.size) scopes().flatMap(scope => Array.from(scope.querySelectorAll('*'))).forEach(element => Array.from(element.attributes).forEach(({ name, value }) => {
+      if (!/^data-tr-/.test(name) || value.indexOf('data-') < 0) return;
+      const cleaned = value.replace(/<[^>]*>/g, tag => tag.replace(/\s(data-[\w-]+)(?:="[^"]*"|='[^']*')?/g, (all, attribute) => (hidden.has(attribute) ? '' : all)));
+      if (cleaned !== value) element.setAttribute(name, cleaned);
+    }));
     return removed;
   }
 

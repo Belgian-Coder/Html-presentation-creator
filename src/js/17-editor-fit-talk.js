@@ -164,6 +164,7 @@
         editor.setTalkAttribute(minutes);
         scenes.forEach(scene => { const seconds = times[scene.getAttribute('data-name')]; if (seconds !== undefined && scene.getAttribute('data-estimate') !== String(seconds)) { scene.setAttribute('data-estimate', String(seconds)); editor.changedNodes.add(scene); } });
       });
+      storage.write(CONFIG.storageKeys.talkMinutes, null);   // (an older length kept by Settings must not come back with a restored draft)
       editor.forgetBrowserTimes(Object.keys(times));
       this.close(false);
       const least = fitMinimum(editor.fitSlides(scenes));   // (E3: 5 s a slide is the least; a shorter length cannot be reached, and the message says so)

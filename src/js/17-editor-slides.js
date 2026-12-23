@@ -76,7 +76,7 @@
       scene.classList.remove('is-active');
       // templates sit 2 spaces deeper in the file: the copy gets the indentation of a slide
       const walker = this.model.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
-      while (walker.nextNode()) if (walker.currentNode.nodeValue.includes('\n    ')) walker.currentNode.nodeValue = walker.currentNode.nodeValue.replace(/\n {2}/g, '\n');
+      while (/^template-/.test(source.getAttribute('data-name') || '') && walker.nextNode()) if (walker.currentNode.nodeValue.includes('\n    ')) walker.currentNode.nodeValue = walker.currentNode.nodeValue.replace(/\n {2}/g, '\n');
       // agenda buttons of a template point to template slides: point them to the slides after this one instead
       const following = after ? this.modelScenes().slice(this.modelScenes().indexOf(after) + 1) : [];
       let next = 0;
@@ -233,6 +233,10 @@
           while (whole.parentElement !== old && /(^| )fx-/.test(whole.parentElement.getAttribute('class') || '') && whole.parentElement.textContent.trim() === node.textContent.trim()) whole = whole.parentElement;
           (node.matches('.is-free, svg[data-ink]') ? made : content(made)).append(whole.cloneNode(true));
         });
+      old.querySelectorAll(':scope > style[data-element-css]').forEach(style => {   // (one element's own rules go where that element went)
+        const id = style.getAttribute('data-element-css');
+        if (made.querySelector('[data-css="' + CSS.escape(id) + '"]') && !made.querySelector(':scope > style[data-element-css="' + CSS.escape(id) + '"]')) made.appendChild(style.cloneNode(true));
+      });
       // what belongs to the slide itself: its name (links keep working), title, time, transition, background, notes
       ['data-transition', 'data-transition-speed'].forEach(name => made.removeAttribute(name));   // (the slide keeps its own transition, also the usual one)
       const layoutClasses = new Set(this.templateScenes().flatMap(scene => Array.from(scene.classList)));   // (hero-art, has-photo...: the old layout's look, not the slide's own)

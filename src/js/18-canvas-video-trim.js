@@ -136,6 +136,7 @@
       if (editorLayers.refuses([video])) return;
       editor.nextLabel = ui('editor.trimHistory');
       editorCanvas.change(() => this.write(video, start, end));
+      editor.nextLabel = null;
     },
     /** Puts Start at and End at on a video (0 and Infinity: none) and shows its first frame. */
     write(video, start, end) {

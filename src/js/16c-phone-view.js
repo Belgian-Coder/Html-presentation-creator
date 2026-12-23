@@ -193,7 +193,7 @@
     /** A title slide (a hero with nothing else on it): the lines already in the picture above are not said again; on the first slide a short "Tap to start" stands in their place. */
     titleSlide(scene, more) {
       const hero = scene.querySelector(':scope > .hero');
-      if (!hero || more || scene.querySelector('.fx-poll, .fx-quiz, table, ul, ol, figure, img, video')) return;
+      if (!hero || more || scene.querySelector('.fx-poll, .quiz-answers, table, ul, ol, figure, img, video')) return;
       const seen = new Set([...hero.querySelectorAll('.eyebrow, .tagline, .subtitle, p, h1')].map(line => readingText.text(line).replace(/\s+/g, ' ')).filter(Boolean));
       this.box.querySelectorAll('p:not(.phone-next):not(.phone-more)').forEach(p => { if (seen.has(p.textContent.replace(/\s+/g, ' ').trim())) p.remove(); });
       if (state.currentIndex === 0 && !this.box.querySelector('p:not(.phone-next)')) this.box.insertAdjacentHTML('afterbegin', isTouchScreen() ? '<p class="phone-start">' + englishHtml(ui('phone.tapStart')) + '</p>' : '<p class="phone-start is-keys">' + englishHtml(ui('phone.keyStart')) + '</p>');   // (round 251: a mouse beside the slide at high zoom has no swipe: the key)

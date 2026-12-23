@@ -51,7 +51,7 @@
     /** The `scope` serialize narrows a copy with (null: the whole file): the names, whether it is one version (its list of versions goes), its file name part and its own times; `lesson`: a narrated copy, which keeps its quizzes' extra help (lessonExtras). */
     serializeScope(picked, lesson) {
       if (!picked || picked.whole) return null;
-      return { names: lesson ? picked.names.concat(this.lessonExtras(picked.names)) : picked.names, version: !!picked.route, label: picked.route ? fileSlug(picked.route.name || '') : '', times: picked.route && picked.route.times ? picked.route.times : null };
+      return { names: lesson ? picked.names.concat(this.lessonExtras(picked.names)) : picked.names, version: !!picked.route, label: picked.route ? fileSlug(picked.route.name || '') : '', times: picked.route && picked.route.times ? picked.route.times : null, ...(picked.route && picked.route.minutes ? { minutes: picked.route.minutes } : {}) };
     },
     /** The serialize options of a preview tab of these slides (a print, a video, a take): the scope, and the stem its files and PDF title start with. */
     previewOptions(picked) { return { scope: this.serializeScope(picked), stem: exportStem(picked.route) }; },

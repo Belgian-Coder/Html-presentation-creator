@@ -87,7 +87,7 @@
     /** Opens the work as it is now (the slides `picked`, outputScope) in a new tab that records you presenting it; its file is named after the version. */
     start(picked) {
       editor.closeDialog();
-      const opened = editor.openPreviewTab('#?take=' + this.choice.height + '&format=' + encodeURIComponent(this.choice.format) + '&camera=' + this.choice.camera + '&deck=' + encodeURIComponent(DECK_ID), outputScope.previewOptions(picked || outputScope.current()));   // (the take is kept under this deck's id: the preview copy has an id of its own each time)
+      const opened = editor.openPreviewTab('#?take=' + this.choice.height + '&format=' + encodeURIComponent(this.choice.format) + '&camera=' + this.choice.camera + '&deck=' + encodeURIComponent(editor.ownDeckId()), outputScope.previewOptions(picked || outputScope.current()));   // (the take is kept under this deck's id: the preview copy has an id of its own each time)
       showToast(ui(opened ? 'take.opened' : 'toast.popupBlockedTab'));
     },
   };

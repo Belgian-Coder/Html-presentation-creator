@@ -2060,7 +2060,7 @@ def cmd_set_notes(deck, command, rest, options):
                 paragraphs.append('<p>%s</p>' % html.escape(line))
         value = ''.join(paragraphs)
     aside = next((n for n in slide.children if n.tag == 'aside' and 'speaker-notes' in n.classes()), None)
-    if aside and not value.strip():   # empty notes: no aside (as the editor does)
+    if aside and not value.strip() and not has_translations(aside):   # (translated notes stay: only the written words go)   # empty notes: no aside (as the editor does)
         start = aside.start
         while start > 0 and deck.text[start - 1] in ' \t':
             start -= 1

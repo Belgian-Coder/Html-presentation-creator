@@ -16,6 +16,7 @@
         const text = guides.map(guide => guide.axis + Math.round(guide.at)).join(' ');
         if (text) deckElement.setAttribute('data-editor-guides', text); else deckElement.removeAttribute('data-editor-guides');
       });
+      editor.nextLabel = null;
     },
     /** ┃ / ━ under the canvas: a new guide across the middle (the next one a little further). */
     addUserGuide(axis) {
