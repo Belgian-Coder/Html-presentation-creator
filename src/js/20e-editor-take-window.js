@@ -45,13 +45,12 @@
     return { keep, drop: segments.slice(keep.length).map(segment => segment.id) };
   }
   /** True when the take is one segment kept whole: its own file is the video (nothing to join). */
-  /** True, with the list of `take` (takeRecorder) read again, when another tab retook it meanwhile: a second retake from the old list would mix the two. */
+  /** True, saying so, when another tab retook `take` (takeRecorder) meanwhile: a second retake from this list would mix the two. Nothing in the store is touched: that tab may still record. */
   async function takeRetakenElsewhere(take) {
     const got = !take.storeIsOld && take.segments.length && await take.ask('readonly', store => store.getAll());
     if (!got || !Array.isArray(got.value)) return false;
     const known = new Set(take.segments.map(segment => segment.id).concat(take.leftInStore || []));
     if (!got.value.some(note => note && note.ms > 0 && note.session === take.segments[0].session && !known.has(note.id))) return false;
-    take.segments = await take.stored();
     take.showList();
     showToast(ui('take.changedElsewhere'));
     return true;
