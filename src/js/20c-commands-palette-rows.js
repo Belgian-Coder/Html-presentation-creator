@@ -100,7 +100,7 @@
     matchedRows(all, query) {
       const once = typed => paletteSort(all.map(row => ({ row, score: commandScore(row.label, row.setting ? row.search : row.words, typed) })).filter(item => item.score)
         .map(item => ({ row: item.row, score: this.rankScore(item.row, item.score) })), query);   // (round 302: one pure order, tests/palette-ranking.test.mjs)
-      const first = once(query), words = query.toLowerCase().split(/\s+/).filter(Boolean), kept = words.filter(word => !/^(add|new|change|set|make|create|show|open|insert|a|an|the|my|to)$/.test(word));
+      const first = once(query), words = query.toLowerCase().split(/\s+/).filter(Boolean), kept = words.filter(word => !/^(add|new|change|set|make|create|show|open|insert|a|an|the|my|to|as)$/.test(word));
       if (!kept.length || kept.length === words.length || first.some(row => !row.reason && commandScore(row.label, row.setting ? row.search : row.words, query) >= 300)) return first;   // (a good fit: as typed; else once more without the filler words: "add a picture" is "picture")
       const second = once(kept.join(' '));
       const merged = second.concat(first.filter(row => !second.includes(row)));

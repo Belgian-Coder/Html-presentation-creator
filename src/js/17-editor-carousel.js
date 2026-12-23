@@ -37,7 +37,7 @@
       shape.replaceChildren(new Option(ui('carousel.square'), 'square'), new Option(ui('carousel.portrait'), 'portrait'));
       format.replaceChildren(new Option(ui('carousel.pdf'), 'pdf'), new Option(ui('carousel.png'), 'png'), new Option(ui('carousel.both'), 'both'));
       go.textContent = ui('carousel.save');
-      const scope = exportScope.bind(box, { extra: picked => (picked.scenes.length > CAROUSEL_MAX_PAGES ? ui('carousel.tooMany', { count: picked.scenes.length, max: CAROUSEL_MAX_PAGES }) : ''), onChange: picked => { go.disabled = !picked.scenes.length; } });
+      const scope = exportScope.bind(box, { left: true, extra: picked => (picked.scenes.length > CAROUSEL_MAX_PAGES ? ui('carousel.tooMany', { count: picked.scenes.length, max: CAROUSEL_MAX_PAGES }) : ''), onChange: picked => { go.disabled = !picked.scenes.length; } });
       this.pickFitting(box, scope);
       if (this.job) this.job.stopped = true;
       new MutationObserver((records, observer) => { if (dialog.hidden) { if (this.job) this.job.stopped = true; observer.disconnect(); } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });   // (closed: stops)

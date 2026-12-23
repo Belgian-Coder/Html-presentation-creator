@@ -53,7 +53,7 @@
       box.querySelector('.office-import-notes').nextElementSibling.textContent = ui('officeImport.notes');
       box.querySelector('.office-import-pictures').nextElementSibling.textContent = ui('officeImport.pictures');
       list.forEach((slide, index) => rows.appendChild(this.row(slide, index)));
-      const pictures = list.filter(slide => slide.picture).length, dropped = result.slides.reduce((sum, record) => sum + (record.dropped || 0), 0) + result.slides.reduce((sum, record) => sum + Math.max(0, record.pictures.length - 1), 0);
+      const pictures = list.filter(slide => slide.picture).length, dropped = (result.dropped || 0) + result.slides.reduce((sum, record) => sum + (record.dropped || 0), 0) + result.slides.reduce((sum, record) => sum + Math.max(0, record.pictures.length - 1), 0);
       box.querySelector('.office-import-pictures').closest('label').hidden = !pictures;
       box.querySelector('.office-import-notes').closest('label').hidden = !list.some(slide => slide.notes.length);
       const warnings = [];

@@ -38,7 +38,7 @@
         const backupBox = box.querySelector('.scope-backups');
         const backups = backupBox ? backupBox.checked : false;
         const all = this.scenesFor(choice, backups);
-        const scenes = opts.left ? all.filter(scene => !scene.hasAttribute('data-skip')) : all;
+        const scenes = opts.left && choice !== 'current' ? all.filter(scene => !scene.hasAttribute('data-skip')) : all;   // (the one selected slide is saved also when it is skipped)
         const route = choice === '' || choice === 'current' ? null : editorRoutes.routes()[Number(choice)];
         return { choice, backups, scenes, route, skipped: all.length - scenes.length };
       };

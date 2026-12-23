@@ -301,10 +301,11 @@
     /** The blocks of a Word body in order: [{ type: 'para', text, style, level (heading level or -1), list (list level or -1), pictures }] and [{ type: 'table', rows (as points), table ({ rows } or null) }]. */
     docxBlocks(xml, styles, rels) {
       const blocks = [];
+      blocks.lost = 0;   // (pictures a browser cannot show, linked ones and pictures in tables: said in the import window)
       const walk = parent => xmlTree.kids(parent).forEach(node => {
         const name = xmlTree.local(node);
         if (name === 'sdt' || name === 'sdtContent' || name === 'customXml' || name === 'ins' || name === 'smartTag') walk(node);
-        else if (name === 'tbl') blocks.push({ type: 'table', rows: this.tableRows(node), table: this.tableOf(node) });
+        else if (name === 'tbl') blocks.lost += xmlTree.all(node, 'blip').length + xmlTree.all(node, 'imagedata').length, blocks.push({ type: 'table', rows: this.tableRows(node), table: this.tableOf(node) });
         else if (name === 'p') {
           const props = xmlTree.kids(node, 'pPr')[0], styleNode = props && xmlTree.kids(props, 'pStyle')[0], numbering = props && xmlTree.kids(props, 'numPr')[0];
           const style = styles[styleNode && xmlTree.attr(styleNode, 'w:val')] || { level: -1 };
@@ -315,9 +316,9 @@
           xmlTree.all(node, 'inline').concat(xmlTree.all(node, 'anchor')).forEach(frame => {
             const blip = xmlTree.first(frame, 'blip'), info = xmlTree.first(frame, 'docPr');
             const found = blip && this.picture(rels, xmlTree.attr(blip, 'r:embed'), info && (xmlTree.attr(info, 'descr') || xmlTree.attr(info, 'title')));
-            if (found) pictures.push(found);
+            if (found) pictures.push(found); else if (blip) blocks.lost++;
           });
-          xmlTree.all(node, 'imagedata').forEach(image => { const found = this.picture(rels, xmlTree.attr(image, 'r:id'), xmlTree.attr(image, 'o:title')); if (found) pictures.push(found); });
+          xmlTree.all(node, 'imagedata').forEach(image => { const found = this.picture(rels, xmlTree.attr(image, 'r:id'), xmlTree.attr(image, 'o:title')); if (found) pictures.push(found); else blocks.lost++; });
           blocks.push({ type: 'para', text: this.words(node), level: own >= 0 && own < 9 ? own : style.level, title: !!style.title, subtitle: !!style.subtitle, list: numId === '0' ? -1 : listLevel, pictures });
         }
       });
@@ -329,7 +330,8 @@
       const main = await read('word/document.xml');
       if (!main) throw new Error('office-empty');
       const rels = this.rels(await read('word/_rels/document.xml.rels') || '', 'word/document.xml');
-      return { kind: 'docx', slides: this.docxSlides(this.docxBlocks(main, this.docxStyles(await read('word/styles.xml')), rels)), skipped: 0 };
+      const blocks = this.docxBlocks(main, this.docxStyles(await read('word/styles.xml')), rels);
+      return { kind: 'docx', slides: this.docxSlides(blocks), skipped: 0, dropped: blocks.lost };
     },
     /** Word blocks as slide records: Title starts the title slide, the top heading a chapter, the next heading a slide; lists and short paragraphs are points, long ones notes;
         a table is a slide's table (a slide of its own when the slide holds more). A file without headings is cut at empty lines and every CHUNK paragraphs (docxChunks). */

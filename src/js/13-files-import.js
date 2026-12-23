@@ -102,7 +102,8 @@
     const rows = [['Slide', 'Title', 'Planned (s)', 'Actual (s)', 'Difference (s)', 'Planned', 'Actual', 'Difference', 'Status']];
     report.slides.forEach(slide => {
       const timed = slide.actualSeconds > 0;
-      rows.push([slide.number, slide.title, slide.plannedSeconds, slide.actualSeconds, timed ? slide.differenceSeconds : '',
+      const title = /^'*[=+\-@]/.test(slide.title) && !/^[+\-]\s*\d[\d.,\s]*%?$/.test(slide.title) ? "'" + slide.title : slide.title;   // (never a formula in Excel)
+      rows.push([slide.number, title, slide.plannedSeconds, slide.actualSeconds, timed ? slide.differenceSeconds : '',
         formatForSpreadsheet(slide.plannedSeconds), formatForSpreadsheet(slide.actualSeconds), timed ? formatForSpreadsheet(slide.differenceSeconds) : '', slide.status]);
     });
     const totals = report.totals;

@@ -141,3 +141,8 @@ test('a Word file without headings is cut at empty lines and every few paragraph
   assert.equal(ctx.officeOutline.firstSentence('Dr. No'), 'Dr. No');
   assert.equal(ctx.officeOutline.firstSentence('One sentence here! Two.'), 'One sentence here!');
 });
+
+test('a Word picture that cannot be taken is counted, so the import window can say so', () => {
+  const blocks = ctx.officeOutline.docxBlocks('<?xml version="1.0"?><w:document><w:body><w:p><w:r><w:drawing><wp:inline><a:blip r:embed="gone"/></wp:inline></w:drawing></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:drawing><wp:inline><a:blip r:embed="x"/></wp:inline></w:drawing></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>', {}, new Map());
+  assert.equal(blocks.lost, 2);
+});

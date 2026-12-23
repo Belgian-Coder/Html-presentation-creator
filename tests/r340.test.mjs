@@ -1,0 +1,41 @@
+// Unit tests of round 340 (export and import): the slide language in picture exports, skipped slides, Word pictures that could not be taken, the run report.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { load, plain } from './helpers.mjs';
+
+test('a slide drawn as a picture says its language, so long words break as on the slide', () => {
+  const { svgOf } = load([['svgOf', '17-editor-outline-pictures-2.js']], { root: { getAttribute: () => '', attributes: [{ name: 'data-theme', value: 'dark' }] }, escapeHtml: text => String(text), editorLanguages: { code: () => 'nl', originalCode: () => 'en' } });
+  assert.match(svgOf.call({ pageCss: () => '', fontFacesFor: () => '' }, '<p></p>', new Set(), 1600, 900), /class="picture-root" data-theme="dark" lang="nl"/);
+});
+
+test('a skipped slide stays out of an exported talk, but the one chosen slide is saved also when skipped', () => {
+  const slide = skip => ({ hasAttribute: name => skip && name === 'data-skip' });
+  const shown = slide(false), skipped = slide(true);
+  let choice = '';
+  const part = { textContent: '', hidden: false, classList: { toggle() {} }, set innerHTML(value) {} };
+  const box = { querySelector: selector => selector.startsWith('input') ? { value: choice } : selector === '.scope-backups' ? null : part, querySelectorAll: () => [] };
+  const { bind } = load([['bind', '17-editor-export.js']], { ui: key => key, editorCopyReceipt: { refresh() {} }, editorRoutes: { routes: () => [] }, slideWordsHtml: () => '', slideHeadingOf: () => '', editorLanguages: { code: () => '', originalCode: () => 'en' } });
+  const handle = bind.call({ scenesFor: chosen => (chosen === 'current' ? [skipped] : [shown, skipped]) }, box, { left: true });
+  assert.equal(handle.picked().scenes.length, 1);
+  assert.equal(handle.picked().skipped, 1);
+  choice = 'current';
+  assert.equal(handle.picked().scenes.length, 1);
+  assert.equal(handle.picked().skipped, 0);
+});
+
+test('the run report for Excel never turns a slide title into a formula', () => {
+  const { runReportToSpreadsheet } = load([['runReportToSpreadsheet', '13-files-import.js']], { formatForSpreadsheet: seconds => String(seconds) });
+  const report = { slides: [{ number: 1, title: '=HYPERLINK("x")', plannedSeconds: 30, actualSeconds: 0, status: '' }, { number: 2, title: '-12 %', plannedSeconds: 30, actualSeconds: 0, status: '' }], totals: { actualSeconds: 0, plannedSecondsOfTimedSlides: 0, timedSlides: 0 } };
+  const text = String.fromCharCode(...runReportToSpreadsheet(report).slice(1));
+  assert.ok(text.includes('1\t\'=HYPERLINK("x")\t'), text);
+  assert.ok(text.includes('2\t-12 %\t'), 'a signed number stays a number');
+});
+
+test('no command has its everyday words written twice (the later line silently wins)', () => {
+  const text = readFileSync(new URL('../src/js/20c-commands-menu-table.js', import.meta.url), 'utf8');
+  const body = text.slice(text.indexOf('const COMMAND_WORDS = {'), text.indexOf('\n  };', text.indexOf('const COMMAND_WORDS = {')));
+  const keys = [...body.matchAll(/(?:^|[,{]\s*|\n\s*)'?([a-z][a-z0-9-]*)'?: '/g)].map(match => match[1]);
+  assert.ok(keys.length > 40, String(keys.length));
+  assert.deepEqual(keys.filter((key, at) => keys.indexOf(key) !== at), []);
+});

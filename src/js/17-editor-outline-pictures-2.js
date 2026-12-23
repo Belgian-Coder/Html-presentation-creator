@@ -41,7 +41,7 @@
       const typeNote = () => { box.querySelector('.pic-type-note').textContent = ui(type.value === 'jpeg' ? 'pictures.typeJpegNote' : 'pictures.typePngNote') + (count > 1 ? ' ' + this.sizeEstimate(count, size.value) : ''); };
       type.addEventListener('change', typeNote); size.addEventListener('change', typeNote);
       go.textContent = ui('pictures.save');
-      const scope = exportScope.bind(box, { onChange: picked => { go.disabled = !picked.scenes.length; count = picked.scenes.length; typeNote(); } });
+      const scope = exportScope.bind(box, { left: true, onChange: picked => { go.disabled = !picked.scenes.length; count = picked.scenes.length; typeNote(); } });
       typeNote();
       if (this.job) this.job.stopped = true;   // (an older window's run ends here, whatever it is doing)
       const jobs = [];   // the runs started from this window
@@ -269,7 +269,7 @@
     svgOf(markup, used, width, height) {
       const rootStyle = root.getAttribute('style') || '';
       const css = (this.pageCss() + '\n' + this.fontFacesFor(used) + '\n.picture-root, .picture-body { margin: 0; width: 1600px; height: 900px; overflow: hidden; }').split(']]>').join(']]]]><![CDATA[>');
-      const rootAttributes = Array.from(root.attributes).filter(attribute => /^data-/.test(attribute.name)).map(attribute => ' ' + attribute.name + '="' + escapeHtml(attribute.value) + '"').join('');
+      const rootAttributes = Array.from(root.attributes).filter(attribute => /^data-/.test(attribute.name)).concat({ name: 'lang', value: editorLanguages.code() || editorLanguages.originalCode() }).map(attribute => ' ' + attribute.name + '="' + escapeHtml(attribute.value) + '"').join('');
       return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 1600 900"><foreignObject x="0" y="0" width="1600" height="900">' +
         '<div xmlns="http://www.w3.org/1999/xhtml" class="picture-root"' + rootAttributes + ' style="' + escapeHtml(rootStyle) + '"><style><![CDATA[' + css + ']]></style>' +
         '<div class="picture-body">' + markup + '</div></div></foreignObject></svg>';

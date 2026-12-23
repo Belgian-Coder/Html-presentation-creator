@@ -43,7 +43,7 @@
       go.textContent = ui('pptx.save');
       const withNotes = box.querySelector('.pptx-notes');
       withNotes.nextElementSibling.textContent = ui('pptx.withNotes');
-      const scope = exportScope.bind(box, { onChange: picked => { go.disabled = !picked.scenes.length; } });
+      const scope = exportScope.bind(box, { left: true, onChange: picked => { go.disabled = !picked.scenes.length; } });
       if (this.job) this.job.stopped = true;
       new MutationObserver((records, observer) => { if (dialog.hidden) { if (this.job) this.job.stopped = true; observer.disconnect(); } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });   // (closed: stops)
       go.addEventListener('click', () => {
@@ -75,7 +75,7 @@
       const aside = withNotes ? notesWithoutSamples(baked.querySelector('.speaker-notes')) : null;   // (round 246: no bridge lines either)
       const notes = aside ? noteLinesOfNotes(aside).map(line => clean(line.text)).filter(Boolean) : [];   // (round 319: every line of the notes, also a div, a heading or bare words)
       // (the picture is drawn on the slide: its description is one of the slide's words, never "not included")
-      const read = runSafely('pptx words', () => readingText.render(baked, readingText.context({ noHints: true, altCaption: true, assets: editor.modelAssets(), imageUrl: image => image.getAttribute('data-asset') || image.getAttribute('src') || '',
+      const read = runSafely('pptx words', () => readingText.render(baked, readingText.context({ noHints: true, altCaption: true, assets: editor.modelAssets(), imageUrl: image => image.getAttribute('data-asset') || image.getAttribute('src') || '#',
         effect: element => readingVersion.effectHtml(element) })).html, '').replace(/<figcaption class="no-description">[\s\S]*?<\/figcaption>/g, '');
       const own = new Set([clean(words), clean(big && big.textContent), title].filter(Boolean));   // (the title's own lines are in the title)
       const body = pptxLinesOf(read).filter(line => !own.has(line));

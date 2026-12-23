@@ -4,6 +4,15 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+**Export and import**
+
+- **Slides marked Skip** stay out of exported pictures, carousels and PowerPoint files, as they already did from print and the reading version.
+- **Exported pictures and PowerPoint** break long Dutch and French words as the slides do.
+- **A Word import** says how many pictures it could not take.
+- **A picture frame left empty** no longer puts "Picture not included" into the PowerPoint file.
+- **The run report for Excel** keeps a slide title that starts with = or + as text.
+- **Find an action** understands "save as PowerPoint".
+
 **Sharing**
 
 - **The audience card's second button** is called "Check the slides first…" (it showed the slides, it never picked them one by one), and on a phone its list shows "+N more" where it hid slides.
