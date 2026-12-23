@@ -2,6 +2,14 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
+## Next release
+
+**Numbers you paste**
+
+- **A pasted table as a chart** keeps units such as M, k and ms, and draws "2M" and "500k" on one scale.
+- **English numbers in a talk with decimal commas** keep their size: "1,200" is not read as 1.2.
+- **Renaming a data table** no longer swallows the next click.
+
 ## 1.0.12 (23 December 2026)
 
 **Slide languages**
@@ -14,12 +22,6 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 **Make this file smaller**
 
 - **The result and its button** come first; how pictures are saved is explained below them.
-
-**Numbers you paste**
-
-- **A pasted table as a chart** keeps units such as M, k and ms, and draws "2M" and "500k" on one scale.
-- **English numbers in a talk with decimal commas** keep their size: "1,200" is not read as 1.2.
-- **Renaming a data table** no longer swallows the next click.
 
 ## 1.0.11 (23 December 2026)
 
