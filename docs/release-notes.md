@@ -7,6 +7,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 **Sharing**
 
 - **The audience card's second button** is called "Check the slides first…" (it showed the slides, it never picked them one by one), and on a phone its list shows "+N more" where it hid slides.
+- **A damaged talk version** in a hand-edited file no longer stops a copy with chosen slides from being saved.
 
 **While presenting**
 

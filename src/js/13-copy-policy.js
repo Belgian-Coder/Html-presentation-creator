@@ -300,7 +300,7 @@
     const routes = parseJsonOr(deckElement.getAttribute('data-routes'), []);
     if (version || !Array.isArray(routes)) deckElement.removeAttribute('data-routes');
     else {
-      const left = routes.map(route => Object.assign({}, route, { slides: (route.slides || []).filter(name => keep.has(name)) }, route.times && typeof route.times === 'object' ? { times: Object.fromEntries(Object.entries(route.times).filter(([name]) => keep.has(name))) } : {})).filter(route => route.slides.length);
+      const left = routes.filter(route => route && Array.isArray(route.slides)).map(route => Object.assign({}, route, { slides: route.slides.filter(name => keep.has(name)) }, route.times && typeof route.times === 'object' ? { times: Object.fromEntries(Object.entries(route.times).filter(([name]) => keep.has(name))) } : {})).filter(route => route.slides.length);
       if (left.length) deckElement.setAttribute('data-routes', JSON.stringify(left)); else deckElement.removeAttribute('data-routes');
     }
     if (all.some(scene => !keep.has(scene.getAttribute('data-name')))) {   // (what was said on the slides that leave, and their names, leave too)

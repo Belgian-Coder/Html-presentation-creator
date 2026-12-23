@@ -81,6 +81,7 @@
         button.textContent = all ? ui('scope.fewer') : ui('scope.more', { count: total - keep });
         button.setAttribute('aria-expanded', String(all));
         list.classList.toggle('is-collapsed', !all);
+        if (all) scaleThumbnailsNow(rows);   // (a small picture cannot be scaled while its row is hidden)
       };
       button.addEventListener('click', () => { list.dataset.all = list.dataset.all === '1' ? '' : '1'; show(list.dataset.all === '1'); });
       more.appendChild(button);

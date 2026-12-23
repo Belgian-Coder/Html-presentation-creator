@@ -115,3 +115,21 @@ test('round 336: a copy of some slides keeps no transcript, recording, time or o
   copyPieces.narrowToSlides(all, ['b', 'a'], false);
   assert.equal(all.getElementById('deck').getAttribute('data-transcripts'), '[1]', 'every slide stays: so does what was said');
 });
+
+test('narrowToSlides: a damaged version entry in the file does not stop the copy, and is left out', () => {
+  const doc = parseDocument(FIXTURE);
+  doc.getElementById('deck').setAttribute('data-routes', JSON.stringify([null, { id: 'bad' }, { id: 'v-ok', name: 'Ok', slides: ['a', 'x'] }]));
+  copyPieces.narrowToSlides(doc, ['a', 'b'], false);
+  assert.deepEqual(JSON.parse(doc.getElementById('deck').getAttribute('data-routes')), [{ id: 'v-ok', name: 'Ok', slides: ['a'] }]);
+});
+
+test('the pictures behind "+N more" are scaled when they show', () => {
+  const scaled = [], rows = Array.from({ length: 8 }, () => ({ hidden: false }));
+  const make = () => ({ style: {}, listeners: {}, appendChild() {}, setAttribute() {}, addEventListener(type, run) { this.listeners[type] = run; } });
+  const made = [];
+  const { collapseList } = load(['collapseList'], { document: { createElement: () => { const node = make(); made.push(node); return node; } }, ui: key => key, scaleThumbnailsNow: list => scaled.push(list.length) });
+  collapseList({ children: rows, dataset: {}, classList: { toggle() {} }, appendChild() {} }, 6, 8);
+  assert.deepEqual([scaled.length, rows.filter(row => row.hidden).length], [0, 2]);
+  made[1].listeners.click();
+  assert.deepEqual([scaled, rows.filter(row => row.hidden).length], [[8], 0]);
+});
