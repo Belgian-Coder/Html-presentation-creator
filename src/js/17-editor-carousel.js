@@ -49,7 +49,7 @@
         const job = this.job = { stopped: false };
         const options = { shape: shape.value, pdf: format.value !== 'png', png: format.value !== 'pdf', numbers: numbers.checked, zoom: fit.value === 'zoom' };
         this.save(picked, options, job, (done, total) => { progress.textContent = ui('pictures.progress', { done, total }); }).then(saved => {
-          if (!saved) { showToast(ui('carousel.stopped')); return; }
+          if (!saved || saved === 'part') { showToast(ui(saved ? 'carousel.stoppedPart' : 'carousel.stopped')); return; }
           if (box.isConnected && !dialog.hidden) editor.closeDialog();   // (never a window opened since)
           showToast(ui('carousel.saved'));
         }).catch(error => {
@@ -91,7 +91,7 @@
       if (!drawn || job.stopped) return false;
       if (zip) downloadFile(base + '.zip', zipWriter.finish(zip), 'application/zip');
       if (options.png && options.pdf) await new Promise(resolve => setTimeout(resolve, 350));   // (two downloads at once: some browsers drop the second)
-      if (job.stopped) return false;
+      if (job.stopped) return options.png && options.pdf ? 'part' : false;   // (the pictures are saved by now)
       if (options.pdf) downloadFile(base + '.pdf', new Blob(carouselPdf(pages, editorTitle()), { type: 'application/pdf' }), 'application/pdf');
       return true;
     },

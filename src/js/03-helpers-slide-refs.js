@@ -128,7 +128,8 @@
     if (verb) {
       const rest = line.slice(verb[0].length).trim();
       // (the verb alone, or with words about the screen itself: "Tap the screen.", "Click to continue"; never "Click Save.", a step a reader needs)
-      if (/^(((on|op|sur) )?((the|your|het|de|la|le) |l['’])?(screen|slide|scherm|dia|écran|diapo(sitive)?)|here|now|through|on|to (continue|start|advance|begin|reveal|proceed|go on)|for more|door|hier|nu|verder|ici|maintenant|pour continuer)?\s*[.:!]?$/i.test(rest)) return true;
+      const why = '(to (continue|start|advance|begin|reveal|proceed|go on)|om (verder|door) te gaan|om te (starten|beginnen)|pour (continuer|commencer|démarrer))';
+      if (new RegExp('^(((on|op|sur) )?((the|your|het|de|la|le) |l[\'’])?(screen|slide|scherm|dia|écran|diapo(sitive)?)( ' + why + ')?|' + why + '|here|now|through|on|for more|door|hier|nu|verder|ici|maintenant)?\\s*[.:!]?$', 'i').test(rest)) return true;
       const what = '(once|twice|again|anywhere|(one|two|three|four|five|six|seven|eight|nine|ten|\\d+) times?|left|right|up|down|' +
         'once more|(een|één|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|\\d+) keer|nog eens|eenmaal|tweemaal|driemaal|de nouveau|nog (een|één) keer|nogmaals|opnieuw|ergens|naar (links|rechts|boven|onder)|' +
         'une fois|(deux|trois|quatre|cinq|six|sept|huit|neuf|dix|\\d+) fois|encore( une fois)?|à nouveau|n\'importe où|vers (la gauche|la droite|le haut|le bas)|à (gauche|droite))';
