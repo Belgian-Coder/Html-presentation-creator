@@ -309,7 +309,9 @@
     },
     /** The spoken words were corrected: the machine translations of the line are made again; says so when one cannot be. */
     retranslate(item, line) {
-      const old = Object.keys(line.tr || {}).filter(code => !(line.typed || []).includes(code)), ready = item.lang === captionBase(liveCaptions.language()) ? captionTranslation.ready() : [], text = line.text;
+      const old = Object.keys(line.tr || {}).filter(code => !(line.typed || []).includes(code)), text = line.text;
+      if (!old.length) return Promise.resolve();
+      const ready = item.lang === captionBase(liveCaptions.language()) ? captionTranslation.ready() : [];   // (the ready translators translate from the captions' language only)
       if (old.some(code => !ready.includes(code))) showToast(ui('subs.oldTranslations'));
       return Promise.all(old.filter(code => ready.includes(code)).map(code => captionTranslation.item(code).translator.translate(text).then(words => {
         words = String(words || '').trim();
