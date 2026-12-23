@@ -10,6 +10,10 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Translate first** in Save one language opens the language you chose.
 - **Untranslated picture descriptions** in a one-language copy are read in the original language.
 
+**Make this file smaller**
+
+- **The result and its button** come first; how pictures are saved is explained below them.
+
 ## 1.0.11 (23 December 2026)
 
 **Exports**

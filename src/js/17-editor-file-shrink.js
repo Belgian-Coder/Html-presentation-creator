@@ -193,10 +193,11 @@
     /** Draws the window: the note, the three sections, the total and the buttons. */
     draw() {
       const any = this.items.length > 0;
-      this.grid.innerHTML = '<div class="media-shrink-box shrink-file-box"><p class="editor-note is-tip">' + escapeHtml(ui('shrinkFile.note')) + '</p>' +
+      this.grid.innerHTML = '<div class="media-shrink-box shrink-file-box">' +
         (this.blocksRead() ? '' : '<p class="editor-note is-warning">' + escapeHtml(ui('media.blocksUnread')) + '</p>') +
-        '<p class="editor-note shrink-file-parts">' + escapeHtml(this.partsText(this.parts, null)) + '</p>' +
+        // (the result and its button first; what makes up the file and how pictures are saved come after it)
         (any ? '<p class="media-shrink-total" role="status" aria-live="polite"></p>' : '<p class="editor-note">' + escapeHtml(ui('shrinkFile.none')) + '</p>') + this.dropFontsHtml() +
+        '<p class="editor-note shrink-file-parts">' + escapeHtml(this.partsText(this.parts, null)) + '</p><p class="editor-note is-tip">' + escapeHtml(ui('shrinkFile.note')) + '</p>' +
         this.sectionHtml('picture', 'shrinkFile.secPictures') + this.sectionHtml('unused', 'shrinkFile.secUnused') + this.sectionHtml('media', 'shrinkFile.secMedia') + this.fontsHtml() +
         '<div class="editor-buttons"><button type="button" class="shrink-file-apply is-primary" disabled>' + escapeHtml(ui('shrinkFile.apply')) + '</button></div></div>';
       const box = this.grid.querySelector('.shrink-file-box');
