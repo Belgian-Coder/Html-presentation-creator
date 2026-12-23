@@ -32,7 +32,7 @@ export async function r261a({ call, evaluate, waitFor, sleep, press, check, prob
       const place = await evaluate(`(() => { const s = document.querySelector('.editor-canvas .is-editor-selected'), a = document.activeElement; return { selected: s ? s.textContent.trim() : null, active: a ? a.textContent.trim() : null, within: !!s && (s.contains(a) || a.contains(s)) }; })()`);
       check(place.within && /Theta/.test(place.selected || ''), 'r261a E2: after Enter the frame did not follow the new point ' + JSON.stringify(place));
       // E1: Alpha typed, a pause, Ctrl+A, Ctrl+B, Ctrl+Z: the words stay (Bold is its own step)
-      await sleep(1300);
+      await sleep(1300, true);   // (fixed: longer than typingPauseMs, 1 s, else typing and Bold are one undo step)
       await key('a', 'KeyA', 65, 2); await key('b', 'KeyB', 66, 2); await sleep(400);
       const bold = await evaluate(`!!document.querySelector('.editor-canvas .scene.is-active .big-list b, .editor-canvas .scene.is-active .big-list strong')`);
       await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`);
