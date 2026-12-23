@@ -11,7 +11,7 @@ import { join } from 'node:path';
 
 /** The deck: the sample deck and three slides: notes of every kind, a chart of two series, an empty slide for pastes. */
 function fixtureOf(page, folder) {
-  const slides = '<section class="scene" data-name="e252-notes" data-title="Notes"><div class="content"><h2>Notes of every kind</h2></div>' +
+  const slides = '<section class="scene" data-name="e252-notes" data-title="Notes"><div class="content"><h2>Notes of every kind</h2><ul><li>Open it: <span class="on-keys">press E</span><span class="on-touch">tap Edit</span></li><li>Then save it</li></ul></div>' +
     '<aside class="speaker-notes"><h3>Heading line</h3>Bare words here<ul><li>Parent words<ul><li>Child one</li><li>Child two</li></ul></li></ul><blockquote>Quoted words</blockquote><div>Div words</div><p>Para one</p></aside></section>' +
     '<section class="scene" data-name="e252-chart" data-title="Chart"><div class="content"><h2>Two series</h2><figure class="chart reveal" style="--order:1" data-chart="bar"><table><tr><th></th><th>Ours</th><th>Theirs</th></tr><tr><th>North</th><td>12</td><td>9</td></tr><tr><th>South</th><td>7</td><td>11</td></tr></table></figure></div></section>' +
     '<section class="scene" data-name="e252-empty" data-title="Sales by region"><div class="content"><h2>Sales by region</h2></div></section>';
