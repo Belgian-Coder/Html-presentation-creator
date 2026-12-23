@@ -85,6 +85,10 @@
         target = { time: ms };
         keys.push(target);
       }
+      if (current && 'rotate' in current && used.includes('rotate')) {   // (the slide shows an angle between -180 and 180: whole turns come from the keyframes)
+        const expected = Number(valueAt('rotate', ms)) || 0;
+        current = Object.assign({}, current, { rotate: current.rotate + 360 * Math.round((expected - current.rotate) / 360) });
+      }
       // the values at that moment: as shown on the slide (with the animation's easing), else worked out from the keyframes
       used.forEach(key => { target[key] = current && definition.keyframes && key in current ? current[key] : (target[key] !== undefined && target[key] !== '' ? target[key] : valueAt(key, ms)); });
       Object.keys(change).forEach(key => { target[key] = Math.round((Number(target[key]) || 0) + change[key]); });

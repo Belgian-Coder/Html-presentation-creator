@@ -33,7 +33,11 @@
       const options = aiOptionsFor('prompt', language.ask);
       const layouts = this.layoutInfo();
       const info = () => ({ language: language.name, layouts: [], themes: themeLibrary.names().slice(0, 12), short });   // (the layouts that fit come with each request: layoutsFor)
-      const session = await onDeviceAI.create('prompt', Object.assign({}, options, { onProgress: hooks.onProgress, initialPrompts: [{ role: 'system', content: aiAssistantGuide(info()) }] }));
+      const stopper = new AbortController(), stop = () => stopper.abort();   // (its own signal: a later Stop never destroys the finished session)
+      if (hooks.signal) hooks.signal.addEventListener('abort', stop);
+      let session;
+      try { session = await onDeviceAI.create('prompt', Object.assign({}, options, { onProgress: hooks.onProgress, signal: stopper.signal, initialPrompts: [{ role: 'system', content: aiAssistantGuide(info()) }] })); }
+      finally { if (hooks.signal) hooks.signal.removeEventListener('abort', stop); }
       this.base = { key, provider, session, short, layouts: layouts.map(item => item.name) };
       return this.base;
     },
@@ -54,11 +58,11 @@
     /** The words of a model text as the canvas shows them: its translation when the canvas shows one and the text has one. */
     wordsOf(element, code) {
       const shown = code ? deckLanguages.translationOf(element, code) : null;
-      if (shown === null) return element.textContent;
-      if (element.matches('aside.speaker-notes')) return editorLanguages.noteLines(shown).join('\n');
+      if (element.matches('aside.speaker-notes')) return shown === null ? noteLinesText(noteLinesOfNotes(element)) : editorLanguages.noteLines(shown).join('\n');
+      if (shown === null) return aiSpacedText(element);
       const box = document.createElement('template');
       box.innerHTML = shown;
-      return box.content.textContent;
+      return aiSpacedText(box.content);
     },
     /** What the model is told about the deck now, and what the answer may point to. `request`: the words typed (their language, a question's menu items); `chosen`: the selection the question began with (else the one now); `at`: another slide than the open one (Proofread every slide). */
     context(scope, request, chosen, at) {
@@ -79,6 +83,7 @@
         notes: scene && !(pick && !/(?<![\p{L}])(?:notes?|notities|sprekersnotities|orateur)/iu.test(String(request || ''))) ? notesOf(scene) : '' };   // (a selected text: its words only, not the notes, unless notes are asked for)
       let text = scope === 'deck' ? aiOutlineContext(editor.presentedScenes(scenes).map(each => ({ name: each.getAttribute('data-name'), title: editorLanguages.titleOf(each), seconds: Number(each.getAttribute('data-estimate')) || 0, words: aiWordCount(notesOf(each)) })), slide.name) + '\n' + aiSlideContext(Object.assign({}, slide, { texts: slide.texts.slice(0, 3) })) : aiSlideContext(slide);
       text = 'The deck has ' + scenes.length + ' slides' + (scene ? '; this is slide ' + (scenes.indexOf(scene) + 1) : '') + '.\n' + text;   // (not in the guide: the guide stays the same while the deck is edited)
+      if (/^\d{1,2}: /m.test(slide.notes)) text += '\nA notes line that starts with "2:" comes on click 2: keep that number at the start of its line.';
       if (pick) text += '\nSelected: ' + targets.join(', ') + ' (the person selected ' + (targets.length === 1 ? 'this text' : 'these texts') + '). Change only ' + (targets.length === 1 ? 'it' : 'them') + '.';
       const kinds = aiUnderstood.kindsFor(request, scope), fixed = aiUnderstood.routeOf(request);   // (round 254: a corrected route's kinds)
       const closing = kinds.includes('addSlide') && (fixed ? !!fixed.closing : aiClosingAsked(request) && !(aiNewSlidePlace(request) || {}).chapter);   // (round 254: "at the end of chapter 2" closes no talk)

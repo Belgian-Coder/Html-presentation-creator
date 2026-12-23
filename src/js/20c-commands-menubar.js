@@ -263,12 +263,12 @@
     onAppKey(event, typing) {
       const ctrl = event.ctrlKey || event.metaKey;
       if (event.defaultPrevented && event.target.closest && event.target.closest('.editor-menubar')) return true;   // the menu bar took the key (Esc there never closes the editor)
-      if (event.key === 'F10' && !ctrl && !event.shiftKey) { event.preventDefault(); this.focusMenubar(); return true; }   // (Shift+F10: the right-click menu)
       if (!editor.element.querySelector('.editor-dialog').hidden) {   // (an open window: no command closes or covers it, and F5 does not reload the page)
         if (!['F5', 'F7', 'F10'].includes(event.key)) return false;
         event.preventDefault();
         return true;
       }
+      if (event.key === 'F10' && !ctrl && !event.shiftKey) { event.preventDefault(); this.focusMenubar(); return true; }   // (Shift+F10: the right-click menu)
       if (event.key === 'F7' && !ctrl && !event.altKey) { event.preventDefault(); if (this.spell) this.spellStep(event.shiftKey ? -1 : 1); else this.startSpelling(); return true; }   // spelling, as in Word and PowerPoint (again: the next text)
       if (event.key === 'Escape' && this.spell) { event.preventDefault(); this.stopSpelling(); return true; }
       if (ctrl && event.altKey && !event.shiftKey && event.key.toLowerCase() === 'n' && !(event.getModifierState && event.getModifierState('AltGraph'))) { event.preventDefault(); editorNotesPane.toggle(undefined, true); return true; }   // (round 250: the notes under the slide; never AltGr, which types letters)

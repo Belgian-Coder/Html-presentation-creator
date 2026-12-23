@@ -373,7 +373,7 @@
       try { ready = onDeviceAI.usingLocal() || await this.ready('translator', pair, view); } finally { view.starting = false; }
       if (!ready) { view.say(ui('editor.aiPairUnavailable', { from: this.nameOf(source), to: this.nameOf(target) })); return; }
       if (!view.alive()) return;   // (the window closed while the translator was looked up)
-      const rows = editorLanguages.rows();
+      const rows = editorLanguages.rows().filter(row => !editorLayers.isLocked(row.element) || /^missing$/.test(translationMarks.status(row.element, listed)));   // (a locked element's translation is never replaced)
       const work = this.plan(rows.map(row => ({ slide: row.scene, text: deckLanguages.readUnit(row.element), done: !/^(missing|outdated)$/.test(translationMarks.status(row.element, listed)) })), keep);   // (kept: translated and its original unchanged since)
       const controller = this.controller = new AbortController(), signal = controller.signal, results = [], known = new Map();
       let translator = null, failed = 0, stopped = false;   // (a part the translator fails on stays as it is; the rest is kept)

@@ -10,6 +10,7 @@
       button.setAttribute('aria-expanded', String(!panel.hidden));
       if (panel.hidden) return;
       const code = this.target(), base = code.split('-')[0], glossary = machineTranslation.glossary(), name = editorLanguages.nameOf(code);
+      panel.dataset.code = code;
       const choices = { nl: ['je', 'u'], fr: ['vous', 'tu'] }[base];
       panel.innerHTML = '<p class="editor-note"></p><label class="trans-pick trans-glossary-words"><span></span><textarea rows="6" spellcheck="false"></textarea></label>' +
         (choices ? '<label class="trans-pick trans-glossary-register"><span></span><select></select></label><p class="editor-note trans-register-note"></p>' : '') +

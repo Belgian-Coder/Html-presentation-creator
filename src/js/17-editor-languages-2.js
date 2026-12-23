@@ -62,6 +62,8 @@
           this.writeList(this.list().filter(item => item.code !== code));
           editor.model.querySelectorAll('[data-tr-' + code + ']').forEach(element => { element.removeAttribute('data-tr-' + code); editor.changedNodes.add(element.closest('section.scene') || element); });
           translationMarks.dropLanguage(editor.model, code);
+          editor.model.querySelectorAll('[data-feedback-' + code + ']').forEach(element => { element.removeAttribute('data-feedback-' + code); editor.changedNodes.add(element.closest('section.scene') || element); });
+          dropStoredLanguage(editor.model, code);
           if (!spoken) return;
           const assets = editor.modelAssets(), files = [];
           editor.modelScenes().forEach(scene => {
@@ -253,6 +255,11 @@
       if (!list.some(entry => entry.code === this.target)) this.target = list.length ? list[0].code : '';
       ['remove', 'csv', 'xliff', 'import', 'copy-empty'].forEach(name => { box.querySelector('[data-trans="' + name + '"]').disabled = !this.target; });
       box.querySelectorAll('.trans-head, .trans-buttons, .trans-only, .trans-tool, [data-trans="remove"]').forEach(element => { element.hidden = !list.length; });   // (one language: nothing to translate yet)
+      const glossaryPanel = box.querySelector('.trans-glossary');
+      if (glossaryPanel && !glossaryPanel.hidden && glossaryPanel.dataset.code !== this.target) {   // (its words belong to the language it was opened for)
+        glossaryPanel.hidden = true;
+        const toggle = box.querySelector('[data-trans="glossary"]'); if (toggle) toggle.setAttribute('aria-expanded', 'false');
+      }
       translationReview.renderTools();
       const rows = this.rowList = this.rows();
       this.signature = this.signatureOf(rows, list);
@@ -425,8 +432,7 @@
       box.setAttribute('aria-label', field.getAttribute('aria-label') + ' · ' + ui('editor.transChipsHint'));
       box.title = ui('editor.transChipsHint');
       box.spellcheck = true;
-      box.contentEditable = 'plaintext-only';
-      if (box.contentEditable !== 'plaintext-only') box.contentEditable = 'true';   // (a browser without it: a paste is made plain below)
+      box.contentEditable = plainTextEditable();   // ('true' in a browser without plaintext-only: a paste is made plain below)
       const tokens = () => {
         const list = [], add = text => { const last = list[list.length - 1]; if (last && last.text !== undefined) last.text += text; else list.push({ text }); };
         const walk = node => node.childNodes.forEach(child => {

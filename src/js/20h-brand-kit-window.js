@@ -92,6 +92,7 @@
       if (this.mine && office) { this.say(ui('brand.mineNeedsLogo')); return; }
       if (!office && !editorCanvas.isPictureFile(file)) { this.say(ui('brand.unknownFile', { file: file.name })); return; }
       if (!office && file.size > 0 && file.size > CONFIG.editor.largeFileBytes && !askToConfirm(ui('editor.largeFile', { size: Math.round(file.size / 1048576) }))) return;
+      this.found = null;   // (the earlier logo is never applied while the new file is read, or when it cannot be)
       const seq = ++this.readSeq, say = text => { if (seq === this.readSeq) this.say(text); };
       say(ui('brand.reading', { file: file.name }));
       (office ? this.fromOffice(file, say) : this.fromPicture(file, say)).then(found => {

@@ -159,7 +159,7 @@ test('a plain command hands its promise back, and a late one leaves the newer qu
 test('a new slide before slide 1 moves with its own banner', () => {
   const calls = [], made = slide('new'), first = { before: () => calls.push('before') };
   const editor = { modelScenes: () => [first], insertSlide: () => made, putFirst: scene => calls.push(scene) };
-  const { AI_CHANGE_KINDS } = load(['AI_CHANGE_KINDS'], { editor });
+  const { AI_CHANGE_KINDS } = load(['AI_CHANGE_KINDS'], { editor, editorTalkView: { joinActive() {} } });
   AI_CHANGE_KINDS.addSlide.apply.call({ buildSlide: () => ({ scene: {} }) }, { first: true }, { record() {} });
   assert.deepEqual(calls, [made]);
 });

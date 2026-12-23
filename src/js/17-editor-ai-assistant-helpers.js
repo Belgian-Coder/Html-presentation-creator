@@ -96,6 +96,13 @@
     const slideOf = node => { for (let at = node; at; at = at.parentElement) if (at === scene) return scene; return node.closest ? node.closest('section.scene') : null; };
     changes.forEach(change => { const own = change.node && slideOf(change.node); if (own) change.path = aiPathIn(own, change.node); });
   }   // (the element stays on the change: Undo finds it even when the others were undone first)
+  /** The words of an element, a line break read as a space. */
+  function aiSpacedText(element) {
+    if (!element.querySelector || !element.querySelector('br')) return element.textContent;
+    const copy = element.cloneNode(true);
+    copy.querySelectorAll('br').forEach(lineBreak => lineBreak.replaceWith(' '));
+    return copy.textContent;
+  }
   /** The element a change made: its own element while it is still in the slide, else the one at its path. */
   function aiElementOf(change, scene) { return change.node && change.node.isConnected && scene.contains(change.node) ? change.node : aiAtPath(scene, change.path); }
   /** The element at a path from a slide (null when it is not there). */

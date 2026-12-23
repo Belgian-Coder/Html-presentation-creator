@@ -194,7 +194,12 @@
       const approve = section.querySelector('[data-trans="approve-slide"]');
       if (approve) approve.hidden = !(count('machine') + count('outdated'));
       const preview = section.querySelector('.trans-preview');
-      if (preview && section.slide && preview.dataset.stamp !== translationHash(section.slide.outerHTML) + this.target()) this.drawPreview(section, preview);
+      if (preview && section.slide && preview.dataset.stamp !== this.previewStamp(section.slide)) this.drawPreview(section, preview);
+    },
+    /** What a slide's preview was drawn from: its words and layout, and the translations (which translationHash leaves out). */
+    previewStamp(slide) {
+      const name = 'data-tr-' + this.target(), values = [slide, ...slide.querySelectorAll('[' + name + ']')].map(element => element.getAttribute(name) || '');
+      return translationHash(slide.outerHTML) + translationHash(values.join(' | ')) + this.target();
     },
     /** Shows or hides the small picture of a slide in the language being translated. */
     togglePreview(section, button) {
@@ -215,7 +220,7 @@
       editorLanguages.chosen = this.target();
       try { copy = editorCanvas.stillCopyOf(section.slide, editor.modelAssets()); } finally { editorLanguages.chosen = was; }
       stage.replaceChildren(copy);
-      holder.dataset.stamp = translationHash(section.slide.outerHTML) + this.target();
+      holder.dataset.stamp = this.previewStamp(section.slide);
       requestAnimationFrame(() => { const width = holder.querySelector('.editor-thumb').clientWidth; if (width) stage.style.setProperty('--thumb-scale', width / CONFIG.stage.width); });
     },
     /** A button of the review: Translate everything (or Stop), one row's Translate, Checked, Check all, preview, show on the canvas, the glossary. */

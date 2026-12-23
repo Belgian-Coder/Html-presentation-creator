@@ -88,6 +88,13 @@
       const tablesNode = copy.getElementById('deckTables');
       if (tablesNode && tablesNode.textContent.includes('data-tr-')) tablesNode.textContent = tablesNode.textContent.replace(/\s?data-tr-[a-z0-9-]+=\\"(?:[^"\\]|\\[^"])*\\"/gi, '');
       copy.getElementById('deck').removeAttribute('data-languages');
+      const words = copy.getElementById('deck').getAttribute('data-glossary');
+      if (words) {
+        const glossary = glossaryParse(words), base = (code || original).split('-')[0];
+        ['terms', 'register'].forEach(part => { glossary[part] = Object.fromEntries(Object.entries(glossary[part] || {}).filter(([key]) => key === base)); });
+        const kept = glossaryJson(glossary);
+        if (kept) copy.getElementById('deck').setAttribute('data-glossary', kept); else copy.getElementById('deck').removeAttribute('data-glossary');
+      }
       copy.documentElement.setAttribute('lang', code || original);
     },
 

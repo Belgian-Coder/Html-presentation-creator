@@ -84,6 +84,7 @@
         this.change(() => { element.setAttribute('data-goto', name); element.removeAttribute('data-href'); });
         return null;
       }
+      if (/^[^\s@/:]+@[^\s@/]+\.[^\s@/.]+$/.test(linkAddress)) return 'mailto:' + linkAddress;
       if (linkAddress && !/^(https?:|mailto:)/i.test(linkAddress)) {
         if (/^[a-z][a-z0-9+.-]*:(?!\d+(\/|$))/i.test(linkAddress)) { showToast(ui('editor.linkRefused')); editor.renderPanel(); return null; }   // (a port, "example.com:8080", is no scheme)
         linkAddress = 'https://' + linkAddress;

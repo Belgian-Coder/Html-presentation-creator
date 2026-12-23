@@ -54,10 +54,11 @@
     /** Speaker notes asked for one selected text are added after the notes the slide has (the model wrote only the new ones). */
     keepOldNotes(actions, ctx) {
       const aside = !ctx.code && ctx.scene ? speakerNotesOf(ctx.scene) : null;
-      const old = (aside ? Array.from(aside.children, part => part.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n') : String(ctx.notes || '')).trim();   // (one line a part: a list or a line break in a part never splits it)
+      const old = (aside ? noteLinesText(noteLinesOfNotes(aside)) : String(ctx.notes || '')).trim();   // (one line a part, with its click number)
       if (!old) return;
       const same = text => aiPlainWords(text).toLowerCase();   // (round 244: the old notes given back with ' for ’ are still the old notes)
-      actions.forEach(action => { if (action && action.type === 'setNotes' && !same(action.text).includes(same(old.slice(0, 40)))) action.text = old + '\n' + action.text.trim(); });
+      const had = new Set(old.split('\n').map(same));
+      actions.forEach(action => { if (action && action.type === 'setNotes' && !same(action.text).includes(same(old))) action.text = [old].concat(action.text.split(/\n+/).map(line => line.trim()).filter(line => line && !had.has(same(line)))).join('\n'); });   // (only all the old notes count as given back; repeated lines are not added twice)
     },
 
     /* ---- What was asked against what came back ---- */

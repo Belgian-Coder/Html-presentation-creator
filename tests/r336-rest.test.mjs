@@ -35,7 +35,7 @@ test('Brand Kit: the logo is stored as Insert picture shrinks it', async () => {
 test('AI: a request about the selection stops when another slide is open after the model loaded', async () => {
   const said = [];
   const { askModelFor } = load(['askModelFor'], {
-    ui: key => key, AI_ORIGINAL_ONLY: [], aiUnderstood: { kindsFor: () => ['rewrite'] }, editor: { selected: 'slide B' }, editorLanguages: {},
+    ui: key => key, AI_ORIGINAL_ONLY: [], aiUnderstood: { kindsFor: () => ['rewrite'] }, editor: { selected: { getAttribute: () => 'b' } }, editorLanguages: {},
     aiHowToAsked: () => false, aiBareNewSlide: () => false, aiWritesText: () => true,
   });
   const self = { askId: 1, readModel: async () => ({ state: 'ready' }), shownCode: () => '', languageOf: async () => ({}), readySession: async () => ({}), context: () => { throw new Error('asked about another slide'); } };

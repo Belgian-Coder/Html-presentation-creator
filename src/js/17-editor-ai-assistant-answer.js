@@ -71,7 +71,7 @@
     /** Round 250: the rows of a slide's translation that a request names (the title, point 2, the notes); all of `rows` when it names none. */
     namedRows(rows, ctx, request) {
       const notes = /(?<![\p{L}])(?:notes?|notities|sprekersnotities)(?![\p{L}])/iu.test(String(request || '')), ids = this.namedIds(Object.assign({}, ctx, { request, scope: 'slide' }));
-      if (!ids.length && !notes) return rows;
+      if (!ids.length && !notes) return aiNamedTargets(request).some(item => item.kind === 'title' && !item.number) ? rows.filter(row => row.kind === 'title') : rows;   // ("the title" on a slide without a heading: the slide's title only)
       const elements = ids.map(id => ctx.elements[Number(id.slice(1))]).filter(Boolean);
       return rows.filter(row => (notes && row.kind === 'notes') || elements.some(element => element === row.element || element.contains(row.element)));
     },

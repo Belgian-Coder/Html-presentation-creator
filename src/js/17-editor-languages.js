@@ -36,6 +36,24 @@
     });
     blocksNode.textContent = '\n{"blocks": [\n' + blocks.blocks.map(entry => '  ' + dataJson(entry)).join(',\n') + '\n]}\n';
   }
+  /** Takes one language out of the + Slide layouts and the reusable block masters of `doc`. */
+  function dropStoredLanguage(doc, code) {
+    const names = ['data-tr-' + code, 'data-feedback-' + code, 'data-transcript-' + code];
+    const strip = root => { names.forEach(name => root.querySelectorAll('[' + name + ']').forEach(element => element.removeAttribute(name))); translationMarks.dropLanguage(root, code); };
+    const layouts = doc.getElementById('slideTemplates');
+    if (layouts && layouts.content) strip(layouts.content);
+    const node = doc.getElementById('deckBlocks'), read = dataBlocks.read('deckBlocks', null, doc);
+    const blocks = read && JSON.parse(JSON.stringify(read));
+    if (!node || !blocks || !Array.isArray(blocks.blocks) || !blocks.blocks.some(entry => entry && typeof entry.html === 'string' && names.some(name => entry.html.includes(name)))) return;
+    blocks.blocks.forEach(entry => {
+      if (!entry || typeof entry.html !== 'string') return;
+      const holder = document.createElement('template');
+      holder.innerHTML = entry.html;
+      strip(holder.content);
+      entry.html = holder.innerHTML;
+    });
+    node.textContent = '\n{"blocks": [\n' + blocks.blocks.map(entry => '  ' + dataJson(entry)).join(',\n') + '\n]}\n';
+  }
   const editorLanguages = {
     chosen: null,     // the language shown on the canvas: '' (the original) or a code; null until it is first needed
     box: null,        // the content of the Translations window while it is open

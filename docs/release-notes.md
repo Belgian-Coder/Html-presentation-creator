@@ -4,6 +4,19 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+- On-device AI: accepted words are no longer removed by Ready to present as example text.
+- The assistant keeps the click steps of speaker notes, and adds new notes without dropping old ones.
+- New slides made by the assistant keep their notes and join the talk version you work in.
+- A locked heading is no longer renamed, and Translate the whole deck keeps a locked element's translation.
+- Removing a language also removes its quiz feedback and its words in layouts and reusable blocks.
+- A one-language copy no longer carries the glossary of other languages.
+- An email address typed as a link opens a mail.
+- The Translations window works in Firefox 121 to 135, and Save keeps glossary words with their own language.
+- Importing translations no longer puts a picture description on a text with the same words.
+- The assistant: a swap of slides keeps speakers, a time plan for one slide changes that slide only, "translate the title" translates the title only, and a lost minus sign is noticed.
+- The assistant works on the slide you asked about, keeps planned times you changed by hand, and removes a click that comes from the box around a text.
+- A line break in a title is read by the AI as a space.
+- Smaller fixes: translation previews, proofreading while you type, Stop during a model download, F10 with a window open, rotation keyframes, and a new logo in the brand kit.
 **Presenting**
 
 - **A cropped picture** stays cropped when it is enlarged, printed or shown as a preview.

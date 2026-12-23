@@ -130,7 +130,7 @@
       };
       const label = editor.nextLabel, numbers = [scenes.indexOf(one) + 1, scenes.indexOf(other) + 1];
       editor.nextLabel = ui('ai.historySwapSlides');
-      try { editor.edit(() => { put(late, early); put(early, next); editor.changedNodes.add(early); editor.changedNodes.add(late); }, { node: early }); } finally { editor.nextLabel = label; }
+      try { editor.edit(() => { const handOver = editor.chapterMarks([early, late]); put(late, early); put(early, next); handOver(); editor.changedNodes.add(early); editor.changedNodes.add(late); }, { node: early }); } finally { editor.nextLabel = label; }
       editor.select(one);
       this.done(run, ui('ai.cmdSwapped', { number: numbers[0], second: numbers[1] }), before);
     },

@@ -10,6 +10,7 @@
   /** Speaker notes made of lines of text, as paragraphs of `aside` (its words before go); notes that start with all the words the aside has keep its parts as they are (a list, a line with its click step, a keys-only line) and get the new lines after them.
       A line is read as the notes pane writes it (noteLinesOf): "2: words" is a line at click 2 (data-note-step), "\2: words" the words "2: words". */
   function aiFillNotes(aside, text) {
+    if (aside.childNodes) wrapLooseNoteWords(aside);   // (bare words are a line too: they are never lost)
     const flat = words => String(words).replace(/\s+/g, ' ').trim(), kept = Array.from(aside.children).filter(part => part.textContent.trim());
     const lines = String(text).split(/\n+/).map(line => noteLinesOf(line.trim())[0]).filter(line => line.text.trim()).map(line => ({ step: line.step, text: line.text.trim() }));
     const add = line => { const paragraph = aside.ownerDocument.createElement('p'); paragraph.textContent = line.text; if (line.step) paragraph.setAttribute('data-note-step', String(line.step)); aside.appendChild(paragraph); };
@@ -31,6 +32,7 @@
         const target = action.slide ? this.sceneNamed(action.slide) : run.scene;
         if (!target) { run.skipped++; return; }
         const before = target.getAttribute('data-estimate');
+        if (action.seen !== undefined && action.seen !== (before || '')) { run.skipped++; return; }   // (changed by hand since the proposal: kept)
         target.setAttribute('data-estimate', String(action.seconds));
         if (editor.forgetBrowserTimes) editor.forgetBrowserTimes([target.getAttribute('data-name')]);   // (an older time of this browser must not come back)
         editor.changedNodes.add(target);   // (a slide other than the current one: Undo and Redo read it again)
@@ -47,18 +49,23 @@
       apply(action, run) {
         const { ctx, scene } = run, element = action.target[0] === 'b' ? ctx.blocks[Number(action.target.slice(1)) - 1] : ctx.elements[Number(action.target.slice(1))];
         if (!element || !element.isConnected) { run.skipped++; return; }
-        const item = action.target[0] === 'b' ? element : element.parentElement && element.parentElement.matches('li') && element.parentElement.children.length === 1 && !element.parentElement.textContent.replace(element.textContent, '').trim() ? element.parentElement : element;   // (a point's words in a span: the point gets the click)
+        let item = action.target[0] === 'b' ? element : element.parentElement && element.parentElement.matches('li') && element.parentElement.children.length === 1 && !element.parentElement.textContent.replace(element.textContent, '').trim() ? element.parentElement : element;   // (a point's words in a span: the point gets the click)
+        const around = !action.step && !item.hasAttribute('data-reveal-step') && item.closest && item.closest('[data-reveal-step]');   // (its click comes from a box around it)
+        if (around && scene.contains(around)) {   // (that box loses it, when it holds no other text)
+          if ((ctx.elements || []).some(other => other !== element && around.contains(other))) { run.skipped++; return; }
+          item = around;
+        }
         if (editorLayers.isLocked(item)) { run.locked++; return; }   // (locked in the Layers tab: stays as it is)
         const before = { step: item.getAttribute('data-reveal-step'), effect: item.getAttribute('data-reveal-effect'), reveal: item.classList.contains('reveal'), order: item.style.getPropertyValue('--order'), added: item.hasAttribute('data-editor-step-added') };
         item.removeAttribute('data-editor-step-added');   // (a click asked for: Animation › None leaves it)
         if (action.step) { item.classList.remove('reveal'); item.style.removeProperty('--order'); item.setAttribute('data-reveal-step', String(action.step)); if (action.effect) item.setAttribute('data-reveal-effect', action.effect); else item.removeAttribute('data-reveal-effect'); }   // (never reveal and a click step on one element)
         else { item.removeAttribute('data-reveal-step'); item.removeAttribute('data-reveal-effect'); }
         if (!item.getAttribute('style')) item.removeAttribute('style');
-        run.record('click', action, scene, { node: item, before, after: { step: item.getAttribute('data-reveal-step'), effect: item.getAttribute('data-reveal-effect') } });
+        run.record('click', action, scene, { node: item, words: item.textContent, before, after: { step: item.getAttribute('data-reveal-step'), effect: item.getAttribute('data-reveal-effect') } });
       },
       undo(change, scene, label) {
         const element = aiElementOf(change, scene);
-        if (!element || element.getAttribute('data-reveal-step') !== change.after.step || element.getAttribute('data-reveal-effect') !== change.after.effect) return 'ai.cannotUndo';
+        if (!element || (change.words !== undefined && element.textContent !== change.words) || element.getAttribute('data-reveal-step') !== change.after.step || element.getAttribute('data-reveal-effect') !== change.after.effect) return 'ai.cannotUndo';
         this.withLabel(label, () => editor.edit(() => {
           aiPutAttribute(element, 'data-reveal-step', change.before.step || null); aiPutAttribute(element, 'data-reveal-effect', change.before.effect || null); aiPutAttribute(element, 'data-editor-step-added', change.before.added ? '' : null);
           element.classList.toggle('reveal', change.before.reveal);
@@ -165,14 +172,16 @@
       apply(action, run) {
         const made = this.buildSlide(action);
         if (!made) return;
-        if (action.notes) {   // (the new slide's own notes: never the current slide's)
-          const aside = ensureSpeakerNotes(made.scene);
-          Array.from(aside.attributes).forEach(attribute => { if (/^data-(tr-|sample)/.test(attribute.name)) aside.removeAttribute(attribute.name); });
-          aiFillNotes(aside, action.notes);
-        }
         if (action.at && !run.placed) { run.after = this.sceneNamed(action.at) || run.after; run.placed = true; }   // (round 251: "after slide 3": the first new slide goes there, the next ones after it)
         const first = action.first && !run.placed ? editor.modelScenes()[0] : null;
         run.after = editor.insertSlide(made.scene, first ? null : run.after);
+        if (action.notes) {   // (the new slide's own notes, after insertSlide emptied the layout's example ones)
+          const aside = ensureSpeakerNotes(run.after);
+          Array.from(aside.attributes).forEach(attribute => { if (/^data-(tr-|sample)/.test(attribute.name)) aside.removeAttribute(attribute.name); });
+          aside.textContent = '';
+          aiFillNotes(aside, action.notes);
+        }
+        editorTalkView.joinActive([run.after]);   // (the talk version you work in gets the new slide)
         if (first) { editor.putFirst(run.after); run.placed = true; }   // (round 252: "before slide 1": the first new slide becomes slide 1, the next ones after it)
         run.record('addSlide', action, run.after, { made: run.after });
       },

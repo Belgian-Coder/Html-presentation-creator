@@ -115,7 +115,7 @@
     async run(command, scene, number, run, before, commands) {
       const title = editorLanguages.headingOf(scene) || editorLanguages.titleOf(scene) || scene.getAttribute('data-name');
       if (command.kind === 'rename') {
-        aiWriting.setTitle(scene, command.text, ui('ai.cmdRenameLabel'));
+        if (!aiWriting.setTitle(scene, command.text, ui('ai.cmdRenameLabel'))) { run.say(ui('ai.cmdNothing')); return; }
         commands.done(run, ui('ai.cmdRenamed', { number, text: command.text }), before);
       } else if (command.kind === 'note') {
         aiWriting.addNotes(scene, command.text, ui('ai.cmdNoteLabel'));

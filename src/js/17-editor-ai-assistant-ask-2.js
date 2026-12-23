@@ -13,12 +13,15 @@
       if (model.state === 'unavailable' || (model.state === 'not-set-up' && model.provider === 'local')) { this.panel.classList.add('is-model-wanted'); say(model.reason || ui('editor.aiUnavailable')); note(ui('ai.noModelWorksNow'), true); return; }   // (round 255: what works without a model, said plainly)   // (the model cannot run on this device: said, as Slides from my notes does)
       const code = this.shownCode(), allKinds = run.point === 'notes' ? ['setNotes'] : aiUnderstood.kindsFor(request, scope), kinds = code ? allKinds.filter(kind => !AI_ORIGINAL_ONLY.includes(kind)) : allKinds;
       if (code && allKinds.length && !kinds.length) { say(ui('ai.translatedOnly', { language: editorLanguages.nameOf(code), original: editorLanguages.originalName() })); return; }   // (new words with no original: refused, and why)
+      const asked = editor.selected && editor.selected.getAttribute('data-name');
       const language = await this.languageOf();
       const base = await this.readySession(language, run);
       if (!base) { if (this.askId === run.mine) { this.panel.querySelectorAll('.ai-log :is(.ai-understood, .ai-asked)').forEach(line => line.remove()); this.panel.classList.remove('is-model-wanted'); } return; }   // (round 291: a newer question that took the card away keeps its own lines)   // (round 267: Not now: no stale "Understood as Rewrite", and the model card folds back to one line)
       if ((run.point || (scope === 'selection' && run.pick)) && !(run.pick && run.pick.scene === editor.selected)) { say(ui('ai.pointGone')); return; }   // (point and ask, or a request about the selection, works on the text selected then: another slide now is never asked about instead)
       const proofread = !run.point && !!(run.route && run.route.proofread);   // (round 255: proofreading: only mistakes change, no change is a fine answer)
-      const ctx = Object.assign(this.context(scope, request, run.pick), { request, scope, point: run.point || '', shorter: !proofread && (aiWantsShorter(request) || run.point === 'shorter'), keepLength: aiKeepsLength(request), proofread });
+      const at = asked ? this.sceneNamed(asked) : null;   // (the slide the question was asked on, also when another one is open now)
+      if (asked && !at) { say(ui('ai.pointGone')); return; }
+      const ctx = Object.assign(this.context(scope, request, run.pick, at), { request, scope, point: run.point || '', shorter: !proofread && (aiWantsShorter(request) || run.point === 'shorter'), keepLength: aiKeepsLength(request), proofread });
       if (proofread) ctx.text += '\nProofread: fix only spelling, grammar and typing mistakes. Give a rewrite only for a text with a mistake, every other word kept. No mistakes: no actions.';   // (read after the download question: the slide may have changed while it waited)
       ctx.known.layouts = base.layouts;
       const absent = kinds.length === 1 && kinds[0] === 'rewrite' ? this.absentNamed(ctx) : [];
@@ -122,7 +125,7 @@
       }
       if (this.warming) await this.warming;
       if (signal.aborted) { say(ui('ai.stopped')); return null; }
-      const base = await this.baseSession(language, { onProgress: share => say(ui('ai.downloadingShare', { percent: Math.round(share * 100) })) });
+      const base = await this.baseSession(language, { signal, onProgress: share => say(ui('ai.downloadingShare', { percent: Math.round(share * 100) })) });
       if (signal.aborted) { say(ui('ai.stopped')); return null; }   // (Stop while the model loads: it is not asked)
       run.session = typeof base.session.clone === 'function' ? await base.session.clone({ signal }) : base.session;
       return base;

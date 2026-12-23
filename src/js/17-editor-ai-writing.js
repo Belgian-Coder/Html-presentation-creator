@@ -38,7 +38,7 @@
     leftOut(id) {
       const deckApi = this.DECK_TOOLS[id];   // (Slides from my notes, Translate the whole deck, the assistant: 17-editor-ai-deck)
       if (!deckApi && !this.TOOLS[id]) return false;
-      if (id === 'ai-assistant' && onDeviceAI.usingLocal()) return false;   // (the assistant opens with the local model too, and says plainly when it is not set up)
+      if ((id === 'ai-assistant' || id === 'ai-translate') && onDeviceAI.usingLocal()) return false;   // (the assistant opens with the local model too, and says plainly when it is not set up)
       if (!this.waiting && onDeviceAI.any()) {
         const first = !onDeviceAI.checkedAt;
         onDeviceAI.refresh();
@@ -130,7 +130,8 @@
     /** Rewrite, Proofread and Write on a text of the slide. */
     openText(id, tool, api, target) {
       const language = this.languageName(), name = ui(tool.label).replace(/…$/, '');
-      const original = target ? target.text : '';
+      let original = target ? target.text : '';
+      if (target && id !== 'ai-proofread') original = aiSpacedText(aiRangeAt(target.host, target.start, target.end).cloneContents());   // (a line break reads as a space, never "Bignews")
       const task = { title: name, original, accept: text => this.replaceText(target, text, name) };
       if (id === 'ai-write') {
         Object.assign(task, { instruction: '', multiLine: true, original: original || '' });
@@ -190,7 +191,7 @@
       const found = this.findTarget(target);
       if (!found || editorLayers.refuses([found.host])) return;
       editor.nextLabel = ui('ai.history', { tool: label });
-      try { editorCanvas.change(() => aiFixRanges(found.host, items.map(item => Object.assign({}, item, { start: item.start + found.start, end: item.end + found.start })))); } finally { editor.nextLabel = null; }
+      try { editorCanvas.change(() => { aiFixRanges(found.host, items.map(item => Object.assign({}, item, { start: item.start + found.start, end: item.end + found.start }))); editorTools.unmarkSample(found.host); }); } finally { editor.nextLabel = null; }
     },
     /** Puts `text` in place of the words worked on (one undo step); its formatting outside those words stays. */
     replaceText(target, text, label) {
@@ -209,6 +210,7 @@
           lines.forEach((line, at) => { if (at) part.appendChild(host.ownerDocument.createElement('br')); part.appendChild(host.ownerDocument.createTextNode(line)); });
           range.insertNode(part);
           host.normalize();
+          editorTools.unmarkSample(host);
         });
       } finally { editor.nextLabel = null; }
     },
@@ -257,8 +259,10 @@
     },
     /** The slide's title (data-title) and its first heading get `text` (one undo step). */
     setTitle(scene, text, label) {
-      if (!scene.isConnected) { showToast(ui('ai.textGone')); return; }
+      if (!scene.isConnected) { showToast(ui('ai.textGone')); return false; }
       const code = editorLanguages.code();   // (a translation on show: the words are that translation, the original stays)
+      const locked = Array.from(scene.querySelectorAll('h1, h2')).find(element => !element.closest(AI_TEXT_SKIP));
+      if (locked && editorLayers.refuses([locked])) return false;
       editor.nextLabel = ui('ai.history', { tool: label });
       try {
         editor.edit(() => {
@@ -270,6 +274,7 @@
           if (heading && heading.hasAttribute('aria-label')) heading.setAttribute('aria-label', text);
         }, { node: scene });
       } finally { editor.nextLabel = null; }
+      return true;
     },
     /** The draft goes into the slide's speaker notes, after what they hold (one undo step). */
     addNotes(scene, text, label) {
@@ -307,7 +312,7 @@
         make: async hooks => {
           // what one question may hold, from the model itself (a long deck: summaries of pieces, again until they fit)
           const want = api === 'summarizer' ? { type: 'key-points', length: points ? 'short' : 'long', format: 'plain-text', context: 'A presentation, slide by slide.' } : { system: aiPromptFor('summary', { language, how: 'points', text: '' }).system };
-          const max = await onDeviceAI.lettersThatFit(api, onDeviceAI.language(), want, { onProgress: hooks.onProgress, signal: hooks.signal }, deck);
+          const max = await onDeviceAI.lettersThatFit(api, own || onDeviceAI.language(), want, { onProgress: hooks.onProgress, signal: hooks.signal }, deck);
           const text = await aiShrinkToFit(deck, max, piece => summarize(piece, hooks, false));
           const result = await summarize(text, hooks, true);
           return points ? aiBulletsOf(result).slice(0, 6).map(point => '- ' + point).join('\n') : aiCleanResult(result, 'notes');
@@ -379,13 +384,14 @@
       if (this.proof && this.proof.controller) this.proof.controller.abort();
       const scenes = editor.modelScenes(), language = aiBaseLanguage(editorLanguages.originalCode());   // (round 252: the model holds the original texts, whatever language the canvas shows)
       const proof = this.proof = { running: true, done: 0, total: scenes.length, items: [], controller: new AbortController() };
+      const redraw = () => { if (this.proof === proof && editor.panelTab === 'deck') editor.renderPanel(); };
       editor.renderPanel();
       try {
         for (const scene of scenes) {
           if (proof.controller.signal.aborted || this.proof !== proof) break;
           const units = this.proofUnits(scene).map(element => Object.assign({ element }, aiProofUnit(element))), texts = units.map(unit => unit.text);
           if (texts.join('').trim()) {
-            const found = await this.proofread(texts.join('\n'), api, { signal: proof.controller.signal, onProgress: share => { proof.progress = ui('ai.downloadingShare', { percent: Math.round(share * 100) }); editor.renderPanel(); } }, language);
+            const found = await this.proofread(texts.join('\n'), api, { signal: proof.controller.signal, onProgress: share => { proof.progress = ui('ai.downloadingShare', { percent: Math.round(share * 100) }); redraw(); } }, language);
             proof.progress = '';
             aiSplitCorrections(texts.map(text => text.length), found).forEach((list, at) => {
               const unit = units[at];
@@ -396,7 +402,7 @@
             });
           }
           proof.done++;
-          if (this.proof === proof) editor.renderPanel();
+          redraw();
         }
       } catch (error) {
         if (!proof.controller.signal.aborted) proof.error = aiFailedText(error);

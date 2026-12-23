@@ -12,7 +12,11 @@
         A kept correction keeps its slide and scope only when its chip set them (round 255: found by the slide's name); else they come from the words now (`words`: aiRoute's route), so "Make it shorter" set once to All slides is not All slides forever. `slides`: [{ name, title, backup }]. */
     fixedRoute(request, slides, words) {
       const key = aiRouteFixKey(request);
-      if (this.forced && this.forced.key === key) return this.forced.route;
+      if (this.forced && this.forced.key === key) {
+        const route = this.forced.route, at = route.slideName ? slides.findIndex(slide => slide && slide.name === route.slideName) : -1;
+        if (at >= 0) route.slide = route.number = at + 1;   // (the slide moved since: still that slide)
+        return route;
+      }
       const kept = this.list().find(item => item && item.request === key);
       if (!kept || !kept.route || !Array.isArray(kept.route.kinds) || ((kept.route.slideFixed || !words) && !kept.route.slideName && Number(kept.route.slide) > slides.length)) return null;   // (a slide number the deck no longer has; round 255: only when the chip set it)
       const route = Object.assign({ missing: false, missingName: '', range: null, list: null, remove: false }, kept.route, { kept: true });

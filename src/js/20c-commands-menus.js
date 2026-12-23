@@ -6,6 +6,7 @@
   function linkAddressOf(text, slides) {
     const address = String(text || '').trim(), lower = address.toLowerCase();
     if (/^(https?:|mailto:|#)/i.test(address)) return { href: address };
+    if (/^[^\s@/:]+@[^\s@/]+\.[^\s@/.]+$/.test(address)) return { href: 'mailto:' + address };
     if (/^[a-z][a-z0-9+.-]*:(?!\d+(\/|$))/i.test(address)) return { refused: 'scheme' };   // javascript:, data: … never
     const slide = slides.find(each => String(each.title || '').trim().toLowerCase() === lower) || slides.find(each => each.name === lower);
     if (slide) return { href: '#' + slide.name };

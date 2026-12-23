@@ -25,7 +25,7 @@
   const AI_KEY_NAMES = ['enter', 'return', 'esc', 'escape', 'space', 'spacebar', 'tab', 'ctrl', 'control', 'shift', 'alt', 'option', 'cmd', 'command', 'home', 'end', 'delete', 'del', 'backspace', 'pageup', 'pagedown', 'up', 'down', 'left', 'right', 'spatie', 'spatiebalk', 'espace', 'entrée', 'entree', 'échap', 'echap', 'retour', 'pijl', 'flèche'];
   /** The facts a rewrite must keep that the new words lost (round 253): the keys (`keys`: the words of the text's <kbd> parts), the key after "press", "druk op", "appuyez sur" (round 254: only one capital letter, a sign, F1 to F12 or a key name), and every number (compared by its digits: "1,000" is "1000"); [] when none was lost. */
   function aiLostFacts(before, after, keys) {
-    const old = String(before || ''), fresh = String(after || ''), lost = [], has = word => new RegExp('(?<![\\p{L}\\p{N}])' + word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'iu').test(fresh);
+    const old = String(before || '').replace(/^\d{1,2}: /gm, ''), fresh = String(after || ''), lost = [], has = word => new RegExp('(?<![\\p{L}\\p{N}])' + word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'iu').test(fresh);
     (keys || []).map(key => String(key).trim()).filter(Boolean).forEach(key => { if (!has(key) && !lost.includes(key)) lost.push(key); });
     const isKey = word => /^\p{Lu}$/u.test(word) || /^[^\s\p{L}\p{N}]$/u.test(word) || /^\d$/.test(word) || /^F(?:[1-9]|1[0-2])$/i.test(word) || AI_KEY_NAMES.includes(word.toLowerCase());
     for (const found of old.matchAll(/(?<![\p{L}])(?:press|hit|type|druk(?:\s+op)?|toets|appu(?:ie|y)\p{L}*(?:\s+sur)?|tape[sz]?)\s+(?:the\s+|de\s+|la\s+|sur\s+)?([\p{L}\p{N}]{1,12}|[^\s\p{L}\p{N}])(?![\p{L}\p{N}])/giu)) if (isKey(found[1]) && !has(found[1]) && !lost.includes(found[1])) lost.push(found[1]);
@@ -33,6 +33,9 @@
     const value = text => text.replace(/[\u00a0\u202f']/g, '').replace(/^[1-9]\d{0,2}([.,])\d{3}(?:\1\d{3})*(?!\d)/, group => group.replace(/[.,]/g, '')).replace(',', '.').replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
     const freshNumbers = (fresh.match(/\d+(?:[.,\u00a0\u202f']\d+)*/gu) || []).map(value);
     for (const found of old.matchAll(/(?<![\p{L}\p{N}.,])\d+(?:[.,\u00a0\u202f']\d+)*(?![\p{L}\p{N}])/gu)) if (!freshNumbers.includes(value(found[0])) && !lost.includes(found[0])) lost.push(found[0]);
+    const negatives = words => (words.match(/(?<![\p{L}\p{N}])[-\u2212](?=\d)\d+(?:[.,]\d+)*/gu) || []).map(found => value(found.slice(1)));
+    const kept = negatives(fresh);
+    negatives(old).forEach(number => { if (!kept.includes(number) && !lost.includes('-' + number)) lost.push('-' + number); });   // (a minus is part of the number)
     return lost;
   }
   /** The words of notes for a slide planned `seconds` long, as a speaker says about 130 words a minute (40 to 180; 60 when it has no planned time). */

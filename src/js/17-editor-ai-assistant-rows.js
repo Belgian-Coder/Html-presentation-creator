@@ -39,6 +39,7 @@
         } else if (action.type === 'setTime') {
           const target = action.slide ? this.sceneNamed(action.slide) : scene, number = target ? editor.modelScenes().indexOf(target) + 1 : '?';
           item.name = action.slide ? ui('ai.tTimeOf', { number }) : ui('ai.tTime');
+          if (target) action.seen = target.getAttribute('data-estimate') || '';
           item.body = diff(target && target.getAttribute('data-estimate') ? target.getAttribute('data-estimate') + ' s' : '', action.seconds + ' s', english);
         } else if (action.type === 'addSlide' || action.type === 'suggestChart') {
           const lines = action.type === 'addSlide' ? action.texts : action.data.map(row => row.label + ': ' + row.value);

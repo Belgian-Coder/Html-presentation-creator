@@ -196,7 +196,7 @@
         if (!units.length) return null;
         return { code: file ? (file.getAttribute('target-language') || '').toLowerCase().replace(/_/g, '-') : '', entries: units.map(unit => {
           const id = unit.getAttribute('id') || '', source = unit.querySelector('source'), target = unit.querySelector('target');
-          return { id, slide: id.split('#')[0], original: source ? source.textContent : undefined, text: target ? target.textContent : '' };
+          return { id, slide: id.split('#')[0], kind: unit.getAttribute('resname') || '', original: source ? source.textContent : undefined, text: target ? target.textContent : '' };
         }) };
       }
       const table = this.parseCsv(text);
@@ -216,7 +216,7 @@
       const named = known.includes(codes[at]) ? codes[at] : (at > 0 && at !== idColumn && deckLanguages.PATTERN.test(codes[at]) ? codes[at] : '');
       return { code: named, entries: table.slice(1).map(line => {
         const id = idColumn >= 0 ? (line[idColumn] || '').trim() : '';
-        return { id, slide: slideColumn >= 0 ? (line[slideColumn] || '').trim() : id.split('#')[0], original: originalColumn >= 0 ? line[originalColumn] : undefined, text: line[at] || '' };
+        return { id, slide: slideColumn >= 0 ? (line[slideColumn] || '').trim() : id.split('#')[0], kind: header.includes('kind') ? (line[column('kind')] || '').trim() : '', original: originalColumn >= 0 ? line[originalColumn] : undefined, text: line[at] || '' };
       }) };
     },
     /** The text of a translation file: UTF-16 by its mark, else UTF-8, else the Windows code page (Excel's plain "CSV"). */
@@ -240,7 +240,7 @@
       const rows = this.rows(), used = new Set(), changes = [];
       let skipped = 0, same = 0;
       data.entries.forEach(entry => {
-        const matches = row => !used.has(row) && (entry.original === undefined || this.sameWords(this.toText(row.kind, deckLanguages.readUnit(row.element)), entry.original));
+        const matches = row => !used.has(row) && (!entry.kind || entry.kind === row.kind) && (entry.original === undefined || this.sameWords(this.toText(row.kind, deckLanguages.readUnit(row.element)), entry.original));
         const row = rows.find(item => item.id === entry.id && matches(item)) || rows.find(item => (!entry.slide || item.scene.getAttribute('data-name') === entry.slide) && entry.original !== undefined && matches(item));
         if (!row) { skipped++; return; }
         used.add(row);

@@ -51,7 +51,7 @@
   /** True when a request asks for a timing plan of the whole talk ("Plan a 10-minute talk", "Verdeel de tijd over 10 minuten"): a total and the timing words, never about this slide only. */
   function aiPlansTalk(request) {
     const text = String(request || '');
-    return aiTotalSeconds(text) > 0 && aiAsksTiming(text) && !/(?<![\p{L}])(?:this|that|the current|deze|dit|die|cette|ce)\s+(?:slide|dia|diapositive|diapo)(?![\p{L}])/iu.test(text);
+    return aiTotalSeconds(text) > 0 && aiAsksTiming(text) && !/(?<![\p{L}])(?:this|that|the current|deze|dit|die|cette|ce)\s+(?:slide|dia|diapositive|diapo)(?![\p{L}])/iu.test(text) && !/(?<![\p{L}])(?:slide|dia|diapositive|diapo)\s+#?\d/iu.test(text);   // ("slide 2": that slide, not the talk)
   }
   /** An answer as lines: its own lines, else its numbered points ("1. … 2. …") one a line. */
   function aiAnswerLines(text) {
