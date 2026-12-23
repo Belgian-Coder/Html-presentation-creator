@@ -468,7 +468,8 @@ export async function hash(ctx) {
     await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, bubbles: true })); 1`); await settle(300);
     const moved = await index(), NAME = `document.querySelector('#stage > section.scene.is-active').dataset.name`, POS = `[...document.querySelectorAll('#stage > section.scene')].indexOf(document.querySelector('#stage > section.scene.is-active'))`;
     check(at === await evaluate(`[...document.querySelectorAll('#stage > section.scene')].findIndex(s => s.dataset.name === 'numbers')`), 'phone hash: #numbers did not open the slide numbers');
-    check(moved !== at && await evaluate(`history.length`) > before, 'phone hash: Next after a load at #name did not add a history entry (' + before + ' to ' + await evaluate(`history.length`) + ')');
+    // (the browser keeps at most 50 entries: at that cap the length cannot grow, and the Back check below proves the new entry)
+    check(moved !== at && (before >= 50 || await evaluate(`history.length`) > before), 'phone hash: Next after a load at #name did not add a history entry (' + before + ' to ' + await evaluate(`history.length`) + ')');
     await evaluate(`history.back(); 1`);
     check(await waitFor(`${POS} === ${at}`, 6000), 'phone hash: the browser Back did not return to #numbers (at ' + await evaluate(NAME) + ')');
     await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, bubbles: true })); 1`); await settle(300);
