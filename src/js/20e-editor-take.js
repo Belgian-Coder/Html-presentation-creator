@@ -130,6 +130,8 @@
         recorder = new MediaRecorder(new MediaStream([track].concat(sound ? [sound] : [])), { mimeType: choice.type, videoBitsPerSecond: videoBitrate(height), audioBitsPerSecond: VIDEO_AUDIO_BITS });
       } catch (error) { this.notStarted('take.failed', error && error.message, cut); return; }
       const segment = { id: 'take-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), ms: 0, cut: null, cues: [], mime: choice.type, partial: true };
+      const session = this.segments.length ? this.segments[0].session : segment.id;   // (a retake stays in its take; another tab's recording is another take)
+      if (session) segment.session = session;
       if (cut) segment.retakes = { keep: cut.keep.map(kept => [kept.id, kept.cut]), drop: cut.drop };   // (the old end goes once the new one is there)
       const current = this.current = { segment, recorder, cut, chunks: [], seq: 0, writes: Promise.resolve(), started: performance.now() };
       if (cut && this.storeIsOld) current.unkept = current.forgotten = true;   // (the store keeps the older, whole take)
@@ -511,6 +513,8 @@
       const got = await this.ask('readonly', store => store.getAll());
       let notes = (got && Array.isArray(got.value) ? got.value : []).filter(note => note && typeof note.id === 'string' && note.ms > 0)
         .sort((first, second) => first.at - second.at).map(note => Object.assign(note, { cues: Array.isArray(note.cues) ? note.cues : [] }));
+      const newest = notes[notes.length - 1];
+      if (newest) notes = notes.filter(note => note.session === newest.session);   // (two tabs record apart: one take at a time, the newest; an older one shows once this one is discarded)
       for (const note of notes.filter(note => note.retakes)) {   // (closed during a retake: it replaces the old end if it holds video)
         const { keep, drop } = note.retakes;
         if (!(await this.blobOf(note)).size) {

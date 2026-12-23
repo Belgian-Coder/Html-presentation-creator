@@ -130,3 +130,10 @@ test('Animation › None takes the click away that came with the animation, and 
   chooseAnimation(added, ''); chooseAnimation(own, '');
   assert.deepEqual([[...added.names], [...own.names]], [[], ['data-reveal-step']]);
 });
+
+test('two tabs that recorded apart are two takes: the newest is shown, the older stays in the store (B2)', async () => {
+  const { takeRecorder, stored } = takeStub();
+  [{ id: 'a', at: 1, ms: 5000, session: 'a' }, { id: 'b', at: 2, ms: 4000, session: 'b' }, { id: 'c', at: 3, ms: 3000, session: 'a' }].forEach(note => stored.set(note.id, note));
+  assert.deepEqual((await takeRecorder.stored()).map(item => item.id), ['a', 'c']);
+  assert.equal(stored.size, 3);
+});
