@@ -2,7 +2,7 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
-## Next release
+## 1.0.13 (23 December 2026)
 
 - On-device AI: accepted words are no longer removed by Ready to present as example text.
 - The assistant keeps the click steps of speaker notes, and adds new notes without dropping old ones.
