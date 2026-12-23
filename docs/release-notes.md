@@ -4,6 +4,10 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+**Sharing**
+
+- **The audience card's second button** is called "Check the slides first…" (it showed the slides, it never picked them one by one), and on a phone its list shows "+N more" where it hid slides.
+
 **While presenting**
 
 - **The broadcast overlay's button** keeps saying Hide while the name banner is up, also after the overlay window was slow for a while.

@@ -119,6 +119,10 @@
 .pack-footer { position: sticky; bottom: 0; z-index: 1; padding-block: 8px; background-color: var(--color-surface); }   /* (the primary button stays in sight whatever the list's length) */
 .scope-list.has-pictures { padding: 2px; list-style: none; max-height: min(300px, 40vh); grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px 8px; }   /* (Save a copy with the slides only: a small picture of each slide) */
 .scope-list.has-pictures li { display: grid; gap: 4px; min-width: 0; }
+.scope-list.has-pictures li.scope-more { grid-column: 1 / -1; margin-left: 0; }
+.scope-list.has-pictures li[hidden] { display: none; }
+.scope-list.has-pictures .scope-more-button { justify-self: center; align-self: center; min-width: 170px; text-align: center; align-content: center; justify-content: center; }
+@media (max-width: 600px) { .scope-list.has-pictures { max-height: none; } }   /* (a phone: the window scrolls, never the list inside it) */
 .scope-list .editor-thumb-stage:empty { background: linear-gradient(100deg, color-mix(in srgb, var(--color-text) 6%, var(--color-background)) 30%, color-mix(in srgb, var(--color-text) 20%, var(--color-background)) 50%, color-mix(in srgb, var(--color-text) 6%, var(--color-background)) 70%) 100% 0 / 200% 100%; animation: shimmer 1.2s linear infinite; }   /* (a slide picture not drawn yet: a clear skeleton, never a blank tile) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .scope-list .editor-thumb-stage:empty { animation: none; } }
 .scope-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm, .8rem); }

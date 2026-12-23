@@ -149,7 +149,7 @@
         shrink.hidden = !media.big;
         const bytes = made && made.length ? made.length - textsSaving : 0;
         return (media.total ? ui('scope.media', { kept: media.kept, total: media.total, size: mediaInventory.megabytes(media.size) }) : '') + (bytes ? ' ' + ui('scope.fileSize', { size: mediaInventory.megabytes(bytes) }) : '') + (cut ? ' ' + ui('scope.linksCut', { count: cut }) : '');
-      }, onChange: picked => { go.disabled = !picked.scenes.length; }, pictures: true });
+      }, onChange: picked => { go.disabled = !picked.scenes.length; }, pictures: true, collapse: matchMedia('(max-width: 600px)').matches ? 6 : 0 });   // (a phone: two rows and "+N more", not a list that scrolls inside the window with no sign of it)
       editorCopyReceipt.place(box, box.querySelector('.editor-buttons'), () => this.copyOptions(scope.picked(), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }));   // (round 249: what leaves with this copy)
       go.addEventListener('click', () => {
         const picked = scope.picked();
