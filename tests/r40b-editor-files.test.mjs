@@ -87,7 +87,7 @@ test('a slide with the author\'s own notes, narration or picture is no empty cov
   assert.equal(holdsOwn(node({}, { querySelectorAll: selector => (selector === 'img[data-asset]' ? [node({ 'data-asset': 'img/me.jpg' })] : []) })), true);
 });
 
-test('a Word table of contents and an unticked section header leave nothing behind', () => {
+test('a slide knows which section header gave it its chapter', () => {
   const { plan } = load([['plan', '17-editor-office-read.js']]);
   const record = (title, layout, points = []) => ({ title, layout, points: points.map(text => ({ text, level: 0 })), notes: [], pictures: [], subtitle: '', table: null, hidden: false });
   const slides = plan.call({ MAX_POINTS: 8 }, [record('Secret', 'secHead'), record('Shown', '', ['a'])], () => {});

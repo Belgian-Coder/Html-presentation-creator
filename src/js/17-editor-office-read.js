@@ -288,13 +288,13 @@
         const id = xmlTree.attr(node, 'w:styleId'), name = (xmlTree.attr(xmlTree.first(node, 'name'), 'w:val') || '').toLowerCase();
         const outline = xmlTree.first(xmlTree.first(node, 'pPr'), 'outlineLvl'), basedOn = xmlTree.first(node, 'basedOn');
         const heading = /^heading (\d)$/.exec(name);
-        raw[id] = { level: outline ? parseInt(xmlTree.attr(outline, 'w:val'), 10) : heading ? Number(heading[1]) - 1 : null, title: name === 'title', subtitle: name === 'subtitle', toc: /^toc( [1-9]| heading)$/.test(name), basedOn: basedOn && xmlTree.attr(basedOn, 'w:val') };
+        raw[id] = { level: outline ? parseInt(xmlTree.attr(outline, 'w:val'), 10) : heading ? Number(heading[1]) - 1 : null, title: name === 'title', subtitle: name === 'subtitle', basedOn: basedOn && xmlTree.attr(basedOn, 'w:val') };
       });
       const styles = {};
       Object.keys(raw).forEach(id => {
         let style = raw[id], level = style.level, seen = 0;
         while (level === null && style.basedOn && raw[style.basedOn] && seen++ < 10) { style = raw[style.basedOn]; level = style.level; }
-        styles[id] = { level: level === null || !(level >= 0 && level < 9) ? -1 : level, title: raw[id].title, subtitle: raw[id].subtitle, toc: raw[id].toc };
+        styles[id] = { level: level === null || !(level >= 0 && level < 9) ? -1 : level, title: raw[id].title, subtitle: raw[id].subtitle };
       });
       return styles;
     },
@@ -308,8 +308,7 @@
         else if (name === 'tbl') blocks.lost += xmlTree.all(node, 'blip').length + xmlTree.all(node, 'imagedata').length, blocks.push({ type: 'table', rows: this.tableRows(node), table: this.tableOf(node) });
         else if (name === 'p') {
           const props = xmlTree.kids(node, 'pPr')[0], styleNode = props && xmlTree.kids(props, 'pStyle')[0], numbering = props && xmlTree.kids(props, 'numPr')[0];
-          const styleId = (styleNode && xmlTree.attr(styleNode, 'w:val')) || '', style = styles[styleId] || { level: -1 };
-          if (style.toc || /^TOC([1-9]|Heading)$/.test(styleId)) return;   // (a table of contents is no text of the talk)
+          const style = styles[styleNode && xmlTree.attr(styleNode, 'w:val')] || { level: -1 };
           const outline = props && xmlTree.kids(props, 'outlineLvl')[0], own = outline ? parseInt(xmlTree.attr(outline, 'w:val'), 10) : NaN;
           const listLevel = numbering ? parseInt(xmlTree.attr(xmlTree.kids(numbering, 'ilvl')[0], 'w:val'), 10) || 0 : -1;
           const numId = numbering && xmlTree.attr(xmlTree.kids(numbering, 'numId')[0], 'w:val');

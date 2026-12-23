@@ -19,7 +19,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 **Imports and layouts**
 
 - **Import on the start screen** makes a new talk with its own name, language and length.
-- **PowerPoint and Word import** drop unticked section titles and tables of contents, and stop when you close the window.
+- **PowerPoint and Word import** drop unticked section titles, and stop when you close the window.
 - **Outlines** keep notes of slides titled "Template ...", quote titles, and covers with your own notes or pictures.
 - **Change layout** keeps pen drawings, the camera and the break timer.
 - **Duplicated drawings** (SVG) keep their gradients and reused shapes.
