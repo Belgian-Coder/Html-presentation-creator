@@ -9,7 +9,7 @@
        - the other sign is thousands only before exactly three digits with 1 to 3 digits before it, else decimals.
        So in English 12,500 is twelve thousand and 1.500 is one and a half; in German (<html lang="de">) the reverse.
      A minus counts only right before the number and not after a letter or digit ("COVID-19" is 19, "2020-2024" 2020). */
-  function documentDecimalMark(lang = document.documentElement.lang || 'en') {
+  function documentDecimalMark(lang = shownLanguage.as || document.documentElement.lang || 'en') {   // (or the language of the file being made)
     // the decimal sign of language `lang` (default: the one the page shows): #deck data-decimal="," or ".", else as the language writes it (unknown: English)
     const deckElement = document.getElementById('deck');
     const own = deckElement && deckElement.getAttribute('data-decimal');
@@ -39,7 +39,7 @@
   }
   /** The short code of the language the slides are shown in ("nl" for nl-BE; none: "en"). */
   function numberLanguage() {
-    const lang = typeof document !== 'undefined' && document.documentElement ? document.documentElement.lang : '';
+    const lang = shownLanguage.as || (typeof document !== 'undefined' && document.documentElement ? document.documentElement.lang : '');
     return (lang || 'en').toLowerCase().split('-')[0];
   }
   /** The digits from which the shown language (or `lang`) writes thousands marks: 4 in French ("1 200", as French typography asks), else 5 ("1200", "12,500"). */

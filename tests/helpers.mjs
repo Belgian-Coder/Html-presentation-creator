@@ -97,7 +97,7 @@ export function load(requested, stubs = {}) {
     const text = sourceOf(name, file);
     return /^ *(?:(?:async )?function|const) /.test(text) ? text : 'globalThis.' + name + ' = ({ ' + text.trim().replace(/,$/, '') + ' }).' + name + ';';
   }).join('\n');
-  const context = vm.createContext({ runSafely: (what, run) => run(), ...(names.includes('documentDecimalMark') ? pageStub() : {}), ...stubs });   // (runSafely: a mistake shows in the test)   // (its language: English, unless the test says another)
+  const context = vm.createContext({ runSafely: (what, run) => run(), shownLanguage: {}, ...(names.includes('documentDecimalMark') ? pageStub() : {}), ...stubs });   // (runSafely: a mistake shows in the test)   // (its language: English, unless the test says another)
   vm.runInContext(code + '\n' + names.map(name => 'globalThis.' + name + ' = ' + name + ';').join('\n'), context);
   return context;
 }

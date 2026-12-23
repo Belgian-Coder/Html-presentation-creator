@@ -50,7 +50,7 @@ test('cue sheet notes: bare words stay and each list item is a line of its own',
   const { editorShowPack } = load(['editorShowPack', ...NOTES], { formatMinutesSeconds: String, cueRowsOf: (talk, how) => { notes = how.notes; throw new Error('enough'); }, slideWordsHtml: text => text, escapeHtml: text => text, ui: (key, values) => 'click ' + values.step });
   editorShowPack.slideLists = () => ({ talk: [], backups: [] });
   editorShowPack.titleIn = () => '';
-  assert.throws(() => editorShowPack.cueSheet({}, 0), /enough/);
+  assert.throws(() => editorShowPack.cueSheetPage({}, 0), /enough/);
   editorShowPack.notesIn = () => asideOf('Say hello<ul><li>One</li><li data-note-step="2">Two</li></ul>');
   assert.equal(notes({}), '<p>Say hello</p><p>One</p><p><b class="at">click 2</b> Two</p>');
 });

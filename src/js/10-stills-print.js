@@ -180,6 +180,8 @@
         const notes = document.createElement('div');
         notes.className = 'print-notes';
         notes.innerHTML = notesOf(scene, false, 'handout');
+        const aside = scene.querySelector('.speaker-notes');
+        if (aside && aside.getAttribute('lang')) notes.lang = aside.getAttribute('lang');   // (translated notes say their language)
         page.appendChild(notes);
       }
       pages.appendChild(page);
@@ -190,6 +192,7 @@
     pageStyle.textContent = withNotes ? '@page { size: A4 portrait; margin: 10mm; background: #fff; }' : '@page { size: ' + widthMm + 'mm ' + (widthMm * 9 / 16 + .2).toFixed(2) + 'mm; margin: 0; background: #fff; }';   // (a slide fills its page; A4 keeps white margins, also with Background graphics on)
     pages.style.setProperty('--print-page-height', (widthMm * 9 / 16 + .1).toFixed(2) + 'mm');
     document.head.appendChild(pageStyle);
+    if (stage.getAttribute('lang')) pages.lang = stage.getAttribute('lang');   // (outside the stage: without it English words break by the French or Dutch rules)
     document.body.appendChild(pages);
     fitPrintTitles(pages);
     root.classList.add('is-printing');

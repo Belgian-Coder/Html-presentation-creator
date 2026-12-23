@@ -254,7 +254,7 @@
       return '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
         '<title>' + escapeHtml(editorTitle()) + ' · ' + escapeHtml(ui('editor.pack.printTitle')) + '</title>\n<meta http-equiv="refresh" content="0; url=' + escapeHtml(link) + '">\n' +
         '<style>body { font: 18px/1.5 system-ui, sans-serif; max-width: 30em; margin: 12vh auto; padding: 2em; border: 1px solid #d7d8de; border-radius: 16px; box-shadow: 0 12px 40px rgb(0 0 0 / .08); } h1 { margin-top: 0; letter-spacing: -.02em; } a { display: inline-block; padding: .5em 1.2em; border-radius: 99px; background: #0b57d0; color: #fff; text-decoration: none; }</style>\n</head>\n<body>\n' +
-        '<h1>' + slideWordsHtml(editorTitle()) + '</h1>\n<p>' + escapeHtml(ui('editor.pack.printNote')) + '</p>\n<p><a href="' + escapeHtml(link) + '">' + escapeHtml(ui('editor.pack.printLink')) + '</a></p>\n</body>\n</html>\n';
+        '<h1>' + slideWordsHtml(editorTitle(), editorLanguages.code() || editorLanguages.originalCode()) + '</h1>\n<p>' + escapeHtml(ui('editor.pack.printNote')) + '</p>\n<p><a href="' + escapeHtml(link) + '">' + escapeHtml(ui('editor.pack.printLink')) + '</a></p>\n</body>\n</html>\n';
     },
 
     /** The version's name for the files' words. */
@@ -285,14 +285,16 @@
       own.innerHTML = translated;
       return notesWithoutSamples(own);
     },
-    /** The cue sheet as a page of its own: one row per slide of the version (no backup slides, none marked Skip), then the backup slides. */
-    cueSheet(picked, now) {
+    /** The cue sheet as a page of its own, its slide words, cues and marks in the language the editor shows. */
+    cueSheet(picked, now) { return asLanguage(editorLanguages.code() || editorLanguages.originalCode(), () => this.cueSheetPage(picked, now)); },
+    /** One row per slide of the version (no backup slides, none marked Skip), then the backup slides. */
+    cueSheetPage(picked, now) {
       const { talk, backups } = this.slideLists(picked);
       const slideTitle = scene => this.titleIn(scene);
       const rows = cueRowsOf(talk, {
         number: (scene, at) => at + 1, title: scene => slideHeadingOf(scene, editorLanguages.code()), chapter: slideTitle, seconds: scene => editorRoutes.secondsOf(scene, picked.route), by: formatMinutesSeconds,   // (round 304: a version plans its own times)
         speaker: scene => editorSpeakers.inForce(scene),   // (from the whole talk: a version may start after the name was given)
-        clicks: scene => stepCues(scene, this.clickCue),
+        clicks: scene => stepCues(editorLanguages.bakedScene(scene), this.clickCue),
         notes: scene => {   // (the starter's example tips are not the speaker's words; round 246: nor the bridge lines, notesWithoutSamples; round 319: every line, also bare words and each list item)
           const notes = this.notesIn(scene);
           return (notes ? noteLinesOfNotes(notes) : []).map(line => {
@@ -308,7 +310,7 @@
         'table { border-collapse: collapse; width: 100%; }\nth, td { border-bottom: 1px solid #bbb; padding: 5px 7px; vertical-align: top; text-align: left; }\nth { background: #eeeef2; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: #555; }\ntr { break-inside: avoid; }\n' +
         'td.cue-number { width: 2.2em; text-align: right; font-weight: 700; }\ntd.cue-title { font-weight: 700; width: 11em; }\n.cue-title small { display: block; margin-top: 2px; font-weight: 400; font-size: .85em; color: #555; }\ntd.cue-time { white-space: nowrap; width: 5.5em; }\n.cue-time span { display: block; }\nol { margin: 0; padding: 0; list-style: none; }\n.cue-clicks li b { display: inline-block; min-width: 1.4em; }\n.cue-cues { margin: 4px 0 0; padding: 0; list-style: none; font-size: .92em; }\n.cue-cues span { color: #555; }\np { margin: 0 0 4px; }\n.at { color: #7a3d00; }\n.cue-none { color: #777; }\n@media (max-width: 600px) { table, tbody, tr, td { display: block; } thead, colgroup { display: none; } tr { margin: 0 0 10px; padding: 6px 8px; border: 1px solid #bbb; border-radius: 8px; } th, td { border: 0; padding: 2px 0; } td.cue-number { width: auto; text-align: left; } td.cue-title { width: auto; font-size: 1.1em; } td.cue-time { width: auto; white-space: normal; } .cue-time b, .cue-time span { display: inline; } .cue-time span { margin-left: .5em; } td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: #555; } }\n</style>\n</head>\n<body>\n' +
         '<header><h1>' + slideWordsHtml(editorTitle()) + '</h1><p>' + escapeHtml(summary.join(' · ')) + '</p></header>\n' + cueTableHtml(rows, false) + '\n' +
-        (backups.length ? '<h2>' + escapeHtml(ui('editor.pack.backupSlides')) + '</h2>\n<ul>' + backups.map(scene => '<li>' + escapeHtml(slideTitle(scene)) + '</li>').join('') + '</ul>\n' : '') + '</body>\n</html>\n';
+        (backups.length ? '<h2>' + escapeHtml(ui('editor.pack.backupSlides')) + '</h2>\n<ul>' + backups.map(scene => '<li>' + slideWordsHtml(slideTitle(scene)) + '</li>').join('') + '</ul>\n' : '') + '</body>\n</html>\n';
     },
 
     /** Every picture, video and sound the version uses: [{ name, kind, format, bytes, places: ['slide 3 "Title"'], missing }] in the order of first use. */

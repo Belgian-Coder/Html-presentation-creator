@@ -283,7 +283,7 @@
       const deckName = this.box.querySelector('.rv-deck');
       if (deckName) deckName.classList.toggle('sr-only', !!reading.title && reading.title.replace(/\s+/g, ' ').trim() === shownTitle().replace(/\s+/g, ' ').trim());   // (round 298: the bar's name is not shown twice when the page's heading says it; screen readers keep the page's h1)
       page.setAttribute('data-slide', scene.dataset.name);
-      page.setAttribute('lang', document.documentElement.lang || 'en');
+      page.setAttribute('lang', stage.getAttribute('lang') || document.documentElement.lang || 'en');   // (as the live slide: a word without a translation is in the written language)
       const html = '<figure class="rv-slide still-slide" aria-hidden="true"></figure><p class="rv-count">' + englishHtml(ui('readview.slideOf', { place: slideCounterText(index) })) + '</p><h2 class="rv-title">' + title + '</h2>\n' +
         (reading.html.trim() ? reading.html : '<p class="rv-empty">' + englishHtml(ui('readview.empty')) + '</p>') +
         (more ? '<p class="rv-more">' + englishHtml(ui('readview.moreComes')) + '</p>' : '');   // (the page is in the slides' language: the window's own words say lang="en")

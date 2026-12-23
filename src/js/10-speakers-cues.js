@@ -108,7 +108,7 @@
           else if ((match = /^([a-z]{2,3}(?:-[a-z0-9]+)?)\s*=\s*(.+)$/i.exec(part))) {   // ("nl = Geluid: zachte muziek": the cue in the language the page shows; without "Kind:" the words are the text)
             const lang = match[1].toLowerCase(), words = this.kindAndText(match[2]);
             if (!this.knownLanguages().includes(lang)) cue.problems.push({ key: 'cues.problemUnknown', part });
-            else if (lang === String(deckLanguages.code).toLowerCase()) { if (words) { cue.kind = words[1].trim() || cue.kind; cue.text = words[2].trim(); } else cue.text = match[2].trim(); }
+            else if (lang === String(shownLanguage.as || deckLanguages.code).toLowerCase()) { if (words) { cue.kind = words[1].trim() || cue.kind; cue.text = words[2].trim(); } else cue.text = match[2].trim(); }
           }
           else if (part) cue.problems.push({ key: 'cues.problemUnknown', part });
         });
@@ -120,7 +120,7 @@
     /** True when a slide of the page has cues. */
     any() { return scenes.some(scene => scene.hasAttribute('data-cues')); },
     /** The cue as words: "Sound: intro music". */
-    label(cue) { return cue.kind + (cue.text ? (/^fr/i.test(deckLanguages.code || deckLanguages.originalCode || '') ? '\u202f: ' : ': ') + cue.text : ''); },
+    label(cue) { return cue.kind + (cue.text ? (/^fr/i.test(shownLanguage.as || deckLanguages.code || deckLanguages.originalCode || '') ? '\u202f: ' : ': ') + cue.text : ''); },
     /** When it goes and when the operator stands by, in words: "at click 2 · stand by 1 slide before". */
     timing(cue) {
       const when = cue.click === 'start' ? ui('cues.timeStart') : cue.click === 'end' ? ui('cues.timeEnd') : ui('cues.timeClick', { n: cue.click });
