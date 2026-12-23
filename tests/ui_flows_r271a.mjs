@@ -72,6 +72,7 @@ export async function r271a({ call, evaluate, waitFor, sleep, press, check, prob
   check(await evaluate(`window.__said.some(x => x.cancel) && document.querySelector('.presenter-listen').getAttribute('aria-pressed') === 'false'`), 'r271a: another slide did not stop Listen');
   // P3: Esc closes the view and the keyboard goes to the Presenter button
   await evaluate(`document.body.focus(); 1`); await press('Escape'); await sleep(900);
+  if (await evaluate(`!!document.querySelector('.presenter-view')`)) { await press('Escape'); await waitFor(`!document.querySelector('.presenter-view')`, 4000); }   // (the first Esc closes the open set-up box)
   const gone = await evaluate(`!document.querySelector('.presenter-view') ? document.activeElement.id : 'still open'`);
   check(gone === 'btnPresenter', 'r271a P3: after Esc the keyboard is on ' + gone);
   // G3: closing the presenter view (its Exit button; P only opens it, Esc is the same path) stops Listen

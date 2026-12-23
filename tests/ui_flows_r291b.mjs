@@ -147,6 +147,6 @@ export async function r291b({ call, evaluate, waitFor, sleep, check, problems, s
   check((await evaluate(SAVED)).length === firstNames.length + 1, 'r291b G1: the second save does not hold the duplicated slide (' + (await evaluate(SAVED)).length + ' saved, ' + await listed() + ' in the editor)');
   const secondSave = await evaluate(`({ picks: window.__r291Picks, writes: window.__r291Writes, id: ${idOf}, dialog: !!document.querySelector('.editor-dialog:not([hidden])'), chip: document.querySelector('.editor-file > span').textContent, mark: window.__r291Mark })`);
   check(secondSave.picks === 1 && secondSave.writes === 2 && secondSave.id === firstSave.id && !secondSave.dialog && secondSave.chip === 'project-aurora.html' && secondSave.mark === 1, 'r291b G1: the secondSave save opened the save window, asked, or gave the file a new deck id: ' + JSON.stringify({ firstSave, secondSave }));
-  await evaluate(`document.querySelector('.editor-bar [data-action="undo"]').click(); 1`); await sleep(900);
+  for (let step = 0; step < 2; step++) { await evaluate(`document.querySelector('.editor-bar [data-action="undo"]').click(); 1`); await sleep(900); }   // (the duplicated slide, then the fresh talk)
   check(await evaluate(`document.querySelector('.editor-file > span').textContent`) === 'Presentation.html', 'r291b F8: after Undo of the fresh talk the file chip does not say Presentation.html again');
 }

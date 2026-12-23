@@ -92,6 +92,8 @@
         parts.forEach(part => { if (held.some(item => item.marker === part[0] && item.element.id === 'deckFonts')) { const all = faces(part[1]); part[1] = usedFontFaces(part[1], copy, heldCustomCss ? heldCustomCss.data : undefined); left.faces = all - faces(part[1]); } });   // (only the fonts it uses; the icons go with the editor)
       }
       if (view) { const effects = dropUnusedEffectCss(copy, held.filter(item => !/gzip/.test(item.element.getAttribute('type') || '')).map(item => item.data)); left.effects = effects.count; left.effectBytes = effects.bytes; }   // (round 256, lean copies: the looks of the effects no slide uses go, as the editor's code does)
+      const had = this.model.getElementById('deck'), has = copy.getElementById('deck');
+      left.said = ['data-transcripts', 'data-rehearsal-audio'].filter(name => had && has && had.hasAttribute(name) && !has.hasAttribute(name));   // (narrowToSlides takes them out too, before COPY_POLICY counts)
       return Object.assign(built, { assets: assets || null, left });
     },
     /** The model as an HTML file for a destination (finishCopy), unused files dropped. */

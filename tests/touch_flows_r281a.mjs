@@ -19,7 +19,7 @@ export async function r281a({ call, evaluate, waitFor, sleep, check, problems, d
   // P6 the first hint on a landscape tablet names the tap zones
   if (!await device(1180, 820)) { problems.push('r281a: the lying tablet did not start'); return; }
   await evaluate(`localStorage.clear(); 1`);
-  await device(1180, 820); await sleep(5500, true);
+  await device(1180, 820, '?hint=1#numbers'); await waitFor(`!!document.querySelector('.fullscreen-hint.is-keys')`, 9000);   // (it shows for about three seconds; the first slide says it itself)
   const hint = await evaluate(`(h => h ? h.textContent : null)(document.querySelector('.fullscreen-hint.is-keys'))`);
   check(hint !== null && /tap/i.test(hint), 'r281a P6: the hint on a tablet says ' + JSON.stringify(hint));
   // P3 the editor lying down at 1366 x 1024: both docks fold while the keyboard is up, and come back

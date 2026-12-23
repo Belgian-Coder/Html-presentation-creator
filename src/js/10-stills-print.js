@@ -53,7 +53,7 @@
     /** The cue state of a slide (live, or a still copy laid out on the page) as plain data: click items, effects, focus, readable words. */
     snapshot(scene) {
       const shown = element => { for (let node = element; node && node !== scene; node = node.parentElement) { const style = getComputedStyle(node); if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) < 0.15) return false; } return true; };
-      const classesOf = element => Array.from(element.classList).filter(name => !/^(fx-(live|first|still|paused|frozen|instant|open)|[a-z]+-instant|is-.*)$/.test(name)).sort().join('.');   // (the run-state marks of an effect are not compared)
+      const classesOf = element => Array.from(element.classList).filter(name => !/^(fx-(live|first|still|static|paused|frozen|instant|open)|[a-z]+-instant|is-.*)$/.test(name)).sort().join('.');   // (the run-state marks of an effect are not compared)
       const mark = (element, name) => element.classList.contains(name) ? name : '-';
       const words = [], walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT), fxSelector = effects.map(effect => effect.selector).join(', ');
       while (walker.nextNode()) {   // (an effect draws its own words: they are in its parts)

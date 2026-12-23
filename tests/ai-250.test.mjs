@@ -119,6 +119,9 @@ test('A1, A4, A5, A13: the receipt names a language baked in, the other themes, 
   assert.deepEqual(out, [{ key: 'copy.receipt.transState', count: 219, own: false }, { key: 'copy.receipt.translations', count: 218, names: ['nl', 'fr'], own: true }, { key: 'copy.receipt.themes', count: 8, own: true }],
     'notes kept as transcripts on every slide are not left out; machine-translation marks are the editor\'s');
   assert.equal(plain(policy.copyReceiptOut([{ row: notesRow, count: 26 }], { transcripts: 1 }))[0].count, 25);
+  const said = (removed, left) => plain(policy.copyReceiptOut(removed, left)).map(item => item.key).join();
+  assert.equal(said([], { said: ['data-rehearsal-audio', 'data-transcripts'] }), 'copy.receipt.recordings,copy.receipt.transcripts', 'what was said leaves with the slides that are left out');
+  assert.equal(said([{ row: policy.COPY_POLICY.find(row => row[2] === 'data-rehearsal-audio'), count: 1 }], { said: ['data-rehearsal-audio'] }), 'copy.receipt.recordings', 'and is said once');
   assert.equal(englishUi('copy.receipt.translations', { count: 218, list: 'Nederlands, Français' }), 'translations into Nederlands, Français (218 texts)');
   assert.equal(englishUi('copy.receipt.themes', { count: 8 }), 'other themes (8) and their fonts');
   for (const key of policy.COPY_RECEIPT_EDITOR_PARTS) assert.ok(Object.values(policy.COPY_RECEIPT_KEYS).includes(key), key + ' is a receipt line');

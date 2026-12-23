@@ -55,9 +55,11 @@ export async function ai267b({ call, evaluate, waitFor, sleep, check, problems, 
 
   // ---- A7 and A8: a Dutch talk from notes ----
   const key = async (name, code, vk, modifiers = 0) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, key: name, code, windowsVirtualKeyCode: vk }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, key: name, code, windowsVirtualKeyCode: vk }); await sleep(250); };
+  await evaluate(`(b => b && b.getClientRects().length && b.click())(document.querySelector('.editor-dialog:not([hidden]) [data-action="close-dialog"], .editor-dialog:not([hidden]) .editor-dialog-close')); 1`); await sleep(200);   // (a chip opened New slide: no command opens over an open window)
   await evaluate(`document.activeElement && document.activeElement.blur(); document.body.focus(); 1`);
   await key('k', 'KeyK', 75, 2); await sleep(300);
   await call('Input.insertText', { text: 'New presentation' }); await sleep(600); await key('Enter', 'Enter', 13); await sleep(900);
+  if (!check(await waitFor(`!!document.querySelector('.starter-tile.is-notes')`, 4000), 'ai267b: Ctrl+K New presentation did not open its window: ' + await evaluate(`JSON.stringify({ open: [...document.querySelectorAll('.editor-dialog, .editor-palette, .command-palette')].filter(e => e.getClientRects().length).map(e => e.className + ': ' + e.textContent.trim().slice(0, 160)), focus: document.activeElement.className })`))) return;
   await evaluate(`document.querySelector('.starter-tile.is-notes').click(); 1`); await sleep(700);
   const fill = text => evaluate(`(t => { t.focus(); t.select(); document.execCommand('insertText', false, ${JSON.stringify(text)}); })(document.querySelector('.editor-dialog:not([hidden]) textarea.outline-text')); 1`);
   await fill('## Notes\n' + Array.from({ length: 17 }, (unused, at) => '- punt ' + (at + 1)).join('\n')); await sleep(700);

@@ -194,7 +194,10 @@ const timer = setInterval(() => {
   const call = (method, params) => send(method, params, sessionId);
   const errors = [], others = new Set();   // (others: the sessions of windows the page opened, whose script errors count too)
   listeners.push(m => {
-    if (m.method === 'Target.attachedToTarget' && m.params.targetInfo.type === 'page' && m.params.targetInfo.targetId !== targetId) { others.add(m.params.sessionId); send('Runtime.enable', {}, m.params.sessionId); return; }
+    if (m.method === 'Target.targetCreated' && m.params.targetInfo.type === 'page' && m.params.targetInfo.openerId === targetId) {
+      send('Target.attachToTarget', { targetId: m.params.targetInfo.targetId, flatten: true }).then(({ result }) => { if (result) { others.add(result.sessionId); send('Runtime.enable', {}, result.sessionId); } });
+      return;
+    }
     if (others.has(m.sessionId)) { if (m.method === 'Runtime.exceptionThrown') errors.push('second window: ' + (m.params.exceptionDetails.exception?.description?.split('\n')[0] || m.params.exceptionDetails.text)); return; }
     if (m.sessionId !== sessionId) return;
     if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description?.split('\n')[0] || m.params.exceptionDetails.text);
@@ -202,7 +205,7 @@ const timer = setInterval(() => {
     if (m.method === 'Page.javascriptDialogOpening') call('Page.handleJavaScriptDialog', { accept: true });
   });
   await call('Runtime.enable'); await call('Page.enable');
-  await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
+  await send('Target.setDiscoverTargets', { discover: true });   // (never Target.setAutoAttach: it made pages hang while they load, round 337)
   await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });   // (as most screens: animations on)
   const evaluate = async expression => { const r = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.error) throw new Error(r.error.message); if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || 'evaluate failed'); return r.result?.result?.value; };

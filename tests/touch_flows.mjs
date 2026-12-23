@@ -109,7 +109,7 @@ let gestureStart = 0;   // (the clock of the finger that is down: seconds)
 /** One touch event; with `after` (seconds from the touchStart) it carries its own timestamp, so a slow machine cannot stretch a tap past the page's 400 ms limit (the page reads event.timeStamp, not the time the test got round to sending it). */
 const touch = (type, points, after) => {
   if (type === 'touchStart') gestureStart = Date.now() / 1000;
-  const params = { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) };
+  const params = { type, touchPoints: points.map(([x, y, finger], id) => ({ x, y, id: finger ?? id })) };
   if (after !== undefined) params.timestamp = gestureStart + after;
   return call('Input.dispatchTouchEvent', params);
 };

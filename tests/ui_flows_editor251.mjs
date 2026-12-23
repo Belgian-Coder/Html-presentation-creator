@@ -47,7 +47,7 @@ export async function editor251({ call, evaluate, sleep, check, problems, startE
     await tab('slide'); await sleep(500);
     await caretIn(0, 'end'); await type(' Pane words.'); await sleep(400);
     const field = await evaluate(`document.querySelector('[data-slide-field="notes"]')?.value || null`);
-    await evaluate(`(f => { f.focus(); f.value = f.value.replace('List item three', 'List item 3'); f.dispatchEvent(new Event('change', { bubbles: true })); f.blur(); })(document.querySelector('[data-slide-field="notes"]')); 1`); await sleep(800);
+    await evaluate(`(f => { for (let fold = f.closest('details'); fold; fold = fold.parentElement.closest('details')) fold.open = true; f.focus(); f.value = f.value.replace('List item three', 'List item 3'); f.dispatchEvent(new Event('change', { bubbles: true })); f.blur(); })(document.querySelector('[data-slide-field="notes"]')); 1`); await sleep(800);
     const back = { lines: await paneLines(), notes: await canvasNotes() };
     check(field && field.startsWith('Opening with bold words and a link. More. Pane words.\n') && field.includes('\n10:30 coffee break\n4: Too far.') && back.lines.includes('0|List item 3') && back.lines[0] === '0|Opening with bold words and a link. More. Pane words.' && /<b>bold words<\/b>/.test(back.notes) && /<li>List item 3<\/li>/.test(back.notes),
       'editor251: the Slide tab\'s notes field and the notes pane do not follow each other ' + JSON.stringify({ field, back }));

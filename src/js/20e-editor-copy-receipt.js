@@ -25,6 +25,7 @@
     const out = (removed || []).map(item => ({ key: copyReceiptKey(item.row), count: item.count })).filter(item => item.key);
     const kept = left && left.transcripts || 0, notes = out.find(item => item.key === 'copy.receipt.notes');
     if (notes && kept) notes.count -= kept;   // (round 250: a narrated slide without captions keeps its notes, as its transcript)
+    (left && left.said || []).map(name => COPY_RECEIPT_KEYS[name]).filter(key => !out.some(item => item.key === key)).forEach(key => out.push({ key, count: 1 }));   // (what was said on slides that are not in the copy)
     if (left && left.translations) out.push({ key: 'copy.receipt.translations', count: left.translations, names: left.languages });
     if (left && left.themes) out.push({ key: 'copy.receipt.themes', count: left.themes });
     if (left && left.effects) out.push({ key: 'copy.receipt.effects', count: left.effects, size: fileSizeText(left.effectBytes || 0) });   // (round 256, lean copies)

@@ -13,7 +13,7 @@
 //   Documented exceptions (not compared): a slide without clicks plays by itself, so only its click items are compared;
 //   at the end the still copy (a handout) shows nothing dimmed and the written items of an effect that draws itself live
 //   (a terminal), so only is-revealed is compared there; the run-state marks of an effect (fx-live, fx-first,
-//   fx-still, fx-paused, fx-open, *-instant, is-*), its run-time parts and the words it draws itself (a rolling number); the inert / aria-hidden marks (a still
+//   fx-still, fx-static, fx-paused, fx-open, *-instant, is-*), its run-time parts and the words it draws itself (a rolling number); the inert / aria-hidden marks (a still
 //   copy is hidden from assistive technology as a whole); the layer boxes of the pyramid (drawn undrawn live, so a box is shown
 //   before its click, hidden in a copy: only is-revealed is compared); a faded-out click item counts as hidden (opacity under .15).
 //   Exit code 1 when there are differences, 2 when the check could not run.
