@@ -53,3 +53,20 @@ test('no command has its everyday words written twice (the later line silently w
   assert.ok(keys.length > 40, String(keys.length));
   assert.deepEqual(keys.filter((key, at) => keys.indexOf(key) !== at), []);
 });
+
+test('a data table saved as CSV never holds a formula, and reads back as it was', () => {
+  const { dataCsv, dataParse } = load(['dataFormula', 'dataCsv', 'dataParse']);
+  const rows = [['Name', 'Change'], ['- Costs', '-5'], ['=A1', '+ 12 %'], ['"=x', '-€5']];
+  const text = dataCsv(rows, ';');
+  assert.ok(text.includes("'- Costs;-5"), text);
+  assert.ok(text.includes("'=A1;+ 12 %"), text);
+  assert.ok(text.includes('-€5'), text);
+  assert.ok(!text.includes("'-€5"), 'a signed amount stays a number');
+  assert.deepEqual(plain(dataParse(text).rows), rows);
+});
+
+test('the run report guards a title that starts with a quote before the formula sign', () => {
+  const { runReportToSpreadsheet } = load([['runReportToSpreadsheet', '13-files-import.js']], { formatForSpreadsheet: seconds => String(seconds) });
+  const report = { slides: [{ number: 1, title: '"=HYPERLINK(1)', plannedSeconds: 30, actualSeconds: 0, status: '' }], totals: { actualSeconds: 0, plannedSecondsOfTimedSlides: 0, timedSlides: 0 } };
+  assert.ok(String.fromCharCode(...runReportToSpreadsheet(report).slice(1)).includes('1\t\'"=HYPERLINK(1)\t'));
+});

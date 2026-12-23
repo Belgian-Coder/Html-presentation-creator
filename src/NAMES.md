@@ -376,7 +376,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/19c-tables.js: numberInBrackets, dataNumberText, dataIsNumber, dataJson, dataLabelSources, dataLabelWriter, writeDataBlock, DATA_KINDS, editorTables
 - js/19c-tables-changes.js: Methods: editorTables.edit, editorTables.follow, editorTables.addLost, editorTables.diffRenames, editorTables.cleanName, editorTables.freshName, editorTables.uniqueColumns, editorTables.parseText, editorTables.sayCut, editorTables.fromLines, editorTables.bringAlong
 - js/19c-tables-window.js: Methods: editorTables.isOpen, editorTables.open, editorTables.usesHtml, editorTables.render, editorTables.current, editorTables.numericColumns, editorTables.flagCells, editorTables.onClick, editorTables.newTable, editorTables.deleteTable, editorTables.addRow, editorTables.addColumn, editorTables.deleteColumn, editorTables.pasteTable, editorTables.onChange, editorTables.onPaste
-- js/19c-grid-data.js: dataParse, dataBody, dataLoneMark, dataDecimalMark, dataNumber, dataSameScale, dataRealMinus, dataTargetRatio, dataUnitText, dataBlankCorner, dataHasHeader, dataDecode, dataTsv, dataCsv, +8 more
+- js/19c-grid-data.js: dataParse, dataBody, dataLoneMark, dataDecimalMark, dataNumber, dataSameScale, dataRealMinus, dataTargetRatio, dataUnitText, dataBlankCorner, dataHasHeader, dataDecode, dataTsv, dataFormula, +9 more
 - js/19c-table-text.js: tableMarkOf, tableRuleLine, tableCellsOf, tableOfCells, tableRunsOf, tableShowAs, tableChartText, pastedTables
 - js/19c-grid.js: editorGrid
 - js/19c-grid-window.js: GRID_YES

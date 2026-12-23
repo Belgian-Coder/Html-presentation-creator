@@ -129,7 +129,7 @@ test('A9: no problems but example texts left is not "No problems"', () => {
 
 // ---- A10 and A11: importing an outline or notes ----
 const OUTLINE_PART = '17-editor-outline-pictures.js';
-const outline = load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'parseWrittenNumber', 'dataParse', 'dataBody', 'dataNumber', 'dataDecimalMark', 'dataHasHeader', 'dataBlankCorner', 'tableMarkOf', 'tableRuleLine', 'tableCellsOf', 'tableOfCells', 'tableRunsOf', 'notesBulletOf', 'notesInCapitals', 'notesCalm', 'notesPrepass', 'outlineWhenOf', 'outlineLooseFigure', 'OUTLINE_COMPARE_WORDS', 'OUTLINE_COLUMN_HEADS', 'OUTLINE_THANKS', 'outlineAutoKind', 'outlineVary', 'notesStart',
+const outline = load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'parseWrittenNumber', 'dataParse', 'dataFormula', 'dataBody', 'dataNumber', 'dataDecimalMark', 'dataHasHeader', 'dataBlankCorner', 'tableMarkOf', 'tableRuleLine', 'tableCellsOf', 'tableOfCells', 'tableRunsOf', 'notesBulletOf', 'notesInCapitals', 'notesCalm', 'notesPrepass', 'outlineWhenOf', 'outlineLooseFigure', 'OUTLINE_COMPARE_WORDS', 'OUTLINE_COLUMN_HEADS', 'OUTLINE_THANKS', 'outlineAutoKind', 'outlineVary', 'notesStart',
   ['parse', OUTLINE_PART], ['skipper', OUTLINE_PART], ['addLine', OUTLINE_PART], ['clean', OUTLINE_PART], ['numberOf', OUTLINE_PART], ['decide', OUTLINE_PART]].filter(entry => true), { ...pageStub('en'), MAX: 60, outlineSlides: { titleOf: slide => slide.title } });
 test('A10: a lone "#" is the title slide, two "#" are chapters', () => {
   const made = text => plain(outline.notesStart.withTitle.call(outline.notesStart, plain(outline.parse(text)).slides));

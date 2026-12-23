@@ -27,7 +27,7 @@
     }
     row.push(cell.trim());
     rows.push(row);
-    return { rows, mark };
+    return { rows: rows.map(line => line.map(value => (value[0] === "'" && dataFormula(value.slice(1)) ? value.slice(1) : value))), mark };   // (the ' that dataCsv put in front comes off)
   }
   /** The marks of one number cell: its digits with spaces cut off; '' when there is none. */
   function dataBody(cell) { return (/\d[\d.,' ]*/.exec(String(cell)) || [''])[0].replace(/[ ']/g, '').replace(/[.,]+$/, ''); }
@@ -129,10 +129,13 @@
   function dataTsv(rows) {
     return rows.map(row => row.map(cell => (/[\t\n"]/.test(cell) ? '"' + String(cell).replace(/"/g, '""') + '"' : cell)).join('\t')).join('\n');
   }
+  /** True for text Excel would run as a formula (= + - @ at the start, also after quotes); a signed number or amount is not one. */
+  function dataFormula(cell) { return /^["']*[=+\-@\t\r]/.test(cell) && !/^[+\-]\s*[€$£¥]?\s*\d[\d.,\s]*[€$£¥%]?$/.test(cell); }
   /** Cells as the text of a CSV file (with the mark, "," unless told; a cell with the mark, a line break or a quote is quoted). */
   function dataCsv(rows, mark) {
     const sep = mark || ',';
-    return rows.map(row => row.map(cell => (cell.includes(sep) || /[\n"]/.test(cell) ? '"' + String(cell).replace(/"/g, '""') + '"' : cell)).join(sep)).join('\r\n') + '\r\n';
+    const safe = cell => (dataFormula(cell) ? "'" + cell : String(cell));
+    return rows.map(row => row.map(safe).map(cell => (cell.includes(sep) || /[\n"]/.test(cell) ? '"' + cell.replace(/"/g, '""') + '"' : cell)).join(sep)).join('\r\n') + '\r\n';
   }
   /** A file name from words ("Q3 benchmark" and "Rows" make "q3-benchmark-rows.csv"). */
   function dataFileName(words, extension) {

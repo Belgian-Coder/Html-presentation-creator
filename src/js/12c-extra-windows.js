@@ -333,7 +333,7 @@
       const listing = element.querySelector('.second-open-list');
       const open = this.alive().filter(item => this.isAudienceOutput(item));
       element.querySelector('.second-listing').hidden = !open.length;
-      const at = Array.from(listing.querySelectorAll('button')).indexOf(document.activeElement);   // (the list is drawn again: the keyboard stays on its button)
+      const had = Array.from(listing.querySelectorAll('button')).find(button => button === document.activeElement);   // (the list is drawn again: the keyboard stays on its window's button)
       listing.replaceChildren(...open.map(item => {
         const row = document.createElement('li');
         const text = document.createElement('span');
@@ -344,10 +344,11 @@
         close.type = 'button';
         close.textContent = ui('second.closeWindow');
         close.addEventListener('click', () => this.closeWindow(item));
+        close.extraWindow = item;
         row.append(text, close);
         return row;
       }));
-      if (at >= 0) { const again = listing.querySelectorAll('button')[at]; if (again) again.focus({ preventScroll: true }); }
+      if (had) (Array.from(listing.querySelectorAll('button')).find(button => button.extraWindow === had.extraWindow) || element.querySelector('.second-card')).focus({ preventScroll: true });   // (that window is gone: never another one's Close, a second Enter would close it)
     },
 
     /** Start-up of an extra window (this page was opened with ?view=): its look and its parts. */

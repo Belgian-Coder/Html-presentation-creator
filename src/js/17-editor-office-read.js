@@ -312,13 +312,15 @@
           const outline = props && xmlTree.kids(props, 'outlineLvl')[0], own = outline ? parseInt(xmlTree.attr(outline, 'w:val'), 10) : NaN;
           const listLevel = numbering ? parseInt(xmlTree.attr(xmlTree.kids(numbering, 'ilvl')[0], 'w:val'), 10) || 0 : -1;
           const numId = numbering && xmlTree.attr(xmlTree.kids(numbering, 'numId')[0], 'w:val');
-          const pictures = [];
+          const pictures = [], taken = new Set();
           xmlTree.all(node, 'inline').concat(xmlTree.all(node, 'anchor')).forEach(frame => {
             const blip = xmlTree.first(frame, 'blip'), info = xmlTree.first(frame, 'docPr');
-            const found = blip && this.picture(rels, xmlTree.attr(blip, 'r:embed'), info && (xmlTree.attr(info, 'descr') || xmlTree.attr(info, 'title')));
+            if (!blip || taken.has(blip)) return;   // (a text box holds a frame in a frame: a picture is taken once)
+            taken.add(blip);
+            const found = this.picture(rels, xmlTree.attr(blip, 'r:embed'), info && (xmlTree.attr(info, 'descr') || xmlTree.attr(info, 'title')));
             if (found) pictures.push(found);
-            blocks.lost += xmlTree.all(frame, 'blip').length - (found ? 1 : 0);   // (a group of pictures: only the first comes in)
           });
+          blocks.lost += xmlTree.all(node, 'blip').length - pictures.length;   // (the rest of a group, and pictures a browser cannot show)
           xmlTree.all(node, 'imagedata').forEach(image => { const found = this.picture(rels, xmlTree.attr(image, 'r:id'), xmlTree.attr(image, 'o:title')); if (found) pictures.push(found); else blocks.lost++; });
           blocks.push({ type: 'para', text: this.words(node), level: own >= 0 && own < 9 ? own : style.level, title: !!style.title, subtitle: !!style.subtitle, list: numId === '0' ? -1 : listLevel, pictures });
         }

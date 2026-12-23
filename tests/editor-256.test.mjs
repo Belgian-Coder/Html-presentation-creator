@@ -10,7 +10,7 @@ import { load, plain, pageStub } from './helpers.mjs';
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), 'fixtures');
 const PART = '17-editor-outline-pictures.js';
 const NOTES = ['notesBulletOf', 'notesInCapitals', 'notesCalm', 'notesPrepass', 'outlineWhenOf', 'outlineLooseFigure', 'OUTLINE_COMPARE_WORDS', 'OUTLINE_COLUMN_HEADS', 'OUTLINE_THANKS', 'outlineAutoKind', 'outlineVary', 'fitEstimates', 'outlineSpread'];
-const ctx = load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'parseWrittenNumber', 'dataParse', 'dataBody', 'dataNumber', 'dataDecimalMark', 'dataHasHeader', 'dataBlankCorner',
+const ctx = load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'parseWrittenNumber', 'dataParse', 'dataFormula', 'dataBody', 'dataNumber', 'dataDecimalMark', 'dataHasHeader', 'dataBlankCorner',
   'tableMarkOf', 'tableRuleLine', 'tableCellsOf', 'tableOfCells', 'tableRunsOf', ...NOTES, ['parse', PART], ['skipper', PART], ['addLine', PART], ['clean', PART], ['numberOf', PART], ['decide', PART], ['fitLayout', PART]],
 { ...pageStub('en'), MAX: 60, LAYOUTS: ['chapter', 'statement', 'quote', 'numbers', 'bignumber', 'cards', 'points', 'steps', 'timeline', 'agenda', 'compare', 'chart'] });
 const notes = name => readFileSync(join(FIXTURES, name), 'utf8');

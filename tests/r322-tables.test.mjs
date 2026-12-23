@@ -46,7 +46,7 @@ test('Grid numbers: thousands with dots and a number in brackets; dates and one 
 });
 
 test('CSV: a ; or tab inside quotes does not pick the separator; a quote with no end still reads', () => {
-  const { dataParse, tableMarkOf } = load(['dataParse', 'tableMarkOf']);
+  const { dataParse, tableMarkOf } = load(['dataParse', 'dataFormula', 'tableMarkOf']);
   assert.deepEqual(plain(dataParse('"North; East",12\n"South; West",15')).rows, [['North; East', '12'], ['South; West', '15']]);
   assert.deepEqual(plain(dataParse('"a\tb",1')).rows, [['a\tb', '1']]);
   assert.equal(tableMarkOf('"North; East",12'), ',');

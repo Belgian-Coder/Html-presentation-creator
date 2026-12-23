@@ -8,7 +8,7 @@ import { load, plain, pageStub } from './helpers.mjs';
 import { parseDocument } from './minidom.mjs';
 
 const CORE = '17-editor-core.js', OUTLINE = '17-editor-outline-pictures.js';
-const DATA = ['dataParse', 'dataBody', 'dataNumber', 'dataDecimalMark', 'dataHasHeader', 'dataBlankCorner'];
+const DATA = ['dataParse', 'dataFormula', 'dataBody', 'dataNumber', 'dataDecimalMark', 'dataHasHeader', 'dataBlankCorner'];
 const TABLES = ['tableMarkOf', 'tableRuleLine', 'tableCellsOf', 'tableOfCells', 'tableRunsOf', 'tableShowAs', 'tableChartText'];
 const notes = load(['NOTE_LINE_TAGS', 'NOTE_BOX_TAGS', 'isNoteBlock', 'holdsNoteBlock', 'wrapLooseNoteWords', 'noteLineNodes', 'noteLinesOfNotes', ['noteLinesMatch', CORE], ['mergeSpeakerNotes', CORE]]);
 const { notesPlainLine } = load(['notesPlainLine']);

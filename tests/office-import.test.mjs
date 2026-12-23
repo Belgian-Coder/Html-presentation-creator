@@ -146,3 +146,16 @@ test('a Word picture that cannot be taken is counted, so the import window can s
   const blocks = ctx.officeOutline.docxBlocks('<?xml version="1.0"?><w:document><w:body><w:p><w:r><w:drawing><wp:inline><a:blip r:embed="gone"/><a:blip r:embed="gone2"/></wp:inline></w:drawing></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:drawing><wp:inline><a:blip r:embed="x"/></wp:inline></w:drawing></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>', {}, new Map());
   assert.equal(blocks.lost, 3);   // (two pictures of one group and one in a table)
 });
+
+test('pictures in a Word text box are taken once and none is counted as lost', () => {
+  const frame = id => '<wp:inline><a:blip r:embed="' + id + '"/></wp:inline>';
+  const rels = new Map([['one', 'word/media/1.png'], ['two', 'word/media/2.png']]);
+  const real = ctx.officeOutline.picture;
+  ctx.officeOutline.picture = (all, id) => (all.has(id) ? { path: all.get(id), alt: '' } : null);
+  try {
+    const blocks = ctx.officeOutline.docxBlocks('<?xml version="1.0"?><w:document><w:body><w:p><w:r><w:drawing><wp:anchor><wps:txbx><w:txbxContent><w:p><w:r><w:drawing>' + frame('one') + '</w:drawing></w:r></w:p><w:p><w:r><w:drawing>' + frame('two') +
+      '</w:drawing></w:r></w:p></w:txbxContent></wps:txbx></wp:anchor></w:drawing></w:r></w:p></w:body></w:document>', {}, rels);
+    assert.equal(blocks.lost, 0);
+    assert.deepEqual(plain(blocks[0].pictures.map(picture => picture.path)), ['word/media/1.png', 'word/media/2.png']);
+  } finally { ctx.officeOutline.picture = real; }
+});

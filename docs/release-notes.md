@@ -10,7 +10,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Exported pictures and PowerPoint** break long Dutch and French words as the slides do.
 - **A Word import** says how many pictures it could not take.
 - **A picture frame left empty** no longer puts "Picture not included" into the PowerPoint file.
-- **The run report for Excel** keeps a slide title that starts with = or + as text.
+- **The run report and a data table saved as CSV** keep words that start with = or + as text, not as an Excel formula.
 - **Find an action** understands "save as PowerPoint".
 
 **Sharing**
