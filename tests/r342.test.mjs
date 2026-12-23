@@ -7,6 +7,7 @@ const file = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8'
 
 test('Replace and Replace all are written in the full text colour while they can act', () => {
   assert.match(file('src/css/editor-find-share.css'), /\.is-replace button:not\(:disabled\) \{[^}]*color: var\(--color-text\);/);
+  assert.match(file('src/css/editor-find-share.css'), /\.is-replace button:hover:not\(:disabled\) \{/);   // (the pointer still shows where it is)
 });
 
 test('Delete this version has an edge at rest', () => {

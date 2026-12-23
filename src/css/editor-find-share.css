@@ -27,6 +27,7 @@
 .editor-find-count.is-none { color: var(--color-rose); }
 .editor .editor-find .is-replace button { padding: 0 10px; }
 .editor .editor-find .is-replace button:not(:disabled) { background-color: color-mix(in srgb, var(--color-text) 9%, transparent); color: var(--color-text); }   /* (words that act now: muted text reads as off) */
+.editor .editor-find .is-replace button:hover:not(:disabled) { background-color: color-mix(in srgb, var(--color-text) 16%, transparent); }
 ::highlight(editor-find) { background-color: rgb(255 196 0 / .38); color: inherit; }
 ::highlight(editor-find-current) { background-color: rgb(255 140 0 / .85); color: #000; }
 .editor.is-touch .editor-find button, .editor.is-touch .editor-find .editor-find-input { min-height: 44px; height: 44px; min-width: 44px; }
