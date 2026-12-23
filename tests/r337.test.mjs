@@ -100,6 +100,11 @@ test('a layout\'s example number or title is no author text only while words bes
   assert.equal(isUntouchedExample(node('3', '3', false)), false, 'the words beside it are typed: it may be their own figure');
   assert.equal(isUntouchedExample(node('12,400', '15', true)), false);
   assert.equal(isUntouchedExample(node(null, '15', true)), false);
+  // a gauge: the number and its unit sign, and the label one level up
+  const block = { textContent: '72%of the goal', parentElement: null, matches: () => false, querySelector: () => ({}) };
+  const value = { textContent: '72%', parentElement: block, matches: () => false, querySelector: () => null };
+  const figure = { getAttribute: () => '72', textContent: '72', parentElement: value, matches: () => false, querySelector: () => null };
+  assert.equal(isUntouchedExample({ closest: () => figure }), true);
 });
 
 test('a file without slides keeps its keys: the editor opens from it', () => {

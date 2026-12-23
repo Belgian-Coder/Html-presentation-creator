@@ -129,8 +129,8 @@
     isUntouchedExample(element) {
       const holder = element.closest('[data-sample-was]');
       if (!holder || holder.getAttribute('data-sample-was') !== holder.textContent.trim()) return false;
-      let item = holder;   // the number with its words: the nearest part that holds more than it
-      while (item.parentElement && !item.matches('section.scene') && item.textContent.trim() === holder.textContent.trim()) item = item.parentElement;
+      let item = holder;   // the number with its words: the nearest part with a word (a unit sign beside it is none)
+      while (item.parentElement && !item.matches('section.scene') && (item.textContent.trim() === holder.textContent.trim() || !/\p{L}/u.test(item.textContent))) item = item.parentElement;
       return !!item.querySelector('[data-sample]');
     },
     /** A slide just made from a layout: each of its texts that is still the layout's example gets data-sample (`prompts`: a starter's texts, such as "Your name", examples too); never the slide's own title. */
