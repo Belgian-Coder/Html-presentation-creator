@@ -225,7 +225,7 @@
     inlineHtml(element) {
       if (!element.textContent.trim() && countedMark(element)) return escapeHtml(countedMark(element));   // (a quiz letter or agenda number the style sheet counts)
       if (element.matches('.count-up[data-to]') && Number.isFinite(parseFloat(element.dataset.to))) return escapeHtml(countUpText(element, parseFloat(element.dataset.to)));   // (a count-up reads as its end value, whatever the count shows now)
-      if (element.matches('[data-split][aria-label]') && element.querySelector('.split-part')) return escapeHtml(element.getAttribute('aria-label').replace(/\s+/g, ' ').trim());   // (text by word or letter: its parts are hidden from readers, so read the whole text from its label)
+      if (element.matches('[data-split][aria-label]') && element.querySelector('.split-part')) return this.inLanguage(element, escapeHtml(element.getAttribute('aria-label').replace(/\s+/g, ' ').trim()));   // (text by word or letter: its parts are hidden from readers, so read the whole text from its label)
       let html = '', afterElement = false, afterTag = '';
       element.childNodes.forEach(node => {
         if (node.nodeType === Node.TEXT_NODE) { html += escapeHtml(node.data); afterElement = false; return; }
@@ -242,6 +242,10 @@
         afterTag = node.tagName;
       });
       html = html.replace(/\s+/g, ' ').replace(/^(\s|<br>)+|(\s|<br>)+$/g, '');
+      return this.inLanguage(element, html);
+    },
+    /** `html` marked with the element's own language, when it has one. */
+    inLanguage(element, html) {
       const own = element.getAttribute('lang');   // a part in a language of its own says so
       return own && html ? '<span lang="' + escapeHtml(own) + '">' + html + '</span>' : html;
     },

@@ -240,15 +240,17 @@
     const code = language || shownLanguage();
     return code.split('-')[0] !== 'en' ? '<span lang="' + escapeHtml(code) + '">' + escapeHtml(text) + '</span>' : escapeHtml(text);
   }
+  /** Whether an interface text says lang="en": the slides are shown in another language, or written in one (a page may carry the written one, as the reading view). */
+  function markEnglish() { return slidesNotEnglish() || !/^en/i.test(deckLanguages.originalCode || 'en'); }
   /** The HTML of an interface text whose {name} parts are slide words, for a part in the slides' language (the reading view):
       the English words say lang="en", the slide words their own (just the text when the slides are English). */
   function uiHtml(key, values) {
     const template = escapeHtml(ui(key));
     const filled = template.replace(/\{(\w+)\}/g, (whole, name) => (values && hasOwn(values, name) ? slideWordsHtml(String(values[name])) : whole));
-    return slidesNotEnglish() ? '<span lang="en">' + filled + '</span>' : filled;
+    return markEnglish() ? '<span lang="en">' + filled + '</span>' : filled;
   }
   /** The HTML of a plain interface text (no slide words in it) for a part in the slides' language: it says lang="en" when the slides are not English. */
-  function englishHtml(text) { return slidesNotEnglish() ? '<span lang="en">' + escapeHtml(text) + '</span>' : escapeHtml(text); }
+  function englishHtml(text) { return markEnglish() ? '<span lang="en">' + escapeHtml(text) + '</span>' : escapeHtml(text); }
   /** An interface text cut into parts [text, english] for announce(): the {name} parts listed in `slideNames` are slide words (a title), the rest is English. */
   function uiParts(key, values, slideNames) {
     const template = ui(key), parts = [];

@@ -227,7 +227,7 @@
       const reading = readingText.read(scene, true), box = document.createElement('div');
       box.innerHTML = reading.html;
       const written = stage.getAttribute('lang') || '', headLang = deckLanguages.titleLang(scene, reading.heading);   // (a translation is shown: a part without one is in the written language)
-      const parts = [{ text: reading.title, lang: headLang || written }].concat(this.blocksOf(box).map(block => ({ text: block.textContent.replace(/\s+/g, ' ').trim(), lang: this.langOf(block) || written })));
+      const parts = [{ text: reading.title, lang: headLang || written }].concat(this.blocksOf(box).map(block => ({ text: block.textContent.replace(/\s+/g, ' ').trim(), lang: this.markedLang(block) || written })));
       const sentences = parts.filter(part => part.text).flatMap(part => speechSentences(part.text).map(sentence => ({ text: sentence.text, lang: part.lang, range: null, block: null })));
       this.scene = scene;
       this.start('slide', sentences);
@@ -251,9 +251,20 @@
     },
     /** The innermost text blocks of `root`, in reading order. */
     blocksOf(root) { return Array.from(root.querySelectorAll(this.BLOCKS)).filter(block => !block.querySelector(this.BLOCKS) && block.textContent.trim()); },
+    /** The language of most letters of `block`, by the mark nearest to each piece of text ('' none): a translated part is often marked inside its block, after a number. */
+    markedLang(block) {
+      const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT), letters = new Map();
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const marked = node.parentElement && node.parentElement.closest('[lang]'), lang = marked ? marked.getAttribute('lang') : '';
+        letters.set(lang, (letters.get(lang) || 0) + (node.data.match(/\p{L}/gu) || []).length);
+      }
+      let best = '', most = 0;
+      letters.forEach((count, lang) => { if (count > most) { best = lang; most = count; } });
+      return best;
+    },
     /** The sentences of one block with their place on the page (a Range over its text nodes). */
     rangesOf(block) {
-      const marked = block.closest('[lang]'), lang = marked ? marked.getAttribute('lang') : '';   // (a part in another language than the page: read with its own voice)
+      const lang = this.markedLang(block);   // (a part in another language than the page: read with its own voice)
       const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT), nodes = [];
       let text = '';
       for (let node = walker.nextNode(); node; node = walker.nextNode()) { nodes.push({ node, start: text.length }); text += node.data; }
