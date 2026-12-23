@@ -36,7 +36,7 @@ export async function r321({ evaluate, waitFor, check, problems, device, touch, 
   const [x2, y2] = await evaluate(`(r => [r.x + r.width / 2, r.y + r.height / 2])(${HANDLE}.getBoundingClientRect())`);
   await touch('touchStart', [[x2, y2]]);
   await touch('touchMove', [[x2 + 40, y2]]);
-  await waitFor(`${WIDTH} > ${one} - 30`, 2000);
+  check(await waitFor(`${NOW} !== '${start}'`, 2000), 'r321: the second drag did not start');
   await touch('touchStart', [[x2 + 40, y2], [x2 + 40, y2 + 200]]);
   await touch('touchMove', [[x2 + 90, y2 - 20], [x2 + 90, y2 + 220]]);
   await touch('touchMove', [[x2 + 120, y2 - 20], [x2 + 120, y2 + 220]]);

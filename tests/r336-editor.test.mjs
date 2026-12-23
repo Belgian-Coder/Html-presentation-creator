@@ -68,12 +68,11 @@ test('A copy is never saved over the file that is open', async () => {
   // the browser empties a file when it is picked: the open one gets the whole presentation back, never the copy
   const save = async (picked, own, answer) => {
     const written = [], toasts = [], asked = [], shared = { ui, askChoice: async (text, choices, onEscape) => { asked.push(text); assert.equal(onEscape, 'stop'); assert.equal(choices[0][0], 'stop'); return answer; }, showToast: words => toasts.push(words), PICKER_FAILED: {}, editorShare: {}, currentFileName: () => 'talk.html', editorFiles: { get: async () => own }, packedTextsOf: async html => html,
-      saveTransaction: async work => work({ write: async (handle, html) => { written.push([handle.name, html]); } }), document: { dispatchEvent() {} }, CustomEvent: class {}, Blob, fileSizeText: String, downloadFile() {}, saves: { maybeLanded: new Set() }, textFingerprint: text => 'print of ' + text, boundFreshFile: () => null };
+      saveTransaction: async work => work({ write: async (handle, html) => { written.push([handle.name, html]); } }), document: { dispatchEvent() {} }, CustomEvent: class {}, Blob, fileSizeText: String, downloadFile() {}, saves: { maybeLanded: new Set() }, textFingerprint: text => 'print of ' + text, boundFreshFile: () => null, freshFileName: () => '', editorNarration: { state: 'idle' } };
     const parts = load([['writeNewFile', '17-editor-save-pick.js'], ['putBackOpenFile', '17-editor-save-pick.js'], ['isOpenFile', '17-editor-save.js'], ['ownHandle', '17-editor-save.js']], shared);
-    const editor = { fileHandle: null, ...parts, canWriteFiles: () => true, pickFile: async () => picked, handleBound: () => false, isThisPage: async () => false, serialize: () => 'WHOLE' };
+    const editor = { fileHandle: null, ...parts, canWriteFiles: () => true, pickFile: async () => picked, handleBound: () => false, isThisPage: async () => false, runSave: work => work(), takeBrowserSettings() {}, saveInto: async handle => { written.push([handle.name, 'WHOLE']); return true; }, serialize: () => 'WHOLE' };
     const made = await editor.writeNewFile('talk-copy.html', 'COPY', true);
     assert.equal(asked.length, answer ? 1 : 0);
-    if (written.some(([, html]) => html === 'WHOLE')) assert.ok(shared.saves.maybeLanded.has('print of WHOLE'), 'the next Save knows this write as its own');
     return [made, written, toasts[0].split(' ')[0]];
   };
   const file = (name, size) => ({ name, getFile: async () => ({ size }), isSameEntry: async function (other) { return this === other; } });

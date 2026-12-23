@@ -20,8 +20,9 @@
     openDatabase(owner) {
       let timer, late = false;
       const giveUp = new Promise((resolve, reject) => { timer = setTimeout(() => { late = true; reject(new Error('no answer')); }, CONFIG.editor.storageWaitMs); });   // (a database that never answers)
-      const bound = typeof boundFreshFile === 'function' && boundFreshFile();   // (a new talk with a file of its own has its own history)
-      const opening = openIdb('deck-versions', 1, { meta: { keyPath: 'id' }, data: undefined }, owner || (bound && bound.deckId.replace(/[^\w-]/g, '')) || undefined);
+      const bound = typeof boundFreshFile === 'function' && boundFreshFile(), deckNow = !bound && typeof editor === 'object' && editor.downloadedDeck && editor.model ? editor.model.getElementById('deck').getAttribute('data-deck-id') : null;
+      const talk = bound ? bound.deckId : deckNow && deckNow === editor.downloadedDeck ? deckNow : '';   // (a new talk with a file of its own, or downloaded, has its own history)
+      const opening = openIdb('deck-versions', 1, { meta: { keyPath: 'id' }, data: undefined }, owner || talk.replace(/[^\w-]/g, '') || undefined);
       opening.then(database => { if (late) database.close(); }, () => {});   // (it answered after all: not left open)
       return Promise.race([opening, giveUp]).finally(() => clearTimeout(timer));
     },

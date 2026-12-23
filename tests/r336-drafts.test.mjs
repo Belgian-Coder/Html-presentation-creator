@@ -49,7 +49,7 @@ test('a file saved again while the Replace question waited is not written over: 
 test('a picked file that cannot be read is asked about, not written as an empty one', async () => {
   const log = [];
   const { pickAndSave } = load(['pickAndSave'], { saveFileName: () => 'a.html', currentFileName: () => 'a.html', PICKER_FAILED: {}, ui: uiStub(), saveTransaction: work => work({}) });
-  await pickAndSave.call({ pickFile: async () => ({ name: 'a.html' }), readHandle: async () => null, askToReplace: () => log.push('ask'), saveCopyInto: async () => log.push('copy') });
+  await pickAndSave.call({ pickFile: async () => ({ name: 'a.html' }), readHandle: async () => null, askToReplace: () => log.push('ask'), saveInto: async () => log.push('saved') });
   assert.deepEqual(log, ['ask']);
 });
 

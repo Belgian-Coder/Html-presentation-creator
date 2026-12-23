@@ -56,6 +56,7 @@
       if (snapshot.lang) this.model.documentElement.setAttribute('lang', snapshot.lang); else if (snapshot.lang === null) this.model.documentElement.removeAttribute('lang');
       const deckElement = this.model.getElementById('deck');
       UNDO_DECK_ATTRIBUTES.forEach((name, at) => { if (snapshot.deckAttributes[at] === null) deckElement.removeAttribute(name); else deckElement.setAttribute(name, snapshot.deckAttributes[at]); });
+      editorReview.putCounter();   // (after the deck's id is back)
       if (snapshot.themeChange && snapshot.themeState) {   // a theme picked in the gallery: the one before (or after) again
         const [theme, colors, auto] = JSON.parse(snapshot.themeState);
         storage.write(CONFIG.storageKeys.theme, theme);

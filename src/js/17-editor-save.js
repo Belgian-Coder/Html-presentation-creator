@@ -124,20 +124,21 @@
     },
     /** The file Save writes into, as far as this browser knows it. A fresh talk's own file counts only while the work is still that talk (another new talk, or Undo of Start fresh: it is a file of its own). */
     async ownHandle() {
+      if (!boundFreshFile() && freshFileName()) return null;   // (a new talk not saved yet: its first Save makes a file of its own, never the example's)
       const fresh = this.freshFile, left = !!fresh && this.fileHandle === fresh.handle && !boundFreshFile();
       return (!left && this.fileHandle) || await editorFiles.get('file');
     },
     /** Whether `handle`, just picked in the save window, is the file that is open here: the one Save writes into, or one with this file's name that holds this page. An empty one with that name may be the open file (the browser empties a file as soon as it is picked) or a new one for somebody else: the person says which ('stop': neither, nothing is written). */
     async isOpenFile(handle) {
       try {
-        const own = await this.ownHandle();
-        if (own && this.handleBound(own)) return await own.isSameEntry(handle);
+        const own = await this.ownHandle(), talk = !!boundFreshFile();   // (talk: the work is a new talk with its own file; this page's file is then another one, answered as 'page')
+        if (own && this.handleBound(own)) { if (await own.isSameEntry(handle)) return true; if (!talk) return false; }
         if (own && own.name === currentFileName() && await own.isSameEntry(handle)) return true;   // (not the same one: it may be remembered from another folder)
         if (handle.name !== currentFileName()) return false;
         const file = await handle.getFile();
-        if (file.size) return await this.isThisPage(file);
+        if (file.size) return await this.isThisPage(file) && (talk ? 'page' : true);
         const answer = await askChoice(ui('editor.sameNameAsk', { file: handle.name }), [['stop', 'editor.sameNameStop'], ['open', 'editor.sameNameOpen'], ['copy', 'editor.sameNameCopy']], 'stop');
-        return answer === 'stop' ? 'stop' : answer === 'open';
+        return answer === 'stop' ? 'stop' : answer === 'open' && (talk ? 'page' : true);
       } catch (error) { return false; }
     },
     /** Whether a remembered file is this page's file, by what is in it now: 'same' (the version this page shows),
@@ -303,6 +304,7 @@
       downloadFile(name, html, 'text/html');
       this.downloadedRevision = this.revision || 0;   // (the status bar says the work was downloaded, until the next change)
       this.downloadedName = name;   // (and under which name: round 291, G2)
+      this.downloadedDeck = fresh ? this.model.getElementById('deck').getAttribute('data-deck-id') : null;   // (a new talk's versions are kept under its own id: Earlier versions reads them there)
       runSafely('first steps', () => editorFirstRun.update());
       // (a download is never bound: a fresh talk's toast says this page stays the example and the downloaded file is the one to open)
       showToast(fresh ? ui('editor.downloadedFresh', { file: name, current: currentFileName() }) : instead ? ui('editor.savedToDownloads', { file: name }) : ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: name }));

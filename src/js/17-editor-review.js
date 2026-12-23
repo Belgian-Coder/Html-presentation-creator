@@ -58,6 +58,16 @@
         return { id: element.getAttribute('data-rid'), slide: scene && scene.getAttribute('data-name'), tag: element.localName, text: reviewMode.textOf(element), at: scene ? Array.from(scene.querySelectorAll('*')).indexOf(element) : -1 };
       });
     },
+    /** Start fresh takes the id counter off the deck: it is remembered here, so an Undo brings it back (putCounter) and no id is given twice. */
+    keepCounter() {
+      const modelDeck = editor.model.getElementById('deck');
+      this.counter = { deck: modelDeck.getAttribute('data-deck-id'), next: parseInt(modelDeck.getAttribute('data-rid-next'), 10) || 0 };
+    },
+    /** The remembered counter goes back on the same deck when it has a lower one, or none. */
+    putCounter() {
+      const kept = this.counter, modelDeck = editor.model.getElementById('deck');
+      if (kept && kept.next && modelDeck.getAttribute('data-deck-id') === kept.deck && !(parseInt(modelDeck.getAttribute('data-rid-next'), 10) >= kept.next)) modelDeck.setAttribute('data-rid-next', String(kept.next));
+    },
     /** Gives the ids of keptIds back to the same elements (by slide, then words) that have none; only the ids left after that go by place, to an element whose words belong to no other id. */
     putIds(kept) {
       if (!kept.length) return;

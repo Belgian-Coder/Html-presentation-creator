@@ -182,5 +182,5 @@
     savedPill();
     const held = editorHeldImports.afterReload(true);   // (a file chosen while it saved goes in now: only that needs a message)
     const auto = colorSettings.auto() ? ui('editor.savedAutoTheme', { theme: colorSettings.activeThemeName() }) : '';   // (the file keeps one theme: the one the device's mode shows; Match the system stays in this browser)
-    if (held || auto) showToast([held, auto].filter(Boolean).join(' '));
+    if (reopen.said || held || auto) showToast([reopen.said, held, auto].filter(Boolean).join(' '));   // (said: a copy was picked over this file, putBackOpenFile)
   }

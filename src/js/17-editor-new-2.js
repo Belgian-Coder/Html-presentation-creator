@@ -122,6 +122,7 @@
           ['deckTables', 'deckBlocks', 'deckAnimations', 'deckCustomJs'].forEach(id => { const block = this.model.getElementById(id); if (block) block.textContent = id === 'deckCustomJs' ? '\n' : '\n{}\n'; });
           slides.forEach(slide => { placeSlide(stageModel, slide, end); });
           if (made) made.fill();
+          editorReview.keepCounter();
           ['data-routes', 'data-optional-chapters', 'data-cues', 'data-speaker-roles', 'data-rehearsal-audio', 'data-transcripts', 'data-glossary', 'data-editor-guides', 'data-editor-home', 'data-review-ids', 'data-rid-next'].forEach(name => this.model.getElementById('deck').removeAttribute(name));   // (they belong to the old slides)
           giveNewDeckId(this.model, true);   // (a new talk: its own id, so the old deck's settings in this browser do not follow it; Undo brings the old id back)
           this.setTalkAttribute(minutes);   // (the talk length asked, or none)

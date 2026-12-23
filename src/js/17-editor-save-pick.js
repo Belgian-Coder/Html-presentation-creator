@@ -4,8 +4,8 @@
 //@ where: editor-only
     /** The save window, then Save into the chosen file. Another name: a new, empty file gets the work as a separate
         presentation; one with something in it is replaced only when you say so. The same name is not enough (another
-        folder, another copy): its content decides. This file: saved. A new, empty file: a separate copy there, this page's
-        file unchanged. A file with other content (changed outside, or another presentation): replaced only when you say so
+        folder, another copy): its content decides. This file: saved. An empty file: saved too (the browser empties a file as soon as it
+        is picked); when it was one in another folder, the reloaded page says so and keeps the work (finishSaveAfterReload). A file with other content (changed outside, or another presentation): replaced only when you say so
         (askToReplace, in the editor: no browser question). */
     async pickAndSave(save) {
       const handle = await this.pickFile(saveFileName());   // (round 291: a fresh talk suggests its own name, never the example's file)
@@ -20,7 +20,7 @@
       const intoFile = async inSave => {
         const file = await this.readHandle(handle);
         if (!file) { this.askToReplace(handle, ui('editor.pickedOtherContent', { file: handle.name })); return; }   // (cannot be read: it may hold work)
-        if (!file.size) { await this.saveCopyInto(handle, inSave); return; }
+        if (!file.size) { await this.saveInto(handle, inSave); return; }
         // replacing a file is explicit, also when it holds the same text (it can be another copy): only the file Save already writes into goes without asking
         const identical = await this.isThisPage(file);   // (the same text: nothing to lose, the system already asked to replace it)
         if (!identical) { this.askToReplace(handle, ui('editor.pickedOtherContent', { file: handle.name })); return; }
@@ -57,17 +57,6 @@
       if (this.fileHandle === handle) return true;
       try { const stamp = deck.getAttribute('data-saved-at'); return !!stamp && sessionStorage.getItem(SESSION_KEYS.fileBound) === stamp; } catch (error) { return false; }
     },
-    /** A new file with this file's name in another place: the work goes there as a separate presentation (its own deck
-        id); this page's file stays as it is and is still the one Save writes to. */
-    async saveCopyInto(handle, save) {
-      try {
-        await save.write(handle, this.serialize({ newFile: true }));
-      } catch (error) {
-        showToast(ui('editor.saveFailed', { error: error.message }));
-        return;
-      }
-      showToast(ui('editor.savedCopyNewPlace', { file: handle.name }));
-    },
     /** The remembered file holds something else than this page (changed outside the editor, or another copy with the
         same name): nothing is written until you choose: pick the file, replace it anyway, or save a new file. */
     askWhereToSave(handle, unconfirmed) {
@@ -94,10 +83,12 @@
       });
       grid.append(note, buttons);
     },
-    /** Writes the work into `handle` as part of `save` (one is made here when the caller has none: locked for this file); this file: the page then opens it again (reloadAfterSave). */
+    /** Writes the work into `handle` as part of `save` (one is made here when the caller has none: locked for this file); this file: the page then opens it again (reloadAfterSave). True when it was written. */
     async saveInto(handle, save, seen) {
-      if (save) await this.writeInto(handle, save, seen);
-      else await saveTransaction(inSave => this.writeInto(handle, inSave, seen), handle.name === currentFileName());
+      let written = false;
+      const work = async inSave => { written = (await this.writeInto(handle, inSave, seen)) === true; };
+      if (save) await work(save); else await saveTransaction(work, handle.name === currentFileName());
+      return written;
     },
     /** A file's size and time now ('' when it cannot be read): tells whether it changed while a question waited. */
     async stampOf(handle) {
@@ -119,13 +110,14 @@
         showToast(ui('editor.saveFailed', { error: error.message }));
         return;
       }
-      if (fresh) { await this.bindFreshFile(handle, savedHtml, savedAt, save.revision); return; }
-      if (handle.name !== currentFileName()) { showToast(ui('editor.savedElsewhere', { file: handle.name })); return; }
+      if (fresh) { await this.bindFreshFile(handle, savedHtml, savedAt, save.revision); return true; }
+      if (handle.name !== currentFileName()) { showToast(ui('editor.savedElsewhere', { file: handle.name })); return true; }
       this.fileHandle = handle;
       await editorFiles.set('file', handle);
       const written = await this.readHandle(handle);   // (its size and time: the next Save knows the file is untouched without reading it)
       await editorFiles.set('fileSaved', { savedAt, print: textFingerprint(savedHtml), size: written && written.size, modified: written && written.lastModified });   // (the next Save checks the file against this)
       await this.reloadAfterSave(savedAt, save.revision);   // (only after the write is confirmed; Earlier versions keeps the file once the page is back: finishSaveAfterReload)
+      return true;
     },
     /** Round 291: whether `handle` is the own file of a fresh talk (Start fresh or From my notes in the shipped example): the file it was saved into before, or any new name its first save picks. */
     ownsFreshFile(handle) {
@@ -174,7 +166,7 @@
       this.dirty = false;
       this.reloading = true;   // (no other save starts now; edits stay blocked until the page is gone)
       try {
-        const reopen = JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', path: editorCanvas.selectedPath ? editorCanvas.selectedPath.slice() : null, tab: this.panelTab, language: editorLanguages.code(), version: editorTalkView.route() ? editorTalkView.active : '', versionHide: editorTalkView.hide, savedAt, draftKey: draftKey(), draftDeck: DECK_ID, savedRevision, parent: fileLineage() });
+        const reopen = JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', path: editorCanvas.selectedPath ? editorCanvas.selectedPath.slice() : null, tab: this.panelTab, language: editorLanguages.code(), version: editorTalkView.route() ? editorTalkView.active : '', versionHide: editorTalkView.hide, savedAt, draftKey: draftKey(), draftDeck: DECK_ID, savedRevision, parent: fileLineage(), said: this.saidAfterReload || undefined });
         sessionStorage.setItem(SESSION_KEYS.reopenEditor, reopen);
         if (savedId !== DECK_ID) {   // (Start fresh gave the deck a new id: the reloaded page reads its keys under that one)
           sessionStorage.setItem(SESSION_KEYS.reopenEditor.replace(DECK_ID, savedId), reopen);
@@ -228,17 +220,23 @@
     previewSaved(html) {
       if (!this.openHtmlTab(html, '')) showToast(ui('toast.popupBlockedTab'));
     },
-    /** The open file was picked for a copy, and the browser has emptied it by now: the whole presentation goes back into it, never the copy (which lacks the editor, notes or slides). */
-    async putBackOpenFile(handle) {
+    /** The open file was picked for a copy, and the browser has emptied it by now: the whole presentation goes back into it, never the copy (which lacks the editor, notes or slides).
+        It is a Save: the page opens it again, so drafts and the next Save know the file. `page`: the work is a new talk with a file of its own, and this is the page's file: it gets its own text back. */
+    async putBackOpenFile(handle, page) {
       editorShare.pending = null;   // (Share and export made nothing)
-      try {
-        const whole = await packedTextsOf(this.serialize());
+      const said = ui('editor.copyOverSource', { file: handle.name });
+      let done = false;
+      if (page || editorNarration.state !== 'idle' || editorNarration.taking) try {   // (a recording runs: no reload)
+        const whole = page ? '<!doctype html>' + originalHtml() : await packedTextsOf(this.serialize());
         await saveTransaction(save => save.write(handle, whole), false);
-        const bound = boundFreshFile(), print = textFingerprint(whole);   // (the next Save knows this write as its own: no "changed outside" question)
-        saves.maybeLanded.add(print);
-        if (bound) { const written = await this.readHandle(handle); Object.assign(bound.record, { print, size: written && written.size, modified: written && written.lastModified }); }
-        showToast(ui('editor.copyOverSource', { file: handle.name }));
+        saves.maybeLanded.add(textFingerprint(whole));   // (the next Save knows this write as its own: no "changed outside" question)
+        done = true;
       } catch (error) { showToast(ui('editor.saveFailed', { error: error.message })); }
+      else {
+        this.saidAfterReload = said;
+        try { await this.runSave(async () => { this.takeBrowserSettings(); done = await this.saveInto(handle); }); } finally { this.saidAfterReload = null; }
+      }
+      if (done) showToast(said);
       return false;
     },
     /** Writes a copy (a download where the browser cannot save into files). noEditor: the copy has no editor, so the toast must not say to keep working on it. */
@@ -253,7 +251,7 @@
       if (!handle) return false;
       const open = handle !== PICKER_FAILED && await this.isOpenFile(handle);
       if (open === 'stop') { editorShare.pending = null; showToast(ui('editor.sameNameStopped', { file: handle.name })); return false; }
-      if (open) return this.putBackOpenFile(handle);
+      if (open) return this.putBackOpenFile(handle, open === 'page');
       html = await packedTextsOf(html);   // (after the save window: it needs the click behind it)
       if (handle === PICKER_FAILED) {   // (the browser would not open its save window: the copy goes to the Downloads folder)
         downloadFile(suggestedName, html, 'text/html');

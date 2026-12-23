@@ -6,6 +6,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **Saving and copies**
 
+- **The first Save in Chrome or Edge** writes your work into the file you have open. It used to write a separate copy there, which lost its link to your drafts and earlier versions.
 - **Save a copy** never writes over the presentation you have open, or over another talk you saved before. A "replace this file?" question no longer overwrites a newer save, and saving waits for a narration recording.
 - **Unsaved work:** continuing with one draft no longer deletes the drafts of other tabs, and a storage problem never deletes one.
 - **New talk from the example:** it keeps its own file, its own earlier versions and the talk length you chose.
