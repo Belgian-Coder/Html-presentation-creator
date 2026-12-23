@@ -14,7 +14,8 @@
     const parts = String(line || '').split('|').map(part => part.trim());
     const row = { kind: '', text: parts[0] || '', when: 'start', click: 1, standN: 1, standUnit: 'click', extra: [] };
     const first = /^([^:]{1,24}):\s*(.*)$/.exec(parts[0] || '');
-    if (first && /\p{L}/u.test(first[1]) && !first[1].includes('//') && !first[2].startsWith('//')) { row.kind = first[1].trim(); row.text = first[2].trim(); }
+    const clock = first && /\d$/.test(first[1]) && /^[0-5]\d(?![\d%])/.test((parts[0] || '').slice(first[1].length + 1));   // ("Break at 14:30")
+    if (first && !clock && /\p{L}/u.test(first[1]) && !first[1].includes('//') && !first[2].startsWith('//')) { row.kind = first[1].trim(); row.text = first[2].trim(); }
     parts.slice(1).forEach(part => {
       let match;
       if (/^at\s+start$/i.test(part)) row.when = 'start';

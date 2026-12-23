@@ -55,6 +55,7 @@
       const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
       if (entry.offset + 30 > bytes.length || view.getUint32(entry.offset, true) !== 0x04034B50) throw new Error('zip-broken');
       const from = entry.offset + 30 + view.getUint16(entry.offset + 26, true) + view.getUint16(entry.offset + 28, true);
+      if (from + entry.compressed > bytes.length) throw new Error('zip-broken');
       const data = bytes.subarray(from, from + entry.compressed);
       if (entry.method === 0) return data;
       if (entry.method !== 8) throw new Error('zip-method');
@@ -288,13 +289,13 @@
         const id = xmlTree.attr(node, 'w:styleId'), name = (xmlTree.attr(xmlTree.first(node, 'name'), 'w:val') || '').toLowerCase();
         const outline = xmlTree.first(xmlTree.first(node, 'pPr'), 'outlineLvl'), basedOn = xmlTree.first(node, 'basedOn');
         const heading = /^heading (\d)$/.exec(name);
-        raw[id] = { level: outline ? parseInt(xmlTree.attr(outline, 'w:val'), 10) : heading ? Number(heading[1]) - 1 : null, title: name === 'title', subtitle: name === 'subtitle', basedOn: basedOn && xmlTree.attr(basedOn, 'w:val') };
+        raw[id] = { level: outline ? parseInt(xmlTree.attr(outline, 'w:val'), 10) : heading ? Number(heading[1]) - 1 : null, title: name === 'title', subtitle: name === 'subtitle', toc: /^toc (\d|heading)$/.test(name), basedOn: basedOn && xmlTree.attr(basedOn, 'w:val') };
       });
       const styles = {};
       Object.keys(raw).forEach(id => {
         let style = raw[id], level = style.level, seen = 0;
         while (level === null && style.basedOn && raw[style.basedOn] && seen++ < 10) { style = raw[style.basedOn]; level = style.level; }
-        styles[id] = { level: level === null || !(level >= 0 && level < 9) ? -1 : level, title: raw[id].title, subtitle: raw[id].subtitle };
+        styles[id] = { level: level === null || !(level >= 0 && level < 9) ? -1 : level, title: raw[id].title, subtitle: raw[id].subtitle, toc: raw[id].toc };
       });
       return styles;
     },
@@ -309,6 +310,7 @@
         else if (name === 'p') {
           const props = xmlTree.kids(node, 'pPr')[0], styleNode = props && xmlTree.kids(props, 'pStyle')[0], numbering = props && xmlTree.kids(props, 'numPr')[0];
           const style = styles[styleNode && xmlTree.attr(styleNode, 'w:val')] || { level: -1 };
+          if (style.toc) return;   // (a table of contents is no points)
           const outline = props && xmlTree.kids(props, 'outlineLvl')[0], own = outline ? parseInt(xmlTree.attr(outline, 'w:val'), 10) : NaN;
           const listLevel = numbering ? parseInt(xmlTree.attr(xmlTree.kids(numbering, 'ilvl')[0], 'w:val'), 10) || 0 : -1;
           const numId = numbering && xmlTree.attr(xmlTree.kids(numbering, 'numId')[0], 'w:val');

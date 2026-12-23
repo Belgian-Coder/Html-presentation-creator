@@ -161,6 +161,7 @@
       const move = (from, to) => { const list = values(); list.splice(to, 0, list.splice(from, 1)[0]); commit(list); };
       box.addEventListener('input', event => { area.value = values().join('\n'); event.stopPropagation(); });
       box.addEventListener('change', event => { event.stopPropagation(); commit(values()); });
+      box.addEventListener('mousedown', event => { if (event.target.closest('[data-fx-remove], .fx-add')) event.preventDefault(); });   // (a typed field keeps the focus, so the panel is not drawn again under this click)
       box.addEventListener('click', event => {
         const remove = event.target.closest('[data-fx-remove]');
         if (remove) commit(values().filter((value, at) => at !== Number(remove.dataset.fxRemove)));

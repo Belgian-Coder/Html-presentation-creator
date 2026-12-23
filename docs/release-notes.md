@@ -4,6 +4,23 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+**Editor: privacy and kept work**
+
+- **Opening the editor** stops screen sharing and the applause microphone.
+- **Picture from the web** sends nothing before its consent button.
+- **HTML typed in the Code tab** loses more kinds of hidden scripts.
+- **Cells copied from Edit data** cannot run as spreadsheet formulas.
+- **Translations** of chart names survive new numbers, and Show as chart, paste and titles keep the original language.
+- **Comments** stay when a group is ungrouped or a table becomes a chart, and a new comment reopens a resolved one.
+- **Locked elements** stay as they are in Replace all, Crop, Remove row and column, and Check my slides.
+- **Pasted words and numbers** are no longer removed as examples, and Edit data no longer turns a year into a value.
+- **A failed retake** keeps the earlier take.
+- **Typed transcript lines, Outline rows, a chosen voice and kept drawings** are no longer lost on closing or Discard.
+- **A split slide, gallery slides and pasted slides** join the talk version being edited.
+- **Plain** keeps line breaks, and **Make this file smaller** keeps the fonts the Dark theme needs.
+- **Light or Dark in Quick settings** asks before it drops your own colours, and offers Undo.
+- **A Word table of contents** is no longer imported as points.
+
 **Presenting**
 
 - **A cropped picture** stays cropped when it is enlarged, printed or shown as a preview.

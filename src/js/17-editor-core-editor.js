@@ -202,6 +202,7 @@
     workTheme() { return this.draftTheme !== undefined ? this.draftTheme : JSON.stringify(settingsPanel.themeState()); },
     /** Discard (the strip after closing): the unsaved work and its draft go; the next opening starts from the file; the page keeps the file's theme. */
     async discardWork() {
+      (this.history || []).forEach(step => { if (step.inkTaken) ink.bringBack(step.inkTaken); });   // (drawings Keep drawings took from the talk: the file that would hold them is not saved)
       if (this.savedAhead) {   // (the file is newer than this page: it is opened again, not put back to the older text; the draft goes first and the note of that save says so: old browser settings are cleared as after any save, no editor, nothing discarded comes back)
         clearTimeout(this.draftTimer);
         Object.assign(this, { draftPending: false, dirty: false, draftFailed: false });

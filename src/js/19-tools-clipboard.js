@@ -374,6 +374,7 @@
           const first = editor.selected;
           groups.forEach(() => {
             const second = editor.insertSlide(first, made[made.length - 1] || first);
+            editorTalkView.joinWith(first, [second]);
             second.querySelectorAll(':scope > .content > *, :scope > .is-free').forEach(child => { if (!child.matches('h1, h2, style, script, template') && !child.querySelector('h1, h2')) child.remove(); });
             second.querySelectorAll(':scope > .speaker-notes').forEach(notes => { notes.innerHTML = ''; });   // (the notes stay with the slide they were written for)
             this.cleanCopiedSlide(second);

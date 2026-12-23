@@ -99,7 +99,7 @@
         else if (spec.series) { state.columns = clamp(width, 3, 9); state.heads = Array.from({ length: state.columns }, (x, c) => (c ? String.fromCharCode(65 + c) : state.heads[0])); }
       }
       const highlight = spec.flag && column + width > 2 && this.isFlagColumn(matrix, 2 - column, header, spec.chart);   // (a third column is the highlight column only when it looks like one)
-      if (spec.chart && !spec.series && column + width > (highlight ? 3 : 2)) { this.toSeries(state); spec = state.spec; }   // (more than one column of numbers: a chart with series)
+      if (spec.chart && !spec.series && column + width > (highlight ? 3 : 2)) { this.toSeries(state); spec = state.spec; if (!replace && row > 0) row++; }   // (more than one column of numbers: a chart with series)
       if (spec.series && !state.rows.length) state.rows.push({ flag: false, cells: Array.from({ length: state.columns }, (x, c) => (c ? ui('chart.seriesName', { n: c }) : '')) });
       if (spec.series && row === 0 && !header) row = 1;   // (the names stay unless the paste brings its own)
       const names = spec.header && header && !row && !column ? matrix[0].slice(1).map(cell => cell.trim()) : null;   // (a header pasted in the first cell names the columns on the slide too)

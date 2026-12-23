@@ -231,9 +231,9 @@
       linesOver(id, list) { return Array.from(new Map(list.concat(Array.from((this.lines.get(id) || new Map()).values())).map(line => [line.seq, line])).values()); },
       forget(id) { this.notes.delete(id); this.lines.delete(id); },
     },
-    /** The database: a promise of it, or of null where the browser has none. */
+    /** The database, or null without one. */
     open() {
-      if (!this.dbPromise) this.dbPromise = openIdb('deck-transcripts', 1, { sessions: { keyPath: 'id' }, lines: { keyPath: ['id', 'seq'] } }, this.owner()).catch(() => null);
+      if (!this.dbPromise) this.dbPromise = openIdb('deck-transcripts', 1, { sessions: { keyPath: 'id' }, lines: { keyPath: ['id', 'seq'] } }, this.owner()).catch(() => (this.dbPromise = null));
       return this.dbPromise;
     },
     /** One request on a store, as a promise of { value } (null when it failed). */
@@ -449,7 +449,8 @@
         const field = event.target.closest('textarea[data-seq]');
         if (field && this.item) this.editLine(this.item, this.lines, Number(field.dataset.seq), this.view.code || this.item.lang, field.value.replace(/\s+/g, ' ').trim());
       });
-      dialog.addEventListener('keydown', event => event.stopPropagation());   // (keys typed here never move the slides)
+      dialog.addEventListener('keydown', event => { event.stopPropagation(); if (event.key === 'Escape' && event.target.matches('textarea[data-seq]')) event.target.blur(); });
+      window.addEventListener('pagehide', () => { if (dialog.contains(document.activeElement)) document.activeElement.blur(); });   // (keys typed here never move the slides)
     },
     /** Fills the window: the transcripts to choose from, the languages and the lines of the chosen one. */
     async fill() {

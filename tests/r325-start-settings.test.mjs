@@ -121,7 +121,7 @@ test('A cut and pasted slide keeps its name, title and ids, so links to it and i
   const model = parseDocument('<html><body><div><section class="scene" data-name="pricing"></section><section class="scene" data-name="end"><p id="taken"></p></section></div></body></html>');
   const cut = parseDocument('<html><body><section class="scene" data-name="pricing-3" data-title="iPhone"><b id="own"></b><i id="taken"></i></section></body></html>').querySelector('section');
   model.importNode = node => Object.assign(node.cloneNode(true), { classList: { remove() {} } });
-  const slides = () => model.querySelectorAll('section'), { pasteSlides } = load(['pasteSlides'], { editorTalkView: { joinCut() {} }, ui: key => key, placeSlide: (parent, scene, anchor) => parent.insertBefore(scene, anchor) });
+  const slides = () => model.querySelectorAll('section'), { pasteSlides } = load(['pasteSlides'], { editorTalkView: { joinCut() {}, joinActive() {} }, ui: key => key, placeSlide: (parent, scene, anchor) => parent.insertBefore(scene, anchor) });
   pasteSlides.call({
     model, slideClipboard: [cut], slideClipboardMemberships: [{ routes: [], optional: false }], selected: slides()[1],
     modelScenes: slides, pickedSlides: () => null, edit: run => run(), dropOwnMarks() {}, stepAt() {}, select() {}, undoToast() {}, clearSamplesFirst: () => 0, saySamplesGone() {}, insertSlide() { throw new Error('a copy'); },

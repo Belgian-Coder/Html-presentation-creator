@@ -193,7 +193,7 @@
         const id = node.getAttribute && node.getAttribute('data-css');
         const block = id && scene.querySelector(':scope > style[data-element-css="' + CSS.escape(id) + '"]');
         if (!block || copy.querySelector('style[data-carried-css="' + CSS.escape(id) + '"]')) return;
-        if (/^(img|hr|br|input)$/i.test(copy.localName)) { copy.setAttribute('data-carried-css', id); copy.setAttribute('data-carried-rules', block.textContent); return; }
+        if (/^(img|hr|br|input|table|thead|tbody|tfoot|tr|colgroup|col)$/i.test(copy.localName)) { copy.setAttribute('data-carried-css', id); copy.setAttribute('data-carried-rules', block.textContent); return; }
         const carried = document.createElement('style');
         carried.setAttribute('data-carried-css', id);
         carried.textContent = block.textContent;

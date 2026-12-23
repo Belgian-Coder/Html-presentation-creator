@@ -265,6 +265,14 @@
       routesWithSlides(routes, routes.findIndex(one => one.id === route.id), names, true, editor.modelScenes().map(scene => scene.getAttribute('data-name')));
       editorRoutes.write(routes);
     },
+    /** Slides made from `source` (a split, a gallery): they join every version that holds it. */
+    joinWith(source, scenes) {
+      const routes = editorRoutes.routes(), held = source.getAttribute('data-name'), order = editor.modelScenes().map(scene => scene.getAttribute('data-name'));
+      const names = scenes.filter(scene => !scene.hasAttribute('data-backup')).map(scene => scene.getAttribute('data-name'));
+      let changed = false;
+      routes.forEach((route, at) => { if (route.slides.includes(held) && names.length) { routesWithSlides(routes, at, names, true, order); changed = true; } });
+      if (changed) editorRoutes.write(routes);
+    },
     /** Pasted slides that were cut (`entries`: [{ memberships: what copySlides kept, scene }]) go back into the versions they were in (at the place the file's order gives them, with their own time there) and the "can be left out" list (round 314). */
     joinCut(entries) {
       const routes = editorRoutes.routes(), order = editor.modelScenes().map(scene => scene.getAttribute('data-name'));

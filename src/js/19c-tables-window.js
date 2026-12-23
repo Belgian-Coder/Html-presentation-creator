@@ -191,6 +191,8 @@
         }, { quiet: true });
       } else if (input.matches('[data-dt-cell]')) {
         const row = Number(input.dataset.r), column = Number(input.dataset.c);
+        const wanted = input.value.trim(), table = this.tables().find(other => other.name === name);
+        if (column === 0 && wanted && table && table.rows.some((other, at) => at !== row && other[0] === wanted)) { showToast(ui('data.nameTaken', { name: wanted })); input.value = table.rows[row][0]; return; }   // (two rows of one name: a link would read the first)
         this.edit(name, 'data.historyCell', { name }, current => {
           const old = JSON.parse(JSON.stringify(current));
           current.rows[row][column] = input.value.trim();

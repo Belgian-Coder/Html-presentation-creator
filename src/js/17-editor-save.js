@@ -93,7 +93,7 @@
       }
       if (view) { const effects = dropUnusedEffectCss(copy, held.filter(item => !/gzip/.test(item.element.getAttribute('type') || '')).map(item => item.data)); left.effects = effects.count; left.effectBytes = effects.bytes; }   // (round 256, lean copies: the looks of the effects no slide uses go, as the editor's code does)
       const had = this.model.getElementById('deck'), has = copy.getElementById('deck');
-      left.said = ['data-transcripts', 'data-rehearsal-audio'].filter(name => had && has && had.hasAttribute(name) && !has.hasAttribute(name));   // (narrowToSlides takes them out too, before COPY_POLICY counts)
+      left.said = ['data-transcripts', 'data-rehearsal-audio', 'data-optional-chapters'].filter(name => had && has && had.hasAttribute(name) && !has.hasAttribute(name));   // (narrowToSlides takes them out too, before COPY_POLICY counts)
       return Object.assign(built, { assets: assets || null, left });
     },
     /** The model as an HTML file for a destination (finishCopy), unused files dropped. */
@@ -243,6 +243,7 @@
         written is all there is, so nothing done meanwhile can be lost when the page reopens the saved file. */
     runSave(work) {
       editorForm.flushPending();   // (a Form view effect change still waiting is part of what is saved)
+      editorOutline.flush();   // (rows typed in Outline view too)
       const run = async () => {
         if (this.reloading) return;   // (the save before is reopening the page)
         this.blockEdits(true);
