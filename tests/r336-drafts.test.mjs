@@ -86,7 +86,7 @@ test('a new talk\'s draft keeps which talk it is and its file, and Restore takes
 
 function versions(db, more = {}) {
   const context = load(['idbRun', 'editorVersions'], {
-    navigator: { storage: { estimate: async () => ({ usage: 0, quota: Infinity }) } }, setTimeout, DECK_ID: 'd', fileLineage: () => 'line', currentFileName: () => 'a.html', editor: { model: {} }, ui: uiStub(), showToast() {},
+    navigator: { storage: { estimate: async () => ({ usage: 0, quota: Infinity }) } }, setTimeout, clearTimeout, DECK_ID: 'd', fileLineage: () => 'line', currentFileName: () => 'a.html', editor: { model: {} }, ui: uiStub(), showToast() {},
     DOMParser: class { parseFromString(text) { const parsed = parseDocument(text); return { querySelectorAll: () => parsed.querySelectorAll('section.scene') }; } }, sessionStorage: { getItem: () => null, setItem() {} }, ...more,
   });
   const { editorVersions } = context, owners = [];
@@ -135,4 +135,18 @@ test('typed spoken words are kept when the window leaves the slide', () => {
   narration('Hello\n').keepTypedWords();
   narration('Hello there').keepTypedWords();
   assert.deepEqual(kept, [['Hello there', true]]);
+});
+
+test('work of before the last save can be taken as a copy: the file and the draft stay', async () => {
+  const model = parseDocument('<div id="deck"></div>'), made = [];
+  let offered;
+  const { loadModel } = load(['loadModel'], { parseOriginalInSteps: async () => model, originalHtml: () => '', readDrafts: async () => [{ key: 'draft-old~a', draft: { at: 2, html: 'older work' }, earlier: true }],
+    editorStorage: {}, formatClockTime: () => '', draftSummary: async () => '', ui: uiStub(), showToast() {}, askAboutDraft: async (time, older, what, earlier) => { offered = earlier; return 'copy'; },
+    draftText: async draft => draft.html, downloadFile: (name, text) => made.push([name, text]), editorVersions: { downloadName: () => 'talk-copy.html' },
+    editorDrafts: { set: async () => assert.fail('written'), move: async () => assert.fail('moved'), remove: async () => assert.fail('removed') } });
+  const editor = { dropOpenLanguage() {}, restoreSlideClipboard() {} };
+  await loadModel.call(editor);
+  assert.equal(offered, true);
+  assert.deepEqual(made, [['talk-copy.html', 'older work']]);
+  assert.equal(editor.dirty, undefined, 'the editor shows the file as saved');
 });

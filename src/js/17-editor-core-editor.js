@@ -1,5 +1,5 @@
 //@ Section 17: the start of `editor`: the picker answer, model, open and close, browser settings and talk times (undo, redo and drafts: 17-editor-undo).
-//@ uses: draftStrip, settingsPanel, addEditorStyles, fitStageToWindow, phoneView, dataBlocks, readPackedJson, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, imageSwaps, editorCode, editorInk, outputStem, translationMarks, editorLanguages, slideComponents, applyInterfaceTexts, whenIdle, editorRoutes, talkRoutes, timePlan, editorForm, editorStore (from 17-editor-draft-strip, 13-settings-panel-2, 21-audience-window, 16c-phone-view, 01b-data-blocks, 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 15-images, 20e-editor-code, 17-editor-ink, 03-helpers, 17-editor-translate-run, 17-editor-languages, 07-cover-title, 04-texts, 03-helpers-data, 17-editor-routes, 10-talk-routes, 10-timer, 20g-editor-form)
+//@ uses: draftStrip, settingsPanel, addEditorStyles, fitStageToWindow, phoneView, dataBlocks, readPackedJson, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, imageSwaps, editorCode, editorInk, outputStem, translationMarks, editorLanguages, slideComponents, applyInterfaceTexts, whenIdle, editorRoutes, talkRoutes, timePlan, editorForm, editorStore, downloadFile, editorVersions (from 17-editor-draft-strip, 13-settings-panel-2, 21-audience-window, 16c-phone-view, 01b-data-blocks, 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 15-images, 20e-editor-code, 17-editor-ink, 03-helpers, 17-editor-translate-run, 17-editor-languages, 07-cover-title, 13-files-import, 17-editor-versions, 04-texts, 03-helpers-data, 17-editor-routes, 10-talk-routes, 10-timer, 20g-editor-form)
 //@ where: editor-only
   /** What editor.pickFile answers when the browser would not open its save window (the caller saves a download instead). */
   const PICKER_FAILED = { pickerFailed: true };
@@ -243,7 +243,13 @@
       const { key, draft, earlier } = drafts[0];
       const at = new Date(draft.at), today = at.toDateString() === new Date().toDateString();
       const what = await draftSummary(draft).catch(() => '');   // (which work it is: its first title and its number of slides)
-      const choice = await askAboutDraft(today ? formatClockTime(at) : at.toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), drafts.length - 1, earlier ? what + ' ' + ui('editor.draftBeforeSave') : what);   // (not from today: the day too)
+      const choice = await askAboutDraft(today ? formatClockTime(at) : at.toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), drafts.length - 1, earlier ? what + ' ' + ui('editor.draftBeforeSave') : what, earlier);   // (not from today: the day too)
+      if (choice === 'copy') {   // work of before the last save, as a file of its own: the file keeps that save, the draft stays
+        const name = editorVersions.downloadName(draft.at);
+        downloadFile(name, await draftText(draft), 'text/html');
+        showToast(ui('editor.draftCopied', { file: name }));
+        return;
+      }
       if (choice === 'discard') { for (const old of drafts) await editorDrafts.remove(old.key); return; }
       if (choice !== 'restore') return;   // "Not now": every draft stays for the next time (only age removes them: pruneDrafts)
       const model = new DOMParser().parseFromString(await draftText(draft), 'text/html');

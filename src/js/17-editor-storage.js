@@ -158,12 +158,14 @@
     const title = slides.length ? (slides[0].getAttribute('data-title') || '').trim().slice(0, 60) : '';
     return slides.length ? ui(title ? 'editor.draftWhat' : 'editor.draftWhatNoTitle', { title, count: slides.length }) : '';
   }
-  /** The one question about unsaved work: its time and how many older drafts there are. Resolves 'restore', 'later' or 'discard'. */
-  function askAboutDraft(time, older, what) {
+  /** The one question about unsaved work: its time and how many older drafts there are. Resolves 'restore', 'later' or 'discard';
+      for work of before the last save (`earlier`) also 'copy', offered first: restoring it replaces that save. */
+  function askAboutDraft(time, older, what, earlier) {
     const waiting = [ui('editor.draftWaiting'), ui('editor.draftWaitingTouch')];
     deck.querySelectorAll('.toast').forEach(toast => { if (waiting.some(line => toast.textContent.includes(line))) dropToast(toast); });   // ("Press E to continue with them" is answered by this question: it never stays over it; other messages, a broken block's, stay)
     const text = ui('editor.draftAsk', { time }) + (what ? ' ' + what : '') + (older > 0 ? ' ' + ui(older === 1 ? 'editor.draftAskOlder1' : 'editor.draftAskOlder', { count: older }) : '');
-    return askChoice(text, [['restore', 'editor.draftRestore'], ['later', 'editor.draftLater'], ['discard', older > 0 ? 'editor.draftDiscardAll' : 'editor.draftDiscard']], 'later');
+    const choices = [['restore', 'editor.draftRestore'], ['later', 'editor.draftLater'], ['discard', older > 0 ? 'editor.draftDiscardAll' : 'editor.draftDiscard']];
+    return askChoice(text, earlier ? [['copy', 'editor.draftCopy']].concat(choices) : choices, 'later');
   }
   /** A small question over the page: `text`, then one button per [choice, text key] (the first is the main one and has the keyboard).
       Resolves the chosen value; Esc resolves `onEscape`. With `anchor` (a button on screen) the card hangs under it, at its right edge. */

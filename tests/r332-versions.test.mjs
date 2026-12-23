@@ -38,7 +38,7 @@ const page = names => '<div id="stage">' + names.map(name => '<section class="sc
 function versions(db, more = {}) {
   const toasts = [], session = new Map();
   const context = load(['idbRun', 'editorVersions'], {
-    navigator: { storage: { estimate: async () => ({ usage: [...db.held.data.values()].reduce((sum, bytes) => sum + bytes.byteLength, 0), quota: db.room }) } }, setTimeout,
+    navigator: { storage: { estimate: async () => ({ usage: [...db.held.data.values()].reduce((sum, bytes) => sum + bytes.byteLength, 0), quota: db.room }) } }, setTimeout, clearTimeout,
     DECK_ID: 'd', fileLineage: () => 'line', currentFileName: () => 'a.html', editor: { model: {}, modelScenes: () => [] }, ui: uiStub(), showToast: text => toasts.push(text),
     DOMParser: class { parseFromString(text) { const parsed = parseDocument(text); return { querySelectorAll: () => parsed.querySelectorAll('section.scene') }; } },   // (minidom has no child selector)
     sessionStorage: { getItem: key => session.get(key) ?? null, setItem: (key, value) => session.set(key, value) }, ...more,
@@ -372,4 +372,31 @@ test('a save that comes before the copy of the save before it was written writes
   assert.equal(writes, 1);
   idle.forEach(work => work());
   assert.equal(writes, 1);
+});
+
+// A full store that counts room only once the old copy is gone (Chrome): it goes first, the new one is written next.
+function swapStore() {
+  const db = memoryDatabase();
+  filled(db, [['a', 'save'], ['b', 'save']]);
+  let tries = 0;
+  db.refused = key => typeof key === 'number' && ++tries <= 2;
+  const timers = [], wait = () => timers.splice(0).forEach(run => run());
+  const { editorVersions } = versions(db, { setTimeout: run => timers.push(run), clearTimeout() {} });
+  return { db, editorVersions, wait };
+}
+
+test('a save does not reload between taking an old copy out and writing the new one', async () => {
+  const { db, editorVersions, wait } = swapStore(), forget = editorVersions.forget;
+  let forgot = 0;
+  editorVersions.forget = function (...args) { if (++forgot === 2) wait(); forget.apply(this, args); };   // (the 4 s run out as the old copy goes)
+  await editorVersions.keepSaved(page(['x']), 'stamp');
+  assert.ok(liveIds(db).some(id => typeof id === 'number'), 'the new copy is in when the page may reload');
+});
+
+test('after the wait ran out no old copy is taken out any more', async () => {
+  const { db, editorVersions, wait } = swapStore(), needFor = editorVersions.needFor;
+  editorVersions.needFor = function (size) { wait(); return new Promise(resolve => setImmediate(resolve)).then(() => needFor.call(this, size)); };
+  await editorVersions.keepSaved(page(['x']), 'stamp');
+  await editorVersions.running;
+  assert.deepEqual(liveIds(db), ['a', 'b']);
 });

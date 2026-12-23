@@ -88,17 +88,24 @@
       }
     },
     /** keepNow, remembered while it runs: a save waits for it before the page reloads (idle). */
-    keep(...copy) { return (this.running = this.keepNow(...copy)); },
+    keep(...copy) { this.leaving = false; return (this.running = this.keepNow(...copy)); },
+    /** Waits 4 s at most for a copy: the page reloads next. While older copies are out for the new one (writeWithRoom) it waits
+        to the end, and after the wait none goes out: a reload between the two would lose them. */
+    waitFor(copy) {
+      let timer;
+      const gaveUp = new Promise(resolve => { timer = setTimeout(resolve, 4000); }).then(() => { this.leaving = true; return this.swapping; });
+      return Promise.race([copy, gaveUp]).finally(() => clearTimeout(timer));
+    },
     /** Writes a copy in a free moment (`copy` calls keep). A save that comes first writes it then (idle): its reload would drop it. */
     keepLater(copy) {
       const run = () => { if (this.due !== run) return; this.due = null; copy(); };
       this.due = run;
       whenIdle(run, 10000);
     },
-    /** Waits until no copy is being written or waiting to be, 4 s at most. */
+    /** Waits until no copy is being written or waiting to be (waitFor). */
     idle() {
       if (this.due) this.due();
-      return Promise.race([this.running, new Promise(resolve => setTimeout(resolve, 4000))]);
+      return this.waitFor(this.running);
     },
     /** How many bytes must go before `size` new ones fit: as many, or more when the browser holds more than it may. */
     async needFor(size) {
@@ -128,12 +135,15 @@
       const older = out.map(([old]) => old);
       if (freed >= need) {
         if (await fits(older)) return;
-        if (!(await this.roomAfter(freed, size))) throw new Error('full');   // (a disk filled by something else: nothing goes for nothing)
-        await run('readwrite', (metaStore, dataStore) => older.forEach(old => this.forget(old, metaStore, dataStore)));
-        let kept = false;
-        try { kept = await fits([]); } finally {
-          if (!kept) for (const [old, bytes] of out.slice().reverse()) await run('readwrite', (metaStore, dataStore) => { metaStore.put(old); dataStore.put(bytes, old.id); }).catch(() => {});   // (one by one, the newest first)
-        }
+        if (!(await this.roomAfter(freed, size)) || this.leaving) throw new Error('full');   // (a disk filled by something else: nothing goes for nothing)
+        let kept = false, swapped;
+        this.swapping = new Promise(resolve => { swapped = resolve; });
+        try {
+          await run('readwrite', (metaStore, dataStore) => older.forEach(old => this.forget(old, metaStore, dataStore)));
+          try { kept = await fits([]); } finally {
+            if (!kept) for (const [old, bytes] of out.slice().reverse()) await run('readwrite', (metaStore, dataStore) => { metaStore.put(old); dataStore.put(bytes, old.id); }).catch(() => {});   // (one by one, the newest first)
+          }
+        } finally { this.swapping = null; swapped(); }
         if (kept) return;
       }
       if (!newest || (need > size && freed < need) || !(await fits(older.concat(newest)))) throw new Error('full');
@@ -184,7 +194,7 @@
     },
     /** After a Save: keeps the saved file, but gives up after a few seconds (the page reloads right after). */
     keepSaved(html, savedAt, as) {
-      return Promise.race([this.keep(html, 'save', savedAt, as ? as.parent : undefined, as), new Promise(resolve => setTimeout(resolve, 4000))]);
+      return this.waitFor(this.keep(html, 'save', savedAt, as ? as.parent : undefined, as));
     },
     /** The stamps of this file's line: the file itself and every save that led to it (each names the file it was made from;
         a save that was dropped left a mark of its place, so a kept version further back is still found). */
