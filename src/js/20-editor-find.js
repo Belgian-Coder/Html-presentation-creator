@@ -168,7 +168,7 @@
         }
         if (done) done();
       };
-      return { scene, get, replace };
+      return { scene, get, replace, locked: nodes.some(node => editorLayers.isLocked(node.parentElement)) };
     },
     /** The texts of one slide in the file: its words, its chapter title, its picture descriptions, its chart callouts. Each: { scene, get, set }. */
     spotsOf(scene) {
@@ -179,7 +179,7 @@
       [scene].concat(Array.from(scene.querySelectorAll('[alt], [role="img"][aria-label], td[data-note]'))).forEach(element => ['data-title', 'alt', 'aria-label', 'data-note'].forEach(name => {
         const text = element.getAttribute(name);
         if (!text || (name === 'data-title' && element !== scene) || (name === 'aria-label' && !describes(element))) return;
-        spots.push({ scene, get: () => element.getAttribute(name), replace: (pattern, change) => element.setAttribute(name, element.getAttribute(name).replace(pattern, change)) });
+        spots.push({ scene, locked: editorLayers.isLocked(element), get: () => element.getAttribute(name), replace: (pattern, change) => element.setAttribute(name, element.getAttribute(name).replace(pattern, change)) });
       }));
       return spots;
     },
@@ -189,10 +189,10 @@
       editorLanguages.unitsOf(scene).forEach(({ element, kind }) => {
         const value = deckLanguages.translationOf(element, code);
         if (value === null || (kind === 'notes' && !this.notes)) return;
-        if (kind === 'title' || kind === 'alt' || kind === 'note') { attributes.push({ scene, get: () => element.getAttribute('data-tr-' + code), replace: (pattern, change) => editorLanguages.store(element, code, element.getAttribute('data-tr-' + code).replace(pattern, change)) }); return; }
+        if (kind === 'title' || kind === 'alt' || kind === 'note') { attributes.push({ scene, locked: editorLayers.isLocked(element), get: () => element.getAttribute('data-tr-' + code), replace: (pattern, change) => editorLanguages.store(element, code, element.getAttribute('data-tr-' + code).replace(pattern, change)) }); return; }
         const box = editor.model.createElement('div');   // (the translation as markup: its words are looked in, its tags never)
         box.innerHTML = value;
-        this.blocksOf(editor.model.createTreeWalker(box, NodeFilter.SHOW_TEXT)).forEach(block => texts.push(this.blockSpot(scene, block.nodes, () => editorLanguages.store(element, code, box.innerHTML))));
+        this.blocksOf(editor.model.createTreeWalker(box, NodeFilter.SHOW_TEXT)).forEach(block => texts.push(Object.assign(this.blockSpot(scene, block.nodes, () => editorLanguages.store(element, code, box.innerHTML)), { locked: editorLayers.isLocked(element) })));
       });
       return texts.concat(attributes);   // (texts first, as on the canvas: the lit words line up with the matches)
     },
@@ -287,6 +287,7 @@
       const match = this.matches[this.current];
       if (!match) return;
       if (!this.shown) { this.show(); return; }   // (a match not seen yet: the first press shows it; the next one replaces it)
+      if (match.spot.locked) { showToast(ui('editor.lockedNote')); return; }
       const pattern = this.pattern(), keep = this.current;
       let seen = -1;
       editor.nextLabel = ui('editor.findHistory');
@@ -314,14 +315,16 @@
       editorCanvas.finishTyping();
       this.scan(false);   // (always: words typed on a slide that had no match count too)
       if (!this.matches.length) { this.paint(); return; }
-      const pattern = this.pattern(), scenes = new Set(this.matches.map(match => match.spot.scene)), found = { count: this.matches.length, slides: scenes.size };
+      const open = this.matches.filter(match => !match.spot.locked), locked = this.matches.length - open.length;
+      if (!open.length) { showToast(ui('editor.lockedNote')); return; }
+      const pattern = this.pattern(), scenes = new Set(open.map(match => match.spot.scene)), found = { count: open.length, slides: scenes.size };
       editor.nextLabel = ui('editor.findHistory');
       const only = editor.modelScenes().indexOf([...scenes][0]) + 1;
       editor.nextWhere = found.slides > 1 ? ui('editor.historySlides', { count: found.slides }) : only ? ui('editor.historySlide', { number: only }) : undefined;   // (Undo says "Replace text (4 slides)", or the slide that changed, never the one that is selected)
       const before = this.translatedOriginals(scenes);
       try {
         editor.edit(() => {
-          const spots = new Set(this.matches.map(match => match.spot));
+          const spots = new Set(open.map(match => match.spot));
           spots.forEach(spot => spot.replace(pattern, () => this.replaceText));
           scenes.forEach(scene => {
             this.readTitles(scene);
@@ -331,7 +334,7 @@
       } finally { editor.nextLabel = null; editor.nextWhere = undefined; }
       let stale = 0;
       before.forEach((words, element) => { if (deckLanguages.readUnit(element) !== words) stale += Object.keys(translationMarks.of(element)).length; });   // (the translations of the words that changed: they stay as they were and are marked as changed)
-      showToast(ui('editor.replacedCount' + (found.slides === 1 ? 'One' : ''), found) + (stale > 0 ? ' ' + ui('editor.replacedStale', { count: stale }) : ''));
+      showToast(ui('editor.replacedCount' + (found.slides === 1 ? 'One' : ''), found) + (stale > 0 ? ' ' + ui('editor.replacedStale', { count: stale }) : '') + (locked ? ' ' + ui('editor.replacedLocked', { count: locked }) : ''));
       this.search(true);
       this.element.querySelector('[data-find-field="find"]').focus();   // (the Replace all button is off now: the keyboard stays in the bar)
     },

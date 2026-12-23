@@ -97,6 +97,7 @@
           if (!child.getAttribute('style')) child.removeAttribute('style');
           box.before(child);
         });
+        if (children[0] && box.hasAttribute('data-editor-note')) editorLanguages.joinNotes(children[0], [box, children[0]]);   // (the group's comment stays)
         box.remove();
         editorCanvas.selected = children[0] || null;
         this.group = children.length > 1 ? children : [];   // they stay selected together

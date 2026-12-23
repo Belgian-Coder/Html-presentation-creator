@@ -13,7 +13,7 @@
     const clean = String(text).replace(/^﻿/, '').replace(/\r\n?/g, '\n').replace(/\n+$/, '');
     if (!clean.trim()) return { rows: [], mark: '\t' };
     const lines = clean.replace(/(^|[,;\t\n])"(?:""|[^"])*"/g, '$1').split('\n').slice(0, 6);   // (a ; or tab inside "quotes" picks no separator; a quote with no end stays)
-    const mark = table || lines.some(line => line.includes('\t')) ? '\t' : (lines.every(line => line.includes(';')) ? ';' : ',');
+    const mark = table || lines.some(line => line.includes('\t')) ? '\t' : (lines.filter(line => line.trim()).every(line => line.includes(';')) ? ';' : ',');
     const rows = [];
     let row = [], cell = '', quoted = false;
     for (let at = 0; at < clean.length; at++) {
@@ -127,7 +127,8 @@
   }
   /** Cells as text for the clipboard (Excel pastes it into cells): tabs between cells, lines between rows; a cell with a tab, a line break or a quote is quoted. */
   function dataTsv(rows) {
-    return rows.map(row => row.map(cell => (/[\t\n"]/.test(cell) ? '"' + String(cell).replace(/"/g, '""') + '"' : cell)).join('\t')).join('\n');
+    const safe = cell => (dataFormula(cell) ? "'" + cell : String(cell));
+    return rows.map(row => row.map(safe).map(cell => (/[\t\r\n"]/.test(cell) ? '"' + cell.replace(/"/g, '""') + '"' : cell)).join('\t')).join('\n');
   }
   /** True for text Excel would run as a formula (= + - @ at the start, also after quotes); a signed number or amount is not one. */
   function dataFormula(cell) { return /^["']*[=+\-@\t\r]/.test(cell) && !/^[+\-]\s*[€$£¥]?\s*\d[\d.,\s]*[€$£¥%]?$/.test(cell); }
@@ -135,7 +136,7 @@
   function dataCsv(rows, mark) {
     const sep = mark || ',';
     const safe = cell => (dataFormula(cell) ? "'" + cell : String(cell));
-    return rows.map(row => row.map(safe).map(cell => (cell.includes(sep) || /[\n"]/.test(cell) ? '"' + cell.replace(/"/g, '""') + '"' : cell)).join(sep)).join('\r\n') + '\r\n';
+    return rows.map(row => row.map(safe).map(cell => (cell.includes(sep) || /[\r\n"]/.test(cell) ? '"' + cell.replace(/"/g, '""') + '"' : cell)).join(sep)).join('\r\n') + '\r\n';
   }
   /** A file name from words ("Q3 benchmark" and "Rows" make "q3-benchmark-rows.csv"). */
   function dataFileName(words, extension) {

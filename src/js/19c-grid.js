@@ -185,7 +185,7 @@
         }
         lines.forEach((line, offset) => line.forEach((value, step) => {
         const target = rows[row0 + offset] && rows[row0 + offset].cells[cell.cellIndex + step];
-        if (target) target.textContent = value; else cut = true;
+        if (target) { target.textContent = value; editorTools.unmarkSample(target); target.removeAttribute('data-empty-text'); } else cut = true;   // (pasted words are the person's, no longer the layout's example)
         if (target && made.has(target.parentElement) && !editorLanguages.sameInEveryLanguage(value)) editorCanvas.markShownLanguage(target);   // (round 318: another language shown: the words of a new row are that language's; its numbers are everyone's)
       }));
       });

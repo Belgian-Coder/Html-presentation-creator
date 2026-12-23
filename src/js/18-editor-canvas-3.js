@@ -56,11 +56,11 @@
       const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
       while (walker.nextNode()) if (walker.currentNode.nodeValue.includes('\u00a0')) walker.currentNode.nodeValue = walker.currentNode.nodeValue.replace(/(?<!«)\u00a0(?![:;?!»])/g, (space, at, text) => (/\d/.test(text[at - 1] || '') && /[\p{L}\d%‰€$£¥°]/u.test(text[at + 1] || '') ? space : ' '));
       // a title read out as one word ("IDEA", "Thank you") follows its edited letters
-      copy.querySelectorAll('h1[aria-label], h2[aria-label]').forEach(title => {
-        if (!title.hasAttribute('data-edit-attr') && title.textContent.trim()) title.setAttribute('aria-label', title.textContent.replace(/\s+/g, ' ').trim());
-      });
       copy.querySelectorAll('.drop-in-words').forEach(title => this.wordsAsSpans(title));
       editorLanguages.restoreFromCanvas(copy);   // another language shown: what was typed is its translation, the words as written come back
+      copy.querySelectorAll('h1[aria-label], h2[aria-label]').forEach(title => {   // (after that: the name is never a translation's)
+        if (!title.hasAttribute('data-edit-attr') && title.textContent.trim()) title.setAttribute('aria-label', title.textContent.replace(/\s+/g, ' ').trim());
+      });
       return copy;
     },
     /** A title whose words drop in one by one (.drop-in-words): words typed in as plain text get a span each again, every word its --order. */
@@ -133,7 +133,7 @@
     onInput(event) {
       if (!event.target.isContentEditable) return;
       const title = event.target.closest('h1[aria-label], h2[aria-label]');
-      if (title && !title.hasAttribute('data-edit-attr') && title.textContent.trim()) title.setAttribute('aria-label', title.textContent.replace(/\s+/g, ' ').trim());   // (the name a screen reader hears follows the words)
+      if (title && !editorLanguages.code() && !title.hasAttribute('data-edit-attr') && title.textContent.trim()) title.setAttribute('aria-label', title.textContent.replace(/\s+/g, ' ').trim());   // (the name a screen reader hears follows the words)
       typographyWhileTyping(event);   // (a French text: the apostrophe and the no-break spaces as you type)
       this.followTypedNumbers(event.target);
       this.noteTyping(event.target);

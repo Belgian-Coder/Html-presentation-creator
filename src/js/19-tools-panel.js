@@ -311,6 +311,8 @@
     },
     /** A CSS colour as #rrggbb ('' when it is no colour). */
     toHex(colour) {
+      const read = /^\s*(?:color|oklab|oklch|lab|lch|hsl|hwb)/i.test(colour) && this.rgbaOf(colour);   // (color(srgb …) from color-mix: its numbers are no 0-255 channels)
+      if (read) return rgbToHex(read.slice(0, 3));
       const match = String(colour).match(/\d+/g);
       if (!match || match.length < 3) return /^#[0-9a-f]{6}$/i.test(colour) ? colour : '';
       return rgbToHex(match.slice(0, 3).map(Number));

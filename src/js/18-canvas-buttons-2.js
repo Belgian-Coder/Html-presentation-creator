@@ -14,6 +14,8 @@
       const columns = rows[0] ? rows[0].cells.length : 0;
       if (what === 'remove-row' && (bodyRows.length < 2 || rowIndex < 1)) { showToast(ui('editor.tableKeepRow')); return; }
       if (what === 'remove-column' && columns < 2) { showToast(ui('editor.tableKeepColumn')); return; }
+      if (what === 'remove-row' && editorLayers.refusesRemoval([rows[rowIndex]])) return;
+      if (what === 'remove-column' && editorLayers.refusesRemoval(rows.map(line => line.cells[columnIndex]).filter(Boolean))) return;
       editor.nextLabel = ui({ 'add-row': 'editor.tableAddRow', 'add-column': 'editor.tableAddColumn', 'remove-row': 'editor.tableRemoveRow', 'remove-column': 'editor.tableRemoveColumn' }[what]);
       this.change(() => {
         let next = null;   // the cell selected afterwards

@@ -225,7 +225,7 @@
       test.timer = setTimeout(() => { if (this.test === test) this.stopTest(); }, 20000);
       if (liveCaptions.on || !liveCaptions.isSupported()) return;   // (captions that run show their words here by heard())
       await liveCaptions.checkLocal();   // (on this computer when it can be; else the words say that it goes through the internet)
-      if (this.test !== test) return;
+      if (this.test !== test || gone()) return;
       if (liveCaptions.machine.local !== 'available') this.preview(box, ui('mic.saySomething') + ' ' + ui('captions.state.server'));
       test.recognition = this.listenOnce(test);
     },

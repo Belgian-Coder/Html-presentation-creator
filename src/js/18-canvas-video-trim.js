@@ -135,7 +135,7 @@
       if (Math.abs(range.start - start) < 0.01 && (range.end === end || Math.abs(range.end - end) < 0.01)) return;
       if (editorLayers.refuses([video])) return;
       editor.nextLabel = ui('editor.trimHistory');
-      editorCanvas.change(() => this.write(video, start, end));
+      try { editorCanvas.change(() => this.write(video, start, end)); } finally { editor.nextLabel = null; }
     },
     /** Puts Start at and End at on a video (0 and Infinity: none) and shows its first frame. */
     write(video, start, end) {

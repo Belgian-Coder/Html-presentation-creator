@@ -125,6 +125,7 @@
       if (!table) { table = document.createElement('table'); figure.appendChild(table); }
       const noteKey = (row, head, each) => (row.cells[0] ? row.cells[0].textContent.trim() : '') + '|' + (head ? head.textContent.trim() : '') + '|' + each.getAttribute('data-note');
       const oldHead = table.rows[0] && table.rows[0].querySelector('th') && table.rows[0].querySelectorAll('th').length > 1 ? table.rows[0] : null;
+      const names = Array.from(table.rows).flatMap(row => Array.from(row.cells).slice(0, 1).concat(row === table.rows[0] ? Array.from(row.cells).slice(1) : [])).filter(each => each.tagName === 'TH');   // (row and series names with their translations and comments)
       const old = new Map();   // (callouts with their translations: found again by row, series and note text, so a moved series or a reordered paste keeps them)
       Array.from(table.rows).forEach(row => Array.from(row.cells).forEach((each, c) => { if (c && each.hasAttribute('data-note')) old.set(noteKey(row, oldHead && oldHead.cells[c], each), each); }));
       table.innerHTML = '';
@@ -135,6 +136,14 @@
         if (part.note) node.setAttribute('data-note', part.note);
         if (part.note && part.step) node.setAttribute('data-note-step', String(part.step));
         return node;
+      };
+      const keepNames = () => {
+        const fresh = Array.from(table.rows).flatMap(row => Array.from(row.cells).slice(0, 1).concat(row === table.rows[0] ? Array.from(row.cells).slice(1) : [])).filter(each => each.tagName === 'TH');
+        const words = fresh.map(each => each.textContent);
+        fresh.forEach((each, at) => {   // (the one with the same words, else, when none left and none came, the one in its place: a renamed one)
+          const before = names.find(name => name.textContent === each.textContent) || (names.length === fresh.length && !words.includes(names[at].textContent) ? names[at] : null);
+          if (before) before.getAttributeNames().filter(name => /^data-(?:tr-|trans-state$|editor-note|review-ids$|rid$)/.test(name) || (name === 'lang' && before.hasAttribute('data-tr-marked'))).forEach(name => each.setAttribute(name, before.getAttribute(name)));
+        });
       };
       const keepTranslations = () => Array.from(table.rows).forEach(row => Array.from(row.cells).forEach((each, c) => {   // (the translations of a callout that has not changed: same row label, series name and note text)
         const before = c && each.hasAttribute('data-note') ? old.get(noteKey(row, table.rows[0].querySelectorAll('th').length > 1 ? table.rows[0].cells[c] : null, each)) : null;
@@ -158,6 +167,7 @@
           table.appendChild(row);
         });
         keepTranslations();
+        keepNames();
         return;
       }
       lines.filter((line, at) => !(at === 0 && line.includes('\t') && (/\p{L}/u.test(line.split('\t')[1] || '') || !/\d/.test(line.split('\t')[1] || '')))).forEach((line, at) => {   // (a header row copied from a spreadsheet, "Quarter⇥Sales": no bar)
@@ -171,6 +181,7 @@
         table.appendChild(row);
       });
       keepTranslations();
+      keepNames();
     },
     /** One chart line as [label, value] (`at`: its place, for a line of only a number): cut at the last ": " outside a callout (a time label "09:00: 34" keeps its colon), else at a tab, else before a number at the end ("Q1 34", "09:00 34"), else at the first colon. */
     chartLineSplit(line, at = 0) {
