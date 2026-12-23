@@ -154,7 +154,7 @@
     layoutPieces(scene) {
       const content = this.layoutContent(scene), heading = content.querySelector('h1, h2');
       return editorLanguages.unitsOf(scene).filter(unit => unit.kind === 'text').map(unit => unit.element)
-        .filter(node => content.contains(node) && node !== heading && !node.closest('.eyebrow, table, figure.chart, .image-placeholder, .video-frame, .sound-badge') && node.textContent.trim());   // ("Your image here" and a media label are no texts)
+        .filter(node => content.contains(node) && node !== heading && !(node.matches('small') && node.parentElement.matches('.stat-value')) && !node.closest('.eyebrow, table, figure.chart, .image-placeholder, .video-frame, .sound-badge') && node.textContent.trim());   // ("Your image here" and a media label are no texts)
     },
     /** Change layout: the words and numbers of the old slide that are no text for a place (a number without letters, a counted number, a sentence with one): they go into the speaker notes. */
     layoutLeftovers(scene, sample) {
@@ -212,13 +212,16 @@
       unplaced.push(...this.layoutLeftovers(old, sample));
       const pictured = this.carryPictures(old, made, content(made));
       // what no layout has a place for stays whole: freely placed boxes go on the slide, tables, charts, videos and sounds into its content
-      if (old.querySelector('.video-frame')) content(made).querySelectorAll('.video-frame').forEach(empty => empty.remove());   // (the old slide's own video takes the place of the layout's empty one)
+      if (old.querySelector('.video-frame, .fx-screen video')) content(made).querySelectorAll('.video-frame').forEach(empty => { if (!empty.querySelector('video[data-asset]:not([data-asset=""])')) empty.remove(); });   // (the old slide's own video takes the place of the layout's empty one)
       if (old.querySelector('.qr-code')) content(made).querySelectorAll('.qr-code').forEach(empty => empty.remove());
+      const carried = new Set();
       Array.from(old.querySelectorAll(':scope > .is-free, table, figure.chart, .video-frame, .sound-badge, .qr-code')).filter(node => !node.parentElement.closest('.is-free, table, figure.chart, .video-frame, .sound-badge, .qr-code'))
         .forEach(node => {
           let whole = node;   // (an effect's block that holds only this goes along whole)
           while (whole.parentElement !== old && /(^| )fx-/.test(whole.parentElement.getAttribute('class') || '') && whole.parentElement.textContent.trim() === node.textContent.trim()) whole = whole.parentElement;
-          (node.matches('.is-free') ? made : content(made)).append(whole.cloneNode(true));
+          const copy = whole.cloneNode(true), spot = !node.matches('.is-free') && this.exampleSpot(content(made), node, carried);
+          carried.add(copy);
+          if (spot) spot.replaceWith(copy); else (node.matches('.is-free') ? made : content(made)).append(copy);
         });
       // what belongs to the slide itself: its name (links keep working), title, time, transition, background, notes
       ['data-transition', 'data-transition-speed'].forEach(name => made.removeAttribute(name));   // (the slide keeps its own transition, also the usual one)
@@ -234,6 +237,14 @@
       if (finish) designIdeas.finish(made, to, used, finish);   // (a design idea: no example words left, its numbers filled in)
       editorTools.closeClickGaps(made);   // (a click whose part had no place: no empty click left)
       return { made, pictured, unplaced };
+    },
+    /** The layout's own example chart or table that the old slide's `node` takes the place of (not an effect's data table, not one already taken), or null. */
+    exampleSpot(content, node, taken) {
+      const kind = node.matches('figure.chart') ? 'figure.chart' : node.matches('table') ? 'table' : '';
+      return (kind && Array.from(content.querySelectorAll(kind)).find(each => {
+        const effect = each.closest('[class*="fx-"], [data-fx]');
+        return !taken.has(each) && !(effect && effect !== content && content.contains(effect)) && !(kind === 'table' && each.closest('figure.chart'));
+      })) || null;
     },
     /** The comments of `nodes` that are not among `homed` (comment texts), each as a stand-in with only the lines that are missing; a comment written twice needs two places. */
     homelessNotes(nodes, homed) {
@@ -275,8 +286,15 @@
       const spots = Array.from(content.querySelectorAll('.image-placeholder'));
       pictures.forEach((picture, at) => {
         let frame = picture.cloneNode(true);
-        if (frame.matches('img')) { const box = this.model.createElement('div'); box.className = 'image-frame'; box.appendChild(frame); frame = box; }
+        if (frame.matches('img, video')) {   // (a bare picture, or the screenshot or clip of a mockup's screen)
+          const box = this.model.createElement('div');
+          box.className = frame.matches('video') ? 'video-frame' : 'image-frame';
+          if (frame.getAttribute('class')) frame.setAttribute('class', frame.getAttribute('class').replace(/(^| )fx-page(?= |$)/, '').trim());
+          box.appendChild(frame);
+          frame = box;
+        }
         const spot = spots[at];
+        frame.classList.remove('is-bleed', 'is-full');   // (a photo that filled its slide is an ordinary picture elsewhere; a full-bleed place gives it back)
         if (!spot) { content.append(frame); return; }
         Array.from(spot.classList).filter(name => name !== 'image-placeholder').forEach(name => frame.classList.add(name));
         if (spot.getAttribute('style') && !frame.getAttribute('style')) frame.setAttribute('style', spot.getAttribute('style'));
@@ -286,7 +304,8 @@
     },
     /** The pictures of a slide's layout in order: each picture frame, or a bare picture (not a freely placed one, nor one in the notes or in a table, chart, video or sound: those stay whole). */
     layoutPictures(scene) {
-      return Array.from(scene.querySelectorAll('.image-frame, img')).filter(node => !node.closest('.is-free, .speaker-notes, template, table, figure.chart, .video-frame, .sound-badge') && !(node.matches('img') && node.closest('.image-frame')) && !(node.matches('.image-frame') && node.parentElement.closest('.image-frame')));
+      return Array.from(scene.querySelectorAll('.image-frame, img, .fx-screen video')).filter(node => !node.matches('.fx-phone, .fx-browser') && !node.closest('.is-free, .speaker-notes, template, table, figure.chart, .video-frame, .sound-badge') && !(node.matches('img') && node.closest('.image-frame') && !node.closest('.image-frame').matches('.fx-phone, .fx-browser')) && !(node.matches('.image-frame') && node.parentElement.closest('.image-frame')))
+        .filter((node, at, all) => !node.closest('.fx-screen') || !all.slice(0, at).some(other => other.closest('.fx-screen') && other.getAttribute('data-asset') === node.getAttribute('data-asset')));   // (one screenshot or clip on both screens is one)
     },
     /** Change layout: the old slide's speaker notes go to the new one, with the words that found no place in it added. */
     carryNotes(old, made, unplaced) {
