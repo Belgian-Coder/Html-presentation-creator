@@ -55,7 +55,7 @@ test('S3: bridge lines (→) stay out of what others read: reading version, Powe
   assert.match(sourceOf('notesIn', '17-editor-export.js'), /return notesWithoutSamples\(own\);/);
   assert.match(sourceOf('notesOf', '10-stills-print.js'), /if \(forReaders\) dropBridgeLines\(own, forReaders === 'handout' \? isPresenterOnlyLine : isBridgeLine\);/);
   assert.match(read('src/js/10-stills-print.js'), /withNotes && notesOf\(scene, false, 'handout'\)/);
-  assert.match(read('src/js/10b-presenter-view.js'), /notes: scene => notesOf\(scene, false, true\)/);
+  assert.match(read('src/js/10b-presenter-view.js'), /notes: scene => writtenNotes\(scene, notesOf\(scene, false, true\)\)/);
   assert.match(read('src/js/16-transcript-captions.js'), /text: ownNoteText\(item\) \}\)\)/);   // (round 247: ownNoteText drops a bridge line, also one after a <br>)
   // the presenter's own views keep them: the notes pane, the teleprompter and the phone
   assert.match(read('src/js/10b-presenter-preview.js'), /notes = notesOf\(scenes\[index\], true\)/);

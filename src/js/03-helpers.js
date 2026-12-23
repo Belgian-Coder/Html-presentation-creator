@@ -105,10 +105,12 @@
 
   /** Chapter title of a slide (data-title). */
   function titleOf(scene) { return scene.dataset.title || scene.dataset.name; }
+  /** The element of a slide's own heading: its first h1 or h2 outside notes, charts, tables and run-time parts. */
+  function headingElementOf(scene) { return Array.from(scene.querySelectorAll('h1, h2')).find(element => !element.closest('.speaker-notes, .chart, table, nav, button, [data-fx-runtime], [hidden]')); }
   /** The slide's own heading (its first h1 or h2 outside notes, charts, tables and run-time parts), else its chapter title: what a list of slides shows, so the slides of one chapter differ.
       `code`: a language of the slides whose translation of the heading (data-tr-<code>) is read instead (the editor's model holds every language). */
   function slideHeadingOf(scene, code) {
-    const heading = Array.from(scene.querySelectorAll('h1, h2')).find(element => !element.closest('.speaker-notes, .chart, table, nav, button, [data-fx-runtime], [hidden]'));
+    const heading = headingElementOf(scene);
     const translated = heading && code ? heading.getAttribute('data-tr-' + code) : null;
     return (heading ? headingText(translated ? Object.assign(document.createElement('template'), { innerHTML: translated }).content : heading, !scene.classList.contains('is-active')) : '') || titleOf(scene);   // (round 247: "line one<br>line two" is two words, CO<sub>2</sub> one)
   }

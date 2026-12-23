@@ -144,6 +144,12 @@
     },
   };
 
+  /** A slide's notes (HTML) on a cue sheet: without a translation they say the language they are written in, not the shown one. */
+  function writtenNotes(scene, html) {
+    const aside = scene.querySelector('.speaker-notes');
+    return html && deckLanguages.code && !(aside && aside.getAttribute('lang')) ? '<div lang="' + escapeHtml(deckLanguages.originalCode) + '">' + html + '</div>' : html;
+  }
+
   /** The rows of a cue sheet for the slides of a talk, in order: the printout and the show pack alike. `source` gives what differs between the live deck and a model copy:
       number(scene, at), title(scene), chapter(scene) (optional: its chapter title), speaker(scene), seconds(scene), clicks(scene) (words, one per click), notes(scene) (HTML), by(secondsDone) (words). */
   function cueRowsOf(talk, source) {

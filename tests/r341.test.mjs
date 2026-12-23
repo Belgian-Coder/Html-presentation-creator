@@ -73,3 +73,9 @@ test('cue sheet notes without a translation are marked with the written language
   assert.match(html, /^<div lang="en"><p>Say hello<\/p><\/div>$/);
   assert.match(editorShowPack.printLauncher('talk-audience.html'), /talk-audience\.html\?lang=fr#print-pdf/);
 });
+
+test('the presenter cue sheet marks notes without a translation with the written language', () => {
+  const { writtenNotes } = load(['writtenNotes'], { deckLanguages: { code: 'fr', originalCode: 'en' }, escapeHtml: text => text });
+  assert.equal(writtenNotes({ querySelector: () => ({ getAttribute: () => null }) }, '<p>Hi</p>'), '<div lang="en"><p>Hi</p></div>');
+  assert.equal(writtenNotes({ querySelector: () => ({ getAttribute: () => 'fr' }) }, '<p>Salut</p>'), '<p>Salut</p>');
+});
