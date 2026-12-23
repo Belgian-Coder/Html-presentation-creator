@@ -127,7 +127,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-brand.css [editor], 42 lines: Section 13: Brand kit (js 20h brandKit): Theme from a brand and Make it mine: the drop place, the three theme tiles, the start screen's Make it mine button and the canvas's reveal
 - css/editor-notes-pane.css [editor], 54 lines: Section 13: the speaker notes under the slide (round 250, js 20f editorNotesPane): a row at the foot of the slide area with the notes as lines, "At click N" chips and the time to say them
 - css/editor-slide-list.css [editor], 90 lines: Section 13: the slide list on a laptop window, the + between slides and the ⋯ of a slide (round 253, js 20f slideGaps, js 20c applyLayout)
-- css/editor-form.css [editor], 134 lines: Section 13: the Form view (js 20g editorForm), accessibility targets, form view polish, phone and tablet polish; closes the EDITOR-ONLY block
+- css/editor-form.css [editor], 136 lines: Section 13: the Form view (js 20g editorForm), accessibility targets, form view polish, phone and tablet polish; closes the EDITOR-ONLY block
 - data/custom.html, 17 lines: Closes the CSS and holds the CUSTOM CSS and CUSTOM JAVASCRIPT blocks (the user's own code)
 - shell/stage-start.html, 14 lines: Start of #deck and #stage: glows, logo
 - slides/ (27 files, one slide each, order in slides/order.txt): title, three-in-one, agenda, chapter-1, numbers, every-word, what-if, race, every-screen, process, local-ai, quiz, chapter-2, cockpit, cockpit-timer, coach, captions, languages, poll, in-the-room, versions, chapter-3, share, compare, myth-fact, next, thanks
@@ -145,7 +145,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 20 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 416 lines: The settings panel markup (filled by the script): Quick (tiles, js 13-settings-quick), then a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY; a card's description is one line, the rest in its How it works fold; data-ui-viewer is the text of a copy for viewing
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 7985 lines, 493 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 7986 lines, 493 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/slide-texts.html, 132 lines: SLIDE TEXTS JSON block: the few words the effects draw inside a slide, in the slides' language (en, nl, fr)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
@@ -531,7 +531,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20g-editor-form.js [editor], 282 lines: Section 20g: editorForm, the form view: the start of the object (set-up, views, the cards). Continues in 20g-editor-form-fields
 - js/20g-editor-form-fields.js [editor], 226 lines: Section 20g: editorForm methods for what a card shows: the plan of a slide's texts in reading order and the fields' HTML (lists, tables, items, notes)
 - js/20g-editor-form-2.js [editor], 416 lines: Section 20g: editorForm methods for showing and updating the cards. Closes the EDITOR-ONLY block, last part of editorForm (after 20g-editor-form-fields)
-- js/21-audience-window.js, 195 lines: Section 21: the audience window (?audience=1)
+- js/21-audience-window.js, 196 lines: Section 21: the audience window (?audience=1)
 - js/21-audience-settle.js, 39 lines: Section 21: slideSettle, the audience window's side of the ready light (round 256): when its slide or click has finished building it tells the presenting window, whose presenter view lights it (through presenterSlideBuilding)
 - js/21b-viewer-keys.js, 218 lines: Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys
 - js/21c-goto.js, 215 lines: Section 21c: goToBox, Ctrl+K "Go to…" for a viewer: one box that finds slides (by heading or words) and settings together, each with its key

@@ -83,3 +83,15 @@ test('a new talk called Presentation, or named without Latin letters, still gets
     assert.equal(freshFileName(), 'my-presentation.html');
   }
 });
+
+test('a turned screen puts a pinch-zoomed slide back inside it', () => {
+  const placed = [];
+  const element = { style: { setProperty() {} }, classList: { contains: () => false, toggle() {} } };
+  const stage = { style: element.style, parentElement: element };
+  const touchView = { zoom: 3, x: 500, y: 200, place: (...args) => placed.push(args) };
+  const { fitStageToWindow } = load(['fitStageToWindow'], { windowSize: () => ({ width: 400, height: 800 }), rootTextZoom() {}, phoneView: { check() {} }, editorIsOpen: () => false, deck: Object.assign(element, { clientWidth: 400 }), stage, zoomReading: { share: () => 1 },
+    CONFIG: { stage: { width: 1600, height: 900 } }, sharedStageScale: 0, presenter: {}, hasPresenterView: () => false, touchView });
+  fitStageToWindow();
+  touchView.zoom = 1; fitStageToWindow();
+  assert.deepEqual(plain(placed), [[3, 500, 200]]);
+});

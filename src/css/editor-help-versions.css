@@ -78,7 +78,7 @@
 .editor-version > button { display: inline-flex; align-items: center; gap: 6px; padding-inline: 9px; }
 .editor-version > button .ic { width: 16px; height: 16px; }
 .editor-version-text { flex: 1 1 100%; display: grid; gap: 2px; min-width: 0; padding: 0 2px; }
-.editor-version-text b { font-family: var(--font-heading); }
+.editor-version-text b { font-family: var(--font-heading); overflow-wrap: anywhere; }
 .editor-version-text span { color: var(--color-text-muted); font-size: var(--fs-md); overflow-wrap: anywhere; }
 .editor-version-text > b:first-child:not(:has(.editor-version-badge)) { font-size: var(--fs-base); }
 .editor-version > button { flex: 1 1 auto; justify-content: center; }

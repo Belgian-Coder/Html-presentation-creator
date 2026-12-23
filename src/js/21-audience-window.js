@@ -184,6 +184,7 @@
     const height = container === deck ? size.height : container.clientHeight;
     if (container === deck) deck.classList.toggle('is-tall-screen', size.width < size.height * 0.75 && !deck.classList.contains('is-phone-view'));   // (round 270: a lobby screen standing upright, not a phone: the slide fills the width and a calm backdrop fills the rest, css phone-view-3)
     stage.style.setProperty('--stage-scale', sharedStageScale || Math.min(width / CONFIG.stage.width, height / CONFIG.stage.height));   // (a side-by-side window: one scale for both panes)
+    if (touchView.zoom > 1) touchView.place(touchView.zoom, touchView.x, touchView.y);   // (a turned phone: a pinched slide stays on the screen)
     if (presenter.panel && presenter.panel.dataset.previewFor) scalePreview();
     if (hasPresenterView()) slidesDrawer.rescale();
   }

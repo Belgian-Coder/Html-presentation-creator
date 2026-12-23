@@ -124,6 +124,8 @@
 .editor.is-narrow .editor-find .editor-find-count { order: -1; flex: none; width: 58px; min-width: 0; margin-left: -72px; margin-right: 9px; padding: 0; text-align: right; pointer-events: none; }
 .editor.is-narrow .editor-find :is([data-find="case"], [data-find="word"], [data-find="slide"], [data-find="notes"]) { flex: 1 1 auto; padding: 0 4px; }
 .editor.is-narrow .editor-find .is-replace button { flex: 1; }
+.editor .editor-find-small, .editor.is-narrow .editor-find-wide { display: none; }   /* (round 22: a phone says "Case", so the four options stay on one row) */
+.editor.is-narrow .editor-find-small { display: inline; }
 .editor.is-touch .palette-row { min-height: 44px; padding-block: 9px; box-sizing: border-box; }
 .editor.is-touch :is(.palette-foot, .palette-keys) { display: none; }   /* (the key hints mean nothing to a finger) */
 .editor.is-touch .palette-row:active { background: color-mix(in srgb, var(--color-accent) 28%, transparent); }

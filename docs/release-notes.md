@@ -18,6 +18,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **While presenting**
 
+- **Turning a phone or tablet** while a slide is pinched bigger keeps the slide on the screen.
 - **After a reload:** changed numbers, the talk version, the spotlight, a running exercise timer, the prize wheel's winners and an ended break stay as they were.
 - **Extra windows:** the live demo shows in every slide window, and the confidence monitor shows the next click. During Hold the reading view and the stream overlay wait too. On a web site, the windows only talk to pages of the same site.
 - **Phone remote and Stream Deck:** they follow the slides and the talk version, and Next previews no longer show answers.
