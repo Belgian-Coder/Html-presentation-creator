@@ -2,6 +2,18 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
+## Next release
+
+**While presenting**
+
+- **Turning a phone or tablet** while a slide is pinched bigger keeps the slide on the screen.
+
+**In the editor**
+
+- **Earlier versions on a phone** fills the screen width, with a small picture beside each version, so more of them fit.
+- **Earlier versions and the keyboard shortcuts** close with one cross, not a Done button and a cross.
+- **Find and replace** says "Match case" where it said "Aa".
+
 ## 1.0.6 (23 December 2026)
 
 **Saving and copies**
@@ -18,7 +30,6 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **While presenting**
 
-- **Turning a phone or tablet** while a slide is pinched bigger keeps the slide on the screen.
 - **After a reload:** changed numbers, the talk version, the spotlight, a running exercise timer, the prize wheel's winners and an ended break stay as they were.
 - **Extra windows:** the live demo shows in every slide window, and the confidence monitor shows the next click. During Hold the reading view and the stream overlay wait too. On a web site, the windows only talk to pages of the same site.
 - **Phone remote and Stream Deck:** they follow the slides and the talk version, and Next previews no longer show answers.
@@ -33,9 +44,6 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **In the editor**
 
-- **Earlier versions on a phone** fills the screen width, with a small picture beside each version, so more of them fit.
-- **Earlier versions and the keyboard shortcuts** close with one cross, not a Done button and a cross.
-- **Find and replace** says "Match case" where it said "Aa".
 - **Change layout** leaves the old layout's example words and numbers behind, also when you change it again.
 - **Form view:** a chart or effect change made just before Save, Undo or Close is no longer lost.
 - **On the slide:** Cut takes the whole card, Esc cancels a drag, and Bold switches off again. Backspace in a list keeps every word. Elements in a turned group follow the mouse and the arrow keys. Locked texts can no longer be changed with the keyboard.
