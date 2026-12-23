@@ -34,6 +34,7 @@ evals/ and __pycache__/) packed the same way, for Help > Use with an AI assistan
 it again when the skill changed; --check fails when it is out of date. It is compared by its files, not its bytes.
 """
 import base64
+import collections
 import gzip
 import hashlib
 import json
@@ -736,12 +737,19 @@ def join_parts():
 # ---- extract: a file saved by the editor back into src/ ----
 
 VOID = 'area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr'
-SCENE = r'''<section(?:\s+[^\s<>"'=/]+(?:="[^"]*"|='[^']*')?)*?\s+class="scene[ "]'''   # (a slide's opening tag, its attributes in any order)
+SCENE = r'''<section(?:\s+[^\s<>"'=/]+(?:="[^"]*"|='[^']*')?)*?\s+class="(?:[^"<>]*\s)?scene[ "]'''   # (a slide's opening tag, its attributes in any order)
 SLIDE_START = re.compile(r'^  (?:<!-- =+ (?:TEMPLATE )?SLIDE \d+ · |' + SCENE + ')')
 DECK_TAG = re.compile(r'''<div class="deck" id="deck"(?:[^>"']|"[^"]*"|'[^']*')*>''')
 
 
-def canon(text):
+def drop_empty_values(text):
+    """hidden="" -> hidden, in the start tags only: in a script or a style `x=""` is code and stays."""
+    def plain(found):
+        return found.group(1) or re.sub(r' ([\w-]+)=""', r' \1', found.group(0))
+    return re.sub(r'''(<(script|style)\b.*?</\2>)|<[A-Za-z](?:[^<>"']|"[^"]*"|'[^']*')*>''', plain, text, flags=re.S)
+
+
+def canon(text, markup=True):
     """The text with what the editor's own writing changes left out: a part that is the same after this is not rewritten."""
     text = text.replace('\\u003c', '<').replace('\\u003e', '>').replace('\\u0026', '&').replace('&gt;', '>')
     text = re.sub(r'(<(script|style)\b.*?</\2>)|&nbsp;', lambda found: found.group(1) or '\u00a0', text, flags=re.S)   # (&nbsp; is the same as its character in markup, never inside script or style data)
@@ -749,7 +757,8 @@ def canon(text):
     text = re.sub(r'="[^"]*"', lambda found: found.group(0).replace('&lt;', '<').replace('&gt;', '>'), text)   # (Chrome writes < and > inside values as &lt; and &gt;)
     text = re.sub(r" ([\w-]+)='([^']*)'", lambda found: ' %s="%s"' % (found.group(1), found.group(2).replace('"', '&quot;')), text)   # (a value in single quotes, as the source writes JSON: Chrome writes it in double quotes with &quot;)
     text = re.sub(r' data-trans-state="[^"]*"', '', text)   # (a stamp the editor writes again on a save: kept when the part is rewritten, never the reason to)
-    text = re.sub(r' ([\w-]+)=""', r' \1', text)   # hidden="" -> hidden
+    if markup:
+        text = drop_empty_values(text)
     return re.sub(r'</?tbody>', '', text)
 
 
@@ -789,6 +798,13 @@ def saved_by_editor(kept, fresh):
 def machine_marks(text):
     """How many translations the text marks as made by a machine and not yet checked."""
     return sum(entry.endswith(':mt') for value in re.findall(r'data-trans-state="([^"]*)"', text) for entry in value.split())
+
+
+def keeps_marks(old, new):
+    """False when a translation mark of `old` is gone or names another original in `new` (a translation checked again must be extracted)."""
+    def marks(text):
+        return collections.Counter(entry.replace(':mt', '') for value in re.findall(r'data-trans-state="([^"]*)"', text) for entry in value.split())
+    return not marks(old) - marks(new)
 
 
 def check_slide_names(sections):
@@ -834,7 +850,9 @@ def extract(saved_path, prefixes):
         old_path = os.path.join(SRC, path)
         header, old_body = split_header(read(old_path)) if os.path.exists(old_path) else (b'', None)
         old_text = old_body.decode('utf-8') if old_body is not None else None
-        if old_text is not None and (old_text == new_text or canon(old_text) == canon(new_text) and machine_marks(new_text) >= machine_marks(old_text)):
+        markup = path.endswith('.html')
+        if old_text is not None and (old_text == new_text or canon(old_text, markup) == canon(new_text, markup)
+                                     and machine_marks(new_text) >= machine_marks(old_text) and keeps_marks(old_text, new_text)):
             return
         pending.append((old_path, header + new_text.encode('utf-8')))
         changed.append(path)

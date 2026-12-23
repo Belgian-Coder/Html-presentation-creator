@@ -47,6 +47,7 @@ export async function r304b({ call, evaluate, waitFor, sleep, check, problems, s
   /** What a saved or opened page holds: its slides, the versions list, each slide's planned time and the preview stem. */
   const FACTS = `async blob => { const d = new DOMParser().parseFromString(await blob.text(), 'text/html'), deck = d.getElementById('deck'), slides = [...d.querySelectorAll('#stage > section.scene')];
     return { slides: slides.length, names: slides.map(s => s.getAttribute('data-name')), routes: deck.getAttribute('data-routes'), stem: deck.getAttribute('data-preview-copy'), estimates: Object.fromEntries(slides.map(s => [s.getAttribute('data-name'), s.getAttribute('data-estimate')])) }; }`;
+  const FIVE = 'title,what-if,cockpit,captions,share,next,thanks';   // the slides of the 5 min version in the shipped example's data-routes
   const fileNamed = pattern => `Object.keys(window.__r304Files).find(name => ${pattern}.test(name) && window.__r304Files[name])`;
   const fileFacts = pattern => evaluate(`(async () => { const name = ${fileNamed(pattern)}; return name ? Object.assign({ name }, await (${FACTS})(window.__r304Files[name])) : null; })()`);
   const lastTab = () => evaluate(`(async () => { const tab = window.__r304Tabs[window.__r304Tabs.length - 1]; return tab && tab.blob ? Object.assign({ hash: tab.hash, count: window.__r304Tabs.length }, await (${FACTS})(tab.blob)) : null; })()`);
@@ -83,14 +84,14 @@ export async function r304b({ call, evaluate, waitFor, sleep, check, problems, s
   await evaluate(`document.querySelector('.share-card[data-card="audience"] [data-go]').click(); 1`);
   if (await waitFor(`!!(${fileNamed('/-slides\\.html$/')})`, 20000)) {
     const slides = await fileFacts('/-slides\\.html$/');
-    check(slides.name === 'talk304-5-min-slides.html' && slides.slides === 7 && !slides.routes && Object.values(slides.estimates).every(value => value === null), 'r304b V2: the audience copy of 5 min is not talk304-5-min-slides.html with its 7 slides, no versions and no planned times: ' + JSON.stringify(slides));
+    check(slides.name === 'talk304-5-min-slides.html' && slides.slides === 7 && slides.names.join() === FIVE && !slides.routes && Object.values(slides.estimates).every(value => value === null), 'r304b V2: the audience copy of 5 min is not talk304-5-min-slides.html with its 7 slides, no versions and no planned times: ' + JSON.stringify(slides));
   } else problems.push('r304b V2: the audience copy (slides only) was not saved');
   await openShare();
   check(await evaluate(`(document.querySelector('.share-scope-radio:checked') || {}).value`) === '0', 'r304b V2: the bar forgot 5 min when Share and export opened again');
   await goCard('audience', 'notes');
   if (await waitFor(`!!(${fileNamed('/-with-notes\\.html$/')})`, 20000)) {
     const notes = await fileFacts('/-with-notes\\.html$/');
-    check(notes.name === 'talk304-5-min-with-notes.html' && notes.slides === 7 && !notes.routes && notes.estimates.title === '20' && notes.estimates['what-if'] === '40', 'r304b V2: the copy with notes of 5 min is not named after it or does not plan the version\'s own times (title 20 s, what-if 40 s): ' + JSON.stringify(notes));
+    check(notes.name === 'talk304-5-min-with-notes.html' && notes.slides === 7 && notes.names.join() === FIVE && !notes.routes && notes.estimates.title === '20' && notes.estimates['what-if'] === '40', 'r304b V2: the copy with notes of 5 min is not named after it or does not plan the version\'s own times (title 20 s, what-if 40 s): ' + JSON.stringify(notes));
   } else problems.push('r304b V2: the copy with notes was not saved');
 
   // ---- V3: Print or PDF and the cue sheet from the card ----
@@ -99,7 +100,7 @@ export async function r304b({ call, evaluate, waitFor, sleep, check, problems, s
   const asked = await evaluate(`!!document.querySelector('.editor-dialog:not([hidden]) .output-print')`);
   if (asked) await closeDialog();
   const printed = await tabCount() > before ? await lastTab() : null;
-  check(!asked && printed && /^#print-pdf\?white=[01]$/.test(printed.hash) && printed.slides === 7 && printed.stem === 'talk304-5-min' && printed.names[0] === 'title', 'r304b V3: Print or PDF with the bar on 5 min did not print the version at once (7 slides, named talk304-5-min): ' + JSON.stringify({ asked, printed }));
+  check(!asked && printed && /^#print-pdf\?white=[01]$/.test(printed.hash) && printed.slides === 7 && printed.names.join() === FIVE && printed.stem === 'talk304-5-min' && printed.names[0] === 'title', 'r304b V3: Print or PDF with the bar on 5 min did not print the version at once (7 slides, named talk304-5-min): ' + JSON.stringify({ asked, printed }));
   before = await tabCount();
   await goCard('print', 'cues');
   const cueVersion = await evaluate(`(s => s && s.value)(document.querySelector('.editor-dialog:not([hidden]) .cue-version'))`);
@@ -118,7 +119,7 @@ export async function r304b({ call, evaluate, waitFor, sleep, check, problems, s
     await evaluate(`document.querySelector('.editor-dialog:not([hidden]) .pack-save').click(); 1`);
     if (await waitFor(`!!(${fileNamed('/show-pack.*\\.zip$/')})`, 60000)) {
       const pack = await evaluate(`(async () => { const name = ${fileNamed('/show-pack.*\\.zip$/')}, parts = await (${READ_ZIP})(window.__r304Files[name]); const cue = parts.find(p => /-cue-sheet\\.html$/.test(p.name)), talk = parts.find(p => /-talk-with-notes\\.html$/.test(p.name)); return { talk: talk ? await (${FACTS})(new Blob([talk.text])) : null, name, parts: parts.map(p => p.name), cue: cue ? (cue.text.match(/<header>[\\s\\S]*?<\\/header>/) || [''])[0].replace(/<[^>]+>/g, ' ') : '' }; })()`);
-      check(pack.talk && pack.talk.slides === 7 && pack.talk.names.every(Boolean) && /^talk304-5-min-show-pack-\d{4}-\d\d-\d\d\.zip$/.test(pack.name) && pack.parts.every(name => /^talk304-5-min-show-pack-[\d-]+\/(talk304-5-min-[\d-]+-|README)/.test(name)) && /5 min · 7 slides · planned 4:00/.test(pack.cue), 'r304b V4: the show pack of 5 min is not named after it or its cue sheet does not plan 4:00: ' + JSON.stringify(pack));
+      check(pack.talk && pack.talk.slides === 7 && pack.talk.names.join() === FIVE && /^talk304-5-min-show-pack-\d{4}-\d\d-\d\d\.zip$/.test(pack.name) && pack.parts.every(name => /^talk304-5-min-show-pack-[\d-]+\/(talk304-5-min-[\d-]+-|README)/.test(name)) && /5 min · 7 slides · planned 4:00/.test(pack.cue), 'r304b V4: the show pack of 5 min is not named after it or its cue sheet does not plan 4:00: ' + JSON.stringify(pack));
     } else problems.push('r304b V4: the show pack was not saved');
   }
   await goCard('video', 'auto');

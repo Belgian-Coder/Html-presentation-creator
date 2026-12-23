@@ -94,7 +94,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/02-state.js: byId, root, deckAssets, assetUrl, VIEW_BOX_WORKS, viewBoxCuts, viewBoxCutCache, viewBoxPending, viewBoxSides, wholePictureOf, showViewBox, cropStill, resolveAssets, slideFiles, +16 more
 - js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, labelValue, clamp, longestText, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, +49 more
 - js/03-helpers-data.js: packedJsonCache, isPackedJsonText, gunzipText, unpackGzipBase64, fromBase85, readPackedJson, packedJsonNow, openIdb, idbRun, canRecordSound, releaseMicrophone, makeRecorder, stopRecorder, audioContextClass, +5 more
-- js/03-helpers-slide-refs.js: SLIDE_REFS, addressFileName, slideNameOf, slideRefs, countedMarkText, countedMark, remapSlideRefs, isBridgeLine, dropBridgeLines, isPresenterHint, isStageDirection, isPresenterOnlyLine, ownNoteText
+- js/03-helpers-slide-refs.js: SLIDE_REFS, renameInRecords, addressFileName, slideNameOf, slideRefs, countedMarkText, countedMark, remapSlideRefs, isBridgeLine, dropBridgeLines, isPresenterHint, isStageDirection, isPresenterOnlyLine, ownNoteText
 - js/03b-icons.js: UI_ICONS, uiIcon
 - js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, watchGalleryArrows, markInterface, toastButtonText, presenterHint, dropToasts, +24 more
 - js/03d-zip.js: zipWriter, zipTextFiles

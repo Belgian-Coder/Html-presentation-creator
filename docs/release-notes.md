@@ -41,6 +41,33 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Plain** keeps line breaks, and **Make this file smaller** keeps the fonts the Dark theme needs.
 - **Light or Dark in Quick settings** asks before it drops your own colours, and offers Undo.
 - **A Word table of contents** is no longer imported as points.
+**Safety and lost work**
+
+- **Slides from another file** can no longer run code through a drawing's title, or load anything from the internet.
+- **A renamed slide** keeps its kept transcripts and rehearsal recordings.
+- **Open a shared copy** brings that copy's footer, progress line, fonts and number format too.
+- **Ctrl+S during Translate everything** now waits instead of ending the translation.
+- **A translation** no longer carries an editor comment into a copy for the audience.
+- **Record a take** keeps the takes of two talks apart.
+- **Save** asks again when an earlier version of the file was put back outside the editor.
+- **Open a shared copy** uses that copy's theme, also when you have another theme of the same name.
+- **An exported talk version** takes its own talk length.
+- **Fit my talk** keeps its talk length after a restored draft.
+- **Change layout** keeps the style rules of one element.
+- **Duplicated and imported slides** keep the indentation of code.
+- **Word import** keeps a long introduction, as notes of the first slide.
+- **Phone view** does not show a quiz answer before its click, and its quiz buttons work with a screen reader.
+- **The glossary** can no longer be saved to another language than the one it shows.
+- **Undo** no longer says Trim video or Guide for later changes.
+- **deck.py set-notes** with no text keeps translated notes.
+- **An edited example** (changed with deck.py) is no longer treated as the example: a build or an import does not replace it.
+- **deck.py** no longer keeps a private recording or a doubled private note in an audience copy.
+- **deck.py** hands a chapter's speaker and "can be left out" mark on when its first slide is deleted or moved.
+- **deck.py duplicate-slide** leaves notes for the editor and narration behind, and the copy joins the talk versions.
+- **deck.py** refuses mistyped options, empty files, JSON the browser cannot read and script addresses in translations.
+- **deck.py** no longer refuses an edit because of an old error, and reports a translated link that an edit breaks.
+- **Indonesian translation lists** can be exported and read back.
+- **build.py --extract** keeps code such as `x=""`, checked translations and slides whose class is not `scene` first.
 
 **Presenting**
 

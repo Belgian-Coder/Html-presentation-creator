@@ -23,11 +23,11 @@ const anything = (own = {}) => new Proxy(function () {}, {
 
 test('A renamed slide stays picked and its folded chapter folded; a pick of one slide never stands for the open one', () => {
   const folds = new Set(['intro']);
-  const context = load(['renameLinks', ['pickedSlides', '17-editor-panel-picks.js'], 'deleteSlide'], {
+  const context = load(['renameLinks', 'renameInRecords', ['pickedSlides', '17-editor-panel-picks.js'], 'deleteSlide'], {
     remapSlideRefs: () => [], editorRoutes: { renameSlide() {}, dropMissing() {} }, slideChapters: { folds: () => folds, remember() {} }, ui: key => key, showToast() {}, editorLanguages: { headingOf: () => '' },
   });
   const slides = [slide('welcome'), slide('agenda'), slide('end')], gone = [];
-  const editor = { selected: slides[0], slidePicks: new Set(['intro', 'agenda']), model: {}, changedNodes: new Set(), modelScenes: () => slides.filter(one => !gone.includes(one)),
+  const editor = { selected: slides[0], slidePicks: new Set(['intro', 'agenda']), model: { getElementById: () => ({ getAttribute: () => null }) }, changedNodes: new Set(), modelScenes: () => slides.filter(one => !gone.includes(one)),
     edit: run => run(), detachSlide: scene => gone.push(scene), select() {}, undoToast() {}, pickedSlides: context.pickedSlides, chapterMarks: () => () => {} };
   context.renameLinks.call(editor, 'intro', 'welcome');
   assert.deepEqual([...editor.slidePicks].sort(), ['agenda', 'welcome']);

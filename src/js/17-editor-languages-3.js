@@ -91,7 +91,7 @@
           box.querySelector('.trans-add').hidden = true;
         }
       }
-      else if (name === 'pick') { this.target = button.dataset.code; this.signature = ''; this.render(); }
+      else if (name === 'pick') { const glossary = this.box.querySelector('.trans-glossary'); if (glossary) glossary.hidden = true; this.box.querySelector('[data-trans="glossary"]')?.setAttribute('aria-expanded', 'false'); this.target = button.dataset.code; this.signature = ''; this.render(); }   // (its words are the other language's)
       else if (name === 'remove') this.removeLanguage(this.target);
       else if (name === 'next-todo') this.nextTodo();
       else if (name === 'copy' && button.closest('.trans-row').dataset.look) translationReview.onClick(button, 'use-original');   // (round 247: a translation that seems off: the original's words, checked)

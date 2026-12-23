@@ -47,6 +47,9 @@
         });
         if (node.localName === 'style') { const kept = foreignCss(node.textContent); if (kept !== node.textContent) node.textContent = kept; }
       });
+      assetRefsOf(root).forEach(({ name, attribute, element }) => {   // (a file name that is an address: assetUrl would ask for it, from the preview on)
+        if (element && !/^data:/i.test(name) && /^(?:[a-z][a-z0-9+.-]*:|[\\/]{2})/i.test(name.replace(/[\u0000-\u0020]/g, ''))) element.removeAttribute(attribute);
+      });
       return root;
     },
     /** The master of a reusable block from another file, cleaned as its slides are; the rules it carries stay when they stay on their element. '' when nothing usable is left. */
@@ -146,14 +149,8 @@
         const { scenes, assets, animations, withoutCss } = this.foreignSlidesOf(other);
         if (!scenes.length) { showToast(ui('editor.importNone', { file: file.name })); return; }
         if (!askToConfirm(ui('editor.openCopyConfirm', { file: file.name, count: scenes.length }) + this.cssLeftWords(withoutCss))) return;
-        const themes = dataBlocks.read('deckThemes', null, other);
-        const name = themes && typeof themes.active === 'string' ? cleanThemeName(themes.active, '') : '';
-        if (name && !themeLibrary.colorsOf(name) && themes.themes && themes.themes[themes.active] && typeof themes.themes[themes.active] === 'object') {   // (a theme this file does not have: kept in this browser)
-          const colours = {};
-          Object.entries(themes.themes[themes.active]).forEach(([token, value]) => { if (/^--[\w-]+$/.test(token) && (isHexColor(value) || isStyleValue(token, value))) colours[token] = value; });
-          themeLibrary.save(name, colours);
-        }
-        this.insertForeignSlides(scenes, assets, animations, other, this.modelScenes(), name && themeLibrary.colorsOf(name) ? name : '', true);
+        const name = editorVersions.themeToTake(other) || '';   // (its theme: under another name when this browser has another one of that name; '' when the look is the same)
+        this.insertForeignSlides(scenes, assets, animations, other, this.modelScenes(), name, true);
         this.sharedName = file.name;   // (Save as suggests a name from it)
         this.select(this.modelScenes()[0]);
       }).catch(() => showToast(ui('editor.importUnreadable'))));
@@ -174,6 +171,12 @@
         this.model.documentElement.setAttribute('lang', lang);
         if (editorLanguages.chosen === lang.toLowerCase()) editorLanguages.chosen = '';
       }
+      // (Open a shared copy, a talk brought over the example: its footer, progress line, fonts and number format come with its slides; Undo takes them back)
+      const theirDeck = other.getElementById('deck'), myDeck = this.model.getElementById('deck');
+      ['data-footer', 'data-footer-text', 'data-progress-line', 'data-loop', 'data-font-headings', 'data-font-text', 'data-text-scale', 'data-decimal', 'data-thousands', 'data-smart-transitions'].forEach(name => {
+        const value = theirDeck && theirDeck.getAttribute(name);
+        if (value === null || value === undefined) myDeck.removeAttribute(name); else myDeck.setAttribute(name, value);
+      });
       if (!other.title) return;
       this.model.title = other.title;
       const title = this.model.querySelector('title'), theirs = other.querySelector('title');

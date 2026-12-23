@@ -122,7 +122,7 @@
     const refs = assetRefsOf(copy);
     refs.forEach(ref => { if (ref.where !== 'block') put(ref); });
     if (refs.some(ref => ref.where === 'block' && isNew(ref.name))) {
-      const data = dataBlocks.read('deckBlocks', {}, copy);
+      const data = JSON.parse(JSON.stringify(dataBlocks.read('deckBlocks', {}, copy)));   // (a copy: the next save must still see the names to fill in)
       data.blocks.forEach(entry => {
         if (!entry || typeof entry.html !== 'string') return;
         const holder = copy.createElement('div');

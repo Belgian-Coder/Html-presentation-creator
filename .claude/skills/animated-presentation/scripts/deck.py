@@ -46,6 +46,7 @@ Change (in place, <file>.bak kept; --out OTHER.html writes elsewhere; --dry-run 
   renumber                                            renumber the SLIDE banner comments (done after every change)
 """
 import base64
+import collections
 import gzip
 import html
 import html.entities
@@ -314,7 +315,8 @@ class Deck:
             for value in asset_values(node.attrs):
                 slide = None if node.in_template else self.slide_of(node)
                 uses.setdefault(value, []).append('template' if node.in_template else slide.get('data-name') if slide else 'deck')
-        for match in re.finditer(r'asset:([A-Za-z0-9_./-]+)', self.text):   # in custom CSS: url(asset:name)
+        css = [self.inner(n) for n in self.nodes if n.tag == 'style'] + [n.get('style') or '' for n in self.nodes] + [markup for _, markup in self.block_masters()]
+        for match in re.finditer(r'url\(\s*(?:&quot;|["\'])?asset:([A-Za-z0-9_./-]+)', '\n'.join(css)):   # in custom CSS: url(asset:name)
             uses.setdefault(match.group(1), []).append('css')
         deck_node = next((n for n in self.nodes if n.get('id') == 'deck' and not n.in_template), None)
         try:   # a rehearsal recording kept in the file (data-rehearsal-audio on #deck: a JSON list of {"id", "asset", ...})
@@ -422,13 +424,23 @@ class Edit:
 
     def commit(self, message):
         text = renumber_banners(self.result())
+        if text != self.deck.text:
+            text = without_sample_mark(text)
         out = self.args.get('--out') or self.deck.path
         candidate = Deck.__new__(Deck)
         candidate.path, candidate.text = out, text
         candidate.parse()
         errors, warnings = validate(candidate)
-        old_errors, old_warnings = (set(found) for found in validate(self.deck))   # (once: a big deck with many warnings)
-        new_errors = [e for e in errors if e not in old_errors]
+        old_errors, old_warnings = (list(found) for found in validate(self.deck))   # (once: a big deck with many warnings)
+        old_keys = collections.Counter(problem_key(e) for e in old_errors)
+        new_errors = []
+        for error in errors:
+            if old_keys[problem_key(error)] > 0:
+                old_keys[problem_key(error)] -= 1
+            else:
+                new_errors.append(error)
+        old_links = {problem_key(w) for w in old_warnings}
+        new_errors += [w for w in warnings if w.endswith('which is no slide') and problem_key(w) not in old_links]
         if new_errors and not self.args.get('--force'):
             print('(dry run) Would be refused: the change would add these errors (use --force to write anyway):' if self.args.get('--dry-run') else 'Not written: the change would add these errors (use --force to write anyway):')
             for error in new_errors:
@@ -448,6 +460,35 @@ class Edit:
         for warning in warnings:
             if warning not in old_warnings:
                 print('  warning: ' + warning)
+
+
+def problem_key(message):
+    """An error without what moves when slides are added or removed: the slide's number and the list of places."""
+    return re.sub(r'is used \(.*\) but', 'is used but', re.sub(r'slide \d+ \(', 'slide (', message))
+
+
+def without_sample_mark(text):
+    """The page without data-sample-deck on #deck: an edited file is someone's talk (build.py and Import must not replace it)."""
+    deck = Deck.__new__(Deck)
+    deck.path, deck.text = '', text
+    deck.parse()
+    node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
+    if node is None or 'data-sample-deck' not in node.attrs:
+        return text
+    return text[:node.start] + start_tag_with(deck, node, {}, ['data-sample-deck']) + text[node.open_end:]
+
+
+def strict_json(text):
+    """json.loads as the browser's JSON.parse reads it: no NaN, Infinity or numbers too big for it."""
+    def refuse(word):
+        raise ValueError('%s is not JSON' % word)
+
+    def number(word):
+        value = float(word)
+        if value in (float('inf'), float('-inf')):
+            refuse(word)
+        return value
+    return json.loads(text, parse_constant=refuse, parse_float=number)
 
 
 def renumber_banners(text):
@@ -494,8 +535,10 @@ def start_tag_with(deck, node, changes, removals=()):
     """The node's start tag with attributes set (value None: a bare attribute) or removed, keeping the others in place."""
     raw = deck.text[node.start:node.open_end]
     for name in removals:
-        span = attribute_span(raw, name)
-        if span:
+        while True:   # (a doubled attribute goes too: a private note must not stay behind)
+            span = attribute_span(raw, name)
+            if not span:
+                break
             start, end = span
             alone = raw[start - 1].isspace() and (raw[end].isspace() or raw[end] in '/>')   # (a="1"b="2" is allowed: the space before stays then)
             raw = raw[:start - 1 if alone else start] + raw[end:]
@@ -638,14 +681,15 @@ def check_click_steps(deck, slide, where, warnings):
     """Click-step numbers of one slide: whole numbers from 1, no gap, and no note step beyond the last click."""
     steps = set()
     for node in walk(slide):
-        value = node.get('data-reveal-step')
-        if value is None:
-            continue
-        if not value.strip().isdecimal() or int(value) < 1:
-            warnings.append(where + ': data-reveal-step="%s" must be a whole number from 1' % value)
-        else:
-            steps.add(int(value))
-    if steps and sorted(steps) != list(range(1, max(steps) + 1)):
+        for attribute in ('data-reveal-step', 'data-play-step'):
+            value = node.get(attribute)
+            if value is None:
+                continue
+            if not value.strip().isdecimal() or int(value) < 1:
+                warnings.append(where + ': %s="%s" must be a whole number from 1' % (attribute, value))
+            else:
+                steps.add(int(value))
+    if slide.get('data-steps') is None and steps and sorted(steps) != list(range(1, max(steps) + 1)):
         warnings.append(where + ': click steps %s skip %s (the clicks must count 1, 2, 3 ...)' % (', '.join(map(str, sorted(steps))), ', '.join(str(n) for n in range(1, max(steps)) if n not in steps)))
     clicks = clicks_of(deck, slide)
     for node in walk(slide):
@@ -983,6 +1027,8 @@ def check_languages(deck, slides, errors, warnings):
                 translated[code] = translated.get(code, 0) + 1
             if not value:
                 warnings.append('%s: <%s %s=""> is empty (an empty translation shows the original: remove it)' % (where, node.tag, attribute))
+            elif node.tag != 'img' and re.search(r'(?:href|src|action|formaction)\s*=\s*["\']?\s*(?:javascript|vbscript)\s*:|<[^>]*[\s/"\']srcdoc\s*=', re.sub(r'[\x00-\x1f]', '', html.unescape(value)), re.I):
+                errors.append('%s: %s holds a script address' % (where, attribute))
             elif re.search(r'<\s*(script|iframe|object|embed)\b|<[^>]*[\s/"\']on[a-z]+\s*=', html.unescape(value) if node.tag != 'img' else '', re.I):
                 errors.append('%s: %s holds a script or an event handler' % (where, attribute))
             elif node.tag not in ('img', 'section') and not (node.tag == 'aside' and 'speaker-notes' in node.classes()) and not re.sub(r'<[^>]*>', '', deck.inner(node)).strip():
@@ -1047,7 +1093,7 @@ def check_data_blocks(deck, slides, errors, warnings):
             continue
         if kind == 'json':
             try:
-                value = json.loads(deck.inner(node).strip() or '{}')
+                value = strict_json(deck.inner(node).strip() or '{}')
                 if not isinstance(value, dict):
                     errors.append('%s block: must be a JSON object' % short)
                 elif short == 'themes' and not isinstance(value.get('themes'), dict):
@@ -1102,7 +1148,10 @@ def is_font(value):
 def media_value(value):
     """True for a data: URL of a kind the page shows whose base64 body is whole (a cut one holds other characters)."""
     found = ALLOWED_MEDIA.match(value) if isinstance(value, str) else None
-    return bool(found) and re.compile(r'[A-Za-z0-9+/\s]*={0,2}\s*').fullmatch(value, found.end()) is not None
+    if not found or not re.compile(r'[A-Za-z0-9+/\s]*={0,2}\s*').fullmatch(value, found.end()):
+        return False
+    body = re.sub(r'\s+', '', value[found.end():])
+    return bool(body) and len(body) % 4 == 0   # (an empty or cut file never replaces a working one)
 
 
 def check_assets(deck, slides, errors, warnings):
@@ -1358,7 +1407,7 @@ def parse_args(argv):
                 options[item] = True
             elif item == '--remove':
                 options.setdefault('--remove', [])
-                while index + 1 < len(argv) and not argv[index + 1].startswith('--'):
+                while index + 1 < len(argv) and not argv[index + 1].startswith('--') and '=' not in argv[index + 1]:
                     index += 1
                     options['--remove'].append(argv[index])
             else:
@@ -1577,8 +1626,38 @@ def cmd_extract_asset(deck, command, rest, options):
     return 0
 
 
-def update_deck_slide_lists(deck, edit, rename=None, remove=None):
-    """Keep data-optional-chapters and data-routes on #deck in step with a renamed or deleted slide (as editorRoutes does)."""
+def chapter_heirs(deck, leaving, order):
+    """[(first, heir)]: a slide of `leaving` that starts a chapter and the slide that takes over its marks, when it is no longer
+    in front of its chapter in `order` (the slides afterwards)."""
+    title = lambda slide: slide.get('data-title') or ''
+    slides, found = deck.slides(), []
+    for at, first in enumerate(slides):
+        if first not in leaving or (at and title(slides[at - 1]) == title(first)):
+            continue
+        for heir in slides[at + 1:]:
+            if title(heir) != title(first):
+                break
+            if heir in leaving:
+                continue
+            back = order.index(heir) - 1
+            while back >= 0 and title(order[back]) == title(heir) and order[back] is not first:
+                back -= 1
+            if back < 0 or order[back] is not first:
+                found.append((first, heir))
+            break
+    return found
+
+
+def hand_over_marks(deck, edit, heirs):
+    """The speaker of a chapter goes to its new first slide (the "can be left out" mark: update_deck_slide_lists)."""
+    for first, heir in heirs:
+        if first.get('data-speaker') and not heir.get('data-speaker'):
+            edit.replace(heir.start, heir.open_end, start_tag_with(deck, heir, {'data-speaker': first.get('data-speaker')}))
+
+
+def update_deck_slide_lists(deck, edit, rename=None, remove=None, copies=(), heirs=()):
+    """Keep data-optional-chapters and data-routes on #deck (and the slide names in kept transcripts and recordings) in step with
+    a renamed, deleted, copied or moved slide (as the editor does)."""
     deck_node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
     if not deck_node:
         return
@@ -1590,6 +1669,10 @@ def update_deck_slide_lists(deck, edit, rename=None, remove=None):
         except ValueError:
             marks = None
         if isinstance(marks, list):
+            passed = {first.get('data-name'): heir.get('data-name') for first, heir in heirs if heir.get('data-name') not in marks}
+            if any(m in passed for m in marks):
+                marks = [passed.get(m, m) for m in marks]
+                changes['data-optional-chapters'] = json.dumps(marks, ensure_ascii=False, separators=(',', ':'))
             if rename:
                 old_name, new_name = rename
                 if old_name in marks:
@@ -1599,6 +1682,7 @@ def update_deck_slide_lists(deck, edit, rename=None, remove=None):
                 gone = set(remove)
                 if any(m in gone for m in marks):
                     kept = [m for m in marks if m not in gone]
+                    changes.pop('data-optional-chapters', None)
                     if kept:
                         changes['data-optional-chapters'] = json.dumps(kept, ensure_ascii=False, separators=(',', ':'))
                     else:
@@ -1621,6 +1705,13 @@ def update_deck_slide_lists(deck, edit, rename=None, remove=None):
                         if updated != route['slides']:
                             route['slides'] = updated
                             changed = True
+                elif copies:
+                    for source, copy in copies:
+                        if source in route['slides'] and copy not in route['slides']:
+                            route['slides'].insert(route['slides'].index(source) + 1, copy)
+                            if isinstance(route.get('times'), dict) and source in route['times']:
+                                route['times'][copy] = route['times'][source]
+                            changed = True
                 elif remove:
                     gone = set(remove)
                     updated = [s for s in route['slides'] if s not in gone]
@@ -1637,6 +1728,20 @@ def update_deck_slide_lists(deck, edit, rename=None, remove=None):
                         changed = True
             if changed:
                 changes['data-routes'] = json.dumps(routes, ensure_ascii=False, separators=(',', ':'))
+    if rename:
+        old_name, new_name = rename
+        # (marks [ms, name, step] and lines {name} of a kept transcript; cues [name, click, ms] of a recording)
+        for attribute, rows_of in (('data-transcripts', lambda item: [(row, 1) for row in item.get('marks') or []] + [(row, 'name') for row in item.get('lines') or []]),
+                                   ('data-rehearsal-audio', lambda item: [(row, 0) for row in item.get('cues') or []])):
+            try:
+                kept = json.loads(deck_node.get(attribute) or '[]')
+                found = [(row, at) for item in kept for row, at in rows_of(item) if row[at] == old_name]
+            except (ValueError, TypeError, KeyError, IndexError, AttributeError):   # (a damaged list stays as written)
+                continue
+            for row, at in found:
+                row[at] = new_name
+            if found:
+                changes[attribute] = json.dumps(kept, ensure_ascii=False, separators=(',', ':'))
     if changes or removals:
         edit.replace(deck_node.start, deck_node.open_end, start_tag_with(deck, deck_node, changes, removals))
 
@@ -1668,8 +1773,11 @@ def cmd_set_slide(deck, command, rest, options):
             raise SystemExit('data-name: lower-case letters, digits and dashes only.')
         changes[name] = value if '=' in pair else None
     old_name = slide.get('data-name')
+    if 'class' in options.get('--remove', []) or ('class' in changes and 'scene' not in (changes['class'] or '').split()):
+        raise SystemExit('Keep the class "scene" on a slide: without it the slide is not shown.')
     edit.replace(slide.start, slide.open_end, start_tag_with(deck, slide, changes, options.get('--remove', [])))
-    if 'data-name' in changes and changes['data-name'] != old_name:   # links follow (as in the editor)
+    taken = any(s.get('data-name') == changes.get('data-name') for s in deck.slides())   # (a name in use is refused by validate; with --force the other slide keeps its place in the lists)
+    if 'data-name' in changes and changes['data-name'] != old_name and not taken:   # links follow (as in the editor)
         follow_rename(deck, edit, old_name, changes['data-name'], {id(slide)})
     edit.commit('slide "%s": %s' % (rest[0], ', '.join(rest[1:] + ['-' + r for r in options.get('--remove', [])])))
     return 0
@@ -1708,6 +1816,8 @@ def cmd_set_deck(deck, command, rest, options):
             raise SystemExit('Keep id and class of #deck as they are.')
         changes[name] = value if '=' in pair else None
         check_deck_setting(name, changes[name])
+    if set(options.get('--remove', [])) & {'id', 'class'}:
+        raise SystemExit('Keep id and class of #deck as they are.')
     edit.replace(node.start, node.open_end, start_tag_with(deck, node, changes, options.get('--remove', [])))
     edit.commit('deck: ' + ', '.join(rest + ['-' + r for r in options.get('--remove', [])]))
     return 0
@@ -1751,6 +1861,7 @@ def cmd_add_or_duplicate_slide(deck, command, rest, options):
         sources = [deck.slide(name) for name in rest]   # (a missing name is told first)
         added = []
         groups = {}
+        copies = []
         shared = bool(options.keys() & {'--after', '--before', '--first', '--last'})
         shared_point = insert_point(deck, options) if shared else None
         for source in sources:
@@ -1759,10 +1870,13 @@ def cmd_add_or_duplicate_slide(deck, command, rest, options):
                 name, fragment = new_slide_fragment(deck, command, deck.outer(source), options.get('--name') or source.get('data-name'), options, taken)
                 units.append(new_unit(fragment, name, deck.nl))
                 added.append(name)
+                if source.get('data-backup') is None:
+                    copies.append((source.get('data-name'), name))
             point = shared_point if shared else (source.end, 'after')
             groups.setdefault(point, []).extend(units)
         for (at, side), units in groups.items():
             edit.replace(at, at, ''.join(placed(unit, side, deck.nl) for unit in units))   # (one splice a place: the copies keep their order)
+        update_deck_slide_lists(deck, edit, copies=copies)
         edit.commit('%s "%s" added' % ('slides' if len(added) > 1 else 'slide', '", "'.join(added) if len(added) <= 6 else '", "'.join(added[:3]) + '" … "' + added[-1]))
         return 0
     if '--template' in options:
@@ -1866,8 +1980,11 @@ def new_slide_fragment(deck, command, fragment, base, options, taken):
     if '--template' in options:
         fragment = mark_samples(fragment)   # (the layout's example texts: examples until typed over, as the editor marks them)
     gone = ['data-category', 'data-keywords']   # (category and search words belong to the layouts in + Slide)
-    if command == 'duplicate-slide' and '--keep-morph' not in options:
-        gone.append('data-morph')
+    if command == 'duplicate-slide':
+        if '--keep-morph' not in options:
+            gone.append('data-morph')
+        gone += ['data-rid', 'data-editor-note', 'data-editor-note-done', 'data-review-ids']
+        gone += sorted({n for each in walk(Locator(fragment).root) for n in each.attrs if n.startswith(('data-narration', 'data-transcript'))})
     return name, own_ids(deck, without_attributes(fragment, gone))
 
 
@@ -1891,7 +2008,9 @@ def cmd_delete_slide(deck, command, rest, options):
     for slide in found:
         start, end = deck.unit_span(slide)
         edit.replace(start, end, '')
-    update_deck_slide_lists(deck, edit, remove=names)
+    heirs = chapter_heirs(deck, found, [s for s in deck.slides() if s not in found])
+    hand_over_marks(deck, edit, heirs)
+    update_deck_slide_lists(deck, edit, remove=names, heirs=heirs)
     edit.commit('%s "%s" deleted' % ('slides' if len(names) > 1 else 'slide', '", "'.join(names)))
     return 0
 
@@ -1906,6 +2025,16 @@ def cmd_move_slide(deck, command, rest, options):
     if start <= at <= end:
         print('Already there.')
         return 0
+    others = [s for s in deck.slides() if s is not slide]
+    order = others[:]
+    order.insert(sum(1 for s in others if s.start < at), slide)
+    heirs = chapter_heirs(deck, [slide], order)
+    hand_over_marks(deck, edit, heirs)
+    update_deck_slide_lists(deck, edit, heirs=heirs)
+    if heirs and slide.get('data-speaker'):
+        begin = slide.start - deck.core_start(slide)
+        stop = slide.open_end - deck.core_start(slide)
+        core = core[:begin] + start_tag_with_text(core[begin:stop], {}, ['data-speaker']) + core[stop:]
     edit.replace(start, end, '')
     edit.replace(at, at, placed(core, side, deck.nl))
     edit.commit('slide "%s" moved' % rest[0])
@@ -1922,16 +2051,16 @@ def cmd_set_notes(deck, command, rest, options):
     value = read_input(options)
     if not NOTES_HTML.search(value):   # plain text: one paragraph per line; "2: text" lights up at click 2 (as the editor writes it)
         paragraphs = []
-        for line in value.replace('\\n', '\n').splitlines():   # (a typed \n is a line break)
+        for line in (value if '--file' in options else value.replace('\\n', '\n')).splitlines():   # (a typed \n is a line break; a file's is text)
             line = line.strip()
-            step = re.match(r'^(\d+):\s*(.*)$', line)
+            step = re.match(r'^([1-9]\d*):(?!\d)\s*(.*)$', line)   # ("10:30 break" is a time, not click 10)
             if step:
                 paragraphs.append('<p data-note-step="%s">%s</p>' % (step.group(1), html.escape(step.group(2))))
             elif line:
                 paragraphs.append('<p>%s</p>' % html.escape(line))
         value = ''.join(paragraphs)
     aside = next((n for n in slide.children if n.tag == 'aside' and 'speaker-notes' in n.classes()), None)
-    if aside and not value.strip():   # empty notes: no aside (as the editor does)
+    if aside and not value.strip() and not has_translations(aside):   # (translated notes stay: only the written words go)   # empty notes: no aside (as the editor does)
         start = aside.start
         while start > 0 and deck.text[start - 1] in ' \t':
             start -= 1
@@ -2062,7 +2191,7 @@ def cmd_set_block(deck, command, rest, options):
     value = read_input(options)
     if BLOCKS[short][1] == 'json':
         try:
-            value = (script_json if node.tag == 'script' else json.dumps)(json.loads(value), indent=2, ensure_ascii=False)
+            value = (script_json if node.tag == 'script' else json.dumps)(strict_json(value), indent=2, ensure_ascii=False)
         except ValueError as error:
             raise SystemExit('Not valid JSON: %s' % error)
     if short == 'assets':
@@ -2261,19 +2390,25 @@ def unit_value(deck, node, kind):
     return deck.text[node.open_end:node.close_start].strip()
 
 
+def translation_key(code):
+    """The row key of the translation: the language code, unless a row already has a key of that name (Indonesian is "id")."""
+    return 'translation' if code in ('id', 'kind', 'original') else code
+
+
 def translation_rows(deck, code, names):
     rows = []
+    key_of = translation_key(code)
     if not names or 'deck-title' in names:   # (the deck's title, the browser tab: first, as the editor lists it)
         title = next((n for n in deck.nodes if n.tag == 'title' and not n.in_template and not any(a.tag == 'svg' for a in ancestors(n))), None)
         if title is not None and title.close_start is not None and (unit_value(deck, title, 'title') or has_translations(title)):
-            rows.append({'id': 'deck-title', 'kind': 'title', 'original': unit_value(deck, title, 'title'), code: title.get('data-tr-' + code) or '', '_node': title})
+            rows.append({'id': 'deck-title', 'kind': 'title', 'original': unit_value(deck, title, 'title'), key_of: title.get('data-tr-' + code) or '', '_node': title})
     only_title = bool(names) and all(n == 'deck-title' for n in names)
     names = [n for n in names if n != 'deck-title']
     for slide in [] if only_title else [deck.slide(n) for n in names] if names else deck.slides():
         for at, (node, kind) in enumerate(translation_units(deck, slide), 1):
             if any('data-sample' in a.attrs for a in ancestors(node)):
                 continue   # (round 252: a layout's example words are not translated; the ids of the other texts stay as they were)
-            rows.append({'id': '%s#%d' % (slide.get('data-name'), at), 'kind': kind, 'original': unit_value(deck, node, kind), code: node.get('data-tr-' + code) or '', '_node': node})
+            rows.append({'id': '%s#%d' % (slide.get('data-name'), at), 'kind': kind, 'original': unit_value(deck, node, kind), key_of: node.get('data-tr-' + code) or '', '_node': node})
     return rows
 
 
@@ -2292,7 +2427,7 @@ def cmd_translations(deck, command, rest, options):
     code = language_code(deck, rest[0] if rest else '')
     rows = translation_rows(deck, code, rest[1:] + options.get('--slides', []))
     if options.get('--missing'):
-        rows = [row for row in rows if not row[code]]
+        rows = [row for row in rows if not row[translation_key(code)]]
     print(json_rows([{k: v for k, v in row.items() if k != '_node'} for row in rows]))
     return 0
 
@@ -2310,7 +2445,7 @@ def cmd_set_translations(deck, command, rest, options):
     shape = '%s: give {"slide#1": "text", ...} or the list of rows that "translations" prints.' % options['--file']
     if not isinstance(given, (dict, list)):
         raise SystemExit(shape)
-    wanted = {str(k): v for k, v in given.items()} if isinstance(given, dict) else {str(row.get('id')): row.get(code) for row in given if isinstance(row, dict)}
+    wanted = {str(k): v for k, v in given.items()} if isinstance(given, dict) else {str(row.get('id')): row.get(translation_key(code)) for row in given if isinstance(row, dict)}
     if any(isinstance(value, (dict, list, bool)) for value in wanted.values()):
         raise SystemExit(shape)
     rows = {row['id']: row for row in translation_rows(deck, code, sorted({key.split('#')[0] for key in wanted}))}
@@ -2318,7 +2453,7 @@ def cmd_set_translations(deck, command, rest, options):
     if unknown:
         raise SystemExit('Unknown id(s): %s (run: deck.py translations FILE %s --slide NAME)' % (', '.join(unknown), code))
     if isinstance(given, list) and not options.get('--force'):   # (the ids count the texts of a slide: one added or removed since moves them all)
-        moved = [str(row['id']) for row in given if isinstance(row, dict) and isinstance(row.get('original'), str) and row.get(code) is not None and str(row.get('id')) in rows and row['original'].strip() != rows[str(row['id'])]['original'].strip()]
+        moved = [str(row['id']) for row in given if isinstance(row, dict) and isinstance(row.get('original'), str) and row.get(translation_key(code)) is not None and str(row.get('id')) in rows and row['original'].strip() != rows[str(row['id'])]['original'].strip()]
         if moved:
             raise SystemExit('Not written: the slides changed after this list was made, so %d id(s) now name another text: %s. Make the list again (deck.py translations FILE %s), or use --force.' % (len(moved), ', '.join(moved[:8]) + (', …' if len(moved) > 8 else ''), code))
     edit = Edit(deck, options)
@@ -2890,7 +3025,8 @@ def main(argv):
         raise SystemExit('Unknown command "%s". Commands: %s (python deck.py help).' % (command, ', '.join(COMMANDS)))
     positional, options = parse_args(argv[1:])
     unknown = sorted(set(options) - OPTIONS)
-    if unknown and command != 'set-theme-color':   # (a mistyped option would otherwise change more than asked)
+    dashed_colour = command == 'set-theme-color' and len(positional) == 1 and len(unknown) == 1 and unknown[0].startswith('--color-')
+    if unknown and not dashed_colour:   # (a mistyped option would otherwise change more than asked)
         raise SystemExit('Unknown option %s (python deck.py help). Nothing was written.' % ', '.join(unknown))
     if not positional:
         raise SystemExit('Give the presentation file: python deck.py %s <file.html> …' % command)

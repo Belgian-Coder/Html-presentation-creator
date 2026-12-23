@@ -55,7 +55,7 @@ try {
   let target = page;
   if (withTemplates) {
     target = copyWithLayouts();
-    if (!target) { console.log('--templates: this file has no slide layouts (no SLIDE TEMPLATES block), so only its slides are checked.'); target = page; }
+    if (!target) { console.log('--templates: no slide layouts were found (no readable SLIDE TEMPLATES block), so the layouts are not checked.'); process.exitCode = 2; target = page; }
   }
   if (!await openDeck({ call, waitFor }, target, { ms: 15000 })) { console.error('The presentation did not start (no active slide after 15 s).'); process.exitCode = 2; }
   else {

@@ -72,7 +72,7 @@
     /** What an element shows of its kind: a slide its title, a picture its alt text, the page's <title> its text, anything else its inner HTML. */
     readUnit(element) {
       if (element.matches('section.scene')) return element.getAttribute('data-title') || '';
-      if (element.tagName === 'TITLE') return element.textContent;
+      if (element.localName === 'title') return element.textContent;   // (also a drawing's <svg><title>: never read as HTML)
       if (element.tagName === 'IMG') return element.getAttribute('alt') || '';
       if (element.matches('td[data-note]')) return element.getAttribute('data-note');
       return element.innerHTML;
@@ -80,7 +80,7 @@
     /** Puts `value` where readUnit reads it. */
     writeUnit(element, value) {
       if (element.matches('section.scene')) { element.setAttribute('data-title', value); return; }
-      if (element.tagName === 'TITLE') { element.textContent = value; return; }
+      if (element.localName === 'title') { element.textContent = value; return; }
       if (element.tagName === 'IMG') { element.setAttribute('alt', value); return; }
       if (element.matches('td[data-note]')) { element.setAttribute('data-note', value); return; }
       element.innerHTML = value;

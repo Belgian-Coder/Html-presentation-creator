@@ -347,7 +347,7 @@ class Commands(DeckFile):
         json = __import__('json')
         opt = '["alpha","beta"]'
         routes = '[{"name":"Short","slides":["alpha","beta"],"times":{"alpha":10,"beta":30}}]'
-        text = page([slide('alpha'), slide('beta'), slide('gamma')]).replace(
+        text = page([slide('alpha'), slide('beta'), slide('gamma', 'Other')]).replace(
             '<div id="deck">',
             "<div id=\"deck\" data-optional-chapters='%s' data-routes='%s'>" % (opt, routes))
         deck = self.open(text)

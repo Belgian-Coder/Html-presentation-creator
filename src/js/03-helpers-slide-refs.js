@@ -11,6 +11,22 @@
     'href',                         // <a href="#name">
   ];
 
+  /** A renamed slide in what the file keeps of a talk: the marks and lines of kept transcripts and the cues of recordings (data-transcripts, data-rehearsal-audio on #deck). */
+  function renameInRecords(deckElement, oldName, name) {
+    const swap = (row, at) => { if (row && row[at] === oldName) row[at] = name; };
+    [['data-transcripts', item => { (item.marks || []).forEach(mark => swap(mark, 1)); (item.lines || []).forEach(line => swap(line, 'name')); }],
+      ['data-rehearsal-audio', item => { (item.cues || []).forEach(cue => swap(cue, 0)); }]].forEach(([attribute, rename]) => {
+      const written = deckElement.getAttribute(attribute);
+      if (!written) return;
+      try {
+        const list = JSON.parse(written);
+        list.forEach(item => { if (item) rename(item); });
+        const next = JSON.stringify(list);
+        if (next !== JSON.stringify(JSON.parse(written))) deckElement.setAttribute(attribute, next);
+      } catch (error) { /* a damaged list stays as written */ }
+    });
+  }
+
   /** The file name in this page's address, decoded; as written when it holds a bare % ("100%.html"). */
   function addressFileName() {
     const written = location.pathname.split('/').pop() || '';

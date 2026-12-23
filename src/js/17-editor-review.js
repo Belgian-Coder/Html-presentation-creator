@@ -53,9 +53,12 @@
     },
     /** The review ids of the slides as they are now, with where each sits: restore() puts them back on the slides it brings (an older step was made without them). */
     keptIds() {
+      const places = new Map();   // (each slide is walked once, however many ids it holds)
       return Array.from(editor.modelStage().querySelectorAll('[data-rid]'), element => {
         const scene = element.closest('section.scene');
-        return { id: element.getAttribute('data-rid'), slide: scene && scene.getAttribute('data-name'), tag: element.localName, text: reviewMode.textOf(element), at: scene ? Array.from(scene.querySelectorAll('*')).indexOf(element) : -1 };
+        if (scene && !places.has(scene)) places.set(scene, new Map(Array.from(scene.querySelectorAll('*'), (node, at) => [node, at])));
+        const at = scene ? places.get(scene).get(element) : undefined;
+        return { id: element.getAttribute('data-rid'), slide: scene && scene.getAttribute('data-name'), tag: element.localName, text: reviewMode.textOf(element), at: at === undefined ? -1 : at };
       });
     },
     /** Start fresh takes the id counter off the deck: it is remembered here, so an Undo brings it back (putCounter) and no id is given twice. */

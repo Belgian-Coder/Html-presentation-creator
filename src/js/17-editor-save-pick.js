@@ -110,6 +110,7 @@
         await this.sayWriteFailed(handle, savedHtml, error);
         return;
       }
+      saves.maybeLanded.clear();   // (an earlier save of this tab restored outside the editor is a change, not our own write)
       saves.maybeLanded.add(textFingerprint(savedHtml));   // (written and closed: still known as ours when the browser cannot keep its record)
       if (fresh) { await this.bindFreshFile(handle, savedHtml, savedAt, save.revision); return true; }
       if (handle.name !== currentFileName()) { showToast(ui('editor.savedElsewhere', { file: handle.name })); return true; }
@@ -252,6 +253,7 @@
       if (page || editorNarration.state !== 'idle' || editorNarration.taking) try {   // (a recording runs: no reload)
         whole = page ? '<!doctype html>' + originalHtml() : await packedTextsOf(this.serialize());
         await saveTransaction(save => save.write(handle, whole), false);
+        saves.maybeLanded.clear();   // (an earlier write is no longer in the file: putting it back outside the editor is a change)
         saves.maybeLanded.add(textFingerprint(whole));   // (the next Save knows this write as its own: no "changed outside" question)
         const bound = page ? null : boundFreshFile(), file = bound ? await this.readHandle(handle).catch(() => null) : null;
         if (file) Object.assign(bound.record, { print: textFingerprint(whole), size: file.size, modified: file.lastModified });   // (also after a reload)

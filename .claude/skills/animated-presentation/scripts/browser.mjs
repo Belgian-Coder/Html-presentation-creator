@@ -46,6 +46,8 @@ export function parseOptions(args, { slides = true, fastFactor = 1 } = {}) {
     options.onlySlide = onlySlide;
     options.onlySlides = onlySlide ? new Set(onlySlide.split(',')) : null;   // --slide a,b,c: only these
     options.shard = shardArg ? { i: Number(shardArg.split('/')[0]), n: Number(shardArg.split('/')[1]) } : null;   // --shard i/n: every n-th slide from i
+    const { i, n } = options.shard || { i: 0, n: 1 };
+    if (!(Number.isInteger(i) && Number.isInteger(n) && i >= 0 && i < n)) { console.error('--shard i/n needs 0 <= i < n (got ' + shardArg + ').'); process.exit(2); }
     options.fast = has('--fast');   // shorter waits
     options.wait = ms => sleep(options.fast ? Math.round(ms * fastFactor) : ms);
   }

@@ -94,8 +94,8 @@
       const said = this.agendaSaid || new Set();   // (round 250: an agenda whose chapters are buttons in the words is hidden here, said once)
       const plan = phoneStagePlan(scene, {
         skip: node => node.matches('script, style, template, noscript, [aria-hidden="true"], [inert]') || !!node.closest('[aria-hidden="true"], [inert]'),
-        quiz: node => node.matches('.fx-quiz'),
-        holdsQuiz: node => !!node.querySelector('.fx-quiz'),
+        quiz: node => node.matches('.quiz-answers'),
+        holdsQuiz: node => !!node.querySelector('.quiz-answers'),
         keep: node => node.matches(KEEP) && !said.has(node),
         holdsKeep: node => (node.matches(KEEP) && !said.has(node)) || [...node.querySelectorAll(KEEP)].some(part => !said.has(part)),
         focusable: node => node.matches(FOCUSABLE),
@@ -133,15 +133,15 @@
     },
     /** The name of a step item without a heading (a pin, a cycle step, a branch, a layer): its own short words, or its first part's. */
     leafName(item) {
-      if (item.matches('.node') && item.closest(LEAF_NAMED)) { const own = [...item.childNodes].filter(node => node.nodeType === 3).map(node => node.textContent).join(' ').replace(/\s+/g, ' ').trim(); return item.matches('.fx-quiz *, .fx-poll *') ? '' : own; }   // (a tree node: its own words, not the small line under it)
-      if (!item.matches('li, .venn-circle') || !item.closest(LEAF_NAMED) || item.matches('.fx-quiz *, .fx-poll *') || item.querySelector('[data-cue-hidden]')) return '';   // (only the nodes of a diagram have names: a plain list's lines, an equation's result and the answers of a myth are the content itself)
+      if (item.matches('.node') && item.closest(LEAF_NAMED)) { const own = [...item.childNodes].filter(node => node.nodeType === 3).map(node => node.textContent).join(' ').replace(/\s+/g, ' ').trim(); return item.matches('.quiz-answers *, .fx-poll *') ? '' : own; }   // (a tree node: its own words, not the small line under it)
+      if (!item.matches('li, .venn-circle') || !item.closest(LEAF_NAMED) || item.matches('.quiz-answers *, .fx-poll *') || item.querySelector('[data-cue-hidden]')) return '';   // (only the nodes of a diagram have names: a plain list's lines, an equation's result and the answers of a myth are the content itself)
       const kid = [...item.children].find(child => !child.matches('.sr-only'));
       const first = kid && kid.tagName !== 'IMG' && readingText.text(kid) ? kid : item;
       return this.said(first);
     },
     /** The steps still to come, greyed, as their headings only (never a quiz's answers or a poll): a list under "Tap or swipe for more". */
     upcomingHtml(scene) {
-      const held = [...scene.querySelectorAll('[data-cue-hidden]')].filter(item => !item.parentElement.closest('[data-cue-hidden]') && !item.closest('.fx-quiz, .fx-poll'));
+      const held = [...scene.querySelectorAll('[data-cue-hidden]')].filter(item => !item.parentElement.closest('[data-cue-hidden]') && !item.closest('.quiz-answers, .fx-poll'));
       const steps = upcomingSteps(held.map(item => { const head = item.querySelector('b, strong, h3, h4, h5, h6, .layer'), name = head ? this.itemName(item, this.said(head)) : this.leafName(item); return { step: Number(item.getAttribute('data-reveal-step')) || 0, revealed: item.classList.contains('is-revealed'), name: name.length <= 80 ? name : '' }; })).slice(0, 8);
       return steps.length ? '<p class="phone-upcoming-title">' + escapeHtml(ui('phone.comingUp')) + '</p><ul class="phone-upcoming">' + steps.map(({ step, name }) => '<li' + (step ? ' data-step="' + String(step).padStart(2, '0') + '"' : '') + '>' + escapeHtml(name) + '</li>').join('') + '</ul>' : '';
     },
