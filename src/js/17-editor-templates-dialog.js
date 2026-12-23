@@ -174,7 +174,7 @@
       if (done) { button.setAttribute('data-ui', key); button.textContent = ui(key); }   // (Done is the window's one text button: the main action)
       else { button.setAttribute('data-ui-aria-label', key); button.setAttribute('data-ui-title', key); button.setAttribute('aria-label', ui(key)); button.title = ui(key); button.innerHTML = uiIcon('close'); }   // (every other window closes with the same × in the same corner)
       button.classList.toggle('is-close', !done);
-      dialog.querySelector('.editor-dialog-x').hidden = !done;   // (round 290: one rule: the × is always in the header's right corner; a window whose changes apply as you make them also has Done, its main action)
+      dialog.querySelector('.editor-dialog-x').hidden = !done;   // (round 290: one rule: the × is always in the header's right corner; a window whose changes apply as you make them also has Done, its main action; one that only shows things, Earlier versions or the keys, has the × alone: round 22)
       button.classList.toggle('is-primary', done);
       grid.classList.toggle('is-overview', !!(options && options.overview));
       if (grid.slideGaps) grid.slideGaps.button.hidden = true;   // (the Overview's + between slides goes with it: this window may show something else)

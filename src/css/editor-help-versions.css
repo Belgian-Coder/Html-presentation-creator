@@ -65,6 +65,11 @@
 .editor-version:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); translate: 0 -2px; box-shadow: var(--shadow-pop); }
 .editor-version .editor-thumb { flex: 0 0 100%; width: 224px; }
 .editor-template-grid .editor-version .editor-thumb-stage { --thumb-scale: .1167; }
+/* (round 22: a phone: a card fills the line, its picture small beside its words) */
+.editor.is-narrow .editor-versions { grid-template-columns: minmax(0, 1fr); }
+.editor.is-narrow .editor-version .editor-thumb { flex: 0 0 112px; width: 112px; align-self: center; }
+.editor.is-narrow .editor-template-grid .editor-version .editor-thumb-stage { --thumb-scale: .0583; }
+.editor.is-narrow .editor-version-text { flex: 1 1 calc(100% - 130px); max-width: calc(100% - 120px); align-content: center; }
 /* the note above the versions: an icon and the text in a soft panel */
 .editor-versions-note { grid-column: 1 / -1; align-self: start; display: flex; gap: 12px; align-items: flex-start; padding: 10px 14px; border-radius: var(--r-lg); background: color-mix(in srgb, var(--color-accent) 8%, transparent); border: 1px solid color-mix(in srgb, var(--color-accent) 22%, var(--color-line)); font-size: var(--fs-md); color: var(--color-text-muted); }
 .editor-versions-note > .ic { flex: none; width: 20px; height: 20px; color: var(--color-accent-text, var(--color-accent)); }

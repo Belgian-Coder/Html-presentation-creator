@@ -54,7 +54,7 @@
         '<div class="editor-find-rows"><div class="editor-find-row">' +
         '<input type="text" class="editor-find-input" data-find-field="find" data-ui-placeholder="editor.find" data-ui-aria-label="editor.find" autocomplete="off" spellcheck="false">' +
         '<span class="editor-find-count" role="status" aria-live="polite"></span>' +
-        button('case', 'editor.matchCase', 'Aa', ' aria-pressed="false"') + button('word', 'editor.findWholeWord', '<span data-ui="editor.findWholeWordShort"></span>', ' aria-pressed="false"') + button('slide', 'editor.findThisSlide', '<span data-ui="editor.findThisSlideShort"></span>', ' aria-pressed="false"') + button('notes', 'editor.findNotes', '<span data-ui="editor.findNotesShort"></span>', ' aria-pressed="false"') +
+        button('case', 'editor.matchCase', '<span data-ui="editor.matchCaseShort"></span>', ' aria-pressed="false"') + button('word', 'editor.findWholeWord', '<span data-ui="editor.findWholeWordShort"></span>', ' aria-pressed="false"') + button('slide', 'editor.findThisSlide', '<span data-ui="editor.findThisSlideShort"></span>', ' aria-pressed="false"') + button('notes', 'editor.findNotes', '<span data-ui="editor.findNotesShort"></span>', ' aria-pressed="false"') +
         button('prev', 'editor.findPrev', uiIcon('chevron', 'is-up')) + button('next', 'editor.findNext', uiIcon('chevron', 'is-down')) + button('close', 'editor.findClose', uiIcon('close')) +
         '</div><div class="editor-find-row is-replace">' +
         '<input type="text" class="editor-find-input" data-find-field="replace" data-ui-placeholder="editor.replaceWith" data-ui-aria-label="editor.replaceWith" autocomplete="off" spellcheck="false">' +

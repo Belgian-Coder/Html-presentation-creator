@@ -45,7 +45,7 @@
     },
     /** Help › Keyboard shortcuts (or ?). */
     shortcuts() {
-      const dialog = editor.openDialog(ui('editor.shortcutsTitle'), { done: true, icon: 'keyboard' });
+      const dialog = editor.openDialog(ui('editor.shortcutsTitle'), { close: true, icon: 'keyboard' });
       const grid = dialog.querySelector('.editor-template-grid');
       const groups = SHORTCUT_GROUPS.map(([title, names]) => [title, names.map(name => this.shortcutRowHtml(name)).join('')]);
       if (hasPresenterView()) groups.push(['editor.shortcutsPresenting', keyListHtml()]);   // (the Keys drawer's list, section 11: the pen, the spotlight, a black screen…; round 255: a copy without the presenter view has none)
