@@ -226,7 +226,9 @@
       const play = narratedPlay;
       const at = line.start !== null ? line.start : play.audioDone ? 0 : null;   // (a line without a time, after the recording ended or beside an answered quiz: from the beginning)
       if (at !== null && play.on && play.audio) {
-        play.audio.currentTime = at;
+        const audio = play.audio;
+        if (audio.readyState === 0) audio.addEventListener('loadedmetadata', () => { audio.currentTime = at; }, { once: true });   // (not loaded yet: Safari refuses the jump)
+        else audio.currentTime = at;
         play.audioDone = false;
         play.finished = false;
         play.gapMs = 0;

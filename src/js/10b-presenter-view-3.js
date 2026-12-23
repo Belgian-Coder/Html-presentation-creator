@@ -215,6 +215,7 @@
     if (audienceHold.on) audienceHold.set(false);   // (the audience is never left on a hold screen the presenter can no longer see)
     if (isBlank()) setBlank(false);   // (nor on a black screen)
     if (pointerTools.isOn()) pointerTools.turnOff();   // spotlight and zoom end with the presenter view
+    if (pointerTools.laser) pointerTools.toggleLaser();   // (the pinned laser dot too)
     clearInterval(presenter.refreshTimer);
     presenter.refreshTimer = null;
     qaPreview.returnTo = null;   // (the private search and its way back end with the view, section 11b)

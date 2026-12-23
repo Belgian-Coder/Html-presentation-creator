@@ -242,6 +242,8 @@
         }
         if (slots.length) scene.setAttribute(name, slots.join(',')); else scene.removeAttribute(name);
       });
+      const notes = scene.querySelectorAll('aside.speaker-notes');   // (the notes' translations keep their clicks too)
+      notes.forEach(aside => Array.from(aside.attributes || []).filter(attribute => /^data-tr-(?!orig$)/.test(attribute.name)).forEach(attribute => aside.setAttribute(attribute.name, attribute.value.replace(/(data-note-step=")(\d{1,3})/g, (all, head, step) => head + cueMoved(Number(step))))));
       if (scene.hasAttribute('data-cues')) scene.setAttribute('data-cues', scene.getAttribute('data-cues').replace(/(\|\s*at\s+click\s+)(\d{1,3})/gi, (all, head, step) => head + cueMoved(Number(step))));
     },
 

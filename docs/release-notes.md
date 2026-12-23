@@ -4,6 +4,14 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+**Presenting and the reading view**
+
+- **A full-screen picture** keeps Tab and the one-letter shortcuts to itself.
+- **Presenting:** a pinned laser dot ends with the presenter view, Tech check no longer freezes when a second window opens, and Next on a black screen updates the presenter view.
+- **Reading view** no longer shows waterfall bars before their click.
+- **Editing on an upright tablet** leaves the phone view off.
+- **Translated speaker notes** keep their clicks when clicks are added or moved.
+
 **Editor: privacy and kept work**
 
 - **Opening the editor** stops screen sharing and the applause microphone.

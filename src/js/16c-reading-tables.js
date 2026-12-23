@@ -144,7 +144,7 @@
     waterfallHtml(element, name) {
       const list = waterfallRows(element), grouped = list.some(row => parseWrittenNumber(chartText(row.item.querySelector('span'))).group);
       const number = value => (value < 0 ? '\u2212' : '') + chartNumberText(Math.abs(value), grouped ? 4 : 5);
-      const rows = list.map(row => {
+      const rows = list.filter(row => !this.skipped(row.item)).map(row => {   // (a bar held back until its click stays held back)
         const label = this.text(row.item.querySelector('b')), note = this.text(row.item.querySelector('em')), change = row.to - row.from;
         return [label, row.kind === 'start' || row.kind === 'total' ? number(row.to) : (change >= 0 ? '+' : '\u2212') + number(Math.abs(change)), number(row.to), note];
       });
