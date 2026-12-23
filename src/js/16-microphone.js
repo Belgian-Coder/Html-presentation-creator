@@ -142,7 +142,10 @@
       for (const [stream, entry] of [...this.live]) {
         const raw = await this.open();
         if (turn !== this.switches) { releaseMicrophone(raw); return; }   // (a newer switch does the rest)
-        if (!raw) continue;
+        if (!raw) {   // (no input opens: a recording whose own input ended would go on in silence)
+          if (entry.raw.getAudioTracks().some(track => track.readyState === 'ended')) showToast(ui('mic.silent'));
+          continue;
+        }
         if (!this.live.has(stream)) { releaseMicrophone(raw); continue; }   // (closed meanwhile)
         try { entry.source.disconnect(); } catch (error) { /* already off */ }
         releaseMicrophone(entry.raw);

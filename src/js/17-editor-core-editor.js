@@ -86,6 +86,7 @@
       if (!this.model || this.modelLoading) await (this.modelLoading || (this.modelLoading = this.loadModel().finally(() => { this.modelLoading = null; })));   // (a second E press waits for the same question)
       dataBlocks.remember(this.model);   // (the data blocks that cannot be read as opened: every save writes their text back, also after a change made to one)
       await Promise.all([...EDITOR_PACKED_BLOCKS.map(id => readPackedJson(id, this.model)), readPackedJson('deckIconLibrary')]);   // the packed data blocks, unpacked once (read at once from then on: packedJsonNow)
+      await imageSwaps.loading;   // (pictures swapped in this browser that are still being read)
       this.takeBrowserSettings();
       runSafely('translation marks', () => translationMarks.markUnmarked(this.model, editorLanguages.list().map(entry => entry.code)));   // (translations of an older file: checked as they are, so a later edit of the original shows them as changed)
       if (!this.element) this.build();
@@ -306,10 +307,10 @@
         const newTexts = Object.keys(texts).filter(key => applied.texts[key] !== JSON.stringify(texts[key]));
         if (newTexts.length) slideTexts.writeInto(this.model, newTexts, applied.texts);
         newTexts.forEach(key => { applied.texts[key] = JSON.stringify(texts[key]); });
-        const newSwaps = Array.from(imageSwaps.swapped.keys()).filter(key => applied.swaps[key] !== imageSwaps.swapped.get(key).dataUrl.length + '|' + imageSwaps.swapped.get(key).fileName);
+        const newSwaps = Array.from(imageSwaps.swapped.keys()).filter(key => applied.swaps[key] !== swapMark(imageSwaps.swapped.get(key)));
         if (newSwaps.length && !dataBlocks.keptFor(this.model).has('deckAssets')) {   // (an ASSETS block that cannot be read: a swap stays in this browser, not taken)
           imageSwaps.writeInto(this.model, newSwaps);
-          newSwaps.forEach(key => { applied.swaps[key] = imageSwaps.swapped.get(key).dataUrl.length + '|' + imageSwaps.swapped.get(key).fileName; });
+          newSwaps.forEach(key => { applied.swaps[key] = swapMark(imageSwaps.swapped.get(key)); });
         }
       });
       this.htmlCache = new WeakMap();   // the logo and slides may have changed: the next snapshot reads them again
@@ -352,7 +353,7 @@
       if (Number.isFinite(talk) && applied.talk !== talk) this.setTalkAttribute(talk, copy);
       const texts = slideTexts.savedFor(applied.texts), newTexts = Object.keys(texts).filter(key => applied.texts[key] !== JSON.stringify(texts[key]));
       if (newTexts.length) slideTexts.writeInto(copy, newTexts, applied.texts);
-      const newSwaps = Array.from(imageSwaps.swapped.keys()).filter(key => applied.swaps[key] !== imageSwaps.swapped.get(key).dataUrl.length + '|' + imageSwaps.swapped.get(key).fileName);
+      const newSwaps = Array.from(imageSwaps.swapped.keys()).filter(key => applied.swaps[key] !== swapMark(imageSwaps.swapped.get(key)));
       if (!newSwaps.length || dataBlocks.keptFor(this.model).has('deckAssets')) return null;
       const files = readAssetsOf(this.model);
       imageSwaps.putInto(copyStage, files, newSwaps);

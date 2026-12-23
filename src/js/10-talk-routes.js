@@ -143,6 +143,7 @@
       const before = state.currentIndex, wasStarted = this.started();   // (before the switch: a version's first slide may count as the start)
       let route = this.find(name);
       if (!route && name && editorIsOpen()) route = this.find(name, this.parse(editor.model.getElementById('deck')));   // (Settings over the editor lists its versions: the one picked there is found there)
+      if (route && !this.sequenceOf(route).length) { showToast(ui('route.empty', { name: route.name })); return; }   // (every slide of it is left out: the talk stays as it is)
       const fromStart = paceTracker.startIndex === firstSlideOfTalk();
       const other = (route && this.sequenceOf(route).length ? route.id : '') !== this.activeId(), again = other && !!rehearsals.run && rehearsals.recordAlways() === 'yes';
       const ended = other ? rehearsals.endForVersion() : '';

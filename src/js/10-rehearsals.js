@@ -189,6 +189,7 @@
       if (this.run) this.stop(false);
       const old = this.saved().find(kept => kept.at === run.at);
       if (old && old.audio && !run.audio) run.audio = old.audio;   // (the recording and the coach's words kept at pagehide stay with the run)
+      if (run.audio && typeof rehearsalAudio !== 'undefined' && rehearsalAudio.hold) rehearsalAudio.hold(run.audio);
       if (old && old.coach && !run.coach) { run.coach = old.coach; Object.keys(old.slides || {}).forEach(name => { if (run.slides[name] && old.slides[name].coach) run.slides[name].coach = old.slides[name].coach; }); }
       const list = this.stored().filter(kept => kept.at !== run.at);   // (the pagehide kept it as a run of its own; it is one run again)
       storage.write(CONFIG.storageKeys.rehearsals, list);
@@ -222,6 +223,7 @@
         if (this.recordAlways() === 'yes') this.start('run');
       } else {
         this.stop();   // (a run recorded on its own so far is kept as it is)
+        if (state.currentIndex === firstSlideOfTalk() && presenterTimer.elapsedMs()) presenterTimer.zero();   // (a rehearsal from the first slide times from 00:00)
         if (presenterTimer.paused) presenterTimer.togglePause();   // (a rehearsal times the first slide too, and a clock stopped with the last rehearsal runs again)
         this.start('rehearsal');
         this.rehearsing = !!this.run;
@@ -261,12 +263,13 @@
       if (voice) addNode(sheet, 'p', 'rehearsal-sheet-voice', voice);
       const actions = addNode(sheet, 'div', 'rehearsal-sheet-actions');
       const close = () => { sheet.remove(); const again = presenter.panel && [presenter.panel.querySelector('.presenter-rehearse'), presenter.panel.querySelector('.presenter-more')].find(button => button && button.getClientRects().length); if (again) again.focus(); };   // (Rehearse, or the More button when Rehearse sits in the closed More list)
-      const times = this.planTimes(kept), count = Object.keys(times).length;   // (the slides the plan would change: the button says how many)
+      const times = Object.fromEntries(Object.entries(this.planTimes(kept)).filter(([name]) => rows.some(row => row.scene.dataset.name === name))), count = Object.keys(times).length;   // (the slides the plan would change: the button says how many)
       const version = talkRoutes.activeName();   // (round 252: a version's rehearsal becomes that version's times; the full talk keeps its plan)
       if (version) this.drawVersionBar(sheet, talkRoutes.active, kept, actions);
       const use = addNode(actions, 'button', partial ? '' : 'is-primary', version ? ui(count === 1 ? 'rehearse.sheetUseVersionOne' : 'rehearse.sheetUseVersion', { count, version }) : ui(count === 1 ? 'rehearse.sheetUseOne' : 'rehearse.sheetUse', { count }));
       use.hidden = !count;   // (round 250 S8: no slide stayed long enough to time: nothing to take as the plan)
       use.addEventListener('click', () => {
+        if ((kept.route || '') !== talkRoutes.activeId()) { close(); showToast(ui('rehearse.sheetOtherVersion')); return; }   // (another talk version was chosen meanwhile)
         const route = timePlan.setMany(times, undefined, true);
         close();
         showToast(route ? ui(count === 1 ? 'rehearse.sheetUsedVersionOne' : 'rehearse.sheetUsedVersion', { count, version: route.name }) : ui(count === 1 ? 'rehearse.sheetUsedOne' : 'rehearse.sheetUsed', { count }));

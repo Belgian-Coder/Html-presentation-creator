@@ -131,8 +131,22 @@
       cueAccess.apply(right);
     },
     /** The saved progress of this deck in this browser (names that are not slides any more are left out). */
-    load() {
+    load() { this.progress = this.readProgress(storage.read(this.storageKey())); },
+    /** Takes in what another tab of this lesson wrote since: its answers and slides seen join ours; a Start over there (newer `since`) clears ours. */
+    sync() {
+      storage.forget(this.storageKey());
       const saved = storage.read(this.storageKey());
+      if (!saved) return;
+      const theirs = this.readProgress(saved), ours = this.progress, since = ours.since || 0, newer = theirs.since || 0;
+      if (newer > since) { this.progress = Object.assign(theirs, { at: ours.at, via: ours.via }); return; }
+      if (newer < since) return;
+      ours.seen = theirs.seen.concat(ours.seen.filter(name => !theirs.seen.includes(name)));
+      ours.answers = Object.assign({}, theirs.answers, ours.answers);
+      ours.skipped = Object.assign({}, theirs.skipped, ours.skipped);
+      Object.keys(ours.answers).forEach(name => { delete ours.skipped[name]; });
+    },
+    /** The saved progress made safe. */
+    readProgress(saved) {
       const names = new Set(scenes.map(scene => scene.dataset.name));
       const progress = { seen: [], answers: {}, skipped: {}, at: '', via: '' };
       if (saved && typeof saved === 'object') {
@@ -148,11 +162,12 @@
         if (saved.skipped && typeof saved.skipped === 'object') Object.keys(saved.skipped).forEach(name => { if (names.has(name) && saved.skipped[name] === true && !hasOwn(progress.answers, name)) progress.skipped[name] = true; });
         if (typeof saved.at === 'string' && names.has(saved.at)) progress.at = saved.at;
         if (typeof saved.via === 'string' && names.has(saved.via)) progress.via = saved.via;
+        if (saved.since > 0) progress.since = saved.since;
       }
-      this.progress = progress;
+      return progress;
     },
     /** Writes the progress down (the browser may refuse: it then lasts until the page closes). */
-    save() { storage.write(this.storageKey(), { seen: this.progress.seen, answers: this.progress.answers, skipped: this.progress.skipped, at: this.progress.at, via: this.progress.via, updated: Date.now() }); },
+    save() { storage.write(this.storageKey(), { seen: this.progress.seen, answers: this.progress.answers, skipped: this.progress.skipped, at: this.progress.at, via: this.progress.via, ...(this.progress.since ? { since: this.progress.since } : {}), updated: Date.now() }); },
     /** The key of the saved progress: per deck id and per narrated copy (data-narrated-id, made when the copy was saved), so copies that share a deck id keep their own. */
     storageKey() { const id = (deck.getAttribute('data-narrated-id') || '').replace(/[^\w-]/g, ''); return id ? CONFIG.storageKeys.lesson + '.' + id : CONFIG.storageKeys.lesson; },
     /** A short fingerprint of a quiz's answers (their words and which one is right): an answer saved for other answers does not fit. */
@@ -202,6 +217,7 @@
       if (state.step < this.answerStep(scene)) return false;   // (the answers still appear one by one)
       const now = performance.now();
       if (automatic || (this.nextScene === scene && now - this.nextAt < CONFIG.lesson.skipPressMs)) {
+        this.sync();
         this.progress.skipped[scene.dataset.name] = true;
         this.save();
         this.nextAt = 0;
@@ -293,6 +309,7 @@
     },
     /** The slide is seen and the one left last. */
     record(scene) {
+      this.sync();
       const name = scene.dataset.name;
       const fresh = !this.progress.seen.includes(name);
       if (fresh) this.progress.seen.push(name);
@@ -318,7 +335,7 @@
     startOver(play) {
       const wasPlaying = narratedPlay.on;
       if (wasPlaying) narratedPlay.stop();
-      this.progress = { seen: [], answers: {}, skipped: {}, at: '', via: '' };
+      this.progress = { seen: [], answers: {}, skipped: {}, at: '', via: '', since: Date.now() };
       this.branch = null;
       this.save();
       scenes.forEach(scene => { const quiz = this.quizOf(scene); if (quiz) this.clearCards(quiz); });
@@ -337,6 +354,7 @@
       deck.querySelectorAll('.toast').forEach(toast => fadeOut(toast));   // ("Choose an answer…" is answered)
       const answer = { choice: index, right: index === quiz.rightIndex };
       answer.print = this.printOf(scene);
+      this.sync();
       this.progress.answers[scene.dataset.name] = answer;
       delete this.progress.skipped[scene.dataset.name];
       this.save();

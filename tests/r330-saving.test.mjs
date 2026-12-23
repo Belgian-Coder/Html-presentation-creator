@@ -63,7 +63,7 @@ test('a new presentation gets the themes written for it, not the damaged block o
 function taken(assets) {
   const model = parseDocument(fileWith('{}', assets)), dataBlocks = blocksOf();
   dataBlocks.remember(model);
-  const context = load(['takeBrowserSettings'], {
+  const context = load(['takeBrowserSettings', 'swapMark', 'fingerprintOf', 'djb2'], {
     dataBlocks, storage: { read: () => null }, CONFIG: { storageKeys: {} }, editorRoutes: { routes: () => [], write() {} }, talkRoutes: {}, timePlan: {},
     slideTexts: { savedFor() { return this.saved(); }, saved: () => ({}), writeInto() {} }, imageSwaps: { swapped: new Map([['a#0', { dataUrl: 'data:new', fileName: 'new.png' }]]), writeInto() {} },
   });

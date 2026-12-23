@@ -163,11 +163,12 @@
       const webBase = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
       return phoneSlideAddress(webBase, new URLSearchParams(location.search).get('lang'), webBase ? '' : audienceNotebook.pageFile(), name, talkRoutes.activeId());   // (a file's link is its file name only: never a local folder or a user name)
     },
-    /** Share this slide: the slide's title, its #link and (when the notebook holds one) the viewer's own note go to the share sheet of the phone, else the clipboard, else a small sheet with the text selected. */
+    /** Share this slide: the slide's title, its #link and (when asked for) the viewer's own note on it go to the share sheet of the phone, else the clipboard, else a small sheet with the text selected. */
     shareSlide() {
       const scene = currentScene();
       if (!scene) return;
-      const name = scene.dataset.name, note = audienceNotebook.available() ? audienceNotebook.items().filter(item => item.name === name && item.note).map(item => item.note).join('\n') : '';
+      const name = scene.dataset.name, kept = audienceNotebook.available() ? audienceNotebook.items().filter(item => item.name === name && item.note).map(item => item.note).join('\n') : '';
+      const note = kept && window.confirm(ui('phone.shareAddNote')) ? kept : '';   // (a private note goes along only when asked for; a blocked dialog answers no)
       const text = phoneShareText(titleOf(scene), this.slideLink(name), note, ui('phone.shareNote'));
       byId('btnPhoneMore').focus({ preventScroll: true });
       const done = () => showToast(ui(note ? 'phone.shareCopiedNote' : 'phone.shareCopied')), fail = () => this.shareSheet(text);

@@ -60,7 +60,7 @@
       clear.dataset.rehearsal = 'clear';
       clear.addEventListener('click', () => {
         const inFile = new Set(rehearsalAudio.kept(inEditor).map(item => item.id));
-        const others = rehearsals.stored().filter(run => (run.route || '') !== talkRoutes.activeId() && (!run.route || talkRoutes.list.some(route => route.id === run.route)));   // (other talk versions keep their runs)
+        const others = rehearsals.stored().filter(run => (run.route || '') !== talkRoutes.activeId());   // (other talk versions keep their runs, also one with no slide to play now)
         const voice = rehearsals.stored().filter(run => !others.some(other => other.at === run.at)).some(run => run.audio && !inFile.has(run.audio));   // (their recordings go with them: the question says so)
         if (!askToConfirm(ui(voice ? 'rehearse.confirmClearVoice' : 'rehearse.confirmClear'))) return;
         const voices = rehearsals.stored().map(run => run.audio).filter(id => id && !inFile.has(id) && !others.some(run => run.audio === id));
@@ -269,6 +269,7 @@
     usePlan(box) {
       const averages = this.averages(this.shownRuns()), version = talkRoutes.activeName();
       const slides = this.slideList(true).filter(slide => hasOwn(averages, slide.name));
+      Object.keys(averages).filter(name => !slides.some(slide => slide.name === name)).forEach(name => delete averages[name]);   // (only the slides the preview can list get new times: no backup slide)
       if (!slides.length) { showToast(ui('rehearse.noTimes')); return; }
       const changes = slides.filter(slide => slide.planSeconds !== averages[slide.name]);
       if (!changes.length) { showToast(ui('rehearse.planSame')); return; }

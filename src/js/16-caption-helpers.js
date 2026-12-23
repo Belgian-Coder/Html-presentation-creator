@@ -284,7 +284,8 @@
   function pickMicrophone(inputs, saved) {
     if (!saved || (!saved.label && !saved.id)) return { device: null, state: 'default' };
     const list = Array.isArray(inputs) ? inputs : [], key = micLabelKey(saved.label);
-    const device = (key && list.find(input => micLabelKey(input.label) === key)) || (saved.id && list.find(input => input.deviceId === saved.id)) || null;
+    const same = key ? list.filter(input => micLabelKey(input.label) === key) : [];
+    const device = same.find(input => input.deviceId === saved.id) || same[0] || (saved.id && list.find(input => input.deviceId === saved.id)) || null;
     if (device) return { device, state: 'chosen' };
     return { device: null, state: list.some(input => input.label) || !list.length ? 'missing' : 'unknown' };
   }
