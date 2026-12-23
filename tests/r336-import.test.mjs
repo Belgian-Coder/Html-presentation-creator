@@ -22,7 +22,7 @@ test('Change layout puts numbers, counted numbers and sentences with one in the 
 });
 
 test('Change layout keeps a heading typed on a slide that has example marks', () => {
-  const context = load(['remakeSlide'], { editorTools: { isSampleElement: () => false, closeClickGaps() {}, unmarkSample() {} }, editorLanguages: { carry() {} }, editorCanvas: {}, designIdeas: {} });
+  const context = load(['remakeSlide'], { editorTools: { isSampleElement: () => false, isUntouchedExample: () => false, closeClickGaps() {}, unmarkSample() {} }, editorLanguages: { carry() {} }, editorCanvas: {}, designIdeas: {} });
   const made = () => scenesOf(deckOf('<section><h2>New</h2></section>'))[0];
   const old = scenesOf(deckOf('<section data-samples=""><h2>Before</h2></section>'))[0];
   old.classList = [];

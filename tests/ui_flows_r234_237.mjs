@@ -328,7 +328,7 @@ export async function pack236(ctx) {
     const DAMAGED = /^This presentation file is damaged/, BROWSER = /^This presentation cannot start in this browser/, SLOW_NOTE = /^Still starting\u2026 This presentation is taking longer than usual/;
     const cases = [
       ['normal', '', 'runs'],
-      ['badcss', '', DAMAGED], ['badjs', '', DAMAGED], ['baduitexts', '', DAMAGED],
+      ['badcss', '', DAMAGED], ['badjs', '', DAMAGED], ['baduitexts', '', 'texts'],
       ['normal', `window.DecompressionStream = class { constructor() { throw new TypeError('blocked by a policy'); } };`, BROWSER],
       ['normal', `window.DecompressionStream = undefined;`, BROWSER],
       ['normal', `Response.prototype.text = function () { return new Promise(() => {}); };`, SLOW_NOTE],   // (a decoder that never answers: the 15 s watchdog says "Still starting", round 245: usually a slow device)
@@ -344,7 +344,10 @@ export async function pack236(ctx) {
         hold: !!document.querySelector('style[data-deck-hold]'), busy: document.documentElement.getAttribute('aria-busy'), busyAtReady: window.__busyAtReady, active: !!document.querySelector('#stage > section.scene.is-active'),
         named: [...document.querySelectorAll('script[data-deck-unpacked]')].some(s => s.src.startsWith('blob:') && /^\\/\\* presentation-main\\.js: /.test(s.textContent) && s.textContent.length < 200), uiWord: typeof document.querySelector('#btnSettings')?.getAttribute('aria-label') === 'string' && !/^[a-z]+\\.[a-zA-Z]+$/.test(document.querySelector('#btnSettings').getAttribute('aria-label')) })`);
       await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: added.result.identifier });
-      if (expected === 'runs') {
+      if (expected === 'texts') {   // (damaged interface texts never stop the talk: it runs and a toast names them)
+        const said = await evaluate(`[...document.querySelectorAll('.toast')].map(t => t.textContent).join('|')`);
+        check(state.active && !state.notes.length && !state.hold && state.busy === null && /cannot be read: INTERFACE TEXTS/.test(said), 'pack 236: damaged interface texts did not let the talk run with a message that names them ' + JSON.stringify({ state, said }));
+      } else if (expected === 'runs') {
         check(state.active && !state.notes.length && !state.hold && state.busy === null && state.busyAtReady === 'true' && state.named && state.uiWord, 'pack 236: the packed page did not start as it should (aria-busy until the main script ran, a blob script whose element keeps only the short marker (round 245), interface words) ' + JSON.stringify(state));
       } else {
         check(state.notes.length === 1 && expected.test(state.notes[0].text) && state.notes[0].lang === 'en' && state.notes[0].role === 'alert' && state.notes[0].shown && !state.hold && state.busy === null && !state.active,

@@ -229,9 +229,9 @@
         scenes.push(scene);
       }));
       scenes.forEach(scene => {   // (a label, a column or plan name, a title or a part of a heading that is one: the starter's real words)
-        scene.querySelectorAll('[data-sample]').forEach(element => {
+        scene.querySelectorAll('[data-sample], [data-sample-was]').forEach(element => {
           const text = element.textContent.trim(), heading = element.closest('h1, h2, h3');
-          if (given.has(text) || titles.has(text) || (heading && titles.has(heading.textContent.replace(/\s+/g, ' ').trim()))) element.removeAttribute('data-sample');
+          if (given.has(text) || titles.has(text) || (heading && titles.has(heading.textContent.replace(/\s+/g, ' ').trim()))) { element.removeAttribute('data-sample'); element.removeAttribute('data-sample-was'); }
         });
         if (!scene.querySelector('[data-sample]')) scene.removeAttribute('data-samples');
       });

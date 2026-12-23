@@ -125,14 +125,23 @@
       }
       return (!patternsOnly && this.samples.layoutTexts.has(text)) || this.samples.patterns.some(pattern => pattern.test(text));
     },
+    /** A number or a title that still is the layout's example one (markLayoutSamples keeps its words), and so are words beside it: with those typed over, it may be the author's own. */
+    isUntouchedExample(element) {
+      const holder = element.closest('[data-sample-was]');
+      if (!holder || holder.getAttribute('data-sample-was') !== holder.textContent.trim()) return false;
+      let item = holder;   // the number with its words: the nearest part with a word (a unit sign beside it is none)
+      while (item.parentElement && !item.matches('section.scene') && (item.textContent.trim() === holder.textContent.trim() || !/\p{L}/u.test(item.textContent))) item = item.parentElement;
+      return !!item.querySelector('[data-sample]');
+    },
     /** A slide just made from a layout: each of its texts that is still the layout's example gets data-sample (`prompts`: a starter's texts, such as "Your name", examples too); never the slide's own title. */
     markLayoutSamples(scene, prompts) {
       let marked = false;
       scene.querySelectorAll('*').forEach(element => {
         if (element.children.length || element.closest('.speaker-notes, svg, script, style, .quiz-correct')) return;   // (a quiz's ✓ Correct mark is no example text)
         const text = element.textContent.trim();
-        if (text === scene.getAttribute('data-title')) return;
+        if (text === scene.getAttribute('data-title')) { if (this.isSampleText(text)) element.setAttribute('data-sample-was', text); return; }
         if (this.isSampleText(text) || (prompts && prompts.has(text))) { element.setAttribute('data-sample', ''); marked = true; }
+        else if (/^[\d\s.,:%+-]+$/.test(text)) element.setAttribute('data-sample-was', text);   // (an example number, or above an example title: kept as it was, so typed words are never taken for it)
       });
       if (marked) scene.setAttribute('data-samples', '');   // (the slide knows it came with examples: what is typed in later is never matched by its words)
     },
@@ -149,7 +158,7 @@
     /** Typed in: the text (and any text it is part of or holds) is no longer an example. */
     unmarkSample(element) {
       if (!element || element.nodeType !== Node.ELEMENT_NODE) return;
-      [element, ...element.querySelectorAll('[data-sample], .is-sample-text')].filter(node => node.hasAttribute('data-sample') || node.hasAttribute('data-editor-sample') || node.classList.contains('is-sample-text')).forEach(node => { node.removeAttribute('data-sample'); node.classList.remove('is-sample-text'); node.removeAttribute('data-editor-sample'); });   // (the canvas marks too: the dotted line and the tooltip go at once)
+      [element, ...element.querySelectorAll('[data-sample], [data-sample-was], .is-sample-text')].filter(node => node.hasAttribute('data-sample') || node.hasAttribute('data-sample-was') || node.hasAttribute('data-editor-sample') || node.classList.contains('is-sample-text')).forEach(node => { node.removeAttribute('data-sample'); node.removeAttribute('data-sample-was'); node.classList.remove('is-sample-text'); node.removeAttribute('data-editor-sample'); });   // (the canvas marks too: the dotted line and the tooltip go at once)
       for (let node = element.parentElement; node && !node.matches('section.scene'); node = node.parentElement) node.removeAttribute('data-sample');
     },
     /** Whether Ready to present may remove an example text by itself: marked (data-sample), a plain place-holder such as "New heading", or a numbered one ("Row 1") inside a list or table that holds nothing but numbered place-holders 1..n; else the author decides (Check my slides still offers Remove). */
