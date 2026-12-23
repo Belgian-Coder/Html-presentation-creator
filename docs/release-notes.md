@@ -23,6 +23,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Earlier versions on a phone** fills the screen width, with a small picture beside each version, so more of them fit.
 - **Earlier versions and the keyboard shortcuts** close with one cross, not a Done button and a cross.
 - **Find and replace** says "Match case" where it said "Aa".
+- **The small text above a title** is called "Small label" in the form, in styles and in AI proposals, not "Eyebrow".
 
 ## 1.0.6 (23 December 2026)
 

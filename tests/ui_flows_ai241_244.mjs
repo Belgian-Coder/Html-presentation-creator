@@ -37,7 +37,7 @@ export async function ai241(ctx) {
       const named = name => rows.find(row => row.name === name);
       check(rows.length === 4, 'ai241: 5 rewrites with a keys-and-touch pair should be 4 rows: ' + JSON.stringify(rows.map(row => row.name)));
       check(named('Title') && named('Title').checked && !named('Title').extra && named('Title').del && named('Title').ins && /single/.test(named('Title').body), 'ai241: the Title row is missing, unticked, marked, or has no del/ins with "removed:"/"added:": ' + JSON.stringify(named('Title')));
-      check(named('Eyebrow') && named('Eyebrow').failed && !named('Eyebrow').checked, 'ai241: the row that still fails the check (same words) is not unticked: ' + JSON.stringify(named('Eyebrow')));
+      check(named('Small label') && named('Small label').failed && !named('Small label').checked, 'ai241: the row that still fails the check (same words) is not unticked: ' + JSON.stringify(named('Small label')));
       check(named('Text 3') && named('Text 3').extra && !named('Text 3').checked, 'ai241: a text the request did not name is not marked "Not asked for", or starts ticked (round 242: unticked): ' + JSON.stringify(named('Text 3')));
       check(named('Subtitle (keyboard and touch)') && named('Subtitle (keyboard and touch)').picks.split(' ').length === 2 && /Keyboard:.*Touch:/.test(named('Subtitle (keyboard and touch)').body), 'ai241: the keys-and-touch pair is not one row with two changes: ' + JSON.stringify(rows.map(row => [row.name, row.picks])));
       check(rows.every(row => row.described), 'ai241: a tick box points to a description that is not there');
@@ -192,7 +192,7 @@ export async function ai242(ctx) {
       // A2 + A3: the request named the Title, only the Eyebrow came back: the row starts unticked and the status line says so (not "Title shortened.")
       await askAndWait('extra242 make the title shorter');
       rows = await rowsNow();
-      check(rows.length === 1 && rows[0].name === 'Eyebrow' && rows[0].extra && !rows[0].checked && /did not name/.test(rows[0].note), 'ai242: a "Not asked for" row should start unticked and say why: ' + JSON.stringify(rows));
+      check(rows.length === 1 && rows[0].name === 'Small label' && rows[0].extra && !rows[0].checked && /did not name/.test(rows[0].note), 'ai242: a "Not asked for" row should start unticked and say why: ' + JSON.stringify(rows));
       check(await status() === 'Title: no change. 1 change to another text, left unticked.', 'ai242: the status line should say the Title got no change: ' + await status());
       await evaluate(`document.querySelector('[data-ai="apply"]').click(); 1`); await sleep(300);
       check(/^Nothing is ticked/.test(await status()) && await evaluate(`document.querySelector('.editor-stage .eyebrow').textContent.trim() !== 'Studio demo'`), 'ai242: Apply with nothing ticked should change nothing and say why: ' + await status());
@@ -204,12 +204,12 @@ export async function ai242(ctx) {
       check(await evaluate(`window.__p242.some(p => /lang242/.test(p) && /whatever language the request is in/.test(p))`), 'ai242: the first prompt should ask for the slide\'s language whatever the request\'s language');
       // Try again on one row: the other row keeps the tick the person set
       await askAndWait('two242 rewrite the title and the eyebrow');
-      await evaluate(`[...document.querySelectorAll('.ai-row')].find(r => r.querySelector('.ai-row-name').textContent === 'Eyebrow').querySelector('input').click(); 1`);
+      await evaluate(`[...document.querySelectorAll('.ai-row')].find(r => r.querySelector('.ai-row-name').textContent === 'Small label').querySelector('input').click(); 1`);
       const asked = await evaluate(`window.__p242.length`);
       if (!await click(`[...document.querySelectorAll('.ai-row')].find(r => r.querySelector('.ai-row-name').textContent === 'Title').querySelector('[data-ai-retry]')`)) { problems.push('ai242: no Try again on the Title row'); return; }
       await waitFor(`/^Tried again/.test(document.querySelector('.ai-progress').textContent) && !document.querySelector('[data-ai="ask"]').disabled`, 8000);
       rows = await rowsNow();
-      const title = rows.find(row => row.name === 'Title'), eyebrow = rows.find(row => row.name === 'Eyebrow');
+      const title = rows.find(row => row.name === 'Title'), eyebrow = rows.find(row => row.name === 'Small label');
       check(title && /Retry title words/.test(title.body) && title.checked && eyebrow && !eyebrow.checked && /Studio demo/.test(eyebrow.body), 'ai242: Try again should change only the Title row and keep the Eyebrow unticked: ' + JSON.stringify(rows));
       check(await evaluate(`window.__p242.length === ${asked} + 1 && /Try again for t1 only/.test(window.__p242[window.__p242.length - 1])`), 'ai242: Try again should ask once, for t1 only');
       check(await evaluate(`(b => !!b && document.activeElement === b)([...document.querySelectorAll('.ai-row')].find(r => r.querySelector('.ai-row-name').textContent === 'Title').querySelector('[data-ai-retry]'))`), 'ai242: after Try again the keyboard should stay on that row\'s button');

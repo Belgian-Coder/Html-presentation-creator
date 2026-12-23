@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { load, plain, uiStub, until } from './helpers.mjs';
 
 const TEXTS = { 'ai.removed': 'removed:', 'ai.added': 'added:', 'ai.tTitle': 'Title', 'ai.tPoint': 'Point {number}', 'ai.tPointText': 'Point {number} text', 'ai.tCardText': 'Card {number} text', 'ai.tCardTitle': 'Card {number} title',
-  'ai.tEyebrow': 'Eyebrow', 'ai.tSubtitle': 'Subtitle', 'ai.tText': 'Text {number}', 'ai.tNotes': 'Speaker notes', 'ai.tTwins': '{name} (keyboard and touch)', 'ai.thisText': 'this text',
+  'ai.tEyebrow': 'Small label', 'ai.tSubtitle': 'Subtitle', 'ai.tText': 'Text {number}', 'ai.tNotes': 'Speaker notes', 'ai.tTwins': '{name} (keyboard and touch)', 'ai.thisText': 'this text',
   'ai.doingLoading': 'loading the model', 'ai.doingWaiting': 'waiting', 'ai.doingReading': 'reading the slide', 'ai.doingReadingShare': 'reading the slide ({percent}%)', 'ai.doingWriting': 'writing ({count} characters)', 'ai.localQuiet': 'The model stopped writing.' };
 const ui = uiStub(TEXTS);
 const escapeHtml = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
