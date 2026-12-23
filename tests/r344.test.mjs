@@ -81,3 +81,12 @@ test('a slide title without a heading says it is translated when its title is', 
   assert.equal(titleLang.call(languages, { tr: '' }, null), '');
   assert.equal(titleLang.call(languages, { tr: 'Titre' }, { getAttribute: () => null }), '', 'a heading without a mark is in the written language');
 });
+
+test('Undo of Start fresh puts the two-tab lock back on the file that was open', () => {
+  const freshFile = { deckId: 'new', name: 'mine.html' };
+  let id = 'new';
+  const { editedFile } = load(['boundFreshFile', 'editedFile'], { DECK_ID: 'example', currentFileName: () => 'Presentation.html', editor: { freshFile, model: { getElementById: () => ({ getAttribute: () => id }) } } });
+  assert.equal(editedFile(), 'new:mine.html');
+  id = 'example';   // (Undo of Start fresh)
+  assert.equal(editedFile(), 'example:Presentation.html');
+});
