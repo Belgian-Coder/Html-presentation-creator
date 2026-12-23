@@ -309,7 +309,7 @@
     const source = freshNameSource();
     if (!source) return '';
     const stem = fileSlug(source.own || editor.model.title || '').slice(0, 60).replace(/-+$/, '');   // (accents folded: "Présentation" is "presentation")
-    return stem && stem !== 'presentation' ? stem + '.html' : '';
+    return (stem && stem !== 'presentation' ? stem : 'my-presentation') + '.html';   // (a title that gives no name of its own, such as "Presentation" or one without Latin letters: never the example's file)
   }
 
   /** The slide whose heading names a fresh talk ({ slide, pinned, own }: the pinned slide, else the first; own = its heading's words when typed, not a layout's example), or null when the talk is not that fresh one (freshFileName). */

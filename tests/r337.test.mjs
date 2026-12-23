@@ -76,3 +76,10 @@ test('a file this page wrote itself is never "changed outside", and Delete the r
   assert.equal(await freshFileCheck.call(editor, {}, { size: 1, modified: 1, print: 'older' }), 'changed');
   assert.match(readRepo('src/js/10-rehearsal-view.js'), /voices\.filter\(id => !rehearsalAudio\.isMaking\(id\)\)\.map\(id => \{ rehearsalAudio\.release\(id\); return rehearsalAudio\.forget\(id\); \}\)/);
 });
+
+test('a new talk called Presentation, or named without Latin letters, still gets a file of its own', () => {
+  for (const heading of ['Presentation', '\u6771\u4eac']) {
+    const { freshFileName } = load(['freshFileName', 'fileSlug'], { editor: { model: { title: heading } }, freshNameSource: () => ({ own: heading }) });
+    assert.equal(freshFileName(), 'my-presentation.html');
+  }
+});

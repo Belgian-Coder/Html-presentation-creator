@@ -230,11 +230,14 @@
         const whole = page ? '<!doctype html>' + originalHtml() : await packedTextsOf(this.serialize());
         await saveTransaction(save => save.write(handle, whole), false);
         saves.maybeLanded.add(textFingerprint(whole));   // (the next Save knows this write as its own: no "changed outside" question)
+        const bound = page ? null : boundFreshFile(), file = bound ? await this.readHandle(handle).catch(() => null) : null;
+        if (file) Object.assign(bound.record, { print: textFingerprint(whole), size: file.size, modified: file.lastModified });   // (also after a reload)
         done = true;
       } catch (error) { showToast(ui('editor.saveFailed', { error: error.message })); }
       else {
         this.saidAfterReload = said;
-        try { await this.runSave(async () => { this.takeBrowserSettings(); done = await this.saveInto(handle); }); } finally { this.saidAfterReload = null; }
+        try { await this.runSave(async () => { this.takeBrowserSettings(); done = await saveTransaction(save => this.saveInto(handle, save), false); });   // (no lock: another tab that saves now must not leave the emptied file empty)
+        } finally { this.saidAfterReload = null; }
       }
       if (done) showToast(said);
       return false;
