@@ -12,7 +12,7 @@
   }
   /** The click steps an answer gives the slide's title (`titles`: the ids of its heading and eyebrow) taken off, unless the request asks for a click on the title ("the title on click 1"; "the title stays without a click" is no such ask); the steps that only the title had close up, so the first click stays click 1, unless a text the answer leaves alone has that step already (`steps`: the click step each text t0, t1, … has now). */
   function aiDropTitleClicks(actions, titles, request, steps) {
-    const text = String(request || ''), title = '(?:titles?|titel\\p{L}*|titres?|headings?|eyebrow|kop(?:je|tekst)?)';
+    const text = String(request || ''), title = '(?:titles?|titel\\p{L}*|titres?|headings?|eyebrow|small labels?|kop(?:je|tekst)?)';
     const keep = '(?:without|stays?|remains?|from the start|already|no click|zonder|blijft|meteen|direct|al|sans|reste|dès le début|d[eè]s le d[ée]part|tout de suite|d[\'’]emblée|déjà)';   // (words that keep the title as it is: only next to the title word, so "the title on click 1 and the points stay" asks for a click)
     const between = '(?:\\s+(?!(?:and|en|et|then|dan|puis)(?![\\p{L}]))[\\p{L}\\p{N}\'’]+){0,3}\\s+';
     const named = new RegExp('(?<![\\p{L}])' + title + '(?![\\p{L}])', 'iu').test(text);

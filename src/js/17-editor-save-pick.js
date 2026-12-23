@@ -110,6 +110,7 @@
         await this.sayWriteFailed(handle, savedHtml, error);
         return;
       }
+      saves.maybeLanded.add(textFingerprint(savedHtml));   // (written and closed: still known as ours when the browser cannot keep its record)
       if (fresh) { await this.bindFreshFile(handle, savedHtml, savedAt, save.revision); return true; }
       if (handle.name !== currentFileName()) { showToast(ui('editor.savedElsewhere', { file: handle.name })); return true; }
       this.fileHandle = handle;
@@ -163,6 +164,7 @@
         page carries this save's stamp are the browser's own copies of settings and the draft cleared
         (finishSaveAfterReload, at start-up): if Save wrote into another file of the same name, nothing is lost. */
     async reloadAfterSave(savedAt, savedRevision) {
+      this.savedAhead = false;   // (this save's own draft writes say for themselves whether they are kept)
       // the draft is kept until the reloaded page proves it is the saved file, then removed (only the work it holds); a draft that
       // already holds all the work is not written again (for a big file that is a long write)
       if (this.draftPending || this.draftFailed || !this.wroteDraft) await this.flushDraft(); else await this.lastDraftWrite;
@@ -191,7 +193,7 @@
         if (this.draftFailed) {   // (the page stays: it is that saved version with newer work, so Save knows its file and nothing older counts as saved)
           deck.setAttribute('data-saved-at', savedAt);
           this.cleanHtml = this.cleanPrint = undefined;
-          this.savedAhead = true;
+          this.savedAhead = savedId;   // (drafts written from here on are under the older file: they count as not kept until the next save)
           this.reloading = false;
           showToast(ui('editor.savedNotNewest'));
           return;
@@ -288,7 +290,7 @@
         showToast(ui(noEditor ? 'editor.savedViewCopy' : 'editor.savedElsewhere', { file: handle.name, size: fileSizeText(new Blob([html]).size) }), null, preview);   // (a copy without the editor is for viewing: the work goes on here; round 301: its name and size)
         return true;
       } catch (error) {
-        showToast(ui('editor.saveFailed', { error: error.message }));
+        await this.sayWriteFailed(handle, html, error);
         return false;
       }
     },

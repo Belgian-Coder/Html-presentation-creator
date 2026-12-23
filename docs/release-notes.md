@@ -10,6 +10,8 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **A save that fails** after the save window already emptied the file downloads the whole presentation, so it is never only in the open page.
 - **If the browser cannot keep your newest changes** while a save is writing, the page stays open with them and says so, instead of reloading.
 - **Replace** on a new talk's own file waits for a save in another tab, and the two windows that ask about a changed file name that file.
+- **A copy that fails into an emptied file** is downloaded, as a failed Save already was.
+- **The AI assistant** understands "small label" as the text above the title.
 - **Changes made while a save is still writing** are offered back right after the page reopens, and your next edit no longer replaces them.
 - **A new talk with its own file:** opening that file in a second tab now warns that both tabs edit it.
 - **When the browser cannot keep your newest changes** of such a talk, the note over the slides says so.

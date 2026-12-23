@@ -96,3 +96,9 @@ test('aiGgufName: the name in the file, after other keys and lists; nothing for 
   const file = 'D:/Projects/Html-presentation-creator/.work/r232/models/gguf/granite-4.0-1b-Q4_K_M.gguf';   // (the real model, when this machine has it)
   if (existsSync(file)) { const fd = openSync(file, 'r'), head = Buffer.alloc(1 << 16); readSync(fd, head, 0, head.length, 0); closeSync(fd); assert.match(r.aiGgufName(head.buffer.slice(head.byteOffset, head.byteOffset + head.length)), /^Granite 4\.0 1b$/i); }
 });
+
+test('the text the form calls "Small label" is understood by that name, and is not taken for the title', () => {
+  const ids = request => plain(r.aiNamedTargets(request)).map(target => target.kind);
+  assert.deepEqual(ids('Make the small label above the title shorter'), ['eyebrow']);
+  assert.deepEqual(ids('Make the small label and the title shorter'), ['eyebrow', 'title']);
+});

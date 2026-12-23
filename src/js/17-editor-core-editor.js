@@ -199,7 +199,15 @@
     workTheme() { return this.draftTheme !== undefined ? this.draftTheme : JSON.stringify(settingsPanel.themeState()); },
     /** Discard (the strip after closing): the unsaved work and its draft go; the next opening starts from the file; the page keeps the file's theme. */
     async discardWork() {
-      if (this.savedAhead) { this.dirty = false; location.reload(); return; }   // (the file is newer than this page: it is opened again, not put back to the older text)
+      if (this.savedAhead) {   // (the file is newer than this page: it is opened again, not put back to the older text; the draft and the note of that save go first, so nothing discarded comes back)
+        clearTimeout(this.draftTimer);
+        Object.assign(this, { draftPending: false, dirty: false, draftFailed: false });
+        await this.lastDraftWrite;
+        await editorDrafts.remove(draftKey());
+        try { [SESSION_KEYS.reopenEditor, SESSION_KEYS.reopenEditor.replace(DECK_ID, this.savedAhead)].forEach(key => sessionStorage.removeItem(key)); } catch (e) { /* no session storage */ }
+        location.reload();
+        return;
+      }
       clearTimeout(this.draftTimer);
       this.draftPending = false;
       const writing = this.draftWrites > 0 ? this.lastDraftWrite : null;

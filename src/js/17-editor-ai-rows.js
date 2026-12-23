@@ -42,7 +42,7 @@
   }
   /** The words for each kind of text a request can name, in English, Dutch and French (subtitle before title: "sous-titre" holds "titre"). */
   const AI_TARGET_WORDS = [
-    ['subtitle', 'sub-?titles?|ondertitels?|sous-titres?'], ['eyebrow', 'eyebrows?|kickers?|bovenkop|bovenregels?|surtitres?'], ['notes', 'speaker notes|notes?|sprekersnotities|notities|notitie'],
+    ['subtitle', 'sub-?titles?|ondertitels?|sous-titres?'], ['eyebrow', 'small labels?(?: above the (?:title|heading))?|eyebrows?|kickers?|bovenkop|bovenregels?|surtitres?'], ['notes', 'speaker notes|notes?|sprekersnotities|notities|notitie'],
     ['title', 'titles?|headings?|headlines?|titels?|koptekst|kopje|kop|titres?|intitulés?'], ['point', 'bullet points?|bullets?|points?|opsommingstekens?|bolletjes?|punten|punt|puces?|éléments? de (?:la )?liste'], ['card', 'cards?|kaarten|kaartjes?|kaart|cartes?'],
     ['quote', 'quotes?|citaten|citaat|citations?'], ['caption', 'captions?|bijschriften|bijschrift|onderschrift|légendes?']
   ];

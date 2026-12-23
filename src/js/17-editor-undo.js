@@ -304,7 +304,7 @@
     /** After a draft write: a failure (blocked or full browser storage) shows in the status line and once as a message. */
     draftWritten(ok) {
       const failedBefore = this.draftFailed;
-      this.draftFailed = !ok;
+      this.draftFailed = !ok || !!this.savedAhead;   // (kept under the older file, a new tab would not offer it)
       if (ok) this.draftsOff = false;
       if (!ok && !failedBefore) showToast(ui('editor.draftFailed'));
       this.renderStatus();

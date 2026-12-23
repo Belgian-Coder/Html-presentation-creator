@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { load } from './helpers.mjs';
+import { load, until } from './helpers.mjs';
 
 const failedSave = async (size, html = '<p>work</p>') => {
   const downloads = [], toasts = [];
@@ -50,7 +50,7 @@ test('a new talk\'s first save moves the two-tab lock also when this tab held no
   const { rebind } = load([['rebind', '17-editor-save-transaction.js']], { editor: { isOpen: () => true }, setTimeout });
   const lock = { release: null, named: 'example', name: () => 'mine', channel: { close: () => closed++ }, take: () => { taken++; lock.named = 'mine'; } };
   rebind.call(lock);
-  await new Promise(done => setTimeout(done, 20));
+  await until(() => taken === 1);
   assert.deepEqual([closed, taken, lock.channel], [1, 1, null]);
   rebind.call(lock);   // (a later save of the same file)
   await new Promise(done => setTimeout(done, 20));
@@ -105,4 +105,19 @@ test('newer work that cannot be kept where it is offered is downloaded', async (
   await context.finishSaveAfterReload({ savedAt: 'stamp', draftKey: 'draft-old~x', savedRevision: 1 });
   assert.deepEqual(downloads.map(each => [...each]), [['talk.html', 'newer']]);
   assert.deepEqual([...toasts].pop(), 'editor.newestDownloaded');
+});
+
+test('after a save that could not keep newer work, a later draft still counts as not kept, and Discard takes the draft and the note with it', async () => {
+  const { draftWritten } = load([['draftWritten', '17-editor-undo.js']], { showToast() {}, ui: key => key, pruneDrafts() {}, draftStrip: { element: null } });
+  const ahead = { savedAhead: 'deck', renderStatus() {}, draftsPruned: true };
+  draftWritten.call(ahead, true);
+  assert.equal(ahead.draftFailed, true);
+  const removed = [], cleared = [];
+  let reloads = 0;
+  const { discardWork } = load([['discardWork', '17-editor-core-editor.js']], {
+    clearTimeout() {}, editorDrafts: { remove: async key => removed.push(key) }, draftKey: () => 'draft-old', SESSION_KEYS: { reopenEditor: 'deck-1.reopen' }, DECK_ID: 'deck-1',
+    sessionStorage: { removeItem: key => cleared.push(key) }, location: { reload: () => reloads++ },
+  });
+  await discardWork.call({ savedAhead: 'deck-2', dirty: true });
+  assert.deepEqual([removed, cleared, reloads], [['draft-old'], ['deck-1.reopen', 'deck-2.reopen'], 1]);
 });
