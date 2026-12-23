@@ -2,6 +2,18 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
+## 1.0.14 (23 December 2026)
+
+Fixes for takes, drafts, earlier versions, video trim and saved files with browser extensions.
+
+- A video trim set with the arrow keys is no longer lost when the panel is redrawn.
+- Recording a take in two tabs no longer mixes the two recordings into one video.
+- A draft that was not kept because the browser database was slow is now written again by itself.
+- Restore no longer acts after the editor closes. A quick second Save keeps the first version.
+- Saving leaves out the marks of more browser extensions.
+- Work from before your last save can be downloaded as a copy. A full browser storage keeps older versions when Save reloads.
+- Developers: `build.py --extract` of an older saved file stops instead of writing over newer source (`--force` takes the file's text).
+
 ## 1.0.13 (23 December 2026)
 
 - On-device AI: accepted words are no longer removed by Ready to present as example text.
