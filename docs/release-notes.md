@@ -2,6 +2,19 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
+## Next release
+
+**Talk versions**
+
+- **Settings › Talk** says what the small bars are: the planned time of each talk version.
+
+**Touch**
+
+- **A reading view** whose presenter window is closed, or that never had one, keeps Previous and Next.
+- **The back and next arrows** of a full-screen slide on a phone work up to the screen's edge.
+- **A poll in the presenter view** takes your tap instead of changing the slide.
+- **A small pinch** snaps back also when one finger lifts first.
+
 ## 1.0.9 (23 December 2026)
 
 **Saving and undo**
@@ -15,14 +28,6 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Replace and Replace all** look like buttons that work, not like switched-off text.
 - **Delete this version** has an edge, so it reads as a button.
 - **Theme from a brand** no longer says "drop it here" on a touch screen.
-- **Settings › Talk** says what the small bars are: the planned time of each talk version.
-
-**Touch**
-
-- **A reading view** whose presenter window is closed, or that never had one, keeps Previous and Next.
-- **The back and next arrows** of a full-screen slide on a phone work up to the screen's edge.
-- **A poll in the presenter view** takes your tap instead of changing the slide.
-- **A small pinch** snaps back also when one finger lifts first.
 
 **Dutch and French**
 
