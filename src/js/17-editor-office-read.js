@@ -316,7 +316,8 @@
           xmlTree.all(node, 'inline').concat(xmlTree.all(node, 'anchor')).forEach(frame => {
             const blip = xmlTree.first(frame, 'blip'), info = xmlTree.first(frame, 'docPr');
             const found = blip && this.picture(rels, xmlTree.attr(blip, 'r:embed'), info && (xmlTree.attr(info, 'descr') || xmlTree.attr(info, 'title')));
-            if (found) pictures.push(found); else if (blip) blocks.lost++;
+            if (found) pictures.push(found);
+            blocks.lost += xmlTree.all(frame, 'blip').length - (found ? 1 : 0);   // (a group of pictures: only the first comes in)
           });
           xmlTree.all(node, 'imagedata').forEach(image => { const found = this.picture(rels, xmlTree.attr(image, 'r:id'), xmlTree.attr(image, 'o:title')); if (found) pictures.push(found); else blocks.lost++; });
           blocks.push({ type: 'para', text: this.words(node), level: own >= 0 && own < 9 ? own : style.level, title: !!style.title, subtitle: !!style.subtitle, list: numId === '0' ? -1 : listLevel, pictures });

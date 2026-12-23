@@ -46,7 +46,7 @@
     /** A small picture or a copy (pictures, reading version, PDF) of a model slide: the language shown (no marks). */
     showInCopy(copy) {
       const code = this.code();
-      if (code) deckLanguages.showIn(copy, code);
+      if (code) deckLanguages.showIn(copy, code, true);   // (mark: a translated part says its language, as on the live slide)
     },
     /** A model slide with the language shown written into it (a copy, for the reading version); the slide itself when it is the original. */
     bakedScene(scene) {

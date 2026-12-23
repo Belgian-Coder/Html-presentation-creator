@@ -4,9 +4,23 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { load, plain } from './helpers.mjs';
 
-test('a slide drawn as a picture says its language, so long words break as on the slide', () => {
-  const { svgOf } = load([['svgOf', '17-editor-outline-pictures-2.js']], { root: { getAttribute: () => '', attributes: [{ name: 'data-theme', value: 'dark' }] }, escapeHtml: text => String(text), editorLanguages: { code: () => 'nl', originalCode: () => 'en' } });
-  assert.match(svgOf.call({ pageCss: () => '', fontFacesFor: () => '' }, '<p></p>', new Set(), 1600, 900), /class="picture-root" data-theme="dark" lang="nl"/);
+test('a slide drawn as a picture breaks words as the live slide does: its box has the slide language before it is measured', () => {
+  const made = [], node = () => ({ style: {}, dataset: {}, setAttribute() {}, getAttribute: () => '', appendChild() {}, classList: { add() {} } });
+  const scene = { getAttribute: () => 'one', hasAttribute: () => false }, box = node();
+  const { pictureBox } = load([['pictureBox', '17-editor-outline-pictures-2.js']], {
+    editor: { modelAssets: () => ({}), model: { getElementById: () => node() }, modelScenes: () => [scene], modelStage: () => ({ querySelector: () => null }) },
+    stillDeckBox: () => box, document: { createElement: node }, markHideLogo() {}, resolveAssets() {}, stepsOf: () => 0, editorCanvas: { stillCopyOf: node }, slideFooter: { apply() {} }, ui: key => key,
+    editorLanguages: { originalCode: () => 'nl' }, fitHeroTitles: () => made.push(box.lang)
+  });
+  pictureBox.call({}, scene, {}, node());
+  assert.deepEqual(made, ['nl']);
+});
+
+test('a translated slide copy marks the translated parts with their language', () => {
+  const calls = [];
+  const { showInCopy } = load([['showInCopy', '17-editor-languages-canvas.js']], { deckLanguages: { showIn: (...args) => calls.push(args) } });
+  showInCopy.call({ code: () => 'fr' }, 'copy');
+  assert.deepEqual(calls, [['copy', 'fr', true]]);
 });
 
 test('a skipped slide stays out of an exported talk, but the one chosen slide is saved also when skipped', () => {

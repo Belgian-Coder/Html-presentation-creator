@@ -184,6 +184,7 @@
       const name = modelScene.getAttribute('data-name');
       const step = options.first ? 0 : options.step, atEnd = step === undefined || (step >= stepsOf(modelScene) && step > 0);   // (the click the picture shows: none is the end)
       const box = stillDeckBox(name);   // the deck box with grid and glows (its id is added in the picture only: the page has its own #deck)
+      box.lang = editorLanguages.originalCode();   // (as the live stage: words break by the slides' language, a translated part says its own; set before anything is measured)
       ['data-font-headings', 'data-font-text', 'data-text-scale'].forEach(attribute => { if (deckModel.getAttribute(attribute)) box.setAttribute(attribute, deckModel.getAttribute(attribute)); });
       const area = document.createElement('div');
       area.className = 'stage no-transitions still-slide';
@@ -269,7 +270,7 @@
     svgOf(markup, used, width, height) {
       const rootStyle = root.getAttribute('style') || '';
       const css = (this.pageCss() + '\n' + this.fontFacesFor(used) + '\n.picture-root, .picture-body { margin: 0; width: 1600px; height: 900px; overflow: hidden; }').split(']]>').join(']]]]><![CDATA[>');
-      const rootAttributes = Array.from(root.attributes).filter(attribute => /^data-/.test(attribute.name)).concat({ name: 'lang', value: editorLanguages.code() || editorLanguages.originalCode() }).map(attribute => ' ' + attribute.name + '="' + escapeHtml(attribute.value) + '"').join('');
+      const rootAttributes = Array.from(root.attributes).filter(attribute => /^data-/.test(attribute.name)).map(attribute => ' ' + attribute.name + '="' + escapeHtml(attribute.value) + '"').join('');
       return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 1600 900"><foreignObject x="0" y="0" width="1600" height="900">' +
         '<div xmlns="http://www.w3.org/1999/xhtml" class="picture-root"' + rootAttributes + ' style="' + escapeHtml(rootStyle) + '"><style><![CDATA[' + css + ']]></style>' +
         '<div class="picture-body">' + markup + '</div></div></foreignObject></svg>';

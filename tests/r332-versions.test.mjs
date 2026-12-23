@@ -349,8 +349,8 @@ test('a preview that ends after it was let go does nothing', () => {
 });
 
 test('the carousel does not choose a talk version without slides', () => {
-  const inputs = ['', 'empty', 'short'].map(value => ({ value, checked: false, dispatchEvent() {} }));
-  const { carouselExport } = load(['carouselExport'], { CAROUSEL_MAX_PAGES: 20, outputScope: { forced: null }, Event: class {}, exportScope: { scenesFor: value => (value === 'empty' ? [] : [1, 2]) } });
+  const inputs = ['', 'empty', 'hidden', 'short'].map(value => ({ value, checked: false, dispatchEvent() {} }));
+  const { carouselExport } = load(['carouselExport'], { CAROUSEL_MAX_PAGES: 20, outputScope: { forced: null }, Event: class {}, exportScope: { scenesFor: value => (value === 'empty' ? [] : value === 'hidden' ? [{ hasAttribute: () => true }] : [{ hasAttribute: () => false }]) } });
   carouselExport.pickFitting({ querySelectorAll: () => inputs }, { picked: () => ({ scenes: Array(30) }) });
-  assert.deepEqual(inputs.map(input => input.checked), [false, false, true]);
+  assert.deepEqual(inputs.map(input => input.checked), [false, false, false, true]);   // (a version of hidden slides only holds none)
 });
