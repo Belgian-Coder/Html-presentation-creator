@@ -152,7 +152,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks)
 - data/fonts.html, 1.3 MB, 43 lines: DATA, do not read. BINARY DATA: the fonts (base64) in the deckFonts block
 - data/assets.html, 8 KB, 11 lines: DATA, do not read. ASSETS JSON block (pictures, video and sound as data)
-- shell/script-open.html, 21 lines: Opens the MAIN SCRIPT: <script> and the opening of the one closure (function () { ... })
+- shell/script-open.html, 34 lines: Opens the MAIN SCRIPT: <script> and the opening of the one closure (function () { ... })
 - js/01-config.js, 254 lines: Section 1, CONFIG: every timing, number, storage key and limit of the script in one object
 - js/01b-data-blocks.js, 89 lines: Section 1b: dataBlocks, the one rule of the JSON data blocks: a block that cannot be read is named once, the page runs on safe defaults, every save writes its own text back
 - js/02-state.js, 164 lines: Section 2: page elements (byId, deck, stage, scenes) and the shared state of the page

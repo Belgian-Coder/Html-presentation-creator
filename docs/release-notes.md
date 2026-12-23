@@ -6,6 +6,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **Saving and copies**
 
+- **With a password manager or writing helper** installed in the browser, unsaved changes are offered again after a reload, and Save no longer writes the add-on's marks into your file.
 - **A save that fails** after the save window already emptied the file downloads the whole presentation, so it is never only in the open page.
 - **Changes made while a save is still writing** are offered back right after the page reopens, and your next edit no longer replaces them.
 - **A new talk with its own file:** opening that file in a second tab now warns that both tabs edit it.

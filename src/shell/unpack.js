@@ -14,6 +14,8 @@
    whole unpacked code (round 245: the page would hold it twice; originalTree and every copy drop the element anyway). */
 (function () {
   var root = document.documentElement, failed = false, failedKind = '', ran = false;
+  // what the file itself holds, noted while it is still being read: a browser extension adds its own attributes and elements after this (script-open.html drops them)
+  root.deckReadAt = { names: root.getAttributeNames(), body: document.body ? document.body.getAttributeNames() : [], head: Array.prototype.slice.call(document.head.children) };
   var TEXTS = {
     slow: 'Still starting… This presentation is taking longer than usual to start. Wait a moment. If nothing changes, reload the page.',
     browser: 'This presentation cannot start in this browser. Open the file in Chrome or Edge 111 or later, Firefox 121 or later, or Safari 16.4 or later.',
