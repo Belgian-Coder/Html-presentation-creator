@@ -226,8 +226,9 @@
       if (!scene || !this.canSpeak()) return;
       const reading = readingText.read(scene, true), box = document.createElement('div');
       box.innerHTML = reading.html;
-      const texts = [reading.title].concat(this.blocksOf(box).map(block => block.textContent.replace(/\s+/g, ' ').trim()));
-      const sentences = texts.filter(Boolean).flatMap(text => speechSentences(text)).map(sentence => ({ text: sentence.text, range: null, block: null }));
+      const written = stage.getAttribute('lang') || '', headLang = reading.heading && reading.heading.getAttribute('lang');   // (a translation is shown: a part without one is in the written language)
+      const parts = [{ text: reading.title, lang: headLang || written }].concat(this.blocksOf(box).map(block => ({ text: block.textContent.replace(/\s+/g, ' ').trim(), lang: this.langOf(block) || written })));
+      const sentences = parts.filter(part => part.text).flatMap(part => speechSentences(part.text).map(sentence => ({ text: sentence.text, lang: part.lang, range: null, block: null })));
       this.scene = scene;
       this.start('slide', sentences);
     },
@@ -252,6 +253,7 @@
     blocksOf(root) { return Array.from(root.querySelectorAll(this.BLOCKS)).filter(block => !block.querySelector(this.BLOCKS) && block.textContent.trim()); },
     /** The sentences of one block with their place on the page (a Range over its text nodes). */
     rangesOf(block) {
+      const marked = block.closest('[lang]'), lang = marked ? marked.getAttribute('lang') : '';   // (a part in another language than the page: read with its own voice)
       const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT), nodes = [];
       let text = '';
       for (let node = walker.nextNode(); node; node = walker.nextNode()) { nodes.push({ node, start: text.length }); text += node.data; }
@@ -260,7 +262,7 @@
         const range = document.createRange();
         range.setStart(...place(sentence.start));
         range.setEnd(...place(sentence.end));
-        return { text: sentence.text, range, block };
+        return { text: sentence.text, range, block, lang };
       });
     },
     /** False (with a message) when this browser has no voices. */

@@ -294,7 +294,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/16c-reading-text.js, 303 lines: Section 16c: readingText, one slide as reading text (the reading view and the editor's Save a reading version)
 - js/16c-reading-tables.js, 216 lines: Section 16c: readingText methods for tables, effects, charts and polls (second half of 16c-reading-text)
 - js/16c-reading-view.js, 418 lines: Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following)
-- js/16c-read-aloud.js, 461 lines: Section 16c: speech (the browser's own voices, speechSynthesis), readAloud (Read aloud of the slide, of the reading view, or of the words under or beside the slide with the word being said underlined) and their pure helpers
+- js/16c-read-aloud.js, 463 lines: Section 16c: speech (the browser's own voices, speechSynthesis), readAloud (Read aloud of the slide, of the reading view, or of the words under or beside the slide with the word being said underlined) and their pure helpers
 - js/16c-notebook.js, 251 lines: Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML
 - js/16c-viewer-place.js, 113 lines: Section 16c: viewerPlace (round 254), "Go on where you left off" in a copy for viewing: the slide, click and slides seen kept in this browser; a phone's first screen offers them in a row, other screens in a message at start-up; ⋯ › Forget my place
 - js/16c-phone-view.js, 241 lines: Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar

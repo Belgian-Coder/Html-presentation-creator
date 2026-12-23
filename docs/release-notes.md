@@ -15,6 +15,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **The show pack's cue sheet** prints production cues and click cues in the language the editor shows, and marks its words with that language.
 - **A reading version** made in French or Dutch writes computed numbers the French or Dutch way.
 - **Print, a handout and the reading view** of a translated talk keep words without a translation in the language they were written in.
+- **Read aloud** speaks a part without a translation with a voice of its own language.
 
 ## 1.0.8 (23 December 2026)
 
