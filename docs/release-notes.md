@@ -4,65 +4,54 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+**Saving and copies**
+
+- **Save a copy** never writes over the presentation you have open, or over another talk you saved before. A "replace this file?" question no longer overwrites a newer save, and saving waits for a narration recording.
+- **Unsaved work:** continuing with one draft no longer deletes the drafts of other tabs, and a storage problem never deletes one.
+- **New talk from the example:** it keeps its own file, its own earlier versions and the talk length you chose.
+- **More private copies:** a file for others no longer holds transcripts, recordings or chapter names of slides you left out, layer names, or a private message to the speaker. "What leaves with this copy" also names recordings and transcripts that stay behind.
+- **A new presentation** starts without the old glossary, guides and comments.
+- **Save a copy** in Settings is hidden while you edit: it gave the presentation as it was when you opened it.
+- **Reset:** a slide time or talk length you reset no longer comes back when you save. Reset everything kept in this browser also puts replaced pictures back. Restoring an earlier version brings back its theme.
+- **Damaged interface texts** no longer stop a presentation from starting.
+
 **While presenting**
 
-- **Bubble charts** with decimal commas are read out with the right numbers.
-- **Read aloud** stops when you open the editor, and after an error instead of trying again on every slide.
-- **After a reload, or when the audience window opens again:** a running exercise timer goes on, the prize wheel keeps its winners, and the clock that a rehearsal stopped still starts at Next. Going back to where you were plays no effect a second time.
-- **Split-flap board:** long lines are shown whole, with smaller tiles.
-- **Oldest Firefox:** version 121. Older ones showed "could not start"; they now say which browser you need.
+- **After a reload:** changed numbers, the talk version, the spotlight, a running exercise timer, the prize wheel's winners and an ended break stay as they were.
+- **Extra windows:** the live demo shows in every slide window, and the confidence monitor shows the next click. During Hold the reading view and the stream overlay wait too. On a web site, the windows only talk to pages of the same site.
+- **Phone remote and Stream Deck:** they follow the slides and the talk version, and Next previews no longer show answers.
+- **Time:** a chapter left out no longer turns the countdown red. Fit to talk length lands on the length you chose.
+- **Rehearsals:** a recording recovered after a crash stays, and Delete removes only the talk version shown. The coach's pace is right after a pause.
+- **Read aloud** stops when you open the editor, and after an error. Bubble charts with decimal commas are read out with the right numbers.
+- **Booth on a phone or tablet:** visitors can no longer open the editor, the settings or the presenter view, or see earlier quiz answers.
+- **The end of the talk** turns off the camera and screen sharing. A trimmed video rests at its end.
+- **Previews, handouts and saved pictures** show chat, ranking, applause, org chart, pyramid and flow charts as the slide does. The split-flap board shows long lines whole.
+- **Notebook:** an open but unused notebook no longer erases a note.
+- **Oldest Firefox:** version 121. Older ones now say which browser you need.
 
 **In the editor**
 
-- **Form view:** a chart or effect change made just before Save, Undo, Close or another view is no longer lost.
-- **Moving slides:** a slide dropped between two slides goes there, not to the end.
-- **Record a take:** a second press on Save video, or Discard while it saves, no longer saves twice or saves nothing. The take is kept when the browser cannot stop its recorder.
-- **Paste** no longer lands inside a picture, group or list. A copy out of a turned group stays in its place.
-- **Tables:** Delete on several cells empties them and keeps the table whole. Copied cells paste over other cells, copied rows become new rows, and elsewhere they become a small table.
-- **Locked texts** can no longer be changed with the keyboard (Tab, then typing or Backspace).
-- **Elements in a turned group** follow the mouse and the arrow keys, and their handles sit where they belong.
-- **Numbers that count up:** a unit you type no longer replaces the word beside the number.
-- **Numbers with a fixed space** (10 000, 5 %) keep it when you edit the slide.
-- **PowerPoint and Word import:** the second text of a section header comes along. Nothing is lost after a picture whose description contains a ">".
-- **Table as a chart:** labels with `*`, `|` or `[ ]` stay as you typed them. The chart keeps the table's click, animation, place and name.
-- Safer copies: a file for others no longer holds the transcripts, recordings or chapter names of slides you left out, spoken words behind a recording, or a private message to the speaker. A new presentation no longer keeps the old glossary and guides.
-- Slides and blocks from another presentation are cleaned better: no hidden script in a translation or a block, and no pictures that ask the internet for something.
-- A copy is never saved over the presentation you have open. A text or picture changed outside the editor is an undo step of its own.
-- Restoring an earlier version brings back its theme too.
-- With a translation on screen, AI titles and notes change the translation. AI leaves locked texts and notes you edited meanwhile alone.
-- Narration from translated notes skips slides without a translation, and a replaced narration sound drops its old captions.
-- Words dropped into a text come in as plain words. A recorded take stays until you start a new one, with Download again.
-- Presenting: after a reload the changed numbers, the talk version, the spotlight and an ended break stay as they were. Enter presses the button that has the focus.
-- Rehearsals: a recording recovered after a crash stays, Delete removes only the talk version shown, and the coach's pace is right after a pause.
-- A chapter left out no longer turns the countdown red, and Fit to talk length lands on the chosen length.
-- The phone remote and Stream Deck keys follow the slides and the talk version. Next previews no longer show answers.
-- The end of the talk turns off the camera and screen sharing. A trimmed video rests at its end, and a live screen can be cropped twice.
-- Previews, handouts and saved pictures show chat, ranking, applause, org chart, pyramid and flow charts as the slide does.
-- In a booth on a phone or tablet, visitors can no longer open the editor, the settings or the presenter view.
-- The skill's scripts: translations of a slide that changed are refused, notes with a "<" stay whole, and big files are written faster.
-- **Unsaved work:** continuing with one draft no longer deletes the drafts of other tabs, and a storage problem never deletes one. A "replace this file?" question no longer overwrites a newer save. Saving waits for a narration recording.
-- **New talk from the example:** it keeps its own earlier versions and its own file, also after a draft is restored.
-- **Save a copy** in Settings is hidden while you edit: it gave the presentation as it was when you opened it. Copies without the editor no longer hold your layer names, and copies without notes no longer hold the talk length.
-- **PowerPoint import** leaves the notes of hidden slides out, says when charts or diagrams stay behind and stores each picture once. An outline of more than 60 slides keeps the rest for the next Insert.
-- **Slides from another file** that carry CSS this browser cannot check come without that CSS, and the window says so.
-- **Change layout** also keeps numbers (in your notes), QR codes and headings you typed. A chapter keeps its speaker when its first slide is deleted or moved.
-- **Charts and tables:** highlights and notes stay with their series. All eight series stay in the grid. "2M" beside "500k" gets one scale. You are told when rows, columns or files are left out.
-- **On the slide:** Cut takes the whole card, Esc cancels a drag, Bold switches off again, and Backspace in a list keeps every word, in every slide language.
-- **Video export and Record a take** refuse another browser tab when the browser can tell. A replaced video starts without the old trim.
-- **AI assistant:** it finds a slide by its whole title and asks when two slides share it. It keeps your ticks and corrected translations, warns about changed numbers, and translates the talk's title too. The AI menu appears as soon as you choose the local model.
-- **Translations:** importing a file without a translation column changes nothing. CSV files saved by Excel keep their accents. Dutch or French uses your regional version, such as nl-BE. Removing a language removes its recordings too, after saying so.
-- **Transcripts:** you are told when the browser cannot keep one, and you can still export it. Two tabs no longer write over each other's. An edited one can be updated in the file.
-- **Narrated copies:** a looping clip no longer stops the narration. A quiz answer stays when you switch the language. A copy in which nothing would play is refused.
-- **Notebook, kiosk and reading view:** an open but unused notebook no longer erases a note. The next visitor no longer sees earlier quiz answers. During Hold the reading view and the stream overlay wait too.
-- **Pictures:** replacing a picture twice saves the last one, without the old credit. A file the browser cannot show no longer replaces a picture. Another web picture source no longer searches by itself.
-- **Second window, live demo and confidence monitor:** the live demo shows in every slide window, and the confidence monitor shows the next click. On a web site, the windows only talk to pages of the same site.
-- **Focus mode** works from Form and Outline view. On a touch screen a folded chapter moves as a whole. Keyboard shortcuts no longer act behind an open window. Undo covers Save as layout.
-- **Reset:** a slide time or talk length you reset no longer comes back when you save. Reset everything kept in this browser also puts replaced pictures back.
-- **Review comments** follow an element you moved to another slide, and a file with more than 500 comments comes in by 500 at a time.
-- **New presentation in a new file** keeps the talk length you chose.
-- **Record a take:** its transcript stays with the presentation, and the sound also starts in browsers that wait for a press.
-- **Damaged interface texts** no longer stop a presentation from starting.
-- **For developers:** `build.py` stops before it overwrites a presentation saved in the editor, and says how to keep that work. The skill's scripts refuse mistyped options, write nothing in a dry run and keep embedded files whole.
+- **Form view:** a chart or effect change made just before Save, Undo or Close is no longer lost.
+- **On the slide:** Cut takes the whole card, Esc cancels a drag, and Bold switches off again. Backspace in a list keeps every word. Elements in a turned group follow the mouse and the arrow keys. Locked texts can no longer be changed with the keyboard.
+- **Slide list:** a slide dropped between two slides goes there, not to the end. On a touch screen a folded chapter moves as a whole.
+- **Paste** no longer lands inside a picture, group or list. Dropped words come in as plain words.
+- **Tables and charts:** Delete on several cells empties them, and copied cells paste over other cells. Highlights and notes stay with their series, and "2M" beside "500k" gets one scale. You are told when rows, columns or files are left out.
+- **Numbers:** a unit you type no longer replaces the word beside a counting number, and fixed spaces (10 000, 5 %) stay.
+- **Change layout** also keeps numbers, QR codes and headings you typed. A chapter keeps its speaker when its first slide goes or moves.
+- **Pictures:** replacing a picture twice saves the last one, without the old credit. A file the browser cannot show no longer replaces a picture.
+- **Video and Record a take:** pressing Save video twice, or Discard while it saves, no longer goes wrong. A take stays until you start a new one, with Download again. Both refuse another browser tab when the browser can tell.
+- **Keyboard:** shortcuts no longer act behind an open window. Focus mode works from Form and Outline view, and Undo covers Save as layout.
+
+**Import, translations and AI**
+
+- **PowerPoint and Word import** brings the whole section header, leaves out the notes of hidden slides, and says when charts or diagrams stay behind. An outline of more than 60 slides keeps the rest for the next Insert.
+- **Slides from another file** are cleaned better: no hidden scripts, no pictures that ask the internet for something, and no CSS this browser cannot check.
+- **Translations:** a file without a translation column changes nothing, and CSV files saved by Excel keep their accents. Dutch or French uses your regional version, such as nl-BE. Removing a language removes its recordings too, after saying so.
+- **AI assistant:** it asks when two slides share a title, keeps your ticks, corrected translations and locked texts, and warns about changed numbers. With a translation on screen it changes that translation.
+- **Transcripts:** you are told when the browser cannot keep one. Two tabs no longer write over each other's, and an edited one can be updated in the file.
+- **Narrated copies:** a looping clip no longer stops the narration, and a quiz answer stays when you switch the language. A copy in which nothing would play is refused.
+- **Review comments** follow an element you moved to another slide. More than 500 come in by 500 at a time.
+- **For developers:** `build.py` stops before it overwrites a presentation saved in the editor. The skill's scripts refuse mistyped options and outdated translations, and write nothing in a dry run.
 
 ## 1.0.5 (22 December 2026)
 
