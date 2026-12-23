@@ -47,3 +47,12 @@ test('a heading shown by word or letter is read with its own language mark', () 
   const element = { textContent: 'ab', matches: selector => selector === '[data-split][aria-label]', querySelector: () => ({}), getAttribute: name => (name === 'lang' ? 'fr' : 'Bonjour') };
   assert.equal(inlineHtml.call({ inLanguage }, element), '<span lang="fr">Bonjour</span>');
 });
+
+test('words made into a chart or a list effect keep the language mark of the element they come from', () => {
+  const { markBlock } = load([['markBlock', '16c-reading-text.js']], { escapeHtml: text => text });
+  const marked = { getAttribute: () => 'nl' };
+  const kanban = { matches: () => false, querySelector: () => marked };
+  assert.equal(markBlock(kanban, '<ul><li>Klaar</li></ul>\n', true), '<div lang="nl">\n<ul><li>Klaar</li></ul>\n</div>\n');
+  assert.equal(markBlock(kanban, '<p>One</p>\n'), '<p>One</p>\n', 'a container without its own mark is left to its parts');
+  assert.equal(markBlock({ matches: () => false, querySelector: () => null }, '<p>One</p>\n', true), '<p>One</p>\n');
+});

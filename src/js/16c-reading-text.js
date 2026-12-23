@@ -153,12 +153,12 @@
     /** An element's reading by its kind (a poll, an effect, a chart, a drawing, a list, a table, a picture, a medium, a container). */
     elementBody(element) {
       const tag = element.tagName, cx = this.cx;
-      if (element.matches('.fx-poll-list')) return this.pollHtml(element, Array.from(element.querySelectorAll('.fx-poll')));
-      if (element.matches('figure.chart, .chart') && element.querySelector('table')) return this.chartHtml(element);
+      if (element.matches('.fx-poll-list')) return this.markBlock(element, this.pollHtml(element, Array.from(element.querySelectorAll('.fx-poll'))), true);
+      if (element.matches('figure.chart, .chart') && element.querySelector('table')) return this.markBlock(element, this.chartHtml(element), true);
       const own = this.liveListHtml(element);
-      if (own !== null) return own;
+      if (own !== null) return this.markBlock(element, own, true);
       const made = cx.effect ? cx.effect(element) : this.numbersEffectHtml(element);
-      if (made !== null) return made;
+      if (made !== null) return this.markBlock(element, made, true);
       if (element.matches('.formula')) return '<p>' + (element.querySelector('math') || element).outerHTML + '</p>\n';   // (a formula: drawn as it is; a screen reader reads its MathML)
       if (element.getAttribute('role') === 'img' && element.getAttribute('aria-label')) return '<p>' + escapeHtml(element.getAttribute('aria-label')) + '</p>\n';   // (a drawing with words for screen readers: those words)
       if (tag === 'svg' || tag === 'SVG') return this.svgHtml(element);
@@ -190,11 +190,16 @@
       if (element.matches('.plan-card') && element.querySelector(':scope > .plan-ribbon')) return this.blockHtml(element).replace(/^<p>([^<]*)<\/p>\n(<h\d>)(.*?)(<\/h\d>)/, (all, ribbon, open, title, close) => open + title + ', ' + ribbon.charAt(0).toLowerCase() + ribbon.slice(1) + close);   // (a plan's ribbon, "Best choice", joins its name: "Team, best choice")
       return this.blockHtml(element);
     },
+    /** `html` made from an element's words alone keeps no mark of their language: it gets the element's own, or (`deep`, a chart or a list effect) the first one inside it. */
+    markBlock(element, html, deep) {
+      const marked = element.matches('[lang]') ? element : deep ? element.querySelector('[lang]') : null;
+      return marked && html ? '<div lang="' + escapeHtml(marked.getAttribute('lang')) + '">\n' + html + '</div>\n' : html;
+    },
     /** A container: its parts one after another, or (only words inside) one paragraph (a link to its slide when it goes to one). */
     blockHtml(element) {
-      if (this.hasBlocks(element)) return this.pairHtml(element) || this.childrenHtml(element);
+      if (this.hasBlocks(element)) return this.markBlock(element, this.pairHtml(element) || this.childrenHtml(element));
       const small = this.leadWithSmalls(element);
-      if (small) return joinedLine(small.lead, small.rest);
+      if (small) return this.markBlock(element, joinedLine(small.lead, small.rest));
       const inner = this.inlineHtml(element);
       if (!inner) return '';
       const target = element.getAttribute('data-goto'), anchors = this.cx.anchors;
