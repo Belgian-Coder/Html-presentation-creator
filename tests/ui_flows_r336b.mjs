@@ -23,10 +23,16 @@ export async function r336b({ evaluate, waitFor, check, startEditor, call, error
   check(await waitFor(`!!document.querySelector('.editor-canvas h2.is-editor-selected')`, 4000), 'r336b B1: the title was not selected');
   await act('block-make');
   check(await waitFor(`${HEADS}.length === 1`, 4000), 'r336b B1: Make reusable did not mark the title');
+  const count = () => evaluate(`document.querySelectorAll('.editor-slide-list > li').length`), slides = await count();
   await act('duplicate-slide');
-  await waitFor(`${HEADS}.length === 1 && /^3 /.test('3 ')`, 1000);
+  check(await waitFor(`document.querySelectorAll('.editor-slide-list > li').length === ${slides + 1}`, 4000) && await waitFor(`${HEADS}.length === 1`, 4000), 'r336b B1: the slide with the block was not duplicated (' + await count() + ' of ' + (slides + 1) + ' slides)');
   await evaluate(`(h => { h.focus(); const r = document.createRange(); r.selectNodeContents(h); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand('insertText', false, 'Block words 336'); h.blur(); })(${HEADS}[0])`);
   await waitFor(`${HEADS}[0]?.textContent.includes('Block words 336')`, 4000);
+  await evaluate(`(h => { const r = h.getBoundingClientRect(), at = { bubbles: true, clientX: r.x + 5, clientY: r.y + 5, button: 0, pointerId: 1, isPrimary: true }; h.dispatchEvent(new PointerEvent('pointerdown', at)); h.dispatchEvent(new PointerEvent('pointerup', at)); h.click(); })(${HEADS}[0])`);
+  await evaluate(`document.querySelectorAll('.editor-slide-list > li')[1].click(); 1`);
+  check(await waitFor(`${HEADS}.length === 1 && !${HEADS}[0].textContent.includes('Block words 336')`, 4000), 'r336b B1: the typed words are not only in the copy before Update all');
+  await evaluate(`document.querySelectorAll('.editor-slide-list > li')[2].click(); 1`);
+  check(await waitFor(`${HEADS}[0]?.textContent.includes('Block words 336')`, 4000), 'r336b B1: the copy lost the typed words');
   await evaluate(`(h => { const r = h.getBoundingClientRect(), at = { bubbles: true, clientX: r.x + 5, clientY: r.y + 5, button: 0, pointerId: 1, isPrimary: true }; h.dispatchEvent(new PointerEvent('pointerdown', at)); h.dispatchEvent(new PointerEvent('pointerup', at)); h.click(); })(${HEADS}[0])`);
   await act('block-update');
   await evaluate(`document.querySelectorAll('.editor-slide-list > li')[1].click(); 1`);

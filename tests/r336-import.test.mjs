@@ -103,8 +103,9 @@ test('An SVG with its own entities is left as it is', () => {
 test('Open a shared copy takes its title and slide language', () => {
   const api = load([['takeTalkName', '17-editor-panel.js']], { deckLanguages: { PATTERN: /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/ }, editorLanguages: { chosen: '' } });
   const attributes = new Map([['lang', 'en']]), own = { getAttributeNames: () => [], removeAttribute() {}, setAttribute() {} };
-  const model = { title: 'Old', documentElement: { setAttribute: (name, value) => attributes.set(name, value) }, querySelector: () => own };
-  api.takeTalkName.call({ model }, { title: 'Nieuw', documentElement: { getAttribute: () => 'nl' }, querySelector: () => own });
+  const deckStub = { getAttribute: () => null, setAttribute() {}, removeAttribute() {} };
+  const model = { title: 'Old', documentElement: { setAttribute: (name, value) => attributes.set(name, value) }, querySelector: () => own, getElementById: () => deckStub };
+  api.takeTalkName.call({ model }, { title: 'Nieuw', documentElement: { getAttribute: () => 'nl' }, querySelector: () => own, getElementById: () => deckStub });
   assert.deepEqual([model.title, attributes.get('lang')], ['Nieuw', 'nl']);
 });
 

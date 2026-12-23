@@ -246,6 +246,10 @@ def browser(script, label, fast=True, shards=None):
 
 
 def main():
+    unknown = [word for word in sys.argv[1:] if word not in ('--quick', '--full')]
+    if unknown:   # (a mistyped --full must not pass as the short run)
+        print('Unknown argument %s: use --quick, --full or nothing.' % ' '.join(unknown))
+        return 2
     """Runs the quick checks, then the browser checks (unless --quick; --full adds cue_parity); returns the exit code."""
     start = time.time()
     quick = [

@@ -10,6 +10,14 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **A renamed slide** keeps its kept transcripts and rehearsal recordings.
 - **Open a shared copy** brings that copy's footer, progress line, fonts and number format too.
 - **Ctrl+S during Translate everything** now waits instead of ending the translation.
+- **An edited example** (changed with deck.py) is no longer treated as the example: a build or an import does not replace it.
+- **deck.py** no longer keeps a private recording or a doubled private note in an audience copy.
+- **deck.py** hands a chapter's speaker and "can be left out" mark on when its first slide is deleted or moved.
+- **deck.py duplicate-slide** leaves notes for the editor and narration behind, and the copy joins the talk versions.
+- **deck.py** refuses mistyped options, empty files, JSON the browser cannot read and script addresses in translations.
+- **deck.py** no longer refuses an edit because of an old error, and reports a translated link that an edit breaks.
+- **Indonesian translation lists** can be exported and read back.
+- **build.py --extract** keeps code such as `x=""`, checked translations and slides whose class is not `scene` first.
 
 **Presenting**
 

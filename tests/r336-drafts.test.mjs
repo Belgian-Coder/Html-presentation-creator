@@ -122,7 +122,7 @@ test('Save waits for a recording and for its take', () => {
   assert.equal(narration({ state: 'idle', taking: 1 }).beforeSave(), false);
   assert.equal(narration({ state: 'idle', taking: 0 }).beforeSave(), true);
   assert.equal(toasts.length, 2);
-  const { save } = load([['save', '17-editor-save.js']], { editorNarration: { beforeSave: () => false } });
+  const { save } = load([['save', '17-editor-save.js']], { editorNarration: { beforeSave: () => false }, machineTranslation: { job: null } });
   let ran = 0;
   save.call({ saveBlockedByWindow: () => false, runSave: () => ran++ });
   assert.equal(ran, 0);
