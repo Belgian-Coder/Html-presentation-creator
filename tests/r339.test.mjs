@@ -32,3 +32,18 @@ test('the open list of extra windows is drawn again when a window stops respondi
   renderRow.call(windows);
   assert.equal(drawn, 2);
 });
+
+test('the keyboard stays on its button when the open list of windows is drawn again', () => {
+  const focused = [];
+  const make = () => ({ children: [], append(...parts) { this.children.push(...parts); }, appendChild(part) { this.children.push(part); }, addEventListener() {}, focus() { focused.push(this); } });
+  const listing = { rows: [make()], querySelectorAll: () => listing.rows.flatMap(row => row.children.slice(-1)), replaceChildren(...rows) { listing.rows = rows; } };
+  const before = make();
+  listing.rows[0].append(before);
+  const parts = { '.second-open-list': listing };
+  const element = { querySelector: selector => parts[selector] || (parts[selector] = { replaceChildren() {} }), querySelectorAll: () => [] };
+  const { renderDialog } = load([['renderDialog', '12c-extra-windows.js']], { document: { createElement: make, activeElement: before }, ui: key => key, Option: class {},
+    deckLanguages: { code: '', originalCode: 'en', originalName: () => 'English', list: () => [] } });
+  renderDialog.call({ dialog: element, chosenLayout: 'full', languageName: () => '', alive: () => [{}], isAudienceOutput: () => true, describe: () => 'window', status: () => 'lost', closeWindow() {} });
+  assert.equal(focused.length, 1);
+  assert.equal(focused[0], listing.rows[0].children.at(-1));
+});

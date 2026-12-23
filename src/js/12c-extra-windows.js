@@ -263,7 +263,7 @@
       broadcastOverlay.renderRow();
       const confidence = this.of('confidence').length > 0, second = this.alive().some(item => this.isAudienceOutput(item));
       const reading = this.of('reading').length > 0;
-      const key = (confidence ? 'c' : '') + (second ? 's' : '') + (reading ? 'r' : '') + this.alive().map(item => this.status(item)).join();   // (the open window's list says which one does not respond or is elsewhere)
+      const key = (confidence ? 'c' : '') + (second ? 's' : '') + (reading ? 'r' : '') + this.alive().filter(item => this.isAudienceOutput(item)).map(item => this.status(item)).join();   // (the open windows' list says which one does not respond or is elsewhere)
       if (key === this.rowKey) return;
       this.rowKey = key;
       panel.querySelector('.presenter-confidence-row').hidden = !confidence;
@@ -333,6 +333,7 @@
       const listing = element.querySelector('.second-open-list');
       const open = this.alive().filter(item => this.isAudienceOutput(item));
       element.querySelector('.second-listing').hidden = !open.length;
+      const at = Array.from(listing.querySelectorAll('button')).indexOf(document.activeElement);   // (the list is drawn again: the keyboard stays on its button)
       listing.replaceChildren(...open.map(item => {
         const row = document.createElement('li');
         const text = document.createElement('span');
@@ -346,6 +347,7 @@
         row.append(text, close);
         return row;
       }));
+      if (at >= 0) { const again = listing.querySelectorAll('button')[at]; if (again) again.focus({ preventScroll: true }); }
     },
 
     /** Start-up of an extra window (this page was opened with ?view=): its look and its parts. */
