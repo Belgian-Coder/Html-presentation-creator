@@ -65,8 +65,8 @@ test('continuing with one draft leaves the other tabs\' drafts for good', async 
   const model = parseDocument('<div id="deck"></div><div id="stage"></div><script id="deckAssets"></script>');
   const drafts = [{ key: 'draft-f~a', draft: { at: 2, html: 'x' } }, { key: 'draft-f~b', draft: { at: 1, html: 'y' } }];
   const { loadModel } = load(['loadModel'], { parseOriginalInSteps: async () => model, originalHtml: () => '', readDrafts: async () => drafts, editorStorage: {}, formatClockTime: () => '', draftSummary: async () => '',
-    askAboutDraft: async () => 'restore', draftText: async () => '', DOMParser: class { parseFromString() { return model; } }, settingsPanel: { themeState: () => ({}) }, draftKey: () => 'mine', livePages: { start() {} }, editorDrafts: { set: async () => 'mine', remove: async () => {} } });
-  const editor = { dropOpenLanguage() {}, takeFreshTalk: async () => {} };
+    askAboutDraft: async () => 'restore', draftText: async () => '', DOMParser: class { parseFromString() { return model; } }, settingsPanel: { themeState: () => ({}) }, draftKey: () => 'mine', livePages: { start() {} }, editorDrafts: { set: async () => 'mine', move: async () => 'mine', remove: async () => {} } });
+  const editor = { dropOpenLanguage() {}, restoreSlideClipboard() {}, takeFreshTalk: async () => {} };
   await loadModel.call(editor);
   assert.equal(editor.declinedDrafts, undefined, 'nothing is lined up for removal');
 });
@@ -124,7 +124,7 @@ test('Save waits for a recording and for its take', () => {
   assert.equal(toasts.length, 2);
   const { save } = load([['save', '17-editor-save.js']], { editorNarration: { beforeSave: () => false } });
   let ran = 0;
-  save.call({ runSave: () => ran++ });
+  save.call({ saveBlockedByWindow: () => false, runSave: () => ran++ });
   assert.equal(ran, 0);
 });
 

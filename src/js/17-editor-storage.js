@@ -117,19 +117,33 @@
   function draftText(draft) { return typeof draft.html === 'string' ? Promise.resolve(draft.html) : draft.html.text(); }
   /** True for a stored draft. */
   function isDraft(draft) { return !!draft && (typeof draft.html === 'string' || draft.html instanceof Blob); }
+  /** Where the earlier fingerprints of saved files are kept: { fingerprint: [the ones it was saved from] }. */
+  const DRAFT_LINEAGE_KEY = DECK_ID + '-deck.draftLineage';
+  function draftLineage() { try { return JSON.parse(localStorage.getItem(DRAFT_LINEAGE_KEY)) || {}; } catch (error) { return {}; } }
+  /** A save made the file `now` from the file `before`: drafts of `before` (another tab's work) are still offered for it. */
+  function noteDraftLineage(before, now) {
+    if (!before || !now || before === now) return;
+    const all = draftLineage(), list = [before].concat(all[before] || [], all[now] || []).filter((print, at, whole) => print !== now && whole.indexOf(print) === at).slice(0, 10);
+    delete all[now];
+    const entries = Object.entries(all).slice(-19).concat([[now, list]]);
+    try { localStorage.setItem(DRAFT_LINEAGE_KEY, JSON.stringify(Object.fromEntries(entries))); } catch (error) { /* no storage */ }
+  }
   /** This file version's drafts (of every tab, and of older editors), newest first: [{ key, draft }]. */
   async function readDrafts() {
     const keys = (await editorDrafts.keys()) || [];
     if (!keys.some(key => typeof key === 'string' && key.startsWith('draft'))) return [];   // (no drafts at all: the file's fingerprint is not worked out)
     const own = 'draft-' + await fileFingerprintSoon();   // (in short tasks: the editor opening stays answering)
     const found = [];
+    const earlier = editor.afterSaveReload ? [] : (draftLineage()[own.slice('draft-'.length)] || []).map(print => 'draft-' + print);   // (not while Save opens the file again: asked at the next opening)
+    const isOf = (key, version) => key === version || (typeof key === 'string' && key.startsWith(version + '~'));
     for (const key of keys) {
-      if (key !== 'draft' && key !== own && !(typeof key === 'string' && key.startsWith(own + '~'))) continue;
+      const old = earlier.some(version => isOf(key, version));
+      if (key !== 'draft' && !isOf(key, own) && !old) continue;
       const draft = await editorDrafts.get(key);
       if (!isDraft(draft)) continue;
       if (livePages.ownerOpen(key, draft) && key !== draftKey()) continue;   // (the work of a tab that is still open is not left over)
       if (key === 'draft' && draft.base !== fileFingerprint()) continue;   // (the old shared draft: only when it is of this version)
-      found.push({ key, draft });
+      found.push({ key, draft, earlier: old });
     }
     return found.sort((a, b) => (b.draft.at || 0) - (a.draft.at || 0));
   }

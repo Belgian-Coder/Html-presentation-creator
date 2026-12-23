@@ -233,7 +233,7 @@
     /** Save as new file: a separate presentation with its own deck id; `scoped` (Share and export's colleague card, round 304): only the outputs' slides (outputScope). */
     async saveAs(scoped) {
       editorCanvas.finishTyping();
-      editorNarration.keepTypedWords();
+      if (this.saveBlockedByWindow() || !editorNarration.beforeSave()) return;   // (a take still being kept would be missing from the copy)
       const picked = scoped === true ? outputScope.current() : null;
       const name = (editor.sharedName ? editor.sharedName.replace(/\.html?$/i, '') : exportStem()) + (picked && picked.route ? '-' + fileSlug(picked.route.name) : '') + '-copy.html';
       editor.sharedName = null;

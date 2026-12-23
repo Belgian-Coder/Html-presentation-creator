@@ -67,7 +67,8 @@
       scene.setAttribute('data-title', (fromLayout && headingText && !this.isSampleHeading(heading) && headingText) || (fromLayout && this.sampleWord(ownTitle, lang)) || ownTitle);   // (a heading that is still the layout's example words is no title: the layout's own name, in the slide language)
       const chapter = (fromLayout || source.hasAttribute('data-blank-layout')) && !detached && !ownChapter && after ? this.chapterAround(after) : '';   // (ownChapter: Shift+click on a + starts a chapter, round 254)
       if (chapter && !/^template-(section|title|thanks|agenda)$/.test(source.getAttribute('data-name'))) scene.setAttribute('data-title', chapter);   // (put between two slides of one chapter: it joins that chapter, not splits it; a divider starts its own)
-      scene.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
+      ownDrawingIds(scene, Math.random().toString(36).slice(2, 6));
+      scene.querySelectorAll('[id]').forEach(element => { if (!element.closest('svg')) element.removeAttribute('id'); });   // ids must stay unique
       scene.removeAttribute('data-blank-layout');   // (the empty slide's mark: it only lets it join the chapter)
       scene.removeAttribute('data-category');   // (only the layouts in + New slide have one)
       scene.removeAttribute('data-keywords');   // (the search words of + New slide: layoutFinder)
@@ -154,7 +155,7 @@
     layoutPieces(scene) {
       const content = this.layoutContent(scene), heading = content.querySelector('h1, h2');
       return editorLanguages.unitsOf(scene).filter(unit => unit.kind === 'text').map(unit => unit.element)
-        .filter(node => content.contains(node) && node !== heading && !(node.matches('small') && node.parentElement.matches('.stat-value')) && !node.closest('.eyebrow, table, figure.chart, .image-placeholder, .video-frame, .sound-badge') && node.textContent.trim());   // ("Your image here" and a media label are no texts)
+        .filter(node => content.contains(node) && node !== heading && !(node.matches('small') && node.parentElement.matches('.stat-value')) && !node.closest('.eyebrow, table, figure.chart, .image-placeholder, .video-frame, .sound-badge, .break-timer') && node.textContent.trim());   // ("Your image here" and a media label are no texts)
     },
     /** Change layout: the words and numbers of the old slide that are no text for a place (a number without letters, a counted number, a sentence with one): they go into the speaker notes. */
     layoutLeftovers(scene, sample) {
@@ -200,7 +201,7 @@
       else if (oldHeading && oldHeading.textContent.trim() && !finish && pieces(made).length) titleAsText = oldHeading;   // (a layout with no title place, as Quote: the title takes the first text place, the card labels follow)
       else if (oldHeading && oldHeading.textContent.trim()) unplaced.push(oldHeading);
       else if (newHeading && !oldHeading && finish) newHeading.remove();   // (a design idea for a slide without a title, e.g. a quote: no example title in its place)
-      const oldLabelNode = content(old).querySelector('.eyebrow'), oldLabel = oldLabelNode && !sample(oldLabelNode) ? oldLabelNode : null, labelIsExample = !!oldLabelNode && !oldLabel, newLabel = content(made).querySelector('.eyebrow');
+      const oldLabelNode = Array.from(content(old).querySelectorAll('.eyebrow')).find(label => !label.closest('.break-timer')), oldLabel = oldLabelNode && !sample(oldLabelNode) ? oldLabelNode : null, labelIsExample = !!oldLabelNode && !oldLabel, newLabel = content(made).querySelector('.eyebrow');
       if (oldLabel && newLabel) { newLabel.textContent = oldLabel.textContent.trim(); editorLanguages.carry(oldLabel, newLabel); editorTools.unmarkSample(newLabel); }
       else if (newLabel && !labelIsExample) newLabel.remove();   // (the old slide had none: no "Topic" placeholder)
       else if (oldLabel && oldLabel.textContent.trim()) unplaced.push(oldLabel);
@@ -224,11 +225,13 @@
       // what no layout has a place for stays whole: freely placed boxes go on the slide, tables, charts, videos and sounds into its content
       if (old.querySelector('.video-frame, .fx-screen video')) content(made).querySelectorAll('.video-frame').forEach(empty => { if (!empty.querySelector('video[data-asset]:not([data-asset=""])')) empty.remove(); });   // (the old slide's own video takes the place of the layout's empty one)
       if (old.querySelector('.qr-code')) content(made).querySelectorAll('.qr-code').forEach(empty => empty.remove());
-      Array.from(old.querySelectorAll(':scope > .is-free, table, figure.chart, .video-frame, .sound-badge, .qr-code')).filter(node => !node.parentElement.closest('.is-free, table, figure.chart, .video-frame, .sound-badge, .qr-code'))
+      ['.fx-webcam', '.break-timer'].forEach(kind => { if (old.querySelector(kind)) content(made).querySelectorAll(kind).forEach(empty => empty.remove()); });
+      const carried = '.is-free, table, figure.chart, .video-frame, .sound-badge, .qr-code, .fx-webcam, .break-timer, svg[data-ink]';
+      Array.from(old.querySelectorAll(':scope > .is-free, table, figure.chart, .video-frame, .sound-badge, .qr-code, .fx-webcam, .break-timer, :scope > svg[data-ink]')).filter(node => !node.parentElement.closest(carried))
         .forEach(node => {
           let whole = node;   // (an effect's block that holds only this goes along whole)
           while (whole.parentElement !== old && /(^| )fx-/.test(whole.parentElement.getAttribute('class') || '') && whole.parentElement.textContent.trim() === node.textContent.trim()) whole = whole.parentElement;
-          (node.matches('.is-free') ? made : content(made)).append(whole.cloneNode(true));
+          (node.matches('.is-free, svg[data-ink]') ? made : content(made)).append(whole.cloneNode(true));
         });
       // what belongs to the slide itself: its name (links keep working), title, time, transition, background, notes
       ['data-transition', 'data-transition-speed'].forEach(name => made.removeAttribute(name));   // (the slide keeps its own transition, also the usual one)

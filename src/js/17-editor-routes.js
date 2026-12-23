@@ -187,7 +187,16 @@
     /** The keys of the chapters marked "can be left out" (a title of a file from before marks every chapter of that title). */
     optionalKeys() {
       const stored = this.optionalStored(), names = new Set(editor.modelScenes().map(scene => scene.getAttribute('data-name')));
-      return new Set(this.chapters().filter(chapter => stored.includes(this.chapterKey(chapter)) || (stored.includes(chapter.title) && !names.has(chapter.title))).map(chapter => this.chapterKey(chapter)));
+      const talk = this.talkScenes(), title = scene => scene.getAttribute('data-title') || scene.getAttribute('data-name');
+      const marked = chapter => {   // (the mark names the chapter's first slide, which may be hidden now: any slide of its run counts)
+        let at = talk.indexOf(chapter.scenes[0]);
+        while (at > 0 && (title(talk[at - 1]) === chapter.title || talk[at - 1].hasAttribute('data-skip'))) at--;
+        const last = talk.indexOf(chapter.scenes[chapter.scenes.length - 1]);
+        let end = last;
+        while (end + 1 < talk.length && talk[end + 1].hasAttribute('data-skip')) end++;
+        return talk.slice(at, end + 1).some(scene => title(scene) === chapter.title && stored.includes(scene.getAttribute('data-name')));
+      };
+      return new Set(this.chapters().filter(chapter => marked(chapter) || (stored.includes(chapter.title) && !names.has(chapter.title))).map(chapter => this.chapterKey(chapter)));
     },
     /** The chapters of the talk that is played: [{ title, scenes }], slides in a row with the same title together. */
     chapters() {

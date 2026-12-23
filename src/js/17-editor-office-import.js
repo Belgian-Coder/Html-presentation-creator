@@ -126,12 +126,17 @@
     },
     /** Import: the chosen slides after the selected one as ONE undo step; a big picture offers Make smaller. */
     async insert(slides, options, read, fileName, replaceExample = false) {
-      const newest = () => editor.history[editor.history.length - 1], before = newest();
+      const newest = () => editor.history[editor.history.length - 1], before = newest(), model = editor.model;
+      // (a section header that was left unticked names no chapter of the others)
+      const sources = new Set(slides.map(slide => slide.source));
+      slides = slides.map(slide => (slide.chapterSource === undefined || sources.has(slide.chapterSource) ? slide : Object.assign({}, slide, { chapter: '' })));
       const pictures = options.pictures ? await this.loadPictures(slides, read) : new Map();
       if (!(await editor.whenModelFree())) { showToast(ui('officeImport.busy')); return; }
+      // (the window was closed while the pictures loaded, or the work is another one now: the import is off)
+      if (editor.model !== model || !options.box.isConnected || options.box.closest('.editor-dialog').hidden) return;
       editorCanvas.finishTyping();
       if (newest() !== before) replaceExample = false;   // (the example was changed while the pictures loaded: it is the person's work now, so it stays)
-      if (options.box.isConnected && !options.box.closest('.editor-dialog').hidden) editor.closeDialog();   // (never a window opened since)
+      editor.closeDialog();
       const inserted = [], samplesGone = replaceExample ? 0 : editor.clearSamplesFirst();   // (their own step first: Undo takes the new slides)
       editor.nextLabel = ui('officeImport.history', { count: slides.length });
       try {
@@ -145,12 +150,22 @@
           }));
           if (inserted.length) gone.forEach(scene => editor.detachSlide(scene));
           else gone.length = 0;
+          if (gone.length) {   // (the example gives way to another talk: its own id, data, title and language, as Start fresh)
+            editor.dropTalkBlocks();
+            editor.startTalk(0);
+            const code = notesLanguageOf(slides, editorLanguages.originalCode()), heading = editor.model.querySelector('title');
+            editor.model.getElementById('deck').removeAttribute('data-languages');
+            editor.model.documentElement.setAttribute('lang', code);
+            editor.model.title = (slides.find(slide => slide.kind === 'title' && slide.title) || {}).title || fileName.replace(/\.[^.]+$/, '');
+            heading.getAttributeNames().forEach(name => heading.removeAttribute(name));
+          }
           editorTalkView.joinActive(inserted);
           writeAssetsOf(editor.model, assets);
           this.keepTables(slides, fileName);
           if (gone.length) editorRoutes.dropMissing(gone.map(scene => scene.getAttribute('data-name')));
         }, { render: false });
       } finally { editor.nextLabel = null; }
+      if (replaceExample && inserted.length) editor.bindNewTalk();
       if (inserted.length) editor.select(inserted[0]); else editor.renderAll();
       const big = Array.from(pictures.values()).filter(dataUrl => dataUrl && dataUrl.length > CONFIG.editor.largePictureBytes && /^data:image\/(png|jpeg|webp)/.test(dataUrl));
       editor.saySamplesGone(samplesGone);

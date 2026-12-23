@@ -80,19 +80,21 @@ test('Example points go before the slides of an outline or a PowerPoint file com
       edit(change) { steps.push('new slides'); change(); }, insertSlide: () => slide('new'), select() {}, undoToast() {} };
     const { insert } = load([[name, part]], { editor, ui: key => key, runSafely: (what, run) => run(), countText: () => '', showToast() {}, CONFIG: { editor: {} }, writeAssetsOf() {}, editorCanvas: { finishTyping() {} }, editorRoutes: { dropMissing() {} },
       notesStart: { coverToFill: slides => ({ scene: null, slides }), showNotes() {} }, pastedTables: { keepPending() {} }, outlineLayouts: { linkAgenda() {} }, editorTalkView: { joinActive() {} } });
-    await insert.call({ build: () => slide('new'), keepTables() {}, parse: () => ({}) }, [{}], { box: { isConnected: false } }, null, 'x.pptx');
+    await insert.call({ build: () => slide('new'), keepTables() {}, parse: () => ({}) }, [{}], { box: { isConnected: true, closest: () => ({ hidden: false }) } }, null, 'x.pptx');
     assert.deepEqual(steps, ['examples', 'new slides', 'said 1'], part);
   }
 });
 
 test('An example changed while the pictures of an import load is not replaced by it', async () => {
   for (const changed of [false, true]) {
-    const detached = [], open = slide('open');
+    const detached = [], talks = [], open = slide('open');
     const editor = { selected: open, history: ['first'], modelAssets: () => ({}), modelScenes: () => [open], whenModelFree: async () => { if (changed) editor.history.push('typed'); return true; }, closeDialog() {}, clearSamplesFirst: () => 0, saySamplesGone() {},
-      edit: change => change(), insertSlide: () => slide('new'), detachSlide: scene => detached.push(scene), select() {}, undoToast() {} };
-    const { insert } = load([['insert', '17-editor-office-import.js']], { editor, ui: key => key, runSafely: (what, run) => run(), countText: () => '', showToast() {}, CONFIG: { editor: {} }, writeAssetsOf() {}, editorCanvas: { finishTyping() {} }, editorRoutes: { dropMissing() {} }, editorTalkView: { joinActive() {} } });
-    await insert.call({ build: () => slide('new'), keepTables() {} }, [{}], { box: { isConnected: false } }, null, 'x.pptx', true);
+      edit: change => change(), insertSlide: () => slide('new'), detachSlide: scene => detached.push(scene), select() {}, undoToast() {},
+      model: { title: '', documentElement: { setAttribute() {} }, querySelector: () => ({ getAttributeNames: () => [] }), getElementById: () => ({ removeAttribute() {} }) }, dropTalkBlocks() {}, startTalk() { talks.push('new talk'); }, bindNewTalk() {} };
+    const { insert } = load([['insert', '17-editor-office-import.js']], { editor, ui: key => key, runSafely: (what, run) => run(), countText: () => '', showToast() {}, CONFIG: { editor: {} }, writeAssetsOf() {}, editorCanvas: { finishTyping() {} }, editorRoutes: { dropMissing() {} }, editorTalkView: { joinActive() {} }, editorLanguages: { originalCode: () => 'en' }, notesLanguageOf: () => 'nl' });
+    await insert.call({ build: () => slide('new'), keepTables() {} }, [{}], { box: { isConnected: true, closest: () => ({ hidden: false }) } }, null, 'x.pptx', true);
     assert.equal(detached.length, changed ? 0 : 1);
+    assert.equal(talks.length, changed ? 0 : 1, 'the example that gives way is another talk (its own id), one that stays is not');
   }
 });
 

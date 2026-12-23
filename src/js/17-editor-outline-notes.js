@@ -187,9 +187,19 @@
     },
     /** True when `scene` holds only a layout's example words (a new deck's title slide nobody typed in yet). */
     onlySamples(scene) {
-      if (!scene) return false;
+      if (!scene || this.holdsOwn(scene)) return false;
       const texts = Array.from(scene.querySelectorAll('*')).filter(element => !element.children.length && element.textContent.trim() && !element.closest('.speaker-notes, svg, math, script, style'));
       return texts.length > 0 && texts.every(element => editorTools.isSampleElement(element) || (element.matches('h1, h2, h1 *, h2 *') && editor.isSampleHeading(element.closest('h1, h2'))));
+    },
+    /** True when a slide of example words holds something of the author: notes (no layout's and no starter's tip), a narration, a picture, video, sound or kept drawing no layout has. */
+    holdsOwn(scene) {
+      if (Array.from(scene.attributes).some(attribute => /^data-(narration|transcript)/.test(attribute.name))) return true;
+      if (scene.querySelector('svg[data-ink], audio, video[data-asset]:not([data-asset=""])')) return true;
+      const layouts = editor.templateScenes(), code = editorLanguages.originalCode(), words = node => node.textContent.replace(/\s+/g, ' ').trim();
+      const files = new Set(layouts.flatMap(layout => Array.from(layout.querySelectorAll('img[data-asset]'), image => image.getAttribute('data-asset'))));
+      if (Array.from(scene.querySelectorAll('img[data-asset]')).some(image => image.getAttribute('data-asset') && !files.has(image.getAttribute('data-asset')))) return true;
+      const examples = new Set(layouts.flatMap(layout => Array.from(layout.querySelectorAll('.speaker-notes p'), words)).flatMap(text => [text, editor.sampleWord(text, code) || text]));
+      return Array.from(scene.querySelectorAll('.speaker-notes p, .speaker-notes li')).some(line => words(line) && !line.closest('[data-sample]') && !line.querySelector('[data-sample]') && !examples.has(words(line)));
     },
     /** The closing slide (the Thank you layout): its words as the big heading, the layout's example address, QR code and label left out. */
     fillThanks(scene, slide) {

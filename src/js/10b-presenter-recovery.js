@@ -40,7 +40,11 @@
     /** True when the chapter is marked "can be left out". */
     isOptional(chapter) {
       const stored = this.stored();
-      return stored.includes(chapter.key) || (stored.includes(chapter.title) && !scenes.some(scene => scene.getAttribute('data-name') === chapter.title));
+      let at = scenes.findIndex(scene => scene.getAttribute('data-name') === chapter.key), end = at;   // (the mark names the chapter's first slide, which may be hidden now: any slide of its run counts)
+      const title = scene => scene.getAttribute('data-title') || scene.getAttribute('data-name'), goesOn = scene => scene && (scene.hasAttribute('data-skip') || title(scene) === chapter.title);
+      while (at > 0 && goesOn(scenes[at - 1])) at--;
+      while (end >= 0 && end + 1 < mainSlideCount && goesOn(scenes[end + 1])) end++;
+      return stored.includes(chapter.key) || (at >= 0 && scenes.slice(at, end + 1).some(scene => title(scene) === chapter.title && stored.includes(scene.getAttribute('data-name')))) || (stored.includes(chapter.title) && !scenes.some(scene => scene.getAttribute('data-name') === chapter.title));
     },
     /** The chapters still ahead in the talk being presented (not the one on screen): [{ key, title, indexes, seconds }]. */
     ahead() {

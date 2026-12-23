@@ -51,6 +51,7 @@
       const keptBefore = new Map(this.before.map(slide => [slide.ref, slide]));
       this.before = plan.slides.map(slide => (slide.kept ? keptBefore.get(slide.ref) : { ref: slide.ref, title: slide.title, points: slide.points.map(point => ({ ref: point.ref, text: point.text, level: point.level })) }));
       plan.slides.forEach(slide => slide.points.forEach(point => { rows[point.at].row.dataset.level = String(point.level); }));
+      rows.forEach(({ row }) => { if (row.dataset) delete row.dataset.moved; });
     },
     /** HTML typed in a row, ready for the slide: safe, inline only, no closing line break. */
     cleanHtml(html) { return editorLanguages.cleanHtml(html).replace(/&nbsp;/g, ' ').replace(/(<br\s*\/?>\s*)+$/i, '').trim(); },
@@ -88,7 +89,8 @@
         let list, flat = false;
         if (point.level === 1 || !top) {
           flatUnder = false;
-          list = own && this.lists.has(own) && own.closest('section.scene') === scene && !own.parentElement.closest('li') ? own : top ? top.item.parentElement : (main || (main = this.newList(scene)));
+          const stays = !(rows[point.at].row.dataset || {}).moved && own && this.lists.has(own) && own.closest('section.scene') === scene && !own.parentElement.closest('li');   // (a row moved by hand joins the list of the point before it)
+          list = stays ? own : top ? top.item.parentElement : (main || (main = this.newList(scene)));
         } else {
           const under = top.item.parentElement;   // (a sub-point is written as its list already does: a sub-list, or data-level="2" beside its point)
           flat = flatUnder || (own === under && ref.item.getAttribute('data-level') === '2') ||
@@ -304,6 +306,7 @@
         if (target.dataset.level === '0') this.titleEnd(target).after(...block);   // (the next slide's first point)
         else { const next = Number(target.dataset.level) <= level ? this.blockOf(target) : [target]; next[next.length - 1].after(...block); }
       }
+      if (level) block.forEach(item => { item.dataset.moved = '1'; });
       this.changedRows();
       this.setCaret(row.lastElementChild, offset);
     },
@@ -364,6 +367,7 @@
         if (target && block.includes(target)) return;
         if (target) target.before(...block);
         else { const last = this.blockOf(others[others.length - 1]); last[last.length - 1].after(...block); }
+        if (!title) block.forEach(item => { item.dataset.moved = '1'; });
         this.normalize();
         this.renumber();
         this.commit();

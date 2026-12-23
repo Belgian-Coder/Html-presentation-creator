@@ -57,6 +57,7 @@
       const deckElement = this.model.getElementById('deck');
       UNDO_DECK_ATTRIBUTES.forEach((name, at) => { if (snapshot.deckAttributes[at] === null) deckElement.removeAttribute(name); else deckElement.setAttribute(name, snapshot.deckAttributes[at]); });
       editorReview.putCounter();   // (after the deck's id is back)
+      if (this.restoreFresh) this.restoreFresh();
       editorTabLock.rebind();   // (the lock is named after the deck's id: Undo of Start fresh brings the old one back)
       if (snapshot.themeChange && snapshot.themeState) {   // a theme picked in the gallery: the one before (or after) again
         const [theme, colors, auto] = JSON.parse(snapshot.themeState);
@@ -289,8 +290,15 @@
       const write = draft => editorDrafts.set(draftKey(), draft), draft = { html: new Blob([html]), at: Date.now(), base: fileFingerprint(), clean: this.cleanPrint, rev: this.revision || 0, theme: this.workTheme(), themeBefore: this.themeAtOpen };
       return this.lastDraftWrite = (this.draftRemoval ? this.draftRemoval.then(() => write(draft)) : write(draft)).then(result => { this.draftWrites--; this.draftCostMs = performance.now() - started; this.draftWritten(result !== undefined); });
     },
+    /** The draft a restore could not move (loadModel) goes: the work is in this page's own draft or in the file, or it was discarded. */
+    dropRestoredDraft() {
+      const key = this.restoredDraftKey;
+      this.restoredDraftKey = undefined;
+      return key ? editorDrafts.remove(key) : Promise.resolve();
+    },
     /** Removes the draft this page wrote (its work is in the file): after a write still running, which would bring the draft back; a newer draft stays. */
     removeOwnDraft() {
+      if (this.restoredDraftKey) this.dropRestoredDraft();
       if (!this.wroteDraft) return Promise.resolve();   // (a draft of another version of the file is not this page's to remove)
       this.wroteDraft = false;
       const removal = Promise.resolve(this.lastDraftWrite).then(() => (this.wroteDraft ? undefined : editorDrafts.remove(draftKey()))).then(() => { if (this.draftRemoval === removal) this.draftRemoval = null; });
@@ -307,6 +315,7 @@
       const failedBefore = this.draftFailed;
       this.draftFailed = !ok || !!this.savedAhead;   // (kept under the older file, a new tab would not offer it)
       if (ok) this.draftsOff = false;
+      if (ok && this.restoredDraftKey) this.dropRestoredDraft();
       if (!ok && !failedBefore) showToast(ui('editor.draftFailed'));
       this.renderStatus();
       if (draftStrip.element && !draftStrip.element.hidden) draftStrip.show();   // (a write that ends after closing: the note over the slides says what is kept)

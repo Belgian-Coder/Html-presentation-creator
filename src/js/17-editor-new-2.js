@@ -118,14 +118,10 @@
       try {
         this.edit(() => {
           this.modelScenes().forEach(scene => this.detachSlide(scene));
-          // the old talk's data tables, blocks, own animations and program go too (the 'new' rows of COPY_POLICY); Undo brings them back
-          ['deckTables', 'deckBlocks', 'deckAnimations', 'deckCustomJs'].forEach(id => { const block = this.model.getElementById(id); if (block) block.textContent = id === 'deckCustomJs' ? '\n' : '\n{}\n'; });
+          this.dropTalkBlocks();   // (before the new slides: made.fill may keep data tables of its own)
           slides.forEach(slide => { placeSlide(stageModel, slide, end); });
           if (made) made.fill();
-          editorReview.keepCounter();
-          ['data-routes', 'data-optional-chapters', 'data-cues', 'data-speaker-roles', 'data-rehearsal-audio', 'data-transcripts', 'data-glossary', 'data-editor-guides', 'data-editor-home', 'data-review-ids', 'data-rid-next'].forEach(name => this.model.getElementById('deck').removeAttribute(name));   // (they belong to the old slides)
-          giveNewDeckId(this.model, true);   // (a new talk: its own id, so the old deck's settings in this browser do not follow it; Undo brings the old id back)
-          this.setTalkAttribute(minutes);   // (the talk length asked, or none)
+          this.startTalk(minutes);
           this.useStarterLang(this.model);
           this.model.getElementById('deck').setAttribute('data-smart-transitions', '');   // (a new deck picks its transitions: section 8)
           this.model.title = (made && made.title) || this.newDeckTitle();   // (the old title belongs to the old slides; the first heading typed names it: followHeading)
@@ -133,13 +129,52 @@
           if (themeName && themeLibrary.colorsOf(themeName)) colorSettings.useTheme(themeName);
         }, { render: false });
       } finally { this.nextLabel = null; this.nextThemeChange = false; }
-      editorTabLock.rebind();   // (a new talk has a new id: the two-tab lock is named after it)
-      this.freshDeckId = this.model.getElementById('deck').getAttribute('data-deck-id');   // (round 291: its first save suggests a name of its own, freshFileName)
-      pinFreshName();
+      this.bindNewTalk();
       this.select(this.modelScenes()[0]);
       this.renderStatus();
       this.undoToast(made ? made.done : ui(freshFileName() ? 'editor.newHereDoneFresh' : 'editor.newHereDone'));   // (round 301: a fresh talk of the example is told where its first Save puts it)   // (its Undo takes back this step only: never a later one)
       editorFirstRun.start();   // (the First steps pill beside Save, until Share it or Hide)
+    },
+    /** The data tables, blocks, own animations and program of the talk that was here go (the 'new' rows of COPY_POLICY); Undo brings them back. */
+    dropTalkBlocks() {
+      ['deckTables', 'deckBlocks', 'deckAnimations', 'deckCustomJs'].forEach(id => { const block = this.model.getElementById(id); if (block) block.textContent = id === 'deckCustomJs' ? '\n' : '\n{}\n'; });
+    },
+    /** Everything on the deck that belongs to the talk that was here (inside an undo step). */
+    dropTalkData() {
+      this.dropTalkBlocks();
+      this.dropTalkMarks();
+    },
+    /** The deck's attributes that belong to the old slides. */
+    dropTalkMarks() {
+      editorReview.keepCounter();
+      ['data-routes', 'data-optional-chapters', 'data-cues', 'data-speaker-roles', 'data-rehearsal-audio', 'data-transcripts', 'data-glossary', 'data-editor-guides', 'data-editor-home', 'data-review-ids', 'data-rid-next'].forEach(name => this.model.getElementById('deck').removeAttribute(name));
+    },
+    /** Inside an undo step: another talk is in this file now. Its own id (the old deck's settings in this browser do not follow it) and talk length `minutes` (0: none). */
+    startTalk(minutes) {
+      this.dropTalkMarks();
+      giveNewDeckId(this.model, true);   // (Undo brings the old id back)
+      this.setTalkAttribute(minutes);
+    },
+    /** After that step: the two-tab lock is named after the new id, and the first save suggests a name of its own (round 291, freshFileName). */
+    bindNewTalk() {
+      this.rememberFresh();
+      editorTabLock.rebind();
+      this.freshDeckId = this.model.getElementById('deck').getAttribute('data-deck-id');
+      this.freshNameSlide = null;
+      pinFreshName();
+    },
+    /** What a fresh talk's Save knows is kept under its id, so Undo of a later new talk brings it back (restoreFresh). */
+    rememberFresh() {
+      if (this.freshDeckId) (this.freshTalks || (this.freshTalks = new Map())).set(this.freshDeckId, { slide: this.freshNameSlide, file: this.freshFile });
+    },
+    /** After Undo or Redo: the deck id is that of another fresh talk, so its name rule and its own file are back. */
+    restoreFresh() {
+      const id = this.model.getElementById('deck').getAttribute('data-deck-id'), kept = id !== this.freshDeckId && this.freshTalks && this.freshTalks.get(id);
+      if (!kept) return;
+      this.rememberFresh();
+      this.freshDeckId = id;
+      this.freshNameSlide = kept.slide;
+      if (kept.file) { this.freshFile = kept.file; this.fileHandle = kept.file.handle; }
     },
     /** The new deck `doc` is written in the language chosen in the New presentation window (<html lang>) and has no translations yet (the old deck's languages stay with its slides). */
     useStarterLang(doc) {

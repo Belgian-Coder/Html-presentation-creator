@@ -24,6 +24,7 @@
         if (slide.subtitle && heading) heading.after(Object.assign(scene.ownerDocument.createElement('p'), { className: 'subtitle reveal', textContent: slide.subtitle, style: '--order:2' }));   // (a PowerPoint section header's second text)
       } else if (kind === 'quote' || kind === 'statement') {
         setText(one('blockquote'), kind === 'quote' ? slide.quote : slide.title);
+        if (kind === 'quote' && slide.chapter && slide.title && slide.title !== slide.chapter && one('blockquote')) one('blockquote').before(Object.assign(scene.ownerDocument.createElement('div'), { className: 'eyebrow reveal', textContent: slide.title, style: '--order:0' }));   // (the chapter's name is the slide's title: its own heading would be nowhere)
         const source = one('.quote-source');
         if (source && kind === 'quote' && slide.source) source.textContent = slide.source; else if (source) source.remove();
       } else if (kind === 'numbers') {
@@ -116,7 +117,7 @@
       const title = this.titleOf(slide);
       let name = slugOf(title);
       if (name.length > 32) { const cut = Array.from(name).slice(0, 32).join(''); name = cut.replace(/-[^-]*$/, '') || cut; }   // (a short name, cut at a word)
-      scene.setAttribute('data-name', name || 'slide');
+      scene.setAttribute('data-name', name.replace(/^(template-)+/, '') || 'slide');   // ("template-…" is a layout's name: insertSlide would take the notes away)
       scene.setAttribute('data-title', slide.chapter && slide.kind !== 'thanks' ? slide.chapter : title);   // (round 256: a chapter's slides share its title)
       scene.setAttribute('data-estimate', String(this.SECONDS[slide.kind] || 40));
     },

@@ -417,11 +417,12 @@
       const slides = [], report = info || {};
       report.empty = 0;
       report.split = [];
-      let chapter = '', chapters = 0;
+      let chapter = '', chapters = 0, chapterAt = -1;
       records.forEach((record, index) => {
-        if (record.layout === 'secHead' && record.title) chapter = record.title;   // (also a chapter with an introduction or a picture of its own)
+        if (record.layout === 'secHead' && record.title) { chapter = record.title; chapterAt = index; }   // (also a chapter with an introduction or a picture of its own)
         const points = record.points.map(point => point.text), levels = record.points.map(point => point.level);
         const base = { title: record.title, chapter, points: [], levels: [], numbers: [], notes: record.notes.slice(), number: 0, subtitle: record.subtitle || '', picture: record.pictures[0] || null, hidden: !!record.hidden, source: index, table: null };
+        if (chapter) base.chapterSource = chapterAt;
         const bare = !points.length && !record.pictures.length && !record.table;
         if (bare && record.title && (record.layout === 'title' || (index === 0 && (record.subtitle || record.layout === '')))) { slides.push(Object.assign(base, { kind: 'title' })); return; }
         if (bare && record.title && record.layout === 'secHead') {
@@ -431,7 +432,7 @@
         if (record.subtitle) { points.unshift(record.subtitle); levels.unshift(0); }   // (only a title slide has a place of its own for it: elsewhere it is the first point)
         if (record.table) {   // (points first, on a slide of their own; then the table with the same title)
           const before = {};
-          if (points.length || record.pictures.length) this.plan([Object.assign({}, record, { table: null, layout: '', subtitle: '', points: points.map((text, at) => ({ text, level: levels[at] })) })], decide, before).forEach(slide => slides.push(Object.assign(slide, { chapter, source: index })));
+          if (points.length || record.pictures.length) this.plan([Object.assign({}, record, { table: null, layout: '', subtitle: '', points: points.map((text, at) => ({ text, level: levels[at] })) })], decide, before).forEach(slide => slides.push(Object.assign(slide, { chapter, source: index }, chapter ? { chapterSource: chapterAt } : {})));
           report.split.push(...(before.split || []));
           this.tableSlides(record.table, Object.assign({}, base, { notes: points.length || record.pictures.length ? [] : base.notes, picture: null }), report).forEach(slide => slides.push(slide));
           return;

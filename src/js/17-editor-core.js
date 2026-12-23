@@ -434,6 +434,32 @@
     return name;
   }
 
+  /** A copied slide's drawings (inline SVG) keep their gradients, clips and reused shapes: each id inside one gets `suffix`, and what points at it in the slide follows. */
+  function ownDrawingIds(scene, suffix) {
+    const renamed = new Map();
+    scene.querySelectorAll('[id]').forEach(element => {
+      if (!element.closest('svg') || !element.getAttribute('id')) return;
+      const id = element.getAttribute('id');
+      renamed.set(id, id.replace(/-c[a-z0-9]{4}$/, '') + '-c' + suffix);
+      element.setAttribute('id', renamed.get(id));
+    });
+    if (!renamed.size) return;
+    const follow = text => String(text).replace(/url\((\s*["']?)#([^"')\s]+)/g, (all, open, id) => (renamed.has(id) ? 'url(' + open + '#' + renamed.get(id) : all));
+    [scene, ...scene.querySelectorAll('*')].forEach(element => {
+      Array.from(element.attributes || []).forEach(({ name, value }) => {
+        const next = /(^|:)href$/.test(name) && value.startsWith('#') && renamed.has(value.slice(1)) ? '#' + renamed.get(value.slice(1)) : follow(value);
+        if (next !== value) element.setAttribute(name, next);
+      });
+      if (element.localName === 'style') element.textContent = follow(element.textContent).replace(/#([\w-]+)(?=[^{};]*\{)/g, (all, id) => (renamed.has(id) ? '#' + renamed.get(id) : all));
+    });
+  }
+
+  /** True when the deck ids are those of one talk (a copy keeps the id plus "-copy-…"). The example's own id "presentation" is on many unrelated files: the titles must match too. */
+  function sameTalkAs(mine, theirs, myTitle, theirTitle) {
+    const id = value => String(value || '').replace(/-copy-[a-z0-9]+$/, '');
+    return !!id(theirs) && id(theirs) === id(mine) && (id(mine) !== 'presentation' || myTitle === theirTitle);
+  }
+
   /** "1:30" for the time fields. */
   function secondsToField(seconds) { return formatMinutesSeconds(Math.max(0, Number(seconds) || 0)); }
 

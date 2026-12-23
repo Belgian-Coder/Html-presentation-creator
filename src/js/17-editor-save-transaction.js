@@ -185,6 +185,7 @@
     if (reopen.draftDeck && reopen.draftDeck !== DECK_ID) try {   // (Start fresh gave the deck a new id: the same note under the old one would open the editor in the old file)
       [SESSION_KEYS.reopenEditor, SESSION_KEYS.heldImports].forEach(key => sessionStorage.removeItem(key.replace(DECK_ID, reopen.draftDeck)));
     } catch (e) { /* no session storage */ }
+    if (reopen.draftKey && !(reopen.draftDeck && reopen.draftDeck !== DECK_ID)) noteDraftLineage(reopen.draftKey.slice('draft-'.length).split('~')[0], fileFingerprint());   // (drafts other tabs kept of the file before this save)
     const keepSaved = async page => {   // (also after Discard: the file is saved, so its picture swaps are in it and Earlier versions keeps it)
       if (!dataBlocks.keptFor(page).has('deckAssets')) await imageSwaps.clearStore();   // (an unreadable ASSETS block got no swap: they stay in this browser)
       whenIdle(() => editorVersions.keep('<!doctype html>' + originalHtml(), 'save', reopen.savedAt, reopen.parent), 10000);   // (not before the reload: compressing a big file made Save wait)
@@ -208,7 +209,8 @@
       }
       else if (left) await drafts.remove(reopen.draftKey);   // (a failed read removes nothing)
     }
-    await editor.open(reopen.slide);   // (first: the page is hidden until the editor is up)
+    editor.afterSaveReload = true;
+    try { await editor.open(reopen.slide); } finally { editor.afterSaveReload = false; }   // (first: the page is hidden until the editor is up)
     restoreEditorPlace(reopen);
     await keepSaved(editor.model);
     savedPill();
