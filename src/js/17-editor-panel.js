@@ -132,7 +132,7 @@
       goButton.addEventListener('click', () => {
         const picked = scenes.filter((scene, index) => chosen.has(index));
         this.closeDialog();
-        this.insertForeignSlides(picked, assets, animations, other, replaceExample ? this.modelScenes() : []);
+        this.insertForeignSlides(picked, assets, animations, other, replaceExample ? this.modelScenes() : [], '', replaceExample ? 'new' : false);
       });
       update();
       scaleThumbnails(grid);
@@ -158,6 +158,15 @@
         this.select(this.modelScenes()[0]);
       }).catch(() => showToast(ui('editor.importUnreadable'))));
     },
+    /** Inside the undo step of a whole talk that comes in: what belongs to the talk that was here goes, unless the file is a copy of this same talk
+        (the example's own id "presentation" is shared by many files: then the title says). `fresh` (Import over the shipped example): a new talk with an id of its own. */
+    takeTalkData(other, fresh) {
+      const theirs = other.getElementById('deck'), mine = this.model.getElementById('deck');
+      if (!fresh && sameTalkAs(mine.getAttribute('data-deck-id'), theirs && theirs.getAttribute('data-deck-id'), this.model.title, other.title)) return;
+      const minutes = parseInt(theirs && theirs.getAttribute('data-talk-minutes'), 10) || 0;
+      if (fresh) { this.dropTalkBlocks(); this.startTalk(minutes); } else { this.dropTalkData(); this.setTalkAttribute(minutes); }
+      mine.removeAttribute('data-languages');   // (theirs come with their slides)
+    },
     /** Open a shared copy: the talk keeps that copy's title (with its translations) and the language of its slides. */
     takeTalkName(other) {
       const lang = (other.documentElement.getAttribute('lang') || '').trim();
@@ -173,11 +182,17 @@
     },
     /** The files (pictures, videos, sounds) and animations that `scenes` use, taken from another document (its { path: data URL } and { name: definition })
         into this one: a missing one is added, one that is taken here by something else gets a new name (img/a.png → img/a-2.png, wow → wow-2). */
-    takeFilesAlong(scenes, foreignAssets, foreignAnimations) {
+    takeFilesAlong(scenes, foreignAssets, foreignAnimations, missing) {
       const assets = this.modelAssets(), definitions = this.animations();
       let assetsChanged = false, animationsChanged = false;
       scenes.forEach(scene => {
         assetRefsOf(scene).forEach(({ name: path, attribute, element: node }) => {
+          // (another file's slide names a file that file does not hold: a file of this talk with that name must not show in it; `missing`: path -> the name nothing holds)
+          if (missing && !hasOwn(foreignAssets, path) && hasOwn(assets, path)) {
+            if (!missing.has(path)) { let name = path, n = 1; do { name = path.replace(/(\.[^./]*)?$/, extension => '-missing' + (n > 1 ? '-' + n : '') + extension); n++; } while (hasOwn(assets, name) || hasOwn(foreignAssets, name)); missing.set(path, name); }
+            node.setAttribute(attribute, missing.get(path));
+            return;
+          }
           if (!hasOwn(foreignAssets, path) || assets[path] === foreignAssets[path]) return;
           const name = hasOwn(assets, path) ? addAsset(assets, foreignAssets[path], path.replace(/^img\//, '').replace(/\.[^.]+$/, '')) : path;
           assets[name] = foreignAssets[path];
@@ -202,12 +217,13 @@
       if (!picked.length) return;
       const gone = replacing.includes(this.selected) ? 0 : this.clearSamplesFirst();
       let first = null;
+      const missing = new Map();
       this.nextLabel = ui('editor.historyImport', { count: picked.length });
       this.nextThemeChange = !!themeName;   // (Undo takes the theme back with the slides)
       try { this.edit(() => {
         // (Open a shared copy: these slides go first, in the same undo step, so the new ones keep their own names)
         replacing.forEach(scene => this.detachSlide(scene));
-        if (wholeTalk) this.takeTalkName(foreignDocument);
+        if (wholeTalk) { this.takeTalkData(foreignDocument, wholeTalk === 'new'); this.takeTalkName(foreignDocument); }
         let after = replacing.length ? null : this.selected;
         const names = new Map(), inserted = [];   // the other file's slide names -> their names here (a taken name changes)
         picked.forEach(source => {
@@ -217,10 +233,10 @@
           first = first || scene;
           after = scene;
         });
-        this.takeFilesAlong(inserted, foreignAssets, foreignAnimations);
+        this.takeFilesAlong(inserted, foreignAssets, foreignAnimations, missing);
         // links between them (an agenda, a button to a slide) follow the new names; to a slide that did not come: gone
         remapSlideRefs(inserted, target => names.get(target) || '');
-        runSafely('data tables', () => editorTables.bringAlong(inserted, foreignDocument, nodes => this.takeFilesAlong(nodes, foreignAssets, foreignAnimations)));   // the data tables and reusable blocks the slides use
+        runSafely('data tables', () => editorTables.bringAlong(inserted, foreignDocument, nodes => this.takeFilesAlong(nodes, foreignAssets, foreignAnimations, missing)));   // the data tables and reusable blocks the slides use
         runSafely('languages', () => editorLanguages.bringAlong(inserted, foreignDocument));   // the languages their texts are translated into
         const talkOf = page => String((page.getElementById('deck') || document.body).getAttribute('data-deck-id') || '').replace(/-copy-[a-z0-9]+$/, '');
         const kept = talkOf(foreignDocument) && talkOf(foreignDocument) === talkOf(this.model) ? Array.from(names.values()) : [];   // (a copy of this same talk: the versions go on with the slides that came back)
@@ -228,8 +244,9 @@
         if (!replacing.length) editorTalkView.joinActive(inserted);   // (new slides join the version you work in)
         if (themeName) colorSettings.useTheme(themeName);
       }, { render: false }); } finally { this.nextLabel = null; this.nextThemeChange = false; }
+      if (wholeTalk === 'new') this.bindNewTalk();
       this.stepAt(first);
       this.select(first);
       this.saySamplesGone(gone);
-      showToast(ui(picked.length === 1 ? 'editor.importedOne' : 'editor.imported', { count: picked.length }));
+      showToast(ui(picked.length === 1 ? 'editor.importedOne' : 'editor.imported', { count: picked.length }) + (missing.size ? ' ' + ui('editor.importMissingFiles') : ''));
     },

@@ -288,13 +288,13 @@
         const id = xmlTree.attr(node, 'w:styleId'), name = (xmlTree.attr(xmlTree.first(node, 'name'), 'w:val') || '').toLowerCase();
         const outline = xmlTree.first(xmlTree.first(node, 'pPr'), 'outlineLvl'), basedOn = xmlTree.first(node, 'basedOn');
         const heading = /^heading (\d)$/.exec(name);
-        raw[id] = { level: outline ? parseInt(xmlTree.attr(outline, 'w:val'), 10) : heading ? Number(heading[1]) - 1 : null, title: name === 'title', subtitle: name === 'subtitle', basedOn: basedOn && xmlTree.attr(basedOn, 'w:val') };
+        raw[id] = { level: outline ? parseInt(xmlTree.attr(outline, 'w:val'), 10) : heading ? Number(heading[1]) - 1 : null, title: name === 'title', subtitle: name === 'subtitle', toc: /^toc( [1-9]| heading)$/.test(name), basedOn: basedOn && xmlTree.attr(basedOn, 'w:val') };
       });
       const styles = {};
       Object.keys(raw).forEach(id => {
         let style = raw[id], level = style.level, seen = 0;
         while (level === null && style.basedOn && raw[style.basedOn] && seen++ < 10) { style = raw[style.basedOn]; level = style.level; }
-        styles[id] = { level: level === null || !(level >= 0 && level < 9) ? -1 : level, title: raw[id].title, subtitle: raw[id].subtitle };
+        styles[id] = { level: level === null || !(level >= 0 && level < 9) ? -1 : level, title: raw[id].title, subtitle: raw[id].subtitle, toc: raw[id].toc };
       });
       return styles;
     },
@@ -308,7 +308,8 @@
         else if (name === 'tbl') blocks.lost += xmlTree.all(node, 'blip').length + xmlTree.all(node, 'imagedata').length, blocks.push({ type: 'table', rows: this.tableRows(node), table: this.tableOf(node) });
         else if (name === 'p') {
           const props = xmlTree.kids(node, 'pPr')[0], styleNode = props && xmlTree.kids(props, 'pStyle')[0], numbering = props && xmlTree.kids(props, 'numPr')[0];
-          const style = styles[styleNode && xmlTree.attr(styleNode, 'w:val')] || { level: -1 };
+          const styleId = (styleNode && xmlTree.attr(styleNode, 'w:val')) || '', style = styles[styleId] || { level: -1 };
+          if (style.toc || /^TOC([1-9]|Heading)$/.test(styleId)) return;   // (a table of contents is no text of the talk)
           const outline = props && xmlTree.kids(props, 'outlineLvl')[0], own = outline ? parseInt(xmlTree.attr(outline, 'w:val'), 10) : NaN;
           const listLevel = numbering ? parseInt(xmlTree.attr(xmlTree.kids(numbering, 'ilvl')[0], 'w:val'), 10) || 0 : -1;
           const numId = numbering && xmlTree.attr(xmlTree.kids(numbering, 'numId')[0], 'w:val');
@@ -417,11 +418,12 @@
       const slides = [], report = info || {};
       report.empty = 0;
       report.split = [];
-      let chapter = '', chapters = 0;
+      let chapter = '', chapters = 0, chapterAt = -1;
       records.forEach((record, index) => {
-        if (record.layout === 'secHead' && record.title) chapter = record.title;   // (also a chapter with an introduction or a picture of its own)
+        if (record.layout === 'secHead' && record.title) { chapter = record.title; chapterAt = index; }   // (also a chapter with an introduction or a picture of its own)
         const points = record.points.map(point => point.text), levels = record.points.map(point => point.level);
         const base = { title: record.title, chapter, points: [], levels: [], numbers: [], notes: record.notes.slice(), number: 0, subtitle: record.subtitle || '', picture: record.pictures[0] || null, hidden: !!record.hidden, source: index, table: null };
+        if (chapter) base.chapterSource = chapterAt;
         const bare = !points.length && !record.pictures.length && !record.table;
         if (bare && record.title && (record.layout === 'title' || (index === 0 && (record.subtitle || record.layout === '')))) { slides.push(Object.assign(base, { kind: 'title' })); return; }
         if (bare && record.title && record.layout === 'secHead') {
@@ -431,7 +433,7 @@
         if (record.subtitle) { points.unshift(record.subtitle); levels.unshift(0); }   // (only a title slide has a place of its own for it: elsewhere it is the first point)
         if (record.table) {   // (points first, on a slide of their own; then the table with the same title)
           const before = {};
-          if (points.length || record.pictures.length) this.plan([Object.assign({}, record, { table: null, layout: '', subtitle: '', points: points.map((text, at) => ({ text, level: levels[at] })) })], decide, before).forEach(slide => slides.push(Object.assign(slide, { chapter, source: index })));
+          if (points.length || record.pictures.length) this.plan([Object.assign({}, record, { table: null, layout: '', subtitle: '', points: points.map((text, at) => ({ text, level: levels[at] })) })], decide, before).forEach(slide => slides.push(Object.assign(slide, { chapter, source: index }, chapter ? { chapterSource: chapterAt } : {})));
           report.split.push(...(before.split || []));
           this.tableSlides(record.table, Object.assign({}, base, { notes: points.length || record.pictures.length ? [] : base.notes, picture: null }), report).forEach(slide => slides.push(slide));
           return;

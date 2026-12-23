@@ -132,14 +132,14 @@
     async isOpenFile(handle) {
       try {
         const own = await this.ownHandle(), talk = !!boundFreshFile() || !!freshFileName();   // (talk: the work is a new talk, with its own file or not saved yet; this page's file is then another one, answered as 'page')
-        if (own && this.handleBound(own)) { if (await own.isSameEntry(handle)) return true; if (!talk) return false; }
+        if (own && this.handleBound(own)) { if (await own.isSameEntry(handle)) return true; if (!talk && this.fileHandle === own) return false; }   // (only a handle this page wrote rules others out: a remembered one may be another tab's, on another copy)
         if (own && own.name === currentFileName() && await own.isSameEntry(handle)) return true;   // (not the same one: it may be remembered from another folder)
         if (handle.name !== currentFileName()) return false;
         const file = await handle.getFile();
         if (file.size) return await this.isThisPage(file) && (talk ? 'page' : true);
         const answer = await askChoice(ui('editor.sameNameAsk', { file: handle.name }), [['stop', 'editor.sameNameStop'], ['open', 'editor.sameNameOpen'], ['copy', 'editor.sameNameCopy']], 'stop');
         return answer === 'stop' ? 'stop' : answer === 'open' && (talk ? 'page' : true);
-      } catch (error) { return false; }
+      } catch (error) { return handle.name === currentFileName() ? 'stop' : false; }   // (which file it is cannot be told: nothing is written)
     },
     /** Whether a remembered file is this page's file, by what is in it now: 'same' (the version this page shows),
         'changed' (same name, other content: changed outside the editor, or another copy of the file) or 'none'
@@ -228,8 +228,17 @@
     },
     /** Removes the notice that a save is taking long. */
     hideSaveStalled() { deck.querySelectorAll('.save-stalled').forEach(notice => notice.remove()); },
+    /** Claude 1: a window with typed words only it holds (Edit captions, Slides from an outline) is open: a save reloads the page and would lose them, so it says to close it first. */
+    saveBlockedByWindow() {
+      const dialog = this.element && this.element.querySelector('.editor-dialog');
+      if (!dialog || dialog.hidden) return false;
+      const outline = dialog.querySelector('.outline-box textarea');
+      if (!dialog.querySelector('.capedit') && !(outline && outline.value.trim())) return false;
+      showToast(ui('editor.saveAfterWindow'));
+      return true;
+    },
     /** Save (Ctrl+S): one at a time (runSave), into this file (Chrome / Edge), or as a download where the browser cannot write files. */
-    save() { return editorNarration.beforeSave() ? this.runSave(() => this.saveNow()) : Promise.resolve(); },
+    save() { return !this.saveBlockedByWindow() && editorNarration.beforeSave() ? this.runSave(() => this.saveNow()) : Promise.resolve(); },
     /** Runs one save after the one before has finished. While it runs, the work cannot change (blockEdits): what is
         written is all there is, so nothing done meanwhile can be lost when the page reopens the saved file. */
     runSave(work) {

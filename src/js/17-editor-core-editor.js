@@ -204,6 +204,7 @@
         Object.assign(this, { draftPending: false, dirty: false, draftFailed: false });
         await this.lastDraftWrite;
         await editorDrafts.remove(draftKey());
+        if (this.restoredDraftKey) await this.dropRestoredDraft();
         try {
           [SESSION_KEYS.reopenEditor, SESSION_KEYS.reopenEditor.replace(DECK_ID, this.savedAhead)].forEach(key => {
             const note = sessionStorage.getItem(key);
@@ -216,7 +217,8 @@
       clearTimeout(this.draftTimer);
       this.draftPending = false;
       const writing = this.draftWrites > 0 ? this.lastDraftWrite : null;
-      Object.assign(this, { model: null, selected: null, dirty: false, history: [], future: [], wroteDraft: false, draftFailed: false, cleanHtml: undefined, cleanPrint: undefined, draftTheme: undefined, themeAtOpen: undefined, applied: null, fileHandle: null, freshFile: null, freshDeckId: null, freshNameSlide: null, htmlCache: new WeakMap() });   // (first: an E press during the waits below opens the file, not the work)
+      if (this.restoredDraftKey) await this.dropRestoredDraft();
+      Object.assign(this, { model: null, selected: null, dirty: false, history: [], future: [], wroteDraft: false, draftFailed: false, cleanHtml: undefined, cleanPrint: undefined, draftTheme: undefined, themeAtOpen: undefined, applied: null, fileHandle: null, freshFile: null, freshDeckId: null, freshNameSlide: null, freshTalks: undefined, restoredDraftKey: undefined, htmlCache: new WeakMap() });   // (first: an E press during the waits below opens the file, not the work)
       if (writing) await writing;
       await editorDrafts.remove(draftKey());
       draftStrip.hide();
@@ -229,14 +231,15 @@
       this.model = await (this.preparedModel || parseOriginalInSteps()).catch(() => new DOMParser().parseFromString(originalHtml(), 'text/html'));
       this.preparedModel = null;
       this.dropOpenLanguage(this.model);
+      this.restoreSlideClipboard();
       // (a draft of another version of the file is not offered: it stays under its own key for that version)
       const drafts = await readDrafts();
       this.draftsOff = !!editorStorage.stalledAt;   // (the browser's storage did not answer: no drafts to offer, none kept; the status line says so)
       if (!drafts.length) return;
-      const { key, draft } = drafts[0];
+      const { key, draft, earlier } = drafts[0];
       const at = new Date(draft.at), today = at.toDateString() === new Date().toDateString();
       const what = await draftSummary(draft).catch(() => '');   // (which work it is: its first title and its number of slides)
-      const choice = await askAboutDraft(today ? formatClockTime(at) : at.toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), drafts.length - 1, what);   // (not from today: the day too)
+      const choice = await askAboutDraft(today ? formatClockTime(at) : at.toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), drafts.length - 1, earlier ? what + ' ' + ui('editor.draftBeforeSave') : what);   // (not from today: the day too)
       if (choice === 'discard') { for (const old of drafts) await editorDrafts.remove(old.key); return; }
       if (choice !== 'restore') return;   // "Not now": every draft stays for the next time (only age removes them: pruneDrafts)
       const model = new DOMParser().parseFromString(await draftText(draft), 'text/html');
@@ -250,11 +253,14 @@
       this.dirty = true;
       if (typeof draft.theme === 'string' && draft.theme !== JSON.stringify(settingsPanel.themeState())) settingsPanel.putThemeState(JSON.parse(draft.theme));
       // the file as it was opened when the draft was made (its fingerprint): work brought back to it is no change
-      if (typeof draft.clean === 'string') this.cleanPrint = draft.clean;
+      if (typeof draft.clean === 'string' && !earlier) this.cleanPrint = draft.clean;   // (work from before the last save is never "the file as it is")
       // this draft is this page's own now (under its key: it goes when the work is back to the file or saved)
-      if (key !== draftKey() && await editorDrafts.set(draftKey(), Object.assign({}, draft, { rev: 0 })) !== undefined) await editorDrafts.remove(key);
+      // (moved in one step: a full disk has no room for both. When it fails, the draft stays under its key until this page has written its own: restoredDraftKey)
+      const moved = key === draftKey() || await editorDrafts.move(key, draftKey(), Object.assign({}, draft, { rev: 0 })) !== undefined;
+      this.restoredDraftKey = moved ? undefined : key;
       await this.takeFreshTalk(draft.fresh);
-      this.wroteDraft = true;
+      this.wroteDraft = moved;
+      this.draftFailed = !moved;
       livePages.start();
     },
     /** A restored draft of a new talk made from the example: its name rule and, when it was saved, its own file again (freshTalkDraft). */
@@ -306,10 +312,10 @@
         const newTexts = Object.keys(texts).filter(key => applied.texts[key] !== JSON.stringify(texts[key]));
         if (newTexts.length) slideTexts.writeInto(this.model, newTexts, applied.texts);
         newTexts.forEach(key => { applied.texts[key] = JSON.stringify(texts[key]); });
-        const newSwaps = Array.from(imageSwaps.swapped.keys()).filter(key => applied.swaps[key] !== imageSwaps.swapped.get(key).dataUrl.length + '|' + imageSwaps.swapped.get(key).fileName);
+        const newSwaps = Array.from(imageSwaps.swapped.keys()).filter(key => applied.swaps[key] !== imageSwaps.swapped.get(key).dataUrl + '|' + imageSwaps.swapped.get(key).fileName);
         if (newSwaps.length && !dataBlocks.keptFor(this.model).has('deckAssets')) {   // (an ASSETS block that cannot be read: a swap stays in this browser, not taken)
           imageSwaps.writeInto(this.model, newSwaps);
-          newSwaps.forEach(key => { applied.swaps[key] = imageSwaps.swapped.get(key).dataUrl.length + '|' + imageSwaps.swapped.get(key).fileName; });
+          newSwaps.forEach(key => { applied.swaps[key] = imageSwaps.swapped.get(key).dataUrl + '|' + imageSwaps.swapped.get(key).fileName; });   // (the whole picture: two files of one size and name differ)
         }
       });
       this.htmlCache = new WeakMap();   // the logo and slides may have changed: the next snapshot reads them again
@@ -352,7 +358,7 @@
       if (Number.isFinite(talk) && applied.talk !== talk) this.setTalkAttribute(talk, copy);
       const texts = slideTexts.savedFor(applied.texts), newTexts = Object.keys(texts).filter(key => applied.texts[key] !== JSON.stringify(texts[key]));
       if (newTexts.length) slideTexts.writeInto(copy, newTexts, applied.texts);
-      const newSwaps = Array.from(imageSwaps.swapped.keys()).filter(key => applied.swaps[key] !== imageSwaps.swapped.get(key).dataUrl.length + '|' + imageSwaps.swapped.get(key).fileName);
+      const newSwaps = Array.from(imageSwaps.swapped.keys()).filter(key => applied.swaps[key] !== imageSwaps.swapped.get(key).dataUrl + '|' + imageSwaps.swapped.get(key).fileName);
       if (!newSwaps.length || dataBlocks.keptFor(this.model).has('deckAssets')) return null;
       const files = readAssetsOf(this.model);
       imageSwaps.putInto(copyStage, files, newSwaps);

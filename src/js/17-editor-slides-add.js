@@ -125,8 +125,34 @@
       const routes = editorRoutes.routes(), marks = editorRoutes.optionalStored();
       this.slideClipboardMemberships = cut ? sources.map(scene => { const name = scene.getAttribute('data-name'); return { routes: routes.filter(route => route.slides.includes(name)).map(route => ({ id: route.id, time: route.times ? route.times[name] : undefined })), optional: marks.includes(name) }; }) : null;   // (round 314: a cut slide goes back into its talk versions when pasted)
       this.slideClipboard = sources.map(scene => scene.cloneNode(true));
+      if (this.holdSlideClipboard) this.holdSlideClipboard();
       if (cut) { const label = this.nextLabel; this.nextLabel = ui('editor.historyCutSlides', { count: sources.length }); try { this.deleteSlide({ quiet: true }); } finally { this.nextLabel = label; } this.undoToast(ui('editor.slidesCut', { count: sources.length }), 'cut'); } else showToast(ui('editor.slidesCopiedKeys', { count: sources.length }));
       return true;
+    },
+    /** What the copied slides use (their files and animations) is kept with them, so Undo or Save in between loses nothing; the whole of it also survives the reload after Save. */
+    holdSlideClipboard() {
+      const assets = this.modelAssets(), definitions = this.animations(), files = {}, animations = {};
+      this.slideClipboard.forEach(scene => {
+        assetRefsOf(scene).forEach(({ name }) => { if (hasOwn(assets, name)) files[name] = assets[name]; });
+        [scene, ...scene.querySelectorAll('[data-animation]')].forEach(node => { const name = node.getAttribute('data-animation'); if (name && hasOwn(definitions, name)) animations[name] = definitions[name]; });
+      });
+      this.slideClipboardTakes = { files, animations };
+      const held = { mark: this.slideClipboardMark, slides: this.slideClipboard.map(scene => scene.outerHTML), memberships: this.slideClipboardMemberships, files, animations };
+      const key = DECK_ID + '-editor.slideClipboard';
+      try { sessionStorage.setItem(key, JSON.stringify(held)); }
+      catch (e) { try { sessionStorage.setItem(key, JSON.stringify(Object.assign(held, { files: {} }))); } catch (e2) { try { sessionStorage.removeItem(key); } catch (e3) { /* no session storage */ } } }   // (too large: without the files, never an older copy)
+    },
+    /** After a reload: the slides copied or cut before it. */
+    restoreSlideClipboard() {
+      if (this.slideClipboard) return;
+      runSafely('slide clipboard', () => {
+        const held = JSON.parse(sessionStorage.getItem(DECK_ID + '-editor.slideClipboard') || 'null');
+        if (!held || !Array.isArray(held.slides)) return;
+        this.slideClipboard = held.slides.map(html => { const holder = this.model.createElement('template'); holder.innerHTML = html; return holder.content.firstElementChild; });
+        this.slideClipboardMark = held.mark;
+        this.slideClipboardMemberships = held.memberships;
+        this.slideClipboardTakes = { files: held.files || {}, animations: held.animations || {} };
+      });
     },
     /** Ctrl+V in the slide list: the slides kept by Ctrl+C or Ctrl+X go in after the open slide (one undo step), and the first one opens; a cut slide whose name is still free is the move itself (marks and talk versions kept), any other paste is a copy. */
     pasteSlides() {
@@ -152,6 +178,7 @@
           added = added || after;
           entries.push({ memberships: isMove ? kept[at] : null, scene: after });
         });
+        if (this.slideClipboardTakes) this.takeFilesAlong(entries.map(entry => entry.scene), this.slideClipboardTakes.files, this.slideClipboardTakes.animations);
         editorTalkView.joinCut(entries);
       }, { render: false }); } finally { this.nextLabel = label; }
       this.stepAt(added);

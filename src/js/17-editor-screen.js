@@ -91,7 +91,8 @@
         runSafely('typing', () => editorCanvas.finishTyping());   // (words typed in the last 400 ms are written back first, so the draft and the question see them)
         if (this.draftPending) this.flushDraft();
         const writing = this.draftWrites > 0;
-        if (writing || (this.dirty && (this.isOpen() || this.draftFailed))) { event.preventDefault(); event.returnValue = ''; }
+        const recording = editorNarration.state !== 'idle' || editorNarration.taking;   // (a take not yet on its slide is nowhere else)
+        if (recording || writing || (this.dirty && (this.isOpen() || this.draftFailed))) { event.preventDefault(); event.returnValue = ''; }
       });
       // the page is hidden or left (another tab, the window closed): the latest change goes into the draft at once
       const draftNow = () => { if (this.draftPending) this.flushDraft(); };

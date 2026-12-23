@@ -30,7 +30,7 @@ test('work newer than the save is kept as a draft of its own before the editor o
     dataBlocks: { keptFor: () => ({ has: () => true }) }, hasEditor: () => true, deck: { getAttribute: () => 'stamp' }, sessionStorage: { setItem() {}, removeItem() {} }, SESSION_KEYS: {},
     CONFIG: { storageKeys: {} }, storage: { write() {} }, talkRoutes: { list: [] }, DECK_ID: 'deck-1', editorLanguages: {}, editorTalkView: {},
     editor: { model: {}, open: async () => events.push(['open']) }, restoreEditorPlace() {}, imageSwaps: { clearStore: async () => {} },
-    whenIdle() {}, savedPill() {}, editorHeldImports: { afterReload: () => '' }, colorSettings: { auto: () => false },
+    whenIdle() {}, savedPill() {}, noteDraftLineage() {}, editorHeldImports: { afterReload: () => '' }, colorSettings: { auto: () => false },
     isDraft: () => true, fileFingerprint: () => 'new', draftKey: () => 'draft-new~page',
     editorDrafts: { get: async () => ({ rev: 2, html: 'work' }), move: async (from, key) => events.push(['move', key, from]) },
   });
@@ -98,7 +98,7 @@ test('newer work that cannot be kept where it is offered is downloaded', async (
     dataBlocks: { keptFor: () => ({ has: () => true }) }, hasEditor: () => true, deck: { getAttribute: () => 'stamp' }, sessionStorage: { setItem() {}, removeItem() {} }, SESSION_KEYS: {},
     CONFIG: { storageKeys: {} }, storage: { write() {} }, talkRoutes: { list: [] }, DECK_ID: 'deck-1', editorLanguages: {}, editorTalkView: {},
     editor: { model: {}, open: async () => {} }, restoreEditorPlace() {}, imageSwaps: { clearStore: async () => {} },
-    whenIdle() {}, savedPill() {}, editorHeldImports: { afterReload: () => '' }, colorSettings: { auto: () => false },
+    whenIdle() {}, savedPill() {}, noteDraftLineage() {}, editorHeldImports: { afterReload: () => '' }, colorSettings: { auto: () => false },
     isDraft: () => true, fileFingerprint: () => 'new', saveFileName: () => 'talk.html', draftText: async draft => draft.html, ui: key => key, showToast: text => toasts.push(text),
     downloadFile: (name, text) => downloads.push([name, text]), editorDrafts: { get: async () => ({ rev: 2, html: 'newer' }), move: async () => undefined },
   });
@@ -129,7 +129,7 @@ test('after Discard the reload clears the browser\'s old settings and opens no e
   const { finishSaveAfterReload } = load([['finishSaveAfterReload', '17-editor-save-transaction.js']], {
     hasEditor: () => true, deck: { getAttribute: () => 'stamp' }, sessionStorage: { setItem() {}, removeItem() {} }, SESSION_KEYS: {}, DECK_ID: 'deck-1',
     dataBlocks: { keptFor: () => ({ has: () => false }) }, document: {}, imageSwaps: { clearStore: async () => cleared.push('swaps') }, whenIdle() {}, editorFiles: { get: async () => undefined },
-    CONFIG: { storageKeys: { estimates: 'estimates', theme: 'theme' } }, storage: { write: key => cleared.push(key) }, talkRoutes: { list: [] }, editor: { open: async () => opened++ },
+    CONFIG: { storageKeys: { estimates: 'estimates', theme: 'theme' } }, noteDraftLineage() {}, fileFingerprint: () => 'new', storage: { write: key => cleared.push(key) }, talkRoutes: { list: [] }, editor: { open: async () => opened++ },
   });
   await finishSaveAfterReload({ savedAt: 'stamp', draftKey: 'draft-old', discarded: true });
   assert.ok(cleared.includes('estimates') && cleared.includes('theme'));
