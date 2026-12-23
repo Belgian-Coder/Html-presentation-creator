@@ -5,9 +5,9 @@ import { load } from './helpers.mjs';
 const failedSave = async (size, html = '<p>work</p>') => {
   const downloads = [], toasts = [];
   const context = load([['writeInto', '17-editor-save-pick.js'], ['sayWriteFailed', '17-editor-save-pick.js']], {
-    showToast: text => toasts.push(text), ui: key => key, currentFileName: () => 'talk.html',
+    showToast: text => toasts.push(text), ui: key => key, currentFileName: () => 'talk.html', CONFIG: { editor: { storageWaitMs: 20 } }, setTimeout,
     downloadFile: (name, text) => downloads.push([name, text]) });
-  const editor = { allowWriting: async () => true, ownsFreshFile: () => false, serialize: () => html, readHandle: async () => ({ size }), sayWriteFailed: context.sayWriteFailed };
+  const editor = { allowWriting: async () => true, ownsFreshFile: () => false, serialize: () => html, readHandle: size < 0 ? () => new Promise(() => {}) : async () => ({ size }), sayWriteFailed: context.sayWriteFailed };
   await context.writeInto.call(editor, { name: 'talk.html' }, { write: async () => { throw new Error('disk full'); } });
   return { downloads, toasts };
 };
@@ -32,14 +32,59 @@ test('work newer than the save is kept as a draft of its own before the editor o
     editor: { model: {}, open: async () => events.push(['open']) }, restoreEditorPlace() {}, imageSwaps: { clearStore: async () => {} },
     whenIdle() {}, savedPill() {}, editorHeldImports: { afterReload: () => '' }, colorSettings: { auto: () => false },
     isDraft: () => true, fileFingerprint: () => 'new', draftKey: () => 'draft-new~page',
-    editorDrafts: { get: async () => ({ rev: 2, html: 'work' }), set: async key => { events.push(['set', key]); return key; }, remove: async key => events.push(['remove', key]) },
+    editorDrafts: { get: async () => ({ rev: 2, html: 'work' }), move: async (from, key) => events.push(['move', key, from]) },
   });
   await context.finishSaveAfterReload({ savedAt: 'stamp', draftKey: 'draft-old~x', savedRevision: 1 });
-  assert.deepEqual(events.map(each => each[0]), ['set', 'remove', 'open']);
+  assert.deepEqual(events.map(each => each[0]), ['move', 'open']);
   assert.match(events[0][1], /^draft-new~saved-/);
+  assert.equal(events[0][2], 'draft-old~x');
 });
 
 test('a new talk with a file of its own locks and announces under that file', () => {
   const { editedFile } = load([['editedFile', '17-editor-save-transaction.js']], { DECK_ID: 'example', currentFileName: () => 'Presentation.html', boundFreshFile: () => ({ deckId: 'mine', name: 'my-talk.html' }) });
   assert.equal(editedFile(), 'mine:my-talk.html');
+});
+
+test('a new talk\'s first save moves the two-tab lock also when this tab held none', async () => {
+  let closed = 0, taken = 0;
+  const { rebind } = load([['rebind', '17-editor-save-transaction.js']], { editor: { isOpen: () => true }, setTimeout });
+  const lock = { release: null, channel: { close: () => closed++ }, take: () => taken++ };
+  rebind.call(lock);
+  await new Promise(done => setTimeout(done, 20));
+  assert.deepEqual([closed, taken, lock.channel], [1, 1, null]);
+});
+
+test('a draft write that ends after closing updates the note over the slides', () => {
+  let shown = 0;
+  const { draftWritten } = load([['draftWritten', '17-editor-undo.js']], { showToast() {}, ui: key => key, pruneDrafts() {}, draftStrip: { element: { hidden: false }, show: () => shown++ } });
+  draftWritten.call({ renderStatus() {}, draftsPruned: true }, false);
+  assert.equal(shown, 1);
+});
+
+test('a drive that stops answering after a failed write does not keep the save waiting', async () => {
+  const { downloads, toasts } = await failedSave(-1);
+  assert.equal(downloads.length, 0);
+  assert.deepEqual([...toasts], ['editor.saveFailed']);
+});
+
+test('replacing a new talk\'s own file takes the save lock', async () => {
+  const locks = [];
+  const { saveInto } = load([['saveInto', '17-editor-save-pick.js']], { saveFileName: () => 'my-talk.html', currentFileName: () => 'Presentation.html', saveTransaction: async (work, locked) => locks.push(locked) });
+  await saveInto.call({}, { name: 'my-talk.html' }, null);
+  assert.deepEqual(locks, [true]);
+});
+
+test('newer work that could not be kept keeps the page open after a save', async () => {
+  const run = async draftFails => {
+    let reloads = 0;
+    const toasts = [];
+    const { reloadAfterSave } = load([['reloadAfterSave', '17-editor-save-pick.js']], {
+      DECK_ID: 'deck-1', SESSION_KEYS: { reopenEditor: 'r', heldImports: 'h' }, sessionStorage: { setItem() {}, getItem: () => null }, editorCanvas: {}, editorLanguages: { code: () => '' }, editorTalkView: {},
+      editorVersions: { idle: async () => {} }, location: { reload: () => reloads++ }, showToast: text => toasts.push(text), ui: key => key, setTimeout });
+    const editor = { revision: 2, wroteDraft: true, model: { getElementById: () => ({ getAttribute: () => 'deck-1' }) }, savedPulse() {}, flushDraft: async function () { this.draftFailed = draftFails; }, lastDraftWrite: null };
+    await reloadAfterSave.call(editor, 'stamp', 1);
+    return { reloads, toasts: [...toasts], reloading: editor.reloading, dirty: editor.dirty };
+  };
+  assert.deepEqual(await run(true), { reloads: 0, toasts: ['editor.savedNotNewest'], reloading: false, dirty: true });
+  assert.deepEqual(await run(false), { reloads: 1, toasts: [], reloading: true, dirty: false });
 });

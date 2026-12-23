@@ -100,10 +100,9 @@
     name() { return 'presentation-edit:' + editedFile(); },
     /** The work got a file of its own (a new talk's first save): the lock moves to that file's name. */
     rebind() {
-      if (!this.release) return;
-      this.release();
-      if (this.channel) { this.channel.close(); this.channel = null; }
-      setTimeout(() => this.take(), 0);   // (the old lock is let go first)
+      if (this.release) this.release();
+      if (this.channel) { this.channel.close(); this.channel = null; }   // (also when this tab held no lock: it listens under the new name)
+      if (editor.isOpen()) setTimeout(() => this.take(), 0);   // (the old lock is let go first)
     },
     /** The editor opens: take the lock, or warn that another tab edits this file. */
     take() {
@@ -185,8 +184,9 @@
       const drafts = reopen.draftDeck && reopen.draftDeck !== DECK_ID ? editorStore('drafts', reopen.draftDeck) : editorDrafts;   // (Start fresh gave the deck a new id: the draft is kept under the old one)
       const left = await drafts.get(reopen.draftKey);
       const newer = !!left && isDraft(left) && Number.isFinite(left.rev) && Number.isFinite(reopen.savedRevision) && left.rev > reopen.savedRevision;
-      const moved = !newer || await editorDrafts.set('draft-' + fileFingerprint() + '~saved-' + Date.now(), Object.assign({}, left, { base: fileFingerprint(), clean: undefined })) !== undefined;
-      if (left && moved) await drafts.remove(reopen.draftKey);   // (a failed read removes nothing)   // (the browser refused the write: the old draft is the only copy, it stays)
+      const key = 'draft-' + fileFingerprint() + '~saved-' + Date.now(), kept = newer && Object.assign({}, left, { base: fileFingerprint(), clean: undefined });
+      if (newer && drafts === editorDrafts) { await drafts.move(reopen.draftKey, key, kept); }
+      else if (left && (!newer || await editorDrafts.set(key, kept) !== undefined)) await drafts.remove(reopen.draftKey);   // (a failed read removes nothing)   // (the browser refused the write: the old draft is the only copy, it stays)
     }
     await editor.open(reopen.slide);   // (first: the page is hidden until the editor is up)
     restoreEditorPlace(reopen);

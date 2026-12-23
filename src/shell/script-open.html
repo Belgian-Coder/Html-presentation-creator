@@ -9,20 +9,12 @@
   // The page exactly as it was loaded, before the script changes anything.
   // "Save a copy with these settings" starts from this. A copy of the tree is kept now (its text is shared, so it is quick) and written out
   // as text only when something asks (the editor, a copy, the file's fingerprint): opening a big file does not first write out all of it.
-  const originalTree = document.implementation.createHTMLDocument('').importNode(document.documentElement, true);
-  // What a browser extension (a password manager, a writing helper) added to the page after it was read is no part of the file: with it, a draft made
-  // before was not offered again (the file looked changed), and Save wrote it into the file.
-  const readAt = document.documentElement.deckReadAt;   // (shell/unpack.js)
-  if (readAt) {
-    const head = originalTree.querySelector('head'), body = originalTree.querySelector('body'), liveHead = Array.from(document.head.children);
-    const unadded = (element, names) => element.getAttributeNames().forEach(name => { if (!names.includes(name)) element.removeAttribute(name); });
-    Array.from(head.children).forEach((node, index) => { if (!readAt.head.includes(liveHead[index])) node.remove(); });
-    unadded(originalTree, readAt.names);
-    unadded(body, readAt.body);
-    Array.from(originalTree.children).forEach(node => { if (node !== head && node !== body) node.remove(); });
-    const pieces = body.querySelectorAll(':scope > script[data-pack]'), last = pieces[pieces.length - 1];   // (the file ends with its last packed piece)
-    while (last && last.nextElementSibling) last.nextElementSibling.remove();
-  }
+  // (shell/unpack.js copied the page as soon as it was read: what a browser extension adds after that is no part of the file, so it changes no
+  // draft's fingerprint and Save does not write it into the file)
+  const originalTree = document.documentElement.deckRead || document.implementation.createHTMLDocument('').importNode(document.documentElement, true);
+  document.documentElement.deckRead = null;
+  // marks some extensions set while the page is still being read
+  [originalTree, ...originalTree.querySelectorAll('body, [fdprocessedid]')].forEach(element => element.getAttributeNames().forEach(name => { if (/^(fdprocessedid|cz-shortcut-listen|data-(lastpass-|gr-ext-|new-gr-|darkreader-|dashlane))/.test(name)) element.removeAttribute(name); }));
   originalTree.querySelectorAll('noscript').forEach(box => { const raw = box.textContent; box.innerHTML = raw; });   // (the live page keeps a noscript as text and this copy has no scripting, so it would write it out escaped: parse it back to elements)
   originalTree.querySelectorAll('[data-deck-unpacked]').forEach(element => element.remove());   // (a packed file: the style sheet and this script as the unpack script put them in, never part of the file)
   originalTree.removeAttribute('aria-busy');   // (set by the unpack script until this script has run: not part of the file)

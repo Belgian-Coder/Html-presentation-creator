@@ -308,6 +308,7 @@
       if (ok) this.draftsOff = false;
       if (!ok && !failedBefore) showToast(ui('editor.draftFailed'));
       this.renderStatus();
+      if (draftStrip.element && !draftStrip.element.hidden) draftStrip.show();   // (a write that ends after closing: the note over the slides says what is kept)
       if (ok && !this.draftsPruned) { this.draftsPruned = true; pruneDrafts(); }
     },
 

@@ -14,8 +14,6 @@
    whole unpacked code (round 245: the page would hold it twice; originalTree and every copy drop the element anyway). */
 (function () {
   var root = document.documentElement, failed = false, failedKind = '', ran = false;
-  // what the file itself holds, noted while it is still being read: a browser extension adds its own attributes and elements after this (script-open.html drops them)
-  root.deckReadAt = { names: root.getAttributeNames(), body: document.body ? document.body.getAttributeNames() : [], head: Array.prototype.slice.call(document.head.children) };
   var TEXTS = {
     slow: 'Still starting… This presentation is taking longer than usual to start. Wait a moment. If nothing changes, reload the page.',
     browser: 'This presentation cannot start in this browser. Open the file in Chrome or Edge 111 or later, Firefox 121 or later, or Safari 16.4 or later.',
@@ -204,6 +202,8 @@
   }
   /** Unpacks the main script and the interface texts, then runs the script (any error ends in the message, never a blank page). */
   function start() {
+    // the page as it was read, copied now: a browser extension (a password manager, a writing helper) adds its own attributes and elements later (shell/script-open.html)
+    root.deckRead = document.implementation.createHTMLDocument('').importNode(root, true);
     setTimeout(function () { if (!ran) fail(new Error('The presentation did not start within 15 s of the page being read.'), 'slow'); }, 15000);   // (a decoder that has not answered yet, usually a slow device: "Still starting…", never a blank page; a big file that is slow to read is not counted)
     try {
       styled.then(preloadFonts, function () {});   // (once the style sheet is in: the faces are those it gives the first slide)

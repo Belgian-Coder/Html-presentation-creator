@@ -67,7 +67,7 @@
       const note = document.createElement('p');
       note.className = 'editor-note';
       note.style.gridColumn = '1 / -1';
-      note.textContent = ui(unconfirmed ? 'editor.fileUnconfirmedNote' : 'editor.fileChangedNote', { file: currentFileName() });
+      note.textContent = ui(unconfirmed ? 'editor.fileUnconfirmedNote' : 'editor.fileChangedNote', { file: saveFileName() });
       const buttons = document.createElement('div');
       buttons.className = 'editor-buttons';
       buttons.style.gridColumn = '1 / -1';
@@ -87,7 +87,7 @@
     async saveInto(handle, save, seen) {
       let written = false;
       const work = async inSave => { written = (await this.writeInto(handle, inSave, seen)) === true; };
-      if (save) await work(save); else await saveTransaction(work, handle.name === currentFileName());
+      if (save) await work(save); else await saveTransaction(work, handle.name === saveFileName());   // (also a new talk's own file)
       return written;
     },
     /** A file's size and time now ('' when it cannot be read): tells whether it changed while a question waited. */
@@ -121,7 +121,7 @@
     },
     /** A write failed. When the save window had already emptied the file, the text it should hold goes to the Downloads folder: the talk is never only in this page. */
     async sayWriteFailed(handle, html, error) {
-      const now = await this.readHandle(handle);
+      const now = await Promise.race([this.readHandle(handle), new Promise(done => setTimeout(done, CONFIG.editor.storageWaitMs))]);   // (a drive that stopped answering must not keep the editor waiting)
       if (!html || !now || now.size) { showToast(ui('editor.saveFailed', { error: String(error.message || error).replace(/\.$/, '') }), null, { label: ui('cmd.saveAs'), run: () => this.saveAs() }); return; }
       downloadFile(handle.name, html, 'text/html');
       showToast(ui('editor.fileEmptied', { file: handle.name, error: error.message }));
@@ -185,6 +185,12 @@
       this.savedPulse();   // ("Saved" shows at once; the reloaded page shows it again, so the blink has a face)
       await new Promise(resolve => setTimeout(resolve, 120));
       await editorVersions.idle();   // (a copy of the save before still being written)
+      if ((this.revision || 0) > (savedRevision || 0)) {   // (work made while the save ran is not in the file: stored before the page goes, else it stays)
+        this.dirty = true;
+        await this.flushDraft();
+        if (this.draftFailed) { this.reloading = false; showToast(ui('editor.savedNotNewest')); return; }
+        this.dirty = false;
+      }
       location.reload();
     },
     /** A short "Saved" pill at the bottom of the page (before the reload and after it); it fades by itself. */

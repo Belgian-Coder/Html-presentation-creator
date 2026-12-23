@@ -53,6 +53,7 @@
       keys: () => run('readonly', store => store.getAllKeys()),
       set: (key, value) => run('readwrite', store => store.put(value, key)),
       remove: key => run('readwrite', store => store.delete(key)),
+      move: (from, key, value) => run('readwrite', store => { store.delete(from); return store.put(value, key); }),   // (one step: also where there is no room for both)
     };
   }
   const editorDrafts = editorStore('drafts');
@@ -64,6 +65,8 @@
   }
   const putDraft = editorDrafts.set;
   editorDrafts.set = (key, draft) => putDraft(key, freshTalkDraft(draft));
+  const moveDraft = editorDrafts.move;
+  editorDrafts.move = (from, key, draft) => moveDraft(from, key, freshTalkDraft(draft));
 
   /* ---- Drafts: one per version of the file (deck id + the file's fingerprint) AND per page (tab): another copy of the
      file with the same deck id, or a second tab on the same file, keeps its own draft instead of replacing this one.
