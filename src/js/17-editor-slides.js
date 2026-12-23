@@ -167,7 +167,7 @@
         for (let holder = node; holder && holder !== content; holder = holder.parentElement) if (placed.has(holder) || left.includes(holder)) return;
         const value = node.parentElement && node.parentElement.matches('.stat-value') ? node.parentElement : null;
         const unit = value && value.querySelector('small'), number = value && value.querySelector('.count-up');
-        if (unit && number && !sample(unit) && !sample(number)) { placed.add(value); left.push(this.numberWithUnit(number, unit)); return; }
+        if ((node === number || node === unit) && unit && number && !sample(unit) && !sample(number)) { placed.add(number); placed.add(unit); left.push(this.numberWithUnit(number, unit)); return; }
         left.push(node);
       });
       return left;
@@ -257,10 +257,14 @@
         return !taken.has(each) && !(effect && effect !== content && content.contains(effect)) && !(kind === 'table' && each.closest('figure.chart'));
       })) || null;
     },
-    /** Whether a chart or table still holds nothing but its layout's example words and numbers (every part marked as such). */
+    /** Whether a chart or table still holds nothing but its layout's example words and numbers: every element with words is marked as
+        an example and still says so (Replace and paste keep the mark), and none has a translation of its own. */
     isLayoutExample(node) {
-      const parts = Array.from(node.querySelectorAll('*')).filter(each => !each.children.length && each.textContent.trim());
-      return !!parts.length && parts.every(each => !!each.closest('[data-sample]') || each.getAttribute('data-sample-was') === each.textContent.trim());
+      const parts = Array.from(node.querySelectorAll('*')).filter(each => Array.from(each.childNodes).some(child => child.nodeType === 3 && child.textContent.trim()));
+      return !!parts.length && parts.every(each => {
+        const text = each.textContent.trim();
+        return (!editorLanguages.hasTranslations(each) || each.matches('.sr-only')) && (each.getAttribute('data-sample-was') === text || (!!each.closest('[data-sample]') && editorTools.isSampleText(text)));
+      });
     },
     /** The comments of `nodes` that are not among `homed` (comment texts), each as a stand-in with only the lines that are missing; a comment written twice needs two places. */
     homelessNotes(nodes, homed) {
