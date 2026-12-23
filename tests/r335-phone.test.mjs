@@ -92,7 +92,7 @@ test('Opening the editor stops Read aloud of the slide', () => {
   let stopped = 0, words = 0;
   const off = () => {};
   const { open } = load([['open', '17-editor-core-editor.js']], { peerWindow: () => null, boothMode: { on: false, stop: off }, narratedPlay: { on: false }, window: {}, showToast: off, ui: key => key,
-    closePresenterView: off, settingsPanel: { close: off }, document: {}, focusReturn: { take: off }, readAloud: { stopWords() { words++; }, stop: () => { stopped++; } }, liveCamera: { stopAll: off }, addEditorStyles: off, sync: {}, deck: { hasAttribute: () => false } });
+    closePresenterView: off, settingsPanel: { close: off }, document: {}, focusReturn: { take: off }, readAloud: { stopWords() { words++; }, stop: () => { stopped++; } }, liveCamera: { stopAll: off }, stage: { querySelectorAll: () => [] }, addEditorStyles: off, sync: {}, deck: { hasAttribute: () => false } });
   open.call({ isOpen: () => false, enterTheme: off, loadModel: () => new Promise(off) });
   assert.deepEqual([stopped, words], [1, 1]);
 });

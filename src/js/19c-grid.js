@@ -163,9 +163,10 @@
     },
     /** Cells pasted from Excel (text with tabs) into a cell of a slide's table fill the table from that cell, in one undo step; what falls outside the table is said. True when used. */
     pasteIntoTable(event) {
-      const cell = event.target.closest('table.data-table :is(td, th)'), text = (event.clipboardData || window.clipboardData).getData('text');
-      if (!cell || !text.includes('\t')) return false;
-      this.fillTable(cell, editorTables.parseText(text));
+      const cell = event.target.closest('table.data-table :is(td, th)'), data = event.clipboardData || window.clipboardData, text = data.getData('text');
+      const column = !text.includes('\t') && /\n/.test(text.replace(/\r?\n$/, '')) && /<table[\s>]/i.test(data.getData('text/html') || '');   // (one spreadsheet column)
+      if (!cell || !(column || text.includes('\t'))) return false;
+      this.fillTable(cell, column ? dataParse(text, true).rows : editorTables.parseText(text));
       return true;
     },
     /** Writes `lines` (rows of cell texts) into the table from `cell` on, one undo step; rows are added when they are too few, and what falls outside its columns is said. */
@@ -185,7 +186,7 @@
         }
         lines.forEach((line, offset) => line.forEach((value, step) => {
         const target = rows[row0 + offset] && rows[row0 + offset].cells[cell.cellIndex + step];
-        if (target) target.textContent = value; else cut = true;
+        if (target) { target.textContent = value; editorTools.unmarkSample(target); target.removeAttribute('data-empty-text'); } else cut = true;   // (pasted words are the person's, no longer the layout's example)
         if (target && made.has(target.parentElement) && !editorLanguages.sameInEveryLanguage(value)) editorCanvas.markShownLanguage(target);   // (round 318: another language shown: the words of a new row are that language's; its numbers are everyone's)
       }));
       });
@@ -233,7 +234,7 @@
       if (!spec.chart) (spec.numbers || []).forEach(c => { if (cells[c]) cells[c] = dataRealMinus(cells[c]); });   // (an effect writes a minus as the real sign: its list is the words on the slide)
       while (cells.length > 1 && !cells[cells.length - 1]) cells.pop();
       if (spec.digits) return cells.some(Boolean) ? row.cells.map(cell => (/[0-4]/.exec(cell) || ['0'])[0]).join('') : '';
-      let line = spec.mode === 'values' ? cells[0] + (/[:|]/.test(cells[0]) ? ' | ' : ': ') + cells.slice(1).join(spec.periods ? '; ' : ', ') : spec.mode === 'pipes' ? cells.join(' | ') : cells[0] + (cells[1] ? ': ' + cells[1] : '') + (cells[2] ? ' | ' + cells[2] : '');
+      let line = spec.mode === 'values' ? cells[0] + (/[:|]/.test(cells[0]) ? ' | ' : ': ') + cells.slice(1).join(spec.periods ? '; ' : ', ') : spec.mode === 'pipes' ? cells.join(' | ') : cells[0] + (cells[1] ? ': ' + cells[1] : spec.chart && cells[0] ? ':' : '') + (cells[2] ? ' | ' + cells[2] : '');
       if (row.flag && spec.flag) line = spec.flag + line;
       return cells.some(Boolean) ? line : '';
     },

@@ -81,7 +81,7 @@
         its number and heading (and the chapter's name over the first slide of a chapter, after `previous`) and its picture renewed only when they changed, its marks (open, skipped) set. */
     filmLine(scene, index, previous, mark = null, key = '') {
       // a slide keeps its cell (found by its name): a moved slide only gets its new number, an edited one only a new picture
-      const words = editorLanguages.code(), markup = scene.outerHTML, title = slideHeadingOf(scene, words), chapter = editorLanguages.titleOf(scene);   // (round 255: in the language the slides are edited in)
+      const words = editorLanguages.code(), markup = words + scene.outerHTML, title = slideHeadingOf(scene, words), chapter = editorLanguages.titleOf(scene);   // (round 255: in the language the slides are edited in)
       const opens = !previous || editorLanguages.titleOf(previous) !== chapter ? chapter : '';   // (the slides of one chapter differ by their own headings)
       let line = this.kept.get(key);
       if (!line) {

@@ -168,7 +168,14 @@
     /** A press on a tile: a switch turns its card's input (with the card's Undo message), Theme and Size change at once, Easy reading turns on and off, a button tile presses its button, the others open their card. */
     press(button) {
       const name = button.dataset.quick, panel = settingsPanel;
-      if (name.startsWith('theme-')) { phoneView.useComfort(name.slice(6)); panel.render(); return; }
+      if (name.startsWith('theme-')) {
+        if (colorSettings.hasOverrides() && !askToConfirm(ui('confirm.switchThemeLosesColours', { name: button.textContent.trim() }))) return;
+        const before = panel.themeState();
+        phoneView.useComfort(name.slice(6));
+        panel.render();
+        panel.undoToast(ui('settings.undoChanged', { name: ui('settings.themeHeading'), value: button.textContent.trim() }), () => panel.putThemeState(before));
+        return;
+      }
       if (name.startsWith('size')) { if (!button.hasAttribute('aria-disabled')) phoneView.stepTextScale(Number(name.slice(4))); this.paint(); return; }
       const [, , , , kind, target] = QUICK_TILES.find(tile => tile[0] === name);
       if (kind === 'switch' && button.getAttribute('role') === 'switch') {

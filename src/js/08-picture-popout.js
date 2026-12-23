@@ -72,7 +72,11 @@
     /** Keys: Enter or Space on a picture that has the keyboard opens it; while open, Esc, Next and Back close it. True when it took the key. */
     onKey(event) {
       if (this.layer) {
-        if (event.key !== 'Escape' && !isKey(event, 'next') && !isKey(event, 'back')) return false;
+        if (event.key !== 'Escape' && !isKey(event, 'next') && !isKey(event, 'back')) {   // (Tab and the one-letter shortcuts stay behind the open picture; F is full screen)
+          if (!(event.key === 'Tab' || (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() !== 'f'))) return false;
+          event.preventDefault();
+          return true;
+        }
         event.preventDefault();
         if (!event.repeat) this.close();
         return true;

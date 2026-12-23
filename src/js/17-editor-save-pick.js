@@ -269,7 +269,9 @@
     async writeNewFile(suggestedName, html, noEditor) {
       const preview = noEditor ? { label: ui('editor.previewSaved'), run: () => this.previewSaved(html) } : undefined;   // (a copy for viewing: see it as they will)
       if (!this.canWriteFiles()) {
-        downloadFile(suggestedName, await packedTextsOf(html), 'text/html');
+        const packed = await packedTextsOf(html);
+        downloadFile(suggestedName, packed, 'text/html');
+        document.dispatchEvent(new CustomEvent('deck-file-made', { detail: { size: new Blob([packed]).size } }));
         showToast(noEditor ? ui('editor.downloadedCopy', { file: suggestedName }) : ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: suggestedName }), null, preview);
         return true;
       }
@@ -281,6 +283,7 @@
       html = await packedTextsOf(html);   // (after the save window: it needs the click behind it)
       if (handle === PICKER_FAILED) {   // (the browser would not open its save window: the copy goes to the Downloads folder)
         downloadFile(suggestedName, html, 'text/html');
+        document.dispatchEvent(new CustomEvent('deck-file-made', { detail: { size: new Blob([html]).size } }));
         showToast(ui('editor.savedToDownloads', { file: suggestedName }), null, preview);
         return true;
       }

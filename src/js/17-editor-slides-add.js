@@ -180,6 +180,7 @@
         });
         if (this.slideClipboardTakes) this.takeFilesAlong(entries.map(entry => entry.scene), this.slideClipboardTakes.files, this.slideClipboardTakes.animations);
         editorTalkView.joinCut(entries);
+        editorTalkView.joinActive(entries.filter(entry => !entry.memberships).map(entry => entry.scene));
       }, { render: false }); } finally { this.nextLabel = label; }
       this.stepAt(added);
       this.slidePicks = null;
@@ -271,7 +272,7 @@
     /** Where each line of the slide list is (by slide name), taken before a move. */
     slideListTops() {
       const scenes = this.modelScenes();
-      return new Map(Array.from(this.element.querySelector('.editor-slide-list').children, item => [scenes[item.dataset.index].getAttribute('data-name'), item.getBoundingClientRect().top]));
+      return new Map(Array.from(this.element.querySelector('.editor-slide-list').children).filter(item => scenes[item.dataset.index]).map(item => [scenes[item.dataset.index].getAttribute('data-name'), item.getBoundingClientRect().top]));   // (a list not yet drawn again after Undo has a line too many)
     },
     /** After a move the lines glide from their old places to the new ones (the lines are drawn in the new order at once). */
     glideSlideList(tops) {

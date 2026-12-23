@@ -8,7 +8,7 @@
      what changed is written: a title into the slide's heading, a point into the list item it came from (a moved item keeps
      its translations, comments and click step). A new title row makes a new slide (title and points). What the outline cannot
      show (pictures, cards, charts, other texts, the notes) stays as it is and shows as a chip under the title. */
-  const OUTLINE_SKIP = '.chart, table, nav, button, [data-block], [data-from-table], [data-no-edit], [data-edit-attr], [data-fx-runtime], [data-goto], .speaker-notes, .quiz-answers';
+  const OUTLINE_SKIP = '.chart, table, nav, button, [data-block], [data-from-table], [data-no-edit], [data-edit-attr], [data-fx-runtime], [data-goto], .speaker-notes, .quiz-answers, .process-steps';
 
   /** The outline's rows ({ level: 0 title, 1 point, 2 sub-point; ref; text }) as slides, compared with `before` (the deck as read:
       [{ ref, title, points: [{ ref, text, level }] }]): { slides: [{ ref, at, title, titleChanged, points: [{ ref, at, text, level, changed }],
@@ -150,7 +150,7 @@
       return false;
     },
     /** The slide's title text: its first h1 or h2 you can type in (not one with a counted number, at any depth: typing here would make it plain words), else null. */
-    headingOf(scene) { return Array.from(scene.querySelectorAll('h1, h2')).find(heading => !this.skipped(heading, scene) && editorLanguages.isTextUnit(heading) && !heading.querySelector('.count-up, [data-edit-attr], [data-no-edit]')) || null; },
+    headingOf(scene) { return Array.from(scene.querySelectorAll('h1, h2')).find(heading => !this.skipped(heading, scene) && (editorLanguages.isTextUnit(heading) || editorLanguages.inlineOnly(heading)) && !heading.querySelector('.count-up, [data-edit-attr], [data-no-edit]')) || null; },
     /** The list inside a list item (its sub-points), else null. */
     nestedOf(item) { const last = item.lastElementChild; return last && (last.tagName === 'UL' || last.tagName === 'OL') ? last : null; },
     /** A list item as a point { item, unit } (unit: the element that holds its words, the item or its one span), else null. */

@@ -65,7 +65,7 @@
       // the days beside the rows (Monday first, in the slides' language) and a week number every 4 weeks above the columns
       const days = chartPart('div', 'days'), ticks = chartPart('div', 'weeks');
       let dayName = index => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][index];
-      try { const format = new Intl.DateTimeFormat(document.documentElement.lang || 'en', { weekday: 'short' }); dayName = index => format.format(new Date(2024, 0, 1 + index)); } catch (e) { /* an unknown language: English */ }
+      try { const format = new Intl.DateTimeFormat(shownLanguage(), { weekday: 'short' }); dayName = index => format.format(new Date(2024, 0, 1 + index)); } catch (e) { /* an unknown language: English */ }
       for (let index = 0; index < 7; index++) days.appendChild(document.createElement('span')).textContent = dayName(index);
       for (let week = 0; week < weeks; week += 4) { const tick = ticks.appendChild(document.createElement('span')); tick.textContent = String(week + 1); tick.style.gridColumn = String(week + 1); }
       el.append(ticks, days, grid);

@@ -64,7 +64,7 @@
       element.addEventListener('pointerdown', event => {
         this.escapeAt = 0; this.byKeyboard = false; this.keyTravel = false;   // (a click ends "press Esc again" and the keyboard's travel with Tab and F6)
         this.pointedField = event.target.closest('input, textarea, select');
-        this.holdPanel = this.fieldsTyped.has(document.activeElement) && !!event.target.closest('.editor-panel-body');   // (typed, then a click: the panel is drawn again after the click, not under it)
+        this.holdPanel = event.button === 0 && this.fieldsTyped.has(document.activeElement) && !!event.target.closest('.editor-panel-body');   // (typed, then a click: the panel is drawn again after the click, not under it)
       }, true);
       ['pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, () => { if (this.holdPanel) setTimeout(() => { this.holdPanel = false; this.renderPanel(); }); }, true));
       // a field typed in since it got the keyboard or since its value went in: Ctrl+Z undoes its own typing (fieldUndoesItself)
@@ -88,6 +88,7 @@
       // would end before the browser database finishes) the browser asks "Leave site?", also with the editor closed.
       // With the editor open and changes unsaved it always asks; with it closed a written draft keeps the changes.
       window.addEventListener('beforeunload', event => {
+        runSafely('outline', () => editorOutline.flush());
         runSafely('typing', () => editorCanvas.finishTyping());   // (words typed in the last 400 ms are written back first, so the draft and the question see them)
         if (this.draftPending) this.flushDraft();
         const writing = this.draftWrites > 0;
@@ -97,7 +98,7 @@
       // the page is hidden or left (another tab, the window closed): the latest change goes into the draft at once
       const draftNow = () => { if (this.draftPending) this.flushDraft(); };
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { runSafely('typing', () => { if (editorCanvas.typingRecorded) editorCanvas.writeBack(); }); draftNow(); } });   // (hidden: the typed words are written, typing goes on)
-      window.addEventListener('pagehide', () => { runSafely('typing', () => editorCanvas.finishTyping()); draftNow(); });
+      window.addEventListener('pagehide', () => { runSafely('outline', () => editorOutline.flush()); runSafely('typing', () => editorCanvas.finishTyping()); draftNow(); });
     },
     /** The top bar: menus, Undo and Redo, Insert, Find, the language, Play, Save and Close. */
     topBarHtml() {

@@ -118,7 +118,7 @@ function split(locked) {
   const first = doc.querySelector('section'), model = doc.querySelector('ul'), list = { setAttribute() {}, removeAttribute() {} };
   let second = null;
   doc.createTreeWalker = root => { const texts = root.childNodes.filter(node => node.nodeType === 3); texts.forEach(node => Object.defineProperty(node, 'nodeValue', { configurable: true, get: () => node.text, set: value => { node.text = value; } })); let at = -1; return { nextNode: () => ++at < texts.length, get currentNode() { return texts[at]; } }; };
-  const context = load([['splitSlide', FIT], 'dropOwnMarks'], { ui, showToast() {}, Node: { TEXT_NODE: 3 }, NodeFilter: { SHOW_TEXT: 4 },
+  const context = load([['splitSlide', FIT], 'dropOwnMarks'], { editorTalkView: { joinWith() {} }, ui, showToast() {}, Node: { TEXT_NODE: 3 }, NodeFilter: { SHOW_TEXT: 4 },
     editorLayers: { refuses: () => locked, refusesRemoval: () => locked },
     editorCanvas: { selected: list, finishTyping() {}, writeBack: () => model.setAttribute('data-split-list', '') },   // (the canvas list is another element than the model's)
     editor: { model: doc, selected: first, edit: run => run(), insertSlide: source => { second = source.cloneNode(); source.after(second); return second; }, changed() {}, renderAll() {}, undoToast() {} } });

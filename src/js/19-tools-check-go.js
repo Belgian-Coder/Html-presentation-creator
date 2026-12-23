@@ -124,7 +124,7 @@
       const linked = targets.filter(target => !translated.includes(target) && this.qrCodeOfLink(target));
       targets = Array.from(new Set(targets.filter(target => !translated.includes(target) && !linked.includes(target)).map(target => this.soleLineOf(target) || this.exampleHeadingOf(target) || target)));
       const emptied = targets.filter(target => this.sampleKeepsPlace(target)), removed = targets.filter(target => !emptied.includes(target));
-      if (editorLayers.refusesRemoval(removed) || (emptied.length && editorLayers.refuses(emptied))) return null;
+      if (editorLayers.refusesRemoval(removed) || (emptied.length + translated.length + linked.length && editorLayers.refuses(emptied.concat(translated, linked)))) return null;
       if (label) editor.nextLabel = label;
       try {
         editorCanvas.change(() => {

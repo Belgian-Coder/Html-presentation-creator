@@ -40,7 +40,7 @@
         if (!input.matches('[data-c]') || state.quiet || !input.isConnected || !this.isNumber(state, Number(input.dataset.r), Number(input.dataset.c))) return;
         const number = input.value.trim() && dataNumber(input.value, documentDecimalMark() === ',');
         if (number && this.showText(number.text, true) !== input.value) {
-          if (number.moved && this.unitOf(state) !== null) { this.snap(state); state.unit = dataUnitText(number.moved); state.dirtyUnit = true; const unitInput = state.box.querySelector('[data-grid-unit]'); if (unitInput) unitInput.value = state.unit; this.say(state, ui('grid.unitSet', { unit: number.moved })); }
+          if (number.moved && this.unitOf(state) !== null) { if (state.typing !== input) this.snap(state); state.unit = dataUnitText(number.moved); state.dirtyUnit = true; const unitInput = state.box.querySelector('[data-grid-unit]'); if (unitInput) unitInput.value = state.unit; this.say(state, ui('grid.unitSet', { unit: number.moved })); }
           input.value = this.showText(number.text, true); state.rows[input.dataset.r].cells[input.dataset.c] = number.text; this.later(state);
         }
       });

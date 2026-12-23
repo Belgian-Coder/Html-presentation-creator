@@ -256,9 +256,9 @@
       if (wrapper && host.contains(wrapper) && wrapper !== host) {
         wrapper.replaceWith(...wrapper.childNodes);
       } else {
-        const text = range.toString();
-        range.deleteContents();
-        range.insertNode(document.createTextNode(text));
+        const words = range.extractContents();   // (only the formatting goes: line breaks and counted numbers stay)
+        Array.from(words.querySelectorAll('b, strong, i, em, s, u, sup, sub, small, mark, span:not(.count-up), a')).forEach(part => { if (!part.closest('.count-up')) part.replaceWith(...part.childNodes); });
+        range.insertNode(words);
       }
       host.querySelectorAll('span:empty, b:empty, strong:empty, small:empty, em:empty, s:empty, u:empty, sup:empty, sub:empty, a:empty').forEach(empty => empty.remove());
     },

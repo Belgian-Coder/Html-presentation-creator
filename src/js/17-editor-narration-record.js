@@ -116,7 +116,7 @@
       if (!dataUrl) { showToast(ui('editor.narrationNoRecorder')); this.draw(); return; }
       const length = (await this.measure(dataUrl)) || timed;   // (the length of the sound itself; the clock only when the browser cannot tell)
       const latest = Math.max(0, Math.round((length - 0.5) * 10) / 10);   // (a step marked at the very end still shows before the sound ends)
-      this.keep(dataUrl, length, take.steps.map(time => Math.min(time, latest)), 'editor.narrationHistory', take);
+      await this.keep(dataUrl, length, take.steps.map(time => Math.min(time, latest)), 'editor.narrationHistory', take);
     },
     /** A data: URL as the file keeps sounds ("data:audio/webm;base64,…": no codecs part, the common types only); '' when it is not a sound we keep. */
     normalized(dataUrl) {
@@ -134,7 +134,7 @@
     target() { return { name: this.name, lang: this.lang }; },
     /** Runs `work(assets)` on the model as ONE undo step named by `labelKey`, on the slide and language of `target` (asked for now: a sound may be read for a moment while the window goes on); files no slide names any more are dropped from the block. `done` runs only when the step was made. */
     change(labelKey, work, target = this.target(), done = null, needs = null) {
-      editor.whenModelFree().then(free => {
+      return editor.whenModelFree().then(free => {
         const shown = this.target();
         this.name = target.name; this.lang = target.lang;
         let made = false;
@@ -170,7 +170,7 @@
       const shown = target.name === this.name && target.lang === this.lang;   // (else the window went on: what it plays and says there stays)
       if (shown) this.stopPlayer();
       this.peaks = {};   // (a new take may reuse a freed file name)
-      this.change(labelKey, (assets, scene) => {
+      const kept = this.change(labelKey, (assets, scene) => {
         const hint = 'narration-' + scene.getAttribute('data-name') + (this.lang ? '-' + this.lang : '');
         scene.removeAttribute(this.at('data-narration-captions'));   // (the words belonged to the old sound)
         scene.setAttribute(this.at('data-narration'), addAsset(assets, dataUrl, hint));
@@ -178,6 +178,7 @@
         if (steps.length) scene.setAttribute(this.at('data-narration-steps'), steps.join(',')); else scene.removeAttribute(this.at('data-narration-steps'));
       }, target, () => this.said(ui(target.failed ? 'editor.narrationStoppedEarly' : 'editor.narrationSaved', { length: this.secondsText(length) })));
       if (shown) this.note = '';
+      return kept;
     },
     /** Delete narration: the sound, its times and its captions leave the slide (one undo step). */
     remove() {
@@ -205,7 +206,7 @@
           this.taking = (this.taking || 0) + 1;
           try {
             const length = await this.measure(dataUrl);
-            this.keep(dataUrl, length, [], 'editor.narrationHistoryImport', target);
+            await this.keep(dataUrl, length, [], 'editor.narrationHistoryImport', target);
           } finally { this.taking--; }
         }, { kind: 'none' });
       });

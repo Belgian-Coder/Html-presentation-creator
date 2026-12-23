@@ -94,10 +94,10 @@
       if (!thread) return;
       editorTools.goToFinding(scene, thread.element);
       editor.panelTab = 'comments';
-      if (thread.done) this.resolved = true;
+      this.resolved = !!thread.done;
       editor.renderPanel();
       editorCommands.openDock('right');
-      const card = editor.element.querySelector('.comment-card[data-slide="' + scene.getAttribute('data-name') + '"][data-n="' + n + '"]');
+      const card = editor.element.querySelector('.comment-card[data-slide="' + CSS.escape(scene.getAttribute('data-name') || '') + '"][data-n="' + n + '"]');
       if (card) { card.scrollIntoView({ block: 'nearest' }); playAgain(card, 'is-pulsing'); }
       this.pulse(editorCanvas.selected);
     },
@@ -134,7 +134,7 @@
       if (this.boundBody !== body) {
         this.boundBody = body;
         body.addEventListener('keydown', event => {   // Enter sends a reply, or a new comment on the selected element
-          if (event.key !== 'Enter') return;
+          if (event.key !== 'Enter' || event.isComposing) return;
           if (event.target.matches('.comment-reply')) { event.preventDefault(); this.reply(Number(event.target.dataset.commentReply), event.target.value); }
           else if (event.target.matches('.comment-new')) { event.preventDefault(); this.add(event.target.value); }
         });
@@ -175,7 +175,7 @@
     reply(index, text) {
       const item = this.items[index];
       text = String(text).replace(/\s+/g, ' ').trim();
-      if (item && text) this.change(item, 'editor.commentReplyHistory', element => element.setAttribute('data-editor-note', element.getAttribute('data-editor-note').trim() + '\n' + text));
+      if (item && text) this.change(item, 'editor.commentReplyHistory', element => { element.setAttribute('data-editor-note', element.getAttribute('data-editor-note').trim() + '\n' + text); element.removeAttribute('data-editor-note-done'); });
     },
     /** A new comment on the selected element: a line in its note (one undo step). */
     add(text) {
@@ -184,7 +184,7 @@
       if (!element || !text) return;
       const note = (element.getAttribute('data-editor-note') || '').trim();
       editor.nextLabel = ui('editor.commentAddHistory');
-      try { editorCanvas.change(() => element.setAttribute('data-editor-note', note ? note + '\n' + text : text)); } finally { editor.nextLabel = null; }
+      try { editorCanvas.change(() => { element.setAttribute('data-editor-note', note ? note + '\n' + text : text); element.removeAttribute('data-editor-note-done'); }); } finally { editor.nextLabel = null; }
     },
     /** The thread of a card as the slides hold it now: typing on the slide is written back first, which makes the slide's elements anew. null when it is gone. */
     live(item) {

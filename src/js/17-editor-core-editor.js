@@ -83,6 +83,8 @@
       readAloud.stopWords();
       readAloud.stop();   // (Read aloud of the slide ends: no voice or caption behind the editor)
       liveCamera.stopAll();   // (the camera of the talk goes off)
+      stage.querySelectorAll('.fx-livescreen').forEach(el => liveScreen.stop(el));   // (screen sharing and the microphone never run behind the editor)
+      stage.querySelectorAll('.fx-applause').forEach(el => applauseMeter.stopListening(el));
       if (!this.model || this.modelLoading) await (this.modelLoading || (this.modelLoading = this.loadModel().finally(() => { this.modelLoading = null; })));   // (a second E press waits for the same question)
       dataBlocks.remember(this.model);   // (the data blocks that cannot be read as opened: every save writes their text back, also after a change made to one)
       await Promise.all([...EDITOR_PACKED_BLOCKS.map(id => readPackedJson(id, this.model)), readPackedJson('deckIconLibrary')]);   // the packed data blocks, unpacked once (read at once from then on: packedJsonNow)
@@ -200,6 +202,7 @@
     workTheme() { return this.draftTheme !== undefined ? this.draftTheme : JSON.stringify(settingsPanel.themeState()); },
     /** Discard (the strip after closing): the unsaved work and its draft go; the next opening starts from the file; the page keeps the file's theme. */
     async discardWork() {
+      (this.history || []).forEach(step => { if (step.inkTaken) ink.bringBack(step.inkTaken); });   // (drawings Keep drawings took from the talk: the file that would hold them is not saved)
       if (this.savedAhead) {   // (the file is newer than this page: it is opened again, not put back to the older text; the draft goes first and the note of that save says so: old browser settings are cleared as after any save, no editor, nothing discarded comes back)
         clearTimeout(this.draftTimer);
         Object.assign(this, { draftPending: false, dirty: false, draftFailed: false });

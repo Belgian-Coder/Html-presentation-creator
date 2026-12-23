@@ -77,6 +77,7 @@
         if (after) this.after.set(element, after);
         this.returns.set(element, focusReturn.take(element));
         element.hidden = false;
+        if (element.inert) { element.inert = false; element.style.zIndex = String((Number(getComputedStyle(this.open[this.open.length - 1]).zIndex) || 90) + 1); }   // (opened before, now behind another window: it comes on top, or nothing can be pressed)
         const behind = Array.from(element.parentNode.children).filter(node => node !== element && !node.inert && !/^(SCRIPT|STYLE|TEMPLATE)$/.test(node.tagName));
         behind.forEach(node => { node.inert = true; });
         this.behind.set(element, behind);

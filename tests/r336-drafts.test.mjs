@@ -131,7 +131,7 @@ test('Save waits for a recording and for its take', () => {
 test('typed spoken words are kept when the window leaves the slide', () => {
   const kept = [];
   const { keepTypedWords } = load(['keepTypedWords'], { editor: { model: {} } });
-  const narration = typed => ({ state: 'idle', name: 'a', ttsFor: 'a', box: { querySelector: () => ({ value: typed }) }, sceneNow: () => ({ getAttribute: () => 'Hello' }), at: name => name, saveSpoken: (words, now) => kept.push([words, now]), keepTypedWords });
+  const narration = typed => ({ state: 'idle', name: 'a', ttsFor: 'a', box: { querySelector: selector => (selector === '.narr-tts-text' ? { value: typed } : null) }, sceneNow: () => ({ getAttribute: () => 'Hello' }), at: name => name, saveSpoken: (words, now) => kept.push([words, now]), keepTypedWords });
   narration('Hello\n').keepTypedWords();
   narration('Hello there').keepTypedWords();
   assert.deepEqual(kept, [['Hello there', true]]);

@@ -9,7 +9,7 @@
 
   /** True when the phone view applies: a finger, upright, at most 1024 px wide (a phone or a tablet held upright), and a plain viewing window. */
   function phoneViewApplies(view) {
-    return !!view.coarse && view.width <= 1024 && view.height > view.width && !view.follows && !view.presenter && !view.narrated && !view.review;
+    return !!view.coarse && view.width <= 1024 && view.height > view.width && !view.follows && !view.presenter && !view.narrated && !view.review && !view.editing;
   }
 
   /** The interface text key of a hint of the words for this device (round 252): `key` on a touch screen, its "Pointer" twin with a mouse ("Click your answer", the words beside a zoomed slide). */
@@ -98,7 +98,7 @@
 
     /** Turns the phone view on or off for this window's size (fitStageToWindow calls it), and keeps the slide's height for the css. */
     check() {
-      const size = windowSize(), phone = phoneViewApplies({ coarse: isTouchScreen(), width: size.width, height: size.height, follows: sync.kind.follows || sync.isAudience,
+      const size = windowSize(), phone = phoneViewApplies({ coarse: isTouchScreen(), width: size.width, height: size.height, editing: deck.classList.contains('is-editing'), follows: sync.kind.follows || sync.isAudience,
         presenter: stage.parentElement !== deck, narrated: deck.hasAttribute('data-narrated'), review: deck.hasAttribute('data-review') });
       const zoom = !phone && zoomReading.applies(), on = phone || zoom;   // (round 250: a laptop zoomed in gets the same words, beside a small slide)
       zoomReading.mark(zoom);

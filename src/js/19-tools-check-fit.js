@@ -344,6 +344,7 @@
           list.removeAttribute('data-split-list');
           const first = editor.selected, second = editor.insertSlide(first, first);
           const seconds = parseInt(first.getAttribute('data-estimate'), 10) || 0;
+          editorTalkView.joinWith(first, [second]);
           [first, second].forEach((scene, part) => {
             const target = scene.querySelector('[data-split-list]');
             if (!target) return;
@@ -409,6 +410,7 @@
           carriedOver.forEach(moved => moved.removeAttribute('data-move-block'));
           this.dropCopiedMarks(second, carriedOver);
           second.querySelectorAll(':scope > .speaker-notes').forEach(notes => { notes.innerHTML = ''; });   // (the notes stay with the slide they were written for)
+          editorTalkView.joinWith(first, [second]);
           [first, second].forEach(scene => { this.closeClickGaps(scene); editor.changed(scene); });
         }, { render: false });
         editor.nextLabel = null;

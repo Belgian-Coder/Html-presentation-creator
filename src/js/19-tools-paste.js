@@ -113,11 +113,13 @@
         this.pasteChange(() => {
           const order = editorCanvas.nextOrder();
           const template = document.createElement('template');
+          let added = [];
           const pointsOf = () => lines.map((line, n) => '<li class="reveal" style="--order:' + (order + n) + '">' + escapeHtml(line.replace(marker, '').trim().slice(0, this.pasteItemMax)) + '</li>').join('');
           if (listed && hostList) {   // a list item is selected: the points join that list, after it
             template.innerHTML = pointsOf();
             let after = anchor;
-            Array.from(template.content.children).forEach(item => { after.after(item); after = item; });
+            added = Array.from(template.content.children);
+            added.forEach(item => { after.after(item); after = item; });
             editorCanvas.selected = after;
           } else {
             if (tabbed) {   // the first row: the headings
@@ -132,6 +134,8 @@
             editorCanvas.selected = block;
           }
           this.group = [];
+          const shown = editorCanvas.selected;
+          (listed && hostList ? added : shown ? Array.from(shown.querySelectorAll('li, td, th')) : []).forEach(part => { if (!editorLanguages.sameInEveryLanguage(part.textContent)) editorCanvas.markShownLanguage(part); });   // (another language shown: the pasted words are that language's)
         });
         if (listed) {
           const lost = this.pasteLosses(rows, lines.map(line => line.replace(marker, '').trim()));
@@ -160,6 +164,7 @@
         editorCanvas.placeBlock(box, null);
         this.fitPastedBox(box);
         this.moveOffOthers(box);
+        editorCanvas.markShownLanguage(box);
         editorCanvas.selected = box;
       });
     },

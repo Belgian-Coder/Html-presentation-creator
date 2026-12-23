@@ -104,7 +104,7 @@ test('Show as chart keeps a freely placed table free, with its name, hidden stat
   const scene = doc.querySelector('section'), marked = [];
   const editorCanvas = { scene, offerRoom() {}, change: run => run(), blockHtml: () => '<figure class="chart"><table></table></figure>', markFreeHolder: node => marked.push(node) };
   const context = load(['writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'parseWrittenNumber', 'chartNoteSplit', 'tableAsChart', 'writeChartRows', 'chartLineSplit'], {
-    editorCanvas, editor: {}, ui, showToast() {}, CONFIG: { editor: { chartTableRows: 8 } }, editorLayers: { refuses: () => false },
+    editorCanvas, editor: {}, ui, showToast() {}, CONFIG: { editor: { chartTableRows: 8 } }, editorLanguages: { restoreFromCanvas() {} }, editorLayers: { refuses: () => false },
     chartSeriesOf: () => [], chartRowsOf: () => [], requestAnimationFrame() {}, document: Object.assign(doc, { documentElement: { lang: 'en' }, getElementById: () => null }),
   });
   editorCanvas.writeChartRows = context.writeChartRows;

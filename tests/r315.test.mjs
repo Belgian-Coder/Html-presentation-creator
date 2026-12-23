@@ -99,6 +99,7 @@ test('Find and replace: a chart callout is plain text, in the translation and in
   cell.setAttribute('data-tr-nl', 'R&D piek');
   let code = 'nl';
   const { editorFind } = load(['editorFind'], { NodeFilter: { SHOW_TEXT: 4 }, editor: { model: { createTreeWalker: () => ({ nextNode: () => false }), createElement: () => { throw new Error('a callout read as markup'); } } }, deckLanguages: { translationOf: (element, lang) => element.getAttribute('data-tr-' + lang) },
+    editorLayers: { isLocked: () => false },
     editorLanguages: { code: () => code, unitsOf: () => [{ element: cell, kind: 'note' }], store: (element, lang, value) => element.setAttribute('data-tr-' + lang, value) } });
   const [translated] = editorFind.spotsOf(scene);
   translated.replace(/piek/g, () => 'top');

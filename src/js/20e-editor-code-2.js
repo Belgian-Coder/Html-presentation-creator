@@ -10,10 +10,10 @@
       if (roots.length !== 1 || roots[0].nodeType !== Node.ELEMENT_NODE) return { error: ui('editor.htmlOneRoot') };
       const root = roots[0];
       if (place === 'slide' && !root.matches('section.scene')) return { error: ui('editor.htmlNeedsSection') };
-      if (place === 'element' && root.matches('section, script, style, iframe, frame, object, embed, meta, base, link, noscript')) return { error: ui('editor.htmlNotHere') };
+      if (place === 'element' && root.matches('section, script, style, iframe, frame, object, embed, meta, base, link, noscript, template')) return { error: ui('editor.htmlNotHere') };
       let removed = 0;
       // scripts, and what reaches past the slide: other pages in a frame, the page's address, base or refresh, outside files
-      root.querySelectorAll('script, iframe, frame, object, embed, meta, base, link, noscript').forEach(node => {
+      root.querySelectorAll('script, iframe, frame, object, embed, meta, base, link, noscript, template').forEach(node => {
         if (place === 'slide' && node.parentElement === root && node.matches('script[data-slide-js]') && !this.jsProblem(node.textContent)) { node.type = 'text/plain'; return; }   // the slide's own script (run through hooks) stays
         node.remove();
         removed++;
@@ -33,7 +33,8 @@
       }
       const hidden = value => value.replace(/[\u0000-\u0020\u007f]/g, '').toLowerCase();   // "java&#9;script:" is still javascript: to a browser
       [root, ...root.querySelectorAll('*')].forEach(node => Array.from(node.attributes).forEach(attribute => {
-        if (/^on/i.test(attribute.name) || /^(srcdoc|formaction|action)$/i.test(attribute.name) || /^(javascript|vbscript):/.test(hidden(attribute.value))) { node.removeAttribute(attribute.name); removed++; }
+        if (/^on/i.test(attribute.name) || /^(srcdoc|formaction|action)$/i.test(attribute.name) || /^(javascript|vbscript):|^data:(text\/html|application\/xhtml)/.test(hidden(attribute.value))
+          || (/^(values|to|from|by)$/i.test(attribute.name) && /(javascript|vbscript):/.test(hidden(attribute.value)))) { node.removeAttribute(attribute.name); removed++; }
       }));
       return { node: root, removed };
     },
@@ -192,7 +193,7 @@
         const id = node.getAttribute && node.getAttribute('data-css');
         const block = id && scene.querySelector(':scope > style[data-element-css="' + CSS.escape(id) + '"]');
         if (!block || copy.querySelector('style[data-carried-css="' + CSS.escape(id) + '"]')) return;
-        if (/^(img|hr|br|input)$/i.test(copy.localName)) { copy.setAttribute('data-carried-css', id); copy.setAttribute('data-carried-rules', block.textContent); return; }
+        if (/^(img|hr|br|input|table|thead|tbody|tfoot|tr|colgroup|col)$/i.test(copy.localName)) { copy.setAttribute('data-carried-css', id); copy.setAttribute('data-carried-rules', block.textContent); return; }
         const carried = document.createElement('style');
         carried.setAttribute('data-carried-css', id);
         carried.textContent = block.textContent;

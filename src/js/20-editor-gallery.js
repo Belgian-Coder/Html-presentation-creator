@@ -172,7 +172,7 @@
     fontFamily: { demo: fontDemo, group: fontGroup, preview: previewStyle('fontFamily'), font: true },
     fontHeadings: { demo: fontDemo, group: fontGroup, preview: previewDeckFont, font: true },
     fontText: { demo: fontDemo, group: fontGroup, preview: previewDeckFont, font: true },
-    imageLook: { demo: value => pickSample('<img alt="" src="' + pictureThumbnail(lookImage()) + '" style="filter: ' + escapeHtml(value) + '">', 'gallery-look'), preview: previewLook,
+    imageLook: { demo: value => pickSample('<img alt="" src="' + escapeHtml(pictureThumbnail(lookImage())) + '" style="filter: ' + escapeHtml(value) + '">', 'gallery-look'), preview: previewLook,
       group: value => (value.startsWith('url(') ? 'editor.lookGroupDuotone' : 'editor.lookGroupFilters') },
     border: { demo: value => pickSample('<i style="color: var(--color-text); border: ' + escapeHtml(value || nowOf('border')) + '"></i>'), preview: previewStyle('border') },
     padding: { demo: value => pickSample('<i style="padding: ' + escapeHtml(value || nowOf('paddingTop')) + '"><u></u></i>', 'gallery-padding'), preview: previewStyle('padding') },

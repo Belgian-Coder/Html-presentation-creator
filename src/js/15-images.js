@@ -190,7 +190,7 @@
     openDatabase() {
       if (this.database) return this.database;
       this.database = openIdb('deck-images', 1, { images: undefined });
-      this.database.catch(() => {});   // blocked storage: swaps then last until the page closes
+      this.database.catch(() => { this.database = null; });   // blocked storage: swaps then last until the page closes; a passing failure is tried again
       return this.database;
     },
     /** A read or write in the database; resolves to undefined when the browser blocks it. */

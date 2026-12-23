@@ -329,7 +329,8 @@
       if (!scene) return;
       const tidy = words => String(words || '').split('\n').map(line => line.trim()).filter(Boolean).join('\n');
       const words = this.box.querySelector('.narr-tts-text').value;
-      if (tidy(words) !== tidy(scene.getAttribute(this.at('data-narration-tts')))) this.saveSpoken(words, true);
+      const voice = this.box.querySelector('[data-narr-voice]');
+      if (tidy(words) !== tidy(scene.getAttribute(this.at('data-narration-tts'))) || (tidy(words) && voice && voice.value !== (scene.getAttribute(this.at('data-narration-voice')) || ''))) this.saveSpoken(words, true);
     },
     /** A run of Translate the script belongs to the slide and language it began on: it is dropped. */
     stopTranslating() { this.translateRun++; this.translating = false; },

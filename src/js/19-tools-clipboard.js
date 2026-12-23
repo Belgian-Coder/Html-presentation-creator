@@ -178,7 +178,10 @@
     /** Turns a table into a chart (one undo step): its first column names the bars, the number columns (up to 4) are the series. A table with no numbers stays. */
     tableAsChart(table) {
       if (!table || !editorCanvas.scene || !editorCanvas.scene.contains(table) || editorLayers.refuses([table])) return;
-      const rows = Array.from(table.rows).map(row => Array.from(row.cells).map(cell => cell.textContent.replace(/\s+/g, ' ').trim())).filter(row => row.length > 1);
+      const source = table.cloneNode(true);
+      editorLanguages.restoreFromCanvas(source);   // (another language shown: the chart is made from the original words, translations carried)
+      const sourceCells = Array.from(source.rows).map(row => Array.from(row.cells)).filter(row => row.length > 1);
+      const rows = sourceCells.map(row => row.map(cell => cell.textContent.replace(/\s+/g, ' ').trim()));
       if (rows.length < 2) { showToast(ui('editor.tableAsChartNone')); return; }
       const columns = Math.max(...rows.map(row => row.length));
       let width = Math.min(columns, 5);
@@ -221,12 +224,15 @@
             if (callout) row.cells[c].setAttribute('data-note', part.note);
             if (callout && part.step) row.cells[c].setAttribute('data-note-step', String(part.step));
           }));
+          const carry = (from, to) => from && Array.from(from.attributes).filter(attribute => /^data-(?:tr-|trans-state$|editor-note|review-ids$)/.test(attribute.name)).forEach(attribute => to.setAttribute(attribute.name, attribute.value));
+          names.forEach((name, s) => carry(hasHeader && sourceCells[0][s + 1], written[0].cells[s + 1]));
+          written.slice(names.length ? 1 : 0).forEach((row, n) => carry(sourceCells[n + (hasHeader ? 1 : 0)] && sourceCells[n + (hasHeader ? 1 : 0)][0], row.cells[0]));
           chart.querySelectorAll('[data-sample]').forEach(node => node.removeAttribute('data-sample'));
           chart.querySelectorAll('figcaption').forEach(caption => caption.remove());   // (the template's caption is an English example, never the writer's words)
           if (table.hasAttribute('style')) chart.setAttribute('style', table.getAttribute('style'));   // (the same place in the build order)
           if (table.classList.contains('reveal')) chart.classList.add('reveal');
           if (table.classList.contains('is-free')) chart.classList.add('is-free');
-          ['data-editor-name', 'data-editor-hidden', 'data-css', 'data-reveal-step', 'data-reveal-effect', 'data-animation', 'data-editor-step-added'].forEach(name => { if (table.hasAttribute(name)) chart.setAttribute(name, table.getAttribute(name)); });   // (the same click and animation)
+          ['data-editor-note', 'data-editor-note-done', 'data-review-ids', 'data-rid', 'data-editor-name', 'data-editor-hidden', 'data-css', 'data-reveal-step', 'data-reveal-effect', 'data-animation', 'data-editor-step-added'].forEach(name => { if (table.hasAttribute(name)) chart.setAttribute(name, table.getAttribute(name)); });   // (the same click and animation)
           table.replaceWith(chart);
           if (chart.classList.contains('is-free')) editorCanvas.markFreeHolder(chart.parentElement);
           editorCanvas.selected = chart;
@@ -368,6 +374,7 @@
           const first = editor.selected;
           groups.forEach(() => {
             const second = editor.insertSlide(first, made[made.length - 1] || first);
+            editorTalkView.joinWith(first, [second]);
             second.querySelectorAll(':scope > .content > *, :scope > .is-free').forEach(child => { if (!child.matches('h1, h2, style, script, template') && !child.querySelector('h1, h2')) child.remove(); });
             second.querySelectorAll(':scope > .speaker-notes').forEach(notes => { notes.innerHTML = ''; });   // (the notes stay with the slide they were written for)
             this.cleanCopiedSlide(second);

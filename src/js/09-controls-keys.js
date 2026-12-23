@@ -315,6 +315,7 @@
     if ((isNext || isBack) && isBlank()) {    // the first press after a black screen only shows the slide again
       event.preventDefault();
       setBlank(false);
+      updatePresenterView();
       return;
     }
     if ((isNext || isBack) && event.repeat) {  // a held button never skips slides

@@ -27,7 +27,7 @@
         'crop-image': () => {   // ✂ Crop…: a window to choose which part of the picture shows
           const image = element && (element.matches('img') ? element : element.querySelector('img'));
           if (!image) { showToast(ui('cmd.needsImage')); return; }
-          this.openCrop(image);
+          if (!editorLayers.refuses([image])) this.openCrop(image);
         },
         'adjust-reset': () => {   // Brightness, Contrast and Colour back to as it is (the look stays)
           const image = element && (element.matches('img') ? element : element.querySelector('img'));
@@ -59,7 +59,8 @@
         },
         'pick-colour': () => element && !editorLayers.refuses([element]) && this.pickColour(hex => {
           if (!element || element !== editorCanvas.selected) return;   // the selection changed meanwhile
-          editorCanvas.change(() => { element.style.color = hex; });
+          const targets = this.group.length > 1 ? this.group.slice() : [element];
+          if (!editorLayers.refuses(targets)) editorCanvas.change(() => targets.forEach(item => { item.style.color = hex; }));
         }),
       };
     },
@@ -173,8 +174,8 @@
       const ranked = targets.slice().sort((a, b) => z(a) - z(b));
       const over = front && ranked.some(item => Array.from(editorCanvas.scene.querySelectorAll('.is-free')).some(other => !targets.includes(other) && !other.contains(item) && !item.contains(other) && z(other) >= z(item) && (box => (r => r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top)(other.getBoundingClientRect()))(item.getBoundingClientRect())));
       const floor = Math.min(0, ...Array.from(editorCanvas.scene.querySelectorAll('.is-free')).filter(other => !targets.includes(other)).map(z));
+      if (front && !over) { showToast(ui('editor.frontAlready')); return; }   // (nothing above: no undo step)
       editorCanvas.change(() => ranked.forEach((item, rank) => { item.style.zIndex = front ? base + 1 + rank : floor + rank - ranked.length; }));
-      if (front && !over) showToast(ui('editor.frontAlready'));
     },
     /** The highest layer number among the slide's free elements (at least 1). */
     highestLayer() {

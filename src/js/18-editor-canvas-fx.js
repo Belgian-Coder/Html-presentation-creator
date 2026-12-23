@@ -201,7 +201,7 @@
       const dropped = type === 'insertFromDrop' && event.dataTransfer ? event.dataTransfer.getData('text/plain') : null;
       if (dropped !== null) {   // (a drop: at the drop place; one line into one line stays the browser's own)
         const target = event.getTargetRanges()[0];
-        if (!target || !/[\r\n]/.test(dropped)) return;
+        if (!target) { event.preventDefault(); return; }   // (every drop goes in as plain words, never the browser's own rich insert)
         const place = document.createRange();
         place.setStart(target.startContainer, target.startOffset);
         place.setEnd(target.endContainer, target.endOffset);

@@ -318,7 +318,7 @@
       this.later(state);
     },
     /** True when a series can be added: a chart with series under 7 of them, or a chart of one series (it gets a second). */
-    canAddSeries(state) { return !!state.spec.chart && (state.spec.series ? state.columns < 8 : state.spec.mode === 'pair'); },
+    canAddSeries(state) { return !!state.spec.chart && (state.spec.series ? state.columns < 9 : state.spec.mode === 'pair'); },
     /** A series column more or less: the header cell of a new one is named, the cells of the rows start empty; a chart of one series becomes one with series first.
         The typing goes to the new series in `row` (Tab past the last column), else to its name. */
     changeSeries(state, step, row) {

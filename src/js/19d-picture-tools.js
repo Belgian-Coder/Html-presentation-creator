@@ -206,6 +206,7 @@
         showToast(ui('editor.cutoutBlocked'));
         return;
       } finally { canvas.width = canvas.height = 0; }
+      if (!/^data:image\/png/i.test(dataUrl)) { showToast(ui('editor.cutoutBlocked')); return; }   // (too big for this browser: "data:,")
       const old = (image.getAttribute('data-asset') || 'picture').replace(/^img\//, '').replace(/\.[^.]+$/, '').replace(/-transparent(-\d+)?$/, '');
       this.cutout = null;
       const fresh = new Image();

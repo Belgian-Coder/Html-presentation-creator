@@ -29,7 +29,7 @@ function asChart(rows, { attributes = '', locked = false } = {}) {
   table.rows.forEach((row, r) => row.cells.forEach((cell, c) => { cell.textContent = rows[r][c]; }));
   const editorCanvas = { scene, selected: null, offerRoom() {}, change: work => work(), blockHtml: () => '<figure class="chart"><table></table></figure>' };
   const context = load(['writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'parseWrittenNumber', 'chartNoteSplit', 'tableAsChart', 'writeChartRows', 'chartLineSplit'], {
-    editorCanvas, editor: {}, ui: key => key, showToast() {}, CONFIG: { editor: { chartTableRows: 8 } }, editorLayers: locks(locked ? [table] : []),
+    editorCanvas, editor: {}, ui: key => key, showToast() {}, CONFIG: { editor: { chartTableRows: 8 } }, editorLanguages: { restoreFromCanvas() {} }, editorLayers: locks(locked ? [table] : []),
     chartSeriesOf: () => [], chartRowsOf: () => [], requestAnimationFrame() {}, ...pageStub(), document: doc,
   });
   editorCanvas.writeChartRows = context.writeChartRows;

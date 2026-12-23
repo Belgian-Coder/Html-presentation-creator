@@ -136,7 +136,7 @@
       recorder.addEventListener('start', () => { current.started = performance.now(); segment.at = Date.now(); segment.cues = segment.cues.slice(-1).map(([name, step]) => [name, step, 0]); });   // (the video's first moment: a kept transcript is timed from it, and the slide then shown is its first one)
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) this.saveChunk(current, event.data); });
       recorder.addEventListener('stop', () => runSafely('take', () => this.finish(current)));
-      recorder.addEventListener('error', () => { if (this.current === current) this.stop(true); });
+      recorder.addEventListener('error', () => { if (this.current === current) { current.failed = true; this.stop(true); } });
       goToSlide(index); if (state.step) goToStep(0);
       deck.classList.add('is-take-recording');
       try { recorder.start(1000); } catch (error) { deck.classList.remove('is-take-recording'); this.current = null; this.notStarted('take.failed', error && error.message, cut); return; }   // (the share ended just now)
@@ -187,7 +187,7 @@
       setTimeout(() => { if (this.current === current) end(); }, failed ? 2500 : 15000);   // (finish runs once)
       try { if (current.recorder.state !== 'inactive') current.recorder.stop(); } catch (error) { end(); }
     },
-    /** The recorder has stopped (by Stop, or by itself after an error): the segment joins the take (in this tab and the store) and the list shows. A retake takes the place of the old end only now that it holds something. */
+    /** The recorder stopped (Stop or error): the segment joins the take and the list shows. A retake replaces the old end only if it holds sound. */
     async finish(current) {
       if (current.finished) return;
       current.finished = true;
@@ -200,7 +200,7 @@
       const segment = current.segment, blob = new Blob(current.chunks, { type: segment.mime.split(';')[0] });
       segment.partial = false;
       segment.ms = segment.ms || Math.round(performance.now() - current.started);
-      if (blob.size && segment.ms > 0) {
+      if (blob.size && segment.ms > 0 && !(current.cut && current.failed)) {   // (failed: old end)
         this.blobs.set(segment.id, blob);
         await current.writes;
         const noted = current.unkept ? null : await this.ask('readwrite', store => store.put(segment));   // (pieces are missing: never a note of the whole length)
