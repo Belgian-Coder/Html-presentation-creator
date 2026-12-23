@@ -1,0 +1,34 @@
+// Unit tests of round 339 (presenting with several windows): the broadcast overlay says what it shows when it is greeted.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { load, plain, until } from './helpers.mjs';
+
+test('a greeted broadcast overlay answers whether a lower third is up, so the button does not turn to Show while it still shows', async () => {
+  const sent = [];
+  const { receive } = load([['receive', '12c-broadcast-overlay.js']], { sendToPeer: (type, payload) => sent.push([type, payload]), setTimeout });
+  const overlay = { box: {}, visible: true, applyLook() {}, caption() {} };
+  receive.call(overlay, { cmd: 'config', captions: false });
+  await until(() => sent.length === 1);
+  overlay.visible = undefined;   // (a window that has just been reloaded)
+  receive.call(overlay, { cmd: 'config', captions: true });
+  await until(() => sent.length === 2);
+  assert.deepEqual(plain(sent), [['overlay-ack', { shown: true }], ['overlay-ack', { shown: false }]]);
+});
+
+test('an overlay window that waits for its first snapshot, as during a hold, still takes its settings and lower thirds', () => {
+  const { ignoresPeerMessage } = load([['ignoresPeerMessage', '05-sync-messages.js']], { sync: { isAudience: true, waitingForSnapshot: true }, audienceIsHeld: () => false });
+  assert.equal(ignoresPeerMessage('overlay'), false);
+  assert.equal(ignoresPeerMessage('step'), true);
+});
+
+test('the open list of extra windows is drawn again when a window stops responding', () => {
+  const panel = { querySelector: () => ({}) };
+  const { renderRow } = load([['renderRow', '12c-extra-windows.js']], { presenter: { panel }, connectHub: { render() {} }, broadcastOverlay: { renderRow() {} } });
+  let status = 'ok', drawn = 0;
+  const windows = { rowKey: '', dialog: { hidden: false }, renderPrompterRow() {}, of: () => [], alive: () => [{}], isAudienceOutput: () => true, status: () => status, renderDialog: () => drawn++ };
+  renderRow.call(windows);
+  renderRow.call(windows);
+  status = 'lost';
+  renderRow.call(windows);
+  assert.equal(drawn, 2);
+});

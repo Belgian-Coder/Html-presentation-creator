@@ -160,7 +160,12 @@
     /** The presenter's message: show, hide or config. */
     receive(payload) {
       if (!this.box) return;
-      if (payload.cmd === 'config') { this.wantCaptions = !!payload.captions; if (!this.wantCaptions) this.caption({}); this.applyLook(); }
+      if (payload.cmd === 'config') {
+        this.wantCaptions = !!payload.captions;
+        if (!this.wantCaptions) this.caption({});
+        this.applyLook();
+        setTimeout(() => sendToPeer('overlay-ack', { shown: !!this.visible }), 0);   // (a presenter window that greets this one hears whether a lower third is up)
+      }
       else if (payload.cmd === 'hide') this.hideThird();
       else if (payload.cmd === 'show') this.showThird(payload);
     },
@@ -239,7 +244,7 @@
   });
   Object.assign(WINDOW_KINDS.overlay, {
     receive: { overlay: payload => broadcastOverlay.receive(payload) }, reply: { 'overlay-ack': (item, payload) => broadcastOverlay.onAck(payload) },   // (a lower third came up or went)
-    greet: item => { broadcastOverlay.sendConfig(item); broadcastOverlay.onAck({ shown: false }); },   // (a window that says hello has just loaded: no lower third is up in it)
+    greet: item => broadcastOverlay.sendConfig(item),   // (the window answers with what it shows: none after a reload, still its lower third after a slow spell)
     setUp: () => broadcastOverlay.setUp(), key: event => broadcastOverlay.onKey(event), onCaption: caption => broadcastOverlay.caption(caption),
   });
 /* PRESENTER-ONLY-END */

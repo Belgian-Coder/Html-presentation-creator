@@ -2,6 +2,14 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
+## Next release
+
+**While presenting**
+
+- **The broadcast overlay's button** keeps saying Hide while the name banner is up, also after the overlay window was slow for a while.
+- **An overlay window opened or reloaded during Hold** gets its captions setting and lower thirds.
+- **The list of open windows** (second audience window) shows at once that one stopped responding or is on another slide.
+
 ## 1.0.7 (23 December 2026)
 
 **Saving and copies**

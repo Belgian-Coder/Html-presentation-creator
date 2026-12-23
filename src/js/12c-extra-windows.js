@@ -263,7 +263,7 @@
       broadcastOverlay.renderRow();
       const confidence = this.of('confidence').length > 0, second = this.alive().some(item => this.isAudienceOutput(item));
       const reading = this.of('reading').length > 0;
-      const key = (confidence ? 'c' : '') + (second ? 's' : '') + (reading ? 'r' : '');
+      const key = (confidence ? 'c' : '') + (second ? 's' : '') + (reading ? 'r' : '') + this.alive().map(item => this.status(item)).join();   // (the open window's list says which one does not respond or is elsewhere)
       if (key === this.rowKey) return;
       this.rowKey = key;
       panel.querySelector('.presenter-confidence-row').hidden = !confidence;

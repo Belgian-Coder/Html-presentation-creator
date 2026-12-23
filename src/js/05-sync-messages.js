@@ -78,7 +78,7 @@
   function ignoresPeerMessage(type) {
     // an audience window that waits for its snapshot takes nothing else: the snapshot has all of it (a message that came before
     // it would be applied to a slide that is about to be replaced, or twice)
-    if (sync.isAudience && sync.waitingForSnapshot && !['snapshot', 'move', 'share'].includes(type)) return true;
+    if (sync.isAudience && sync.waitingForSnapshot && !['snapshot', 'move', 'share', 'overlay'].includes(type)) return true;   // (the stream overlay's settings and lower thirds do not depend on the slide, and during a hold no snapshot comes)
     // the hold screen is up: the audience window takes no slide, click or video from the presenter until the hold ends (its snapshot then brings it to the slide)
     if (audienceIsHeld() && !['hold', 'snapshot', 'blank', 'move', 'share', 'mediacaptions', 'motion', 'calm', 'camera', 'image', 'laser'].includes(type)) return true;
     // what the audience window does while it loads (going to its first slide) is not the presenter's: a Next pressed in
