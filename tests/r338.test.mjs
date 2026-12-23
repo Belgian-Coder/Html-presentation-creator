@@ -48,10 +48,13 @@ test('a new talk with a file of its own locks and announces under that file', ()
 test('a new talk\'s first save moves the two-tab lock also when this tab held none', async () => {
   let closed = 0, taken = 0;
   const { rebind } = load([['rebind', '17-editor-save-transaction.js']], { editor: { isOpen: () => true }, setTimeout });
-  const lock = { release: null, channel: { close: () => closed++ }, take: () => taken++ };
+  const lock = { release: null, named: 'example', name: () => 'mine', channel: { close: () => closed++ }, take: () => { taken++; lock.named = 'mine'; } };
   rebind.call(lock);
   await new Promise(done => setTimeout(done, 20));
   assert.deepEqual([closed, taken, lock.channel], [1, 1, null]);
+  rebind.call(lock);   // (a later save of the same file)
+  await new Promise(done => setTimeout(done, 20));
+  assert.equal(taken, 1);
 });
 
 test('a draft write that ends after closing updates the note over the slides', () => {
@@ -77,14 +80,29 @@ test('replacing a new talk\'s own file takes the save lock', async () => {
 test('newer work that could not be kept keeps the page open after a save', async () => {
   const run = async draftFails => {
     let reloads = 0;
-    const toasts = [];
+    const toasts = [], stamped = [];
     const { reloadAfterSave } = load([['reloadAfterSave', '17-editor-save-pick.js']], {
       DECK_ID: 'deck-1', SESSION_KEYS: { reopenEditor: 'r', heldImports: 'h' }, sessionStorage: { setItem() {}, getItem: () => null }, editorCanvas: {}, editorLanguages: { code: () => '' }, editorTalkView: {},
-      editorVersions: { idle: async () => {} }, location: { reload: () => reloads++ }, showToast: text => toasts.push(text), ui: key => key, setTimeout });
-    const editor = { revision: 2, wroteDraft: true, model: { getElementById: () => ({ getAttribute: () => 'deck-1' }) }, savedPulse() {}, flushDraft: async function () { this.draftFailed = draftFails; }, lastDraftWrite: null };
+      editorVersions: { idle: async () => {} }, location: { reload: () => reloads++ }, showToast: text => toasts.push(text), ui: key => key, setTimeout, deck: { setAttribute: (name, value) => stamped.push([name, value]) } });
+    const editor = { cleanHtml: 'opened', cleanPrint: 'p', revision: 2, wroteDraft: true, model: { getElementById: () => ({ getAttribute: () => 'deck-1' }) }, savedPulse() {}, flushDraft: async function () { this.draftFailed = draftFails; }, lastDraftWrite: null };
     await reloadAfterSave.call(editor, 'stamp', 1);
-    return { reloads, toasts: [...toasts], reloading: editor.reloading, dirty: editor.dirty };
+    return { reloads, toasts: [...toasts], reloading: editor.reloading, dirty: editor.dirty, stamp: stamped.map(each => each[1]).join(), clean: editor.cleanHtml || editor.cleanPrint || '', ahead: !!editor.savedAhead };
   };
-  assert.deepEqual(await run(true), { reloads: 0, toasts: ['editor.savedNotNewest'], reloading: false, dirty: true });
-  assert.deepEqual(await run(false), { reloads: 1, toasts: [], reloading: true, dirty: false });
+  assert.deepEqual(await run(true), { reloads: 0, toasts: ['editor.savedNotNewest'], reloading: false, dirty: true, stamp: 'stamp', clean: '', ahead: true });
+  assert.deepEqual(await run(false), { reloads: 1, toasts: [], reloading: true, dirty: false, stamp: '', clean: 'opened', ahead: false });
+});
+
+test('newer work that cannot be kept where it is offered is downloaded', async () => {
+  const downloads = [], toasts = [];
+  const context = load([['finishSaveAfterReload', '17-editor-save-transaction.js']], {
+    dataBlocks: { keptFor: () => ({ has: () => true }) }, hasEditor: () => true, deck: { getAttribute: () => 'stamp' }, sessionStorage: { setItem() {}, removeItem() {} }, SESSION_KEYS: {},
+    CONFIG: { storageKeys: {} }, storage: { write() {} }, talkRoutes: { list: [] }, DECK_ID: 'deck-1', editorLanguages: {}, editorTalkView: {},
+    editor: { model: {}, open: async () => {} }, restoreEditorPlace() {}, imageSwaps: { clearStore: async () => {} },
+    whenIdle() {}, savedPill() {}, editorHeldImports: { afterReload: () => '' }, colorSettings: { auto: () => false },
+    isDraft: () => true, fileFingerprint: () => 'new', saveFileName: () => 'talk.html', draftText: async draft => draft.html, ui: key => key, showToast: text => toasts.push(text),
+    downloadFile: (name, text) => downloads.push([name, text]), editorDrafts: { get: async () => ({ rev: 2, html: 'newer' }), move: async () => undefined },
+  });
+  await context.finishSaveAfterReload({ savedAt: 'stamp', draftKey: 'draft-old~x', savedRevision: 1 });
+  assert.deepEqual(downloads.map(each => [...each]), [['talk.html', 'newer']]);
+  assert.deepEqual([...toasts].pop(), 'editor.newestDownloaded');
 });

@@ -14,7 +14,8 @@
   const originalTree = document.documentElement.deckRead || document.implementation.createHTMLDocument('').importNode(document.documentElement, true);
   document.documentElement.deckRead = null;
   // marks some extensions set while the page is still being read
-  [originalTree, ...originalTree.querySelectorAll('body, [fdprocessedid]')].forEach(element => element.getAttributeNames().forEach(name => { if (/^(fdprocessedid|cz-shortcut-listen|data-(lastpass-|gr-ext-|new-gr-|darkreader-|dashlane))/.test(name)) element.removeAttribute(name); }));
+  originalTree.querySelectorAll('.darkreader, meta[name="darkreader"]').forEach(node => node.remove());
+  [originalTree, ...originalTree.querySelectorAll('*')].forEach(element => element.getAttributeNames().forEach(name => { if (/^(fdprocessedid|cz-shortcut-listen|data-(lastpass-|gr-ext-|new-gr-|darkreader-|dashlane))/.test(name)) element.removeAttribute(name); }));
   originalTree.querySelectorAll('noscript').forEach(box => { const raw = box.textContent; box.innerHTML = raw; });   // (the live page keeps a noscript as text and this copy has no scripting, so it would write it out escaped: parse it back to elements)
   originalTree.querySelectorAll('[data-deck-unpacked]').forEach(element => element.remove());   // (a packed file: the style sheet and this script as the unpack script put them in, never part of the file)
   originalTree.removeAttribute('aria-busy');   // (set by the unpack script until this script has run: not part of the file)

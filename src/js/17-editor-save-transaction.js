@@ -100,6 +100,7 @@
     name() { return 'presentation-edit:' + editedFile(); },
     /** The work got a file of its own (a new talk's first save): the lock moves to that file's name. */
     rebind() {
+      if (this.named === this.name()) return;   // (the same file as before: a later save asks nothing anew)
       if (this.release) this.release();
       if (this.channel) { this.channel.close(); this.channel = null; }   // (also when this tab held no lock: it listens under the new name)
       if (editor.isOpen()) setTimeout(() => this.take(), 0);   // (the old lock is let go first)
@@ -108,7 +109,7 @@
     take() {
       const locks = typeof navigator !== 'undefined' && navigator.locks;
       if (this.release || !locks || typeof locks.request !== 'function') return;
-      const name = this.name();
+      const name = this.named = this.name();
       try {
         if (!this.channel) this.channel = new BroadcastChannel(name);
         this.channel.onmessage = event => { if (event.data === 'second-editor' && editor.isOpen()) this.warn(); };
@@ -125,7 +126,11 @@
     /** The message, with a button that closes this editor. */
     warn() { showToast(ui('editor.otherTabEditing'), null, { label: ui('editor.otherTabClose'), run: () => editor.askToClose() }); },
     /** The editor closes: the lock goes. */
-    drop() { if (this.release) this.release(); },
+    drop() {
+      if (this.release) this.release();
+      if (this.channel) { this.channel.close(); this.channel = null; }   // (it may listen under another name next time)
+      this.named = null;
+    },
   };
 
   /** A draft of this file from an earlier session is mentioned once: looked for some seconds after the first slide is shown, in free moments,
@@ -185,7 +190,12 @@
       const left = await drafts.get(reopen.draftKey);
       const newer = !!left && isDraft(left) && Number.isFinite(left.rev) && Number.isFinite(reopen.savedRevision) && left.rev > reopen.savedRevision;
       const key = 'draft-' + fileFingerprint() + '~saved-' + Date.now(), kept = newer && Object.assign({}, left, { base: fileFingerprint(), clean: undefined });
-      if (newer && drafts === editorDrafts) { await drafts.move(reopen.draftKey, key, kept); }
+      if (newer && drafts === editorDrafts) {
+        if (await drafts.move(reopen.draftKey, key, kept) === undefined) {   // (this browser cannot keep it where it is offered: the newer work goes to the Downloads folder)
+          downloadFile(saveFileName(), await draftText(left), 'text/html');
+          showToast(ui('editor.newestDownloaded'));
+        }
+      }
       else if (left && (!newer || await editorDrafts.set(key, kept) !== undefined)) await drafts.remove(reopen.draftKey);   // (a failed read removes nothing)   // (the browser refused the write: the old draft is the only copy, it stays)
     }
     await editor.open(reopen.slide);   // (first: the page is hidden until the editor is up)

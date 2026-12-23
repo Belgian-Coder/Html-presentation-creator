@@ -320,7 +320,7 @@
       const note = document.createElement('p');
       note.className = 'editor-note';
       note.style.gridColumn = '1 / -1';
-      note.textContent = ui('editor.saveBusyNote', { file: currentFileName() });
+      note.textContent = ui('editor.saveBusyNote', { file: saveFileName() });
       const buttons = document.createElement('div');
       buttons.className = 'editor-buttons';
       buttons.style.gridColumn = '1 / -1';

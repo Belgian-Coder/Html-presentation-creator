@@ -199,6 +199,7 @@
     workTheme() { return this.draftTheme !== undefined ? this.draftTheme : JSON.stringify(settingsPanel.themeState()); },
     /** Discard (the strip after closing): the unsaved work and its draft go; the next opening starts from the file; the page keeps the file's theme. */
     async discardWork() {
+      if (this.savedAhead) { this.dirty = false; location.reload(); return; }   // (the file is newer than this page: it is opened again, not put back to the older text)
       clearTimeout(this.draftTimer);
       this.draftPending = false;
       const writing = this.draftWrites > 0 ? this.lastDraftWrite : null;

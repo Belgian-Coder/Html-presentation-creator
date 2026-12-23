@@ -4,7 +4,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const EXTENSION = `addEventListener('DOMContentLoaded', () => setTimeout(() => { document.documentElement.setAttribute('data-lastpass-safe-prompts-active', ''); document.body.setAttribute('data-gr-ext-installed', '');
+const EXTENSION = `addEventListener('DOMContentLoaded', () => { const early = document.createElement('style'); early.className = 'darkreader darkreader--sync'; early.textContent = '.dark-early{}'; document.head.appendChild(early); document.body.setAttribute('data-darkreader-mode', 'dynamic'); });   // (an add-on that acts while the page is read)
+addEventListener('DOMContentLoaded', () => setTimeout(() => { document.documentElement.setAttribute('data-lastpass-safe-prompts-active', ''); document.body.setAttribute('data-gr-ext-installed', '');
   document.body.appendChild(document.createElement('div')); document.head.appendChild(document.createElement('style')).textContent = '.ext-added{}';
   document.querySelector('input').setAttribute('data-gr-ext-field', ''); document.querySelector('.content')?.setAttribute('data-dashlane-rid', 'x1'); }), { once: true });`;
 const DRAFTS = `new Promise(async done => { const db = await new Promise(r => { const q = indexedDB.open('r338-ext-deck-editor'); q.onsuccess = () => r(q.result); });
@@ -36,7 +37,7 @@ export async function r338({ call, evaluate, waitFor, check, startEditor, leaveP
     let after = [];
     for (let i = 0; i < 40; i++) { after = (await evaluate(DRAFTS)).filter(text => slidesIn(text) > slidesIn(kept[0])); if (after.length) break; await new Promise(done => setTimeout(done, 250)); }   // (fixed: polled until the new draft is written)
     check(count > 0, 'r338: no slides after the draft came back');
-    check(after.length && after.every(text => !/data-lastpass|data-gr-ext|\.ext-added/.test(text)), 'r338: a draft holds what the extension added');
+    check(after.length && after.every(text => !/data-lastpass|data-gr-ext|data-darkreader|\.ext-added|\.dark-early/.test(text)), 'r338: a draft holds what the extension added');
     check(after.length && after.every(text => text.includes('.hand-added{}')), 'r338: what was added to the file by hand is gone from the draft');
   } finally { await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: added }); }
 }

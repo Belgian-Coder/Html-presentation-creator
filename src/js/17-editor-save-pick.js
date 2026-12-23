@@ -13,7 +13,7 @@
       if (handle === PICKER_FAILED) { this.downloadWork(true); return; }
       if (handle.name !== currentFileName()) {
         const file = await this.readHandle(handle);
-        if (!file || file.size) { this.askToReplace(handle, ui('editor.otherFileName', { file: handle.name, current: currentFileName() })); return; }   // (its content would be lost, or cannot be read)
+        if (!file || file.size) { this.askToReplace(handle, ui(handle.name === saveFileName() ? 'editor.pickedOtherContent' : 'editor.otherFileName', { file: handle.name, current: currentFileName() })); return; }   // (its content would be lost, or cannot be read)
         await this.saveInto(handle, save);
         return;
       }
@@ -188,7 +188,14 @@
       if ((this.revision || 0) > (savedRevision || 0)) {   // (work made while the save ran is not in the file: stored before the page goes, else it stays)
         this.dirty = true;
         await this.flushDraft();
-        if (this.draftFailed) { this.reloading = false; showToast(ui('editor.savedNotNewest')); return; }
+        if (this.draftFailed) {   // (the page stays: it is that saved version with newer work, so Save knows its file and nothing older counts as saved)
+          deck.setAttribute('data-saved-at', savedAt);
+          this.cleanHtml = this.cleanPrint = undefined;
+          this.savedAhead = true;
+          this.reloading = false;
+          showToast(ui('editor.savedNotNewest'));
+          return;
+        }
         this.dirty = false;
       }
       location.reload();
