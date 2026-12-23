@@ -141,7 +141,7 @@
         const text = element.textContent.trim();
         if (text === scene.getAttribute('data-title')) { if (this.isSampleText(text)) element.setAttribute('data-sample-was', text); return; }
         if (this.isSampleText(text) || (prompts && prompts.has(text))) { element.setAttribute('data-sample', ''); marked = true; }
-        else if (/^[\d\s.,:%+-]+$/.test(text)) element.setAttribute('data-sample-was', text);   // (an example number, or above an example title: kept as it was, so typed words are never taken for it)
+        else if (/^[\d\s.,:%+-]+$/.test(text) || (text.length < 3 && element.closest('figure.chart, table'))) element.setAttribute('data-sample-was', text);   // (an example number, or above an example title: kept as it was, so typed words are never taken for it)
       });
       if (marked) scene.setAttribute('data-samples', '');   // (the slide knows it came with examples: what is typed in later is never matched by its words)
     },

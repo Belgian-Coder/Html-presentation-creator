@@ -5,14 +5,17 @@ import { readFileSync } from 'node:fs';
 import { load, plain } from './helpers.mjs';
 
 const source = name => readFileSync(new URL('../src/js/' + name, import.meta.url), 'utf8');
-const leaf = (text, sample, was) => ({ children: [], textContent: text, closest: () => (sample ? {} : null), getAttribute: () => (was === undefined ? null : was) });
+const leaf = (text, sample, was, translated) => ({ childNodes: [{ nodeType: 3, textContent: text }], textContent: text, translated, matches: () => false, closest: () => (sample ? {} : null), getAttribute: () => (was === undefined ? null : was) });
+const EXAMPLES = new Set(['What the numbers show', 'North']);
 
 test('a chart is an example only when every part of it is still the layout\'s', () => {
-  const { isLayoutExample } = load([['isLayoutExample', '17-editor-slides.js']]);
+  const { isLayoutExample } = load([['isLayoutExample', '17-editor-slides.js']], { editorTools: { isSampleText: text => EXAMPLES.has(text) }, editorLanguages: { hasTranslations: each => !!each.translated } });
   const chart = parts => ({ querySelectorAll: () => parts });
   assert.equal(isLayoutExample(chart([leaf('What the numbers show', true), leaf('2023', false, '2023'), leaf('34', false, '34')])), true);
   assert.equal(isLayoutExample(chart([leaf('What the numbers show', true), leaf('39', false, '34')])), false, 'one typed number');
-  assert.equal(isLayoutExample(chart([leaf('Sales', false)])), false, 'no marks: the user\'s own');
+  assert.equal(isLayoutExample(chart([leaf('Noord', true)])), false, 'a word put in by Replace or paste keeps the mark');
+  assert.equal(isLayoutExample(chart([leaf('North', true, undefined, true)])), false, 'a translated example is the user\'s');
+  assert.equal(isLayoutExample(chart([leaf('NorthEurope', false)])), false, 'a cell with a line break is looked at');
   assert.equal(isLayoutExample(chart([])), false);
 });
 
