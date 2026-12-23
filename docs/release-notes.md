@@ -15,6 +15,14 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Replace and Replace all** look like buttons that work, not like switched-off text.
 - **Delete this version** has an edge, so it reads as a button.
 - **Theme from a brand** no longer says "drop it here" on a touch screen.
+- **Settings › Talk** says what the small bars are: the planned time of each talk version.
+
+**Touch**
+
+- **A reading view on its own** no longer freezes after pressing P.
+- **The back and next arrows** of a full-screen slide on a phone work up to the screen's edge.
+- **A poll in the presenter view** takes your tap instead of changing the slide.
+- **A small pinch** snaps back also when one finger lifts first.
 
 **Dutch and French**
 

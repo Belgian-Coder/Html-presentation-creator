@@ -346,9 +346,14 @@
     shownRuns() { return this.saved().filter(run => (run.route || '') === talkRoutes.activeId()); },
     /** Round 252, Settings › Talk versions: one thin Run of show bar per version of the page (not over the editor: its talk may differ), drawn again each time. */
     drawVersionBars(section) {
-      section.querySelectorAll('.version-runshow').forEach(bar => bar.remove());
+      section.querySelectorAll('.version-runshow, .version-runshow-head').forEach(bar => bar.remove());
       if (section.hidden || editorIsOpen()) return;
-      talkRoutes.list.forEach(route => this.drawVersionBar(section, route, null, section.querySelector(':scope > .settings-how')));   // (above the card's How it works fold)
+      const before = section.querySelector(':scope > .settings-how');   // (above the card's How it works fold)
+      const bars = talkRoutes.list.map(route => this.drawVersionBar(section, route, null, before)).filter(Boolean);
+      if (!bars.length) return;
+      const head = section.insertBefore(document.createElement('p'), bars[0]);   // (a name, a bar and a time alone do not say whose length they show)
+      head.className = 'version-runshow-head';
+      head.textContent = ui('rehearse.versionBarsHead');
     },
     /** Round 252: the thin Run of show bar of talk version `route` in `host` (before `before`): its chapters by planned time (solid), and the last kept rehearsal of the version
         (`run`, else the newest kept one of it) as a ghost row on the same scale. Says it all in its label; nothing without slides. */

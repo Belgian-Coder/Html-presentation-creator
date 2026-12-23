@@ -226,6 +226,7 @@
 .mic-picker.is-compact .mic-choice > span { font-size: var(--fs-md); color: var(--color-text-muted); }
 .mic-picker.is-compact .mic-note { max-width: 26rem; }
 /* ==== Round 252: a talk version's thin Run of show bar (Settings › Talk versions and › Rehearsals, the rehearsal sheet; js 10-rehearsals drawVersionBar): its chapters by planned time, solid; its last rehearsal as a ghost row on the same scale ==== */
+.version-runshow-head { margin: 8px 0 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .version-runshow { display: grid; grid-template-columns: minmax(4em, 9em) minmax(0, 1fr) auto; column-gap: 8px; row-gap: 3px; align-items: center; margin-top: 6px; font-size: var(--fs-xs); color: var(--color-text-muted); }
 .version-runshow-name { grid-column: 1; grid-row: 1 / span 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .version-runshow-sum { grid-column: 3; grid-row: 1 / span 2; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }

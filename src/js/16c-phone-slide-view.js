@@ -380,6 +380,8 @@
       if (swiped) { this.lastTap = 0; this.step(swiped); return; }
       if (g.kind === 'tap') {
         if (g.own) return;   // (a tap on a live slide's button or poll row is its own: its click votes or presses it)
+        const chevron = event.target && event.target.closest && event.target.closest('.psv-chevron');   // (a chevron may reach into the guard at the screen's edge: a tap on it is its tap)
+        if (chevron) { if (event.cancelable) event.preventDefault(); this.lastTap = 0; this.step(chevron.classList.contains('is-back') ? -1 : 1); return; }
         const side = this.sideAt(point.clientX, point.clientY);   // (fitted: a tap at the slide's own left or right quarter goes back or on)
         if (side) { if (event.cancelable) event.preventDefault(); this.lastTap = 0; this.step(side); return; }   // (no click after it: it would land on the new slide)
         if (event.timeStamp - this.lastTap < 320) { this.zoom = this.zoom > 1 ? 1 : 2; this.x = this.y = 0; this.paint(); this.lastTap = 0; }

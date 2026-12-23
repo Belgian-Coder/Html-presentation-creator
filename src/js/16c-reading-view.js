@@ -220,7 +220,7 @@
     },
     /** Back to live: the page follows the talk again. */
     backToLive() {
-      if (this.following) return;
+      if (this.following || !this.linked()) return;   // (no talk connected: nothing to follow, the reader keeps Previous and Next)
       this.following = true;
       this.update();
       announce(ui('readview.liveAnnounce'), true);
