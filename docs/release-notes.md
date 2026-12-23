@@ -4,6 +4,12 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+**Saving and undo**
+
+- **Start fresh** with a full or blocked browser store downloads your newest changes instead of leaving them behind.
+- **A save into the wrong copy** is forgotten: the next Save asks which file again.
+- **Two tabs** are still warned after Undo of Start fresh.
+
 **Easier to see**
 
 - **Replace and Replace all** look like buttons that work, not like switched-off text.
