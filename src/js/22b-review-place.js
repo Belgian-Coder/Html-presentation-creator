@@ -118,9 +118,9 @@
       this.comments.push({ id: this.newId(), slide: scene.dataset.name, title: scene.getAttribute('data-title') || scene.dataset.name, x: place ? place.x : null, y: place ? place.y : null, target: place ? place.target : null, text, reviewer: this.reviewer, at: new Date().toISOString() });   // (the name goes with each comment: two reviewers on one computer each sign their own)
       this.placing = null;
       this.draft = '';
-      this.save();
+      const kept = this.save();
       this.refresh();
-      showToast(ui('review.added'));
+      showToast(ui(kept ? 'review.added' : 'review.notKept'));
       const field = this.panel.querySelector('textarea');
       if (field && !this.touch()) field.focus();
     },
@@ -143,8 +143,8 @@
     },
     /** An id no other comment has (it tells a comment apart when the same file is imported twice). */
     newId() { return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); },
-    /** Keeps the comments in this browser. */
-    save() { storage.write(this.storageKey('comments'), this.comments); },
+    /** Keeps the comments in this browser; false when it could not. */
+    save() { const key = this.storageKey('comments'); storage.write(key, this.comments); return !(storage.unsaved && storage.unsaved.has(key)); },
     /** Draws the count, the pins of this slide and (when open) the window. */
     refresh() {
       if (!this.bar) return;

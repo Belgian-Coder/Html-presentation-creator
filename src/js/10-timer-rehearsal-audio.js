@@ -154,11 +154,17 @@
       const inFile = new Set(this.kept(inEditor).map(item => item.id));
       for (const id of keys) if (!named.has(id) && !inFile.has(id) && !this.isHeld(id)) {
         const record = (await this.ask('readonly', store => store.get(id)) || {}).value;
+        if (record && record.held && Date.now() - record.held < 86400000) continue;   // (its run was taken up again in a tab: that tab names it, this one cannot see it)
         if (record && record.partial && Date.now() - (Number(record.updated) || 0) < 86400000) continue;   // (a recording another window may be making, or one just put together after a crash)
         if (!this.isHeld(id)) await this.forget(id);   // (asked again: a run may have taken or kept it meanwhile)
       }
       const gone = Array.from(named).filter(id => !keys.has(id) && !inFile.has(id) && !this.isMaking(id));
       if (gone.length) rehearsals.forgetAudio(gone);
+    },
+    /** Marks a stored recording as taken up again: for a day no clean-up of another tab removes it. */
+    async hold(id) {
+      const record = (await this.ask('readonly', store => store.get(id)) || {}).value;
+      if (record) await this.ask('readwrite', store => store.put(Object.assign({}, record, { held: Date.now() })));
     },
     /** Hand-edited or damaged cues made safe: [[slide name, click, ms], …]. */
     cleanCues(list) {

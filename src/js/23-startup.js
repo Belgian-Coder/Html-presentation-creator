@@ -42,7 +42,7 @@
   /** Images, theme, colours, fonts, the time plan and the clicker keys: the first paint already uses them. */
   function initLook() {
     imageSwaps.collect();
-    imageSwaps.loadSaved();        // images swapped in this browser (they arrive a moment later)
+    imageSwaps.loading = imageSwaps.loadSaved();   // images swapped in this browser (they arrive a moment later)
     themeLibrary.load();
     colorSettings.init();          // theme and saved colours first, so the first paint already uses them
     loadThemeFonts();              // (and its fonts, 07)

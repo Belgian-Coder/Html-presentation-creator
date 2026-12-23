@@ -134,7 +134,10 @@
       if (this.element) { if (!automatic) announce(ui('stage.talkEndAgain'), true); return true; }   // (a second Next goes nowhere, and says so each time: round 253)
       if (automatic || !endsTheTalk(state.currentIndex) || editorIsOpen() || boothMode.on || narratedPlay.on || deck.hasAttribute('data-narrated') || deck.hasAttribute('data-loop')) return false;
       this.open();
-      if (rehearsals.rehearsing) rehearsals.toggle();   // (Next past the last slide ends a rehearsal: it is kept, and a message offers its report)
+      if (rehearsals.rehearsing) {   // (Next past the last slide ends a rehearsal: it is kept, and a message offers its report)
+        rehearsals.toggle();
+        if (this.paused) { this.paused = false; presenterTimer.resumeOnAdvance = true; }   // (closing the grid leaves the clock stopped: it runs again at the first Next)
+      }
       return true;
     },
     /** The tiles of the talk as it stands (made again when its slides changed); the still pictures are added by drawTile().

@@ -164,6 +164,9 @@
     return text.length + ':' + djb2(text, 7).toString(36);   // (every 7th character is enough here)
   }
 
+  /** What the editor remembers of a swap it took, so another picture under the same name and size is new. */
+  function swapMark(record) { return fingerprintOf(record.dataUrl) + '|' + record.fileName; }
+
   /** A picture that got another file loses the credit of the old one (the text and the line under it). */
   function dropPictureCredit(image) {
     image.removeAttribute('data-credit');
@@ -181,6 +184,8 @@
     collect() { this.items = collectImageItems(stage); },
     itemByKey(key) { return this.items.find(item => item.key === key); },
 
+    loading: null,        // the start-up read of the swaps (a promise)
+    unread: new Set(),    // keys whose swap could not be read
     /** Opens the browser database once (per deck id, like the other settings). */
     openDatabase() {
       if (this.database) return this.database;
@@ -189,8 +194,7 @@
       return this.database;
     },
     /** A read or write in the database; resolves to undefined when the browser blocks it. */
-    async useStore(mode, action) {   // write: resolves to false when it could not be saved
-      const failed = mode === 'readwrite' ? false : undefined;
+    async useStore(mode, action, failed = mode === 'readwrite' ? false : undefined) {   // write: resolves to false when it could not be saved
       let timer;
       const giveUp = new Promise(resolve => { timer = setTimeout(() => resolve(failed), CONFIG.editor.storageWaitMs); });   // (a database that never answers)
       const work = (async () => {
@@ -207,10 +211,12 @@
     /** At start-up and after another window changed one: shows the swapped images saved in this browser. */
     async loadSaved(onlyKey) {
       const keys = onlyKey ? [onlyKey] : this.items.map(item => item.key);
-      for (const key of keys) {
+      for (const [at, key] of keys.entries()) {
         const item = this.itemByKey(key);
         if (!item) continue;
-        const saved = await this.useStore('readonly', store => store.get(key));
+        const saved = await this.useStore('readonly', store => store.get(key), null);
+        if (saved === null) { keys.slice(at).forEach(left => this.unread.add(left)); break; }   // (a database that fails or never answers: the rest stays unread, and in the database)
+        this.unread.delete(key);
         if (saved && saved.original === fingerprintOf(item.original)) {
           this.swapped.set(key, saved);
           item.element.setAttribute('src', saved.dataUrl);
@@ -270,8 +276,10 @@
     },
     /** After a confirmed Save: every swap of this deck is in the file, so the browser database is emptied. */
     async clearStore() {
+      await this.loading;
       this.swapped.clear();
-      await this.useStore('readwrite', store => store.clear());
+      if (!this.unread.size) { await this.useStore('readwrite', store => store.clear()); return; }
+      for (const item of this.items) if (!this.unread.has(item.key)) await this.useStore('readwrite', store => store.delete(item.key));   // (a swap never read is not in the file: it stays)
     },
     /** Puts back the original of every swapped picture. */
     async resetAll() {

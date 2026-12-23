@@ -31,7 +31,7 @@
       button('editor.subsNarration', () => this.narration(item, lines));
     },
     /** The lines of a transcript as the file keeps them. */
-    linesToKeep(lines) { return mergeTranscriptLines(lines, { minMs: 0, mergeWords: 0, mergeGapMs: -1 }).map(line => ({ start: line.start, end: line.end, name: line.name, step: line.step, text: line.text, tr: line.tr })); },
+    linesToKeep(lines) { return mergeTranscriptLines(lines, { minMs: 0, mergeWords: 0, mergeGapMs: -1 }).map(line => ({ start: line.start, end: line.end, name: line.name, step: line.step, text: line.text, tr: line.tr, ...(line.typed ? { typed: line.typed } : {}) })); },
     /** True when the file's copy of this transcript has other words than the one shown. */
     changed(item, lines) {
       const kept = this.list().find(entry => entry && entry.id === item.id);

@@ -152,7 +152,7 @@
     setUpPanel(panel) {
       panel.querySelector('.presenter-captions-download').addEventListener('click', event => { event.currentTarget.blur(); this.downloadAll(); });
       const stop = panel.querySelector('.presenter-captions-stop');
-      stop.addEventListener('click', event => { event.currentTarget.blur(); liveCaptions.stop(); });
+      stop.addEventListener('click', event => { event.currentTarget.blur(); liveCaptions.stop(); transcriptKeeper.setStopped(true); });
       const mic = microphone.picker(true);
       stop.before(mic);   // (the microphone can be changed during the talk)
       presenter.cleanups.push(() => microphone.pickers.delete(mic));

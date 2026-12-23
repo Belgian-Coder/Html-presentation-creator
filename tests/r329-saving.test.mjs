@@ -35,7 +35,7 @@ test('Save a copy without the editor leaves a picture swap out when the ASSETS b
 test('the editor takes no picture swap into a model whose ASSETS block cannot be read', () => {
   const written = [], model = parseDocument(FILE), dataBlocks = blocksOf();
   dataBlocks.remember(model);
-  const context = load(['takeBrowserSettings'], {
+  const context = load(['takeBrowserSettings', 'swapMark', 'fingerprintOf', 'djb2'], {
     dataBlocks, storage: { read: () => null }, CONFIG: { storageKeys: {} }, editorRoutes: { routes: () => [], write() {} }, talkRoutes: {}, timePlan: {},
     slideTexts: { savedFor() { return this.saved(); }, saved: () => ({}), writeInto() {} }, imageSwaps: swaps(written), runSafely: (what, run) => run(),
   });

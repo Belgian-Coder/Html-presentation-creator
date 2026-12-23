@@ -82,7 +82,7 @@ test('notes in a heading, a quote or bare words are spoken and translated like p
 test('a copy to share takes what the presenter window changed since the editor opened; the model and what was taken before stay as they are', () => {
   const page = () => parseDocument('<div id="deck" data-routes=\'[{"id":"short","slides":["one"]}]\'><div id="stage"><section class="scene" data-name="one" data-estimate="20"></section><section class="scene" data-name="two" data-estimate="30"></section></div></div>');
   const kept = { estimates: { one: 45, two: 99 }, talk: 12, short: { one: 15 } }, wrote = [];
-  const context = load([['browserSettingsInto', '17-editor-core-editor.js'], ['setTalkAttribute', '17-editor-core-editor.js'], 'parseJsonOr', 'hasOwn'], {
+  const context = load([['browserSettingsInto', '17-editor-core-editor.js'], ['setTalkAttribute', '17-editor-core-editor.js'], 'parseJsonOr', 'hasOwn', 'swapMark', 'fingerprintOf', 'djb2'], {
     CONFIG: { storageKeys: { estimates: 'estimates', talkMinutes: 'talk' } }, storage: { read: key => kept[key] }, timePlan: { routeKey: id => id }, talkRoutes: { cleanTimes: times => times || null },
     slideTexts: { savedFor() { return this.saved(); }, saved: () => ({ 'one#1': 'new', 'two#1': 'old' }), writeInto: (copy, keys) => wrote.push(...keys) },
     imageSwaps: { swapped: new Map([['one#pic', { dataUrl: 'data:,x', fileName: 'x.png' }]]), putInto: (stage, files, keys) => { files['x.png'] = 'data:,x'; wrote.push(...keys); } },

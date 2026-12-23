@@ -180,6 +180,8 @@
         if (liveCamera.on) liveCamera.set(false, liveCamera.look());
         talkEnd.close(true);
         if (phoneView.quizPicks) phoneView.quizPicks.clear();   // (the last visitor's quiz answers)
+        if (phoneView.votes) phoneView.votes.clear();   // (and poll votes: the counts stay, the next visitor gets one of their own)
+        if (phoneView.pulsed) phoneView.pulsed.clear();
         if (viewerKeys.isOpen()) viewerKeys.close();
         if (audienceNotebook.isOpen()) audienceNotebook.close();
         if (slideJump.isOpen()) slideJump.close();

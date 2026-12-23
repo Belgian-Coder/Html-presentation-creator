@@ -32,6 +32,30 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **English numbers in a talk with decimal commas** keep their size: "1,200" is not read as 1.2.
 - **Renaming a data table** no longer swallows the next click.
 
+**Sharing, captions, polls and rehearsals**
+
+- Share this slide sends your private note only when you say yes.
+- Captions you turn off stay off after a reload.
+- Saving waits for pictures swapped in this browser, and keeps any it could not read.
+- A second swap with a picture of the same name and size is saved.
+- Two tabs of one lesson no longer erase each other's answers.
+- A transcript correction is kept when storage is full.
+- Removing a notebook entry keeps the note you are typing.
+- With two microphones of one model, the one you chose is used.
+- A warning shows when your microphone goes and no other one works.
+- A reload or a language change no longer counts or moves a phone poll vote.
+- A kiosk forgets the last visitor's poll vote.
+- Words spoken across a slide change appear once in the transcript.
+- A corrected transcript line is translated again, or you are told it was not.
+- A review comment the browser cannot keep is said so.
+- Reset on a later slide no longer leaves the talk clock stopped.
+- A reload no longer adds the whole talk to one slide of a recorded run.
+- A rehearsal that ends on the last slide leaves the clock stopped; one from the first slide starts at 00:00.
+- Clearing rehearsals keeps those of other talk versions.
+- A resumed voice recording is not removed by another tab.
+- Choosing a talk version with no slide left no longer switches to the full talk.
+- Rehearsal times never change another version or backup slides.
+
 ## 1.0.12 (23 December 2026)
 
 **Slide languages**

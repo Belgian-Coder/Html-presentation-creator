@@ -30,6 +30,7 @@
     /** Turns keeping the transcript on or off (it starts or ends at once when the captions listen). */
     setWanted(on) {
       liveCaptions.save({ keepTranscript: !!on });
+      if (on) this.setStopped(false);
       if (on && liveCaptions.on) this.begin(); else if (!on) this.end();
       this.render();
     },
@@ -51,13 +52,17 @@
     /* ---- Keeping ---- */
     /** The captions started (true) or stopped listening: the transcript starts or ends with them. */
     listening(on) {
-      if (on) this.begin(); else this.end();
+      if (on) { this.setStopped(false); this.begin(); } else this.end();
       this.render();
     },
     /** The talk started (the presenter's clock, a rehearsal, a take): with Keep a transcript on, the captions start listening (hidden or shown, as chosen). */
     talkStarted() {
-      if (this.wanted() && !liveCaptions.on && !sync.isAudience && liveCaptions.isSupported()) liveCaptions.start();
+      if (this.wanted() && !this.wasStopped() && !liveCaptions.on && !sync.isAudience && liveCaptions.isSupported()) liveCaptions.start();
     },
+    /** Keeps in this tab that the captions were turned off by hand (a reload keeps it). */
+    setStopped(on) { try { if (on) sessionStorage.setItem(SESSION_KEYS.captionsStopped, '1'); else sessionStorage.removeItem(SESSION_KEYS.captionsStopped); } catch (e) { /* no session storage */ } },
+    /** True after the captions were turned off by hand, until they are turned on again or the clock is reset. */
+    wasStopped() { try { return sessionStorage.getItem(SESSION_KEYS.captionsStopped) === '1'; } catch (e) { return false; } },
     /** Starts a transcript (or goes on with the unfinished one of the last 30 minutes in the same language). */
     async begin() {
       if (!this.wanted() || sync.isAudience || this.session) return;
@@ -107,7 +112,7 @@
       if (!session || !session.ready) return;
       const place = this.place(), marks = session.marks, last = marks[marks.length - 1];
       if (last && last[1] === place.name && last[2] === place.step) return;
-      if (last && last[1] !== place.name && this.line && this.line.text) this.cut();
+      if (last && last[1] !== place.name && this.line && this.line.text) this.cut(true);
       if (marks.length < this.MAX_MARKS) marks.push([Math.max(0, Date.now() - session.at), place.name, place.step]);
       this.journal(session);
     },
@@ -128,11 +133,12 @@
       if (session.ready && record.text) this.write(session, record);   // (the final words so far, at once: a reload keeps them)
     },
     /** The line being heard ends (a pause, a new slide, Stop): it is written to the store at once, then again with its translations (the promise: when they are). */
-    cut() {
+    cut(goesOn) {   // (goesOn: the listening goes on, so words still being said start the next line and are not kept twice)
       const line = this.line, session = this.session;
       this.line = null;
       if (!line || !session) return Promise.resolve();
-      const record = this.record(session, line, (line.text + ' ' + line.interim).replace(/\s+/g, ' ').trim());
+      if (goesOn && line.text && line.interim) this.line = Object.assign({}, line, { text: '', start: line.end }, this.place());
+      const record = this.record(session, line, (line.text + ' ' + (this.line ? '' : line.interim)).replace(/\s+/g, ' ').trim());
       if (!record.text) { this.render(); return Promise.resolve(); }   // (nothing but um and euh)
       session.seq++;
       session.ms = Math.max(session.ms, record.end);
@@ -172,7 +178,8 @@
       if (!line && missing) { const note = await this.ask('readonly', store => store.get(id)); if (!note || note.value) line = missing; }
       if (!line) return;
       change(line);
-      await this.ask('readwrite', store => store.put(Object.assign({}, line, { id })), 'lines');
+      const kept = Object.assign({}, line, { id });
+      if (!(await this.ask('readwrite', store => store.put(kept), 'lines'))) { this.memory.keepLine(kept); showToast(ui('subs.notKept')); }
     },
     /** The record of a line under the next number (its end at least as long as its words take to say); without um and euh when the captions leave them out (Settings). */
     record(session, line, said) {
@@ -283,6 +290,7 @@
       const change = target => {
         if (shown !== null) { target.text = shown; target.end = end; }   // (the words heard since have their own line and time)
         if (original) { target.text = text; return; }
+        target.typed = (target.typed || []).filter(other => other !== code).concat(code);   // (a translation typed by hand is never made again)
         target.tr = Object.assign({}, target.tr);
         if (text) target.tr[code] = text; else delete target.tr[code];
         const cleared = (target.cleared || []).filter(other => other !== code).concat(text ? [] : [code]);   // (kept with the line: a late translation leaves it empty)
@@ -296,7 +304,24 @@
         await this.rewrite(item.id, seq, change, line);   // (only the words changed: translations made since the window opened stay)
       });
       if (shown !== null) this.translate(session, { id: item.id, seq, text: line.text, tr: {} });   // (the other languages of the ended line)
+      else if (original) this.retranslate(item, line);
       return done;
+    },
+    /** The spoken words were corrected: the machine translations of the line are made again; says so when one cannot be. */
+    retranslate(item, line) {
+      const old = Object.keys(line.tr || {}).filter(code => !(line.typed || []).includes(code)), text = line.text;
+      if (!old.length) return Promise.resolve();
+      const ready = item.lang === captionBase(liveCaptions.language()) ? captionTranslation.ready() : [];   // (the ready translators translate from the captions' language only)
+      if (old.some(code => !ready.includes(code))) showToast(ui('subs.oldTranslations'));
+      return Promise.all(old.filter(code => ready.includes(code)).map(code => captionTranslation.item(code).translator.translate(text).then(words => {
+        words = String(words || '').trim();
+        if (!words) return;
+        return this.amend(() => this.rewrite(item.id, line.seq, target => {
+          if (target.text !== text || (target.typed || []).includes(code)) return;   // (changed again meanwhile)
+          target.tr = Object.assign({}, target.tr, { [code]: words });
+          line.tr = Object.assign({}, line.tr, { [code]: words });
+        }));
+      }, () => showToast(ui('subs.oldTranslations')))));
     },
     /** A correction of the line still being heard ends that line as the person saw it (its words, else null); words heard since go on in a new one. */
     closeCorrected(item, line) {

@@ -67,12 +67,20 @@
       if (!this.paused) transcriptKeeper.talkStarted();   // (Keep a transcript: the captions listen from the talk's start)
       this.render();
     },
+    /** The time and the plan from zero here; nothing else of the run changes. */
+    zero() {
+      this.accumulatedMs = 0;
+      this.startedAt = Date.now();
+      paceTracker.reset(state.currentIndex);
+    },
     /** Sets the timer back to zero and starts a new run. */
     reset() {
       this.resumeOnAdvance = false;
       this.accumulatedMs = 0;
       this.startedAt = Date.now();
       if (this.paused && state.currentIndex === firstSlideOfTalk()) this.waitingForFirstAdvance = true;   // (paused on the opening slide: the first Next starts it again)
+      else if (this.paused) this.resumeOnAdvance = true;   // (paused further on: the first Next after going back starts it, as after a rehearsal)
+      if (typeof transcriptKeeper !== 'undefined' && transcriptKeeper.setStopped) transcriptKeeper.setStopped(false);   // (a new talk)
       logPresenterEvent('timer', 'reset');   // (the presenter view's log)
       putBackRunSkips();   // a new run: what was left out to win time comes back
       rehearsals.endKept = null;   // (a new run: the line about the rehearsal kept at the last closing grid goes; closing the grid alone keeps it)
