@@ -718,10 +718,10 @@ def refresh_skill_part():
 def build():
     """The whole file as bytes (the PACKED_IDS blocks, the style sheet and the main script packed)."""
     page = join_parts().decode('utf-8')
-    return pack_code(pack_blocks(page.replace(DECK_ID_MARK, '%s data-built-from="%s"' % (DECK_ID_MARK, source_stamp()), 1))).encode('utf-8')
+    page = DECK_TAG.sub(lambda tag: '%s data-built-from="%s">' % (tag.group(0)[:-1], source_stamp()), page, 1)   # (last in the tag: tools and tests find the deck by how it starts)
+    return pack_code(pack_blocks(page)).encode('utf-8')
 
 
-DECK_ID_MARK = '<div class="deck" id="deck"'
 BUILT_FROM = re.compile(r' data-built-from="([^"]*)"')
 
 
