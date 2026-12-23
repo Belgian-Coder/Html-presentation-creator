@@ -25,6 +25,7 @@
     const ref = new RegExp('^(?:(?:the|this|that|de|deze|die|het|la|le|cette|cet|ce)\\s+|l[\'’]\\s*)?(?:' + place + ')?' + AI_SLIDE_WORD + '(?:' + AI_SLIDE_NUMBER + ')?(?:\\s+(?:actuelle|courante))?$', 'iu');
     if (!ref.test(head)) return null;
     const named = aiSlideOfRequest(text, slides);
+    if (called && !named) return null;   // (a title that reads as "new slide" is not found: never the open slide instead)
     if (named && called && !named.missing) {   // (a command takes a slide by its whole title only: "Pricing 2027" is not the slide Pricing)
       const bare = value => String(value || '').toLowerCase().replace(/\s+/g, ' ').replace(/^[\s"“”‘’'«»]+|[\s"“”‘’'«».!?]+$/gu, ''), asked = bare(text.slice(called.index + called[0].length)), slide = (slides || [])[named.number - 1] || {};
       if (asked !== bare(slide.title) && asked !== bare(slide.name)) return { number: 0, missing: true, name: asked };

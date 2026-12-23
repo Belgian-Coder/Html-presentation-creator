@@ -31,3 +31,8 @@ test('keepOldNotes: only all the old notes count as given back', () => {
   keepOldNotes(actions, { scene: {}, code: '' });
   assert.equal(actions[0].text, 'First line that is long enough to be a start\n2: Second line\nSomething new');
 });
+
+test('aiSlideRef: a slide asked by a title that cannot be resolved is never the open slide', () => {
+  const { aiSlideRef } = load(['AI_SLIDE_WORD', 'AI_NUMBER_WORDS', 'AI_NOT_A_COUNT', 'AI_SLIDE_NUMBER', 'AI_ORDINAL_WORDS', 'aiSlideRef'], { aiSlideOfRequest: () => null });
+  assert.equal(aiSlideRef('the slide called "New slide"', [{ title: 'New slide' }], 3), null);
+});
