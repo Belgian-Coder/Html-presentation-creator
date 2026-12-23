@@ -2,6 +2,13 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
+## Next release
+
+**Exports**
+
+- **A carousel of one slide** saves both the picture and the PDF.
+- **Zoom in** in a carousel no longer counts faded-out parts.
+
 ## 1.0.10 (23 December 2026)
 
 **Talk versions**
