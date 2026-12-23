@@ -11,6 +11,7 @@ test('Show after translating, and Translate first, open the language that was as
   assert.match(source('17-editor-languages-3.js'), /this\.openWindow\(false, select\.value\)/);
 });
 
-test('a one-language copy marks an untranslated description or callout by its own words', () => {
+test('a one-language copy marks an untranslated description by its own words, also when enlarged', () => {
   assert.match(source('17-editor-languages-canvas.js'), /kind === 'alt' \? element\.getAttribute\('alt'\)/);
+  assert.match(source('08-picture-popout.js'), /layer\.lang = big\.lang = spoken; close\.lang = 'en'/);
 });
