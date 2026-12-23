@@ -75,14 +75,14 @@
       if (g.kind === 'spot' || g.kind === 'spotpinch') { event.preventDefault(); return; }   // (lifting leaves the spotlight where it is; no click follows)
       const point = event.changedTouches[0], dx = point.clientX - g.x, dy = point.clientY - g.y;
       if (g.kind === 'dismiss') { if (event.type === 'touchend' && Math.hypot(dx, dy) <= 10) event.preventDefault(); return; }   // (the tap that closed the list makes no click; a swipe or scroll is left alone)
-      if (g.kind === 'pinch') { if (this.zoom < 1.08) this.fit(); }
+      if (g.kind === 'pinch' || g.kind === 'pan') { if (this.zoom < 1.08) this.fit(); }   // (a pinch ends as a one-finger move when one finger lifts first)
       else if (g.kind === 'swipe') {
         this.glide(() => this.paint(0, 0, 1));
         if (event.type === 'touchend' && !g.edge && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { hapticTick(); moveUnlessBlank(dx < 0 ? goNext : goBack); this.swipes = (this.swipes || 0) + 1; if (this.swipes >= CONFIG.swipe.turnHintAfter) this.hintTurn(); }
       }
       else if (g.kind === 'other' && g.onSlide && event.type === 'touchend' && deck.classList.contains('is-phone-view') && -dy > CONFIG.swipe.minDistancePx && -dy > Math.abs(dx) * CONFIG.swipe.horizontalRatio) slideJump.open(byId('slideCounter'));   // (a phone upright: a swipe up brings the sheet of all slides; a pull down on its head closes it)
       else if (g.kind === 'tap' && !g.press && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400 && !reviewMode.isOpen() && !this.playedByTouch(event.target) && this.tapped(g.x, g.y, event.timeStamp, event.target)) event.preventDefault();   // (the slide changed: the browser's click must not land on the new one)
-      else if (g.kind === 'tap' && g.own && !g.press && event.type === 'touchend' && event.timeStamp - g.at < 400 && !pointerTools.isOn() && this.tappedOwn(g.x)) event.preventDefault();
+      else if (g.kind === 'tap' && g.own && !g.press && event.type === 'touchend' && event.timeStamp - g.at < 400 && !pointerTools.isOn() && !this.playedByTouch(event.target) && this.tappedOwn(g.x)) event.preventDefault();
     },
     /** True for a tap on a part played by touch (a poll row, a what-if chip) on a phone lying down: the tap is that part's own, so no Back, Next or bar change moves the slide under the finger before its click lands. */
     playedByTouch(target) {

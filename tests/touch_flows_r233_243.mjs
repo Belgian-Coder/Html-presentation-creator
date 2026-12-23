@@ -226,11 +226,11 @@ export async function phone241(ctx) {
       check(await stepNow() !== after, label + ': a tap in the margin beyond the slide\'s left end did not go back');
     }
     { const before = await stepNow();
-      await tap(...pointAt(e, 10)); await sleep(500);
-      await tap(...pointAt(e, e.L - 10)); await sleep(500);
+      await tap(...pointAt(e, 10)); await sleep(500, true);   // (fixed: longer than the double-tap window, else the next tap zooms)
+      await tap(...pointAt(e, e.L - 10)); await sleep(500, true);   // (fixed: longer than the double-tap window, else the next tap zooms)
       check(await stepNow() === before && await viewOpen(), label + ': a tap in the outer 24 px (the system\'s gesture strip) moved the talk'); }
     { const before = await stepNow();
-      await tap(...pointAt(e, e.L / 2)); await sleep(500);
+      await tap(...pointAt(e, e.L / 2)); await sleep(500, true);   // (fixed: longer than the double-tap window, else the next tap zooms)
       check(await stepNow() === before, label + ': a tap in the middle of the slide moved the talk'); }
     // a swipe sideways on the screen: to the left goes on, to the right goes back (whichever way the slide is turned)
     { const before = await stepNow();
