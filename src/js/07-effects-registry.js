@@ -351,7 +351,7 @@
       const tapNew = adjust.tapAdds && !this.tappable.has(element);
       if (tapNew) this.tappable.add(element);
       if (tapNew) element.addEventListener('click', event => {   // (a finger cannot hover or aim at a small +: outside the phone view a tap anywhere on a grown row adds one; the phone view keeps taps for the slide)
-        if (!matchMedia('(hover: none)').matches || deck.classList.contains('is-audience') || deck.classList.contains('is-phone-view') || event.target.closest('.fx-adjust, a, button') || !element.classList.contains('is-grown')) return;
+        if (!(matchMedia('(hover: none)').matches || event.pointerType === 'touch') || deck.classList.contains('is-audience') || deck.classList.contains('is-phone-view') || event.target.closest('.fx-adjust, a, button') || !element.classList.contains('is-grown')) return;
         if (element.matches('.fx-poll') && phoneView.lying()) phoneView.tapFeedback(element);   // (a phone lying down: the tapped row says its vote was added; a tablet counting hands adds without a word)
         apply(Number(adjust.read(element)) + (adjust.step || 1));
       });

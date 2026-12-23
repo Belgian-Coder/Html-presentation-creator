@@ -19,7 +19,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **Touch**
 
-- **A reading view on its own** no longer freezes after pressing P.
+- **A reading view** whose presenter window is closed, or that never had one, keeps Previous and Next.
 - **The back and next arrows** of a full-screen slide on a phone work up to the screen's edge.
 - **A poll in the presenter view** takes your tap instead of changing the slide.
 - **A small pinch** snaps back also when one finger lifts first.

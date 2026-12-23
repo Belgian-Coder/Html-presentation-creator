@@ -370,9 +370,10 @@
       this.touchedAt = performance.now();
       const g = this.gesture;
       if (!g) return;
-      if (event.touches.length) { this.gesture = g.kind === 'pinch' ? { kind: 'pan', lastX: event.touches[0].clientX, lastY: event.touches[0].clientY } : g; return; }
+      if (event.touches.length) { this.gesture = g.kind === 'pinch' ? { kind: 'pan', pinched: true, lastX: event.touches[0].clientX, lastY: event.touches[0].clientY } : g; return; }
       this.gesture = null;
       const point = event.changedTouches[0];
+      if ((g.kind === 'pinch' || g.pinched) && this.zoom < 1.08 && this.zoom > 1) { this.zoom = 1; this.x = this.y = 0; this.paint(); }   // (a small pinch snaps back, also when one finger lifted first)
       if (!point || g.kind === 'pinch') return;
       const [rx, ry] = this.turned ? [point.clientY - g.y, g.x - point.clientX] : [point.clientX - g.x, point.clientY - g.y];   // (a swipe as the slide's reader makes it: a turned slide has its own left, right and down)
       if (!this.turned && slideViewSwipeDown(rx, ry, this.zoom)) { this.close(); return; }
@@ -380,7 +381,10 @@
       if (swiped) { this.lastTap = 0; this.step(swiped); return; }
       if (g.kind === 'tap') {
         if (g.own) return;   // (a tap on a live slide's button or poll row is its own: its click votes or presses it)
-        const chevron = event.target && event.target.closest && event.target.closest('.psv-chevron');   // (a chevron may reach into the guard at the screen's edge: a tap on it is its tap)
+        const chevron = Array.from(this.layer.querySelectorAll('.psv-chevron')).find(each => {   // (a chevron may reach into the guard at the screen's edge, and lets a finger through on a live slide: a tap on its place is its tap)
+          const box = each.getBoundingClientRect();
+          return box.width && point.clientX >= box.left && point.clientX <= box.right && point.clientY >= box.top && point.clientY <= box.bottom;
+        });
         if (chevron) { if (event.cancelable) event.preventDefault(); this.lastTap = 0; this.step(chevron.classList.contains('is-back') ? -1 : 1); return; }
         const side = this.sideAt(point.clientX, point.clientY);   // (fitted: a tap at the slide's own left or right quarter goes back or on)
         if (side) { if (event.cancelable) event.preventDefault(); this.lastTap = 0; this.step(side); return; }   // (no click after it: it would land on the new slide)

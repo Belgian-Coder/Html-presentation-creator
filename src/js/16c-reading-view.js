@@ -220,7 +220,7 @@
     },
     /** Back to live: the page follows the talk again. */
     backToLive() {
-      if (this.following || !this.linked()) return;   // (no talk connected: nothing to follow, the reader keeps Previous and Next)
+      if (this.following || !peerWindow()) return;   // (no window to follow, never or any more: the reader keeps Previous and Next)
       this.following = true;
       this.update();
       announce(ui('readview.liveAnnounce'), true);
@@ -228,7 +228,10 @@
     },
     /** Paused: one slide on (direction 1) or back (-1) in the active talk version. */
     move(direction) {
-      if (this.following) return;
+      if (this.following) {
+        if (peerWindow()) return;
+        this.following = false; this.pinned = state.currentIndex;   // (no window to follow any more: a step goes on from here)
+      }
       const index = readingStep(this.limited(this.pinned), direction, state.currentIndex, this.linked(), { next: nextSlideIndex, previous: previousSlideIndex, position: talkPosition });   // (the talk version's own order: a slide it leaves out is passed over)
       if (index >= 0) this.show(index);
     },
@@ -341,14 +344,14 @@
       if (!peer) text = ui(this.hadPeer ? 'readview.noPresenter' : 'readview.alone');
       else if (!this.following) text = ui('readview.paused', { live: state.currentIndex >= 0 ? slideCounterText(state.currentIndex) : '' });
       else text = ui(sync.snapshotApplied ? 'readview.following' : 'readview.waiting');
-      const alone = !peer && !this.hadPeer;
+      const away = !peer;   // (no window behind it, never or any more: nothing to pause or go back to, and Previous and Next show)
       if (this.statusText !== text) { this.statusText = text; this.box.querySelector('.rv-state').textContent = text; }
-      this.box.querySelector('.rv-pause').hidden = !this.following || alone;
-      this.box.querySelector('.rv-live').hidden = this.following || alone;
-      this.box.querySelector('.rv-previous').hidden = this.following && !alone;
-      this.box.querySelector('.rv-next').hidden = this.following && !alone;
-      this.box.querySelector('.rv-pager').hidden = this.following && !alone;
-      this.paintPill(alone);
+      this.box.querySelector('.rv-pause').hidden = !this.following || away;
+      this.box.querySelector('.rv-live').hidden = this.following || away;
+      this.box.querySelector('.rv-previous').hidden = this.following && !away;
+      this.box.querySelector('.rv-next').hidden = this.following && !away;
+      this.box.querySelector('.rv-pager').hidden = this.following && !away;
+      this.paintPill(away);
       const language = deckLanguages.code ? (deckLanguages.list().find(entry => entry.code === deckLanguages.code) || {}).name || deckLanguages.code : deckLanguages.originalName();
       const label = ui('readview.language', { name: language });
       const lang = this.box.querySelector('.rv-lang');

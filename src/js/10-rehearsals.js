@@ -353,7 +353,7 @@
       if (!bars.length) return;
       const head = section.insertBefore(document.createElement('p'), bars[0]);   // (a name, a bar and a time alone do not say whose length they show)
       head.className = 'version-runshow-head';
-      head.textContent = ui('rehearse.versionBarsHead');
+      head.textContent = ui(bars.some(bar => bar.classList.contains('has-run')) ? 'rehearse.versionBarsHeadRun' : 'rehearse.versionBarsHead');
     },
     /** Round 252: the thin Run of show bar of talk version `route` in `host` (before `before`): its chapters by planned time (solid), and the last kept rehearsal of the version
         (`run`, else the newest kept one of it) as a ghost row on the same scale. Says it all in its label; nothing without slides. */
