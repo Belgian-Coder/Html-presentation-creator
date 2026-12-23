@@ -82,7 +82,7 @@
       }
       else if (g.kind === 'other' && g.onSlide && event.type === 'touchend' && deck.classList.contains('is-phone-view') && -dy > CONFIG.swipe.minDistancePx && -dy > Math.abs(dx) * CONFIG.swipe.horizontalRatio) slideJump.open(byId('slideCounter'));   // (a phone upright: a swipe up brings the sheet of all slides; a pull down on its head closes it)
       else if (g.kind === 'tap' && !g.press && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400 && !reviewMode.isOpen() && !this.playedByTouch(event.target) && this.tapped(g.x, g.y, event.timeStamp, event.target)) event.preventDefault();   // (the slide changed: the browser's click must not land on the new one)
-      else if (g.kind === 'tap' && g.own && !g.press && event.type === 'touchend' && event.timeStamp - g.at < 400 && !pointerTools.isOn() && !this.playedByTouch(event.target) && this.tappedOwn(g.x)) event.preventDefault();
+      else if (g.kind === 'tap' && g.own && !g.press && event.type === 'touchend' && event.timeStamp - g.at < 400 && !pointerTools.isOn() && (!this.playedByTouch(event.target) || event.target?.closest?.('.fx-poll:not(.is-grown)')) && this.tappedOwn(g.x)) event.preventDefault();
     },
     /** True for a tap on a part played by touch (a poll row, a what-if chip) on a phone lying down: the tap is that part's own, so no Back, Next or bar change moves the slide under the finger before its click lands. */
     playedByTouch(target) {

@@ -165,9 +165,19 @@
         const own = node.matches('.count-up') ? node.textContent : node.matches('.section-number') ? '' : Array.from(node.childNodes).filter(child => child.nodeType === Node.TEXT_NODE).map(child => child.textContent).join('');
         if (!/[\p{L}\p{N}]/u.test(own) || node.closest(elsewhere) || sample(node)) return;
         for (let holder = node; holder && holder !== content; holder = holder.parentElement) if (placed.has(holder) || left.includes(holder)) return;
+        const value = node.parentElement && node.parentElement.matches('.stat-value') ? node.parentElement : null;
+        const unit = value && value.querySelector('small'), number = value && value.querySelector('.count-up');
+        if (unit && number && !sample(unit) && !sample(number)) { placed.add(value); left.push(this.numberWithUnit(number, unit)); return; }
         left.push(node);
       });
       return left;
+    },
+    /** A stand-in for a number and its unit as one line, the unit's translations kept. */
+    numberWithUnit(number, unit) {
+      const both = this.model.createElement('span'), count = number.textContent.trim();
+      both.innerHTML = count + ' ' + unit.innerHTML;
+      Array.from(unit.attributes).forEach(attribute => { if (/^data-tr-(?!orig$)/.test(attribute.name)) both.setAttribute(attribute.name, count + ' ' + attribute.value); });
+      return both;
     },
     /** Texts grouped by point: the parts of one list item, card or agenda item together, any other text alone ({ key, parts }). */
     layoutGroups(list) {
@@ -220,6 +230,7 @@
           let whole = node;   // (an effect's block that holds only this goes along whole)
           while (whole.parentElement !== old && /(^| )fx-/.test(whole.parentElement.getAttribute('class') || '') && whole.parentElement.textContent.trim() === node.textContent.trim()) whole = whole.parentElement;
           const copy = whole.cloneNode(true), spot = !node.matches('.is-free') && this.exampleSpot(content(made), node, carried);
+          if (spot && this.isLayoutExample(node)) return;   // (the old one was never filled in: the new layout's own stays)
           carried.add(copy);
           if (spot) spot.replaceWith(copy); else (node.matches('.is-free') ? made : content(made)).append(copy);
         });
@@ -227,7 +238,7 @@
       ['data-transition', 'data-transition-speed'].forEach(name => made.removeAttribute(name));   // (the slide keeps its own transition, also the usual one)
       const layoutClasses = new Set(this.templateScenes().flatMap(scene => Array.from(scene.classList)));   // (hero-art, has-photo...: the old layout's look, not the slide's own)
       Array.from(old.attributes).forEach(attribute => { if (attribute.name !== 'class' && attribute.name !== 'data-steps') made.setAttribute(attribute.name, attribute.value); });   // (data-steps: the old layout's clicks)
-      old.classList.forEach(name => { if (!name.startsWith('is-') && !layoutClasses.has(name)) made.classList.add(name); });   // (its own classes too, e.g. a look of its own)
+      old.classList.forEach(name => { if (!name.startsWith('is-') && name !== 'has-bleed' && !layoutClasses.has(name)) made.classList.add(name); });   // (its own classes too, e.g. a look of its own)
       this.carryNotes(old, made, unplaced);
       // comments that found no new place (on a card or list that is gone, on words that went to the notes) join the new title
       const noted = scene => Array.from(scene.querySelectorAll('[data-editor-note]')).filter(node => !node.closest('.speaker-notes'));
@@ -245,6 +256,11 @@
         const effect = each.closest('[class*="fx-"], [data-fx]');
         return !taken.has(each) && !(effect && effect !== content && content.contains(effect)) && !(kind === 'table' && each.closest('figure.chart'));
       })) || null;
+    },
+    /** Whether a chart or table still holds nothing but its layout's example words and numbers (every part marked as such). */
+    isLayoutExample(node) {
+      const parts = Array.from(node.querySelectorAll('*')).filter(each => !each.children.length && each.textContent.trim());
+      return !!parts.length && parts.every(each => !!each.closest('[data-sample]') || each.getAttribute('data-sample-was') === each.textContent.trim());
     },
     /** The comments of `nodes` that are not among `homed` (comment texts), each as a stand-in with only the lines that are missing; a comment written twice needs two places. */
     homelessNotes(nodes, homed) {
