@@ -127,7 +127,8 @@
     const verb = /^(click|tap|swipe|klik|tik|veeg|cliquez|touchez|balayez|glissez)(?=\s|[.:!]|$)/i.exec(line);
     if (verb) {
       const rest = line.slice(verb[0].length).trim();
-      if (/^[^\s.:]*(\s[^\s.:]+)?\s*[.:!]?$/.test(rest)) return true;   // (short: the verb and at most two words, ending at its first "." or ":")
+      // (the verb alone, or with words about the screen itself: "Tap the screen.", "Click to continue"; never "Click Save.", a step a reader needs)
+      if (/^(((on|op|sur) )?((the|your|het|de|la|le) |l['’])?(screen|slide|scherm|dia|écran|diapo(sitive)?)|here|now|through|on|to (continue|start|advance|begin)|hier|nu|verder|ici|maintenant|pour continuer)?\s*[.:!]?$/i.test(rest)) return true;
       const what = '(once|twice|again|anywhere|(one|two|three|four|five|six|seven|eight|nine|ten|\\d+) times?|left|right|up|down|' +
         '(een|één|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|\\d+) keer|nog (een|één) keer|nogmaals|opnieuw|ergens|naar (links|rechts|boven|onder)|' +
         'une fois|(deux|trois|quatre|cinq|six|sept|huit|neuf|dix|\\d+) fois|encore( une fois)?|à nouveau|n\'importe où|vers (la gauche|la droite|le haut|le bas)|à (gauche|droite))';

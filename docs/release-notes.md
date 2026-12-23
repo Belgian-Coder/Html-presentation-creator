@@ -6,6 +6,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 **Exports**
 
+- **A printed handout** keeps note lines such as "Click Save." that tell the reader what to do.
 - **A carousel of one slide** saves both the picture and the PDF.
 - **Zoom in** in a carousel no longer counts faded-out parts.
 
