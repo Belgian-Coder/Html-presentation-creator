@@ -212,7 +212,7 @@
       unplaced.push(...this.layoutLeftovers(old, sample));
       const pictured = this.carryPictures(old, made, content(made));
       // what no layout has a place for stays whole: freely placed boxes go on the slide, tables, charts, videos and sounds into its content
-      if (old.querySelector('.video-frame')) content(made).querySelectorAll('.video-frame').forEach(empty => empty.remove());   // (the old slide's own video takes the place of the layout's empty one)
+      if (old.querySelector('.video-frame, .fx-screen video')) content(made).querySelectorAll('.video-frame').forEach(empty => { if (!empty.querySelector('video[data-asset]:not([data-asset=""])')) empty.remove(); });   // (the old slide's own video takes the place of the layout's empty one)
       if (old.querySelector('.qr-code')) content(made).querySelectorAll('.qr-code').forEach(empty => empty.remove());
       const carried = new Set();
       Array.from(old.querySelectorAll(':scope > .is-free, table, figure.chart, .video-frame, .sound-badge, .qr-code')).filter(node => !node.parentElement.closest('.is-free, table, figure.chart, .video-frame, .sound-badge, .qr-code'))
@@ -286,7 +286,13 @@
       const spots = Array.from(content.querySelectorAll('.image-placeholder'));
       pictures.forEach((picture, at) => {
         let frame = picture.cloneNode(true);
-        if (frame.matches('img')) { const box = this.model.createElement('div'); box.className = 'image-frame'; box.appendChild(frame); frame = box; }
+        if (frame.matches('img, video')) {   // (a bare picture, or the screenshot or clip of a mockup's screen)
+          const box = this.model.createElement('div');
+          box.className = frame.matches('video') ? 'video-frame' : 'image-frame';
+          if (frame.getAttribute('class')) frame.setAttribute('class', frame.getAttribute('class').replace(/(^| )fx-page(?= |$)/, '').trim());
+          box.appendChild(frame);
+          frame = box;
+        }
         const spot = spots[at];
         frame.classList.remove('is-bleed', 'is-full');   // (a photo that filled its slide is an ordinary picture elsewhere; a full-bleed place gives it back)
         if (!spot) { content.append(frame); return; }
@@ -298,7 +304,8 @@
     },
     /** The pictures of a slide's layout in order: each picture frame, or a bare picture (not a freely placed one, nor one in the notes or in a table, chart, video or sound: those stay whole). */
     layoutPictures(scene) {
-      return Array.from(scene.querySelectorAll('.image-frame, img')).filter(node => !node.matches('.fx-phone, .fx-browser') && !node.closest('.is-free, .speaker-notes, template, table, figure.chart, .video-frame, .sound-badge') && !(node.matches('img') && node.closest('.image-frame') && !node.closest('.image-frame').matches('.fx-phone, .fx-browser')) && !(node.matches('.image-frame') && node.parentElement.closest('.image-frame')));
+      return Array.from(scene.querySelectorAll('.image-frame, img, .fx-screen video')).filter(node => !node.matches('.fx-phone, .fx-browser') && !node.closest('.is-free, .speaker-notes, template, table, figure.chart, .video-frame, .sound-badge') && !(node.matches('img') && node.closest('.image-frame') && !node.closest('.image-frame').matches('.fx-phone, .fx-browser')) && !(node.matches('.image-frame') && node.parentElement.closest('.image-frame')))
+        .filter((node, at, all) => !node.closest('.fx-screen') || !all.slice(0, at).some(other => other.closest('.fx-screen') && other.getAttribute('data-asset') === node.getAttribute('data-asset')));   // (one screenshot or clip on both screens is one)
     },
     /** Change layout: the old slide's speaker notes go to the new one, with the words that found no place in it added. */
     carryNotes(old, made, unplaced) {

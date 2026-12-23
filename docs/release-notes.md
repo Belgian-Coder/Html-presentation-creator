@@ -13,7 +13,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **A number's unit** ("days") stays with its number instead of becoming a point of its own.
 - **A full-bleed photo** becomes an ordinary picture in another layout.
 - **Your chart or table** takes the place of the new layout's example one.
-- **A phone or browser mockup** is no longer moved over as a picture.
+- **A phone or browser mockup** is no longer moved over as a picture; a screenshot or clip on its screen comes along.
 
 **Touch**
 

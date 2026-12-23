@@ -42,3 +42,9 @@ test('a number\'s unit is not a point of its own', () => {
   const found = layoutPieces.call({ layoutContent: () => scene }, scene);
   assert.deepEqual(plain(found.map(item => item.textContent)), ['to ship']);
 });
+
+test('a clip on a mockup screen comes along, and one screenshot on both screens comes once', () => {
+  const { layoutPictures } = load([['layoutPictures', '17-editor-slides.js']]);
+  const scene = parseDocument('<section><div class="fx-screen"><img data-asset="shot" id="a"></div><div class="image-frame fx-phone"><div class="fx-screen"><img data-asset="shot" id="b"><video data-asset="clip" id="c"></video></div></div></section>').querySelector('section');
+  assert.deepEqual(plain(layoutPictures.call({}, scene).map(found => found.getAttribute('id'))), ['a', 'c']);
+});
