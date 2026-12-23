@@ -74,7 +74,7 @@
     };
     const locks = locked && typeof navigator !== 'undefined' && navigator.locks;
     if (locks && typeof locks.request === 'function') {
-      const name = 'presentation-save:' + DECK_ID + ':' + currentFileName();
+      const name = 'presentation-save:' + editedFile();
       locks.request(name, { mode: 'exclusive', ifAvailable: true }, lock => lock ? run() : finish({ busy: true })).catch(() => started ? undefined : run()).then(release);   // (refused here: as without locks)
     } else {
       run().then(release);
@@ -85,13 +85,26 @@
     return result.value;
   }
 
+  /** The deck and the file the work of this tab goes into: the same words as a tab that opened that file itself (a new talk made here has a file of its own). */
+  function editedFile() {
+    const bound = typeof boundFreshFile === 'function' && boundFreshFile();
+    return (bound ? bound.deckId : DECK_ID) + ':' + (bound ? bound.name : currentFileName());
+  }
+
   /** Two tabs editing the same file: the last save would win without a word. While the editor is open this tab holds a Web Lock
       named after the deck and the file; a tab that cannot take it says so, and tells the tab that has it (BroadcastChannel). */
   const editorTabLock = {
     release: null,   // lets the lock go (the editor closes)
     channel: null,
     /** The lock's (and the channel's) name: this deck and this file. */
-    name() { return 'presentation-edit:' + DECK_ID + ':' + currentFileName(); },
+    name() { return 'presentation-edit:' + editedFile(); },
+    /** The work got a file of its own (a new talk's first save): the lock moves to that file's name. */
+    rebind() {
+      if (!this.release) return;
+      this.release();
+      if (this.channel) { this.channel.close(); this.channel = null; }
+      setTimeout(() => this.take(), 0);   // (the old lock is let go first)
+    },
     /** The editor opens: take the lock, or warn that another tab edits this file. */
     take() {
       const locks = typeof navigator !== 'undefined' && navigator.locks;
@@ -167,17 +180,17 @@
     } catch (e) { /* no session storage */ }
     editorLanguages.chosen = reopen.language || null;
     Object.assign(editorTalkView, { active: reopen.version || '', hide: !!reopen.versionHide });   // (round 304: the talk version you worked in)
-    await editor.open(reopen.slide);   // (first: the page is hidden until the editor is up)
-    restoreEditorPlace(reopen);
-    if (!dataBlocks.keptFor(editor.model).has('deckAssets')) await imageSwaps.clearStore();   // (an unreadable ASSETS block got no swap: they stay in this browser)
     if (reopen.draftKey) {   // the draft of the page before the save (another fingerprint)
-      // it is removed when the save holds all of it; work it has beyond the save is kept as a draft of the saved file (offered)
+      // it is removed when the save holds all of it; work it has beyond the save is kept as a draft of the saved file, under a key of its own and before the editor opens: offered then, and this page's next draft never writes over it
       const drafts = reopen.draftDeck && reopen.draftDeck !== DECK_ID ? editorStore('drafts', reopen.draftDeck) : editorDrafts;   // (Start fresh gave the deck a new id: the draft is kept under the old one)
       const left = await drafts.get(reopen.draftKey);
       const newer = !!left && isDraft(left) && Number.isFinite(left.rev) && Number.isFinite(reopen.savedRevision) && left.rev > reopen.savedRevision;
-      const moved = !newer || await editorDrafts.set(draftKey(), Object.assign({}, left, { base: fileFingerprint(), clean: undefined })) !== undefined;
+      const moved = !newer || await editorDrafts.set('draft-' + fileFingerprint() + '~saved-' + Date.now(), Object.assign({}, left, { base: fileFingerprint(), clean: undefined })) !== undefined;
       if (left && moved) await drafts.remove(reopen.draftKey);   // (a failed read removes nothing)   // (the browser refused the write: the old draft is the only copy, it stays)
     }
+    await editor.open(reopen.slide);   // (first: the page is hidden until the editor is up)
+    restoreEditorPlace(reopen);
+    if (!dataBlocks.keptFor(editor.model).has('deckAssets')) await imageSwaps.clearStore();   // (an unreadable ASSETS block got no swap: they stay in this browser)
     whenIdle(() => editorVersions.keep('<!doctype html>' + originalHtml(), 'save', reopen.savedAt, reopen.parent), 10000);   // Earlier versions keeps the saved file now (not before the reload: compressing a big file made Save wait)
     savedPill();
     const held = editorHeldImports.afterReload(true);   // (a file chosen while it saved goes in now: only that needs a message)

@@ -31,7 +31,8 @@
         deck.appendChild(strip);
         this.element = strip;
       }
-      const bound = boundFreshFile(), text = bound ? ui('editor.draftStripElsewhere', { file: bound.name, current: currentFileName() }) : ui(editor.draftFailed ? 'editor.draftStripNoDraft' : 'editor.draftStrip');   // (round 301: the talk lives in its own file: this tab shows the example)
+      const bound = boundFreshFile(), elsewhere = bound ? ui('editor.draftStripElsewhere', { file: bound.name, current: currentFileName() }) : '';
+      const text = !bound ? ui(editor.draftFailed ? 'editor.draftStripNoDraft' : 'editor.draftStrip') : editor.dirty && editor.draftFailed ? elsewhere + ' ' + ui('editor.draftStripNotKept') : elsewhere;   // (round 301: the talk lives in its own file: this tab shows the example)
       this.element.querySelector('.draft-strip-text').textContent = text;
       this.element.querySelector('[data-draft="back"]').textContent = ui(bound ? 'editor.draftStripBackTalk' : 'editor.draftStripBack');
       this.element.querySelector('[data-draft="save"]').hidden = this.element.querySelector('[data-draft="discard"]').hidden = !editor.dirty;   // (nothing to save or discard: the talk is in its file)

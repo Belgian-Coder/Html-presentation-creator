@@ -122,7 +122,7 @@
     /** A write failed. When the save window had already emptied the file, the text it should hold goes to the Downloads folder: the talk is never only in this page. */
     async sayWriteFailed(handle, html, error) {
       const now = await this.readHandle(handle);
-      if (!html || !now || now.size) { showToast(ui('editor.saveFailed', { error: error.message })); return; }
+      if (!html || !now || now.size) { showToast(ui('editor.saveFailed', { error: String(error.message || error).replace(/\.$/, '') }), null, { label: ui('cmd.saveAs'), run: () => this.saveAs() }); return; }
       downloadFile(handle.name, html, 'text/html');
       showToast(ui('editor.fileEmptied', { file: handle.name, error: error.message }));
     },
@@ -141,6 +141,7 @@
       const savedId = (this.model.getElementById('deck').getAttribute('data-deck-id') || 'deck').replace(/[^\w-]/g, '') || 'deck';
       this.freshFile = { handle, name: handle.name, record, deckId: this.model.getElementById('deck').getAttribute('data-deck-id') };
       this.fileHandle = handle;
+      editorTabLock.rebind();
       const there = editorStore('files', savedId);   // (where the file itself finds its save target when it is opened later: never the example's own record)
       await there.set('file', handle);
       await there.set('fileSaved', record);

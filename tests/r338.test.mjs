@@ -23,3 +23,23 @@ test('a write that fails into a file that keeps its content only says so', async
   assert.equal(downloads.length, 0);
   assert.deepEqual([...toasts], ['editor.saveFailed']);
 });
+
+test('work newer than the save is kept as a draft of its own before the editor opens, so it is offered and never written over', async () => {
+  const events = [];
+  const context = load([['finishSaveAfterReload', '17-editor-save-transaction.js']], {
+    dataBlocks: { keptFor: () => ({ has: () => true }) }, hasEditor: () => true, deck: { getAttribute: () => 'stamp' }, sessionStorage: { setItem() {}, removeItem() {} }, SESSION_KEYS: {},
+    CONFIG: { storageKeys: {} }, storage: { write() {} }, talkRoutes: { list: [] }, DECK_ID: 'deck-1', editorLanguages: {}, editorTalkView: {},
+    editor: { model: {}, open: async () => events.push(['open']) }, restoreEditorPlace() {}, imageSwaps: { clearStore: async () => {} },
+    whenIdle() {}, savedPill() {}, editorHeldImports: { afterReload: () => '' }, colorSettings: { auto: () => false },
+    isDraft: () => true, fileFingerprint: () => 'new', draftKey: () => 'draft-new~page',
+    editorDrafts: { get: async () => ({ rev: 2, html: 'work' }), set: async key => { events.push(['set', key]); return key; }, remove: async key => events.push(['remove', key]) },
+  });
+  await context.finishSaveAfterReload({ savedAt: 'stamp', draftKey: 'draft-old~x', savedRevision: 1 });
+  assert.deepEqual(events.map(each => each[0]), ['set', 'remove', 'open']);
+  assert.match(events[0][1], /^draft-new~saved-/);
+});
+
+test('a new talk with a file of its own locks and announces under that file', () => {
+  const { editedFile } = load([['editedFile', '17-editor-save-transaction.js']], { DECK_ID: 'example', currentFileName: () => 'Presentation.html', boundFreshFile: () => ({ deckId: 'mine', name: 'my-talk.html' }) });
+  assert.equal(editedFile(), 'mine:my-talk.html');
+});

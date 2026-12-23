@@ -7,6 +7,9 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 **Saving and copies**
 
 - **A save that fails** after the save window already emptied the file downloads the whole presentation, so it is never only in the open page.
+- **Changes made while a save is still writing** are offered back right after the page reopens, and your next edit no longer replaces them.
+- **A new talk with its own file:** opening that file in a second tab now warns that both tabs edit it.
+- **When the browser cannot keep your newest changes** of such a talk, the note over the slides says so.
 
 **While presenting**
 
