@@ -85,14 +85,26 @@ test('a new talk called Presentation, or named without Latin letters, still gets
 });
 
 test('keys on a page without a slide (the phone remote) do nothing', () => {
-  const { handleKeyDown } = load(['handleKeyDown'], { state: { currentIndex: -1 }, keyTakenFirst: () => assert.fail('a key was read') });
+  const { handleKeyDown } = load(['handleKeyDown'], { scenes: [{}], state: { currentIndex: -1 }, keyTakenFirst: () => assert.fail('a key was read') });
   handleKeyDown({ key: 'ArrowRight' });
 });
 
-test('a layout\'s example number or title is no author text until it is typed over', () => {
+test('a layout\'s example number or title is no author text only while words beside it are still examples too', () => {
   const { isUntouchedExample } = load(['isUntouchedExample'], {});
-  const node = (kept, now) => { const holder = { getAttribute: () => kept, textContent: now }; return { closest: () => (kept === null ? null : holder) }; };
-  assert.equal(isUntouchedExample(node('12,400', ' 12,400 ')), true);
-  assert.equal(isUntouchedExample(node('12,400', '15')), false);
-  assert.equal(isUntouchedExample(node(null, '15')), false);
+  const node = (kept, now, beside) => {
+    const item = { textContent: 'offices' + now, parentElement: null, matches: () => false, querySelector: () => (beside ? {} : null) };
+    const holder = { getAttribute: () => kept, textContent: now, parentElement: item, matches: () => false, querySelector: () => null };
+    return { closest: () => (kept === null ? null : holder) };
+  };
+  assert.equal(isUntouchedExample(node('12,400', ' 12,400 ', true)), true);
+  assert.equal(isUntouchedExample(node('3', '3', false)), false, 'the words beside it are typed: it may be their own figure');
+  assert.equal(isUntouchedExample(node('12,400', '15', true)), false);
+  assert.equal(isUntouchedExample(node(null, '15', true)), false);
+});
+
+test('a file without slides keeps its keys: the editor opens from it', () => {
+  let read = 0;
+  const { handleKeyDown } = load(['handleKeyDown'], { scenes: [], state: { currentIndex: -1 }, keyTakenFirst: () => { read++; return true; } });
+  handleKeyDown({ key: 'e' });
+  assert.equal(read, 1);
 });

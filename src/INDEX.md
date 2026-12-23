@@ -456,7 +456,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/19-tools-animations.js [editor], 225 lines: Section 19: style and shape tables, and the start of `editorTools`: Animations tab and Play the slide
 - js/19-tools-animations-2.js [editor], 406 lines: Section 19: editorTools (clipboard, Animations tab lists, timing, Play the slide), the object continues in later parts
 - js/19-tools-style.js [editor], 283 lines: Section 19: editorTools methods for the Style section of the Element tab, arranging, copy to slides and fitting text
-- js/19-tools-style-picture.js [editor], 174 lines: Section 19: editorTools methods for a picture's fit, focus, adjustments, frame and zoom, and marking example texts
+- js/19-tools-style-picture.js [editor], 180 lines: Section 19: editorTools methods for a picture's fit, focus, adjustments, frame and zoom, and marking example texts
 - js/19-tools-check-fit.js [editor], 428 lines: Section 19: editorTools methods for Check my slides, part 1: measuring, text that does not fit, Shrink to fit, Split slide
 - js/19-tools-check-findings.js [editor], 318 lines: Section 19: editorTools methods for Check my slides, part 2: contrast, reading order, pictures and the deck's findings
 - js/19-tools-check-result.js [editor], 146 lines: Section 19: editorTools methods for Check my slides, part 3: groups and summary, the result list; continues in 19-tools-check-go

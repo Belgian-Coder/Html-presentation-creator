@@ -252,7 +252,7 @@ export async function present250(ctx) {
         check(ask.open && /^Leave out \(saves \d+:\d\d\)$/.test(ask.words[0]) && ask.words.includes('Go there') && ask.focused && ask.inside, 'present 250 run of show: a press on a hatched chapter does not ask first ' + JSON.stringify(ask));
         await evaluate(`document.activeElement.click(); 1`); await sleep(1200);
         const out = await evaluate(`({ out: document.querySelectorAll('.runshow-seg')[${hatchedAt}].classList.contains('is-out'), count: ${left}, h: Math.round(document.querySelector('.presenter-runshow').getBoundingClientRect().height) })`);
-        check(out.out && total - out.count < 30 && out.h === 24, 'present 250 run of show: Leave out did not leave the chapter out, or took its time off the countdown (the end of the talk stays) ' + JSON.stringify({ total, out }));
+        check(out.out && Math.abs(total - out.count) < 30 && out.h === 24, 'present 250 run of show: Leave out did not leave the chapter out, or took its time off the countdown (the end of the talk stays) ' + JSON.stringify({ total, out }));
         await click(segAt(hatchedAt)); await sleep(600);
         const back = await evaluate(`[...document.querySelectorAll('.runshow-ask button')].map(x => x.textContent)`);
         await evaluate(`document.activeElement.click(); 1`); await sleep(1200);

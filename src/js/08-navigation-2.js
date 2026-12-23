@@ -128,7 +128,7 @@
   /** Next: first the slide's own clicks and steps, then the next slide.
       The last slide of the talk and the last backup slide stay where they are. */
   function goNext(automatic) {
-    if (state.currentIndex < 0) return;   // (the phone remote's page shows no slide: a swipe or a tap moves nothing)
+    if (scenes.length && state.currentIndex < 0) return;   // (the phone remote's page shows no slide: a swipe or a tap moves nothing)
     if (!scenes.length) { emptyDeck.say(); return; }   // (a file without slides: nothing to go to)
     if (nextWaitsForSlide(automatic)) return;   // (round 256: a bouncing clicker's second press while the audience screen still builds the slide)
     if (picturePopout.layer && !playsByItself()) { picturePopout.close(); if (automatic === true) selfRunning.schedule(); return; }   // a picture shown full screen: Next closes it first (a show that plays by itself closes it and goes on)
@@ -153,7 +153,7 @@
   /** Back: first the slide's steps, then the previous slide in its end state.
       On the first backup slide Back returns to the slide you came from. */
   function goBack() {
-    if (state.currentIndex < 0) return;   // (the phone remote's page shows no slide: a swipe or a tap moves nothing)
+    if (scenes.length && state.currentIndex < 0) return;   // (the phone remote's page shows no slide: a swipe or a tap moves nothing)
     if (!scenes.length) { emptyDeck.say(); return; }
     if (picturePopout.close()) return;   // a picture shown full screen: Back closes it first
     if (talkEnd.close()) { updatePresenterView(); return; }   // the closing grid: back to the last slide

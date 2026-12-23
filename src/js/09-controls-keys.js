@@ -303,7 +303,7 @@
 
   /** Every key press of the page: who takes it first, then the talk's own keys. */
   function handleKeyDown(event) {
-    if (state.currentIndex < 0) return;   // (the phone remote's page shows no slide: its keys move nothing)
+    if (scenes.length && state.currentIndex < 0) return;   // (the phone remote's page shows no slide: its keys move nothing)
     if (keyTakenFirst(event)) return;
     if (picturePopout.onKey(event)) return;   // a picture shown full screen: Esc, Next and Back close it; Enter on a picture opens it (section 8)
     if (!letterKeys.isOn() && isLetterKey(event, Object.values(clicker.learned).flat())) return;   // (Settings › Letter keys off)

@@ -344,9 +344,9 @@ export async function pack236(ctx) {
         hold: !!document.querySelector('style[data-deck-hold]'), busy: document.documentElement.getAttribute('aria-busy'), busyAtReady: window.__busyAtReady, active: !!document.querySelector('#stage > section.scene.is-active'),
         named: [...document.querySelectorAll('script[data-deck-unpacked]')].some(s => s.src.startsWith('blob:') && /^\\/\\* presentation-main\\.js: /.test(s.textContent) && s.textContent.length < 200), uiWord: typeof document.querySelector('#btnSettings')?.getAttribute('aria-label') === 'string' && !/^[a-z]+\\.[a-zA-Z]+$/.test(document.querySelector('#btnSettings').getAttribute('aria-label')) })`);
       await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: added.result.identifier });
-      if (expected === 'texts') {   // (damaged interface texts never stop the talk: it runs and one toast names them)
+      if (expected === 'texts') {   // (damaged interface texts never stop the talk: it runs and a toast names them)
         const said = await evaluate(`[...document.querySelectorAll('.toast')].map(t => t.textContent).join('|')`);
-        check(state.active && !state.notes.length && !state.hold && state.busy === null && /cannot be read: INTERFACE TEXTS/.test(said), 'pack 236: damaged interface texts did not let the talk run with one message ' + JSON.stringify({ state, said }));
+        check(state.active && !state.notes.length && !state.hold && state.busy === null && /cannot be read: INTERFACE TEXTS/.test(said), 'pack 236: damaged interface texts did not let the talk run with a message that names them ' + JSON.stringify({ state, said }));
       } else if (expected === 'runs') {
         check(state.active && !state.notes.length && !state.hold && state.busy === null && state.busyAtReady === 'true' && state.named && state.uiWord, 'pack 236: the packed page did not start as it should (aria-busy until the main script ran, a blob script whose element keeps only the short marker (round 245), interface words) ' + JSON.stringify(state));
       } else {
