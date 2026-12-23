@@ -4,6 +4,10 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+**Saving and copies**
+
+- **A save that fails** after the save window already emptied the file downloads the whole presentation, so it is never only in the open page.
+
 **While presenting**
 
 - **Turning a phone or tablet** while a slide is pinched bigger keeps the slide on the screen.

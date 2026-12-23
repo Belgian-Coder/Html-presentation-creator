@@ -107,7 +107,7 @@
         savedHtml = handle.name === currentFileName() || fresh ? this.serialize({ savedAt }) : this.serialize({ newFile: true });
         await save.write(handle, savedHtml);
       } catch (error) {
-        showToast(ui('editor.saveFailed', { error: error.message }));
+        await this.sayWriteFailed(handle, savedHtml, error);
         return;
       }
       if (fresh) { await this.bindFreshFile(handle, savedHtml, savedAt, save.revision); return true; }
@@ -118,6 +118,13 @@
       await editorFiles.set('fileSaved', { savedAt, print: textFingerprint(savedHtml), size: written && written.size, modified: written && written.lastModified });   // (the next Save checks the file against this)
       await this.reloadAfterSave(savedAt, save.revision);   // (only after the write is confirmed; Earlier versions keeps the file once the page is back: finishSaveAfterReload)
       return true;
+    },
+    /** A write failed. When the save window had already emptied the file, the text it should hold goes to the Downloads folder: the talk is never only in this page. */
+    async sayWriteFailed(handle, html, error) {
+      const now = await this.readHandle(handle);
+      if (!html || !now || now.size) { showToast(ui('editor.saveFailed', { error: error.message })); return; }
+      downloadFile(handle.name, html, 'text/html');
+      showToast(ui('editor.fileEmptied', { file: handle.name, error: error.message }));
     },
     /** Round 291: whether `handle` is the own file of a fresh talk (Start fresh or From my notes in the shipped example): the file it was saved into before, or any new name its first save picks. */
     ownsFreshFile(handle) {
@@ -225,15 +232,15 @@
     async putBackOpenFile(handle, page) {
       editorShare.pending = null;   // (Share and export made nothing)
       const said = ui(page ? 'editor.copyOverPage' : 'editor.copyOverSource', { file: handle.name });
-      let done = false;
+      let done = false, whole = '';
       if (page || editorNarration.state !== 'idle' || editorNarration.taking) try {   // (a recording runs: no reload)
-        const whole = page ? '<!doctype html>' + originalHtml() : await packedTextsOf(this.serialize());
+        whole = page ? '<!doctype html>' + originalHtml() : await packedTextsOf(this.serialize());
         await saveTransaction(save => save.write(handle, whole), false);
         saves.maybeLanded.add(textFingerprint(whole));   // (the next Save knows this write as its own: no "changed outside" question)
         const bound = page ? null : boundFreshFile(), file = bound ? await this.readHandle(handle).catch(() => null) : null;
         if (file) Object.assign(bound.record, { print: textFingerprint(whole), size: file.size, modified: file.lastModified });   // (also after a reload)
         done = true;
-      } catch (error) { showToast(ui('editor.saveFailed', { error: error.message })); }
+      } catch (error) { await this.sayWriteFailed(handle, whole, error); }
       else {
         this.saidAfterReload = said;
         try { await this.runSave(async () => { this.takeBrowserSettings(); done = await saveTransaction(save => this.saveInto(handle, save), false); });   // (no lock: another tab that saves now must not leave the emptied file empty)
