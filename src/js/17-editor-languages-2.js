@@ -148,7 +148,7 @@
 
     /* ---- The Translations window ---- */
     /** Opens the window (adding: with the new language's fields open). */
-    openWindow(adding) {
+    openWindow(adding, wanted) {   // (`wanted`: the language to show in the window, instead of the one the canvas shows)
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(ui('editor.transTitle'), { done: true, icon: 'globe', flow: true, xl: true });
       const grid = dialog.querySelector('.editor-template-grid');
@@ -201,7 +201,7 @@
       new MutationObserver((records, observer) => { if (dialog.hidden) { observer.disconnect(); this.box = null; this.building = null; grid.replaceChildren(); translationReview.closed(); } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
       translationReview.setUp(box);
       if (onDeviceAI.usingLocal()) localAI.init().then(() => { if (this.box === box) translationReview.renderTools(); });   // (round 245: the local model's kept files are read once: Translate everything or Set up… follows)
-      this.target = this.code() || this.target || '';
+      this.target = wanted || this.code() || this.target || '';
       this.signature = '';
       this.render();
       if (adding || !this.list().length) this.showAdd();

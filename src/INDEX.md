@@ -352,7 +352,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-reading-version-2.js [editor], 35 lines: Section 17: the reading version's readers for radar, slope, dumbbell and bubble charts (their rows as tables)
 - js/17-editor-captions.js [editor], 417 lines: Section 17: editorCaptions and captionEditor (captions of video and sound)
 - js/17-editor-languages.js [editor], 279 lines: Section 17: editorLanguages (translations, the Slide tab's fields): the stored form, units, rows, progress and text conversion (the object continues in 17-editor-languages-canvas)
-- js/17-editor-languages-canvas.js [editor], 177 lines: Section 17: editorLanguages continued: the canvas copy, baking one language into a copy, titles, notes and the language menu
+- js/17-editor-languages-canvas.js [editor], 178 lines: Section 17: editorLanguages continued: the canvas copy, baking one language into a copy, titles, notes and the language menu
 - js/17-editor-languages-2.js [editor], 456 lines: Section 17: editorLanguages methods for the switcher, CSV and XLIFF, save one language, second half of 17-editor-languages
 - js/17-editor-languages-3.js [editor], 308 lines: Section 17: editorLanguages methods for the Translations window's refresh, CSV and XLIFF files, save one language, third part of 17-editor-languages
 - js/17-editor-link-map.js [editor], 148 lines: Section 17: linkMap, the Links between slides window (every link that jumps to a slide, and whether it still lands there)

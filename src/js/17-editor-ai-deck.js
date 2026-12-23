@@ -415,6 +415,6 @@
       const show = box.querySelector('.ai-deck-show');
       show.textContent = ui('editor.aiTranslateShow', { name });
       show.hidden = false;
-      show.onclick = () => { editor.closeDialog(); editorLanguages.use(target); };
+      show.onclick = () => { editor.closeDialog(); editorLanguages.use(listed); };
     },
   };

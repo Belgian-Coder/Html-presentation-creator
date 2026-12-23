@@ -286,7 +286,7 @@
         warn.querySelector('span').textContent = ui('editor.saveOneUnfinished', { count: total - done, total });
         warn.querySelector('button').textContent = ui('editor.saveOneTranslateFirst');
       };
-      warn.querySelector('button').addEventListener('click', () => { this.target = select.value; editor.closeDialog(); this.openWindow(); });
+      warn.querySelector('button').addEventListener('click', () => { editor.closeDialog(); this.openWindow(false, select.value); });
       [select, view].forEach(control => control.addEventListener('change', () => editorCopyReceipt.refresh(box)));
       select.addEventListener('change', showUnfinished);
       showUnfinished();

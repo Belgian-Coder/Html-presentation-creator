@@ -2,6 +2,14 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
+## Next release
+
+**Slide languages**
+
+- **Show** after translating the whole deck opens the translated language, also a regional one such as nl-BE.
+- **Translate first** in Save one language opens the language you chose.
+- **Untranslated picture descriptions** in a one-language copy are read in the original language.
+
 ## 1.0.11 (23 December 2026)
 
 **Exports**

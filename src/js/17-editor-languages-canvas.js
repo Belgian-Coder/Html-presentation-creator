@@ -68,7 +68,8 @@
       }
       if (shown) {   // a text with no translation stays in the original language: it says so (lang), so a screen reader does not read it in the new language
         copy.getElementById('stage').querySelectorAll('section.scene').forEach(scene => this.unitsOf(scene).forEach(({ element, kind }) => {
-          if (kind !== 'title' && !element.hasAttribute('lang') && deckLanguages.translationOf(element, code) === null && /\p{L}{3}/u.test(element.textContent)) element.setAttribute('lang', original);   // (round 269: numbers, units and codes such as "35 s", "2021" or "EN" have no language to mark)
+          const words = kind === 'alt' ? element.getAttribute('alt') : kind === 'note' ? element.getAttribute('data-note') : element.textContent;   // (a picture's description and a chart callout are attributes)
+          if (kind !== 'title' && !element.hasAttribute('lang') && deckLanguages.translationOf(element, code) === null && /\p{L}{3}/u.test(words || '')) element.setAttribute('lang', original);   // (round 269: numbers, units and codes such as "35 s", "2021" or "EN" have no language to mark)
         }));
         deckLanguages.showIn(copy.getElementById('stage'), code);
         copy.getElementById('stage').setAttribute('data-written-lang', original);   // (chart rows and typed numbers keep the decimal sign they were written with: documentDecimalMark)
