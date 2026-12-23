@@ -71,7 +71,7 @@
   const productionCues = {
     LOWER_THIRD: /^(lower[ -]?third|overlay)$/i,
     /** The codes a "xx = ..." part may use: the page's language, the original and the listed ones. */
-    knownLanguages() { return [deckLanguages.code, deckLanguages.originalCode].concat(deckLanguages.list ? deckLanguages.list().map(entry => entry.code) : []).filter(Boolean).map(code => String(code).toLowerCase()); },
+    knownLanguages() { return [shownLanguage.as, deckLanguages.code, deckLanguages.originalCode].concat(deckLanguages.list ? deckLanguages.list().map(entry => entry.code) : []).filter(Boolean).map(code => String(code).toLowerCase()); },
     /** The text of data-cues for a file of one language: each line's "code = Kind: text" part for `code` comes first, every "xx = ..." part is dropped. */
     bake(text, code) {
       const mark = /^([a-z]{2,3}(?:-[a-z0-9]+)?)\s*=\s*(.+)$/i;
@@ -113,7 +113,7 @@
           else if ((match = /^([a-z]{2,3}(?:-[a-z0-9]+)?)\s*=\s*(.+)$/i.exec(part))) {   // ("nl = Geluid: zachte muziek": the cue in the language the page shows; without "Kind:" the words are the text)
             const lang = match[1].toLowerCase(), words = this.kindAndText(match[2]);
             if (!this.knownLanguages().includes(lang)) cue.problems.push({ key: 'cues.problemUnknown', part });
-            else if (lang === String(shownLanguage.as || deckLanguages.code).toLowerCase()) { if (words) { cue.kind = words[1].trim() || cue.kind; cue.text = words[2].trim(); } else cue.text = match[2].trim(); }
+            else if (lang === String(shownLanguage.as || deckLanguages.code).toLowerCase()) { cue.lang = lang; if (words) { cue.kind = words[1].trim() || cue.kind; cue.text = words[2].trim(); } else cue.text = match[2].trim(); }
           }
           else if (part) cue.problems.push({ key: 'cues.problemUnknown', part });
         });
@@ -135,7 +135,7 @@
     },
     /** A slide's cues as an HTML list for the cue sheets ('' without cues). */
     sheetHtml(cues) {
-      return cues.length ? '<ul class="cue-cues">' + cues.map(cue => '<li><b>' + escapeHtml(this.label(cue)) + '</b> <span>' + escapeHtml(this.timing(cue)) + '</span></li>').join('') + '</ul>' : '';
+      return cues.length ? '<ul class="cue-cues">' + cues.map(cue => '<li><b>' + slideWordsHtml(this.label(cue), cue.lang || deckLanguages.originalCode) + '</b> <span>' + escapeHtml(this.timing(cue)) + '</span></li>').join('') + '</ul>' : '';
     },
     /** The role of a speaker ('' none), from data-speaker-roles on #deck. */
     roleOf(name) {

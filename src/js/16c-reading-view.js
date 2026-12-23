@@ -278,7 +278,7 @@
       }
       const page = this.box.querySelector('.rv-page');
       const changed = page.getAttribute('data-slide') !== scene.dataset.name;
-      const headLang = reading.heading && reading.heading.getAttribute('lang');   // (a translated heading says its language, as on the slide)
+      const headLang = deckLanguages.titleLang(scene, reading.heading);   // (a translated title says its language, as on the slide)
       const title = !reading.title ? englishHtml(ui('reading.slide', { number: index + 1 })) : headLang ? '<span lang="' + escapeHtml(headLang) + '">' + escapeHtml(reading.title) + '</span>' : escapeHtml(reading.title);
       const more = live && !!scene.querySelector('[data-cue-hidden]');   // (click items not shown yet)
       const deckName = this.box.querySelector('.rv-deck');

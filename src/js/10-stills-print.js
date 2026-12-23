@@ -156,7 +156,7 @@
       const scene = scenes[index];
       const page = document.createElement('section');
       page.className = 'print-page';
-      if (withNotes) { const heading = slideHeadingOf(scene), chapter = titleOf(scene), own = headingElementOf(scene), titled = deckLanguages.code && scene.hasAttribute('data-tr-' + deckLanguages.code) ? root : null; page.innerHTML = '<p class="print-heading"><b>' + escapeHtml(slideNumberText(index, talkRoutes.printAll)) + '</b>' + printWords(heading, own && own.textContent.trim() ? own : titled) + (chapter && chapter !== heading ? '<small>' + printWords(chapter, titled) + '</small>' : '') + '</p>'; }   // (the slide's own heading; its chapter as a small tag)
+      if (withNotes) { const heading = slideHeadingOf(scene), chapter = titleOf(scene), own = headingElementOf(scene), titled = deckLanguages.code && deckLanguages.translationOf(scene, deckLanguages.code) ? root : null; page.innerHTML = '<p class="print-heading"><b>' + escapeHtml(slideNumberText(index, talkRoutes.printAll)) + '</b>' + printWords(heading, own && own.textContent.trim() ? own : titled) + (chapter && chapter !== heading ? '<small>' + printWords(chapter, titled) + '</small>' : '') + '</p>'; }   // (the slide's own heading; its chapter as a small tag)
       const slide = document.createElement('div');
       slide.className = 'print-slide still-slide';
       const printStage = document.createElement('div');

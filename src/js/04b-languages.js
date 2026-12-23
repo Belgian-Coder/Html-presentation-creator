@@ -67,6 +67,8 @@
       const value = element.getAttribute('data-tr-' + code);
       return value ? value : null;
     },
+    /** The language code a slide's title is in when that is not the written one: its heading's mark, else the translated slide title's; '' else. */
+    titleLang(scene, heading) { return heading ? heading.getAttribute('lang') || '' : this.code && this.translationOf(scene, this.code) ? this.code : ''; },
     /** What an element shows of its kind: a slide its title, a picture its alt text, the page's <title> its text, anything else its inner HTML. */
     readUnit(element) {
       if (element.matches('section.scene')) return element.getAttribute('data-title') || '';

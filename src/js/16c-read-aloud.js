@@ -226,7 +226,7 @@
       if (!scene || !this.canSpeak()) return;
       const reading = readingText.read(scene, true), box = document.createElement('div');
       box.innerHTML = reading.html;
-      const written = stage.getAttribute('lang') || '', headLang = reading.heading && reading.heading.getAttribute('lang');   // (a translation is shown: a part without one is in the written language)
+      const written = stage.getAttribute('lang') || '', headLang = deckLanguages.titleLang(scene, reading.heading);   // (a translation is shown: a part without one is in the written language)
       const parts = [{ text: reading.title, lang: headLang || written }].concat(this.blocksOf(box).map(block => ({ text: block.textContent.replace(/\s+/g, ' ').trim(), lang: this.langOf(block) || written })));
       const sentences = parts.filter(part => part.text).flatMap(part => speechSentences(part.text).map(sentence => ({ text: sentence.text, lang: part.lang, range: null, block: null })));
       this.scene = scene;

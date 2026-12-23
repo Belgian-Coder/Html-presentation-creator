@@ -52,7 +52,7 @@ test('cue sheet notes: bare words stay and each list item is a line of its own',
   editorShowPack.titleIn = () => '';
   assert.throws(() => editorShowPack.cueSheetPage({}, 0), /enough/);
   editorShowPack.notesIn = () => asideOf('Say hello<ul><li>One</li><li data-note-step="2">Two</li></ul>');
-  assert.equal(notes({}), '<p>Say hello</p><p>One</p><p><b class="at">click 2</b> Two</p>');
+  assert.equal(notes({}), '<p>Say hello</p><p>One</p><p><b class="at" lang="en">click 2</b> Two</p>');
 });
 
 test('narrated video export: the export does not end before the narration was asked to play', () => {

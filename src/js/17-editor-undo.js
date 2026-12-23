@@ -57,6 +57,7 @@
       const deckElement = this.model.getElementById('deck');
       UNDO_DECK_ATTRIBUTES.forEach((name, at) => { if (snapshot.deckAttributes[at] === null) deckElement.removeAttribute(name); else deckElement.setAttribute(name, snapshot.deckAttributes[at]); });
       editorReview.putCounter();   // (after the deck's id is back)
+      editorTabLock.rebind();   // (the lock is named after the deck's id: Undo of Start fresh brings the old one back)
       if (snapshot.themeChange && snapshot.themeState) {   // a theme picked in the gallery: the one before (or after) again
         const [theme, colors, auto] = JSON.parse(snapshot.themeState);
         storage.write(CONFIG.storageKeys.theme, theme);

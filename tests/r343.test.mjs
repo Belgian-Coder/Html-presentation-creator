@@ -17,7 +17,7 @@ test('each sentence of the reading page carries the language of its part, so a p
 test('reading the slide aloud says each part in its language: translated parts theirs, the rest the written one', () => {
   let said;
   const { readSlide } = load([['readSlide', '16c-read-aloud.js']], {
-    currentScene: () => ({}), stage: { getAttribute: () => 'en' }, speechSentences: text => [{ text }],
+    currentScene: () => ({}), stage: { getAttribute: () => 'en' }, deckLanguages: { titleLang: () => 'fr' }, speechSentences: text => [{ text }],
     readingText: { read: () => ({ title: 'Titre', heading: { getAttribute: () => 'fr' }, html: 'x' }) },
     document: { createElement: () => ({}) }
   });

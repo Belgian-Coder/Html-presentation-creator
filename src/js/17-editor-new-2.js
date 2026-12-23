@@ -133,6 +133,7 @@
           if (themeName && themeLibrary.colorsOf(themeName)) colorSettings.useTheme(themeName);
         }, { render: false });
       } finally { this.nextLabel = null; this.nextThemeChange = false; }
+      editorTabLock.rebind();   // (a new talk has a new id: the two-tab lock is named after it)
       this.freshDeckId = this.model.getElementById('deck').getAttribute('data-deck-id');   // (round 291: its first save suggests a name of its own, freshFileName)
       pinFreshName();
       this.select(this.modelScenes()[0]);

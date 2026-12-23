@@ -103,7 +103,7 @@
       if (this.named === this.name()) return;   // (the same file as before: a later save asks nothing anew)
       if (this.release) this.release();
       if (this.channel) { this.channel.close(); this.channel = null; }   // (also when this tab held no lock: it listens under the new name)
-      if (editor.isOpen()) setTimeout(() => this.take(), 0);   // (the old lock is let go first)
+      if (editor.isOpen()) setTimeout(() => { if (editor.isOpen()) this.take(); }, 0);   // (the old lock is let go first; closed meanwhile: none)
     },
     /** The editor opens: take the lock, or warn that another tab edits this file. */
     take() {
@@ -166,6 +166,8 @@
   async function finishSaveAfterReload(reopen) {
     if (!hasEditor()) return;
     if (deck.getAttribute('data-saved-at') !== reopen.savedAt) {
+      const record = await editorFiles.get('fileSaved');   // (the save window's pick was another copy: it is forgotten, so the next Save asks again and never writes into it)
+      if (record && record.savedAt === reopen.savedAt) { await editorFiles.remove('fileSaved'); await editorFiles.remove('file'); }
       if (reopen.discarded) return;   // (the work was discarded: no editor, nothing to keep)
       // the save went into another copy of this file: the editor opens again on the same slide, where your work is kept
       // as a draft of this page (it asks to bring it back), so nothing seems lost
@@ -180,10 +182,14 @@
     [CONFIG.storageKeys.estimates, CONFIG.storageKeys.talkMinutes, CONFIG.storageKeys.slideTexts, CONFIG.storageKeys.interfaceTexts, CONFIG.storageKeys.colors,
       CONFIG.storageKeys.theme, CONFIG.storageKeys.spotlight].forEach(key => storage.write(key, null));
     talkRoutes.list.forEach(route => storage.write(timePlan.routeKey(route.id), null));   // (the versions' own times too)
-    if (reopen.discarded) return;
     if (reopen.draftDeck && reopen.draftDeck !== DECK_ID) try {   // (Start fresh gave the deck a new id: the same note under the old one would open the editor in the old file)
       [SESSION_KEYS.reopenEditor, SESSION_KEYS.heldImports].forEach(key => sessionStorage.removeItem(key.replace(DECK_ID, reopen.draftDeck)));
     } catch (e) { /* no session storage */ }
+    const keepSaved = async page => {   // (also after Discard: the file is saved, so its picture swaps are in it and Earlier versions keeps it)
+      if (!dataBlocks.keptFor(page).has('deckAssets')) await imageSwaps.clearStore();   // (an unreadable ASSETS block got no swap: they stay in this browser)
+      whenIdle(() => editorVersions.keep('<!doctype html>' + originalHtml(), 'save', reopen.savedAt, reopen.parent), 10000);   // (not before the reload: compressing a big file made Save wait)
+    };
+    if (reopen.discarded) { await keepSaved(document); return; }
     editorLanguages.chosen = reopen.language || null;
     Object.assign(editorTalkView, { active: reopen.version || '', hide: !!reopen.versionHide });   // (round 304: the talk version you worked in)
     if (reopen.draftKey) {   // the draft of the page before the save (another fingerprint)
@@ -192,18 +198,19 @@
       const left = await drafts.get(reopen.draftKey);
       const newer = !!left && isDraft(left) && Number.isFinite(left.rev) && Number.isFinite(reopen.savedRevision) && left.rev > reopen.savedRevision;
       const key = 'draft-' + fileFingerprint() + '~saved-' + Date.now(), kept = newer && Object.assign({}, left, { base: fileFingerprint(), clean: undefined });
-      if (newer && drafts === editorDrafts) {
-        if (await drafts.move(reopen.draftKey, key, kept) === undefined) {   // (this browser cannot keep it where it is offered: the newer work goes to the Downloads folder)
+      if (newer) {   // (the newer work goes where it is offered; after Start fresh it moves from the old id's store to this page's)
+        const stored = drafts === editorDrafts ? await drafts.move(reopen.draftKey, key, kept) : await editorDrafts.set(key, kept);
+        if (stored === undefined) {   // (this browser cannot keep it there: the newer work goes to the Downloads folder, the old draft stays)
           downloadFile(saveFileName(), await draftText(left), 'text/html');
           showToast(ui('editor.newestDownloaded'));
         }
+        else if (drafts !== editorDrafts) await drafts.remove(reopen.draftKey);
       }
-      else if (left && (!newer || await editorDrafts.set(key, kept) !== undefined)) await drafts.remove(reopen.draftKey);   // (a failed read removes nothing)   // (the browser refused the write: the old draft is the only copy, it stays)
+      else if (left) await drafts.remove(reopen.draftKey);   // (a failed read removes nothing)
     }
     await editor.open(reopen.slide);   // (first: the page is hidden until the editor is up)
     restoreEditorPlace(reopen);
-    if (!dataBlocks.keptFor(editor.model).has('deckAssets')) await imageSwaps.clearStore();   // (an unreadable ASSETS block got no swap: they stay in this browser)
-    whenIdle(() => editorVersions.keep('<!doctype html>' + originalHtml(), 'save', reopen.savedAt, reopen.parent), 10000);   // Earlier versions keeps the saved file now (not before the reload: compressing a big file made Save wait)
+    await keepSaved(editor.model);
     savedPill();
     const held = editorHeldImports.afterReload(true);   // (a file chosen while it saved goes in now: only that needs a message)
     const auto = colorSettings.auto() ? ui('editor.savedAutoTheme', { theme: colorSettings.activeThemeName() }) : '';   // (the file keeps one theme: the one the device's mode shows; Match the system stays in this browser)

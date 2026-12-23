@@ -128,6 +128,7 @@ test('after Discard the reload clears the browser\'s old settings and opens no e
   let opened = 0;
   const { finishSaveAfterReload } = load([['finishSaveAfterReload', '17-editor-save-transaction.js']], {
     hasEditor: () => true, deck: { getAttribute: () => 'stamp' }, sessionStorage: { setItem() {}, removeItem() {} }, SESSION_KEYS: {}, DECK_ID: 'deck-1',
+    dataBlocks: { keptFor: () => ({ has: () => false }) }, document: {}, imageSwaps: { clearStore: async () => cleared.push('swaps') }, whenIdle() {}, editorFiles: { get: async () => undefined },
     CONFIG: { storageKeys: { estimates: 'estimates', theme: 'theme' } }, storage: { write: key => cleared.push(key) }, talkRoutes: { list: [] }, editor: { open: async () => opened++ },
   });
   await finishSaveAfterReload({ savedAt: 'stamp', draftKey: 'draft-old', discarded: true });

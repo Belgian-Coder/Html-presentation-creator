@@ -300,7 +300,7 @@
           const written = code && !(aside && deckLanguages.translationOf(aside, code)) ? editorLanguages.originalCode() : '';   // (no translation: these words are not in the file's language)
           const lines = (notes ? noteLinesOfNotes(notes) : []).map(line => {
             const text = line.text.replace(/\s+/g, ' ').trim();
-            return text ? '<p>' + (line.step ? '<b class="at">' + escapeHtml(ui('editor.pack.clickN', { step: line.step })) + '</b> ' : '') + (written ? escapeHtml(text) : slideWordsHtml(text)) + '</p>' : '';
+            return text ? '<p>' + (line.step ? '<b class="at" lang="en">' + escapeHtml(ui('editor.pack.clickN', { step: line.step })) + '</b> ' : '') + (written ? escapeHtml(text) : slideWordsHtml(text)) + '</p>' : '';
           }).join('');
           return written && lines ? '<div lang="' + escapeHtml(written) + '">' + lines + '</div>' : lines;
         },

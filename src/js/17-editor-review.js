@@ -61,12 +61,12 @@
     /** Start fresh takes the id counter off the deck: it is remembered here, so an Undo brings it back (putCounter) and no id is given twice. */
     keepCounter() {
       const modelDeck = editor.model.getElementById('deck'), next = parseInt(modelDeck.getAttribute('data-rid-next'), 10) || 0;
-      if (next > 0) this.counter = { deck: modelDeck.getAttribute('data-deck-id'), next };   // (a second Start fresh has none: the first one's stays)
+      if (next > 0) this.counters = Object.assign(this.counters || {}, { [modelDeck.getAttribute('data-deck-id')]: next });   // (one a talk: a second Start fresh keeps the first talk's)
     },
     /** The remembered counter goes back on the same deck when it has a lower one, or none. */
     putCounter() {
-      const kept = this.counter, modelDeck = editor.model.getElementById('deck');
-      if (kept && kept.next && modelDeck.getAttribute('data-deck-id') === kept.deck && !(parseInt(modelDeck.getAttribute('data-rid-next'), 10) >= kept.next)) modelDeck.setAttribute('data-rid-next', String(kept.next));
+      const modelDeck = editor.model.getElementById('deck'), next = (this.counters || {})[modelDeck.getAttribute('data-deck-id')];
+      if (next && !(parseInt(modelDeck.getAttribute('data-rid-next'), 10) >= next)) modelDeck.setAttribute('data-rid-next', String(next));
     },
     /** Gives the ids of keptIds back to the same elements (by slide, then words) that have none; only the ids left after that go by place, to an element whose words belong to no other id. */
     putIds(kept) {
