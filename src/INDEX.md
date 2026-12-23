@@ -319,7 +319,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-save-pick.js [editor], 296 lines: editor methods for saving continued: choosing where to save (pick, replace, save into, write, reload, Save as)
 - js/17-editor-new.js [editor], 270 lines: Section 17: editor methods for a new presentation: the New presentation window (themes, languages, starters) and the starter slides (sample words and the rest: 17-editor-new-2)
 - js/17-editor-new-2.js [editor], 263 lines: Section 17: editor methods continued: sample words in the starter's language, New presentation, New here, Play from here, Export as PDF and the cue sheet
-- js/17-editor-slides.js [editor], 339 lines: Section 17: editor methods for slides (select, change layout; add, duplicate, delete and move are in 17-editor-slides-add)
+- js/17-editor-slides.js [editor], 318 lines: Section 17: editor methods for slides (select, change layout; add, duplicate, delete and move are in 17-editor-slides-add)
 - js/17-editor-slides-add.js [editor], 272 lines: editor methods for slides continued: add, duplicate, delete, detach and move a slide (addSlide to moveSelectedBy)
 - js/17-editor-screen.js [editor], 196 lines: Section 17: editor.build, the editor's screen: top bar, slide list, canvas, panel, animation panel, status bar, and the page-wide listeners
 - js/17-editor-slides-2.js [editor], 305 lines: Section 17: editor methods for slide actions (runAction), redrawing and the status; continues in 17-editor-slide-list, second half of 17-editor-slides
@@ -346,7 +346,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-pptx.js [editor], 176 lines: Section 17: pptxExport (File › Share and export… › PowerPoint (.pptx)…: one picture per slide, its title and words as text, its speaker notes), pptxLinesOf and pptxAltText (the slide's words), and pptxParts (the package's XML)
 - js/17-editor-office-read.js [editor], 470 lines: Section 17: zipReader (reads a zip in the browser: stored and deflated entries), xmlTree (a small XML reader) and officeOutline (a PowerPoint or Word file as slides: titles, points, pictures, notes; pure)
 - js/17-editor-office-import.js [editor], 256 lines: Section 17: officeImport, File › Import › Slides from a PowerPoint or Word file… (also a .pptx or .docx dropped on the slide): the window that lists what comes in, then the slides as one undo step
-- js/17-editor-carousel.js [editor], 230 lines: Section 17: carouselExport (chosen slides on square 1:1 or portrait 4:5 pages for a social post: a PDF and/or a zip of PNG pictures), carouselLayout and carouselPdf
+- js/17-editor-carousel.js [editor], 231 lines: Section 17: carouselExport (chosen slides on square 1:1 or portrait 4:5 pages for a social post: a PDF and/or a zip of PNG pictures), carouselLayout and carouselPdf
 - js/17-editor-export.js [editor], 379 lines: Section 17: exportScope and editorShowPack (which slides go in a shared copy; the show pack)
 - js/17-editor-reading-version.js [editor], 268 lines: Section 17: readingVersion, File › Share and export… › Reading version (one long accessible page of the talk: texts, tables, pictures, notes)
 - js/17-editor-reading-version-2.js [editor], 35 lines: Section 17: the reading version's readers for radar, slope, dumbbell and bubble charts (their rows as tables)

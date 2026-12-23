@@ -224,15 +224,11 @@
       // what no layout has a place for stays whole: freely placed boxes go on the slide, tables, charts, videos and sounds into its content
       if (old.querySelector('.video-frame, .fx-screen video')) content(made).querySelectorAll('.video-frame').forEach(empty => { if (!empty.querySelector('video[data-asset]:not([data-asset=""])')) empty.remove(); });   // (the old slide's own video takes the place of the layout's empty one)
       if (old.querySelector('.qr-code')) content(made).querySelectorAll('.qr-code').forEach(empty => empty.remove());
-      const carried = new Set();
       Array.from(old.querySelectorAll(':scope > .is-free, table, figure.chart, .video-frame, .sound-badge, .qr-code')).filter(node => !node.parentElement.closest('.is-free, table, figure.chart, .video-frame, .sound-badge, .qr-code'))
         .forEach(node => {
           let whole = node;   // (an effect's block that holds only this goes along whole)
           while (whole.parentElement !== old && /(^| )fx-/.test(whole.parentElement.getAttribute('class') || '') && whole.parentElement.textContent.trim() === node.textContent.trim()) whole = whole.parentElement;
-          const copy = whole.cloneNode(true), spot = !node.matches('.is-free') && this.exampleSpot(content(made), node, carried);
-          if (spot && this.isLayoutExample(node)) return;   // (the old one was never filled in: the new layout's own stays)
-          carried.add(copy);
-          if (spot) spot.replaceWith(copy); else (node.matches('.is-free') ? made : content(made)).append(copy);
+          (node.matches('.is-free') ? made : content(made)).append(whole.cloneNode(true));
         });
       // what belongs to the slide itself: its name (links keep working), title, time, transition, background, notes
       ['data-transition', 'data-transition-speed'].forEach(name => made.removeAttribute(name));   // (the slide keeps its own transition, also the usual one)
@@ -248,23 +244,6 @@
       if (finish) designIdeas.finish(made, to, used, finish);   // (a design idea: no example words left, its numbers filled in)
       editorTools.closeClickGaps(made);   // (a click whose part had no place: no empty click left)
       return { made, pictured, unplaced };
-    },
-    /** The layout's own example chart or table that the old slide's `node` takes the place of (not an effect's data table, not one already taken), or null. */
-    exampleSpot(content, node, taken) {
-      const kind = node.matches('figure.chart') ? 'figure.chart' : node.matches('table') ? 'table' : '';
-      return (kind && Array.from(content.querySelectorAll(kind)).find(each => {
-        const effect = each.closest('[class*="fx-"], [data-fx]');
-        return !taken.has(each) && !(effect && effect !== content && content.contains(effect)) && !(kind === 'table' && each.closest('figure.chart'));
-      })) || null;
-    },
-    /** Whether a chart or table still holds nothing but its layout's example words and numbers: every element with words is marked as
-        an example and still says so (Replace and paste keep the mark), and none has a translation of its own. */
-    isLayoutExample(node) {
-      const parts = Array.from(node.querySelectorAll('*')).filter(each => Array.from(each.childNodes).some(child => child.nodeType === 3 && child.textContent.trim()));
-      return !!parts.length && parts.every(each => {
-        const text = each.textContent.trim();
-        return (!editorLanguages.hasTranslations(each) || each.matches('.sr-only')) && (each.getAttribute('data-sample-was') === text || (!!each.closest('[data-sample]') && editorTools.isSampleText(text)));
-      });
     },
     /** The comments of `nodes` that are not among `homed` (comment texts), each as a stand-in with only the lines that are missing; a comment written twice needs two places. */
     homelessNotes(nodes, homed) {

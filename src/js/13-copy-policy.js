@@ -115,11 +115,11 @@
   ];
 
   /** A copy of a slide's notes (`aside`) for an export others read (reading version, PowerPoint notes, the show pack's cue sheet): without the starter's example tips (data-sample, as COPY_POLICY drops them from copies) and, round 246, without the bridge lines (→, the presenter's private cue); null when there are no notes. */
-  function notesWithoutSamples(aside, readers) {   // (`readers`: stage directions go too, not only the bridge lines)
+  function notesWithoutSamples(aside) {
     if (!aside) return null;
     const own = aside.cloneNode(true);
     own.querySelectorAll('[data-sample]').forEach(tip => tip.remove());
-    return dropBridgeLines(own, readers ? isPresenterOnlyLine : undefined);
+    return dropBridgeLines(own);
   }
 
   /** The words a text holds between its quotes, commas, colons and brackets, as a Set: a font family named anywhere in it is one of them whole ("Inter" is not in "Interactive"); in a `font:` shorthand the family after the size ("bold 2rem/1.2 Inter Tight") too. */

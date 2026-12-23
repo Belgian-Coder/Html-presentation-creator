@@ -91,6 +91,7 @@
       if (!drawn || job.stopped) return false;
       if (zip) downloadFile(base + '.zip', zipWriter.finish(zip), 'application/zip');
       if (options.png && options.pdf) await new Promise(resolve => setTimeout(resolve, 350));   // (two downloads at once: some browsers drop the second)
+      if (job.stopped) return false;
       if (options.pdf) downloadFile(base + '.pdf', new Blob(carouselPdf(pages, editorTitle()), { type: 'application/pdf' }), 'application/pdf');
       return true;
     },
