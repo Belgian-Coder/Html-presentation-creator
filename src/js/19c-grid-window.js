@@ -155,7 +155,7 @@
           if (c >= state.columns) { if (value) cutColumns = Math.max(cutColumns, c - state.columns + 1); return; }
           const number = this.isNumber(state, r, c) ? dataNumber(value, comma) : null;
           if (number && number.moved) units.add(number.moved);
-          state.rows[r].cells[c] = number ? number.text : value;
+          state.rows[r].cells[c] = number ? dataDeckText(number.text, comma, documentDecimalMark()) : value;
         });
       });
       return { cutRows, cutColumns };

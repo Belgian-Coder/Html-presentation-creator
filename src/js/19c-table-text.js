@@ -60,9 +60,18 @@
     const kind = series.length && series.length * 2 >= width && table.rows.length <= 12 ? 'chart' : 'table';
     return { kind, chart: table.rows.some(row => String(row[0]).length > 12) ? 'hbar' : 'bar', series };
   }
+  /** A number read with a decimal point, for a deck that writes a decimal comma: its thousands commas go (a "1,200" left there would be read as 1.2). */
+  function dataDeckText(text, decimalComma, mark) { return !decimalComma && mark === ',' ? String(text).replace(/(\d),(?=\d{3}(?!\d))/g, '$1') : text; }
+  /** The chart columns of `table` as Edit data writes them: one scale for "2M" and "500k", and the one unit they share ('' none). */
+  function tableChartNumbers(table, series) {
+    const scale = dataSameScale(table.rows.flatMap(row => series.map(column => row[column])), table.comma);
+    const rows = scale ? table.rows.map(row => row.map((cell, column) => (series.includes(column) ? scale(cell) : cell))) : table.rows;
+    const units = new Set(rows.flatMap(row => series.map(column => (dataNumber(row[column], table.comma) || {}).moved)).filter(Boolean));
+    return { table: Object.assign({}, table, { rows }), unit: units.size === 1 ? dataUnitText([...units][0]) : '' };
+  }
   /** The chart rows of `table` for editorCanvas.writeChartRows: "Label: 12" lines for one series, else a "| A | B" line and "Label | 1 | 2" lines (numbers in their plain form). */
   function tableChartText(table, series) {
-    const value = cell => { const number = dataNumber(cell, table.comma); return number ? number.text : '0'; }, label = row => String(row[0] || '–').replace(/\|/g, '/');
+    const value = cell => { const number = dataNumber(cell, table.comma); return number ? dataDeckText(number.text, table.comma, documentDecimalMark()) : '0'; }, label = row => String(row[0] || '–').replace(/\|/g, '/');
     if (series.length === 1) return table.rows.map(row => label(row) + ': ' + value(row[series[0]])).join('\n');
     return '| ' + series.map((column, n) => String(table.columns[column] || ui('chart.seriesName', { n: n + 1 })).replace(/\|/g, '/')).join(' | ') + '\n' + table.rows.map(row => label(row) + ' | ' + series.map(column => value(row[column])).join(' | ')).join('\n');
   }
@@ -113,8 +122,9 @@
       figure.querySelectorAll('figcaption').forEach(caption => caption.remove());
       figure.setAttribute('data-chart', plan.chart);
       const percent = table.rows.every(row => plan.series.every(column => /%\s*$/.test(row[column])));
-      if (percent) figure.setAttribute('data-unit', '%'); else figure.removeAttribute('data-unit');
-      editorCanvas.writeChartRows(figure, tableChartText(table, plan.series));
+      const made = tableChartNumbers(table, plan.series), unit = percent ? '%' : made.unit;   // ("2M" beside "500k" is one scale; a unit after the numbers, "ms", stays as the chart's unit)
+      if (unit) figure.setAttribute('data-unit', unit); else figure.removeAttribute('data-unit');
+      editorCanvas.writeChartRows(figure, tableChartText(made.table, plan.series));
       figure.querySelectorAll('[data-sample]').forEach(node => node.removeAttribute('data-sample'));
     },
     /** Writes the cells of `table` into the table element `element` (a header row when the table has one; numbers to the right when a column holds them). */
@@ -131,7 +141,7 @@
     /** The rows of a chart as a data table of the file (named after `title`), the chart linked to it when it shows one series; adds it to `tables` and gives its name. */
     keep(figure, table, series, title, tables) {
       const made = editorTables.fromLines([table.columns.length ? table.columns : table.rows[0].map((cell, column) => (column ? ui('chart.seriesName', { n: column }) : ''))]
-        .concat(table.rows.map(row => row.map((cell, column) => { const number = column && table.numeric[column] && dataNumber(cell, table.comma); return number ? number.text : cell; }))));
+        .concat(tableChartNumbers(table, series).table.rows.map(row => row.map((cell, column) => { const number = column && table.numeric[column] && dataNumber(cell, table.comma); return number ? dataDeckText(number.text, table.comma, documentDecimalMark()) : cell; }))));
       if (!made) return '';
       made.name = editorTables.freshName(editorTables.cleanName(title) || ui('data.pastedName'), tables.map(other => other.name));
       tables.push(made);

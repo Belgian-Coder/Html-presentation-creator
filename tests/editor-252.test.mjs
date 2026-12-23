@@ -9,10 +9,10 @@ import { parseDocument } from './minidom.mjs';
 
 const CORE = '17-editor-core.js', OUTLINE = '17-editor-outline-pictures.js';
 const DATA = ['dataParse', 'dataFormula', 'dataBody', 'dataNumber', 'dataDecimalMark', 'dataHasHeader', 'dataBlankCorner'];
-const TABLES = ['tableMarkOf', 'tableRuleLine', 'tableCellsOf', 'tableOfCells', 'tableRunsOf', 'tableShowAs', 'tableChartText'];
+const TABLES = ['tableMarkOf', 'tableRuleLine', 'tableCellsOf', 'tableOfCells', 'tableRunsOf', 'tableShowAs', 'tableChartText', 'dataDeckText', 'tableChartNumbers', 'dataSameScale', 'dataUnitText'];
 const notes = load(['NOTE_LINE_TAGS', 'NOTE_BOX_TAGS', 'isNoteBlock', 'holdsNoteBlock', 'wrapLooseNoteWords', 'noteLineNodes', 'noteLinesOfNotes', ['noteLinesMatch', CORE], ['mergeSpeakerNotes', CORE]]);
 const { notesPlainLine } = load(['notesPlainLine']);
-const tables = load([...DATA, ...TABLES], { ui: (key, vars) => (key === 'chart.seriesName' ? 'Series ' + vars.n : key) });
+const tables = load([...DATA, ...TABLES], { documentDecimalMark: () => '.', hasOwn: Object.hasOwn, ui: (key, vars) => (key === 'chart.seriesName' ? 'Series ' + vars.n : key) });
 const outline = load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'parseWrittenNumber', ...DATA, ...TABLES, 'pastedTables',
   'notesBulletOf', 'notesInCapitals', 'notesCalm', 'notesPrepass', 'outlineWhenOf', 'outlineLooseFigure', 'OUTLINE_COMPARE_WORDS', 'OUTLINE_COLUMN_HEADS', 'OUTLINE_THANKS', 'outlineAutoKind', 'outlineVary', ['parse', OUTLINE], ['skipper', OUTLINE], ['addLine', OUTLINE], ['clean', OUTLINE], ['numberOf', OUTLINE], ['decide', OUTLINE], ['fitLayout', OUTLINE]],
   { ...pageStub('en'), MAX: 60, LAYOUTS: ['chapter', 'statement', 'quote', 'numbers', 'bignumber', 'cards', 'points', 'steps', 'timeline', 'agenda', 'compare', 'chart'] });

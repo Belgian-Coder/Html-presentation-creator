@@ -176,8 +176,10 @@
         const taken = this.tables().filter(other => other.name !== name).map(other => other.name);
         if (!wanted || taken.some(other => other.toLowerCase() === wanted.toLowerCase())) { showToast(ui(wanted ? 'data.nameTaken' : 'data.nameEmpty', { name: wanted })); input.value = name; return; }
         this.selected = wanted;
-        this.edit(name, 'data.historyRename', { name, to: wanted }, current => { current.name = wanted; });
-        this.render();
+        this.edit(name, 'data.historyRename', { name, to: wanted }, current => { current.name = wanted; }, { quiet: true });   // (the window is not drawn again: the click that left the field would be lost)
+        const tab = Array.from(input.closest('.data-box').querySelectorAll('[data-dt-pick]')).find(button => button.getAttribute('data-dt-pick') === name);
+        if (tab) { tab.setAttribute('data-dt-pick', wanted); tab.querySelector('b').textContent = wanted; }
+        input.value = wanted;
       } else if (input.matches('[data-dt-col]')) {
         const at = Number(input.dataset.dtCol);
         this.edit(name, 'data.historyColumn', { name }, (current, tables) => {
