@@ -107,5 +107,6 @@ test('agy 16: a moved point never has both reveal and a click step', () => {
 });
 
 test('agy 17: Change layout carries an effect block whole', () => {
-  assert.match(source('17-editor-slides.js'), /content\(made\)\)\.append\(whole\.cloneNode\(true\)\)/);
+  assert.match(source('17-editor-slides.js'), /const copy = whole\.cloneNode\(true\)/);
+  assert.match(source('17-editor-slides.js'), /content\(made\)\)\.append\(copy\)/);
 });
