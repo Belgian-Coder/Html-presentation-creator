@@ -2,7 +2,7 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
-## Next release
+## 1.0.9 (23 December 2026)
 
 **Saving and undo**
 
