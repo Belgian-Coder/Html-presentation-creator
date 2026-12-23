@@ -26,6 +26,7 @@
 .editor-find-count { min-width: 4.6em; padding: 0 4px; text-align: center; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; color: var(--color-text-muted); white-space: nowrap; }
 .editor-find-count.is-none { color: var(--color-rose); }
 .editor .editor-find .is-replace button { padding: 0 10px; }
+.editor .editor-find .is-replace button:not(:disabled) { background-color: color-mix(in srgb, var(--color-text) 9%, transparent); color: var(--color-text); }   /* (words that act now: muted text reads as off) */
 ::highlight(editor-find) { background-color: rgb(255 196 0 / .38); color: inherit; }
 ::highlight(editor-find-current) { background-color: rgb(255 140 0 / .85); color: #000; }
 .editor.is-touch .editor-find button, .editor.is-touch .editor-find .editor-find-input { min-height: 44px; height: 44px; min-width: 44px; }

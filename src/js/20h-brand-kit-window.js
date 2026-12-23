@@ -27,7 +27,8 @@
         '<div class="editor-buttons"><button type="button" class="is-primary brand-apply" disabled></button></div></div>';
       const box = this.box = grid.querySelector('.brand-kit'), drop = box.querySelector('.brand-drop');
       box.querySelector('.is-tip').textContent = ui(mine ? 'brand.mineIntro' : 'brand.intro');
-      drop.querySelector('b').textContent = ui(mine ? 'brand.dropLogo' : 'brand.dropAny');
+      const touch = isTouchScreen();   // (a finger chooses a file: there is nothing to drop it from)
+      drop.querySelector('b').textContent = ui(mine ? (touch ? 'brand.chooseLogo' : 'brand.dropLogo') : (touch ? 'brand.chooseAny' : 'brand.dropAny'));
       drop.querySelector('small').textContent = ui(mine ? 'brand.dropLogoHint' : 'brand.dropAnyHint');
       const colourField = box.querySelector('.brand-colour-input');
       if (colourField) {   // (no file: one colour gives the three themes, in a window that is not left empty)

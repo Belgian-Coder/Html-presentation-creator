@@ -25,8 +25,8 @@
 .editor-route-empty p { flex: 1 1 18rem; margin: 0; }
 .editor-route-more { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
 .editor-route-more > .editor-route-link { flex: 1; min-width: 0; }
-.editor .editor-route-more > .editor-route-delete { flex: none; border-color: transparent; background-color: transparent; color: var(--color-text-muted); }
-.editor .editor-route-more > .editor-route-delete:hover { border-color: var(--color-line); color: var(--color-text); }
+.editor .editor-route-more > .editor-route-delete { flex: none; border-color: var(--color-line); background-color: transparent; color: var(--color-text-muted); }   /* (a quiet button: an edge, so it does not read as a note) */
+.editor .editor-route-more > .editor-route-delete:hover { border-color: var(--color-text-muted); color: var(--color-text); }
 .editor-route-link > summary { cursor: pointer; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .editor-route-link .editor-buttons { align-items: center; }
 .editor-route-link code { padding: 2px 6px; border-radius: var(--r-sm); background-color: color-mix(in srgb, var(--color-text) 8%, transparent); }

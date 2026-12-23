@@ -4,6 +4,12 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+**Easier to see**
+
+- **Replace and Replace all** look like buttons that work, not like switched-off text.
+- **Delete this version** has an edge, so it reads as a button.
+- **Theme from a brand** no longer says "drop it here" on a touch screen.
+
 **Dutch and French**
 
 - **The show pack's cue sheet** prints production cues and click cues in the language the editor shows, and marks its words with that language.
