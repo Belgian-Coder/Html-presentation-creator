@@ -170,7 +170,7 @@
       try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(this.chosen)); } catch (e) { /* not remembered */ }
       this.closeDock(side);
       this.applyLayout();
-      if (this.layout[side] && window.innerWidth < (side === 'left' ? 1100 : 760)) showToast(ui('editor.pinNoRoom'));   // (folded for now: say why)
+      if (this.layout[side] && window.innerWidth < (side === 'left' ? 1100 : 760)) showToast(ui(editorTouch.compact ? 'editor.pinNoRoomButton' : 'editor.pinNoRoom'));   // (folded for now: say why; a compact screen has no tab at the edge)
     },
     /** The dock of `side` ('left' or 'right'). */
     dockOf(side) { return editor.element.querySelector('.editor-dock[data-dock="' + side + '"]'); },

@@ -15,6 +15,11 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Your chart or table** takes the place of the new layout's example one.
 - **A phone or browser mockup** is no longer moved over as a picture; a screenshot or clip on its screen comes along.
 
+**Small screens**
+
+- **Pinning a panel** on a phone or narrow window no longer points at a tab that is not there.
+- **Editor texts on a touch screen** say tap where they said click.
+
 **Touch**
 
 - **A reading view** whose presenter window is closed, or that never had one, keeps Previous and Next.
