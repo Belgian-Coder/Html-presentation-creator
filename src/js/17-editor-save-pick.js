@@ -121,9 +121,9 @@
       return true;
     },
     /** A write failed. When the save window had already emptied the file, the text it should hold goes to the Downloads folder: the talk is never only in this page. */
-    async sayWriteFailed(handle, html, error) {
+    async sayWriteFailed(handle, html, error, isCopy) {
       const now = await Promise.race([this.readHandle(handle), new Promise(done => setTimeout(done, CONFIG.editor.storageWaitMs))]);   // (a drive that stopped answering must not keep the editor waiting)
-      if (!html || !now || now.size) { showToast(ui('editor.saveFailed', { error: String(error.message || error).replace(/\.$/, '') }), null, { label: ui('cmd.saveAs'), run: () => this.saveAs() }); return; }
+      if (!html || !now || now.size) { showToast(ui('editor.saveFailed', { error: String(error.message || error).replace(/\.$/, '') }), null, isCopy ? undefined : { label: ui('cmd.saveAs'), run: () => this.saveAs() }); return; }   // (after a failed copy, Save as would make another kind of file)
       downloadFile(handle.name, html, 'text/html');
       showToast(ui('editor.fileEmptied', { file: handle.name, error: error.message }));
     },
@@ -290,7 +290,7 @@
         showToast(ui(noEditor ? 'editor.savedViewCopy' : 'editor.savedElsewhere', { file: handle.name, size: fileSizeText(new Blob([html]).size) }), null, preview);   // (a copy without the editor is for viewing: the work goes on here; round 301: its name and size)
         return true;
       } catch (error) {
-        await this.sayWriteFailed(handle, html, error);
+        await this.sayWriteFailed(handle, html, error, true);
         return false;
       }
     },

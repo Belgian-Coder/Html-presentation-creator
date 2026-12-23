@@ -199,12 +199,17 @@
     workTheme() { return this.draftTheme !== undefined ? this.draftTheme : JSON.stringify(settingsPanel.themeState()); },
     /** Discard (the strip after closing): the unsaved work and its draft go; the next opening starts from the file; the page keeps the file's theme. */
     async discardWork() {
-      if (this.savedAhead) {   // (the file is newer than this page: it is opened again, not put back to the older text; the draft and the note of that save go first, so nothing discarded comes back)
+      if (this.savedAhead) {   // (the file is newer than this page: it is opened again, not put back to the older text; the draft goes first and the note of that save says so: old browser settings are cleared as after any save, no editor, nothing discarded comes back)
         clearTimeout(this.draftTimer);
         Object.assign(this, { draftPending: false, dirty: false, draftFailed: false });
         await this.lastDraftWrite;
         await editorDrafts.remove(draftKey());
-        try { [SESSION_KEYS.reopenEditor, SESSION_KEYS.reopenEditor.replace(DECK_ID, this.savedAhead)].forEach(key => sessionStorage.removeItem(key)); } catch (e) { /* no session storage */ }
+        try {
+          [SESSION_KEYS.reopenEditor, SESSION_KEYS.reopenEditor.replace(DECK_ID, this.savedAhead)].forEach(key => {
+            const note = sessionStorage.getItem(key);
+            if (note) sessionStorage.setItem(key, JSON.stringify(Object.assign(JSON.parse(note), { discarded: true })));
+          });
+        } catch (e) { /* no session storage */ }
         location.reload();
         return;
       }

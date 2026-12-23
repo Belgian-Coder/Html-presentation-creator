@@ -107,17 +107,31 @@ test('newer work that cannot be kept where it is offered is downloaded', async (
   assert.deepEqual([...toasts].pop(), 'editor.newestDownloaded');
 });
 
-test('after a save that could not keep newer work, a later draft still counts as not kept, and Discard takes the draft and the note with it', async () => {
+test('after a save that could not keep newer work, a later draft still counts as not kept, and Discard takes the draft and marks the note', async () => {
   const { draftWritten } = load([['draftWritten', '17-editor-undo.js']], { showToast() {}, ui: key => key, pruneDrafts() {}, draftStrip: { element: null } });
   const ahead = { savedAhead: 'deck', renderStatus() {}, draftsPruned: true };
   draftWritten.call(ahead, true);
   assert.equal(ahead.draftFailed, true);
-  const removed = [], cleared = [];
+  const removed = [], notes = new Map([['deck-1.reopen', '{"savedAt":"a"}'], ['deck-2.reopen', '{"savedAt":"a"}']]);
   let reloads = 0;
   const { discardWork } = load([['discardWork', '17-editor-core-editor.js']], {
     clearTimeout() {}, editorDrafts: { remove: async key => removed.push(key) }, draftKey: () => 'draft-old', SESSION_KEYS: { reopenEditor: 'deck-1.reopen' }, DECK_ID: 'deck-1',
-    sessionStorage: { removeItem: key => cleared.push(key) }, location: { reload: () => reloads++ },
+    sessionStorage: { getItem: key => notes.get(key) || null, setItem: (key, value) => notes.set(key, value) }, location: { reload: () => reloads++ },
   });
   await discardWork.call({ savedAhead: 'deck-2', dirty: true });
-  assert.deepEqual([removed, cleared, reloads], [['draft-old'], ['deck-1.reopen', 'deck-2.reopen'], 1]);
+  assert.deepEqual([removed, reloads], [['draft-old'], 1]);
+  assert.deepEqual([...notes.values()].map(note => JSON.parse(note).discarded), [true, true]);
+});
+
+test('after Discard the reload clears the browser\'s old settings and opens no editor', async () => {
+  const cleared = [];
+  let opened = 0;
+  const { finishSaveAfterReload } = load([['finishSaveAfterReload', '17-editor-save-transaction.js']], {
+    hasEditor: () => true, deck: { getAttribute: () => 'stamp' }, sessionStorage: { setItem() {}, removeItem() {} }, SESSION_KEYS: {}, DECK_ID: 'deck-1',
+    CONFIG: { storageKeys: { estimates: 'estimates', theme: 'theme' } }, storage: { write: key => cleared.push(key) }, talkRoutes: { list: [] }, editor: { open: async () => opened++ },
+  });
+  await finishSaveAfterReload({ savedAt: 'stamp', draftKey: 'draft-old', discarded: true });
+  assert.ok(cleared.includes('estimates') && cleared.includes('theme'));
+  await finishSaveAfterReload({ savedAt: 'other', discarded: true });
+  assert.equal(opened, 0);
 });

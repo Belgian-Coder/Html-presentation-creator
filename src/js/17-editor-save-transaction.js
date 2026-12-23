@@ -166,6 +166,7 @@
   async function finishSaveAfterReload(reopen) {
     if (!hasEditor()) return;
     if (deck.getAttribute('data-saved-at') !== reopen.savedAt) {
+      if (reopen.discarded) return;   // (the work was discarded: no editor, nothing to keep)
       // the save went into another copy of this file: the editor opens again on the same slide, where your work is kept
       // as a draft of this page (it asks to bring it back), so nothing seems lost
       editorLanguages.chosen = reopen.language || null;   // (the editor comes back in the language you were working in)
@@ -179,6 +180,7 @@
     [CONFIG.storageKeys.estimates, CONFIG.storageKeys.talkMinutes, CONFIG.storageKeys.slideTexts, CONFIG.storageKeys.interfaceTexts, CONFIG.storageKeys.colors,
       CONFIG.storageKeys.theme, CONFIG.storageKeys.spotlight].forEach(key => storage.write(key, null));
     talkRoutes.list.forEach(route => storage.write(timePlan.routeKey(route.id), null));   // (the versions' own times too)
+    if (reopen.discarded) return;
     if (reopen.draftDeck && reopen.draftDeck !== DECK_ID) try {   // (Start fresh gave the deck a new id: the same note under the old one would open the editor in the old file)
       [SESSION_KEYS.reopenEditor, SESSION_KEYS.heldImports].forEach(key => sessionStorage.removeItem(key.replace(DECK_ID, reopen.draftDeck)));
     } catch (e) { /* no session storage */ }
