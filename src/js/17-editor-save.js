@@ -238,7 +238,10 @@
       return true;
     },
     /** Save (Ctrl+S): one at a time (runSave), into this file (Chrome / Edge), or as a download where the browser cannot write files. */
-    save() { return !this.saveBlockedByWindow() && editorNarration.beforeSave() ? this.runSave(() => this.saveNow()) : Promise.resolve(); },
+    save() {
+      if (machineTranslation.job) { showToast(ui('editor.saveAfterTranslate')); return Promise.resolve(); }   // (a save reloads the page: the run would end without a word)
+      return !this.saveBlockedByWindow() && editorNarration.beforeSave() ? this.runSave(() => this.saveNow()) : Promise.resolve();
+    },
     /** Runs one save after the one before has finished. While it runs, the work cannot change (blockEdits): what is
         written is all there is, so nothing done meanwhile can be lost when the page reopens the saved file. */
     runSave(work) {

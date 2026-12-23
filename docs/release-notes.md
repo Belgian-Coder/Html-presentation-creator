@@ -4,6 +4,13 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+**Safety and lost work**
+
+- **Slides from another file** can no longer run code through a drawing's title, or load anything from the internet.
+- **A renamed slide** keeps its kept transcripts and rehearsal recordings.
+- **Open a shared copy** brings that copy's footer, progress line, fonts and number format too.
+- **Ctrl+S during Translate everything** now waits instead of ending the translation.
+
 **Presenting**
 
 - **A cropped picture** stays cropped when it is enlarged, printed or shown as a preview.

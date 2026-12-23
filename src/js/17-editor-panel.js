@@ -47,6 +47,9 @@
         });
         if (node.localName === 'style') { const kept = foreignCss(node.textContent); if (kept !== node.textContent) node.textContent = kept; }
       });
+      assetRefsOf(root).forEach(({ name, attribute, element }) => {   // (a file name that is an address: assetUrl would ask for it, from the preview on)
+        if (element && !/^data:/i.test(name) && /^(?:[a-z][a-z0-9+.-]*:|[\\/]{2})/i.test(name.replace(/[\u0000-\u0020]/g, ''))) element.removeAttribute(attribute);
+      });
       return root;
     },
     /** The master of a reusable block from another file, cleaned as its slides are; the rules it carries stay when they stay on their element. '' when nothing usable is left. */
@@ -174,6 +177,12 @@
         this.model.documentElement.setAttribute('lang', lang);
         if (editorLanguages.chosen === lang.toLowerCase()) editorLanguages.chosen = '';
       }
+      // (Open a shared copy, a talk brought over the example: its footer, progress line, fonts and number format come with its slides; Undo takes them back)
+      const theirDeck = other.getElementById('deck'), myDeck = this.model.getElementById('deck');
+      ['data-footer', 'data-footer-text', 'data-progress-line', 'data-loop', 'data-font-headings', 'data-font-text', 'data-text-scale', 'data-decimal', 'data-thousands', 'data-smart-transitions'].forEach(name => {
+        const value = theirDeck && theirDeck.getAttribute(name);
+        if (value === null || value === undefined) myDeck.removeAttribute(name); else myDeck.setAttribute(name, value);
+      });
       if (!other.title) return;
       this.model.title = other.title;
       const title = this.model.querySelector('title'), theirs = other.querySelector('title');
