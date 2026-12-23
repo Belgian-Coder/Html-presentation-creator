@@ -307,7 +307,12 @@
     },
     /** Every few seconds: when this page has unsaved work and its draft is gone from the browser's storage, it is written again. */
     async keepOwnDraft() {
-      if (!this.dirty || !this.model || !this.wroteDraft || this.draftFailed || this.draftPending || this.draftWrites > 0 || editorStorage.stalledAt) return;
+      if (!this.dirty || !this.model || !this.wroteDraft || this.draftPending || this.draftWrites > 0) return;
+      if (editorStorage.stalledAt) {   // (the database did not answer in time: the last change is written again once it may be asked)
+        if (this.draftFailed && Date.now() - editorStorage.stalledAt >= CONFIG.editor.storageRetryMs) this.flushDraft();
+        return;
+      }
+      if (this.draftFailed) return;   // (a store that refuses, such as a full one: said once, tried again with the next change)
       const kept = await editorDrafts.get(draftKey());
       if (kept === undefined && this.dirty && !this.draftPending && !(this.draftWrites > 0) && !editorStorage.stalledAt) this.flushDraft();
     },
