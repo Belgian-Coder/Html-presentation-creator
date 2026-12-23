@@ -27,7 +27,9 @@
     },
     /** The panel was drawn: the strip gets its clip, frames and handles (nothing when no video is selected). */
     mount(body) {
+      if (this.commitTimer && this.state && this.state.video.isConnected) this.commit(this.state);   // (a trim set with the keys is written before the strip is made again)
       clearTimeout(this.commitTimer);
+      this.commitTimer = 0;
       this.state = null;
       const box = body.querySelector('[data-video-trim]'), selected = editorCanvas.selected;
       const video = selected && (selected.matches('video') ? selected : selected.querySelector('video'));
