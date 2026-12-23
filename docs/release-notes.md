@@ -4,6 +4,29 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+**Private data and lost work**
+
+- **A shared copy of another talk** no longer keeps this talk's recordings, transcripts, tables or program.
+- **A missing picture** in an imported slide no longer shows a picture of yours with the same name.
+- **A copy saved over the open file** is noticed, also when another tab remembered a different file.
+- **Unsaved work of a second tab** is still offered after you save in the first one.
+- **Ctrl+S** waits while Edit captions or Slides from an outline holds typed words, and Save as waits for a recording.
+- **Copied or cut slides** can be pasted after Undo or Save, with their pictures.
+- **A second picture swap** with the same name and size is saved.
+- **Restoring a draft on a full disk** leaves no discarded copy behind.
+- **Undo of a second Start fresh** brings back the first talk's file name.
+
+**Imports and layouts**
+
+- **Import on the start screen** makes a new talk with its own name, language and length.
+- **PowerPoint and Word import** drop unticked section titles and tables of contents, and stop when you close the window.
+- **Outlines** keep notes of slides titled "Template ...", quote titles, and covers with your own notes or pictures.
+- **Change layout** keeps pen drawings, the camera and the break timer.
+- **Duplicated drawings** (SVG) keep their gradients and reused shapes.
+- **Outline view** moves a point to the other column.
+- **Hiding a chapter's first slide** keeps "can be left out".
+- **An imported review comment** reopens a resolved thread.
+
 **Numbers you paste**
 
 - **A pasted table as a chart** keeps units such as M, k and ms, and draws "2M" and "500k" on one scale.
