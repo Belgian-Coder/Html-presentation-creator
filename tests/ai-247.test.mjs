@@ -136,7 +136,7 @@ test('review 5: the presenter reads a line after a <br> as a line of its own, so
 });
 
 test('A11, A12: back from Set up… the keyboard is on the main button; the intro names the model only by its own name', () => {
-  assert.match(read('src/js/17-editor-translate-review.js'), /open: \(\) => \{ editorLanguages\.openWindow\(\); this\.focusMain\(\); \}/);
+  assert.match(read('src/js/17-editor-translate-review.js'), /open: \(\) => \{ editorLanguages\.openWindow\(false, code\); this\.focusMain\(\); \}/);
   const deckPart = read('src/js/17-editor-ai-deck.js');
   assert.match(deckPart, /open: \(\) => this\.openTranslate\(\{ back: true \}\)/);
   assert.match(deckPart, /\(!go\.disabled \? go : !setup\.hidden \? setup : go\)\.focus\(\);/);

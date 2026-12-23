@@ -193,13 +193,14 @@
     /** Draws the window: the note, the three sections, the total and the buttons. */
     draw() {
       const any = this.items.length > 0;
+      const apply = '<div class="editor-buttons"><button type="button" class="shrink-file-apply is-primary" disabled>' + escapeHtml(ui('shrinkFile.apply')) + '</button></div>';
       this.grid.innerHTML = '<div class="media-shrink-box shrink-file-box">' +
         (this.blocksRead() ? '' : '<p class="editor-note is-warning">' + escapeHtml(ui('media.blocksUnread')) + '</p>') +
         // (the result and its button first; what makes up the file and how pictures are saved come after it)
-        (any ? '<p class="media-shrink-total" role="status" aria-live="polite"></p>' : '<p class="editor-note">' + escapeHtml(ui('shrinkFile.none')) + '</p>') + this.dropFontsHtml() +
+        (any ? '<p class="media-shrink-total" role="status" aria-live="polite"></p>' + apply : '<p class="editor-note">' + escapeHtml(ui('shrinkFile.none')) + '</p>') + this.dropFontsHtml() +
         '<p class="editor-note shrink-file-parts">' + escapeHtml(this.partsText(this.parts, null)) + '</p><p class="editor-note is-tip">' + escapeHtml(ui('shrinkFile.note')) + '</p>' +
         this.sectionHtml('picture', 'shrinkFile.secPictures') + this.sectionHtml('unused', 'shrinkFile.secUnused') + this.sectionHtml('media', 'shrinkFile.secMedia') + this.fontsHtml() +
-        '<div class="editor-buttons"><button type="button" class="shrink-file-apply is-primary" disabled>' + escapeHtml(ui('shrinkFile.apply')) + '</button></div></div>';
+        (any ? '' : apply) + '</div>';
       const box = this.grid.querySelector('.shrink-file-box');
       box.addEventListener('click', event => { if (event.target.closest('.shrink-file-apply')) this.apply(); else if (event.target.closest('.shrink-fonts-drop')) this.dropFonts(); });
       box.addEventListener('change', event => { if (event.target.matches('.shrink-theme-only')) copyThemeOnly.set(event.target.checked); });   // (a setting of this browser, not an edit: no undo step)

@@ -222,7 +222,7 @@
     onClick(button, name) {
       const line = button.closest('.trans-row'), row = line ? editorLanguages.rowList[Number(line.dataset.row)] : null, section = button.closest('.trans-slide');
       if (name === 'machine') { if (machineTranslation.job) machineTranslation.stop(); else this.translate(this.openRows(), true); }
-      else if (name === 'setup') onDeviceAI.openStatus({ back: { label: ui('editor.transTitle'), open: () => { editorLanguages.openWindow(); this.focusMain(); } } });   // (round 245: the local model chosen without its files: the On-device AI window picks them; round 246: and comes back here)
+      else if (name === 'setup') { const code = this.target(); onDeviceAI.openStatus({ back: { label: ui('editor.transTitle'), open: () => { editorLanguages.openWindow(false, code); this.focusMain(); } } }); }   // (round 245: the local model chosen without its files: the On-device AI window picks them; round 246: and comes back here)
       else if (name === 'row-machine' && row && !machineTranslation.job) this.translate(editorLanguages.withTwins(row), false);
       else if (name === 'approve' && row) this.approve(editorLanguages.withTwins(row), line);
       else if (name === 'use-original' && row) this.useOriginal(editorLanguages.withTwins(row), line);

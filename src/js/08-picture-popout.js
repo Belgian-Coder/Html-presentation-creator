@@ -120,7 +120,8 @@
       close.innerHTML = uiIcon('close');
       layer.append(big, close);
       const spoken = image.getAttribute('lang');   // (an untranslated description in a one-language copy is read in the original language; the button stays English)
-      if (spoken && image.getAttribute('alt')) { layer.lang = big.lang = spoken; close.lang = 'en'; }
+      close.lang = 'en';   // (the interface is English only, also in a talk in another language)
+      if (!image.getAttribute('alt')) layer.lang = 'en'; else if (spoken) layer.lang = big.lang = spoken;
       const credit = (image.getAttribute('data-credit') || '').trim();   // (a picture from the web keeps its credit when it is shown large)
       if (credit) { const caption = document.createElement('p'); caption.className = 'picture-popout-credit'; caption.textContent = credit; layer.append(caption); }
       const end = this.fullBox(image), from = this.boxOf(image);

@@ -9,4 +9,5 @@ test('the result and the fonts button come before the file parts and the note', 
   const at = words => { assert.ok(draw.includes(words), words); return draw.indexOf(words); };
   assert.ok(at('media-shrink-total') < at('shrink-file-parts'));
   assert.ok(at('this.dropFontsHtml()') < at("ui('shrinkFile.note')"));
+  assert.ok(at('+ apply :') < at('this.dropFontsHtml()'), 'with something to apply, its button follows the total');
 });

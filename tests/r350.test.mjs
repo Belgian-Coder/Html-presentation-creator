@@ -13,5 +13,8 @@ test('Show after translating, and Translate first, open the language that was as
 
 test('a one-language copy marks an untranslated description by its own words, also when enlarged', () => {
   assert.match(source('17-editor-languages-canvas.js'), /kind === 'alt' \? element\.getAttribute\('alt'\)/);
-  assert.match(source('08-picture-popout.js'), /layer\.lang = big\.lang = spoken; close\.lang = 'en'/);
+  assert.match(source('08-picture-popout.js'), /layer\.lang = big\.lang = spoken;/);
+  assert.match(source('08-picture-popout.js'), /\n\s*close\.lang = 'en';/);
+  assert.match(source('17-editor-languages-canvas.js'), /!== null\) element\.removeAttribute\('lang'\)/);
+  assert.match(source('17-editor-translate-review.js'), /openWindow\(false, code\)/);
 });

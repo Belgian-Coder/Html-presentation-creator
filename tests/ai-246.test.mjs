@@ -148,5 +148,5 @@ test('A4: Set up… opens On-device AI with a way back, the keyboard on Choose f
   assert.match(ai, /if \(back\) \{ setTimeout\(\(\) => \{ if \(editor\.element && editor\.element\.isConnected && dialog\.hidden\) back\.open\(\); \}, 0\); return null; \}/);
   assert.match(ai, /picker\.focus\(\{ preventScroll: true \}\)/);
   assert.match(ai, /!this\.localSetUpNeeded\(\)\) editor\.closeDialog\(\);/);
-  assert.match(read('src/js/17-editor-translate-review.js'), /onDeviceAI\.openStatus\(\{ back: \{ label: ui\('editor\.transTitle'\), open: \(\) => \{ editorLanguages\.openWindow\(\); this\.focusMain\(\); \} \} \}\)/);
+  assert.match(read('src/js/17-editor-translate-review.js'), /onDeviceAI\.openStatus\(\{ back: \{ label: ui\('editor\.transTitle'\), open: \(\) => \{ editorLanguages\.openWindow\(false, code\); this\.focusMain\(\); \} \} \}\)/);
 });
