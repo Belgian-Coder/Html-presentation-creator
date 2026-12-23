@@ -147,7 +147,11 @@
       const host = offscreenBox();
       try {
         const { copy } = this.pictureBox(modelScene, options, host), frame = copy.getBoundingClientRect(), rects = [];
-        const shown = element => { const style = getComputedStyle(element); return style.visibility !== 'hidden' && parseFloat(style.opacity) > 0.05; };
+        const shown = element => {   // (opacity is not inherited: a part inside a faded-out block is not on show either)
+          if (getComputedStyle(element).visibility === 'hidden') return false;
+          for (let node = element; node && node !== copy; node = node.parentElement) if (parseFloat(getComputedStyle(node).opacity) <= 0.05) return false;
+          return true;
+        };
         const skip = '.slide-footer, .speaker-notes, script, style, template, [hidden], .scene-bg, .slide-background';   // (not aria-hidden: a still copy is hidden from screen readers as a whole)
         const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
         while (walker.nextNode()) {

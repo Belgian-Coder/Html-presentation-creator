@@ -15,6 +15,12 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - **Your chart or table** takes the place of the new layout's example one.
 - **A phone or browser mockup** is no longer moved over as a picture; a screenshot or clip on its screen comes along.
 
+**Exports**
+
+- **The reading version and PowerPoint notes** leave out stage directions such as "Click twice", as a printed handout does.
+- **A carousel of one slide** saves both the picture and the PDF.
+- **Zoom in** in a carousel no longer counts faded-out parts.
+
 **Small screens**
 
 - **Pinning a panel** on a phone or narrow window no longer points at a tab that is not there.
