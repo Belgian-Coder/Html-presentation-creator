@@ -36,6 +36,8 @@ class Extract336(unittest.TestCase):
 
     def saved(self, sections, path=None, deck=DECK.replace(' data-sample-deck', ' data-saved-at="2026-01-01"')):
         path = path or os.path.join(self.folder, 'saved.html')
+        if 'data-built-from' not in deck:
+            deck = deck.replace('>', ' data-built-from="%s">' % build.source_stamp())
         with open(path, 'w', encoding='utf-8', newline='\n') as handle:
             handle.write('<!doctype html><html>\n<head><!-- head -->\n%s\n%s</div><!-- end of the stage -->\n</html>\n' % (deck, ''.join(sections)))
         return path
@@ -71,6 +73,13 @@ class Extract336(unittest.TestCase):
         with redirect_stdout(io.StringIO()):
             build.extract(saved, [], force=True)
         self.assertNotIn('newer', self.slide('one.html'))
+
+    def test_a_file_without_a_stamp_writes_over_nothing(self):
+        saved = self.saved([section('one').replace('<p>one', '<p>changed'), section('two')], deck='<div class="deck" id="deck" data-built-from="">')
+        with self.assertRaises(SystemExit) as stopped:
+            self.extract(saved)
+        self.assertIn('does not say which source', str(stopped.exception))
+        self.assertEqual(self.slide('one.html'), section('one'))
 
     def test_a_file_saved_by_the_editor_is_recognised(self):
         fresh = DECK

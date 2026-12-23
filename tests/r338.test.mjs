@@ -59,7 +59,7 @@ test('a new talk\'s first save moves the two-tab lock also when this tab held no
 
 test('a draft write that ends after closing updates the note over the slides', () => {
   let shown = 0;
-  const { draftWritten } = load([['draftWritten', '17-editor-undo.js']], { showToast() {}, ui: key => key, pruneDrafts() {}, draftStrip: { element: { hidden: false }, show: () => shown++ } });
+  const { draftWritten } = load([['draftWritten', '17-editor-undo.js']], { showToast() {}, ui: key => key, pruneDrafts() {}, editorStorage: { stalledAt: 0 }, draftStrip: { element: { hidden: false }, show: () => shown++ } });
   draftWritten.call({ renderStatus() {}, draftsPruned: true }, false);
   assert.equal(shown, 1);
 });

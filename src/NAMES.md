@@ -447,7 +447,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/20e-editor-copy-receipt.js: COPY_RECEIPT_KEYS, copyReceiptKey, COPY_RECEIPT_EDITOR_PARTS, copyReceiptOut, editorCopyReceipt, shareCardRefresh
 - js/20e-editor-output-scope.js: outputScope
 - js/20e-editor-video-export.js: VIDEO_TYPES, VIDEO_SIZES, VIDEO_AUDIO_BITS, VIDEO_PACES, videoMimeChoice, videoBitrate, videoMegabytesPerMinute, videoSlidePlan, videoTimeline, videoSlideInfo, videoPace, videoFillChoices, videoShareThisTab, videoIsTab, +7 more
-- js/20e-editor-take-window.js: wakeSound, takeLetGo, takeDeckOf, takeJoinPlan, takeRetakeCut, takeIsWhole, holdJoinWhileHidden, takeExport
+- js/20e-editor-take-window.js: wakeSound, takeLetGo, takeDeckOf, takeJoinPlan, takeRetakeCut, takeRetakenElsewhere, takeIsWhole, holdJoinWhileHidden, takeExport
 - js/20e-editor-take.js: TAKE_STORES, takeRecorder. Methods: takeRecorder.setUp, takeRecorder.showCard, takeRecorder.closeCard, takeRecorder.showStart, takeRecorder.showList, takeRecorder.notStarted, takeRecorder.begin, takeRecorder.record, takeRecorder.mixed, takeRecorder.tick, takeRecorder.mark, takeRecorder.stop, takeRecorder.finish, takeRecorder.retake, takeRecorder.drop, takeRecorder.save, takeRecorder.saved, takeRecorder.discard, takeRecorder.join, takeRecorder.joinPieces, takeRecorder.stopCaptions, takeRecorder.release, takeRecorder.cameraOn, takeRecorder.cameraOff, takeRecorder.toggleCamera, takeRecorder.moveCamera, takeRecorder.showBar, takeRecorder.renderBar, takeRecorder.onKey, takeRecorder.open, +9 more
 - js/20e-editor-transcript.js: editorTranscripts
 - js/20f-editor-touch.js: editorFilmstrip

@@ -246,7 +246,7 @@
       const choice = await askAboutDraft(today ? formatClockTime(at) : at.toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), drafts.length - 1, earlier ? what + ' ' + ui('editor.draftBeforeSave') : what, earlier);   // (not from today: the day too)
       if (choice === 'copy') {   // work of before the last save, as a file of its own: the file keeps that save, the draft stays
         const name = editorVersions.downloadName(draft.at);
-        downloadFile(name, await draftText(draft), 'text/html');
+        downloadFile(name, editorVersions.separateCopy(await draftText(draft)), 'text/html');   // (a deck id of its own, as a downloaded version)
         showToast(ui('editor.draftCopied', { file: name }));
         return;
       }

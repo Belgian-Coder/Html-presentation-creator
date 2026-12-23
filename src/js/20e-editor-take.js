@@ -1,13 +1,13 @@
 //@ Section 20e: takeRecorder, Record a take (its window and its pure helpers: 20e-editor-take-window): you present the talk yourself in a new tab (keys, clicker, voice, a round camera bubble) and it becomes a video; Retake from a slide records on from there and the runs are joined.
-//@ uses: takeDeckOf, wakeSound, takeLetGo, takeJoinPlan, takeRetakeCut, takeIsWhole, outputScope, cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, titleOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui (from 20e-editor-take-window, 20e-editor-output-scope, 07-fx-live-camera, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts, 03-helpers-data)
+//@ uses: takeRetakenElsewhere, takeDeckOf, wakeSound, takeLetGo, takeJoinPlan, takeRetakeCut, takeIsWhole, outputScope, cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, titleOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui (from 20e-editor-take-window, 20e-editor-output-scope, 07-fx-live-camera, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts, 03-helpers-data)
 //@ where: editor-only
   /* ---- Record a take ----
-     The editor's window (takeExport.open) picks size, file type and camera corner, then opens a preview copy at
+     The editor's window (takeExport.open) picks size, type and corner, then opens a preview copy at
      #?take=1080&format=auto&camera=bottom-right. That tab (takeRecorder) shares itself (cut to the stage with Element Capture first, so the status
      bar stays out), asks for the microphone (and camera) and records while you present; the bubble is part of the stage. Each run is a segment with
-     cues [slide name, click, ms], written to IndexedDB at once, so a closed tab loses nothing. Retake cuts where a slide began and records on.
+     cues [slide name, click, ms], written to IndexedDB at once, so a closed tab loses nothing. Retake cuts at a slide and records on.
      Save video plays the segments one after the other into one new recording (one whole run is its own file), downloads it and empties the store;
-     Discard empties it. Nothing is uploaded or saved in the file. */
+     Discard empties it. Nothing is uploaded. */
 
   const TAKE_STORES = { segments: { keyPath: 'id' }, chunks: { keyPath: ['id', 'seq'] } };
 
@@ -122,6 +122,7 @@
       const sound = this.mixed();
       const choice = videoMimeChoice(type => MediaRecorder.isTypeSupported(type), this.options.format, !!sound);
       if (!choice) { this.notStarted('take.unsupported', '', cut); return; }
+      if (cut && await takeRetakenElsewhere(this)) return;
       let recorder;
       try {
         recorder = new MediaRecorder(new MediaStream([track].concat(sound ? [sound] : [])), { mimeType: choice.type, videoBitsPerSecond: videoBitrate(height), audioBitsPerSecond: VIDEO_AUDIO_BITS });
@@ -511,7 +512,7 @@
       let notes = (got && Array.isArray(got.value) ? got.value : []).filter(note => note && typeof note.id === 'string' && note.ms > 0)
         .sort((first, second) => first.at - second.at).map(note => Object.assign(note, { cues: Array.isArray(note.cues) ? note.cues : [] }));
       const newest = notes[notes.length - 1];
-      if (newest) notes = notes.filter(note => note.session === newest.session);   // (two tabs record apart: one take at a time, the newest; an older one shows once this one is discarded)
+      if (newest) notes = notes.filter(note => note.session === newest.session);   // (two tabs record apart: the newest take; an older one shows after Discard)
       for (const note of notes.filter(note => note.retakes)) {   // (closed during a retake: it replaces the old end if it holds video)
         const { keep, drop } = note.retakes;
         if (!(await this.blobOf(note)).size) {

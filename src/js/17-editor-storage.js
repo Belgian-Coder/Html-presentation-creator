@@ -40,9 +40,9 @@
       try {
         const database = await open().catch(() => null);   // (blocked: the editor says no drafts are kept, as when it does not answer)
         if (!database) { editorStorage.stalledAt = Date.now(); return undefined; }
+        editorStorage.stalledAt = 0;   // it answers (again), also when what is asked next is refused (full)
         let result;
         try { result = await idbRun(database, storeName, mode, action); } finally { database.close(); }
-        editorStorage.stalledAt = 0;   // it answers (again)
         return result;
       } catch (error) {
         return undefined;   // the browser blocks its database: no draft, the file is asked again

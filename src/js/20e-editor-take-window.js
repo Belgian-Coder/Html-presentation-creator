@@ -45,6 +45,17 @@
     return { keep, drop: segments.slice(keep.length).map(segment => segment.id) };
   }
   /** True when the take is one segment kept whole: its own file is the video (nothing to join). */
+  /** True, with the list of `take` (takeRecorder) read again, when another tab retook it meanwhile: a second retake from the old list would mix the two. */
+  async function takeRetakenElsewhere(take) {
+    const got = !take.storeIsOld && take.segments.length && await take.ask('readonly', store => store.getAll());
+    if (!got || !Array.isArray(got.value)) return false;
+    const known = new Set(take.segments.map(segment => segment.id).concat(take.leftInStore || []));
+    if (!got.value.some(note => note && note.ms > 0 && note.session === take.segments[0].session && !known.has(note.id))) return false;
+    take.segments = await take.stored();
+    take.showList();
+    showToast(ui('take.changedElsewhere'));
+    return true;
+  }
   function takeIsWhole(segments) { return segments.length === 1 && (segments[0].cut == null || segments[0].cut >= segments[0].ms); }
 
   /** Joining the parts of a take waits while its tab is hidden (a hidden tab draws nothing: the picture would stand still) and goes on when it shows again. `job.hold()`

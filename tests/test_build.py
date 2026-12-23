@@ -110,6 +110,10 @@ class PackedBlocks(unittest.TestCase):
     def test_plain_json_in_a_packed_block(self):
         self.assertEqual(build.unpack_text('\n{}\n'), '\n{}\n')
 
+    def test_every_part_has_its_own_key_in_the_source_stamp(self):
+        keys = [entry.split(':')[0] for entry in build.source_stamp().split()]
+        self.assertEqual(len(keys), len(set(keys)))
+
     def test_built_file_holds_them_packed(self):
         data = build.build().decode('utf-8')
         for block_id in build.PACKED_IDS:

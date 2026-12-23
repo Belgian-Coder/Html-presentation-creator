@@ -8,7 +8,7 @@ const make = (stalledAt) => {
   let written = 0;
   const editor = vm.runInNewContext('({' + sourceOf('keepOwnDraft', '17-editor-undo.js').trim().replace(/,$/, '') + '})',
     { editorStorage: { stalledAt }, CONFIG: { editor: { storageRetryMs: 30000 } }, editorDrafts: { get: async () => 'kept' }, draftKey: () => 'k', Date });
-  Object.assign(editor, { dirty: true, model: {}, wroteDraft: true, draftFailed: true, draftPending: false, draftWrites: 0, flushDraft() { written++; } });
+  Object.assign(editor, { dirty: true, model: {}, wroteDraft: true, draftFailed: true, draftStalled: true, draftPending: false, draftWrites: 0, flushDraft() { written++; } });
   return { editor, written: () => written };
 };
 
@@ -23,6 +23,13 @@ test('a stalled database: written again once it may be asked, not before', async
 
 test('a store that refuses is not hammered', async () => {
   const full = make(0);
+  full.editor.draftStalled = false;
   await full.editor.keepOwnDraft();
   assert.equal(full.written(), 0);
+});
+
+test('a draft the database did not answer for is written again, also after another request was answered meanwhile', async () => {
+  const answered = make(0);
+  await answered.editor.keepOwnDraft();
+  assert.equal(answered.written(), 1);
 });

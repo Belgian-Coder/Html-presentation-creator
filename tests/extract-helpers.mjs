@@ -26,15 +26,17 @@ export function workspace() {
   return { dir, run, read, saved: join(dir, 'saved.html') };
 }
 
+/** The page without the source stamp, which names the source it was built from. */
+export const unstamped = html => html.replace(/ data-built-from="[^"]*"/, '');
 export const built = readFileSync(join(ROOT, 'Presentation.html'), 'utf8');
 
 /** Extracts `html` (packed as built, or plain) into a fresh workspace and checks that building gives `html` back (unpacked, for a plain one); returns the workspace and what changed. */
 export function roundTrip(html) {
   const w = workspace();
   writeFileSync(w.saved, html);
-  const output = w.run('--extract', w.saved);
+  const output = w.run('--extract', w.saved, ...(html.includes(' data-built-from="') ? [] : ['--force']));   // (a page made by hand says no source)
   w.run();
   const rebuilt = w.read('Presentation.html');
-  assert.equal(html.includes('<script data-deck-unpack') ? rebuilt : sourcePage(w.dir), html);   // (a plain page in: src/ holds it as it came, the build packs it again)
+  assert.equal(unstamped(html.includes('<script data-deck-unpack') ? rebuilt : sourcePage(w.dir)), unstamped(html));   // (a plain page in: src/ holds it as it came, the build packs it again)
   return { ...w, output };
 }

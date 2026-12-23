@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { BANNER, ROOT, workspace, built } from './extract-helpers.mjs';
+import { BANNER, ROOT, workspace, built, unstamped } from './extract-helpers.mjs';
 
 test('extract: title, theme, an added slide and a removed slide', () => {
   const w = workspace();
@@ -25,6 +25,6 @@ test('extract: title, theme, an added slide and a removed slide', () => {
   assert.match(output, new RegExp('slides/' + last + '\\.html \\(removed\\)'));
   assert.ok(!existsSync(join(w.dir, 'src', 'slides', last + '.html')));
   w.run();
-  assert.equal(w.read('Presentation.html'), html);
+  assert.equal(unstamped(w.read('Presentation.html')), unstamped(html));
   rmSync(w.dir, { recursive: true, force: true });
 });

@@ -732,7 +732,7 @@ def short_print(text, length):
 def part_print(path):
     """(the key, the print) of a part of src/ in the source stamp; the print is '' when the part is not there."""
     full = os.path.join(SRC, path)
-    return short_print(path.encode('utf-8'), 4), short_print(read_part(full), 6) if os.path.exists(full) else ''
+    return short_print(path.encode('utf-8'), 8), short_print(read_part(full), 6) if os.path.exists(full) else ''
 
 
 def source_stamp():
@@ -742,10 +742,8 @@ def source_stamp():
 
 
 def newer_parts(stamp, paths):
-    """The parts of `paths` that src/ changed or added after the file with `stamp` was built (none for a file without a stamp)."""
+    """The parts of `paths` that src/ changed or added after the file with `stamp` was built (without a stamp: every part that is there)."""
     then = dict(entry.split(':') for entry in stamp.split())
-    if not then:
-        return []
     return [path for path in paths if then.get(part_print(path)[0], '') != part_print(path)[1]]
 
 
@@ -921,8 +919,10 @@ def extract(saved_path, prefixes, force=False):
     if not force:
         newer = newer_parts(stamp, changed + ['slides/' + name for name in gone_slides])
         if newer:
-            raise SystemExit('extract: nothing written. src/ changed after this file was built, and extract would write over it:\n  %s\n'
-                             'Extract the other parts by prefix, or add --force to take the file\'s text.' % '\n  '.join(newer))
+            why = ('src/ changed after this file was built' if stamp else 'This file does not say which source it was built from')
+            raise SystemExit('extract: nothing written. %s, and extract would write over:\n  %s\n'
+                             'Extract other parts by prefix, or add --force to take the file\'s text (after git diff shows nothing to keep). '
+                             'A page that stayed open keeps the source of when it was loaded: reload it after a build.' % (why, '\n  '.join(newer)))
     for path, data in pending:   # (in order: order.txt is written before a slide file goes, so it never names a file that is gone)
         write(path, data)
     for gone in gone_slides:

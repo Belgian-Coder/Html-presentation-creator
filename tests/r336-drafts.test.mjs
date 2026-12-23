@@ -142,11 +142,11 @@ test('work of before the last save can be taken as a copy: the file and the draf
   let offered;
   const { loadModel } = load(['loadModel'], { parseOriginalInSteps: async () => model, originalHtml: () => '', readDrafts: async () => [{ key: 'draft-old~a', draft: { at: 2, html: 'older work' }, earlier: true }],
     editorStorage: {}, formatClockTime: () => '', draftSummary: async () => '', ui: uiStub(), showToast() {}, askAboutDraft: async (time, older, what, earlier) => { offered = earlier; return 'copy'; },
-    draftText: async draft => draft.html, downloadFile: (name, text) => made.push([name, text]), editorVersions: { downloadName: () => 'talk-copy.html' },
+    draftText: async draft => draft.html, downloadFile: (name, text) => made.push([name, text]), editorVersions: { downloadName: () => 'talk-copy.html', separateCopy: html => html + ' (own id)' },
     editorDrafts: { set: async () => assert.fail('written'), move: async () => assert.fail('moved'), remove: async () => assert.fail('removed') } });
   const editor = { dropOpenLanguage() {}, restoreSlideClipboard() {} };
   await loadModel.call(editor);
   assert.equal(offered, true);
-  assert.deepEqual(made, [['talk-copy.html', 'older work']]);
+  assert.deepEqual(made, [['talk-copy.html', 'older work (own id)']]);
   assert.equal(editor.dirty, undefined, 'the editor shows the file as saved');
 });

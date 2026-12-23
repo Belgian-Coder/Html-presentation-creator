@@ -88,7 +88,7 @@
       }
     },
     /** keepNow, remembered while it runs: a save waits for it before the page reloads (idle). */
-    keep(...copy) { this.leaving = false; return (this.running = this.keepNow(...copy)); },
+    keep(...copy) { this.leaving = !!editor.reloading; return (this.running = this.keepNow(...copy)); },
     /** Waits 4 s at most for a copy: the page reloads next. While older copies are out for the new one (writeWithRoom) it waits
         to the end, and after the wait none goes out: a reload between the two would lose them. */
     waitFor(copy) {
