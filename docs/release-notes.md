@@ -2,6 +2,10 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
+## Next release
+
+- The Coming up pictures show when the presenter view is closed and opened again at once.
+
 ## 1.0.15 (24 December 2026)
 
 Present with OBS: a clean window to record with your camera in it, and fixes for translations, charts, the reading view and the presenter.

@@ -51,13 +51,13 @@
     },
     /** Makes the missing pictures one per idle moment, only while the strip has room. */
     fillSoon(panel) {
-      if (this.pending || !this.room) return;
+      if (this.pending === panel || !this.room) return;   // (B57: a wait of a closed view never holds back the new one)
       const missing = Array.from(panel.querySelectorAll('.presenter-upnext-tile')).find(tile => !tile.firstElementChild.firstElementChild);
       if (!missing) return;
-      this.pending = true;
+      this.pending = panel;
       const idle = window.requestIdleCallback || (work => setTimeout(() => { const end = performance.now() + 8; work({ timeRemaining: () => Math.max(0, end - performance.now()) }); }, 60));
       idle(deadline => {
-        this.pending = false;
+        if (this.pending === panel) this.pending = false;
         if (presenter.panel !== panel || !this.room) return;
         for (const tile of panel.querySelectorAll('.presenter-upnext-tile')) {   // (as many as the idle moment allows; the rest in the next one)
           if (tile.firstElementChild.firstElementChild) continue;
