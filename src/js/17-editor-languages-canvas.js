@@ -68,8 +68,12 @@
       }
       if (shown) {   // a text with no translation stays in the original language: it says so (lang), so a screen reader does not read it in the new language
         copy.getElementById('stage').querySelectorAll('section.scene').forEach(scene => this.unitsOf(scene).forEach(({ element, kind }) => {
-          const words = kind === 'alt' ? element.getAttribute('alt') : element.textContent;   // (a picture's description is an attribute)
-          if (kind !== 'title' && !element.hasAttribute('lang') && deckLanguages.translationOf(element, code) === null && /\p{L}{3}/u.test(words || '')) element.setAttribute('lang', original);   // (round 269: numbers, units and codes such as "35 s", "2021" or "EN" have no language to mark)
+          const words = kind === 'alt' || kind === 'note' ? element.getAttribute(kind === 'alt' ? 'alt' : 'data-note') : element.textContent;   // (a description and a chart callout are attributes)
+          // round 269: numbers, units and codes such as "35 s", "2021" or "EN" have no language to mark; a description has one however short, and so have two signs of Chinese
+          const telling = kind === 'alt' ? /\p{L}/u : /\p{L}{3}|[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}\p{sc=Thai}]/u;
+          if (kind === 'title' || element.hasAttribute('lang') || deckLanguages.translationOf(element, code) !== null || !telling.test(words || '')) return;
+          element.setAttribute('lang', original);
+          element.setAttribute('data-lang-left', '');   // (this copy's own mark: it goes when a later copy translates the words)
         }));
         deckLanguages.showIn(copy.getElementById('stage'), code);
         copy.getElementById('stage').setAttribute('data-written-lang', original);   // (chart rows and typed numbers keep the decimal sign they were written with: documentDecimalMark)

@@ -163,7 +163,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/03c-interface.js, 417 lines: Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles and their arrow keys, toast, fadeOut, playAgain, announce, choiceAria, isTabStop, trapTab, the tab keys, the Needs internet mark)
 - js/03d-zip.js, 126 lines: Section 3d: zipWriter, the one zip writer (stored, or deflated by the browser's CompressionStream) (the editor's exports: slides as pictures, PowerPoint, carousel, show pack; the transcript's subtitles), and zipTextFiles
 - js/04-texts.js, 126 lines: Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block
-- js/04b-languages.js, 306 lines: Section 4b: deckLanguages, the language of the slides (data-tr-CODE written into the slides at start)
+- js/04b-languages.js, 307 lines: Section 4b: deckLanguages, the language of the slides (data-tr-CODE written into the slides at start)
 - js/05-sync.js, 178 lines: Section 5: reduced and calm motion, window sync (the sync object, sending to the other window) and WINDOW_KINDS, the one table of window kinds
 - js/05-sync-messages.js, 346 lines: Section 5: window sync, receiving: messages from the other window (handlePeerMessage, applyPeerMessage), the snapshot and talkResume (a reload keeps the talk's place)
 - js/05b-numbers.js, 139 lines: Section 5b: numbers as people write them (parseWrittenNumber, formatWrittenNumber, writtenDecimalSign) and as the shown language writes them (numberText, percentText, moneyText, numberGroupFrom, sampleNumberIn)
@@ -351,10 +351,10 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-reading-version.js [editor], 269 lines: Section 17: readingVersion, File › Share and export… › Reading version (one long accessible page of the talk: texts, tables, pictures, notes)
 - js/17-editor-reading-version-2.js [editor], 35 lines: Section 17: the reading version's readers for radar, slope, dumbbell and bubble charts (their rows as tables)
 - js/17-editor-captions.js [editor], 417 lines: Section 17: editorCaptions and captionEditor (captions of video and sound)
-- js/17-editor-languages.js [editor], 297 lines: Section 17: editorLanguages (translations, the Slide tab's fields): the stored form, units, rows, progress and text conversion (the object continues in 17-editor-languages-canvas)
-- js/17-editor-languages-canvas.js [editor], 185 lines: Section 17: editorLanguages continued: the canvas copy, baking one language into a copy, titles, notes and the language menu
-- js/17-editor-languages-2.js [editor], 463 lines: Section 17: editorLanguages methods for the switcher, CSV and XLIFF, save one language, second half of 17-editor-languages
-- js/17-editor-languages-3.js [editor], 308 lines: Section 17: editorLanguages methods for the Translations window's refresh, CSV and XLIFF files, save one language, third part of 17-editor-languages
+- js/17-editor-languages.js [editor], 307 lines: Section 17: editorLanguages (translations, the Slide tab's fields): the stored form, units, rows, progress and text conversion (the object continues in 17-editor-languages-canvas)
+- js/17-editor-languages-canvas.js [editor], 189 lines: Section 17: editorLanguages continued: the canvas copy, baking one language into a copy, titles, notes and the language menu
+- js/17-editor-languages-2.js [editor], 464 lines: Section 17: editorLanguages methods for the switcher, CSV and XLIFF, save one language, second half of 17-editor-languages
+- js/17-editor-languages-3.js [editor], 314 lines: Section 17: editorLanguages methods for the Translations window's refresh, CSV and XLIFF files, save one language, third part of 17-editor-languages
 - js/17-editor-link-map.js [editor], 148 lines: Section 17: linkMap, the Links between slides window (every link that jumps to a slide, and whether it still lands there)
 - js/17-editor-links-media.js [editor], 383 lines: Section 17: mediaInventory, the Pictures and media window (the files in ASSETS with their size and uses, Merge duplicates, Remove unused, Replace everywhere, Relink)
 - js/17-editor-review.js [editor], 173 lines: Section 17: editorReview, review copies: Save a copy for review (the review ids) and Import review comments

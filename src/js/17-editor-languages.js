@@ -54,6 +54,16 @@
     });
     node.textContent = '\n{"blocks": [\n' + blocks.blocks.map(entry => '  ' + dataJson(entry)).join(',\n') + '\n]}\n';
   }
+  /** Takes a removed language's word pairs and "je or u" out of the glossary on #deck of `doc`; kept while a language in `left` shares them (nl and nl-be). */
+  function dropGlossaryLanguage(doc, code, left) {
+    const deck = doc.getElementById('deck'), base = code.split('-')[0], words = deck.getAttribute('data-glossary');
+    if (!words || left.some(other => other.split('-')[0] === base)) return;
+    const glossary = glossaryParse(words);
+    delete glossary.terms[base];
+    delete glossary.register[base];
+    const kept = glossaryJson(glossary);
+    if (kept) deck.setAttribute('data-glossary', kept); else deck.removeAttribute('data-glossary');
+  }
   const editorLanguages = {
     chosen: null,     // the language shown on the canvas: '' (the original) or a code; null until it is first needed
     box: null,        // the content of the Translations window while it is open

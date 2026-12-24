@@ -30,7 +30,7 @@
   }
   /** The callouts of a table: { i (row), s (value column), text, step (0: by default) }. */
   function chartNotesOf(rows) {
-    return rows.flatMap((row, i) => row.values.map((value, s) => ({ i, s, text: value.note, step: value.noteStep })).filter(item => item.text));
+    return rows.flatMap((row, i) => row.values.map((value, s) => ({ i, s, text: value.note, step: value.noteStep, ...(value.noteLang ? { lang: value.noteLang } : {}) })).filter(item => item.text));
   }
   /** The takeaways of a story highlight: a callout at the largest mark of each series with data-focus-step and data-takeaway, there while its focus is (its click until the next focus). */
   function chartTakeawaysOf(figure, rows) {
@@ -94,7 +94,7 @@
   }
   /** The callouts as SVG groups (empty parts: chartNotesPlace sets their places); each comes at its click, a story chart's by default with its column; a takeaway (`attrs`: its colour and end) at its focus. */
   function chartNotesSvg(items, base, story) {
-    return items.map(item => '<g class="chart-note' + (story ? ' is-story' : '') + (item.attrs ? ' is-takeaway' : '') + '"' + (item.attrs || '') + ' data-series-step="' + (story ? base + item.s : item.attrs ? item.step : item.step || (base < 0 ? 0 : base + item.s)) + '" data-note-row="' + item.i + '" data-note-state="' + item.s + '"><line class="chart-note-line"/><circle class="chart-note-dot" r="6"/><rect class="chart-note-pill"/><text class="chart-note-text">' + escapeHtml(item.text) + '</text></g>').join('');
+    return items.map(item => '<g class="chart-note' + (story ? ' is-story' : '') + (item.attrs ? ' is-takeaway' : '') + '"' + (item.attrs || '') + (item.lang ? ' lang="' + escapeHtml(item.lang) + '"' : '') + ' data-series-step="' + (story ? base + item.s : item.attrs ? item.step : item.step || (base < 0 ? 0 : base + item.s)) + '" data-note-row="' + item.i + '" data-note-state="' + item.s + '"><line class="chart-note-line"/><circle class="chart-note-dot" r="6"/><rect class="chart-note-pill"/><text class="chart-note-text">' + escapeHtml(item.text) + '</text></g>').join('');
   }
   /** Puts the callouts that `only` accepts (all by default) next to their marks: `anchors` are { i, s, x, y, box }; a callout avoids the plot's edges, the boxes of the numbers, the `avoid` boxes (a story chart's bars) and the callouts placed before it. */
   function chartNotesPlace(figure, svg, anchors, only, avoid = []) {

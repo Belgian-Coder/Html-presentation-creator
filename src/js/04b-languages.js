@@ -100,6 +100,7 @@
         const value = this.translationOf(element, code);
         if (value === null) return;
         this.writeUnit(element, value);
+        if (element.hasAttribute('data-lang-left')) { element.removeAttribute('data-lang-left'); element.removeAttribute('lang'); }   // (a one-language copy marked these words as untranslated)
         if (mark && !element.matches('section.scene') && !element.hasAttribute('lang')) element.setAttribute('lang', code);
       });
     },

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { load, readRepo } from './helpers.mjs';
+import { parseDocument } from './minidom.mjs';
 
 test('translate the whole deck with Keep off: a locked element keeps the translation it has, and gets one only when it has none', async () => {
   const reviewed = { name: 'reviewed', locked: true, status: 'ok' }, empty = { name: 'empty', locked: true, status: 'missing' }, free = { name: 'free', locked: false, status: 'ok' };
@@ -176,4 +177,49 @@ test('a dragged group stops together at the slide edge: no selected element leav
   dragMoveBy.call({ keepOnSlide, showGuides() {} }, drag, { shiftKey: false }, -1400, 0, true);
   assert.equal(other.set['--x'], '-160px');
   assert.equal(element.set['--x'], '1240px');
+});
+
+test('Remove language: its word pairs and je or u leave the glossary, unless another language shares them (B16)', () => {
+  const context = load([['dropGlossaryLanguage', '17-editor-languages.js'], ['glossaryParse', '17-editor-translate-text.js'], ['glossaryJson', '17-editor-translate-text.js']]);
+  const glossary = JSON.stringify({ keep: ['Acme'], terms: { nl: [['slide', 'dia']], fr: [['slide', 'diapo']] }, register: { nl: 'je' } });
+  const deck = parseDocument('<div id="deck"></div>'), node = deck.getElementById('deck');
+  node.setAttribute('data-glossary', glossary);
+  context.dropGlossaryLanguage(deck, 'nl', ['nl-be']);
+  assert.equal(node.getAttribute('data-glossary'), glossary);
+  context.dropGlossaryLanguage(deck, 'nl', ['fr']);
+  assert.deepEqual(JSON.parse(node.getAttribute('data-glossary')), { keep: ['Acme'], terms: { fr: [['slide', 'diapo']] } });
+});
+
+test('Save one language: an untranslated callout and a short description are marked with the original language (B16)', () => {
+  const copy = parseDocument('<div id="deck"></div><div id="stage"><section class="scene"><td data-note="Best month">12</td><td data-note="+5 %">12</td><img alt="Ei"><p>35 s</p></section></div>');
+  copy.documentElement = { getAttribute: () => 'en', setAttribute() {} };
+  const { bake } = load([['bake', '17-editor-languages-canvas.js']], { deckLanguages: { originalCode: 'en', showIn() {}, showNarration() {}, translationOf: () => null }, NARRATION_LANGUAGE: /^$/, bakeBlockMasters() {}, productionCues: {} });
+  const [best, five] = copy.querySelectorAll('td'), picture = copy.querySelector('img'), seconds = copy.querySelector('p');
+  bake.call({ unitsOf: () => [{ element: best, kind: 'note' }, { element: five, kind: 'note' }, { element: picture, kind: 'alt' }, { element: seconds, kind: 'text' }] }, copy, 'nl');
+  assert.deepEqual([best, five, picture, seconds].map(element => element.getAttribute('lang')), ['en', null, 'en', null]);
+});
+
+test('a one-language copy saved again in another language: the words translated now lose the mark the first copy gave them, a mark of the author stays (B16)', () => {
+  const context = load([['showIn', '04b-languages.js']]);
+  const page = parseDocument('<div id="stage"><img alt="An egg" lang="en" data-lang-left="" data-tr-fr="Un œuf"><p lang="la" data-tr-fr="Bonjour">Salve</p></div>');
+  const self = { translationOf: (element, code) => element.getAttribute('data-tr-' + code), writeUnit() {} };
+  context.showIn.call(self, page.getElementById('stage'), 'fr');
+  assert.equal(page.querySelector('img').getAttribute('lang'), null);
+  assert.equal(page.querySelector('p').getAttribute('lang'), 'la');
+});
+
+test('a drawn chart callout carries the language of its cell (B16)', () => {
+  const { chartNotesOf, chartNotesSvg } = load([['chartNotesOf', '07-components-charts-3.js'], ['chartNotesSvg', '07-components-charts-3.js']], { escapeHtml: text => text });
+  const items = chartNotesOf([{ values: [{ note: 'Best month', noteStep: 0, noteLang: 'en' }, { note: 'Beste', noteStep: 0 }] }]);
+  const [first, second] = chartNotesSvg(items, -1, false).split('</g>');
+  assert.match(first, / lang="en" /);
+  assert.doesNotMatch(second, / lang=/);
+});
+
+test('Save one language of a talk version counts the untranslated texts of its slides only (B16)', () => {
+  const context = load([['unfinished', '17-editor-languages-3.js'], ['countedRows', '17-editor-languages-3.js']], { outputScope: { current: () => null, serializeScope: () => ({ names: ['one'] }) } });
+  const row = name => ({ element: {}, scene: { getAttribute: () => name } });
+  const self = { rows: () => [row('one'), row('two')], twinsOf: () => new Map(), progress: (code, rows) => ({ done: 0, total: rows.length }), target: 'nl', box: {}, twinFollowers: new Set(), once: rows => rows };
+  self.countedRows = context.countedRows;
+  assert.equal(context.unfinished.call(self, 'nl').total, 1);
 });

@@ -64,6 +64,7 @@
           translationMarks.dropLanguage(editor.model, code);
           editor.model.querySelectorAll('[data-feedback-' + code + ']').forEach(element => { element.removeAttribute('data-feedback-' + code); editor.changedNodes.add(element.closest('section.scene') || element); });
           dropStoredLanguage(editor.model, code);
+          dropGlossaryLanguage(editor.model, code, this.list().map(item => item.code));
           if (!spoken) return;
           const assets = editor.modelAssets(), files = [];
           editor.modelScenes().forEach(scene => {

@@ -31,8 +31,9 @@
     /** Round 247: the rows as the window counts them: a group of rows with the same words (twins, drawn once) counts once, so the cards, the note and the end line say what Show lists. */
     once(rows) { return this.twinFollowers ? rows.filter(row => !this.twinFollowers.has(row.element)) : rows; },
     /** Round 264: the rows of `code` as a person counts them (a group of the same words once), whichever language the window is showing. */
-    countedRows(code, rows) {
-      if (code === this.target && this.twinFollowers && this.box) return this.once(rows);   // (window closed: its groups may be stale)
+    countedRows(code, rows, part) {
+      // (`part`: some of the slides only, which the window's groups do not fit)
+      if (!part && code === this.target && this.twinFollowers && this.box) return this.once(rows);   // (window closed: its groups may be stale)
       const gone = new Set([].concat(...this.twinsOf(rows, code).values()).map(row => row.element));
       return rows.filter(row => !gone.has(row.element));
     },
@@ -262,6 +263,11 @@
 
     /* ---- Save one language… ---- */
     /** A window to save a copy with one language written into the HTML (the other languages left out). */
+    /** { done, total } of the texts a copy in `code` holds: a talk version's copy, those of its slides only. */
+    unfinished(code) {
+      const scope = outputScope.serializeScope(outputScope.current()), kept = scope && new Set(scope.names), rows = this.rows();
+      return this.progress(code, this.countedRows(code, kept ? rows.filter(row => kept.has(row.scene.getAttribute('data-name'))) : rows, !!kept));
+    },
     openSaveOne() {
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(ui('editor.saveOneTitle'), { icon: 'globe' });
@@ -281,7 +287,7 @@
       editorCopyReceipt.place(box, box.querySelector('.editor-buttons'), () => this.saveOneOptions(select.value, view.checked));   // (round 249: what leaves with this copy)
       const warn = box.querySelector('.saveone-unfinished');
       const showUnfinished = () => {   // texts still without a translation stay in the original: said before the copy is written, with a way to finish them
-        const code = select.value, { done, total } = code ? this.progress(code, this.countedRows(code, this.rows())) : { done: 0, total: 0 };
+        const code = select.value, { done, total } = code ? this.unfinished(code) : { done: 0, total: 0 };
         warn.hidden = !code || done >= total;
         warn.querySelector('span').textContent = ui('editor.saveOneUnfinished', { count: total - done, total });
         warn.querySelector('button').textContent = ui('editor.saveOneTranslateFirst');
