@@ -71,6 +71,7 @@
     failed: false,
     pane: null,
     box: null,
+    sizeNote: null,    // beside the test picture: the window's own size, which OBS records
     last: '',
     beat: 0,
 
@@ -92,6 +93,10 @@
       this.box.hidden = true;
       this.box.innerHTML = '<video muted playsinline></video><span></span>';
       deck.appendChild(this.box);
+      this.sizeNote = document.createElement('p');
+      this.sizeNote.className = 'obs-size';
+      this.sizeNote.hidden = true;
+      deck.appendChild(this.sizeNote);
       this.fitWindow();
       this.keep();   // (Check my slides then knows the camera's default place is in use)
       window.addEventListener('resize', () => { this.last = ''; this.update(); });
@@ -298,6 +303,8 @@
       this.box.classList.toggle('is-shadowed', frame.endsWith('shadow'));
       this.box.hidden = !box || (way === 'window' && !!this.asking && !this.test);   // (no black box while the camera starts)
       deck.classList.toggle('is-obs-test', this.test);
+      this.sizeNote.hidden = !this.test;
+      if (this.test) this.noteSize();
       if (box) {
         this.box.style.cssText = 'left:' + box.x + 'px;top:' + box.y + 'px;width:' + box.width + 'px;height:' + box.height + 'px;border-radius:' + box.radius +
           ';background:' + (way !== 'window' || this.test ? OBS_KEYS[this.color] : '#000');
@@ -311,6 +318,12 @@
       if (this.ending && this.ending.at !== state.currentIndex) this.showEnd(false);
       fitStageToWindow();
       this.tellOwner();
+    },
+    /** The window's size in real pixels, with a warning below 1920 x 1080 (2 px of rounding allowed): OBS would record a cut or black edge. */
+    noteSize() {
+      const width = Math.round(window.innerWidth * window.devicePixelRatio), height = Math.round(window.innerHeight * window.devicePixelRatio), small = width < 1918 || height < 1078;
+      this.sizeNote.classList.toggle('is-small', small);
+      this.sizeNote.textContent = ui(small ? 'obs.sizeSmall' : 'obs.size', { size: width + ' × ' + height });
     },
     /** Tells the presenting window whether the camera is in use here (then it opens no second one). */
     tellOwner() {

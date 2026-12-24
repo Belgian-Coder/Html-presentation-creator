@@ -15,6 +15,17 @@ export async function r346({ evaluate, waitFor, check, press, freshPage, startEd
   await evaluate(`document.getElementById('deck').setAttribute('data-cam', 'border-shadow'); 1`);
   check(await waitFor(`(s => s.display !== 'none' && s.outlineStyle === 'solid' && s.boxShadow !== 'none')(getComputedStyle(document.querySelector('.obs-cam')))`, 5000), 'r346: no border and shadow around the opening');
   await evaluate(`document.getElementById('deck').removeAttribute('data-cam'); 1`);
+  // I13: the test picture says the window's size, and warns below 1920 x 1080
+  const size = `(e => getComputedStyle(e).display !== 'none' && (e.classList.contains('is-small') ? 'small ' : 'fine ') + e.textContent)(document.querySelector('.obs-size'))`;
+  const scale = ratio => evaluate(`Object.defineProperty(window, 'devicePixelRatio', { value: ${ratio}, configurable: true }); window.dispatchEvent(new Event('resize')); 1`);
+  check(await evaluate(`getComputedStyle(document.querySelector('.obs-size')).display === 'none'`), 'r346: the window size shows without the test picture');
+  await scale(.5);
+  await press('t');
+  check(await waitFor(`(t => t && t.startsWith('small ') && t.includes('1920 × 1080'))(${size})`, 5000), 'r346: a small window gets no warning beside the test picture');
+  await scale(4);
+  check(await waitFor(`(t => t && t.startsWith('fine Window:'))(${size})`, 5000), 'r346: a large window is called small');
+  await press('t');
+  await scale(1);
   await press('c');   // (Add me later: the same opening, plus the sync mark and the cutout list)
   await press('s');
   await press('ArrowRight');

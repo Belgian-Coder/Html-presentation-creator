@@ -56,6 +56,7 @@ test('the OBS window: the camera goes out on a slide without one, is claimed onl
   });
   obsWindow.place = () => ({ pane: null, box });
   obsWindow.pane = { style: {} };
+  obsWindow.sizeNote = {};
   obsWindow.box = { style: {}, classList: { toggle() {} }, querySelector: () => ({ style: {} }) };
   obsWindow.stream = 'camera';
   box = null;
