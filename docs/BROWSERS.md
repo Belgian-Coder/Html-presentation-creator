@@ -8,6 +8,8 @@ Checked in December 2026 against MDN, Chrome Platform Status, the Microsoft Edge
 
 **Signs.** ✅ works. ⚠️ works in part: read the note with the same number. ❌ does not work. A number is the first browser version that has it.
 
+- **Link with OBS:** tried in Chrome from a local file. It reaches only `127.0.0.1`. A browser may ask permission for the local network, and Safari blocks the link on a page served over https. A page served over plain http from another computer does not offer it.
+
 ## Which browser should I use?
 
 - **To edit and present:** Chrome or Edge on Windows, macOS or Linux, kept up to date. Only they have Save into the same file, slides on the projector by themselves, Stream Deck and Spotlight, video export, the colour pipette and the built-in AI.

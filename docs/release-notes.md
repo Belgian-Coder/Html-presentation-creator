@@ -4,6 +4,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+- *More › Connect… › Link with OBS…* switches OBS scenes from your slides and starts and stops its recording.
 - *Share and export… › Images › YouTube thumbnail* makes three proposals from your title slide, with room for your photo.
 - *Record a take* can make a vertical video for YouTube Shorts: your camera above, the slide below with larger words, for a chapter or a few slides.
 - On a Mac the editor's top bar stays one row, *Share* fits its window, and on a phone *✓ Done* sits above the status bar.

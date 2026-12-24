@@ -414,6 +414,8 @@ On a touch screen a swipe sideways over the text turns the slide; on a phone lyi
 
 ![The operator window](operator-window.png)
 
+**Link with OBS.** The presenter view can steer OBS on the same computer. In OBS, open *Tools › WebSocket Server Settings* and switch the server on. In the presenter view, choose *More › Connect…*, open *More windows* and press *Link with OBS…*, type the port (4455) and password, and press **Link**. Give a slide a production cue such as `OBS: Camera` (or `OBS: Demo | at click 2`): OBS switches to the scene with that name when your talk gets there. The window names any scene OBS does not have. **Start recording** and **Stop recording** work from the same window, and the presenter view shows *OBS ● REC* with the time. The password stays in that browser tab; nothing is saved in the file. Presenting never needs OBS.
+
 **Present with OBS.** To record yourself with your slides, use *More › Connect… › More windows › Present with OBS…* (or *File › Windows*). A clean slide window opens, without bar, cursor or messages. Keep your presenter view on another screen; it is never in the recording.
 
 1. In the presenter view, press **Present with OBS…**. Allow the camera when the browser asks.

@@ -81,6 +81,7 @@
       let pos = plan.stops.findIndex(stop => stop.index === index && stop.step === step);
       if (pos < 0) pos = this.pos;   // (a backup slide: the talk's place stays where it was)
       this.pos = pos;
+      obsLink.follow(plan.items, pos, index, step);
       plan.items.forEach(item => {
         const was = this.states[item.id] || 'wait', now = this.stateOf(item, pos, index, step);
         if (now === was) return;
@@ -91,6 +92,7 @@
     },
     /** A cue changed state: what to note, and what an acknowledgement is worth now. */
     moved(item, was, now) {
+      if (item.cue.obs) return;
       if (item.cue.overlay) {
         if (now === 'go') broadcastOverlay.fromCue(item);
         else if (now !== 'done' && broadcastOverlay.heldCue && broadcastOverlay.heldCue.id === item.id) broadcastOverlay.heldCue = null;   // (its click was undone while on hold: it does not come at the release)
@@ -110,7 +112,7 @@
     /** The operator's acknowledgement: phase 'standby' (Ready) or 'go' (Done), once for each. */
     onAck(payload) {
       const id = String(payload.id || ''), phase = payload.phase === 'go' ? 'go' : 'standby', item = this.items.find(other => other.id === id), now = this.states[id];
-      if (!item || item.cue.overlay) return;
+      if (!item || item.cue.overlay || item.cue.obs) return;
       const allowed = phase === 'go' ? now === 'go' || now === 'done' : now === 'standby' || now === 'go';
       const acks = this.acks[id] || (this.acks[id] = {});
       if (!allowed || acks[phase]) return;
@@ -129,7 +131,7 @@
         held: audienceHold.on,   // (the audience flag; black or white comes with the blank message)
         slide: { number: slideNumberText(index), total: talkLength(), words: isBackupSlide(index) ? slideCounterText(index) : '', title: heading + (chapter && chapter !== heading ? ' · ' + chapter : ''), index, step: state.step },   // (the slide's own heading, then its chapter)
         next: nextIndex >= 0 ? { index: nextIndex, step: last ? 0 : state.step + 1, title: slideHeadingOf(scenes[nextIndex]) } : null,
-        cues: this.items.filter(item => !item.cue.overlay).map(item => ({
+        cues: this.items.filter(item => !item.cue.overlay && !item.cue.obs).map(item => ({
           id: item.id, kind: item.cue.kind, text: item.cue.text, slide: ui('operator.cueSlide', { number: slideNumberText(item.index), title: slideHeadingOf(scenes[item.index]) }), number: slideNumberText(item.index), when: productionCues.timing(item.cue),
           away: item.solo ? -1 : Math.max(0, item.goAt - this.pos), state: this.states[item.id] || 'wait', ackStandby: (this.acks[item.id] || {}).standby || 0, ackGo: (this.acks[item.id] || {}).go || 0,
         })),
@@ -154,7 +156,7 @@
     renderLight() {
       const light = presenter.panel && presenter.panel.querySelector('.presenter-cue-light');
       if (!light) return;
-      const live = this.items.filter(item => !item.cue.overlay && (this.states[item.id] === 'go' || this.states[item.id] === 'standby'));
+      const live = this.items.filter(item => !item.cue.overlay && !item.cue.obs && (this.states[item.id] === 'go' || this.states[item.id] === 'standby'));
       const answered = item => { const acks = this.acks[item.id] || {}; return this.states[item.id] === 'go' ? !!acks.go : !!acks.standby; };
       const open = live.filter(item => !answered(item));
       const pick = open.find(item => this.states[item.id] === 'go') || open[0] || live[0] || null;

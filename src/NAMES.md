@@ -188,6 +188,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/12c-obs-window.js: OBS_KEYS, obsKeyClash, obsCutoutCsv, youtubeChapters, youtubeDescription, obsEndLayout, obsBandLayout, obsWindow, obsBeep, slideColours
 - js/12c-obs-camera-record.js: CAMERA_STORES, cameraMarksCsv, obsRecorder
 - js/12c-obs-markers.js: silenceTracker, obsMarkerList, markerClock, markerWords, obsMarkerText, obsMarkerEdl, obsMarkers
+- js/12c-obs-link.js: obsAuth, obsSceneAt, obsLink
 - js/12c-broadcast-overlay.js: broadcastOverlay, sendConfidence
 - js/12d-phone-remote-codec.js: remoteCodec
 - js/12d-phone-remote.js: remoteSupport, remoteQrSvg, remoteGathered, remoteScanner, phoneRemoteHost. Methods: remoteSupport.webrtc, remoteSupport.scanner, remoteScanner.start, remoteScanner.stop, phoneRemoteHost.isConnected, phoneRemoteHost.isOpen, phoneRemoteHost.open, phoneRemoteHost.close, phoneRemoteHost.build, phoneRemoteHost.say, phoneRemoteHost.render, phoneRemoteHost.showHow, phoneRemoteHost.linkBase, phoneRemoteHost.pair, phoneRemoteHost.failed, phoneRemoteHost.showCode, phoneRemoteHost.takeAnswer, phoneRemoteHost.onConnectionState, phoneRemoteHost.wireChannel, phoneRemoteHost.receive, phoneRemoteHost.point, phoneRemoteHost.send, phoneRemoteHost.sendSlides, phoneRemoteHost.orderKey, phoneRemoteHost.notesText, phoneRemoteHost.sendState, phoneRemoteHost.lost, phoneRemoteHost.disconnect

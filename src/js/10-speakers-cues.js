@@ -102,6 +102,7 @@
         const first = this.kindAndText(parts[0]);
         if (first) { cue.kind = first[1].trim() || 'Cue'; cue.text = first[2].trim(); } else cue.text = parts[0];
         cue.overlay = this.LOWER_THIRD.test(cue.kind);
+        cue.obs = /^obs(\s+scene)?$/i.test(cue.kind);   // ("OBS: Wide" switches OBS's scene (obsLink), not the operator's)
         if (!cue.text && !cue.overlay) cue.problems.push({ key: 'cues.problemNoText', part: '' });
         parts.slice(1).forEach(part => {
           let match;
@@ -113,6 +114,7 @@
           else if ((match = /^([a-z]{2,3}(?:-[a-z0-9]+)?)\s*=\s*(.+)$/i.exec(part))) {   // ("nl = Geluid: zachte muziek": the cue in the language the page shows; without "Kind:" the words are the text)
             const lang = match[1].toLowerCase(), words = this.kindAndText(match[2]);
             if (!this.knownLanguages().includes(lang)) cue.problems.push({ key: 'cues.problemUnknown', part });
+            else if (cue.obs) return;   // (a scene name is OBS's own: never translated)
             else if (lang === String(shownLanguage.as || deckLanguages.code).toLowerCase()) { cue.lang = lang; if (words) { cue.kind = words[1].trim() || cue.kind; cue.text = words[2].trim(); } else cue.text = match[2].trim(); }
           }
           else if (part) cue.problems.push({ key: 'cues.problemUnknown', part });
