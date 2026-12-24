@@ -51,6 +51,20 @@ def run(step):
     return name, result.returncode, time.time() - began, (result.stdout + result.stderr).strip()
 
 
+def shorten(name, output, limit=6000):
+    """A failed step's output as it is printed: whole when short; else its list of failing tests (node --test) or its end,
+    with the whole text in .work/failed-<step>.log (a failing unit-test step printed every test: hundreds of KB for a chat or a log)."""
+    if len(output) <= limit:
+        return output
+    path = os.path.join(ROOT, '.work', 'failed-%s.log' % re.sub(r'[^A-Za-z0-9]+', '-', name).strip('-'))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as file:
+        file.write(output)
+    at = output.rfind('failing tests:')
+    part = output[at:at + limit] if at >= 0 else output[-limit:]
+    return '... shortened; the whole output: %s\n%s' % (path, part)
+
+
 def run_all(steps, workers=None, stagger=STAGGER):
     """Runs `steps` side by side, at most `workers` at a time (the first ones started a moment apart); prints each result in order. True when all passed."""
     count = min(len(steps), workers or len(steps))
@@ -60,7 +74,7 @@ def run_all(steps, workers=None, stagger=STAGGER):
     for name, code, seconds, output in results:
         print('--- %s: %s in %.1f s' % (name, 'ok' if code == 0 else 'FAILED (exit %d)' % code, seconds), flush=True)
         if code:
-            print(output, flush=True)
+            print(shorten(name, output), flush=True)
         else:
             for line in output.splitlines():   # (a passing step still shows its WARN lines: a warning is never hidden)
                 if 'WARN' in line:
