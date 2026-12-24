@@ -209,7 +209,7 @@
     /** Adds a row when the cutout (or the slide) changed. */
     record(box) {
       if (!this.log) return;
-      const slide = slideNumberText(state.currentIndex), now = JSON.stringify([slide, box]);
+      const slide = slideNumberText(state.currentIndex), now = JSON.stringify([slide, box, window.innerWidth, window.innerHeight, window.devicePixelRatio]);
       if (now === this.log.last) return;
       this.log.last = now;
       this.log.rows.push({ take: this.log.take, time: (Date.now() - this.log.start) / 1000, slide, name: currentScene().dataset.name, box, size: [window.innerWidth, window.innerHeight, window.devicePixelRatio] });

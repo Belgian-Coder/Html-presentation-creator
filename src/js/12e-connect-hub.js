@@ -17,6 +17,7 @@
       return [{ id: 'obs-link', label: 'obslink.button', note: 'obslink.note', shown: () => !!(window.crypto && crypto.subtle), on: () => obsLink.linked, run: () => obsLink.openPanel(), back: true },
         { id: 'obs-rec', label: 'obs.rec.button', note: 'obs.rec.note', shown: () => open() && !!obsWindow.peerLater, run: () => send('rec') },
         { id: 'obs-rec-save', label: 'obs.rec.save', note: 'obs.rec.saveNote', shown: () => obsRecorder.look(), run: () => obsRecorder.save() },
+        { id: 'obs-rec-delete', label: 'obs.rec.delete', note: 'obs.rec.deleteNote', shown: () => obsRecorder.look(), run: () => obsRecorder.deleteSaved() },
         { id: 'obs-mark', label: 'obs.mark', note: 'obs.markNote', shown: open, run: () => { send('mark'); if (!obsWindow.peerYoutube) obsWindow.onMarked(); } },
         { id: 'obs-youtube', label: 'obs.youtube', note: 'obs.youtubeNote', shown: open, on: () => !!obsWindow.peerYoutube, run: () => send('youtube'), toggle: true },
         { id: 'obs-end', label: 'obs.end', note: 'obs.endNote', shown: () => open() && !!obsWindow.peerYoutube, run: () => send('end') },

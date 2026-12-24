@@ -1,5 +1,5 @@
 //@ Section 12c: obsRecorder, the camera and microphone as their own file beside OBS (Add me later): the OBS window records into this browser, the presenter view shows it and saves it.
-//@ uses: obsWindow, openIdb, idbRun, connectHub, videoMimeChoice, microphone, microphoneConstraints, sendToPeer, downloadFile, outputStem, pageFileStem, fileStem, shownTitle, showToast, ui, presenter, formatMinutesSeconds
+//@ uses: obsWindow, openIdb, idbRun, askToConfirm, connectHub, videoMimeChoice, microphone, microphoneConstraints, sendToPeer, downloadFile, outputStem, pageFileStem, fileStem, shownTitle, showToast, ui, presenter, formatMinutesSeconds
 //@ where: presenter-only
   const CAMERA_STORES = { takes: { keyPath: 'id' }, chunks: { keyPath: ['id', 'seq'] } };
   /** The sync marks beside a camera recording: `marks` are seconds into the camera file. */
@@ -30,6 +30,7 @@
         stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 }, facingMode: 'user' }, audio });
         const choice = videoMimeChoice(type => MediaRecorder.isTypeSupported(type), 'auto', true);
         const database = await this.database();
+        await this.dropSaved(database);
         if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
         const room = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate().catch(() => null) : null;
         const recorder = new MediaRecorder(stream, { mimeType: choice.type, videoBitsPerSecond: 8000000, audioBitsPerSecond: 192000 });
@@ -63,7 +64,6 @@
           current.take.seconds = (performance.now() - current.started) / 1000;
           await idbRun(database, 'takes', 'readwrite', store => store.put(current.take));
           this.tell(current);
-          if (!seq) await this.dropSaved(database).catch(error => console.error(error));   // (old ones go only once this one is being stored)
         } catch (error) { current.broken = true; this.stop('obs.rec.full'); }
       });
     },
@@ -88,8 +88,9 @@
       this.say('done', { why: current.why });
     },
     /** Older downloaded takes make room. The newest of them stays: a download the browser blocked can only be noticed by the person. */
-    async dropSaved(database) {
-      for (const take of (await this.takes()).filter(item => item.downloaded).sort((a, b) => a.at - b.at).slice(0, -1)) {
+    async dropSaved(database, keep = 1) {
+      const saved = (await this.takes()).filter(item => item.downloaded).sort((a, b) => a.at - b.at);
+      for (const take of saved.slice(0, Math.max(0, saved.length - keep))) {
         await idbRun(database, ['takes', 'chunks'], 'readwrite', (takes, chunks) => { chunks.delete(IDBKeyRange.bound([take.id, 0], [take.id, Infinity])); return takes.delete(take.id); });
       }
     },
@@ -128,7 +129,7 @@
       const running = this.heard && this.heard.state === 'recording' && Date.now() - this.heard.at < 3000 ? this.heard.id : '';
       const takes = (await this.takes()).filter(take => take.id !== running && take.bytes).sort((a, b) => a.at - b.at);
       const list = fresh ? takes.filter(take => !take.downloaded) : takes;
-      if (!list.length) { showToast(ui('obs.rec.none')); return; }
+      if (!list.length) { if (!fresh) showToast(ui('obs.rec.none')); return; }   // (after a failed start the reason stays on screen)
       try {
         const database = await this.database();
         for (const take of list) {
@@ -141,6 +142,15 @@
         showToast(ui('obs.rec.saved'));
         if (this.heard && this.heard.state === 'recording' && Date.now() - this.heard.at > 3000) { this.heard = null; clearInterval(this.timer); this.draw(); }   // (its window is gone: the chip goes)
       } catch (error) { showToast(ui('obs.rec.failed')); }
+    },
+    /** Frees the room of the downloaded recordings, once the person says their files are there; one not downloaded stays. */
+    async deleteSaved() {
+      if (this.current || !askToConfirm(ui('obs.rec.deleteAsk'))) return;
+      try {
+        await this.dropSaved(await this.database(), 0);
+        showToast(ui('obs.rec.deleted'));
+      } catch (error) { showToast(ui('obs.rec.failed')); }
+      this.look();
     },
     /** True once the store holds a recording (read when the Connect window is built). */
     look() {
