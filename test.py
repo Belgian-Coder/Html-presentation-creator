@@ -252,6 +252,8 @@ def main():
         return 2
     """Runs the quick checks, then the browser checks (unless --quick; --full adds cue_parity); returns the exit code."""
     start = time.time()
+    if sys.platform == 'darwin':
+        os.environ.setdefault('DECK_TEST_AS_WINDOWS', '1')   # (the browser tests are written for Ctrl; browser.mjs does this)
     quick = [
         ('unit tests', ['node', '--test', 'tests/*.test.mjs']),
     ] + [('python unit tests: ' + name, [sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-p', name])   # (one step for each tests/test_*.py, side by side: the slowest file sets the time, not their sum)

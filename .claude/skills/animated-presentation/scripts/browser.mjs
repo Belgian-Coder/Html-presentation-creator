@@ -207,6 +207,8 @@ const timer = setInterval(() => {
     if (m.method === 'Page.javascriptDialogOpening') call('Page.handleJavaScriptDialog', { accept: true });
   });
   await call('Runtime.enable'); await call('Page.enable');
+  // The tests press Ctrl and read 'Ctrl' in texts: on a Mac, test.py asks the page to call itself Windows (an iPad, a Mac with touch, stays what it is).
+  if (process.env.DECK_TEST_AS_WINDOWS) await call('Page.addScriptToEvaluateOnNewDocument', { source: "{ const real = Object.getOwnPropertyDescriptor(Navigator.prototype, 'platform').get; Object.defineProperty(Navigator.prototype, 'platform', { configurable: true, get() { const value = real.call(this); return /^Mac/.test(value) && !this.maxTouchPoints ? 'Win32' : value; } }); }" });
   await send('Target.setDiscoverTargets', { discover: true });   // (never Target.setAutoAttach: it made pages hang while they load, round 337)
   await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });   // (as most screens: animations on)
