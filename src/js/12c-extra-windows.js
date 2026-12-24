@@ -85,6 +85,7 @@
         this.list.push(item);
         this.startTimer();
         this.renderRow();
+        adoptAudienceHold(payload);
         this.greet(item);
       } else if (item && message.type === 'hello') {
         item.answeredAt = performance.now();   // (a window that says hello is there)

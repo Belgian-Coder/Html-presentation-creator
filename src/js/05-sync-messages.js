@@ -20,6 +20,7 @@
       // this page was reloaded and forgot its audience window; the window it opened says hello (or that it is here): linked again
       sync.audienceWindow = other = event.source;
       relinked = true;
+      adoptAudienceHold(message.payload);   // (held for longer than the kept place lasts: still held)
     }
     if (!other || event.source !== other) return;
     if (sync.isAudience) sync.lastFromPresenterAt = performance.now();   // (the presenter is there: no need to announce this window)

@@ -62,6 +62,12 @@
   function restoreAudienceHold(hold) { if (hasPresenterView()) audienceHold.restore(hold); }
   /** A held audience window says nothing about its own slide. */
   function keepHeldAudienceQuiet() { if (audienceIsHeld()) audienceHold.silence(); }
+  /** A held audience window says so in its greeting: a reloaded presenting window may have forgotten the hold. */
+  function heldForGreeting() { return audienceIsHeld() ? { held: true, holdMessage: audienceHold.message } : null; }
+  /** A presenting window that finds its held audience window again keeps it held. */
+  function adoptAudienceHold(greeting) {
+    if (!sync.isAudience && hasPresenterView()) audienceHold.takeOverHold(greeting);
+  }
   /** True while the presenter holds the audience (the hold screen is up in their window). */
   function presenterHoldOn() { return hasPresenterView() && audienceHold.on; }
   /** True while an audience window is open, answering or not yet (connecting, not responding, on another slide): Esc then asks twice (round 245). */

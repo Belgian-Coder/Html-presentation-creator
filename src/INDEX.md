@@ -165,7 +165,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/04-texts.js, 126 lines: Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block
 - js/04b-languages.js, 307 lines: Section 4b: deckLanguages, the language of the slides (data-tr-CODE written into the slides at start)
 - js/05-sync.js, 178 lines: Section 5: reduced and calm motion, window sync (the sync object, sending to the other window) and WINDOW_KINDS, the one table of window kinds
-- js/05-sync-messages.js, 346 lines: Section 5: window sync, receiving: messages from the other window (handlePeerMessage, applyPeerMessage), the snapshot and talkResume (a reload keeps the talk's place)
+- js/05-sync-messages.js, 347 lines: Section 5: window sync, receiving: messages from the other window (handlePeerMessage, applyPeerMessage), the snapshot and talkResume (a reload keeps the talk's place)
 - js/05b-numbers.js, 139 lines: Section 5b: numbers as people write them (parseWrittenNumber, formatWrittenNumber, writtenDecimalSign) and as the shown language writes them (numberText, percentText, moneyText, numberGroupFrom, sampleNumberIn)
 - js/05c-count-ups.js, 197 lines: Section 5c: count-ups (animateCountUps, countUpText, rollCountUp, flashKeyFigure)
 - js/06-behaviours.js, 333 lines: Section 6: click steps (data-reveal-step) and applyCueState / cueAccess, the one cue state
@@ -226,7 +226,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/10-talk-routes.js, 317 lines: Section 10: talk versions (talkRoutes), the place in the talk, slides left out for this run (runSkips), Next and Back order
 - js/10-speakers-cues.js, 189 lines: Section 10: speakers of the chapters, production cues, the cue sheet rows and table
 - js/10-stills-print.js, 210 lines: Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides
-- js/10-presenter-bridges.js, 110 lines: Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works
+- js/10-presenter-bridges.js, 116 lines: Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works
 - js/10b-presenter-view.js [presenter], 244 lines: Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c)
 - js/10b-presenter-preview.js [presenter], 374 lines: Section 10b: next-slide preview, notes, countdown and the side panel's drawing (continues the PRESENTER-ONLY block; opening it: 10b-presenter-open)
 - js/10b-presenter-open.js [presenter], 129 lines: Section 10b: opening the presenter view: the audience window's address, Present from a preview tab, showPresenterView and the small-screen hint (continues the PRESENTER-ONLY block)
@@ -244,8 +244,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/11b-private-preview.js [presenter], 373 lines: Section 11b: private Q&A preview (find a slide and show it to the presenter only)
 - js/12-checks.js [presenter], 208 lines: Section 12: the audience window's connection (audienceConnection: ping, answer, reload, resync), the row of checks at the bottom of the presenter view, playTone
 - js/12-tech-check.js [presenter], 348 lines: Section 12: techCheck, the tech check (Settings › Tech check, presenter view › More › Tech check): clicker, audience window, cue, sound, microphone, captions, projector
-- js/12b-hold-log.js [presenter], 284 lines: Section 12b: hold screen and event log
-- js/12c-extra-windows.js [presenter], 449 lines: Section 12c: extraWindows (open, follow and answer the extra windows) and splitHost
+- js/12b-hold-log.js [presenter], 290 lines: Section 12b: hold screen and event log
+- js/12c-extra-windows.js [presenter], 450 lines: Section 12c: extraWindows (open, follow and answer the extra windows) and splitHost
 - js/12c-confidence-prompter.js [presenter], 456 lines: Section 12c: confidence monitor and teleprompter windows
 - js/12c-operator-desk.js [presenter], 375 lines: Section 12c: operatorDesk, the production cues at the desk and the operator window
 - js/12c-screens.js [presenter], 403 lines: Section 12c: screenPlacement (two screens through the Window Management API, the Screens dialog, Identify, the window for screen sharing) and its pure helpers

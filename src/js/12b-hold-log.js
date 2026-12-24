@@ -45,6 +45,12 @@
       this.on = !!(hold && hold.on);
       this.message = this.clean(hold && hold.message);
     },
+    /** Presenter window that finds its held audience window again: still held, however long it was away. */
+    takeOverHold(greeting) {
+      if (this.on || !greeting || greeting.held !== true) return;
+      this.restore({ on: true, message: greeting.holdMessage });
+      if (!presenter.panel) showToast(ui('hold.note'));
+    },
     /** Presenter window: the message field (it can be typed before Hold, through More; a hold screen that is up gets the words on Enter or when the field is left, never letter by letter) and the button. */
     setUp(panel) {
       const input = panel.querySelector('.presenter-hold-message');

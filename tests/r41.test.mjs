@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { load, readRepo } from './helpers.mjs';
+import { load, plain, readRepo } from './helpers.mjs';
 import { parseDocument } from './minidom.mjs';
 
 test('translate the whole deck with Keep off: a locked element keeps the translation it has, and gets one only when it has none', async () => {
@@ -244,4 +244,33 @@ test('Texts drawer: a changed example text loses its mark, the same words keep i
   assert.deepEqual(removed, []);
   writeTextItem(item('Your headline'), 'Sales grew');
   assert.deepEqual(removed, ['data-sample']);
+});
+
+test('a presenter that finds its held audience window again keeps it held, however long it was away (B45)', () => {
+  const restored = [], toasts = [];
+  const context = load([['takeOverHold', '12b-hold-log.js']], { presenter: { panel: null }, showToast: text => toasts.push(text), ui: key => key });
+  const audienceHold = { on: false, message: 'Back at 2', restore(hold) { restored.push(hold); this.on = hold.on; }, takeOverHold: context.takeOverHold };
+  audienceHold.takeOverHold({ view: '' });   // (not held)
+  audienceHold.takeOverHold(undefined);
+  assert.equal(restored.length, 0);
+  audienceHold.takeOverHold({ held: true, holdMessage: 'Back at 2' });
+  audienceHold.takeOverHold({ held: true, holdMessage: 'Another' });   // (held already: what the presenter has wins)
+  assert.deepEqual(plain(restored), [{ on: true, message: 'Back at 2' }]);
+  assert.deepEqual(toasts, ['hold.note']);
+  const greeting = load([['heldForGreeting', '10-presenter-bridges.js']], { audienceHold, audienceIsHeld: () => true });
+  assert.deepEqual(plain(greeting.heldForGreeting()), { held: true, holdMessage: 'Back at 2' });
+});
+
+test('the hold is taken over before the found window gets its snapshot (B45)', () => {
+  const calls = [], audience = {};
+  const context = load([['handlePeerMessage', '05-sync-messages.js']], { MESSAGE_SOURCE: 'talk', SYNC_ORIGIN: '*', sync: { isAudience: false }, extraWindowMessage: () => false, peerWindow: () => null,
+    isGreeting: () => true, isOwnAudienceWindow: () => true, adoptAudienceHold: greeting => calls.push(['adopt', greeting.held]), answerProtocolMessage: () => { calls.push(['snapshot']); return true; } });
+  context.handlePeerMessage({ source: audience, origin: 'null', data: { source: 'talk', type: 'presence', payload: { held: true } } });
+  assert.deepEqual(plain(calls), [['adopt', true], ['snapshot']]);
+});
+
+test('on a touch screen the − and + of an adjustable number keep their larger size (B45)', () => {
+  const css = readRepo('src/css/effects-charts.css');
+  const base = css.indexOf('.fx-adjust button { width: 32px'), touch = css.indexOf('@media (hover: none)');
+  assert.ok(base >= 0 && touch > base, 'the base size must come before the touch size, or it wins');
 });

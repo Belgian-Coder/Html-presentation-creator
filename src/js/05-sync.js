@@ -158,7 +158,7 @@
     if (sync.isAudience && !sync.helloSent) { if (type !== 'hello') return; sync.helloSent = true; }
     if (sync.kind.follows && !isGreeting(type) && !isReply(type)) return;   // (an extra window only follows the presenter: it says nothing about its own slide)
     if (audienceIsHeld() && !isGreeting(type) && type !== 'techcheck-ack' && !isReply(type)) return;   // (the hold screen is up: this window says nothing about its own slide)
-    if (sync.isAudience && (isGreeting(type) || isReply(type))) payload = Object.assign({ view: sync.view, code: EXTRA_CODE }, payload);   // (the presenter tells the audience window from the extra windows)
+    if (sync.isAudience && (isGreeting(type) || isReply(type))) payload = Object.assign({ view: sync.view, code: EXTRA_CODE }, isGreeting(type) ? heldForGreeting() : null, payload);   // (the presenter tells the audience window from the extra windows)
     const message = { source: MESSAGE_SOURCE, type, payload };
     const other = peerWindow();
     if (other) { try { other.postMessage(message, SYNC_ORIGIN); } catch (e) { /* window just closed */ } }

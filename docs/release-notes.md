@@ -18,6 +18,8 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - One-language copies mark untranslated callouts and short descriptions with their language, and a second copy drops old marks.
 - Removing a language also removes its glossary words. A talk version warns only about its own untranslated texts.
 - Words changed with Find and replace or the Texts drawer are no longer treated as example text.
+- The audience stays on the hold screen when the presenter view reloads after a long break.
+- On touch screens, the − and + buttons of adjustable numbers are large again.
 
 ## 1.0.14 (23 December 2026)
 
