@@ -277,8 +277,8 @@ test('on a touch screen the − and + of an adjustable number keep their larger 
 });
 
 test('Texts drawer: a changed translation of an example text loses the example mark too (B17)', () => {
-  const real = parseDocument('<section class="scene" data-name="a"><h2 data-sample="" data-tr-nl="Uw titel">Your headline</h2></section>').querySelector('section');
-  const app = load([['writeTranslations', '14-texts.js']], {
+  const real = parseDocument('<section class="scene" data-name="a"><h2 data-tr-nl="Uw titel">Your <span data-sample="" data-sample-was="headline">headline</span></h2></section>').querySelector('section');
+  const app = load([['writeTranslations', '14-texts.js'], ['unmarkTranslated', '04b-languages.js']], {
     deckLanguages: { parse: () => [{ code: 'nl' }], originalCode: 'en', code: 'nl', showIn() {}, readUnit: unit => unit.textContent },
     cloneWithEmptied: scene => parseDocument(scene.outerHTML).querySelector('section'), collectTextItems: () => [],
     itemsShownIn: ([shown]) => [{ legacy: 'a#1', element: shown.querySelector('h2') }], translatedUnit: element => element, asLanguage: (code, run) => run(),
@@ -287,7 +287,7 @@ test('Texts drawer: a changed translation of an example text loses the example m
   app.writeTranslations.call({ changeKeyOf: () => 'a#1' }, { getElementById: () => null }, [real], { 'a#1': { text: 'Groei' } }, () => true, new Map());
   const heading = real.querySelector('h2');
   assert.equal(heading.getAttribute('data-tr-nl'), 'Groei');
-  assert.equal(heading.hasAttribute('data-sample'), false);
+  assert.equal(real.querySelector('[data-sample], [data-sample-was]'), null);
 });
 
 test('a held audience window still takes a new theme and changed slide texts', () => {

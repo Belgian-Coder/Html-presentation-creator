@@ -279,9 +279,9 @@
           });
           copies.forEach((unit, index) => {
             if (!changed.has(unit)) return;
-            real[index].setAttribute(attribute, deckLanguages.readUnit(unit) || ' ');   // (emptied on purpose: an empty translation counts as none and would show the original)
-            const mark = real[index].closest('[data-sample]');
-            if (mark && !unit.closest('[data-sample]')) mark.removeAttribute('data-sample');   // (typed words in a translation: no longer the layout's example)
+            const before = real[index].getAttribute(attribute), words = deckLanguages.readUnit(unit) || ' ';   // (emptied on purpose: an empty translation counts as none and would show the original)
+            real[index].setAttribute(attribute, words);
+            if (words !== before) unmarkTranslated(real[index]);
           });
         });
       });

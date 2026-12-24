@@ -99,7 +99,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, watchGalleryArrows, markInterface, toastButtonText, presenterHint, dropToasts, +24 more
 - js/03d-zip.js: zipWriter, zipTextFiles
 - js/04-texts.js: interfaceTexts, SHORTCUT_HINT, KEYLESS_SCREEN, COUNTED_NOUNS, COUNTED, ONE_VERBS, singular, ui, shownTitle, settleTitle, INTERFACE_CONTROLS, applyInterfaceTexts
-- js/04b-languages.js: LANGUAGE_NAMES, NARRATION_LANGUAGE, narrationLanguagesOf, deckLanguages, slideTextTable, shownLanguage, asLanguage, slidesNotEnglish, slideTextCode, slideText, slideTextLang, markSlideText, slideWordsSpan, slideWordsHtml, +8 more
+- js/04b-languages.js: LANGUAGE_NAMES, NARRATION_LANGUAGE, narrationLanguagesOf, unmarkTranslated, deckLanguages, slideTextTable, shownLanguage, asLanguage, slidesNotEnglish, slideTextCode, slideText, slideTextLang, markSlideText, slideWordsSpan, +9 more
 - js/05-sync.js: reducedMotionQuery, motion, isMotionForced, isCalmMotion, setForceMotion, calmMotion, MESSAGE_SOURCE, SYNC_ORIGIN, WINDOW_KINDS, PAGE_PARAMS, EXTRA_VIEW, EXTRA_CODE, sync, peerWindow, +9 more
 - js/05-sync-messages.js: handlePeerMessage, answerProtocolMessage, ignoresPeerMessage, followPeerSlide, followPeerStep, markAudienceTalking, applyPeerMessage, sendSnapshot, applySnapshot, agendaNames, agendaFromNames, talkResume
 - js/05b-numbers.js: documentDecimalMark, writtenLanguage, writtenDecimalSign, numberLanguage, numberGroupFrom, sampleNumberIn, percentText, numberGroupMark, numberText, moneyText, parseWrittenNumber, formatWrittenNumber

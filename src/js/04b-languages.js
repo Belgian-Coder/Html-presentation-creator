@@ -31,6 +31,13 @@
   function narrationLanguagesOf(element) {
     return Array.from(element.attributes || []).map(attribute => NARRATION_LANGUAGE.exec(attribute.name)).filter(Boolean).map(found => ({ name: found[0], part: found[1], code: found[2] }));
   }
+  /** Typed words in a translation are no longer the layout's example: the marks come off the element, what holds it and (not for a slide title) what it holds. */
+  function unmarkTranslated(element) {
+    const nodes = element.matches('section.scene') ? [] : [element, ...element.querySelectorAll('[data-sample], [data-sample-was]')];
+    for (let node = element.parentElement; node && !node.matches('section.scene'); node = node.parentElement) nodes.push(node);
+    nodes.forEach(node => { node.removeAttribute('data-sample'); node.removeAttribute('data-sample-was'); });
+  }
+
   const deckLanguages = {
     PATTERN: /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/,
     originalCode: (root.getAttribute('lang') || 'en').toLowerCase(),   // the language the slides are written in

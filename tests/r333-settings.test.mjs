@@ -40,7 +40,7 @@ function page(lang, kept = {}, html = HTML) {
   return { context, store, scenes, item, texts: context.slideTexts };
 }
 /** The helpers of section 14 that exist (the old code lacks the new ones). */
-function sources() { return ['BLANK_TEXT', 'emptiedTexts', 'cloneWithEmptied', 'translatedUnit', 'itemsShownIn'].filter(name => { try { load([name]); return true; } catch (e) { return false; } }); }
+function sources() { return ['BLANK_TEXT', 'emptiedTexts', 'cloneWithEmptied', 'translatedUnit', 'itemsShownIn', 'unmarkTranslated'].filter(name => { try { load([name]); return true; } catch (e) { return false; } }); }
 
 /** The file as a copy starts from it, with the browser's texts written in. */
 function copyOf(texts, onlyKeys) {
