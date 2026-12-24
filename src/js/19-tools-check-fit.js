@@ -127,7 +127,7 @@
       const deckElement = editor.model.getElementById('deck'), custom = editor.model.getElementById('deckCustomCss');
       const assets = editor.modelAssets(), files = Object.keys(assets).map(name => name + ':' + assets[name].length + ':' + assets[name].substr(assets[name].length >> 1, 16) + assets[name].slice(-16)).join(' ');
       return [editorLanguages.code(), editorLanguages.originalCode(), files, document.documentElement.getAttribute('style'), document.documentElement.className, custom ? custom.textContent : '',
-        deckElement ? Array.from(deckElement.attributes).map(attribute => attribute.name + '=' + attribute.value).join(' ') : '', ui('editor.checkTextBox'), this.obsUsed()].join('\n');
+        deckElement ? Array.from(deckElement.attributes).map(attribute => attribute.name + '=' + attribute.value).join(' ') : '', ui('editor.checkTextBox'), this.obsUsed && this.obsUsed()].join('\n');
     },
     /** The model's element at the same place as an element of a slide's copy (null when the copy differs there). */
     modelTwinOf(element, copy, modelScene) {
