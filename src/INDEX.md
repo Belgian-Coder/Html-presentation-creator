@@ -77,7 +77,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/presenter-2.css [presenter], 208 lines: Section 9: presenter view, second part: cue sheet, hold screen, extra windows, teleprompter, the shared window dialog, Connect. Inside the PRESENTER-ONLY block (the START mark is in presenter.css, the END mark at the end of presenter-cues.css)
 - css/presenter-speakers.css [presenter], 159 lines: Section 9: presenter view: speakers, time recovery, the Tech check, the presenter's side of production cues (cue light, captions row); a big screen's Next and messages, a tablet's Set up row (round 301)
 - css/presenter-day.css [presenter], 43 lines: Section 9: presenter view on the day (round 307): Black and Hold keep their words in a narrow column, the tools grow on a 4K screen, LIVE says Black or White, the time of day under the countdown, the warnings in the Set up row, the hold message under its chip. Inside the PRESENTER-ONLY block
-- css/presenter-cues.css [presenter], 180 lines: Section 9: presenter view, last part: the operator and overlay windows, a phone held sideways, two screens, the sheet after a rehearsal. Ends the PRESENTER-ONLY block (the START mark is in presenter.css)
+- css/presenter-cues.css [presenter], 181 lines: Section 9: presenter view, last part: the operator and overlay windows, a phone held sideways, two screens, the sheet after a rehearsal. Ends the PRESENTER-ONLY block (the START mark is in presenter.css)
 - css/hid-devices.css [presenter], 21 lines: Section 9: Settings › Screens and devices › Stream Deck and Logitech Spotlight (over WebHID). Whole file is PRESENTER-ONLY
 - css/reading.css, 145 lines: Reading view and audience notebook styles
 - css/phone-view.css, 97 lines: Phone view: a phone held upright shows the slide full width at the top, its words below, a slim bar (continues in phone-view-actions.css)
@@ -145,7 +145,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 20 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 416 lines: The settings panel markup (filled by the script): Quick (tiles, js 13-settings-quick), then a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY; a card's description is one line, the rest in its How it works fold; data-ui-viewer is the text of a copy for viewing
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 8049 lines, 498 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 8055 lines, 498 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/slide-texts.html, 132 lines: SLIDE TEXTS JSON block: the few words the effects draw inside a slide, in the slides' language (en, nl, fr)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
@@ -249,14 +249,14 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/12c-confidence-prompter.js [presenter], 456 lines: Section 12c: confidence monitor and teleprompter windows
 - js/12c-operator-desk.js [presenter], 375 lines: Section 12c: operatorDesk, the production cues at the desk and the operator window
 - js/12c-screens.js [presenter], 403 lines: Section 12c: screenPlacement (two screens through the Window Management API, the Screens dialog, Identify, the window for screen sharing) and its pure helpers
-- js/12c-obs-window.js [presenter], 122 lines: Section 12c: obsWindow (?view=obs): a clean slide window for OBS with the camera drawn in it or a key-colour opening; data-cam places it
+- js/12c-obs-window.js [presenter], 205 lines: Section 12c: obsWindow (?view=obs): a clean slide window for OBS with the camera drawn in it or a key-colour opening; data-cam places it
 - js/12c-broadcast-overlay.js [presenter], 254 lines: Section 12c: broadcastOverlay (lower thirds), per-kind window rows. Closes the PRESENTER-ONLY block
 - js/12d-phone-remote-codec.js, 187 lines: Section 12d: remoteCodec, the pure helpers of Phone as remote: a WebRTC description made small (packed or deflated), split into QR codes and joined again, the typed code, and the phone's messages checked
 - js/12d-phone-remote.js, 389 lines: Section 12d: Phone as remote, the laptop's side: remoteSupport, remoteQrSvg, remoteGathered, remoteScanner and phoneRemoteHost (the pairing window: the offer as QR codes, the phone's answer by webcam or typed code, then the data channel)
 - js/12d-phone-remote-pad.js, 342 lines: Section 12d: Phone as remote, the phone's side: phoneRemotePad (?view=remote: scan the laptop's code, show the answer, then the big Next and Back, title, next slide, clock, notes, black screen and a touch pointer) and phoneRemote.init
 - js/12e-stream-deck.js [presenter], 383 lines: Section 12e: the Elgato Stream Deck over WebHID: models, key layout and pages, key pictures packed into reports, the driver (streamDeck). Opens the PRESENTER-ONLY block (to 12e-hid-devices)
 - js/12e-spotlight.js [presenter], 357 lines: Section 12e: the Logitech Spotlight and Spotlight 2 over WebHID (HID++ 2.0): messages, feature discovery, gestures, motion, the laser dot (devicePointer) and timed vibrations (spotlightRemote)
-- js/12e-connect-hub.js [presenter], 148 lines: Section 12e: connectHub, the Connect window: screens, the window for screen sharing, the audience and extra windows, phone as remote, devices, the microphone, and the Tech check as the last step
+- js/12e-connect-hub.js [presenter], 156 lines: Section 12e: connectHub, the Connect window: screens, the window for screen sharing, the audience and extra windows, phone as remote, devices, the microphone, and the Tech check as the last step
 - js/12e-hid-devices.js [presenter], 312 lines: Section 12e: hidDevices (connect, remember and forget WebHID devices, Settings › Screens and devices › Stream Deck and Logitech Spotlight, the device actions, the Tech check step) and deviceLog (Device diagnostics). Closes the PRESENTER-ONLY block
 - js/13-themes.js, 473 lines: Section 13: themes, colour maths, themeLibrary, duotone, colorSettings, printOnWhite, isDarkColor
 - js/13-files-import.js, 212 lines: Section 13: downloadFile, the export formats (time plan, run report, theme) and the importers

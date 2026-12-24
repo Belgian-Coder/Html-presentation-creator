@@ -1,5 +1,5 @@
 //@ Section 12e: connectHub, the Connect window: screens, the window for screen sharing, the audience and extra windows, phone as remote, devices, the microphone, and the Tech check as the last step.
-//@ uses: deck, ui, byId, escapeHtml, modalWindow, focusReturn, settingsPanel, applyInterfaceTexts, screenPlacement, showPresenterView, soloScreen, audienceConnection, extraWindows, broadcastOverlay, phoneRemoteHost, hidDevices, microphone, techCheck, updatePresenterView, liveCaptions, openWithTexts (from 02-state, 04-texts, 03-helpers, 09-controls-modal, 12c-screens, 12-checks, 12c-extra-windows, 12c-broadcast-overlay, 12d-phone-remote, 12e-hid-devices, 16-microphone, 16-live-captions, 13-settings-panel, 10b-presenter-preview, 12-tech-check, 10-presenter-bridges)
+//@ uses: obsWindow, obsBeep, liveCamera, extraWindows, postToWindow, deck, ui, byId, escapeHtml, modalWindow, focusReturn, settingsPanel, applyInterfaceTexts, screenPlacement, showPresenterView, soloScreen, audienceConnection, extraWindows, broadcastOverlay, phoneRemoteHost, hidDevices, microphone, techCheck, updatePresenterView, liveCaptions, openWithTexts (from 02-state, 04-texts, 03-helpers, 09-controls-modal, 12c-screens, 12-checks, 12c-extra-windows, 12c-broadcast-overlay, 12d-phone-remote, 12e-hid-devices, 16-microphone, 16-live-captions, 13-settings-panel, 10b-presenter-preview, 12-tech-check, 10-presenter-bridges)
 //@ where: presenter-only
   /* ---- Connect (presenter More › Connect…, Settings › Screens and devices › Connect, the editor's File › Windows › Connect…) ----
      One window for everything that links the talk to the room. Each row opens the dialog that already does the work (Screens, Phone
@@ -10,6 +10,13 @@
     dialog: null,
     lastKey: '',
     from: null,   // what opened it: an element (presenter More), 'settings' (Settings reopens at its card), or null (the usual way back)
+    /** Add me later (the OBS window): the sync mark and the cutout list, only while that window is in this way. */
+    obsRows() {
+      if (!liveCamera.inObs || !obsWindow.peerLater) return [];
+      const send = cmd => extraWindows.of('obs').forEach(item => postToWindow(item.win, 'obs', { cmd }));
+      return [{ id: 'obs-mark', label: 'obs.mark', note: 'obs.markNote', run: () => { obsBeep(); send('mark'); } },
+        { id: 'obs-list', label: 'obs.list', note: 'obs.listNote', run: () => send('list') }];
+    },
     /** The groups of rows: [heading key, rows, more (the rows fold into More windows)]; a row is { id, label, note, run, button (its text key),
         on (open or connected now), tip (the full description, on hover), extra (left out when solo), desk (left out on a touch screen), back (its dialog closes back to here) }. */
     groups() {
@@ -29,6 +36,7 @@
           { id: 'reading', label: 'readview.button', tip: 'readview.tooltip', note: 'connect.more.reading', run: () => extraWindows.openSingle('reading'), on: () => extra('reading'), extra: true },
           { id: 'operator', label: 'operator.button', tip: 'operator.tooltip', note: 'connect.more.operator', run: () => extraWindows.openSingle('operator'), on: () => extra('operator'), extra: true },
           { id: 'obs', label: 'obs.button', tip: 'obs.tooltip', note: 'connect.more.obs', run: () => extraWindows.openSingle('obs'), on: () => extra('obs'), extra: true },
+          ...this.obsRows(),
           { id: 'overlay', label: 'overlay.button', tip: 'overlay.tooltip', note: 'connect.more.overlay', run: () => broadcastOverlay.open(), on: () => broadcastOverlay.windows().length > 0, extra: true },
         ], true],
         ['connect.devicesHeading', [

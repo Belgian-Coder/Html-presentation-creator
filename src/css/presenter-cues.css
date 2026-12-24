@@ -98,6 +98,7 @@ html.is-obs-window :is(.controls, .fullscreen-hint, .toast, .toast-stack, .touch
 html.is-obs-window, html.is-obs-window * { cursor: none !important; }
 .obs-pane { position: absolute; display: grid; place-items: center; overflow: hidden; }
 .obs-cam { position: absolute; z-index: 30; overflow: hidden; pointer-events: none; display: grid; place-items: center; }
+.obs-flash { position: absolute; inset: 0; z-index: 60; background: #fff; pointer-events: none; }
 .obs-cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; scale: -1 1; }
 .obs-cam span { position: relative; color: #fff; font-weight: 600; font-size: 2.2vmin; font-family: var(--font-body); text-align: center; padding: 1vmin; text-shadow: 0 0 4px #000; }
 .deck.is-obs-test .obs-pane { outline: 4px solid #ff00ff; outline-offset: -4px; }

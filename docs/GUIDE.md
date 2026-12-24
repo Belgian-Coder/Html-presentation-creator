@@ -425,6 +425,12 @@ On a touch screen a swipe sideways over the text turns the slide; on a phone lyi
 - **Where the camera is.** Set it in the editor, Slide tab, **Camera in OBS**: a corner over the slide, beside the slide (nothing is covered), half the screen, full screen or no camera. The talk has one choice, and each slide can have its own. A camera you placed on a slide (*Insert › Camera*) wins there. *Check my slides* says when a corner camera covers words.
 - **Keys in the OBS window.** **C** switches the camera between *drawn in the window* and an *opening*: a flat colour that OBS can remove. **B** changes that colour (green, blue, magenta). **T** shows a test picture with the camera box and its size.
 - **Using your camera in OBS instead** (for background removal or filters). Press **C**. Add a **Video Capture Device** source under the window capture, add a **Color Key** filter to the window capture for the colour, and move the camera so it fills the opening. A camera has one place in OBS, so use one place for the whole talk.
+- **Add me later: record now, put your head in afterwards.** Press **C** twice in the OBS window. No camera is asked, and the camera places stay empty in the key colour. When the box says the colour is also on your slides, press **B**.
+  1. Start OBS recording and your camera's recording.
+  2. In the presenter view, open **Connect** and press **Add me later: sync mark** (or **S** in the OBS window). The window flashes and you hear a beep. With headphones on, clap once too.
+  3. Give your talk. Then press **Add me later: save the cutout list** (or **L**). The CSV file has the place and size of the opening for each slide, in recording pixels and as fractions, with times counted from the mark.
+  4. In your video editor, put the camera recording under the slide recording. Line up the beep with the flash. Remove the colour with a chroma key, and raise its blend a little for soft edges. Move and scale your head to the place in the list.
+  Never record with the test picture (**T**) on. A really transparent opening is not there yet.
 - **The picture freezes or is black.** Keep the window visible: a covered or minimised window can stop drawing. If Window Capture is black, turn off *Use hardware acceleration* in Chrome's settings and restart Chrome, or use OBS's *Display Capture*.
 - **Sound and black screen.** OBS records your microphone, not the window. Hold, black and white screen also cover the camera.
 

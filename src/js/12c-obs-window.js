@@ -1,10 +1,25 @@
 //@ Section 12c: obsWindow (?view=obs): a clean slide window for OBS with the camera drawn in it or a key-colour opening; data-cam places it.
-//@ uses: sync, WINDOW_KINDS, deck, stage, currentScene, isBlank, audienceHold, moveStage, fitStageToWindow, sendToPeer, liveCamera, cameraBubble, cameraPlaceFor, obsLayout, shareWindowPlan, DECK_ID, ui, cueAccess, root
+//@ uses: hexToRgb, slideNumberText, state, downloadFile, outputStem, showToast, sync, WINDOW_KINDS, deck, stage, currentScene, isBlank, audienceHold, moveStage, fitStageToWindow, sendToPeer, liveCamera, cameraBubble, cameraPlaceFor, obsLayout, shareWindowPlan, DECK_ID, ui, cueAccess, root
 //@ where: presenter-only
   const OBS_KEYS = ['#00b140', '#0047bb', '#ff00ff'];   // (green, blue, magenta: the overlay window's key colours)
+  /** True when a colour of the slides is so close to the key colour that a keyer would remove it too (the distance ffmpeg's colorkey uses, 0 to 1). */
+  function obsKeyClash(colours, key) {
+    const rgb = hexToRgb(key);
+    return colours.some(colour => Math.sqrt(colour.reduce((sum, part, at) => sum + (part - rgb[at]) ** 2, 0) / 195075) < .3);
+  }
+  /** The cutout list as CSV. `rows`: [{ take, time (s since the mark), slide, box (CSS px, or null: no cutout) }]; the size in pixels is times `ratio`. */
+  function obsCutoutCsv(rows, width, height, ratio) {
+    const px = value => Math.round(value * ratio), part = value => value.toFixed(4);
+    const head = '# window ' + px(width) + 'x' + px(height) + ' px, devicePixelRatio ' + ratio + '; time_s counts from the sync mark\n' +
+      'take,time_s,slide,x_px,y_px,width_px,height_px,x,y,width,height,shape\n';
+    return head + rows.map(({ take, time, slide, box }) => [take, time.toFixed(2), slide, ...(box ? [px(box.x), px(box.y), px(box.width), px(box.height),
+      part(box.x / width), part(box.y / height), part(box.width / width), part(box.height / height), box.radius === '50%' ? 'circle' : 'rounded'] : [0, 0, 0, 0, 0, 0, 0, 0, 'none'])].join(',')).join('\n') + '\n';
+  }
   const obsWindow = {
     KEY: DECK_ID + '-deck.obsWindow',
-    way: 'window',     // 'window': the camera is drawn here; 'opening': a flat key colour, OBS puts its camera behind it
+    way: 'window',     // 'window': the camera is drawn here; 'opening': a flat key colour, OBS puts its camera behind it; 'later': the same opening, the head is added in a video editor
+    log: null,         // Add me later: { take, start (ms since 1970), rows, last }
+    clashes: {},
     color: 0,
     test: false,
     stream: null,
@@ -19,7 +34,8 @@
     setUp() {
       root.classList.add('is-obs-window');
       try { Object.assign(this, JSON.parse(localStorage.getItem(this.KEY)) || {}); } catch (e) { /* storage blocked */ }
-      if (this.way !== 'opening') this.way = 'window';
+      if (this.way !== 'opening' && this.way !== 'later') this.way = 'window';
+      try { this.log = JSON.parse(sessionStorage.getItem(this.KEY)); } catch (e) { /* storage blocked */ }
       if (!OBS_KEYS[this.color]) this.color = 0;
       this.pane = document.createElement('div');
       this.pane.className = 'obs-pane';
@@ -47,7 +63,9 @@
     onKey(event) {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return false;
       const key = String(event.key || '').toLowerCase();
-      if (key === 'c') this.way = this.way === 'window' ? 'opening' : 'window';
+      if (key === 's' && this.way === 'later') { this.mark(true); return true; }
+      if (key === 'l' && this.way === 'later') { this.saveList(this.list()); return true; }
+      if (key === 'c') this.way = { window: 'opening', opening: 'later' }[this.way] || 'window';
       else if (key === 'b') this.color = (this.color + 1) % OBS_KEYS.length;
       else if (key === 't') this.test = !this.test;
       else return false;
@@ -56,6 +74,45 @@
       this.last = '';
       this.update();
       return true;
+    },
+    /** Starts a take: a white flash (and a beep, where this window may sound), and the cutout list counts from here. */
+    mark(beep) {
+      this.log = { take: this.log ? this.log.take + 1 : 1, start: Date.now(), rows: this.log ? this.log.rows : [], last: '' };
+      const flash = document.createElement('div');
+      flash.className = 'obs-flash';
+      deck.appendChild(flash);
+      setTimeout(() => flash.remove(), 120);
+      if (beep) obsBeep();
+      clearInterval(this.fast);
+      this.fast = setInterval(() => this.update(), 33);   // (a row of the list within a frame of the change)
+      this.last = '';
+      this.update();
+    },
+    /** Adds a row when the cutout (or the slide) changed. */
+    record(box) {
+      if (!this.log || this.way !== 'later') return;
+      const slide = slideNumberText(state.currentIndex), now = JSON.stringify([slide, box]);
+      if (now === this.log.last) return;
+      this.log.last = now;
+      this.log.rows.push({ take: this.log.take, time: (Date.now() - this.log.start) / 1000, slide, box });
+      try { sessionStorage.setItem(this.KEY, JSON.stringify(this.log)); } catch (e) { /* kept in this window */ }
+    },
+    /** The cutout list as text, or '' before the first mark. */
+    list() { return this.log && this.log.rows.length ? obsCutoutCsv(this.log.rows, window.innerWidth, window.innerHeight, window.devicePixelRatio) : ''; },
+    saveList(text) {
+      if (text) downloadFile(outputStem() + '-cutout.csv', text, 'text/csv');
+      else showToast(ui('obs.noMark'));
+    },
+    /** A word from the presenter view: the sync mark, or the list to save there. */
+    command(payload) {
+      if (this.way !== 'later' || !payload) return;
+      if (payload.cmd === 'mark') this.mark(false);
+      if (payload.cmd === 'list') sendToPeer('obs-log', { text: this.list() });
+    },
+    /** True when the key colour is also on a slide (worked out once per colour). */
+    clash() {
+      if (!(this.color in this.clashes)) this.clashes[this.color] = obsKeyClash(slideColours(), OBS_KEYS[this.color]);
+      return this.clashes[this.color];
     },
     /** Where the camera is now: the slide's own camera element (when it is on show), else data-cam. */
     place() {
@@ -75,6 +132,7 @@
       const want = this.way === 'window' && !!layout.box;
       if (want && !this.stream && !this.asking && !this.failed) this.acquire();
       if (!want && this.stream) this.release();   // (no camera on this slide: its light goes out)
+      this.record(box);
       const state = JSON.stringify([layout, covered, this.way, this.color, this.test, !!this.stream, this.failed]);
       if (state === this.last) {
         if (++this.beat % 5 === 0) this.tellOwner();   // (once a second: a reloaded presenter, or one that missed the first word, learns it)
@@ -87,17 +145,19 @@
       deck.classList.toggle('is-obs-test', this.test);
       if (box) {
         this.box.style.cssText = 'left:' + box.x + 'px;top:' + box.y + 'px;width:' + box.width + 'px;height:' + box.height + 'px;border-radius:' + box.radius +
-          ';background:' + (this.way === 'opening' || this.test ? OBS_KEYS[this.color] : '#000');
+          ';background:' + (this.way !== 'window' || this.test ? OBS_KEYS[this.color] : '#000');
         const video = this.box.querySelector('video');
         video.hidden = !(this.way === 'window' && this.stream && !this.test);
         if (!video.hidden && video.srcObject !== this.stream) { video.srcObject = this.stream; video.play().catch(() => {}); }
-        this.box.querySelector('span').textContent = this.way === 'window' && this.failed ? ui('obs.cameraFailed') : this.test ? Math.round(box.width) + ' × ' + Math.round(box.height) + ' @ ' + Math.round(box.x) + ', ' + Math.round(box.y) : '';
+        const ratio = window.devicePixelRatio;
+        this.box.querySelector('span').textContent = this.way === 'window' && this.failed ? ui('obs.cameraFailed') : this.test ? Math.round(box.width * ratio) + ' × ' + Math.round(box.height * ratio) + ' @ ' + Math.round(box.x * ratio) + ', ' + Math.round(box.y * ratio)
+          : this.way === 'later' && !this.log && this.clash() ? ui('obs.keyClash') : '';   // (no words in the opening once a take runs: they would be keyed out too)
       }
       fitStageToWindow();
       this.tellOwner();
     },
     /** Tells the presenting window whether the camera is in use here (then it opens no second one). */
-    tellOwner() { sendToPeer('obs-camera', { own: this.way === 'window' && !!(this.stream || this.asking) }); },
+    tellOwner() { sendToPeer('obs-camera', { own: this.way === 'later' || (this.way === 'window' && !!(this.stream || this.asking)), later: this.way === 'later' }); },
     /** Asks the browser for the camera, large enough for half a screen. */
     acquire() {
       if (!cameraBubble.supported()) { this.failed = true; return; }
@@ -115,8 +175,31 @@
   /** The presenting window: the OBS window holds the camera (or gave it back); a camera running here or in the audience window stops. */
   obsWindow.onReply = payload => {
     const own = !!(payload && payload.own);
+    obsWindow.peerLater = !!(payload && payload.later);
     if (own === liveCamera.inObs) return;
     if (own) liveCamera.stopAll(true);
     liveCamera.inObs = own;
     updatePresenterView();
   };
+  /** A short beep, for lining up the camera's sound (only after a key or click in this window). */
+  function obsBeep() {
+    try {
+      const audio = new AudioContext(), tone = audio.createOscillator(), loud = audio.createGain();
+      tone.frequency.value = 1000;
+      loud.gain.value = .5;
+      tone.connect(loud).connect(audio.destination);
+      tone.start();
+      tone.stop(audio.currentTime + .15);
+      tone.onended = () => audio.close();
+    } catch (e) { /* no sound here */ }
+  }
+  /** The colours the slides are drawn in: [[r, g, b], …] of texts, boxes, shapes and gradients. */
+  function slideColours() {
+    const found = new Set();
+    document.querySelectorAll('section.scene, section.scene *').forEach(element => {
+      const style = getComputedStyle(element);
+      (style.color + style.backgroundColor + style.backgroundImage + style.fill + style.stroke + (parseFloat(style.borderTopWidth) ? style.borderTopColor : ''))
+        .replace(/rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/g, (all, r, g, b, alpha) => { if (alpha === undefined || Number(alpha) > .5) found.add(r + ',' + g + ',' + b); return all; });
+    });
+    return Array.from(found, colour => colour.split(',').map(Number));
+  }
