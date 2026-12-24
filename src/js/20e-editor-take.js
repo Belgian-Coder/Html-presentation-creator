@@ -1,5 +1,5 @@
 //@ Section 20e: takeRecorder, Record a take (its window and its pure helpers: 20e-editor-take-window): you present the talk yourself in a new tab (keys, clicker, voice, a round camera bubble) and it becomes a video; Retake from a slide records on from there and the runs are joined.
-//@ uses: takeRetakenElsewhere, takeDeckOf, wakeSound, takeLetGo, takeJoinPlan, takeRetakeCut, takeIsWhole, outputScope, cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, titleOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui (from 20e-editor-take-window, 20e-editor-output-scope, 07-fx-live-camera, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts, 03-helpers-data)
+//@ uses: takeRetakenElsewhere, takeDeckOf, wakeSound, takeLetGo, takeJoinPlan, takeRetakeCut, takeIsWhole, outputScope, cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, SHORTS, shortsComposer, shortsDecode, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, titleOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui (from 20e-editor-take-shorts, 20e-editor-take-window, 20e-editor-output-scope, 07-fx-live-camera, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts, 03-helpers-data)
 //@ where: editor-only
   /* ---- Record a take ----
      The editor's window (takeExport.open) picks size, type and corner, then opens a preview copy at
@@ -44,6 +44,7 @@
       window.addEventListener('keydown', event => this.onKey(event), true);
       window.addEventListener('pagehide', () => this.release());
       this.segments = await this.stored();
+      if (this.segments.length) this.options.shape = this.segments[0].shape || '';   // (a kept take keeps its shape)
       if (this.segments.length) this.showList(); else this.showStart();
     },
 
@@ -110,7 +111,7 @@
         if (this.mixer) { this.mixer.context.close().catch(() => {}); this.mixer = null; }   // (round 319: the old mix hears only the old share)
         if (this.display && this.display.getTracks) this.display.getTracks().forEach(item => item.stop());
         this.display = display;
-        this.mode = await videoRecorder.narrow(track, true);
+        this.mode = await videoRecorder.narrow(track, this.options.shape !== 'shorts');   // (vertical: the composer gets no frames of an element share in some browsers)
         if (this.mode === 'other') { this.display = null; display.getTracks().forEach(item => item.stop()); return this.notStarted('take.wrongSurface', '', cut); }
         track.addEventListener('ended', () => { if (this.phase === 'recording') this.stop(); });   // (Stop sharing in the browser's bar: what is recorded is kept)
       }
@@ -119,15 +120,18 @@
         if (!this.mic) showToast(ui('take.noMic'));
       }
       if (this.corner && !await this.cameraOn()) this.corner = '';
+      const shorts = this.options.shape === 'shorts';
       const sound = this.mixed();
       const choice = videoMimeChoice(type => MediaRecorder.isTypeSupported(type), this.options.format, !!sound);
       if (!choice) { this.notStarted('take.unsupported', '', cut); return; }
       if (cut && await takeRetakenElsewhere(this)) return;
       let recorder;
       try {
-        recorder = new MediaRecorder(new MediaStream([track].concat(sound ? [sound] : [])), { mimeType: choice.type, videoBitsPerSecond: videoBitrate(height), audioBitsPerSecond: VIDEO_AUDIO_BITS });
-      } catch (error) { this.notStarted('take.failed', error && error.message, cut); return; }
+        if (shorts) this.composer = shortsComposer.start(display, this.camera, this.options.crops, this.mode);
+        recorder = new MediaRecorder(new MediaStream([shorts ? this.composer.track : track].concat(sound ? [sound] : [])), { mimeType: choice.type, videoBitsPerSecond: videoBitrate(height), audioBitsPerSecond: VIDEO_AUDIO_BITS });
+      } catch (error) { this.composeOff(); this.notStarted('take.failed', error && error.message, cut); return; }
       const segment = { id: 'take-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), ms: 0, cut: null, cues: [], mime: choice.type, partial: true };
+      if (shorts) segment.shape = 'shorts';
       const session = this.segments.length ? this.segments[0].session : segment.id;   // (a retake stays in its take; another tab records another)
       if (session) segment.session = session;
       if (cut) segment.retakes = { keep: cut.keep.map(kept => [kept.id, kept.cut]), drop: cut.drop };   // (the old end goes once the new one is there)
@@ -139,7 +143,7 @@
       recorder.addEventListener('error', () => { if (this.current === current) { current.failed = true; this.stop(true); } });
       goToSlide(index); if (state.step) goToStep(0);
       deck.classList.add('is-take-recording');
-      try { recorder.start(1000); } catch (error) { deck.classList.remove('is-take-recording'); this.current = null; this.notStarted('take.failed', error && error.message, cut); return; }   // (the share ended just now)
+      try { recorder.start(1000); } catch (error) { deck.classList.remove('is-take-recording'); this.current = null; this.composeOff(); this.notStarted('take.failed', error && error.message, cut); return; }   // (the share ended just now)
       this.phase = 'recording';
       const heard = liveCaptions.on;
       transcriptKeeper.talkStarted();
@@ -168,7 +172,14 @@
       const ms = takeJoinPlan(this.current.cut ? this.current.cut.keep : this.segments).total + performance.now() - this.current.started, time = formatMinutesSeconds(ms / 1000);
       document.title = ui('take.titleRecording', { time });
       if (this.bar) this.bar.querySelector('.take-time').textContent = time;
+      if (this.bar && this.options.shape === 'shorts') {
+        const label = ms >= SHORTS.maxMs ? 'take.shortsOver' : ms >= SHORTS.warnMs ? 'take.shortsNear' : 'take.recording';
+        this.bar.classList.toggle('is-long', label !== 'take.recording');
+        this.bar.querySelector('.take-label').textContent = ui(label);
+      }
     },
+    /** The vertical picture's composer goes (with its preview). */
+    composeOff() { if (this.composer) { this.composer.stop(); this.composer = null; } },
     /** A cue [slide name, click, ms into the segment] when the slide or the click changed. */
     mark() {
       const scene = currentScene(), cues = this.current.segment.cues, last = cues[cues.length - 1];
@@ -193,6 +204,7 @@
       current.finished = true;
       this.phase = 'stopping';
       clearInterval(this.timer);
+      this.composeOff();
       deck.classList.remove('is-take-recording');
       if (this.bar) { this.bar.remove(); this.bar = null; }
       document.title = this.title;
@@ -272,7 +284,7 @@
       transcriptKeeper.offerForTake(this.segments.slice(), name.replace(/\.[^.]+$/, ''));   // (a transcript kept while it recorded: its subtitles, timed to the video)
       this.release();
       this.phase = 'idle';
-      this.showCard(ui('take.savedTitle'), ui('take.saved', { name, mb: (blob.size / 1e6).toFixed(1), length }), null,
+      this.showCard(ui('take.savedTitle'), ui('take.saved', { name, mb: (blob.size / 1e6).toFixed(1), length }) + (this.options.shape === 'shorts' && takeJoinPlan(this.segments).total > SHORTS.maxMs ? ' ' + ui('take.shortsOver') : ''), null,
         [['take.again', () => downloadFile(name, blob, blob.type), false, 'download'], ['take.newTake', () => takeLetGo(this, () => this.showStart()), true], ['take.closeTab', () => takeLetGo(this, () => window.close()), true]]);
     },
     /** Discard the take (after a question): the store is emptied, the Start card comes back. */
@@ -304,7 +316,7 @@
     },
     /** Plays the pieces one after the other into one recording (a canvas and a Web Audio track). */
     async joinPieces(plan, mime, tidy) {
-      const [width, height] = VIDEO_SIZES[this.options.height] || VIDEO_SIZES[1080];
+      const [width, height] = this.options.shape === 'shorts' ? SHORTS.size : VIDEO_SIZES[this.options.height] || VIDEO_SIZES[1080];
       const canvas = document.createElement('canvas'), paint = canvas.getContext('2d'), video = document.createElement('video');
       canvas.width = width;
       canvas.height = height;
@@ -318,7 +330,7 @@
       }
       tidy.push(() => { video.pause(); tracks.forEach(track => track.stop()); if (context) context.close().catch(() => {}); });
       const kind = /mp4/.test(mime) ? 'mp4' : 'webm', choice = videoMimeChoice(type => MediaRecorder.isTypeSupported(type), kind, tracks.length > 1), picked = choice ? choice.type : mime;   // (round 319: a first part without sound names no sound codec, the joined track has one)
-      const recorder = new MediaRecorder(new MediaStream(tracks), { mimeType: picked, videoBitsPerSecond: videoBitrate(height), audioBitsPerSecond: VIDEO_AUDIO_BITS });
+      const recorder = new MediaRecorder(new MediaStream(tracks), { mimeType: picked, videoBitsPerSecond: videoBitrate(Math.min(height, 1080)), audioBitsPerSecond: VIDEO_AUDIO_BITS });
       tidy.push(() => { if (recorder.state !== 'inactive') recorder.stop(); });
       const chunks = [], job = this.joining = { cancelled: false, done: 0, total: plan.total };
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) chunks.push(event.data); });
@@ -379,6 +391,7 @@
       if (this.mic) microphone.close(this.mic);
       if (this.mixer) this.mixer.context.close().catch(() => {});
       this.display = this.mic = this.mixer = null;
+      this.composeOff();
       this.cameraOff();
       deck.classList.remove('is-video-element');
     },
@@ -387,7 +400,7 @@
     /** Turns the camera on and shows the bubble in its corner (on the stage, so it is in the video); false when there is no picture. */
     async cameraOn() {
       if (!this.camera) {
-        const ask = this.asking = this.asking || cameraBubble.open();   // (one camera, also when the button is pressed twice)
+        const ask = this.asking = this.asking || (this.options.shape === 'shorts' ? navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false }) : cameraBubble.open());   // (one camera, also when the button is pressed twice)
         let camera;
         try { camera = await ask; } catch (error) { if (this.asking === ask) { this.asking = null; showToast(ui('take.noCamera')); } return false; }
         if (this.camera !== camera) {
@@ -396,6 +409,7 @@
           this.camera = camera;
         }
       }
+      if (this.options.shape === 'shorts') return true;   // (the camera is drawn into the picture, not on the stage)
       if (!this.bubble) this.bubble = cameraBubble.make(this.camera);
       else cameraBubble.show(this.bubble, this.camera);
       this.bubble.dataset.corner = this.corner || CAMERA_CORNERS[0];
@@ -422,7 +436,7 @@
     /** The status bar over the page (outside the stage, so not in the video when the slide is cut out): the red dot, the time, Camera, Move camera, Stop. */
     showBar() {
       const bar = this.bar = document.createElement('div');
-      bar.className = 'take-bar';
+      bar.className = 'take-bar' + (this.options.shape === 'shorts' ? ' is-tucked' : '');   // (vertical: the share is a region of the tab, so the bar hides until pointed at)
       markInterface(bar);
       bar.setAttribute('role', 'toolbar');
       bar.setAttribute('aria-label', ui('take.recording'));
@@ -444,7 +458,8 @@
       const toggle = this.bar.querySelector('.take-camera-toggle');
       toggle.textContent = ui('take.camera');
       toggle.setAttribute('aria-pressed', String(!!this.camera));
-      this.bar.querySelector('.take-camera-move').hidden = !this.camera;
+      this.bar.querySelector('.take-camera-move').hidden = !this.camera || this.options.shape === 'shorts';
+      toggle.hidden = this.options.shape === 'shorts';   // (fixed for a vertical take: the slide would jump)
     },
 
     /** Keys: Esc never closes the tab; while recording it stops and E is held back.
@@ -550,7 +565,7 @@
     fromAddress() {
       const found = videoAddressOptions('take');
       if (!found) return;
-      const camera = found.read('camera'), options = { height: found.height, format: found.format, camera: CAMERA_CORNERS.includes(camera) ? camera : '', deck: takeDeckOf(location.hash, DECK_ID) };
+      const camera = found.read('camera'), shape = found.read('shape') === 'shorts' ? 'shorts' : '', options = { shape, crops: shortsDecode(found.read('crops')), height: found.height, format: found.format, camera: CAMERA_CORNERS.includes(camera) ? camera : '', deck: takeDeckOf(location.hash, DECK_ID) };
       setTimeout(() => this.setUp(options).catch(error => console.error('take', error)), 0);   // (after init: section 23)
     },
   };

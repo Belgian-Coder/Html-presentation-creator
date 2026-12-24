@@ -1,6 +1,6 @@
 ---
 description: "Vertical 9:16 take for YouTube Shorts: camera above, the slide's words enlarged below, a few slides or one chapter"
-status: planned
+status: built
 ---
 
 # Vertical version for Shorts (F8, part 1 of 2)
@@ -31,4 +31,9 @@ picture (part 1 offers the `.vtt` file as now), laying the slide out again in a 
 words. Browser flow with a fake camera: record two slides vertically; the file is 1080 x 1920, the camera colour is in
 the top box, the slide in the lower box, the bottom strip is plain. A screenshot of one frame at phone size.
 
-- [ ] layout, range, composer  - [ ] window and bar  - [ ] guide, release note
+**Changed while building.** The share is cut with Region Capture, not Element Capture: the composer got no frames from an
+element share in headless Chrome. So the bar hides until pointed at, and there is no live preview. The crops are measured
+in the editor and travel in the tab's address. The browser check is `scripts/check_shorts_take.mjs` (real tab share);
+its fake camera records black, so the camera box is checked by unit tests only.
+
+- [x] layout, range, composer  - [x] window and bar  - [x] guide, release note

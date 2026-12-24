@@ -1,5 +1,5 @@
 //@ Section 20e: takeExport, the editor's Record a take window (size, file type, camera corner), and the pure helpers of a take: takeJoinPlan, takeRetakeCut, takeIsWhole, takeDeckOf. The recording itself: takeRecorder in 20e-editor-take.
-//@ uses: outputScope, editor, editorCanvas, videoMimeChoice, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, DECK_ID, showToast, ui (from 20e-editor-output-scope, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 02-state, 03-helpers, 04-texts)
+//@ uses: outputScope, editor, editorCanvas, videoMimeChoice, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, SHORTS, shortsRange, shortsChapters, shortsEncode, slidePictures, editorRoutes, formatMinutesSeconds, escapeHtml, DECK_ID, showToast, ui (from 20e-editor-take-shorts, 17-editor-outline-pictures-2, 17-editor-routes, 20e-editor-output-scope, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 02-state, 03-helpers, 04-texts)
 //@ where: editor-only
   /** A sound mixer made after a wait may start asleep in some browsers, and the track would be silent: woken. */
   function wakeSound(context) { if (context.state === 'suspended') context.resume().catch(() => {}); }
@@ -70,7 +70,7 @@
 
   /* ---- The editor's side: the Record a take window ---- */
   const takeExport = {
-    choice: { height: 1080, format: 'auto', camera: 'bottom-right' },   // what was chosen last, while the editor is open
+    choice: { height: 1080, format: 'auto', camera: 'bottom-right', shorts: false },   // what was chosen last, while the editor is open
 
     /** The window: size, file type, the camera bubble's corner, and Open the recording tab. */
     open() {
@@ -78,26 +78,76 @@
       const dialog = editor.openDialog(ui('take.title'), { icon: 'video' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p><div class="picture-options">' + outputScope.fieldHtml() + VIDEO_FORMAT_FIELDS +   // (round 304: with talk versions, which slides)
-        '<label class="editor-field"><span class="take-camera-label"></span><select class="take-camera"></select></label></div>' +
+        '<label class="editor-field"><span class="take-camera-label"></span><select class="take-camera"></select></label>' +
+        '<label class="editor-field take-shorts"><span class="take-chapter-label"></span><select class="take-chapter"></select></label>' +
+        '<label class="editor-field take-shorts"><span class="take-from-label"></span><select class="take-from"></select></label>' +
+        '<label class="editor-field take-shorts"><span class="take-to-label"></span><select class="take-to"></select></label></div>' +
+        '<p class="editor-note take-shorts take-planned" role="status"></p>' +
         '<p class="editor-note vid-limits"></p><div class="editor-buttons"><button type="button" class="is-primary vid-go"></button></div></div>';
       const box = grid.querySelector('.reading-box'), size = box.querySelector('.vid-size'), format = box.querySelector('.vid-format'), camera = box.querySelector('.take-camera'), go = box.querySelector('.vid-go');
       box.querySelector('.editor-note').textContent = ui('take.intro');
       box.querySelector('.take-camera-label').textContent = ui('take.camera');
       box.querySelector('.vid-limits').textContent = ui('take.limits');
       const can = videoFormatFields(box, this.choice);
+      size.appendChild(new Option(ui('take.sizeShorts'), 'shorts'));
+      if (this.choice.shorts) size.value = 'shorts';
       camera.appendChild(new Option(ui('take.cameraNone'), ''));
       [['bottom-right', 'fx.set.lsBottomRight'], ['bottom-left', 'fx.set.lsBottomLeft'], ['top-right', 'fx.set.lsTopRight'], ['top-left', 'fx.set.lsTopLeft']].forEach(([corner, key]) => camera.appendChild(new Option(ui(key), corner)));
       camera.value = this.choice.camera;
       go.textContent = ui('video.record');
-      [size, format, camera].forEach(field => field.addEventListener('change', () => { this.choice = { height: Number(size.value), format: format.value, camera: camera.value }; }));
+      const chapter = box.querySelector('.take-chapter'), from = box.querySelector('.take-from'), to = box.querySelector('.take-to');
+      box.querySelector('.take-chapter-label').textContent = ui('take.chapter');
+      box.querySelector('.take-from-label').textContent = ui('take.from');
+      box.querySelector('.take-to-label').textContent = ui('take.to');
+      let chapters = [], scenes = [];
+      const planned = () => {
+        const picked = outputScope.fieldPicked(box), chosen = shortsRange(scenes, Number(from.value), Number(to.value));
+        const seconds = chosen.reduce((sum, scene) => sum + editorRoutes.secondsOf(scene, picked.route || undefined), 0);
+        const line = box.querySelector('.take-planned');
+        line.textContent = ui(seconds * 1000 > SHORTS.maxMs ? 'take.plannedLong' : 'take.planned', { time: formatMinutesSeconds(seconds) });
+      };
+      const fill = () => {   // (the slides of the chosen version, and their chapters)
+        const picked = outputScope.fieldPicked(box);
+        scenes = picked.scenes.filter(scene => !scene.hasAttribute('data-skip'));
+        const names = scenes.map((scene, at) => '<option value="' + at + '">' + escapeHtml((at + 1) + '. ' + (scene.getAttribute('data-title') || scene.getAttribute('data-name'))) + '</option>').join('');
+        from.innerHTML = to.innerHTML = names;
+        chapters = shortsChapters(scenes, scene => scene.getAttribute('data-title') || scene.getAttribute('data-name'));
+        chapter.innerHTML = '<option value="">' + escapeHtml(ui('take.chapterAll')) + '</option>' + chapters.map((item, at) => '<option value="' + at + '">' + escapeHtml(item.title) + '</option>').join('');
+        from.value = '0';
+        to.value = String(scenes.length - 1);
+        planned();
+      };
+      const shorts = () => { box.querySelectorAll('.take-shorts').forEach(item => { item.hidden = size.value !== 'shorts'; }); box.querySelector('.vid-limits').textContent = ui(size.value === 'shorts' ? 'take.shortsNote' : 'take.limits'); };
+      fill();
+      shorts();
+      chapter.addEventListener('change', () => {
+        const item = chapters[chapter.value === '' ? -1 : Number(chapter.value)];
+        from.value = String(item ? item.from : 0);
+        to.value = String(item ? item.to : scenes.length - 1);
+        planned();
+      });
+      [from, to].forEach(field => field.addEventListener('change', () => { chapter.value = ''; planned(); }));
+      const version = box.querySelector('.output-version');
+      if (version) version.addEventListener('change', fill);
+      [size, format, camera].forEach(field => field.addEventListener('change', () => { const vertical = size.value === 'shorts'; this.choice = { height: vertical ? 1080 : Number(size.value), format: format.value, camera: camera.value, shorts: vertical }; shorts(); }));
       if (!videoCanRecord() || !videoMimeChoice(can, 'auto', true)) { go.disabled = true; box.querySelector('.vid-limits').textContent = ui('video.unsupported'); }
-      go.addEventListener('click', () => this.start(outputScope.fieldPicked(box)));
+      go.addEventListener('click', () => {
+        let picked = outputScope.fieldPicked(box);
+        if (this.choice.shorts && scenes.length) {   // (the preview copy holds only the chosen slides)
+          const chosen = shortsRange(scenes, Number(from.value), Number(to.value));
+          picked = Object.assign({}, picked, { scenes: chosen, names: chosen.map(scene => scene.getAttribute('data-name')), whole: false });
+        }
+        this.start(picked);
+      });
       size.focus();
     },
     /** Opens the work as it is now (the slides `picked`, outputScope) in a new tab that records you presenting it; its file is named after the version. */
     start(picked) {
+      const chosen = picked || outputScope.current();
+      // (vertical: where each slide's words are, measured here: the recording tab has no editor)
+      const shorts = this.choice.shorts ? '&shape=shorts&crops=' + shortsEncode(chosen.scenes.map(scene => [scene.getAttribute('data-name'), slidePictures.contentBounds(scene, { route: chosen.route })])) : '';
       editor.closeDialog();
-      const opened = editor.openPreviewTab('#?take=' + this.choice.height + '&format=' + encodeURIComponent(this.choice.format) + '&camera=' + this.choice.camera + '&deck=' + encodeURIComponent(editor.ownDeckId()), outputScope.previewOptions(picked || outputScope.current()));   // (the take is kept under this deck's id: the preview copy has an id of its own each time)
+      const opened = editor.openPreviewTab('#?take=' + this.choice.height + '&format=' + encodeURIComponent(this.choice.format) + '&camera=' + this.choice.camera + '&deck=' + encodeURIComponent(editor.ownDeckId()) + shorts, outputScope.previewOptions(chosen));   // (the take is kept under this deck's id: the preview copy has an id of its own each time)
       showToast(ui(opened ? 'take.opened' : 'toast.popupBlockedTab'));
     },
   };

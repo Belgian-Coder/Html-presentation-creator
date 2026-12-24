@@ -1259,6 +1259,10 @@ Limits:
 
 Nothing is uploaded. The take stays in this browser (IndexedDB) until you save or discard it, so a closed tab loses nothing: *Record a take…* in the same presentation shows it again. Each presentation keeps its own take. Joining parts plays them in real time; keep the tab visible. Chrome or Edge on a computer.
 
+**Vertical video for YouTube Shorts.** In the same window, choose the size **Vertical 9:16 (YouTube Shorts)**, then a chapter or a first and last slide. The video is 1080 × 1920: your camera large above, the slide below with its words enlarged, and the bottom and right edge free for YouTube's buttons. A Short is at most 3 minutes; the window shows the planned time. While it records, the bar hides until you point at the top of the window (**Esc** also stops).
+
+**Vertical video for YouTube Shorts.** In the *Record a take* window, choose the size **Vertical 9:16 (YouTube Shorts)**, then a chapter or a first and last slide. The video is 1080 × 1920: your camera large above, the slide below with its words enlarged, and the bottom and right edge free for YouTube's buttons. A Short is at most 3 minutes; the window shows the planned time. While it records, the bar hides until you point at the top of the window (**Esc** also stops).
+
 ### Show pack and settings
 
 **Show pack.** *File › Share and export… › Save a show pack…* (or the *Present elsewhere* card) writes one matched set for a backup operator, named `<deck>-<version>-<date>-…`:
