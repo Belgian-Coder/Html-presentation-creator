@@ -430,8 +430,18 @@ On a touch screen a swipe sideways over the text turns the slide; on a phone lyi
   1. Start OBS recording and your camera's recording.
   2. In the presenter view, open **Connect** and press **Add me later: sync mark** (or **S** in the OBS window). The window flashes and you hear a beep. With headphones on, clap once too.
   3. Give your talk. Then press **Add me later: save the cutout list** (or **L**). The CSV file has the place and size of the opening for each slide, in recording pixels and as fractions, with times counted from the mark.
-  4. In your video editor, put the camera recording under the slide recording. Line up the beep with the flash. Remove the colour with a chroma key, and raise its blend a little for soft edges. Move and scale your head to the place in the list.
+  4. In your video editor, put the camera recording under the slide recording. Line up the beep with the flash. Remove the colour with a chroma key, and raise its blend a little for soft edges. Keep the key's similarity low, or grey and teal words turn see-through. Move and scale your head to the place in the list.
   The mark shows and sounds in *Add me later* only.
+
+  ![Add me later: the empty opening in the OBS recording, and the camera put behind it](obs-add-me-later.png)
+
+- **Add me later with a really transparent opening.** OBS can record the opening as see-through, so your video editor needs no chroma key. In OBS 33:
+  1. In **Settings**, on the **Advanced** page under **Video**, set **Color Format** to **BGRA**.
+  2. Right-click the window capture, *Filters*, add **Color Key**. Choose *Custom color*, the key colour of the opening (green is `#00B140`), *Similarity* about 230 and *Smoothness* about 60. The preview shows black in the opening.
+  3. In **Settings**, on the **Output** page, choose **Output Mode** *Advanced*. On the *Recording* tab choose **Type** *Custom Output (FFmpeg)*, container **mov**, video encoder **qtrle**.
+  4. Record as usual. In your video editor, put the camera recording under the slide recording.
+  Files with still slides take about 2 GB an hour (moving slides and video take more). The video encoder **prores_ks** with *Video Encoder Settings* `profile=4444 pix_fmt=yuva444p10le` also keeps the opening, but takes about 90 GB an hour. MP4 and MKV recordings in H.264 do not keep it. A thin darker line of one pixel can show at the edge of the opening.
+  We checked these files in OBS and FFmpeg, not yet in a video editor. Check a short take in yours first. Set OBS back afterwards for normal recordings.
 
 - **Record the camera as its own file.** In *Add me later* the app can record your camera and microphone beside the OBS recording, so the head can be made larger, moved or left out afterwards.
   1. Close the camera in OBS and other programs: many webcams open in one program at a time.
@@ -441,7 +451,7 @@ On a touch screen a swipe sideways over the text turns the slide; on a phone lyi
   5. In your video editor, put the camera file under the slides and line up the beep with the flash.
   The recording is also kept in this browser until the next one starts. After a crash or a closed window, open **Connect** and press **Save camera recording**. One hour takes about 3.6 GB.
   Measured with a test picture and tone, not with a real camera and microphone: check the end of a long recording in your editor. If the sound drifts there, convert the camera file to a constant frame rate first.
-  Never record with the test picture (**T**) on. A really transparent opening is not there yet.
+  Never record with the test picture (**T**) on.
 - **YouTube chapters.** Press **OBS: sync mark** in **Connect** (or **S** in the OBS window) right after you start recording; in the other camera ways nothing shows in the video. After the talk, **Connect › Copy YouTube chapters** and paste the lines into the video description. Slides with the same title are one chapter, chapters under 10 seconds join the one before, and YouTube needs at least 3. Going back to an earlier slide gives its title a second line. When the browser refuses the clipboard, a text file is saved.
 - **The picture freezes or is black.** Keep the window visible: a covered or minimised window can stop drawing. If Window Capture is black, turn off *Use hardware acceleration* in Chrome's settings and restart Chrome, or use OBS's *Display Capture*.
 - **Sound and black screen.** OBS records your microphone, not the window. Hold, black and white screen also cover the camera.

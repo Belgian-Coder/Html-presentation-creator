@@ -33,7 +33,11 @@ S then slide changes then L give the right rows. A real OBS recording with a cam
 made on this computer (OBS is installed here); a real video editor stays for the owner's machine and is said so.
 
 - [x] way, mark, list, clash  - [x] guide, release note
-- [ ] real OBS recording, a video editor, pictures in the guide (part 2)
+- [x] real OBS recording, pictures in the guide (part 2)
+- [ ] a video editor (DaVinci Resolve gave no scripting connection; only FFmpeg composites were made)
+
+Part 2 result (24 December 2026, OBS 33.0.1, window capture with client area): BGRA + Color Key filter + Custom Output
+(FFmpeg) in MOV keeps alpha. qtrle about 2 GB an hour on still slides, ProRes 4444 about 90. The app needs no change.
 
 Changed after the plan review: the presenter view sends the mark and saves the list (Connect), rows are in recording
 pixels and fractions, no words in the opening during a take, the key clash reads computed colours.
