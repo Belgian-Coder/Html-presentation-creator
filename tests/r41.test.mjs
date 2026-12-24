@@ -299,3 +299,28 @@ test('a held audience window still takes a new theme and changed slide texts', (
   assert.equal(ignoresPeerMessage('texts'), false);
   assert.equal(ignoresPeerMessage('goto'), true);
 });
+
+test('a typed or imported translation drops the example marks; a machine one and a copy of the original keep them (B55)', () => {
+  const run = (value, how) => {
+    const slide = parseDocument('<section class="scene"><ul data-sample=""><li><b data-sample="">One</b></li></ul></section>').querySelector('section');
+    const item = slide.querySelector('li');
+    const app = load([['store', '17-editor-languages.js'], ['unmarkTranslated', '04b-languages.js']], {
+      translationMarks: { ATTRIBUTE: 'data-trans-state', note() {} }, deckLanguages: { readUnit: element => element.innerHTML },
+    });
+    app.store.call({ sameHtml: (a, b) => a === b }, item, 'nl', value, how);
+    return slide.querySelectorAll('[data-sample]').length;
+  };
+  assert.equal(run('Een'), 0);
+  assert.equal(run('Een', 'machine'), 2);
+  assert.equal(run('<b data-sample="">One</b>'), 2);
+});
+
+test('a translation typed on the canvas does not bring an inner example mark back (B56)', () => {
+  const slide = parseDocument('<section class="scene"><h2 data-tr-orig=\'Your <span data-sample="">headline</span>\'>Uw titel</h2></section>').querySelector('section');
+  const app = load([['restoreFromCanvas', '17-editor-languages-canvas.js'], ['unmarkTranslated', '04b-languages.js']], {
+    translationMarks: { note() {} }, deckLanguages: { readUnit: element => element.innerHTML, translationOf: () => null, writeUnit: (element, html) => { element.innerHTML = html; } },
+  });
+  app.restoreFromCanvas.call({ code: () => 'nl', sameShown: (a, b) => a === b, textOnly: () => true }, slide);
+  assert.equal(slide.querySelector('h2').getAttribute('data-tr-nl'), 'Uw titel');
+  assert.equal(slide.querySelector('[data-sample]'), null);
+});

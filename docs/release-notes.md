@@ -4,6 +4,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+- A translation you type or import is no longer treated as the layout's example text.
 - Forgetting a downloaded AI model says so when the browser could not delete it, instead of saying it worked.
 - A kept transcript no longer repeats words when the talk ends in the middle of a sentence.
 - A "shorter talk" plan made before you changed the slides is no longer applied.
