@@ -88,7 +88,7 @@ def main():
     """Checks the lines changed against the merge base with origin/main (else the local main); passes when there is no git or no base."""
     base = (git('merge-base', 'HEAD', 'origin/main') or git('merge-base', 'HEAD', 'main') or '').strip()
     if not base:
-        print('WARN lint_test_sleeps: no Git history to compare with: nothing checked')
+        print('lint_test_sleeps: skipped here, there is no Git history (as in the full check\'s copy of the commit): `python test.py --quick` in the clone checks it')
         return 0
     diff, added = git('diff', '-U0', '--no-color', base, '--', 'tests'), new_files('tests')
     if diff is None or added is None:

@@ -117,7 +117,7 @@ def main():
     """Checks the lines changed against the merge base with origin/main (else the local main); says so and passes when there is no git or no base."""
     base = (git('merge-base', 'HEAD', 'origin/main') or git('merge-base', 'HEAD', 'main') or '').strip()   # (no origin/main, as in a clone without the remote: the local main)
     if not base:
-        print('WARN lint_shorthand_var: no Git history to compare with: nothing checked')
+        print('lint_shorthand_var: skipped here, there is no Git history (as in the full check\'s copy of the commit): `python test.py --quick` in the clone checks it')
         return 0
     diff, added = git('diff', '-U0', '--no-color', base, '--', 'src/css', 'src/js'), new_files('src/css', 'src/js')
     if diff is None or added is None:
