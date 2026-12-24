@@ -77,9 +77,9 @@ class El {
       }
       return true;
     }
-    const [, tag, id, cls, attrs] = /^([a-z0-9]*)(?:#([\w-]+))?(?:\.([\w-]+))?((?:\[[\w-]+(?:="[^"]*")?\])*)$/.exec(selector.trim());
+    const [, tag, id, cls, attrs] = /^([a-z0-9]*)(?:#([\w-]+))?(?:\.([\w-]+))?((?:\[[\w-]+(?:\*?="[^"]*")?\])*)$/.exec(selector.trim());
     return (!tag || this.tag === tag) && (!id || this.getAttribute('id') === id) && (!cls || (this.getAttribute('class') || '').split(' ').includes(cls)) &&
-      [...attrs.matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/g)].every(([, attr, value]) => value === undefined ? this.hasAttribute(attr) : this.getAttribute(attr) === value);
+      [...attrs.matchAll(/\[([\w-]+)(?:(\*?)="([^"]*)")?\]/g)].every(([, attr, part, value]) => value === undefined ? this.hasAttribute(attr) : part ? (this.getAttribute(attr) || '').includes(value) : this.getAttribute(attr) === value);
   }
   querySelectorAll(selectors) {
     if (/^:scope\s*>/.test(selectors)) { const rest = selectors.replace(/^:scope\s*>\s*/, ''); return this.children.filter(child => child.tag && child.matches(rest)); }   // (:scope > x: the direct children)

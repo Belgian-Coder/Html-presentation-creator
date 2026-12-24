@@ -138,6 +138,7 @@
 .media-shrink-list .is-gain { color: var(--color-teal); font-weight: 600; }
 .media-shrink-total { margin: 0; font-weight: 600; }
 /* Make this file smaller (js 17 fileShrink) */
+.shrink-file-parts { white-space: pre-line; }   /* (one part a line, so the sizes can be added up) */
 .shrink-file-section { display: grid; gap: 6px; min-width: 0; }
 .shrink-file-section h3 { margin: 4px 0 0; font-size: 1em; }
 .shrink-file-box button { display: inline-flex; align-items: center; padding: 5px 10px; white-space: normal; }

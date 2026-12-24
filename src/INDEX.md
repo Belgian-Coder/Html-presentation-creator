@@ -88,7 +88,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/settings.css, 173 lines: Sections 9b-10: still copies, settings panel (cards, search), first part; continues in settings-sheet.css
 - css/settings-sheet.css, 194 lines: Section 10: settings panel, second part: the phone sheet, landscape layout, gallery tiles and clicker set-up
 - css/settings-quick.css, 55 lines: Section 10: Settings › Quick (js 13-settings-quick, round 253): the tiles of the first page (a picture, a name and a state; a switch lights up, a tile of choices holds its buttons), All settings, and the How it works folds of the cards
-- css/settings-rehearsals.css, 238 lines: Section 10: rehearsals, rehearsal voice, projector check
+- css/settings-rehearsals.css, 239 lines: Section 10: rehearsals, rehearsal voice, projector check
 - css/settings-transcripts.css, 46 lines: Section 10: Keep a transcript (js 16-transcript-keeper): the Transcripts window, its lines, and the presenter view's microphone mark
 - css/settings-theme-editor.css, 67 lines: Section 10: the theme editor (Settings › Look): swatches, colour picker, palette and font tiles, live mini slide; touch sizes of the settings panel
 - css/settings-goto.css, 31 lines: Section 10b: Go to… (js 21c-goto, Ctrl+K): the box that finds slides and settings together
@@ -101,10 +101,10 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-core-2.css [editor], 175 lines: Section 13, editor: editor panel, Element tab, picture tools, Crop, the draft and stalled-save questions, the template picker (second half of editor-core)
 - css/editor-help-versions.css [editor], 130 lines: Section 13, editor: Help and learning (shortcuts sheet, What's new, the pop-ups of the ⓘ), File › Earlier versions, the Layout tip chip, First steps
 - css/editor-dialogs.css [editor], 154 lines: Section 13: editor dialogs (versions, tables, grid tools, Fit my talk), first part; continues in editor-dialogs-export.css
-- css/editor-dialogs-export.css [editor], 234 lines: Section 13: editor dialogs, second part: save slides as pictures, reading version, pictures and media, captions
-- css/editor-dialogs-2.css [editor], 196 lines: Section 13: editor dialogs: languages, narration, shrink pictures, compare talk versions, + New slide and New presentation starters, second half of editor-dialogs
+- css/editor-dialogs-export.css [editor], 236 lines: Section 13: editor dialogs, second part: save slides as pictures, reading version, pictures and media, captions
+- css/editor-dialogs-2.css [editor], 197 lines: Section 13: editor dialogs: languages, narration, shrink pictures, compare talk versions, + New slide and New presentation starters, second half of editor-dialogs
 - css/editor-find-share.css [editor], 214 lines: Section 13: editor windows: Find and replace bar, outline, translations and talk versions polish, and the Share and export cards
-- css/editor-new-presentation.css [editor], 81 lines: Section 13: editor windows: After Save and the New presentation theme strip and how to start
+- css/editor-new-presentation.css [editor], 82 lines: Section 13: editor windows: After Save and the New presentation theme strip and how to start
 - css/editor-translate.css [editor], 77 lines: Section 13: editor: reviewing translations (translationReview, js 17-editor-translate-review): row states, slide counts and preview, the glossary panel, and the faint mark of a machine translation on the canvas
 - css/editor-ai.css [editor], 173 lines: Section 13: on-device AI (js 17 onDeviceAI, aiPreview, aiWriting): the On-device AI window, the result window, the Element tab's AI buttons, proofreading in Check my slides
 - css/editor-ai-point.css [editor], 155 lines: Section 13: on-device AI, second part: point and ask above the ask field, the diff marks and the rest of the AI windows (after editor-ai)
@@ -145,7 +145,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 20 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 416 lines: The settings panel markup (filled by the script): Quick (tiles, js 13-settings-quick), then a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY; a card's description is one line, the rest in its How it works fold; data-ui-viewer is the text of a copy for viewing
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 8016 lines, 496 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 8019 lines, 496 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/slide-texts.html, 132 lines: SLIDE TEXTS JSON block: the few words the effects draw inside a slide, in the slides' language (en, nl, fr)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
@@ -159,7 +159,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/03-helpers.js, 413 lines: Section 3: small helpers, first part: safe calls, slide timeouts, the click steps of a slide, shown text, times and dates, file names, storage, picture credits, escapeHtml, hasEditor and hasPresenterView
 - js/03-helpers-data.js, 164 lines: Section 3: small helpers for data and sound: packed JSON blocks, the browser database (IndexedDB), the microphone and the sound recorder, speech language codes, file sizes
 - js/03-helpers-slide-refs.js, 168 lines: Section 3: everything that names a slide (SLIDE_REFS, slideRefs, remapSlideRefs), the counted quiz letters and agenda numbers, the bridge lines and stage directions of the notes
-- js/03b-icons.js, 152 lines: Section 3b: UI_ICONS and uiIcon, the one set of small line icons of the interface
+- js/03b-icons.js, 153 lines: Section 3b: UI_ICONS and uiIcon, the one set of small line icons of the interface
 - js/03c-interface.js, 417 lines: Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles and their arrow keys, toast, fadeOut, playAgain, announce, choiceAria, isTabStop, trapTab, the tab keys, the Needs internet mark)
 - js/03d-zip.js, 126 lines: Section 3d: zipWriter, the one zip writer (stored, or deflated by the browser's CompressionStream) (the editor's exports: slides as pictures, PowerPoint, carousel, show pack; the transcript's subtitles), and zipTextFiles
 - js/04-texts.js, 126 lines: Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block
@@ -319,7 +319,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-save-pick.js [editor], 301 lines: editor methods for saving continued: choosing where to save (pick, replace, save into, write, reload, Save as)
 - js/17-editor-new.js [editor], 270 lines: Section 17: editor methods for a new presentation: the New presentation window (themes, languages, starters) and the starter slides (sample words and the rest: 17-editor-new-2)
 - js/17-editor-new-2.js [editor], 298 lines: Section 17: editor methods continued: sample words in the starter's language, New presentation, New here, Play from here, Export as PDF and the cue sheet
-- js/17-editor-slides.js [editor], 325 lines: Section 17: editor methods for slides (select, change layout; add, duplicate, delete and move are in 17-editor-slides-add)
+- js/17-editor-slides.js [editor], 341 lines: Section 17: editor methods for slides (select, change layout; add, duplicate, delete and move are in 17-editor-slides-add)
 - js/17-editor-slides-add.js [editor], 308 lines: editor methods for slides continued: add, duplicate, delete, detach and move a slide (addSlide to moveSelectedBy)
 - js/17-editor-screen.js [editor], 198 lines: Section 17: editor.build, the editor's screen: top bar, slide list, canvas, panel, animation panel, status bar, and the page-wide listeners
 - js/17-editor-slides-2.js [editor], 305 lines: Section 17: editor methods for slide actions (runAction), redrawing and the status; continues in 17-editor-slide-list, second half of 17-editor-slides
@@ -339,7 +339,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-outline-pictures.js [editor], 354 lines: Section 17: outlineSlides (slides from an outline) and slidePictures (save slides as pictures)
 - js/17-editor-outline-build.js [editor], 156 lines: outlineSlides continued: building the slides from the parsed outline (build, fill, insert)
 - js/17-editor-outline-pictures-2.js [editor], 313 lines: Section 17: slidePictures (File › Share and export… › Pictures: PNG files, zip)
-- js/17-editor-outline-notes.js [editor], 340 lines: Section 17: Paste your notes (round 256): notesBulletOf and notesPrepass (plain notes, Word and Outlook lists read as an outline, line for line), notesFromHtml (pasted text/html as an outline), outlineAutoKind and outlineVary (the layout a slide's words fit; never the same layout three times in a row), outlineSpread (planned times over a talk length) and notesStart (the welcome tile, the New presentation tile and the notes window open Slides from an outline for a new talk)
+- js/17-editor-outline-notes.js [editor], 344 lines: Section 17: Paste your notes (round 256): notesBulletOf and notesPrepass (plain notes, Word and Outlook lists read as an outline, line for line), notesFromHtml (pasted text/html as an outline), outlineAutoKind and outlineVary (the layout a slide's words fit; never the same layout three times in a row), outlineSpread (planned times over a talk length) and notesStart (the welcome tile, the New presentation tile and the notes window open Slides from an outline for a new talk)
 - js/17-editor-outline-thumbs.js [editor], 66 lines: Section 17: slide pictures in the notes window's preview (round 257): every proposed slide drawn small as the layout will make it, its planned time, chapters set apart; a press on a picture opens that slide's layout menu
 - js/17-editor-outline-view.js [editor], 347 lines: Section 17: editorOutline, the Outline view (every slide's title and points as one editable text that writes back into the slides) and outlinePlan (the outline's rows as slides, pure)
 - js/17-editor-outline-view-2.js [editor], 384 lines: Section 17: editorOutline continued: writing the rows back into the slides (commit, titles, points, lists, order) and the keys, paste, grips and chips of the Outline view

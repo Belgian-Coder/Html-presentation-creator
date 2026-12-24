@@ -17,8 +17,7 @@
 .editor .editor-find button[aria-pressed="true"] { background: color-mix(in srgb, var(--color-accent) 22%, transparent); border-color: color-mix(in srgb, var(--color-accent) 60%, transparent); color: var(--color-accent-text, var(--color-accent)); }
 .editor .editor-find :is([data-find="case"], [data-find="word"], [data-find="slide"], [data-find="notes"], [data-find="replace"], [data-find="replace-all"]):not([aria-pressed="true"]) { border-color: var(--color-line); }   /* (an edge: words that can be pressed, not a label) */
 .editor .editor-find [data-find="toggle"] { align-self: stretch; min-width: 22px; padding: 0; }
-.editor-find [data-find="toggle"] .ic { transition: rotate var(--motion-base) var(--ease-out); }
-.editor-find [data-find="toggle"][aria-expanded="true"] .ic { rotate: 90deg; }
+.editor .editor-find [data-find="toggle"][aria-expanded="true"] { background-color: color-mix(in srgb, var(--color-accent) 22%, transparent); color: var(--color-accent-text, var(--color-accent)); }   /* (lit while Replace shows; the swap arrows are not the next-match chevrons) */
 .editor-find .ic.is-up { rotate: -90deg; }
 .editor-find .ic.is-down { rotate: 90deg; }
 .editor .editor-find .editor-find-input { box-sizing: border-box; width: 220px; min-width: 0; flex: 1 1 auto; height: 28px; padding: 0 8px; font-size: var(--fs-md); border-radius: var(--r-sm); }
@@ -38,6 +37,7 @@
 .outline-edit { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .outline-keys { margin: 0; font-size: var(--fs-xs); }
 .editor.is-touch .outline-keys { display: none; }   /* (round 256: a finger has no Tab, Alt+Up or Ctrl+Enter) */
+.outline-quick { margin: 0; }
 .outline-actions { flex-wrap: wrap; align-items: center; }
 .outline-actions .outline-start-note { flex: 1 1 100%; margin: 0; }
 .outline-length { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; font-size: var(--fs-md); }

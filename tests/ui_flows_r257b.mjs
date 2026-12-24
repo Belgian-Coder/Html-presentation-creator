@@ -108,6 +108,7 @@ export async function r257b({ call, evaluate, waitFor, sleep, press, check, prob
     await command('Slides from an outline');
     const fold = await evaluate(`(d => d ? { open: d.open, summary: d.querySelector('summary').textContent, intro: !!d.querySelector('.outline-intro') } : null)(document.querySelector('.outline-syntax'))`);
     check(fold && !fold.open && fold.summary === 'How to write an outline' && fold.intro, 'r257b: E9 the syntax lines are not folded on a touch screen ' + JSON.stringify(fold));
+    check(await evaluate(`(q => !!q && q.getClientRects().length > 0 && /# for a chapter/.test(q.textContent) && !q.closest('details') && q.getBoundingClientRect().bottom <= document.querySelector('.outline-text').getBoundingClientRect().top)(document.querySelector('.outline-quick'))`), 'r257b: I4 the marks to type do not show above the field on a touch screen');
     await closeWindow();
   } else problems.push('r257b: the editor did not open at 1024 x 768 touch');
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });

@@ -79,3 +79,4 @@
 .outline-syntax summary::-webkit-details-marker { display: none; }
 .outline-syntax summary::before { content: "▸"; font-size: .9em; transition-property: rotate; transition-duration: var(--motion-quick); transition-timing-function: var(--ease-out); }
 .outline-syntax[open] summary::before { rotate: 90deg; }
+.outline-syntax > summary { color: var(--color-accent-text, var(--color-accent)); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }   /* (the fold reads as something to press) */

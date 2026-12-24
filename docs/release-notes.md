@@ -21,6 +21,12 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - The audience stays on the hold screen when the presenter view reloads after a long break.
 - On touch screens, the − and + buttons of adjustable numbers are large again.
 - On a tablet or touch board, the full screen button stays inside the bottom bar in a long talk.
+- Change layout puts your chart or table where the new layout's example stood.
+- Make this file smaller lists each part of the file size on its own line.
+- Talk version bars in Settings say "planned" and "rehearsed" beside each time.
+- On a phone, Slides from an outline shows the three marks to type above the field.
+- Find and replace: the button that shows Replace has its own icon.
+- Get feedback says in plain words what changes in your own file.
 
 ## 1.0.14 (23 December 2026)
 

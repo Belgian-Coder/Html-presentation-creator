@@ -231,4 +231,6 @@ audio.capedit-player { background: none; max-height: none; }
 .share-actions:has(> .copy-receipt) { align-items: flex-end; }   /* (the buttons keep the bottom of the card when the closed receipt wraps to two lines in a narrow card) */
 .share-actions > .copy-receipt[open] { flex-basis: 100%; order: 1; text-align: start; }
 .copy-receipt > summary { list-style-position: inside; }   /* (the caret sits inside the card's edge, never outside it) */
+@media (max-width: 1799px), (max-height: 899px) { .share-card[data-card="selfrunning"] .share-actions > .copy-receipt { flex-basis: 100%; order: -1; text-align: start; } }   /* (the narrated lesson matches Get feedback: the receipt on a line above the button; not on a big screen, where the three rows must fit) */
+.share-card:is([data-card="audience"], [data-card="feedback"]) .share-actions > .copy-receipt { text-align: start; }
 .share-actions > .copy-receipt > summary { font-weight: 500; }

@@ -227,11 +227,12 @@
       if (old.querySelector('.qr-code')) content(made).querySelectorAll('.qr-code').forEach(empty => empty.remove());
       ['.fx-webcam', '.break-timer'].forEach(kind => { if (old.querySelector(kind)) content(made).querySelectorAll(kind).forEach(empty => empty.remove()); });
       const carried = '.is-free, table, figure.chart, .video-frame, .sound-badge, .qr-code, .fx-webcam, .break-timer, svg[data-ink]';
+      const taken = new Set();   // (the layout's example charts and tables already replaced, and what came in their place)
       Array.from(old.querySelectorAll(':scope > .is-free, table, figure.chart, .video-frame, .sound-badge, .qr-code, .fx-webcam, .break-timer, :scope > svg[data-ink]')).filter(node => !node.parentElement.closest(carried))
         .forEach(node => {
           let whole = node;   // (an effect's block that holds only this goes along whole)
           while (whole.parentElement !== old && /(^| )fx-/.test(whole.parentElement.getAttribute('class') || '') && whole.parentElement.textContent.trim() === node.textContent.trim()) whole = whole.parentElement;
-          (node.matches('.is-free, svg[data-ink]') ? made : content(made)).append(whole.cloneNode(true));
+          this.placeWhole(made, content(made), node, whole.cloneNode(true), taken);
         });
       old.querySelectorAll(':scope > style[data-element-css]').forEach(style => {   // (one element's own rules go where that element went)
         const id = style.getAttribute('data-element-css');
@@ -251,6 +252,21 @@
       if (finish) designIdeas.finish(made, to, used, finish);   // (a design idea: no example words left, its numbers filled in)
       editorTools.closeClickGaps(made);   // (a click whose part had no place: no empty click left)
       return { made, pictured, unplaced };
+    },
+    /** Puts `copy` of the old slide's part (`node` is the chart, table, box or drawing itself) on the new slide `made`. A chart or table goes where the layout's own example of its kind stands, and only
+        that example goes: it is the layout's, never the user's, so nothing of the old slide is ever dropped. Freely placed parts and drawings go on the slide (a free chart or table takes the example away too). */
+    placeWhole(made, content, node, copy, taken) {
+      const spot = node.matches('svg[data-ink]') ? null : this.exampleSpot(content, node, taken);
+      if (spot) taken.add(copy);
+      if (node.matches('.is-free, svg[data-ink]')) { if (spot) spot.remove(); made.append(copy); } else if (spot) spot.replaceWith(copy); else content.append(copy);
+    },
+    /** The layout's own example chart or table that the old slide's `node` takes the place of (not an effect's data table, not one already replaced), or null. */
+    exampleSpot(content, node, taken) {
+      const kind = node.matches('figure.chart') ? 'figure.chart' : node.matches('table') ? 'table' : '';
+      return (kind && Array.from(content.querySelectorAll(kind)).find(each => {
+        const effect = each.closest('[class*="fx-"], [data-fx]');
+        return !taken.has(each) && !(effect && effect !== content && content.contains(effect)) && !(kind === 'table' && each.closest('figure.chart'));
+      })) || null;
     },
     /** The comments of `nodes` that are not among `homed` (comment texts), each as a stand-in with only the lines that are missing; a comment written twice needs two places. */
     homelessNotes(nodes, homed) {

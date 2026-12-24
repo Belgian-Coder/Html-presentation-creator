@@ -50,7 +50,7 @@
       element.setAttribute('role', 'search');
       element.setAttribute('aria-label', ui('editor.sectionFind'));
       const button = (what, label, inside, extra) => '<button type="button" data-find="' + what + '" data-ui-title="' + label + '" data-ui-aria-label="' + label + '"' + (extra || '') + '>' + inside + '</button>';
-      element.innerHTML = button('toggle', 'editor.findShowReplace', uiIcon('chevron'), ' aria-expanded="true"') +
+      element.innerHTML = button('toggle', 'editor.findShowReplace', uiIcon('swap'), ' aria-expanded="true"') +
         '<div class="editor-find-rows"><div class="editor-find-row">' +
         '<input type="text" class="editor-find-input" data-find-field="find" data-ui-placeholder="editor.find" data-ui-aria-label="editor.find" autocomplete="off" spellcheck="false">' +
         '<span class="editor-find-count" role="status" aria-live="polite"></span>' +

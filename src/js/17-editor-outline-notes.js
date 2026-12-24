@@ -239,6 +239,10 @@
         fold.querySelector('summary').textContent = ui('editor.outlineSyntax');
         intro.replaceWith(fold);
         fold.appendChild(intro);
+        const quick = document.createElement('p');   // (the three marks that matter stay in sight above the field, also once words are typed and the example is gone)
+        quick.className = 'editor-note outline-quick';
+        quick.textContent = ui('editor.outlineQuick');
+        fold.before(quick);
       }
       if (start) {
         const field = document.createElement('label');
