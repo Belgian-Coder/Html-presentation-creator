@@ -3,7 +3,7 @@
 //      the Effect panel's Replace code does the same; the Language label is one word.
 //   B2 one title scale: Settings and the editor's windows, the icon tile on the Theme and colours sheet.   B3 the one close rule: Share and export has the x alone (round 293: no Done).
 //   B4 a toast in the editor on the editor's type scale.   B5 the Animate menu says why Quick animations waits; the floating bar's sparkle says Animate.
-//   B7 the Theme and colours sheet: the same width at 1366 and 1920, its top at the bar's bottom.   B8 Share and export at most 1400 px wide at 1920.
+//   B7 the Theme and colours sheet: the same width at 1366 and 1920, its top at the bar's bottom.   B8 Share and export at most 1560 px wide at 1920 (the cards need that width with Mac fonts).
 //   G2 the editor canvas shows the compare slide's "Now" column whole.   G3 typing, Ctrl+A and typing, and a cut over several code lines replace all of them, one undo step each.
 //   G4 the lit lines stay numbered one after another after a paste or a delete.   G5 a few words pasted into one code line stay an in-line paste with the caret after them; a paste cut at 20,000 characters says so.
 import { quiet } from './quiet.mjs';
@@ -104,7 +104,7 @@ export async function r290b({ call, evaluate, waitFor, sleep, check, problems, s
   if (!await menu('file', 'share-export')) problems.push('r290b B8: File has no Share and export');
   await sleep(500);
   const share = await evaluate(`(c => c && { width: Math.round(c.getBoundingClientRect().width), text: (t => t && parseFloat(getComputedStyle(t).fontSize))(c.querySelector('.share-text')) })(document.querySelector('.editor-dialog:not([hidden]) .editor-dialog-card'))`);
-  check(share && share.width <= 1400 && share.width >= 1000 && (!share.text || share.text >= 15), 'r290b B8: Share and export at 1920 is wider than 1400 px or its words are small ' + JSON.stringify(share));
+  check(share && share.width <= 1560 && share.width >= 1000 && (!share.text || share.text >= 15), 'r290b B8: Share and export at 1920 is wider than 1560 px or its words are small ' + JSON.stringify(share));
   await key('Escape', 'Escape', 27); await sleep(500);
 
   // ---- G3, G4, G5: several code lines, in a fresh editor ----
