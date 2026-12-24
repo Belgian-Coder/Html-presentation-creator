@@ -136,6 +136,8 @@
     if (item.kind === 'title') {
       item.element.setAttribute('data-title', value);
     } else if (item.kind === 'number') {
+      const sample = value !== item.element.getAttribute('data-to') && item.element.closest('[data-sample]');
+      if (sample) sample.removeAttribute('data-sample');
       setCountUpValue(item.element, value);
       item.element.textContent = countUpText(item.element, Number(value));
     } else if (item.kind === 'attribute') {
@@ -275,7 +277,12 @@
             changed.add(item.kind === 'title' ? shown : translatedUnit(item.element, code));   // (before the write: it may replace the node)
             asLanguage(code, () => writeTextItem(item, saved[key].text));
           });
-          copies.forEach((unit, index) => { if (changed.has(unit)) real[index].setAttribute(attribute, deckLanguages.readUnit(unit) || ' '); });   // (emptied on purpose: an empty translation counts as none and would show the original)
+          copies.forEach((unit, index) => {
+            if (!changed.has(unit)) return;
+            real[index].setAttribute(attribute, deckLanguages.readUnit(unit) || ' ');   // (emptied on purpose: an empty translation counts as none and would show the original)
+            const mark = real[index].closest('[data-sample]');
+            if (mark && !unit.closest('[data-sample]')) mark.removeAttribute('data-sample');   // (typed words in a translation: no longer the layout's example)
+          });
         });
       });
     },
@@ -329,6 +336,7 @@
     }
     if (hasPresenterView()) { slidesDrawer.markOutOfDate(); streamDeck.textsSeen++; }   // (the Stream Deck's slide pictures show these texts)
     slideComponents.textChanged(scenes.filter(scene => !slideNames || slideNames.includes(scene.dataset.name)));
+    readingView.renderedKey = '';   // (the reading view draws the slide again: its words changed)
     if (settingsPanel.isOpen()) settingsPanel.render();
     updatePresenterView();
   }

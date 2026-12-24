@@ -49,6 +49,7 @@
     takeOverHold(greeting) {
       if (this.on || !greeting || greeting.held !== true) return;
       this.restore({ on: true, message: greeting.holdMessage });
+      this.render();
       if (!presenter.panel) showToast(ui('hold.note'));
     },
     /** Presenter window: the message field (it can be typed before Hold, through More; a hold screen that is up gets the words on Enter or when the field is left, never letter by letter) and the button. */

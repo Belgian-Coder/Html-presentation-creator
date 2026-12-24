@@ -43,6 +43,13 @@ test('the old table takes the example table\'s place, a second one is added, an 
   assert.equal(effect.querySelectorAll('table').length, 2);
 });
 
+test('two charts or tables on a layout without an example are both kept', () => {
+  const rows = '<table><tbody><tr><td>A</td></tr></tbody></table><table><tbody><tr><td>B</td></tr></tbody></table>';
+  assert.equal(carry(rows, '<p>Intro</p>').querySelectorAll('table').length, 2);
+  assert.equal(charts(carry(CASES.typed + CASES.pasted, '<p>Intro</p>')).length, 2);
+  assert.equal(charts(carry(CASES.typed + '<figure class="chart is-free"><figcaption>Mine</figcaption></figure>', '<p>Intro</p>')).length, 2);
+});
+
 test('a chart and a table do not swap places, and a layout without one gets it appended', () => {
   const other = carry('<table><tbody><tr><td>A</td></tr></tbody></table>', EXAMPLE_CHART);
   assert.equal(charts(other).length, 1);

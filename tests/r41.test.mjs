@@ -249,7 +249,8 @@ test('Texts drawer: a changed example text loses its mark, the same words keep i
 test('a presenter that finds its held audience window again keeps it held, however long it was away (B45)', () => {
   const restored = [], toasts = [];
   const context = load([['takeOverHold', '12b-hold-log.js']], { presenter: { panel: null }, showToast: text => toasts.push(text), ui: key => key });
-  const audienceHold = { on: false, message: 'Back at 2', restore(hold) { restored.push(hold); this.on = hold.on; }, takeOverHold: context.takeOverHold };
+  let renders = 0;
+  const audienceHold = { on: false, message: 'Back at 2', restore(hold) { restored.push(hold); this.on = hold.on; }, render() { renders++; }, takeOverHold: context.takeOverHold };
   audienceHold.takeOverHold({ view: '' });   // (not held)
   audienceHold.takeOverHold(undefined);
   assert.equal(restored.length, 0);
@@ -273,4 +274,25 @@ test('on a touch screen the − and + of an adjustable number keep their larger 
   const css = readRepo('src/css/effects-charts.css');
   const base = css.indexOf('.fx-adjust button { width: 32px'), touch = css.indexOf('@media (hover: none)');
   assert.ok(base >= 0 && touch > base, 'the base size must come before the touch size, or it wins');
+});
+
+test('Texts drawer: a changed translation of an example text loses the example mark too (B17)', () => {
+  const real = parseDocument('<section class="scene" data-name="a"><h2 data-sample="" data-tr-nl="Uw titel">Your headline</h2></section>').querySelector('section');
+  const app = load([['writeTranslations', '14-texts.js']], {
+    deckLanguages: { parse: () => [{ code: 'nl' }], originalCode: 'en', code: 'nl', showIn() {}, readUnit: unit => unit.textContent },
+    cloneWithEmptied: scene => parseDocument(scene.outerHTML).querySelector('section'), collectTextItems: () => [],
+    itemsShownIn: ([shown]) => [{ legacy: 'a#1', element: shown.querySelector('h2') }], translatedUnit: element => element, asLanguage: (code, run) => run(),
+    writeTextItem: item => { item.element.textContent = 'Groei'; item.element.removeAttribute('data-sample'); },
+  });
+  app.writeTranslations.call({ changeKeyOf: () => 'a#1' }, { getElementById: () => null }, [real], { 'a#1': { text: 'Groei' } }, () => true, new Map());
+  const heading = real.querySelector('h2');
+  assert.equal(heading.getAttribute('data-tr-nl'), 'Groei');
+  assert.equal(heading.hasAttribute('data-sample'), false);
+});
+
+test('a held audience window still takes a new theme and changed slide texts', () => {
+  const { ignoresPeerMessage } = load([['ignoresPeerMessage', '05-sync-messages.js']], { sync: { isAudience: true, waitingForSnapshot: false }, audienceIsHeld: () => true });
+  assert.equal(ignoresPeerMessage('look'), false);
+  assert.equal(ignoresPeerMessage('texts'), false);
+  assert.equal(ignoresPeerMessage('goto'), true);
 });

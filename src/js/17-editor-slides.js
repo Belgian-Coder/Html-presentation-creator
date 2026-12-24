@@ -257,7 +257,7 @@
         that example goes: it is the layout's, never the user's, so nothing of the old slide is ever dropped. Freely placed parts and drawings go on the slide (a free chart or table takes the example away too). */
     placeWhole(made, content, node, copy, taken) {
       const spot = node.matches('svg[data-ink]') ? null : this.exampleSpot(content, node, taken);
-      if (spot) taken.add(copy);
+      taken.add(copy);   // (also an appended one: the next chart or table must not take it for an example)
       if (node.matches('.is-free, svg[data-ink]')) { if (spot) spot.remove(); made.append(copy); } else if (spot) spot.replaceWith(copy); else content.append(copy);
     },
     /** The layout's own example chart or table that the old slide's `node` takes the place of (not an effect's data table, not one already replaced), or null. */
