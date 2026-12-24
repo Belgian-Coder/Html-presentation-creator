@@ -208,6 +208,7 @@ export async function final230(ctx) {
     if (await load(683, 384)) {
       await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
       await evaluate(`document.getElementById('btnSettingsFind').click(); 1`); await sleep(500);
+      await waitFor(`(() => { const b = [...document.querySelectorAll('.settings-card button')].find(b => /Rehearsals/.test(b.textContent) && b.getClientRects().length); const top = b ? b.getBoundingClientRect().top : null, same = b && window.__shortcutTop === top; window.__shortcutTop = top; return same; })()`, 8000);   // (B41: on a loaded machine the panel was still moving when the shortcut's place was read)
       const at = await evaluate(`(b => { if (!b) return null; const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, Math.round(r.top)]; })([...document.querySelectorAll('.settings-card button')].find(b => /Rehearsals/.test(b.textContent) && b.getClientRects().length))`);
       if (!at) problems.push('final 230 M3: no shortcut under the revealed search at 683x384');
       else {

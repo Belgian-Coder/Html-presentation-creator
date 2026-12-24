@@ -40,8 +40,8 @@ export async function r297({ call, evaluate, waitFor, sleep, press, check, probl
     const first = await at();
     await sleep(1600);
     check(await at() === first, 'r297 T1: ' + lang + ' ' + w + ': the cover\'s words moved the layout while they came in');
-    const sharp = await evaluate(`[...document.querySelectorAll('#stage > section.scene.is-active .hero > *')].filter(e => e.getClientRects().length).concat([...document.querySelectorAll('#stage > section.scene.is-active .split-part')]).every(e => { const s = getComputedStyle(e); return s.filter === 'none' && s.transform === 'none' && +s.opacity === 1; })`);
-    check(sharp, 'r297 T1: ' + lang + ' ' + w + ': a word of the cover is not sharp and in place after 1.6 s');
+    const sharp = await waitFor(`[...document.querySelectorAll('#stage > section.scene.is-active .hero > *')].filter(e => e.getClientRects().length).concat([...document.querySelectorAll('#stage > section.scene.is-active .split-part')]).every(e => { const s = getComputedStyle(e); return s.filter === 'none' && s.transform === 'none' && +s.opacity === 1; })`, 10000);   // (B41: a loaded machine starts the entrance late; its 1.2 s length is checked from the animations' own times above)
+    check(sharp, 'r297 T1: ' + lang + ' ' + w + ': a word of the cover never came sharp and in place');
   }
   if (await open(1366, 768, '#title', { motion: 'reduce' })) {
     await sleep(300);
@@ -104,7 +104,7 @@ export async function r297({ call, evaluate, waitFor, sleep, press, check, probl
 
   // ---- T5: the pill at 22 px covers no slide words at 1366 x 768 (each slide at its last click; en, and fr, whose words are the longest) ----
   for (const lang of ['en', 'fr']) {
-    if (!await open(1366, 768, '', { query: lang === 'en' ? '' : '?lang=' + lang })) continue;
+    if (!await open(1366, 768, '', { query: lang === 'en' ? '' : '?lang=' + lang, motion: 'reduce' })) continue;   // (I7: less motion shows the same end places without the entrances, so each slide is quiet at once)
     await sleep(1500); await evaluate(`document.body.focus(); 1`);
     const names = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].map(s => s.dataset.name)`);
     const covered = [];
