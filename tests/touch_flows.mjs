@@ -319,6 +319,18 @@ try {
     check(await evaluate(`!document.querySelector('.phone-strip:not([hidden])')`), 'phone 228: a slide without a quiz or poll shows an answer strip');
   });
 
+  // a long talk on a tablet or touch board: the progress marks give way, every bar button stays inside the bar
+  await part('long-bar-tablet', 2, async () => {
+    for (const [w, h] of [[1024, 768], [700, 900]]) {
+      if (!await device(w, h, '?templates=1')) { problems.push(`long bar ${w}x${h}: the presentation did not open`); continue; }
+      const out = await evaluate(`(() => { const bar = document.querySelector('.controls'), box = bar.getBoundingClientRect(), strip = document.getElementById('chapterBar').getBoundingClientRect();
+        return { slides: document.querySelectorAll('.chapter-bar button').length, strip: Math.round(strip.width), marks: Math.round(Math.max(...[...document.querySelectorAll('.chapter-bar button')].map(b => b.getBoundingClientRect().right)) - strip.right),
+          out: [...bar.querySelectorAll(':scope > button')].filter(b => b.getClientRects().length).filter(b => { const r = b.getBoundingClientRect(); return r.right > box.right + .5 || r.left < box.left - .5 || r.right > innerWidth; }).map(b => b.id) }; })()`);
+      check(out.slides > 90, `long bar ${w}x${h}: the talk is not long (${out.slides} slides)`);
+      check(!out.out.length, `long bar ${w}x${h}: buttons outside the bar: ${out.out}`);
+      check(out.marks <= 1 && out.strip > 40, `long bar ${w}x${h}: the progress marks leave their strip (${out.marks} px past a strip of ${out.strip} px)`);
+    }
+  });
   await part('title-one-hint', 3, () => titleOneHint(ctx));
   await part('editor228', 1, () => editor228(ctx));
   await part('editor229', 3, () => editor229(ctx));

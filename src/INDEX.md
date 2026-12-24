@@ -58,7 +58,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/slides-design-layouts.css, 41 lines: Section 7z: design pass, last part: the chapter slides' accent glow, figures under a heading, the demo's AI picture, the plain sample slides (agenda, myth or fact, before and after), boxes and first states of round 302
 - css/slides-closing.css, 40 lines: Section 7z: round 305 design pass: the closing slides as cards (next, myth-fact), first states that wait as a skeleton instead of an empty box (process steps, the Now column of a before and after, poll tracks, the chat's typing bubble), the cockpit-timer's subtitle
 - css/slides-balance.css, 17 lines: Section 7z: round 308 balance pass: a faint count beside a short list (.list-count), a faint question mark beside a question (.ask-mark)
-- css/controls.css, 97 lines: Section 8: controls bar
+- css/controls.css, 98 lines: Section 8: controls bar
 - css/controls-touch.css, 85 lines: Section 8: keyboard on the controls bar and a phone or tablet in the hand (black screen, spotlight, messages and keycaps are in controls-screens.css)
 - css/controls-screens.css, 141 lines: Section 8: over the slide while presenting: black and white screen, the board, the closing grid, an empty file, spotlight, drawn lines, the laser dot, pop-up messages, the first-visit key hint, touch gestures, keycaps
 - css/controls-tips.css, 10 lines: Section 8: the quick tip over a button of the controls bar (js 09-controls-tips controlTips): its name and its key as a keycap

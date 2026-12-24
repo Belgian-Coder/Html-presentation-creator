@@ -20,6 +20,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - Words changed with Find and replace or the Texts drawer are no longer treated as example text.
 - The audience stays on the hold screen when the presenter view reloads after a long break.
 - On touch screens, the − and + buttons of adjustable numbers are large again.
+- On a tablet or touch board, the full screen button stays inside the bottom bar in a long talk.
 
 ## 1.0.14 (23 December 2026)
 
