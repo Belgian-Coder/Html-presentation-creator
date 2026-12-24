@@ -28,6 +28,7 @@
           { id: 'prompter', label: 'prompter.button', tip: 'prompter.tooltip', note: 'connect.more.prompter', run: () => extraWindows.openSingle('prompter'), on: () => extra('prompter'), extra: true },
           { id: 'reading', label: 'readview.button', tip: 'readview.tooltip', note: 'connect.more.reading', run: () => extraWindows.openSingle('reading'), on: () => extra('reading'), extra: true },
           { id: 'operator', label: 'operator.button', tip: 'operator.tooltip', note: 'connect.more.operator', run: () => extraWindows.openSingle('operator'), on: () => extra('operator'), extra: true },
+          { id: 'obs', label: 'obs.button', tip: 'obs.tooltip', note: 'connect.more.obs', run: () => extraWindows.openSingle('obs'), on: () => extra('obs'), extra: true },
           { id: 'overlay', label: 'overlay.button', tip: 'overlay.tooltip', note: 'connect.more.overlay', run: () => broadcastOverlay.open(), on: () => broadcastOverlay.windows().length > 0, extra: true },
         ], true],
         ['connect.devicesHeading', [

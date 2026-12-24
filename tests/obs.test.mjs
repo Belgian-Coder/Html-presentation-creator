@@ -1,0 +1,37 @@
+// Present with OBS (F1): where the camera is, and the boxes drawn for it.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { load, plain } from './helpers.mjs';
+
+const PIECES = ['CAMERA_CORNERS', 'CAMERA_SIZES', 'CAMERA_SHAPES', 'CAMERA_LOOK', 'CAMERA_PLACES', 'cameraPlaceOf', 'cameraPlaceFor', 'obsLayout'];
+const app = () => load(PIECES);
+const node = value => ({ getAttribute: () => value });
+
+test('a data-cam value: words in any order, unknown ones fall back to bottom right, medium, round', () => {
+  const { cameraPlaceOf } = app();
+  assert.deepEqual(plain(cameraPlaceOf('')), { place: 'bottom-right', size: 'm', shape: 'circle' });
+  assert.deepEqual(plain(cameraPlaceOf('l rounded top-left')), { place: 'top-left', size: 'l', shape: 'rounded' });
+  assert.deepEqual(plain(cameraPlaceOf('off')).place, 'off');
+  assert.deepEqual(plain(cameraPlaceOf('nonsense')).place, 'bottom-right');
+});
+
+test('a slide\'s own data-cam wins over the talk\'s', () => {
+  const { cameraPlaceFor } = app();
+  assert.equal(cameraPlaceFor(node('half'), node('off')).place, 'off');
+  assert.equal(cameraPlaceFor(node('half'), node(null)).place, 'half');
+});
+
+test('the boxes: beside and half never cover the slide, full hides it, corners lie over it', () => {
+  const { obsLayout, cameraPlaceOf } = app();
+  const at = value => plain(obsLayout(cameraPlaceOf(value), 1600, 900));
+  for (const value of ['beside-right', 'beside-left', 'half', 'beside-right l rounded', 'beside-left rounded']) {
+    const { pane, box } = at(value);
+    assert.ok(box.x + box.width <= pane.x + .01 || box.x >= pane.x + pane.width - .01, value + ' covers the slide');
+    assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= 1600.01 && box.y + box.height <= 900.01, value + ' leaves the window');
+  }
+  assert.equal(at('full').pane, null);
+  assert.equal(at('off').box, null);
+  assert.equal(at('off').pane.width, 1600);
+  const corner = at('bottom-right');
+  assert.ok(corner.box.x > 1200 && corner.box.y > 500 && corner.pane.width === 1600);
+});

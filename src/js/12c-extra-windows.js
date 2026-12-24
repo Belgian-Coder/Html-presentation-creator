@@ -34,6 +34,7 @@
     /** The windows still open (the list drops the closed ones). */
     alive() {
       this.list = this.list.filter(item => { try { return !!item.win && !item.win.closed; } catch (e) { return false; } });
+      if (liveCamera.inObs && !this.list.some(item => item.view === 'obs')) liveCamera.inObs = false;
       return this.list;
     },
     /** The open window a message came from, or null. */
@@ -135,7 +136,7 @@
       return ui('second.listOnly', { language: item.code ? this.languageName(item.code) : ui('second.windowTitle') });
     },
     /** True for a window the audience sees (not the confidence monitor, the teleprompter, the reading view, the operator window or the overlay). */
-    isAudienceOutput(item) { return WINDOW_KINDS[item.view].audience; },
+    isAudienceOutput(item) { return WINDOW_KINDS[item.view].audience && !WINDOW_KINDS[item.view].capture; },
     /** The extra windows that do not answer or are on another slide, for the check row: [{ item, status }]; audienceOnly leaves out the confidence monitor and the teleprompter. */
     trouble(audienceOnly) {
       return this.alive().filter(item => !audienceOnly || this.isAudienceOutput(item)).map(item => ({ item, status: this.status(item) })).filter(entry => entry.status === 'lost' || entry.status === 'out');

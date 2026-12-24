@@ -37,6 +37,34 @@
     return 'cam.failed';
   }
 
+  /* ---- Present with OBS: where the camera is (data-cam on #deck or a slide: "place size shape") ---- */
+  const CAMERA_PLACES = ['off', ...CAMERA_CORNERS, 'beside-right', 'beside-left', 'half', 'full'];
+  /** A data-cam value made safe: { place, size, shape }; what is missing or unknown becomes the default (bottom right, medium, round). */
+  function cameraPlaceOf(value) {
+    const words = String(value || '').split(/\s+/);
+    return { place: words.find(word => CAMERA_PLACES.includes(word)) || CAMERA_LOOK.corner,
+      size: words.find(word => CAMERA_SIZES.includes(word)) || CAMERA_LOOK.size, shape: words.find(word => CAMERA_SHAPES.includes(word)) || CAMERA_LOOK.shape };
+  }
+  /** The slide's own data-cam, else the talk's. */
+  function cameraPlaceFor(deckElement, scene) { return cameraPlaceOf((scene && scene.getAttribute('data-cam')) || (deckElement && deckElement.getAttribute('data-cam'))); }
+  /** In a window of `width` x `height`: where the slide is drawn (pane, null: hidden) and the camera's box (null: none). */
+  function obsLayout(cam, width, height) {
+    const whole = { x: 0, y: 0, width, height };
+    const size = { s: .24, m: .32, l: .42 }[cam.size], round = cam.shape === 'circle' ? '50%' : '4%';
+    if (cam.place === 'off') return { pane: whole, box: null };
+    if (cam.place === 'full') return { pane: null, box: Object.assign({ radius: '0' }, whole) };
+    if (cam.place === 'half') return { pane: { x: 0, y: 0, width: width / 2, height }, box: { x: width / 2, y: 0, width: width / 2, height, radius: '0' } };
+    if (cam.place.startsWith('beside')) {
+      const slide = width * .72, gap = width * .01, column = width - slide - gap * 2;
+      const tall = cam.shape === 'circle' ? column : Math.min(height - gap * 2, column * 1.6);
+      const left = cam.place === 'beside-left';
+      return { pane: { x: left ? width - slide : 0, y: 0, width: slide, height },
+        box: { x: left ? gap : slide + gap, y: (height - tall) / 2, width: column, height: tall, radius: round } };
+    }
+    const side = height * size, margin = height * .04, [down, right] = cam.place.split('-');
+    return { pane: whole, box: { x: right === 'right' ? width - side - margin : margin, y: down === 'bottom' ? height - side - margin : margin, width: side, height: side, radius: cam.shape === 'circle' ? '50%' : '8%' } };
+  }
+
   /* The camera bubble: shared by the live camera and Record a take (js 20e) */
   const cameraBubble = {
     /** True when this browser can ask for a camera. */
@@ -73,12 +101,14 @@
     users: new Set(),  // the fx-webcam elements on the slide on screen that show the camera
     blurOffered: false,
     remote: { on: false, live: false, asking: false, error: '', blur: false },   // the presenting window: what the audience window said
+    inObs: false,      // the presenting window: the OBS window holds the camera
     /** The look chosen in this browser. */
     look() { return cameraLookOf(storage.read(CONFIG.storageKeys.liveCamera)); },
     /** True when the camera belongs in this window: the audience window, or a presenting window without one. */
-    isHost() { return sync.isAudience ? sync.view === '' : !peerWindow(); },
+    isHost() { return sync.isAudience ? sync.view === '' : !peerWindow() && !this.inObs; },
     /** V or the presenter view's button: the bubble on or off (in the audience window when there is one). */
     toggle() {
+      if (this.inObs) { showToast(ui('obs.cameraThere')); return; }
       if (this.isHost()) { this.set(!this.on, this.look()); return; }
       const want = !(this.remote.on || this.remote.asking);
       this.remote = Object.assign({}, this.remote, { on: want, asking: want, error: '' });

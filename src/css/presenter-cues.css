@@ -94,6 +94,13 @@ html.is-view-operator { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); }
 .op-log-list b { font-weight: 700; }
 @media (max-width: 700px) { .operator, .operator.no-log { grid-template-rows: none; grid-auto-rows: auto; overflow-y: auto; } .op-main { min-height: auto; } .op-log-list { max-height: 40vh; } .op-main { grid-template-columns: 1fr; } .op-now, .op-next { overflow: visible; } .op-card { grid-template-columns: 1fr; grid-template-areas: "word" "cue" "place" "answer"; } .op-answer { justify-items: stretch; } }
 /* the overlay window: only lower thirds on a transparent or key-colour background, inside the safe area (title safe: 5% from each edge) */
+html.is-obs-window :is(.controls, .fullscreen-hint, .toast, .toast-stack, .touch-hint) { display: none !important; }
+html.is-obs-window, html.is-obs-window * { cursor: none !important; }
+.obs-pane { position: absolute; display: grid; place-items: center; overflow: hidden; }
+.obs-cam { position: absolute; z-index: 30; overflow: hidden; pointer-events: none; display: grid; place-items: center; }
+.obs-cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; scale: -1 1; }
+.obs-cam span { position: relative; color: #fff; font: 600 2.2vmin var(--font-body); text-align: center; padding: 1vmin; text-shadow: 0 0 4px #000; }
+.deck.is-obs-test .obs-pane { outline: 4px solid #ff00ff; outline-offset: -4px; }
 html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page, transparent) !important; }
 .deck.is-extra-overlay { background: transparent; }
 .deck.is-extra-overlay::before { display: none; }

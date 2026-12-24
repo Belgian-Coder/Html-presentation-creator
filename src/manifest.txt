@@ -222,6 +222,7 @@ js/12c-extra-windows.js
 js/12c-confidence-prompter.js
 js/12c-operator-desk.js
 js/12c-screens.js
+js/12c-obs-window.js
 js/12c-broadcast-overlay.js
 js/12d-phone-remote-codec.js
 js/12d-phone-remote.js

@@ -114,6 +114,7 @@
     reading: { follows: true, single: true, title: 'readview.windowTitle', key: event => readingView.onKey(event) },
     operator: { follows: true, single: true, title: 'operator.windowTitle' },
     overlay: { follows: true, single: true, title: 'overlay.windowTitle' },
+    obs: { audience: true, capture: true, follows: true, single: true, title: 'obs.windowTitle' },
   };
   const PAGE_PARAMS = new URLSearchParams(location.search);   // (the page's address parameters, read once)
   const EXTRA_VIEW = Object.keys(WINDOW_KINDS).find(view => view && view === PAGE_PARAMS.get('view')) || '';
