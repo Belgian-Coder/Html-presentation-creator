@@ -20,7 +20,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/effects-audience-analysis.css: fx-timer, fx-wheel, fx-scratch, fx-poll
 - css/effects-audience-fun.css: fx-emoji-rain, fx-checklist, fx-particles, fx-parallax, fx-cube
 - css/effects-compare-charts.css: radar, slope, dumbbell, bubble
-- css/effects-live-screen.css: fx-livescreen
+- css/effects-live-screen.css: fx-livescreen, Demo mode
 - css/effects-live-camera.css: The camera bubble, fx-webcam, The presenter view's Camera row, fx-applause
 - css/effects-audience-analysis-2.css: fx-zoom-detail, fx-fireworks, fx-waterfall, fx-multiples
 - css/effects-sankey-whatif.css: fx-sankey, fx-decision, fx-what-if, fx-interval
@@ -128,7 +128,8 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-fx-analysis.js: waterfallRows, waterfallTotal, backdropRgbOf, waterfallInk, waterfallCount, commaPieces, multiplesCells, multiplesLabels, multiplesPanels. Effects: waterfall, multiples
 - js/07-fx-sankey-decision.js: sankeyLines, sankeyLineText, sankeySkippedNote, sankeyFlows, sankeyWords, sankeyPaths, sankeyShares, sankeySources, sankeyLayout, sankeyMeasurer, sankeyLabelRoom, sankeyEstimateNote, sankeyAmountText, sankeyRibbon, +5 more. Effects: sankey, decision
 - js/07-fx-charts-3.js: CHART3_HEIGHT, chartRows, radarWords, chartDelays, chartLiftAxis, chartLeastOverlap, chartPlot, chartWrap, chartAdd, chartSigned, chartTokenText, chartHeadAdd, chartGroup, chartStepper, +4 more
-- js/07-fx-live-screen.js: LIVE_CORNERS, LIVE_RELAY, LIVE_WHOLE, parseLiveCrop, liveCropText, liveCropFit, liveBoxToSource, liveCropFromDrag, liveCropWithin, liveCropClip, liveFrameSize, liveErrorKey, liveScreen. Effects: live-screen. Methods: liveScreen.supported, liveScreen.run, liveScreen.corner, liveScreen.part, liveScreen.button, liveScreen.build, liveScreen.enter, liveScreen.leave, liveScreen.render, liveScreen.fit, liveScreen.start, liveScreen.toggleCamera, liveScreen.pause, liveScreen.stop, liveScreen.clearMedia, liveScreen.setCrop, liveScreen.cropMode, liveScreen.dragStart, liveScreen.tell, liveScreen.outputs, liveScreen.peerElement, liveScreen.attach, liveScreen.sendFrames, liveScreen.frame, liveScreen.message, liveScreen.updateRow, liveScreen.liveOf
+- js/07-screen-link.js: screenLink
+- js/07-fx-live-screen.js: LIVE_CORNERS, LIVE_RELAY, LIVE_WHOLE, parseLiveCrop, liveCropText, liveCropFit, liveBoxToSource, liveCropFromDrag, liveCropWithin, liveCropClip, liveFrameSize, liveErrorKey, liveScreen. Effects: live-screen. Methods: liveScreen.supported, liveScreen.run, liveScreen.corner, liveScreen.part, liveScreen.button, liveScreen.build, liveScreen.enter, liveScreen.leave, liveScreen.render, liveScreen.fit, liveScreen.start, liveScreen.toggleCamera, liveScreen.pause, liveScreen.stop, liveScreen.clearMedia, liveScreen.setCrop, liveScreen.cropMode, liveScreen.dragStart, liveScreen.tell, liveScreen.channel, liveScreen.take, liveScreen.outputs, liveScreen.peerElement, liveScreen.attach, liveScreen.sendFrames, liveScreen.frame, liveScreen.message, liveScreen.updateRow, liveScreen.liveOf
 - js/07-fx-live-camera.js: CAMERA_CORNERS, CAMERA_SIZES, CAMERA_SHAPES, CAMERA_FRAMES, CAMERA_LOOK, cameraLookOf, cameraNext, cameraErrorKey, CAMERA_PLACES, cameraPlaceOf, cameraPlaceFor, cameraCovers, obsLayout, cameraBubble, +1 more. Effects: camera
 - js/07-fx-applause.js: APPLAUSE, applausePart, applauseScore, applauseSample, applauseMeter. Effects: applause
 - js/07-fx-what-if-formula.js: formulaTokens, formulaParse, formulaRun
@@ -141,7 +142,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-effect-settings-code.js: CODE_LANGUAGES, codeTokens, codeInTag, codeLinesHtml, codeHighlightGroups, codeHighlightText, codeTextOf, codeRowText, codeRowSteps, codeWriteRows, codeSetLanguage, codeGuessLanguage, codeSpliceSteps, codeOffsetIn, +2 more
 - js/07-cover-title.js: HERO_TITLE_FLOOR, HERO_LONG_FLOOR, HERO_LINES_FLOOR, HERO_MAX_LINES, HERO_TWO_LINES_GOOD, heroTitleRoom, heroTitleFits, fitHeroTitle, fillWordFits, heroTitleWords, heroTitleGuess, manyLines, fitHeroTitleNow, heroTitleTooBig, +19 more
 - js/08-navigation.js: endsItsLine, screenReader, GLIDING_TRANSITIONS, CUBE_FACING, CLIP_TRANSITIONS, pairMorphItems, smartTransitionOf, calmTransitionOf, sharesHeader, eyebrowOf, keepsHeader, picksTransition, pickTransition, goToSlide, +10 more
-- js/08-navigation-2.js: cinematicOpening, showRevealSteps, leaveScene, dropKeptZoom, cancelPendingReset, goNext, goBack, advanceWithinScene, stepBackWithinScene, goToStep, showCurrentStep, selfRunning, restartCurrentSlide, startOver, +5 more
+- js/08-navigation-2.js: cinematicOpening, showRevealSteps, leaveScene, dropKeptZoom, cancelPendingReset, demoHoldsSlide, goNext, goBack, advanceWithinScene, stepBackWithinScene, goToStep, showCurrentStep, selfRunning, restartCurrentSlide, +6 more
 - js/08-chapter-morph.js: chapterMorph, chapterMorphApplies, chapterMorphPairs
 - js/08-picture-popout.js: picturePopout
 - js/08-talk-end.js: endsTheTalk, endGridLayout, endGridPlace, endGridMove, talkTimeLine, talkEnd. Methods: talkEnd.hasCard, talkEnd.hasHint, talkEnd.hasTitle, talkEnd.titleElement, talkEnd.hintElement, talkEnd.timeElement, talkEnd.cardElement, talkEnd.phoneList, talkEnd.takeNext, talkEnd.tiles, talkEnd.fill, talkEnd.drawTile, talkEnd.firstTiles, talkEnd.prepare, talkEnd.build, talkEnd.watchTiles, talkEnd.unwatch, talkEnd.onKey, talkEnd.zoomOn, talkEnd.open, talkEnd.leave, talkEnd.remove, talkEnd.release, talkEnd.goTo, talkEnd.close
@@ -189,6 +190,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/12c-obs-camera-record.js: CAMERA_STORES, cameraMarksCsv, obsRecorder
 - js/12c-obs-markers.js: silenceTracker, obsMarkerList, markerClock, markerWords, obsMarkerText, obsMarkerEdl, obsMarkers
 - js/12c-obs-link.js: obsAuth, obsSceneAt, obsLink
+- js/12c-demo.js: demoMode
 - js/12c-broadcast-overlay.js: broadcastOverlay, sendConfidence
 - js/12d-phone-remote-codec.js: remoteCodec
 - js/12d-phone-remote.js: remoteSupport, remoteQrSvg, remoteGathered, remoteScanner, phoneRemoteHost. Methods: remoteSupport.webrtc, remoteSupport.scanner, remoteScanner.start, remoteScanner.stop, phoneRemoteHost.isConnected, phoneRemoteHost.isOpen, phoneRemoteHost.open, phoneRemoteHost.close, phoneRemoteHost.build, phoneRemoteHost.say, phoneRemoteHost.render, phoneRemoteHost.showHow, phoneRemoteHost.linkBase, phoneRemoteHost.pair, phoneRemoteHost.failed, phoneRemoteHost.showCode, phoneRemoteHost.takeAnswer, phoneRemoteHost.onConnectionState, phoneRemoteHost.wireChannel, phoneRemoteHost.receive, phoneRemoteHost.point, phoneRemoteHost.send, phoneRemoteHost.sendSlides, phoneRemoteHost.orderKey, phoneRemoteHost.notesText, phoneRemoteHost.sendState, phoneRemoteHost.lost, phoneRemoteHost.disconnect

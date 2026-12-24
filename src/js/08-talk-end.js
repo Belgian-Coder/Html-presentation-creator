@@ -285,6 +285,7 @@
       if (this.element || state.currentIndex < 0) return;
       this.talkMs = presenterTimer.elapsedMs();
       transcriptKeeper.talkEnded();   // (a transcript was kept: Export subtitles… is offered)
+      if (!sync.isAudience && hasPresenterView()) demoMode.forget();
       liveCamera.stopAll(!sync.isAudience);   // (the talk is over: the camera goes off, here and in the audience window, also under its hold screen)
       if (!sync.isAudience) currentScene().querySelectorAll('.fx-livescreen').forEach(el => liveScreen.stop(el));   // (and a shared screen on the last slide)
       this.paused = presenterTimer.initialized && !presenterTimer.paused;

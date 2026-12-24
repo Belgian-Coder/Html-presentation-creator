@@ -45,10 +45,10 @@ test('cancelling a model download that ignores the signal lets the next one star
 test('live screen: a window without the stream gets frames although the audience window has it', () => {
   const sent = [], peer = {}, second = {};
   const { tell } = load([['tell', '07-fx-live-screen.js']], {
-    peerWindow: () => peer, effectSend: (el, data) => sent.push(data), LIVE_RELAY: { everyMs: 100 }, setInterval: () => 7, clearInterval() {},
+    peerWindow: () => peer, effectSend: (el, data) => sent.push(data), LIVE_RELAY: { everyMs: 100 }, setInterval: () => 7, clearInterval() {}, screenLink: { serve() {}, close() {}, has: () => false },
   });
   const run = { stream: {}, relay: 0 };
-  tell.call({ runs: new Map([['el', run]]), outputs: () => [peer, second], attach: (el, win) => (win || peer) === peer, sendFrames() {} }, 'el');
+  tell.call({ runs: new Map([['el', run]]), channel: () => 'fx', outputs: () => [peer, second], attach: (el, win) => (win || peer) === peer, sendFrames() {} }, 'el');
   assert.equal(run.direct, false);
   assert.equal(run.relay, 7);
   assert.equal(sent[0].direct, false);

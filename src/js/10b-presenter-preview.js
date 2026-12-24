@@ -313,6 +313,7 @@
     const index = state.currentIndex;
     const left = stepsLeft();
     liveScreen.updateRow();   // the Live screen row: Share, Pause, Stop for a slide that shows a window live
+    demoMode.updateRow();   // the Demo row: what is shared, Demo and Stop sharing
     liveCamera.updateRow();   // the Camera row: your camera on the slides (V), its corner, size, shape, mirror and blur
     drawNextCue(panel, index, left);
     stepDots.draw(panel, index);

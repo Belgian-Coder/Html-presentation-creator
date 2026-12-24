@@ -165,6 +165,7 @@ js/07-fx-special.js
 js/07-fx-analysis.js
 js/07-fx-sankey-decision.js
 js/07-fx-charts-3.js
+js/07-screen-link.js
 js/07-fx-live-screen.js
 js/07-fx-live-camera.js
 js/07-fx-applause.js
@@ -226,6 +227,7 @@ js/12c-obs-window.js
 js/12c-obs-camera-record.js
 js/12c-obs-markers.js
 js/12c-obs-link.js
+js/12c-demo.js
 js/12c-broadcast-overlay.js
 js/12d-phone-remote-codec.js
 js/12d-phone-remote.js

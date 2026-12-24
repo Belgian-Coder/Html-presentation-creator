@@ -289,6 +289,12 @@
       if (!event.repeat && !sync.isAudience) holdAudience();   // (in the audience window the key does nothing: not the highlighter either)
       return true;
     }
+    if (isKey(event, 'demo') && hasPresenterView()) {
+      event.preventDefault();
+      if (event.repeat) return true;
+      if (sync.isAudience) sendToPeer('demo-key', {}); else demoMode.toggle();
+      return true;
+    }
     if (isKey(event, 'presenter') && !sync.isAudience) {
       event.preventDefault();
       if (hasPresenterView()) presenterGuarded(); else if (!event.repeat) showToast(ui(hasEditor() ? 'toast.noPresenterEditable' : 'toast.noPresenter'));   // (a copy without it: say so, never nothing; an editable copy is not for viewing only)

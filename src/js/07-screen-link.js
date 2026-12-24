@@ -1,0 +1,109 @@
+//@ Section 7: screenLink, a shared picture from the presenting window to the windows that show the slides over a local WebRTC connection (Live screen and Demo), for a file whose windows cannot reach each other.
+//@ uses: sync, peerWindow, postToWindow, extraWindows, hasPresenterView (from 05-sync, 12c-extra-windows, 03c-interface)
+//@ where: shared
+  /* ---- A shared picture over a connection of this computer ----
+     A file opened from disk keeps its windows apart, so a window cannot be given the presenting window's stream. A WebRTC connection between
+     them carries it at full size (no server: iceServers is empty). The signalling goes over the windows' own messages (`share-rtc`), and the
+     window that shows the picture asks for it ({ need }), so a reloaded window gets it again. Until it is connected, the sender relays JPEG
+     frames. `id` names the picture: 'demo', or 'fx:<slide>:<place>' for a live screen on a slide. */
+  const screenLink = {
+    served: new Map(),    // presenting window: id -> { streams: () => ({ screen, camera }), changed() }
+    sending: new Map(),   // presenting window: id -> Map(window -> connection)
+    taking: new Map(),    // showing window: id -> { pc, show, streams, at }
+    /** Presenting window: the windows that can take a connection (the two-pane side-by-side window keeps the frames: both its panes get them). */
+    windows() {
+      const extra = hasPresenterView() ? extraWindows.alive().filter(item => item.view !== 'split' && (extraWindows.isAudienceOutput(item) || item.view === 'obs')).map(item => item.win) : [];
+      return Array.from(new Set([peerWindow(), ...extra].filter(Boolean)));
+    },
+    /** Presenting window: the picture `id` can be asked for; `changed` runs when a connection comes up or goes. */
+    serve(id, streams, changed) { this.served.set(id, { streams, changed }); },
+    /** The streams' names, to know when one was added or went. */
+    key(streams) { return [streams.screen, streams.camera].map(stream => (stream ? stream.id : '')).join(' '); },
+    /** Presenting window: true when window `win` has the picture `id` as it is now (another camera or screen: it is offered again). */
+    has(id, win) {
+      const pc = (this.sending.get(id) || new Map()).get(win), served = this.served.get(id);
+      if (!pc || !served) return false;
+      if (pc.made !== this.key(served.streams())) { this.offer(id, win); return false; }
+      return pc.connectionState === 'connected';
+    },
+    /** Presenting window: a new connection to `win` with the picture's streams. */
+    offer(id, win) {
+      const served = this.served.get(id), streams = served.streams(), peers = this.sending.get(id) || new Map();
+      this.sending.set(id, peers);
+      if (peers.has(win)) peers.get(win).close();
+      peers.delete(win);
+      if (!streams.screen) return;
+      const pc = new RTCPeerConnection({ iceServers: [] });
+      pc.made = this.key(streams);
+      peers.set(win, pc);
+      pc.onicecandidate = event => { if (event.candidate) postToWindow(win, 'share-rtc', { id, ice: event.candidate.toJSON() }); };
+      pc.onconnectionstatechange = () => served.changed();
+      const screen = streams.screen.getVideoTracks()[0];
+      if (screen) screen.contentHint = 'detail';   // (small text stays sharp)
+      const sender = screen && pc.addTrack(screen, streams.screen);
+      if (streams.camera) streams.camera.getVideoTracks().forEach(track => pc.addTrack(track, streams.camera));
+      pc.createOffer().then(offer => pc.setLocalDescription(offer)).then(() => {
+        postToWindow(win, 'share-rtc', { id, offer: pc.localDescription.toJSON(), camera: streams.camera ? streams.camera.id : '' });
+        if (!sender) return undefined;
+        const settings = sender.getParameters();   // (the defaults send 720p or less)
+        settings.degradationPreference = 'maintain-resolution';
+        if (settings.encodings && settings.encodings.length) settings.encodings[0].maxBitrate = 20e6;
+        return sender.setParameters(settings);
+      }).catch(() => {});
+    },
+    /** Showing window: asks for the picture `id` unless a connection is there or being made; `show(role, stream)` gets 'screen' and 'camera'. */
+    ask(id, show) {
+      if (typeof RTCPeerConnection !== 'function' || !peerWindow()) return;
+      const held = this.taking.get(id);
+      if (held) {
+        held.show = show;
+        const state = held.pc && held.pc.connectionState;
+        if (state === 'connected') { this.deliver(held); return; }
+        if (state !== 'failed' && state !== 'closed' && state !== 'disconnected' && Date.now() - held.at < 5000) return;
+        if (held.pc) held.pc.close();
+      }
+      this.taking.set(id, { pc: null, show, streams: {}, at: Date.now() });
+      postToWindow(peerWindow(), 'share-rtc', { id, need: true });
+    },
+    /** Showing window: hands the streams of a connected picture over. */
+    deliver(take) { Object.entries(take.streams).forEach(([role, stream]) => take.show(role, stream)); },
+    /** Showing window: answers an offer. */
+    answer(id, take, data) {
+      if (take.pc) take.pc.close();
+      const pc = take.pc = new RTCPeerConnection({ iceServers: [] });
+      take.streams = {};
+      take.at = Date.now();
+      pc.onicecandidate = event => { if (event.candidate && peerWindow()) postToWindow(peerWindow(), 'share-rtc', { id, ice: event.candidate.toJSON() }); };
+      pc.ontrack = event => { const stream = event.streams[0]; if (stream) take.streams[stream.id === data.camera ? 'camera' : 'screen'] = stream; };
+      pc.onconnectionstatechange = () => { if (take.pc === pc && pc.connectionState === 'connected') this.deliver(take); };
+      pc.setRemoteDescription(data.offer).then(() => pc.createAnswer()).then(answer => pc.setLocalDescription(answer))
+        .then(() => { if (peerWindow()) postToWindow(peerWindow(), 'share-rtc', { id, answer: pc.localDescription.toJSON() }); }).catch(() => {});
+    },
+    /** A `share-rtc` message from window `source`. */
+    signal(source, data) {
+      if (typeof RTCPeerConnection !== 'function' || !source) return;
+      const id = String(data.id || '');
+      if (!sync.isAudience) {
+        if (!this.served.has(id) || !this.windows().includes(source)) return;
+        if (data.need) { this.offer(id, source); return; }
+        const pc = (this.sending.get(id) || new Map()).get(source);
+        if (pc && data.answer) pc.setRemoteDescription(data.answer).catch(() => {});
+        else if (pc && data.ice) pc.addIceCandidate(data.ice).catch(() => {});
+        return;
+      }
+      const take = source === peerWindow() && this.taking.get(id);
+      if (!take) return;
+      if (data.offer) this.answer(id, take, data);
+      else if (data.ice && take.pc) take.pc.addIceCandidate(data.ice).catch(() => {});
+    },
+    /** The picture `id` ends: its connections close (either side). */
+    close(id) {
+      (this.sending.get(id) || new Map()).forEach(pc => pc.close());
+      this.sending.delete(id);
+      const take = this.taking.get(id);
+      if (take && take.pc) take.pc.close();
+      this.taking.delete(id);
+    },
+    /** Presenting window: window `win` just loaded: what was connected to it is gone. */
+    forget(win) { this.sending.forEach(peers => { const pc = peers.get(win); if (pc) { pc.close(); peers.delete(win); } }); },
+  };

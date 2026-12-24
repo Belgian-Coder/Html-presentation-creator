@@ -125,11 +125,19 @@
     state.resetTimers.delete(scene);
   }
 
+  /** True while a demo hides the slide: Next, Back and slide numbers wait, so the same slide and click come back. What the other window says is still done. */
+  function demoHoldsSlide() {
+    if (sync.applyingRemoteMessage || !hasPresenterView() || !demoMode.holds()) return false;
+    if (!sync.isAudience) showToast(ui('demo.blocked'));
+    return true;
+  }
+
   /** Next: first the slide's own clicks and steps, then the next slide.
       The last slide of the talk and the last backup slide stay where they are. */
   function goNext(automatic) {
     if (scenes.length && state.currentIndex < 0) return;   // (the phone remote's page shows no slide: a swipe or a tap moves nothing)
     if (!scenes.length) { emptyDeck.say(); return; }   // (a file without slides: nothing to go to)
+    if (demoHoldsSlide()) return;
     if (nextWaitsForSlide(automatic)) return;   // (round 256: a bouncing clicker's second press while the audience screen still builds the slide)
     if (picturePopout.layer && !playsByItself()) { picturePopout.close(); if (automatic === true) selfRunning.schedule(); return; }   // a picture shown full screen: Next closes it first (a show that plays by itself closes it and goes on)
     picturePopout.close();
@@ -155,6 +163,7 @@
   function goBack() {
     if (scenes.length && state.currentIndex < 0) return;   // (the phone remote's page shows no slide: a swipe or a tap moves nothing)
     if (!scenes.length) { emptyDeck.say(); return; }
+    if (demoHoldsSlide()) return;
     if (picturePopout.close()) return;   // a picture shown full screen: Back closes it first
     if (talkEnd.close()) { updatePresenterView(); return; }   // the closing grid: back to the last slide
     // Back on the first slide of a chapter opened from an agenda goes back to the agenda (section 7)
@@ -244,7 +253,7 @@
     /** The wait is over: the next click or slide, a loop back to the start, or a new wait while the editor or a black screen holds it. */
     fire() {
       this.timer = null;
-      if (editorIsOpen() || deck.classList.contains('is-blank')) { this.schedule(); return; }   // (it waits, then tries again)
+      if (editorIsOpen() || deck.classList.contains('is-blank') || (hasPresenterView() && demoMode.holds())) { this.schedule(); return; }   // (it waits, then tries again)
       if (typeof boothMode !== 'undefined' && boothMode.on) { this.schedule(); return; }   // booth mode (section 16) leads with its own times; after it the slide's own wait starts again
       if (narratedPlay.on || narratedPlay.startBox) { this.schedule(); return; }   // Play narrated leads with the recorded times; a narrated copy waits for its Start
       const scene = currentScene();

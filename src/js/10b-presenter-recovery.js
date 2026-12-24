@@ -238,7 +238,7 @@
     moreKey: event => presenterMore.onKey(event),   // arrows inside the More list move between its items
     open: showPresenterView,
     listen: () => earTalk.toggle(),   // the key Alt+L and the More list's Listen to this slide (round 271)
-    close: () => { liveCamera.stopAll(true); hidePresenterView(); },   // (the camera goes off with the presenter view, in the audience window too)
+    close: () => { demoMode.forget(); liveCamera.stopAll(true); hidePresenterView(); },   // (the camera goes off with the presenter view, in the audience window too)
     applyTexts: translatePresenterView,
     updateChapterTitles: retitleChapterList,
     routeChanged: reorderChapterList,

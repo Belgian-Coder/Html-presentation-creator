@@ -84,6 +84,10 @@
        media                  { slideName, index, playing, time }  presenter -> audience: a video or sound was played, paused or moved (section 7)
        popout                 { slideName, index, open }  a picture of the slide was shown full screen (index: its place among the slide's <img>) or closed (section 8)
        mediacaptions          { on }  the captions of videos and sounds were switched on or off (section 7)
+       demo                   { on, ready, direct }  presenter -> audience: Demo mode (12c-demo): the chosen window or screen over the slide
+       demo-frame             { buffer }  presenter -> audience: a picture of it, while no connection is up
+       demo-key               {}  audience -> presenter: O was pressed there
+       share-rtc              { id, need | offer | answer | ice }  both ways: the WebRTC connection of a shared picture (07-screen-link)
        hold                   { on, message }  presenter -> audience: the hold screen (deck title and the message) is up or gone
        talkend                { on }  the closing grid after the last slide of the talk opened or closed (section 8, talkEnd)
        lang                   { code }  the language of the slides was chosen in the other window: this one shows it too (section 4b)

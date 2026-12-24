@@ -1,5 +1,5 @@
 //@ Section 5: window sync, receiving: messages from the other window (handlePeerMessage, applyPeerMessage), the snapshot and talkResume (a reload keeps the talk's place).
-//@ uses: hasPresenterView, agenda, picturePopout, state, CONFIG, presenter, deck, currentScene, breakTimers, prompter, readAloud (from 02-state, 01-config, 10-timer, 03-helpers, 07-components-media, 12c-confidence-prompter, 13-settings-panel, 16c-read-aloud)
+//@ uses: screenLink, demoMode, hasPresenterView, agenda, picturePopout, state, CONFIG, presenter, deck, currentScene, breakTimers, prompter, readAloud (from 02-state, 01-config, 10-timer, 03-helpers, 07-components-media, 12c-confidence-prompter, 13-settings-panel, 16c-read-aloud)
 //@ where: shared
   /* ---- Messages from the other window: apply exactly what happened there ---- */
   function handlePeerMessage(event) {
@@ -13,6 +13,8 @@
       if (deck.hasAttribute('data-preview-copy') && event.source && event.source === window.opener) window.close();
       return;
     }
+    if (message.type === 'share-rtc') { screenLink.signal(event.source, message.payload || {}); return; }   // (a shared picture's own connection, section 7; it checks who sent it)
+    if (message.type === 'hello' && !sync.isAudience) screenLink.forget(event.source);
     if (extraWindowMessage(event, message)) return;   // (from an extra window of the presenter, or from the translation inside a side-by-side window: section 12c)
     let other = peerWindow();
     let relinked = false;
@@ -81,7 +83,7 @@
     // it would be applied to a slide that is about to be replaced, or twice)
     if (sync.isAudience && sync.waitingForSnapshot && !['snapshot', 'move', 'share', 'overlay'].includes(type)) return true;   // (the stream overlay's settings and lower thirds do not depend on the slide, and during a hold no snapshot comes)
     // the hold screen is up: the audience window takes no slide, click or video from the presenter until the hold ends (its snapshot then brings it to the slide)
-    if (audienceIsHeld() && !['hold', 'snapshot', 'blank', 'move', 'share', 'mediacaptions', 'motion', 'calm', 'camera', 'image', 'laser', 'look', 'texts'].includes(type)) return true;
+    if (audienceIsHeld() && !['demo', 'hold', 'snapshot', 'blank', 'move', 'share', 'mediacaptions', 'motion', 'calm', 'camera', 'image', 'laser', 'look', 'texts'].includes(type)) return true;
     // what the audience window does while it loads (going to its first slide) is not the presenter's: a Next pressed in
     // that moment would be undone. Its hello, which follows, puts both windows on the presenter's slide.
     if (!sync.isAudience && !sync.helloReceived) return true;
@@ -209,6 +211,15 @@
       case 'hint':   // (the projector shows no notes for the presenter: presenterHint)
         if (!sync.isAudience) showToast(String(payload.text || ''));
         break;
+      case 'demo':   // Demo mode on or off (12c-demo)
+        if (hasPresenterView()) demoMode.apply(payload);
+        break;
+      case 'demo-frame':
+        if (hasPresenterView()) demoMode.frame(payload);
+        break;
+      case 'demo-key':   // O in the audience window: the presenting window holds the picture
+        if (!sync.isAudience && hasPresenterView()) setTimeout(() => demoMode.toggle(), 0);   // (after this message: what it tells the windows is not held back)
+        break;
       case 'camera':   // the camera bubble on or off (the audience window holds the camera)
         liveCamera.fromPresenter(payload);
         break;
@@ -243,6 +254,7 @@
       breaks: breakTimers.endTimes(),              // (the countdowns go on, they do not start again)
       effects: effectRuns.list(),              // (a running exercise timer, the wheel's rounds)
       values: adjustableValues.changedList(),   // (numbers changed on the slides, section 7: the slides there start with them)
+      demo: hasPresenterView() ? demoMode.snapshot() : null,   // (Demo mode, when a window or screen is chosen)
       camera: onlyWindow || !peerWindow() ? null : liveCamera.snapshot() });   // (the camera bubble: a camera running here moves to the audience window; with none it stays here)
     send('look', colorSettings.kept());   // (a window without shared storage starts with the presenter's theme and texts)
     send('texts', { saved: storage.read(CONFIG.storageKeys.slideTexts) });
@@ -284,6 +296,7 @@
     showAudienceWaiting(false);
     keepHeldAudienceQuiet();   // (a video that started under the hold screen stops again)
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
+    if (hasPresenterView()) demoMode.apply(payload.demo);
   }
 
   /** The way back to the agenda (agenda.returnTo, with the ones around it) by slide names, for the kept place. */

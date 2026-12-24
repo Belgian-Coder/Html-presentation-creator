@@ -1,5 +1,5 @@
 //@ Effects: live screen (another window, tab or screen shared live into the slide; webcam bubble, crop, pause, stop; the audience window shows it too) and its pure crop helpers.
-//@ uses: effects, effectSend, sync, peerWindow, ui, clamp, showToast, currentScene, presenter, isTouchScreen, slideText, hasPresenterView, extraWindows (from 07-effects-registry, 05-sync, 04-texts, 03-helpers, 03c-interface, 10-timer, 04b-languages)
+//@ uses: screenLink, effects, effectSend, sync, peerWindow, ui, clamp, showToast, currentScene, presenter, isTouchScreen, slideText, hasPresenterView, extraWindows (from 07-effects-registry, 05-sync, 04-texts, 03-helpers, 03c-interface, 10-timer, 04b-languages)
 //@ where: shared
   /* ---- fx-livescreen: a live window in the slide ----
      The HTML as written is the placeholder card (the source's name and a note): the editor, thumbnails, print and still copies show it.
@@ -10,8 +10,8 @@
      camera on or off and stops. Leaving the slide stops the sharing: nothing goes on in the background.
      The audience window: the presenting window holds the capture (only it got the click the browser needs). When it can reach the
      audience window's page (same origin: http, https), it gives that window's video the SAME MediaStream (full frame rate, no second
-     question). When it cannot (a file opened from disk is its own origin in Chrome), it sends pictures: JPEG frames about 10 times a
-     second by postMessage (effectSend), drawn on a canvas there. The extra windows (second language, side by side) get those frames too.
+     question). When it cannot (a file opened from disk is its own origin in Chrome), it connects the two by WebRTC (screenLink) and
+     sends pictures until that is up: JPEG frames about 10 times a second by postMessage (effectSend), drawn on a canvas there. The extra windows (second language, side by side) get those frames too.
      Nothing is recorded or stored; only Export as a video records what the window shows. */
   const LIVE_CORNERS = ['bottom-right', 'bottom-left', 'top-right', 'top-left'];
   const LIVE_RELAY = { everyMs: 100, maxWidth: 1280, quality: 0.72, cameraWidth: 320 };
@@ -161,6 +161,7 @@
       if (!sync.isAudience) { this.stop(el); return; }
       const run = this.runs.get(el);
       if (run) { run.on = false; run.paused = false; }
+      screenLink.close(this.channel(el));
       this.clearMedia(el);
       this.render(el);
     },
@@ -357,12 +358,28 @@
       const run = this.runs.get(el) || {};
       run.peer = peerWindow();
       run.toldAt = Date.now();
-      const windows = this.outputs();
-      run.direct = !!run.stream && windows.length > 0 && windows.map(win => this.attach(el, win)).every(Boolean);   // (every window that shows slides, one by one)
+      const windows = this.outputs(), id = this.channel(el);
+      if (run.stream) screenLink.serve(id, () => ({ screen: run.stream, camera: run.camera }), () => this.tell(el)); else screenLink.close(id);
+      run.direct = !!run.stream && windows.length > 0 && windows.map(win => this.attach(el, win) || screenLink.has(id, win)).every(Boolean);   // (every window that shows slides, one by one: its own video, else a connection)
       effectSend(el, { kind: 'state', on: !!run.stream, paused: !!run.paused, crop: run.crop || null, camera: !!run.camera, direct: run.direct });
       const relay = !!run.stream && !run.direct && windows.length > 0;
       if (relay && !run.relay) run.relay = setInterval(() => this.sendFrames(el), LIVE_RELAY.everyMs);
       if (!relay && run.relay) { clearInterval(run.relay); run.relay = 0; }
+    },
+    /** The name of an element's picture for the connections between windows: its slide and its place on it. */
+    channel(el) {
+      const scene = el.closest('section.scene');
+      return scene ? 'fx:' + scene.getAttribute('data-name') + ':' + Array.from(scene.querySelectorAll('.fx-livescreen')).indexOf(el) : 'fx';
+    },
+    /** A showing window: asks for the connection, whose video takes the place of the frames. */
+    take(el) {
+      screenLink.ask(this.channel(el), (role, stream) => {
+        const run = this.run(el), video = el.querySelector(role === 'camera' ? '.fx-ls-cam-video' : '.fx-ls-video');
+        if (!video || !run.on) return;
+        if (video.srcObject !== stream) video.srcObject = stream;
+        if (!run.paused) video.play().catch(() => {});
+        if (role !== 'camera') { run.relay = false; this.fit(el); this.render(el); }
+      });
     },
     /** The windows that show the slides: the audience window and, from the presenter view, the second-language and side-by-side windows. */
     outputs() {
@@ -426,7 +443,8 @@
         run.crop = data.crop ? parseLiveCrop(liveCropText(data.crop)) : null;
         run.camera = !!data.camera;
         if (!run.on || data.direct) run.relay = false;
-        if (!run.on) this.clearMedia(el);
+        if (!run.on) { this.clearMedia(el); screenLink.close(this.channel(el)); }
+        else if (!data.direct) this.take(el);
         if (!data.camera) { const cam = el.querySelector('.fx-ls-cam-video'); if (cam) cam.srcObject = null; }
         el.querySelectorAll('.fx-ls-video, .fx-ls-cam-video').forEach(video => { if (video.srcObject) { if (run.paused) video.pause(); else video.play().catch(() => {}); } });
         this.fit(el);

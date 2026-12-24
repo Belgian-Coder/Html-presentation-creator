@@ -285,7 +285,9 @@
         return { pane,
           box: { x: rect.left, y: rect.top, width: rect.width, height: rect.height, radius: own.getAttribute('data-shape') === 'circle' ? '50%' : '4%' } };
       }
-      return obsBandLayout(cameraPlaceFor(deck, scene), window.innerWidth, window.innerHeight, band);
+      let cam = cameraPlaceFor(deck, scene);
+      if (demoMode.shown && /^(beside|half|full)/.test(cam.place)) cam = Object.assign({}, cam, { place: cam.place === 'beside-left' ? 'bottom-left' : 'bottom-right' });   // (a demo needs the whole window: the camera waits in a corner)
+      return obsBandLayout(cam, window.innerWidth, window.innerHeight, band);
     },
     /** True while the room sees nothing of the talk: then the camera is covered too. */
     covered() { return isBlank() || audienceHold.on || !!sync.waitingForSnapshot; },

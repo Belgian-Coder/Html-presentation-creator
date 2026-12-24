@@ -83,6 +83,7 @@
       readAloud.stopWords();
       readAloud.stop();   // (Read aloud of the slide ends: no voice or caption behind the editor)
       liveCamera.stopAll();   // (the camera of the talk goes off)
+      if (hasPresenterView()) demoMode.forget();
       stage.querySelectorAll('.fx-livescreen').forEach(el => liveScreen.stop(el));   // (screen sharing and the microphone never run behind the editor)
       stage.querySelectorAll('.fx-applause').forEach(el => applauseMeter.stopListening(el));
       if (!this.model || this.modelLoading) await (this.modelLoading || (this.modelLoading = this.loadModel().finally(() => { this.modelLoading = null; })));   // (a second E press waits for the same question)

@@ -108,6 +108,7 @@
     onToolClick('.presenter-black', () => hapticTick() || setBlank(!isBlank() || isWhite()));
     onToolClick('.presenter-white', () => setBlank(!isWhite(), true));
     onToolClick('.presenter-hold-type', () => audienceHold.reveal());
+    if (panel.querySelector('.presenter-demo-choose')) onToolClick('.presenter-demo-choose', () => demoMode.choose());
     onToolClick('.presenter-pen', () => ink.toggle('pen'));
     onToolClick('.presenter-ink-pdf', () => ink.printPdf());
     onToolClick('.presenter-ink-clear', () => ink.clearAll());

@@ -30,6 +30,7 @@
     readAloud: ['Alt+R'],                // reads the words under or beside the slide aloud, the word being said underlined; Space pauses while it reads (round 251; checked by hand in keyTakenFirst)
     listen: ['Alt+L'],                   // presenter view: reads this slide aloud in your ears (title, words, notes); again or Esc: stop (round 271; checked by hand in keyTakenFirst)
     hold: ['h', 'H'],                    // the audience window shows a hold screen; again: the current slide (round 307: H, also Shift+H; only with the presenter view, checked by hand in commandKey)
+    demo: ['o', 'O'],                    // Demo mode: the chosen window or screen over the slide; again: the slide (12c-demo, only with the presenter view)
     mediaPlay: ['k', 'K'],               // pauses or plays the video of the slide on screen (on a slide that has one; there K does not open the key list: use ?)
     goTo: ['Ctrl+K'],                    // a viewer's Go to… box: slides and settings in one search (section 21c; checked by hand in goToBox.onGlobalKey, not by isKey)
     keyList: ['k', 'K', '?'],            // presenter view: keep the key list open
@@ -64,7 +65,7 @@
     return '<div data-action="' + action + '"><span>' + escapeHtml(ui('keys.' + action)) + '</span><span class="keys-list">' + keys.map(key => '<kbd>' + escapeHtml(key) + '</kbd>').join('') + '</span></div>';
   }
   /** True when a key press is one of the keys of `action` in KEYS. */
-  const isKey = (event, action) => (action === 'hold' ? hasPresenterView() : true) && (KEYS[action].includes(event.key) || (!!event.code && KEYS[action].includes('code:' + event.code)) || (!!event.shiftKey && /^.$/.test(event.key || '') && KEYS[action].includes('Shift+' + event.key.toUpperCase())) || (action === 'highlighter' && !hasPresenterView() && /^h$/i.test(event.key || '')));   // ('code:KeyX': a button that sends no readable key, kept by its code; round 307: Hold is the presenter view's, so a copy without it keeps H and Shift+H as the highlighter, as before)
+  const isKey = (event, action) => (action === 'hold' || action === 'demo' ? hasPresenterView() : true) && (KEYS[action].includes(event.key) || (!!event.code && KEYS[action].includes('code:' + event.code)) || (!!event.shiftKey && /^.$/.test(event.key || '') && KEYS[action].includes('Shift+' + event.key.toUpperCase())) || (action === 'highlighter' && !hasPresenterView() && /^h$/i.test(event.key || '')));   // ('code:KeyX': a button that sends no readable key, kept by its code; round 307: Hold is the presenter view's, so a copy without it keeps H and Shift+H as the highlighter, as before)
 
   /* ---- Letter keys (Settings, WCAG 2.1.4): off, a key of one character without Ctrl, Alt or Meta does nothing
      (speech input types letters). Arrows, Page Up/Down, Space, Enter, Esc, Home, End and a clicker's learned keys still work. */

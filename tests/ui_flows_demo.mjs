@@ -1,0 +1,70 @@
+// Demo mode (F15 part 1a) in a file opened from disk: a fake shared picture, the presenter view, the audience and OBS windows; the same slide after; Hold; a reload; the end of the sharing.
+import { pathToFileURL } from 'node:url';
+import { sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
+
+/** A canvas picture in the place of the window the browser would ask for. */
+const FAKE_SHARE = `(() => { const c = document.createElement('canvas'); c.width = 1920; c.height = 1080; const g = c.getContext('2d'); let n = 0;
+  setInterval(() => { g.fillStyle = 'rgb(0, 128, ' + (n++ % 255) + ')'; g.fillRect(0, 0, 1920, 1080); }, 33);
+  navigator.mediaDevices.getDisplayMedia = async () => (window.__demoShare = c.captureStream(30)); })()`;
+const LAYER = `(() => { const l = document.querySelector('.demo-layer'); if (!l) return null; const v = l.querySelector('video'); return { shown: !l.hidden, width: v.videoWidth, slide: document.querySelector('#stage > section.scene.is-active').dataset.name }; })()`;
+
+export async function demo15(ctx) {
+  const { page, PAGE_STARTED, call, evaluate, waitFor, send, touchScreen, viewport, press, check, leavePage } = ctx;
+  await viewport(1366, 768);
+  await touchScreen(false);
+  await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, screenWidth: 1920, screenHeight: 1080, deviceScaleFactor: 1, mobile: false });   // (a computer's screen: the presenter view opens the audience window)
+  await leavePage(pathToFileURL(page).href);
+  if (!check(await waitFor(PAGE_STARTED, 60000), 'demo: the presentation did not start')) return;
+  await evaluate(FAKE_SHARE);
+  const known = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
+  const sessions = new Map();
+  /** Runs `expression` in the window whose address matches `address` (a window the presenter opened). */
+  const there = async (address, expression) => {
+    const target = (await send('Target.getTargets')).result.targetInfos.find(t => t.type === 'page' && !known.has(t.targetId) && address.test(t.url));
+    if (!target) return null;
+    if (!sessions.has(target.targetId)) sessions.set(target.targetId, (await send('Target.attachToTarget', { targetId: target.targetId, flatten: true })).result.sessionId);
+    return (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessions.get(target.targetId))).result?.result?.value;
+  };
+  const until = async (read, fits, ms = 15000) => { const end = Date.now() + ms; let value; do { value = await read(); if (fits(value)) return value; await sleep(200, true); } while (Date.now() < end); return value; };   // (fixed: a poll of another window)
+  const audience = () => there(/\?audience/, LAYER);
+  const slide = () => evaluate(`document.querySelector('#stage > section.scene.is-active').dataset.name + ' ' + document.querySelectorAll('#stage .is-active .is-revealed').length`);
+  try {
+    await press('o');
+    check(await waitFor(`!document.querySelector('.demo-layer') && /Demo/.test(document.querySelector('.toast')?.textContent || '')`, 5000), 'demo: O with nothing chosen says nothing');
+    await press('p');
+    if (!check(await until(audience, v => v === null || !!v, 1) === null && await waitFor(`!!document.querySelector('.presenter-demo-choose')`, 15000), 'demo: the presenter view has no Demo: choose screen')) return;
+    await until(() => there(/\?audience/, PAGE_STARTED), Boolean);
+    await press('ArrowRight');
+    await evaluate(`document.querySelector('.presenter-demo-choose').click()`);
+    check(await waitFor(`!!document.querySelector('.presenter-demo-row:not([hidden]) video')`, 5000), 'demo: no Demo row after a window was chosen');
+    const at = await slide();
+    for (let round = 1; round <= 3; round++) {
+      await press('o');
+      const on = await until(audience, v => v && v.shown && v.width === 1920);
+      check(on && on.shown && on.width === 1920, 'demo ' + round + ': the audience window does not show the shared picture at 1920 wide ' + JSON.stringify(on));
+      await press('ArrowRight'); await press('PageDown');
+      check(await slide() === at, 'demo ' + round + ': Next moved the slide behind the demo');
+      await press('o');
+      const off = await until(audience, v => v && !v.shown);
+      check(off && !off.shown && await slide() === at, 'demo ' + round + ': the slide did not come back ' + JSON.stringify(off));
+    }
+    await press('o');
+    await until(audience, v => v && v.shown);
+    await press('b'); await press('b');
+    await press('h'); await press('h');
+    const held = await until(audience, v => v && v.shown && v.width === 1920);
+    check(held && held.shown && held.width === 1920, 'demo: the picture did not come back after Black and Hold ' + JSON.stringify(held));
+    await there(/\?audience/, 'location.reload()');
+    const again = await until(audience, v => v && v.shown && v.width === 1920, 30000);
+    check(again && again.shown && again.width === 1920, 'demo: a reloaded audience window did not get the picture again ' + JSON.stringify(again));
+    await evaluate(`(t => { t.stop(); t.dispatchEvent(new Event('ended')); })(window.__demoShare.getVideoTracks()[0])`);
+    const ended = await until(audience, v => v && !v.shown);
+    check(ended && !ended.shown && await evaluate(`document.querySelector('.presenter-demo-row').hidden`), 'demo: the end of the sharing left the demo up ' + JSON.stringify(ended));
+    await press('ArrowRight');
+    check(await waitFor(`(document.querySelector('#stage > section.scene.is-active').dataset.name + ' ' + document.querySelectorAll('#stage .is-active .is-revealed').length) !== ${JSON.stringify(at)}`, 5000), 'demo: Next did not work again after the demo');
+  } finally {
+    for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
+    await call('Emulation.clearDeviceMetricsOverride');
+    await viewport(1366, 768);
+  }
+}
