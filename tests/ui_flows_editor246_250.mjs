@@ -365,7 +365,7 @@ export async function editor250(ctx) {
       // 3. E10: ▾ beside Present from this slide: a menu of the narrated play and the room's tools, Enter runs a row
       await click(`document.querySelector('.editor-present-more')`); await sleep(400);
       const menu = await evaluate(`({ role: document.querySelector('.editor-present-menu')?.getAttribute('role'), rows: [...document.querySelectorAll('.editor-present-menu [data-command]')].map(b => b.dataset.command), focus: document.activeElement.dataset.command, expanded: document.querySelector('.editor-present-more').getAttribute('aria-expanded') })`);
-      check(menu.role === 'menu' && menu.rows.join(' ') === 'ready play rehearse play-narrated connect tech-check operator-window overlay-window' && menu.focus === 'ready' && menu.expanded === 'true', 'editor250: the ▾ beside Present has not the presenting rows ' + JSON.stringify(menu));
+      check(menu.role === 'menu' && menu.rows.join(' ') === 'ready play rehearse play-narrated connect tech-check operator-window obs-window overlay-window' && menu.focus === 'ready' && menu.expanded === 'true', 'editor250: the ▾ beside Present has not the presenting rows ' + JSON.stringify(menu));
       await press('Escape'); await sleep(400);
       // 4. E1: a first-use tip stands above the open Animations timeline
       await evaluate(`document.querySelector('.editor [data-action="view-timeline"]')?.click(); 1`); await sleep(700);
