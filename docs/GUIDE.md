@@ -414,6 +414,20 @@ On a touch screen a swipe sideways over the text turns the slide; on a phone lyi
 
 ![The operator window](operator-window.png)
 
+**Present with OBS.** To record yourself with your slides, use *More › Connect… › More windows › Present with OBS…* (or *File › Windows*). A clean slide window opens, without bar, cursor or messages. Keep your presenter view on another screen; it is never in the recording.
+
+1. In the presenter view, press **Present with OBS…**. Allow the camera when the browser asks.
+2. Drag the window to the screen you record and press **F11**, so it fills that screen.
+3. In OBS, add a **Window Capture** source and pick the window *OBS slides*. Set the OBS video size to 1920 x 1080.
+4. Add your microphone as an **Audio Input Capture** source.
+5. Press **Start Recording** in OBS and give your talk from the presenter view.
+
+- **Where the camera is.** Set it in the editor, Slide tab, **Camera in OBS**: a corner over the slide, beside the slide (nothing is covered), half the screen, full screen or no camera. The talk has one choice, and each slide can have its own. A camera you placed on a slide (*Insert › Camera*) wins there. *Check my slides* says when a corner camera covers words.
+- **Keys in the OBS window.** **C** switches the camera between *drawn in the window* and an *opening*: a flat colour that OBS can remove. **B** changes that colour (green, blue, magenta). **T** shows a test picture with the camera box and its size.
+- **Using your camera in OBS instead** (for background removal or filters). Press **C**. Add a **Video Capture Device** source under the window capture, add a **Color Key** filter to the window capture for the colour, and move the camera so it fills the opening. A camera has one place in OBS, so use one place for the whole talk.
+- **The picture freezes or is black.** Keep the window visible: a covered or minimised window can stop drawing. If Window Capture is black, turn off *Use hardware acceleration* in Chrome's settings and restart Chrome, or use OBS's *Display Capture*.
+- **Sound and black screen.** OBS records your microphone, not the window. Hold, black and white screen also cover the camera.
+
 **Broadcast overlay.** *More › Connect… › More windows › Broadcast overlay*, *File › Windows › Broadcast overlay… (All menus)*, or `?view=overlay`. A window to capture for a stream or recording (OBS and others). It shows only lower thirds, inside the safe area, in the deck's own fonts and colours.
 - **Lower third.** It shows the speaker, the role and the chapter label. Give a speaker a role in the Slide tab's **Role of this speaker**.
 - **When.** At each chapter, at each slide, or only when you press **Show lower third** in your presenter view. You also choose how many seconds it stays. A cue `Lower third: Name / Role | at click 1` shows its own words.

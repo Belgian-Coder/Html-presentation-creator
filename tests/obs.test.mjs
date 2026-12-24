@@ -35,3 +35,12 @@ test('the boxes: beside and half never cover the slide, full hides it, corners l
   const corner = at('bottom-right');
   assert.ok(corner.box.x > 1200 && corner.box.y > 500 && corner.pane.width === 1600);
 });
+
+test('a corner camera covers words under it, not beside it; beside and off cover nothing', () => {
+  const { cameraCovers, cameraPlaceOf } = load(PIECES.concat('cameraCovers'));
+  const under = { x: 1400, y: 700, width: 100, height: 40 }, above = { x: 100, y: 100, width: 300, height: 60 };
+  assert.equal(cameraCovers(cameraPlaceOf('bottom-right'), under, 1600, 900), true);
+  assert.equal(cameraCovers(cameraPlaceOf('bottom-right'), above, 1600, 900), false);
+  assert.equal(cameraCovers(cameraPlaceOf('beside-right'), under, 1600, 900), false);
+  assert.equal(cameraCovers(cameraPlaceOf('off'), under, 1600, 900), false);
+});

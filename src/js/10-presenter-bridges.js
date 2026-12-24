@@ -106,6 +106,8 @@
   function openOperatorWindow() { if (hasPresenterView()) presenterView.openOperator(); }
   /** Opens the broadcast overlay window from the presenter view. */
   function openOverlayWindow() { if (hasPresenterView()) presenterView.openOverlay(); }
+  /** Present with OBS… from the File menu. */
+  function openObsWindow() { if (hasPresenterView()) extraWindows.openSingle('obs'); }
   /** Sets up the extra windows of the presenter view. */
   function setUpExtraWindow() { if (hasPresenterView()) extraWindows.setUp(); }
   /** The reading view: opened as an extra window of a copy that has the presenter view (true), else by readingView itself. */

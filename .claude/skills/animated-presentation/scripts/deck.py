@@ -900,6 +900,11 @@ def check_deck_lists(deck, slides, errors, warnings):
                         errors.append('data-rehearsal-audio on #deck: "%s" is not a sound (audio) in the assets block' % r['asset'])
         except ValueError as error:
             errors.append('data-rehearsal-audio on #deck: not valid JSON (%s)' % error)
+    camera_words = {'off', 'bottom-right', 'bottom-left', 'top-left', 'top-right', 'beside-right', 'beside-left', 'half', 'full', 's', 'm', 'l', 'circle', 'rounded'}
+    for where, node in [('#deck', deck_node)] + [(s.get('data-name') or '?', s) for s in slides]:   # where the camera is in the OBS window: "place size shape"
+        unknown = [word for word in (node.get('data-cam') or '').split() if word not in camera_words] if node else []
+        if unknown:
+            warnings.append('data-cam on %s: unknown word "%s" (use a place, s m l, circle or rounded)' % (where, unknown[0]))
     roles = deck_node.get('data-speaker-roles') if deck_node else None   # the speakers' roles for the broadcast overlay (round 34B): {"Anna": "Head of product"}
     if roles:
         try:

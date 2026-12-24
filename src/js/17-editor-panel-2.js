@@ -106,6 +106,7 @@
         editorCues.fieldHtml(scene) + '</details>' +        // Production cues of this slide and the role of its speaker
         // Layout: what the slide shows besides its own content
         '<h4 data-ui="editor.sectionSlideLayout"></h4>' +
+        editorCamera.fieldHtml(scene) +
         '<label class="editor-check"><input type="checkbox" data-slide-field="noFooter"' + (scene.hasAttribute('data-no-footer') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.noFooterHere')) + '</span></label>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="hideLogo"' + (scene.hasAttribute('data-hide-logo') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.hideLogoHere')) + '</span></label>' +
         // Timing: the planned time and moving on by itself (the transition's speed, preview and deck-wide actions sit under its tile)

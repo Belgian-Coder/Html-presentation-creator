@@ -1,6 +1,6 @@
 ---
 description: Present with OBS: a clean recording window with a camera opening, cutouts per slide, and a set-up guide
-status: planned
+status: built
 ---
 
 # Present with OBS (F1, part 1 of 3)
@@ -39,4 +39,5 @@ transparent windows (window capture does not keep them), the WebSocket link, You
 no controls, boxes match the layout, camera asked only in the window way, hold covers it, audience window unchanged.
 A real OBS recording by hand stays open (OBS is not on the test machines).
 
-- [ ] window kind, camera, layouts  - [ ] editor field, checks  - [ ] guide, release note
+- [x] window kind, camera, layouts  - [x] editor field, checks  - [x] guide, release note
+- [ ] a real OBS recording by hand

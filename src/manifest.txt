@@ -286,6 +286,7 @@ js/17-editor-routes.js
 js/17-editor-routes-2.js
 js/17-editor-routes-view.js
 js/17-editor-cues.js
+js/17-editor-camera.js
 js/17-editor-core.js
 js/17-editor-core-editor.js
 js/17-editor-undo.js

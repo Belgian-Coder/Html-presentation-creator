@@ -1,0 +1,30 @@
+//@ Section 17: editorCamera (the Slide tab's Camera in OBS: the talk's place, size and shape, and this slide's own place; data-cam).
+//@ uses: editor, ui, escapeHtml, cameraPlaceOf, CAMERA_PLACES, CAMERA_SIZES, CAMERA_SHAPES
+//@ where: editor-only
+  const editorCamera = {
+    /** The fields: this slide's place (or as the whole talk), then the talk's place, size and shape. */
+    fieldHtml(scene) {
+      const talk = editor.model.getElementById('deck').getAttribute('data-cam'), own = scene.getAttribute('data-cam') || '', now = cameraPlaceOf(talk);
+      const select = (field, values, chosen, label, first) => editor.field(label, '<select data-slide-field="' + field + '">' + (first ? '<option value="">' + escapeHtml(ui(first)) + '</option>' : '') +
+        values.map(value => '<option value="' + value + '"' + (value === chosen ? ' selected' : '') + '>' + escapeHtml(ui('obs.word.' + value)) + '</option>').join('') + '</select>');
+      return '<details class="editor-more-text" data-more="slideCamera"' + (own ? ' open' : '') + '><summary>' + escapeHtml(ui('editor.camera')) + '</summary>' +
+        select('camSlide', CAMERA_PLACES, own, 'editor.cameraSlide', 'editor.cameraAsTalk') +
+        select('camTalk', CAMERA_PLACES, now.place, 'editor.cameraTalk') +
+        select('camSize', CAMERA_SIZES, now.size, 'editor.cameraSize') +
+        select('camShape', CAMERA_SHAPES, now.shape, 'editor.cameraShape') +
+        '<p class="editor-note">' + escapeHtml(ui('editor.cameraNote')) + '</p></details>';
+    },
+    /** A changed field: one undo step. */
+    assign(scene, field, value) {
+      const deck = editor.model.getElementById('deck');
+      editor.edit(() => {
+        if (field === 'camSlide') {
+          if (CAMERA_PLACES.includes(value)) scene.setAttribute('data-cam', value); else scene.removeAttribute('data-cam');
+          return;
+        }
+        const now = cameraPlaceOf(deck.getAttribute('data-cam'));
+        now[{ camTalk: 'place', camSize: 'size', camShape: 'shape' }[field]] = value;
+        deck.setAttribute('data-cam', now.place + ' ' + now.size + ' ' + now.shape);
+      }, field === 'camSlide' ? { node: scene } : undefined);
+    },
+  };

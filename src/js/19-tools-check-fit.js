@@ -84,6 +84,19 @@
       }
       const heavy = !found.length && this.topHeavyOf(copy);   // (round 256: content that ends high with empty room below; Centre in the free room)
       if (heavy) found.push([twin(content), ui('editor.checkTopHeavy', { percent: heavy }), ['centre'], 'heavy']);
+      // a corner camera of the OBS window that lies over words or pictures (only when the talk or the slide says where the camera is)
+      const talk = editor.model.getElementById('deck');
+      if ((scene.hasAttribute('data-cam') || talk.hasAttribute('data-cam')) && !copy.querySelector('.fx-webcam')) {
+        const cam = cameraPlaceFor(talk, scene), slide = copy.getBoundingClientRect();
+        const under = Array.from(copy.querySelectorAll('h1, h2, h3, p, li, td, th, blockquote, b, small, img, svg.chart')).find(element => {
+          if (element.closest('.speaker-notes, [hidden]')) return false;
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          const rect = element.matches('img, svg') ? element.getBoundingClientRect() : range.getBoundingClientRect();   // (the words, not the block's empty rest)
+          return cameraCovers(cam, { x: rect.left - slide.left, y: rect.top - slide.top, width: rect.width, height: rect.height }, slide.width, slide.height);
+        });
+        if (under) found.push([twin(under), ui('editor.checkCamera'), [], 'camera']);
+      }
       const overImagery = [];
       this.contrastProblems(copy, overImagery).forEach(({ element, ratio, need }, target) => {
         const words = this.textOf(element), model = twin(target);

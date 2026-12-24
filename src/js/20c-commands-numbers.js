@@ -142,7 +142,7 @@
     },
     /** Round 250: ▾ beside Present from this slide: the other ways to present and the tools for the room (Connect, Tech check, the operator and overlay windows), as menu rows. */
     openPresentMenu(button) {
-      const rows = ['ready', '-', 'play', 'rehearse', '-', 'play-narrated', '-', 'connect', 'tech-check', 'operator-window', 'overlay-window'].map(row => this.menuRowHtml(row)).join('').replace(/^(<hr>)+|(<hr>)+$/g, '').replace(/(<hr>){2,}/g, '<hr>');
+      const rows = ['ready', '-', 'play', 'rehearse', '-', 'play-narrated', '-', 'connect', 'tech-check', 'operator-window', 'obs-window', 'overlay-window'].map(row => this.menuRowHtml(row)).join('').replace(/^(<hr>)+|(<hr>)+$/g, '').replace(/(<hr>){2,}/g, '<hr>');
       editorLayers.openList(button, 'editor-menubar-menu editor-present-menu', rows);   // (the menu bar's rows and look)
       const list = editorLayers.historyList;
       if (list) list.addEventListener('click', event => { const row = event.target.closest('[data-command]'); if (row && row.getAttribute('aria-disabled') !== 'true') { editorLayers.closeHistory(); this.runCommand(row.dataset.command); } });

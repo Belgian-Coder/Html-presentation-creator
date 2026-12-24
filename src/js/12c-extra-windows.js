@@ -34,7 +34,6 @@
     /** The windows still open (the list drops the closed ones). */
     alive() {
       this.list = this.list.filter(item => { try { return !!item.win && !item.win.closed; } catch (e) { return false; } });
-      if (liveCamera.inObs && !this.list.some(item => item.view === 'obs')) liveCamera.inObs = false;
       return this.list;
     },
     /** The open window a message came from, or null. */
@@ -178,6 +177,7 @@
     startTimer() {
       if (this.timer) return;
       this.timer = setInterval(() => {
+        if (liveCamera.inObs && !this.of('obs').length) liveCamera.inObs = false;   // (the OBS window closed: the camera is free again)
         if (!this.alive().length) { clearInterval(this.timer); this.timer = 0; this.renderRow(); return; }
         this.pingAll();
         this.sendState();

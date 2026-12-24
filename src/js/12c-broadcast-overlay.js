@@ -247,4 +247,8 @@
     greet: item => broadcastOverlay.sendConfig(item),   // (the window answers with what it shows: none after a reload, still its lower third after a slow spell)
     setUp: () => broadcastOverlay.setUp(), key: event => broadcastOverlay.onKey(event), onCaption: caption => broadcastOverlay.caption(caption),
   });
+  Object.assign(WINDOW_KINDS.obs, {
+    reply: { 'obs-camera': (item, payload) => obsWindow.onReply(payload) },   // (the camera is drawn there, or given back)
+    setUp: () => obsWindow.setUp(), key: event => obsWindow.onKey(event),
+  });
 /* PRESENTER-ONLY-END */

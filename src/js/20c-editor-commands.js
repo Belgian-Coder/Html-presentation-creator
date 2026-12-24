@@ -99,6 +99,7 @@
     ['save', 'cmd.save', 'Ctrl+S', { action: 'save' }], ['save-as', 'cmd.saveAs', 'Ctrl+Shift+S', { action: 'save-as' }], ['export-no-presenter', 'cmd.exportNoPresenter', '', { action: 'export-no-presenter' }, '', 'cmd.exportNoPresenterHint'], ['export-slides-only', 'cmd.exportSlidesOnly', '', { action: 'export-slides-only' }, '', 'cmd.exportSlidesOnlyHint'], ['export-clean', 'cmd.exportClean', '', { action: 'export-clean' }, '', 'cmd.exportCleanHint'], ['new', 'cmd.new', '', { action: 'new' }], ['play', 'cmd.play', '', { action: 'play' }],
     ['slide-cues', 'cmd.slideCues', '', () => editorCommands.revealSetting('slide', { attribute: 'data-cue-first', value: '1', nth: 0 })],   // the slide's production cues
     ['operator-window', 'cmd.operatorWindow', '', () => openOperatorWindow()],   // the operator window for the production cues
+    ['obs-window', 'cmd.obsWindow', '', () => openObsWindow()],   // the clean slide window for OBS
     ['overlay-window', 'cmd.overlayWindow', '', () => openOverlayWindow()],   // the broadcast overlay
     ['share-export', 'cmd.shareExport', '', () => editorShare.open()],   // one window of cards for the commands below
     ['show-pack', 'cmd.showPack', '', () => editorShowPack.open(), '', 'cmd.showPackHint'],

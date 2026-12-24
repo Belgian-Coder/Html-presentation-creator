@@ -47,6 +47,7 @@ Deck settings are attributes on `<div class="deck" id="deck">`. `deck.py set-dec
 | `data-no-editor`, `data-no-presenter` | boolean | Hide the E or P button in a stripped copy |
 | `data-smart-transitions` | boolean | A slide without its own `data-transition` gets one by itself: morph when it shares a part with the slide before, a push into a new chapter, else the usual one. New decks have it |
 | `data-optional-chapters` | JSON list of the first slides' names: `["demo","q-and-a"]` | Chapters that *can be left out*: the presenter view's time recovery suggests them when the talk runs late. Not in new or slides-only copies |
+| `data-cam` | `bottom-right m circle` | Where the camera is in the OBS window (*Present with OBS*): `off`, a corner (`bottom-right`, `bottom-left`, `top-left`, `top-right`), `beside-right`, `beside-left`, `half` or `full`; then `s`, `m` or `l` and `circle` or `rounded`. A slide's own `data-cam` (usually one place word) wins |
 | `data-speaker-roles` | JSON object: `{"Anna":"CFO"}` | Role of each speaker (`data-speaker` on slides) for the broadcast overlay's lower third. Private: dropped from copies without the editor or presenter view |
 | `data-sample-deck` | boolean | Marks the example file as shipped: the editor's start screen offers *Look around the example*. Every file the editor writes drops it, so never add it to your own file |
 

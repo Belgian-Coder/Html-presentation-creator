@@ -104,10 +104,6 @@
     },
     release() { cameraBubble.stop(this.stream); this.stream = null; },
   };
-  Object.assign(WINDOW_KINDS.obs, {
-    setUp: () => obsWindow.setUp(), key: event => obsWindow.onKey(event),
-    reply: { 'obs-camera': (item, payload) => obsWindow.onReply(payload) },
-  });
   /** The presenting window: the OBS window holds the camera (or gave it back); a camera running here or in the audience window stops. */
   obsWindow.onReply = payload => {
     const own = !!(payload && payload.own);

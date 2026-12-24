@@ -46,7 +46,12 @@
       size: words.find(word => CAMERA_SIZES.includes(word)) || CAMERA_LOOK.size, shape: words.find(word => CAMERA_SHAPES.includes(word)) || CAMERA_LOOK.shape };
   }
   /** The slide's own data-cam, else the talk's. */
-  function cameraPlaceFor(deckElement, scene) { return cameraPlaceOf((scene && scene.getAttribute('data-cam')) || (deckElement && deckElement.getAttribute('data-cam'))); }
+  function cameraPlaceFor(deckElement, scene) { return cameraPlaceOf(((scene && scene.getAttribute('data-cam')) || '') + ' ' + ((deckElement && deckElement.getAttribute('data-cam')) || '')); }   // (first word of a kind wins)
+  /** True when a camera in a corner lies over `rect` (a box in slide coordinates of `width` x `height`). */
+  function cameraCovers(cam, rect, width, height) {
+    const box = /^(top|bottom)-/.test(cam.place) && obsLayout(cam, width, height).box;
+    return !!box && rect.width > 0 && rect.height > 0 && rect.x < box.x + box.width && rect.x + rect.width > box.x && rect.y < box.y + box.height && rect.y + rect.height > box.y;
+  }
   /** In a window of `width` x `height`: where the slide is drawn (pane, null: hidden) and the camera's box (null: none). */
   function obsLayout(cam, width, height) {
     const whole = { x: 0, y: 0, width, height };
