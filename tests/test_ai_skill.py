@@ -8,6 +8,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from contextlib import redirect_stdout
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -112,8 +113,10 @@ class CheckAndExtract(unittest.TestCase):
         part = os.path.join(src, build.SKILL_PART)
         with open(part, 'rb') as handle:
             before = handle.read()
-        with redirect_stdout(io.StringIO()) as out:
-            build.extract(build.OUTPUT, [])
+        page = os.path.join(self.dir, 'Presentation.html')   # (a copy: extract of the built file itself writes it, and other checks read the real one at the same time)
+        shutil.copy(build.OUTPUT, page)
+        with mock.patch.object(build, 'OUTPUT', page), redirect_stdout(io.StringIO()) as out:
+            build.extract(page, [])
         with open(part, 'rb') as handle:
             self.assertEqual(handle.read(), before)
         self.assertNotIn('ai-skill', out.getvalue())
