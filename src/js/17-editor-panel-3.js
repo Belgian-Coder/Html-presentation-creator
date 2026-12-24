@@ -137,7 +137,7 @@
       }
       else if (field === 'backup') { this.edit(() => this.slideTargets(scene).forEach(one => { one.toggleAttribute('data-backup', value); this.changedNodes.add(one); }), { node: scene }); showToast(ui(value ? 'editor.backupOn' : 'editor.backupOff')); }
       else if (field === 'speaker') editorSpeakers.assign(scene, value);   // the chapter's speaker
-      else if (field.startsWith('cam')) editorCamera.assign(scene, field, value);   // where the camera is in the OBS window
+      else if (field.startsWith('cam') || field.startsWith('zoom')) editorCamera.assign(scene, field, value);   // where the camera is in the OBS window
       else if (field === 'cues') editorCues.assign(scene, value);   // the production cues of the slide
       else if (field === 'speakerRole') editorCues.assignRole(scene, value);   // the role of the speaker, for the broadcast overlay
       else if (field === 'rejoin') editorLesson.assignRejoin(scene, value);   // where extra help ends

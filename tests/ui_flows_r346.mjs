@@ -53,6 +53,32 @@ export async function r346({ evaluate, waitFor, check, press, freshPage, startEd
   check(await waitFor(`!(${pane}) && !!document.querySelector('.obs-cam video') && getComputedStyle(document.querySelector('.obs-cam')).backgroundColor !== 'rgb(0, 177, 64)'`, 5000), 'r346: leaving YouTube mode did not bring the normal camera back');
   await press('c'); await press('c');   // (Add me later again, as the next lines expect)
   await press('c');   // (back to the camera in the window: the kept choice must not change the next part)
+  // F7: with Zoom on each click a click item (text, chart, picture) zooms to itself, one set to never does not, and off is no zoom
+  if (!check(await freshPage(pathToFileURL(page).href + '#numbers'), 'r346: the talk did not open for the zoom')) return;
+  await evaluate(`(() => { const scene = document.querySelector('.scene.is-active');
+    scene.querySelectorAll('[data-reveal-step]').forEach(element => element.removeAttribute('data-reveal-step'));
+    [['p', 1, 80], ['svg', 2, 700], ['img', 3, 1300], ['p', 4, 80]].forEach(([tag, step, left]) => {
+      const made = tag === 'svg' ? document.createElementNS('http://www.w3.org/2000/svg', 'svg') : document.createElement(tag);
+      const box = document.createElement('div');
+      box.style.cssText = 'position:absolute;left:' + left + 'px;top:600px;width:220px;height:160px';
+      box.setAttribute('data-reveal-step', step);
+      if (step === 4) box.setAttribute('data-zoom-in', 'off');
+      box.appendChild(made);
+      scene.appendChild(box);
+    });
+    document.getElementById('deck').setAttribute('data-auto-zoom', 'on'); })()`);
+  const zoom = `[document.querySelector('.stage').style.getPropertyValue('--step-zoom'), document.querySelector('.stage').style.getPropertyValue('--step-zoom-shift')].join(' ')`;
+  const seen = [];
+  for (let step = 1; step <= 3; step++) {
+    await press('ArrowRight');
+    check(await waitFor(`${zoom}.startsWith('1.8 ') && !${JSON.stringify(seen)}.includes(${zoom})`, 5000), 'r346: click ' + step + ' did not zoom to its own part');
+    seen.push(await evaluate(zoom));
+  }
+  await press('ArrowRight');
+  check(await waitFor(`${zoom}.startsWith('1 ')`, 5000), 'r346: a part set to never zoom was zoomed');
+  await evaluate(`document.getElementById('deck').removeAttribute('data-auto-zoom'); 1`);
+  await press('ArrowLeft');
+  check(await waitFor(`${zoom}.startsWith('1 ')`, 5000), 'r346: Zoom on each click stayed on after it was switched off');
   // the editor: Camera in OBS for the talk and for one slide, and Check my slides names a camera over words
   if (!check(await startEditor(1366, 900, false, page, 'numbers'), 'r346: the editor did not open')) return;
   const choose = (field, value) => evaluate(`(e => { if (!e) return false; e.value = '${value}'; e.dispatchEvent(new Event('change', { bubbles: true })); return true; })(document.querySelector('[data-slide-field="${field}"]'))`);
@@ -61,6 +87,10 @@ export async function r346({ evaluate, waitFor, check, press, freshPage, startEd
   check(await waitFor(`document.querySelector('[data-slide-field="camTalk"]').value === 'bottom-left'`, 5000), 'r346: the talk camera was not kept');
   check(await choose('camSlide', 'half'), 'r346: the slide field is missing');
   check(await waitFor(`document.querySelector('[data-slide-field="camSlide"]').value === 'half'`, 5000), 'r346: the slide camera was not kept');
+  check(await choose('zoomTalk', 'on'), 'r346: the Zoom on each click field is missing');
+  check(await waitFor(`document.querySelector('[data-slide-field="zoomTalk"]').value === 'on'`, 5000), 'r346: Zoom on each click was not kept');
+  check(await choose('zoomSlide', 'off'), 'r346: the slide zoom field is missing');
+  check(await waitFor(`document.querySelector('[data-slide-field="zoomSlide"]').value === 'off'`, 5000), 'r346: the slide was not left out of the zoom');
   // F12: the presenter view saves the take's description and its subtitles, 0:00 at the sync mark
   const deckId = await evaluate(`(document.querySelector('#deck').dataset.deckId || 'deck').replace(/[^\\w-]/g, '') || 'deck'`);
   if (!check(await freshPage(pathToFileURL(page).href + '#numbers'), 'r346: the talk did not open again')) return;

@@ -10,6 +10,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - Present with OBS has a YouTube mode (**Y**): a camera opening, room for subtitles and a countdown before the sync mark.
 - Present with OBS can copy YouTube chapters: press the sync mark when recording starts, then *Copy YouTube chapters* in Connect.
 - Mark a retake with **A** while you record; *Save markers* lists retakes, long silences and slide changes, also as a file DaVinci Resolve imports.
+- *Zoom on each click* (editor, Slide tab): the picture moves calmly to what each click brings. Off unless you switch it on.
 - YouTube mode has an end screen (**E**) with free places for YouTube's video cards, and a short checklist before you record.
 - After a take, *Connect* can save the YouTube description (title, chapters, links) and the subtitles timed from the sync mark.
 - The Coming up pictures show when the presenter view is closed and opened again at once.

@@ -129,7 +129,7 @@ shown. The editor renumbers clicks 1, 2, 3 without gaps (also `data-note-step`, 
 | Setting | Markup |
 |---|---|
 | Speed, easing | with the slide: `animation-duration: 0.3s|1.2s|2s`, `animation-timing-function: var(--ease-in-out)|var(--ease-elastic)|linear`; on a click: `transition-duration`, `transition-timing-function` |
-| Dim the rest, zoom | `data-focus`; `data-zoom-in="1.6"` (1.1-4). Click items only. |
+| Dim the rest, zoom | `data-focus`; `data-zoom-in="1.6"` (1.1-4). Click items only. `data-auto-zoom="on"` on `#deck` zooms every click to what it brings (`"off"` on a slide; `data-zoom-in="off"` on an item). |
 | Text appears | `data-split="word|letter|line"`, `--split-stagger: 60ms` (defaults word 60, letter 25, line 180; 0-2000). Not with own animation. `data-split-effect="fade|pop|drop|blur|flip|scatter|type|typewriter"` (absent = rises), `data-split-order="reverse|middle|edges|random"`. |
 | Items of a block | One after another: each item `reveal` + consecutive `--order`. One per click: consecutive `data-reveal-step`. Together: same step. With the block: neither. Stagger within one click: `style="transition-delay: 120ms"`. |
 

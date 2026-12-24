@@ -153,7 +153,7 @@
   function burstConfetti(element, opener = element) {
     // measured once it is in its place: after its click effect has moved it in, or after Zoom in on this click has glided there
     // (opener: the click item that brings it on, itself or one it sits in)
-    const wait = opener.hasAttribute('data-zoom-in') ? CONFIG.stepZoomMs : CONFIG.confetti.settleMs;
+    const wait = opener.hasAttribute('data-zoom-in') || (opener.closest('[data-step-zoomed]') && opener.getAttribute('data-zoom-in') !== 'off') ? CONFIG.stepZoomMs : CONFIG.confetti.settleMs;
     const planned = slideDecoration.track(wait + CONFIG.confetti.durationMs * CONFIG.confetti.lingerFactor);   // (a check waits for the burst and its fall)
     setTimeout(() => { slideDecoration.release(planned); runSafely('confetti', () => { if (!cueAccess.hidden(element)) burstConfettiNow(element); }); }, wait);
   }
@@ -233,15 +233,53 @@
     }));
     scene.classList.add('has-focus');
   }
-  /** Zoom in on this click (data-zoom-in="1.6" on a click item): while its click is the newest, the slide on the stage is
+  /** Where an item stands on its slide as laid out (not as a transform shows it now): { x, y, width, height } in slide px. */
+  function zoomBox(item, scene) {
+    let x = 0, y = 0, node = item;
+    while (node && node !== scene) { x += node.offsetLeft; y += node.offsetTop; node = node.offsetParent; }
+    if (node !== scene) {   // (a box in between that is not positioned: measured on screen instead)
+      const sceneBox = scene.getBoundingClientRect(), box = item.getBoundingClientRect(), k = sceneBox.width / scene.offsetWidth || 1;
+      x = (box.left - sceneBox.left) / k; y = (box.top - sceneBox.top) / k;
+    }
+    return { x, y, width: item.offsetWidth, height: item.offsetHeight };
+  }
+  /** The zoom that brings `boxes` (slide px) to the middle of a width x height slide: { level, x, y } (x, y: the shift), or null when there is nothing to
+      gain. Without `fixed` the level is worked out: the boxes fill at most 85 % of the slide, at most autoZoomMax, and under autoZoomMin is no zoom. */
+  function zoomPlan(boxes, width, height, fixed) {
+    if (!boxes.length) return null;
+    const left = Math.min(...boxes.map(box => box.x)), top = Math.min(...boxes.map(box => box.y));
+    const wide = Math.max(...boxes.map(box => box.x + box.width)) - left, tall = Math.max(...boxes.map(box => box.y + box.height)) - top;
+    const level = fixed || Math.floor(Math.min(CONFIG.autoZoomMax, .85 * width / wide, .85 * height / tall) * 100) / 100;
+    if (!fixed && !(level >= CONFIG.autoZoomMin)) return null;
+    // magnified around the middle M, moved by T: a point P lands on M + T + level × (P − M); the middle C on M when
+    // T = −level × (C − M), kept within ±(level − 1) × M so the slide still fills the stage
+    const shift = (centre, size) => Math.round(clamp(-level * (centre - size / 2), -(level - 1) * size / 2, (level - 1) * size / 2));
+    return { level, x: shift(left + wide / 2, width), y: shift(top + tall / 2, height) };
+  }
+  /** Zoom on each click (data-auto-zoom="on" on the deck): what this click brings, when the slide allows it. An item of a list takes the whole list. */
+  function autoZoomItems(scene, step, host) {
+    const deckElement = scene.ownerDocument.getElementById('deck');
+    if (!deckElement || deckElement.getAttribute('data-auto-zoom') !== 'on' || scene.getAttribute('data-auto-zoom') === 'off' || motion.reduced) return [];
+    if (scene.querySelector('.fx-webcam, .fx-zoom-detail, .fx-line-draw, .fx-parallax, .fx-cube') || scene.matches('.fx-zoom-detail, .fx-line-draw, .fx-parallax, .fx-cube')) return [];
+    if (pointerTools.zoom || host.classList.contains('is-inking') || host.querySelector('.ink-layer path') || scene.querySelector('.ink-kept path')) return [];   // (the Z zoom, or lines that would no longer be on what they mark)
+    return Array.from(scene.querySelectorAll('[data-reveal-step]'))
+      .filter(element => revealStepOf(element) === step && element.getAttribute('data-zoom-in') !== 'off')
+      .map(element => (element.tagName === 'LI' ? element.parentElement : element))
+      .filter(element => element.getClientRects().length > 0);
+  }
+  /** Zoom in on this click (data-zoom-in="1.6" on a click item; or Zoom on each click): while its click is the newest, the slide on the stage is
       magnified around its middle and moved so that the item comes to the middle (as far as the slide's edges allow); the
       next click or Back zooms out (data-step-zoomed stays until that is done, so the zoom-out glides too). */
   function zoomOnStep(scene, step, host = stage) {   // host: the stage, or the editor's canvas while ▶ Play runs (section 19)
     if (!host.contains(scene)) return;
     clearTimeout(host.stepZoomTimer);
-    const item = step > 0 ? Array.from(scene.querySelectorAll('[data-zoom-in][data-reveal-step]')).find(element => revealStepOf(element) === step) : null;
-    scene.classList.toggle('is-step-zoomed', !!item && item.getClientRects().length > 0);   // (the eyebrow and heading the camera would cut at the top fade out meanwhile, css)
-    if (!item || !item.getClientRects().length) {
+    const own = step > 0 ? Array.from(scene.querySelectorAll('[data-zoom-in][data-reveal-step]')).find(element => revealStepOf(element) === step && element.getAttribute('data-zoom-in') !== 'off') : null;
+    const item = own && own.getClientRects().length ? own : null;
+    scene.classList.toggle('is-step-zoomed', !!item);   // (set by hand only: the eyebrow and heading the camera would cut at the top fade out meanwhile, css)
+    const level = item ? clamp(parseFloat(item.getAttribute('data-zoom-in')) || CONFIG.stepZoomLevel, CONFIG.stepZoomMin, CONFIG.stepZoomMax) : 0;
+    const items = item ? [item] : step > 0 ? autoZoomItems(scene, step, host) : [];
+    const plan = zoomPlan(items.map(element => zoomBox(element, scene)), scene.offsetWidth, scene.offsetHeight, level);
+    if (!plan) {
       if (host.hasAttribute('data-step-zoomed')) {
         host.style.setProperty('--step-zoom', 1);
         host.style.setProperty('--step-zoom-shift', '0px 0px');
@@ -249,21 +287,9 @@
       }
       return;
     }
-    const level = clamp(parseFloat(item.getAttribute('data-zoom-in')) || CONFIG.stepZoomLevel, CONFIG.stepZoomMin, CONFIG.stepZoomMax);
-    // its middle on the slide as laid out (not as a transform shows it now)
-    let x = 0, y = 0, node = item;
-    while (node && node !== scene) { x += node.offsetLeft; y += node.offsetTop; node = node.offsetParent; }
-    if (node !== scene) {   // (a box in between that is not positioned: measured on screen instead)
-      const sceneBox = scene.getBoundingClientRect(), box = item.getBoundingClientRect(), k = sceneBox.width / scene.offsetWidth || 1;
-      x = (box.left - sceneBox.left) / k; y = (box.top - sceneBox.top) / k;
-    }
-    const width = scene.offsetWidth, height = scene.offsetHeight;
-    // magnified around the middle M, moved by T: a point P lands on M + T + level × (P − M); the item's middle C on M when
-    // T = −level × (C − M), kept within ±(level − 1) × M so the slide still fills the stage
-    const shift = (centre, size) => Math.round(clamp(-level * (centre - size / 2), -(level - 1) * size / 2, (level - 1) * size / 2));
     host.setAttribute('data-step-zoomed', '');
-    host.style.setProperty('--step-zoom-shift', shift(x + item.offsetWidth / 2, width) + 'px ' + shift(y + item.offsetHeight / 2, height) + 'px');
-    host.style.setProperty('--step-zoom', level);
+    host.style.setProperty('--step-zoom-shift', plan.x + 'px ' + plan.y + 'px');
+    host.style.setProperty('--step-zoom', plan.level);
   }
   /** No dimming at all (leaving the slide; still copies). */
   function clearFocus(scene) {
