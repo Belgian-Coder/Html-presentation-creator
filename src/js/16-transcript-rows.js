@@ -23,6 +23,24 @@
       } });
     },
 
+    /** Subtitles of the words said since `start` (a clock time, the OBS sync mark), 0:00 at that moment: every language as .srt. */
+    async saveFromMark(start, stem) {
+      await this.cut();
+      if (this.session) await this.session.writes;
+      const lines = [], segments = [{ at: start, ms: Math.max(0, Date.now() - start) }];
+      let lang = '';
+      for (const item of await this.stored()) {
+        if (item.at + item.ms < start) continue;
+        lang = lang || item.lang;
+        if (item.lang === lang) lines.push(...transcriptForTake(await this.linesOf(item), item.at, segments));
+      }
+      if (!lines.length) { showToast(ui('subs.nothing')); return; }
+      const files = transcriptLanguages(lines, lang).map(code => ({ name: stem + '.' + code + '.srt', text: subtitleSrt(subtitleCues(lines, code, lang)) }));
+      if (files.length === 1) downloadFile(files[0].name, files[0].text, 'text/plain');
+      else downloadFile(stem + '.zip', zipTextFiles(files), 'application/zip');
+      showToast(ui('obs.subtitlesSaved'));
+    },
+
     /* ---- The talk's end and the presenter view ---- */
     /** The closing grid opened: with a transcript kept, a message offers Export subtitles… (in the presenting window, never the audience's). */
     talkEnded() {

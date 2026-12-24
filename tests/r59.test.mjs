@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './helpers.mjs';
 
-const { youtubeChapters } = load([['youtubeChapters', '12c-obs-window.js']]);
+const { youtubeChapters, youtubeDescription } = load([['youtubeChapters', '12c-obs-window.js'], ['youtubeDescription', '12c-obs-window.js']]);
 const rows = list => list.map(([time, name, take = 1]) => ({ take, time, name }));
 const title = name => name.replace(/\d$/, '');
 
@@ -16,4 +16,10 @@ test('under 3 chapters of 10 s nothing is made; only the last take counts', () =
   assert.equal(youtubeChapters(rows([[0, 'A'], [20, 'B']]), title, 100), '');
   assert.equal(youtubeChapters(rows([[0, 'X', 1], [0, 'A', 2], [15, 'B', 2], [30, 'C', 2]]), title, 35), '');
   assert.equal(youtubeChapters(rows([[0, 'X', 1], [0, 'A', 2], [15, 'B', 2], [30, 'C', 2]]), title, 45), '00:00 A\n00:15 B\n00:30 C');
+});
+
+test('the description holds the title, the chapters and each link once', () => {
+  const links = [{ text: 'Docs', href: 'https://a.example/x' }, { text: 'Again', href: 'https://a.example/x' }, { text: 'https://b.example', href: 'https://b.example' }];
+  assert.equal(youtubeDescription(' My <talk> ', '00:00 A', links), 'My talk\n\n00:00 A\n\nDocs: https://a.example/x\nhttps://b.example\n');
+  assert.equal(youtubeDescription('T', '', []), 'T\n');
 });

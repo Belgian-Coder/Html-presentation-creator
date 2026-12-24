@@ -33,6 +33,17 @@
     const two = value => String(value).padStart(2, '0');
     return list.map(({ time, title }) => (time >= 3600 ? Math.floor(time / 3600) + ':' : '') + two(Math.floor(time / 60) % 60) + ':' + two(time % 60) + ' ' + title).join('\n');
   }
+  /** The video description: the title, the chapter lines (when there are any) and each link once, as "words: address" (the address alone when the words say the same). */
+  function youtubeDescription(title, chapters, links) {
+    const seen = new Set(), lines = [];
+    links.forEach(({ text, href }) => {
+      if (seen.has(href)) return;
+      seen.add(href);
+      const words = String(text || '').replace(/\s+/g, ' ').trim();
+      lines.push(words && words !== href && words + '/' !== href ? words + ': ' + href : href);
+    });
+    return [String(title || '').replace(/\s+/g, ' ').trim(), chapters, lines.join('\n')].filter(Boolean).join('\n\n').replace(/[<>]/g, '') + '\n';
+  }
   /** YouTube mode: the layout in a window that keeps `band` px free at the bottom for subtitles; a camera of half or all the screen keeps its full height. */
   function obsBandLayout(cam, width, height, band) {
     const layout = obsLayout(cam, width, height - band);
@@ -191,6 +202,21 @@
       if (!text) { showToast(ui('obs.fewChapters')); return; }
       const save = () => downloadFile(outputStem(pageFileStem() || fileStem(shownTitle()), 'chapters') + '.txt', text, 'text/plain');
       try { navigator.clipboard.writeText(text).then(() => showToast(ui('obs.chaptersCopied')), save); } catch (e) { save(); }
+    },
+    /** Presenting window: the video description of the last take, as a text file: title, chapters and the links of its slides. */
+    saveDescription() {
+      const log = this.peer();
+      if (!log) return;
+      const slideNamed = name => scenes.find(scene => scene.dataset.name === name), last = log.rows.length ? log.rows[log.rows.length - 1].take : 0;
+      const chapters = youtubeChapters(log.rows, name => titleOf(slideNamed(name) || currentScene()), (Date.now() - log.start) / 1000);
+      const links = [...new Set(log.rows.filter(row => row.take === last).map(row => row.name))].map(slideNamed).filter(Boolean)
+        .flatMap(scene => [...scene.querySelectorAll('a[href]')].map(a => ({ text: a.textContent, href: a.getAttribute('href') })).filter(link => /^https?:/i.test(link.href)));
+      downloadFile(outputStem(pageFileStem() || fileStem(shownTitle()), 'description') + '.txt', youtubeDescription(shownTitle(), chapters, links), 'text/plain');
+    },
+    /** Presenting window: the subtitles of the last take, timed from its sync mark. */
+    saveSubtitles() {
+      const log = this.peer();
+      if (log) transcriptKeeper.saveFromMark(log.start, outputStem(pageFileStem() || fileStem(shownTitle()), 'subtitles'));
     },
     /** True when the key colour is also on a slide (worked out once per colour). */
     clash() {

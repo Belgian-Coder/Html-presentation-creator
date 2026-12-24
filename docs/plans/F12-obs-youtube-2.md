@@ -1,5 +1,5 @@
 ---
-description: OBS YouTube mode part 2: end screen, larger text, checklist, description file and subtitle files timed to the recording
+description: OBS YouTube mode part 2: end screen, checklist, description file and subtitle files timed to the recording
 status: planned
 ---
 
@@ -32,4 +32,4 @@ editing transcript words (the Transcripts window already does).
 both windows (`?view=obs` and presenter), transcript lines put in IndexedDB first: `Y`, `S`, `E`; the places don't overlap
 and the two saved files start right. A real OBS recording by hand stays open.
 
-- [ ] description and subtitle files  - [ ] end screen  - [ ] checklist  - [ ] guide, release note
+- [x] description and subtitle files  - [ ] end screen  - [ ] checklist  - [ ] guide, release note

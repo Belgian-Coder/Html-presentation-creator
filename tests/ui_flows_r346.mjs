@@ -54,4 +54,30 @@ export async function r346({ evaluate, waitFor, check, press, freshPage, startEd
   check(await waitFor(`document.querySelector('[data-slide-field="camTalk"]').value === 'bottom-left'`, 5000), 'r346: the talk camera was not kept');
   check(await choose('camSlide', 'half'), 'r346: the slide field is missing');
   check(await waitFor(`document.querySelector('[data-slide-field="camSlide"]').value === 'half'`, 5000), 'r346: the slide camera was not kept');
+  // F12: the presenter view saves the take's description and its subtitles, 0:00 at the sync mark
+  const deckId = await evaluate(`(document.querySelector('#deck').dataset.deckId || 'deck').replace(/[^\\w-]/g, '') || 'deck'`);
+  if (!check(await freshPage(pathToFileURL(page).href + '#numbers'), 'r346: the talk did not open again')) return;
+  await evaluate(`(async () => {
+    const deckId = ${JSON.stringify(deckId)};
+    const start = Date.now() - 60000, name = document.querySelector('section.scene').dataset.name;
+    sessionStorage.setItem(deckId + '-deck.obsWindow-peer', JSON.stringify({ take: 1, start, rows: [{ take: 1, time: 0, name, slide: '1' }] }));
+    const db = await new Promise((done, fail) => { const open = indexedDB.open(deckId + '-deck-transcripts', 1);
+      open.onupgradeneeded = () => { open.result.createObjectStore('sessions', { keyPath: 'id' }); open.result.createObjectStore('lines', { keyPath: ['id', 'seq'] }); };
+      open.onsuccess = () => done(open.result); open.onerror = () => fail(open.error); });
+    const tx = db.transaction(['sessions', 'lines'], 'readwrite');
+    tx.objectStore('sessions').put({ id: 'f12', at: start - 5000, lang: 'en', ms: 30000, count: 1 });
+    tx.objectStore('lines').put({ id: 'f12', seq: 0, start: 7000, end: 9000, text: 'Hello from the take', tr: {}, name });
+    await new Promise(done => { tx.oncomplete = done; });
+    db.close();
+    window.__saved = [];
+    HTMLAnchorElement.prototype.click = function () { const file = this.download; fetch(this.href).then(r => r.text()).then(text => window.__saved.push({ file, text })); };
+  })()`);
+  await press('p');
+  check(await waitFor(`(b => b && (b.click(), true))(document.querySelector('.presenter-connect'))`, 10000), 'r346: no Connect in the presenter view');
+  for (const id of ['obs-description', 'obs-subtitles']) {
+    await evaluate(`document.querySelector('.presenter-connect').click()`);
+    check(await waitFor(`(b => b && b.offsetParent !== null && (b.click(), true))(document.querySelector('[data-connect-run="${id}"]'))`, 5000), 'r346: Connect has no ' + id);
+  }
+  check(await waitFor(`window.__saved.some(f => f.file.endsWith('.srt') && f.text.includes('00:00:02,000 --> ') && f.text.includes('Hello from the take'))`, 5000), 'r346: the subtitles are not timed from the sync mark');
+  check(await waitFor(`window.__saved.some(f => /description\.txt$/.test(f.file) && f.text.split('\\n')[0].length > 0)`, 5000), 'r346: no description file');
 }
