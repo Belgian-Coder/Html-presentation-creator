@@ -10,30 +10,11 @@
      recording: it takes as long as the talk. Esc cancels; at the end the file downloads. Nothing here is saved in the presentation.
      A later option: WebCodecs (VideoEncoder) could draw still copies frame by frame, faster than real time; not done. */
 
-  /** The file types a recording may use, best first: [with sound, without sound] for MP4 (H.264/AAC) and WebM (VP9 or VP8/Opus). */
-  const VIDEO_TYPES = {
-    mp4: [['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.640028'], ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F'], ['video/mp4', 'video/mp4']],
-    webm: [['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp9'], ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp8'], ['video/webm', 'video/webm']],
-  };
   /** The video sizes offered: height -> [width, height]. */
   const VIDEO_SIZES = { 1080: [1920, 1080], 720: [1280, 720] };
   const VIDEO_AUDIO_BITS = 128000;
   const VIDEO_PACES = [0, 3, 5, 8, 12];   // seconds a slide (0: the planned time of each slide)
 
-  /** The best type this browser can record: `isSupported` is MediaRecorder.isTypeSupported; `format` 'mp4', 'webm' or 'auto' (MP4 first: it plays almost everywhere).
-      Returns { type, extension, asked (false: the other format had to be used) }, or null when the browser can record neither. */
-  function videoMimeChoice(isSupported, format, withAudio) {
-    const order = format === 'webm' ? ['webm', 'mp4'] : ['mp4', 'webm'];
-    for (const kind of order) {
-      for (const pair of VIDEO_TYPES[kind]) {
-        const type = pair[withAudio ? 0 : 1];
-        let fine = false;
-        try { fine = !!isSupported(type); } catch (e) { fine = false; }
-        if (fine) return { type, extension: kind, asked: format === 'auto' || kind === order[0] };
-      }
-    }
-    return null;
-  }
   /** Bits a second of the picture for a video `height` pixels high (1080p: 8 Mbit/s, 720p: 5 Mbit/s). */
   function videoBitrate(height) { return height >= 1080 ? 8000000 : 5000000; }
   /** About how many MB one minute of video takes at that height (the most: a calm slide often needs less). */

@@ -36,6 +36,9 @@
 /* the chip over the slide's top corner while Pen, Highlighter, Spotlight or Zoom is on: its name and how it ends (js presenterView) */
 .presenter-tool-chip { position: absolute; right: 10px; bottom: 10px; z-index: 30; max-width: calc(100% - 20px); box-sizing: border-box; padding: 4px 12px; border-radius: var(--r-pill); background: #f4b63f; color: #0b1a20; font-family: var(--font-body); font-size: .9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; box-shadow: var(--shadow-pop); }
 .presenter-tool-chip[hidden] { display: none; }
+.presenter-camera-chip { position: absolute; left: 10px; bottom: 10px; z-index: 30; max-width: calc(100% - 20px); box-sizing: border-box; padding: 4px 12px; border-radius: var(--r-pill); background: #b3261e; color: #fff; font-family: var(--font-body); font-size: .9rem; font-weight: 600; pointer-events: none; box-shadow: var(--shadow-pop); }
+.presenter-camera-chip.is-bad { background: #f4b63f; color: #0b1a20; }
+.presenter-camera-chip[hidden] { display: none; }
 /* the live frame (js 10b audienceView.renderFrame, round 243): the presenter's slide is what the room sees, ringed red while an audience window answers, amber while it shows the hold screen; a ring only (round 245: the words are in the status strip) */
 .presenter-live-frame { position: absolute; inset: 0; z-index: 23; pointer-events: none; border-radius: inherit; box-shadow: inset 0 0 0 2px #1f9e8c; }   /* (round 303: one calm 2 px teal line, 3:1 or more against the dark presenter background and a white slide (WCAG 1.4.11); red stays for the small LIVE tag, coral for time trouble) */
 .presenter-live-frame[hidden] { display: none; }

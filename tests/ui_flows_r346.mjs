@@ -16,6 +16,21 @@ export async function r346({ evaluate, waitFor, check, press, freshPage, startEd
   const rows = `(JSON.parse(sessionStorage.getItem(Object.keys(sessionStorage).find(key => key.endsWith('-deck.obsWindow')) || '') || 'null') || {}).rows`;
   check(await waitFor(`(${rows} || []).length >= 1 && (${rows} || [])[0].box.width > 0`, 5000), 'r346: the sync mark started no cutout list');
   check(await evaluate(`getComputedStyle(document.querySelector('.obs-cam')).backgroundColor === 'rgb(0, 177, 64)' && !document.querySelector('.obs-cam span').textContent`), 'r346: Add me later shows words in the opening or no key colour');
+  // F5: R records camera and microphone into the browser's store (a canvas and a tone stand in for them); the presenter view saves it
+  const takes = `new Promise((done, fail) => { const open = indexedDB.open('deck-tools-camera'); open.onerror = () => fail(open.error);
+    open.onsuccess = () => { if (!open.result.objectStoreNames.contains('takes')) { open.result.close(); done([]); return; }
+      const all = open.result.transaction('takes').objectStore('takes').getAll(); all.onsuccess = () => { open.result.close(); done(all.result); }; }; })`;
+  await evaluate(`(() => { const canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 180;
+    const paint = canvas.getContext('2d'); setInterval(() => { paint.fillStyle = '#' + Math.floor(Math.random() * 0xfff).toString(16).padStart(3, '0'); paint.fillRect(0, 0, 320, 180); }, 40);
+    navigator.mediaDevices.getUserMedia = async () => { const audio = new AudioContext(), tone = audio.createOscillator(), out = audio.createMediaStreamDestination(); tone.connect(out); tone.start();
+      return new MediaStream([canvas.captureStream(30).getVideoTracks()[0], out.stream.getAudioTracks()[0]]); }; })()`);
+  await press('r');
+  check(await waitFor(`${takes}.then(list => list.some(take => take.bytes > 0))`, 10000), 'r346: R recorded nothing into the store');
+  await press('s');
+  await press('c');   // (ignored while the camera records)
+  await press('r');
+  check(await waitFor(`${takes}.then(list => list.some(take => take.bytes > 0 && take.marks.length === 1 && !take.downloaded))`, 10000), 'r346: the stopped recording lost its sync mark');
+  check(await evaluate(`getComputedStyle(document.querySelector('.obs-cam')).backgroundColor === 'rgb(0, 177, 64)'`), 'r346: C left Add me later while the camera recorded');
   await press('c');   // (back to the camera in the window: the kept choice must not change the next part)
   // the editor: Camera in OBS for the talk and for one slide, and Check my slides names a camera over words
   if (!check(await startEditor(1366, 900, false, page, 'numbers'), 'r346: the editor did not open')) return;

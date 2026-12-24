@@ -1,5 +1,5 @@
 //@ Section 12e: connectHub, the Connect window: screens, the window for screen sharing, the audience and extra windows, phone as remote, devices, the microphone, and the Tech check as the last step.
-//@ uses: showToast, obsWindow, obsBeep, liveCamera, extraWindows, postToWindow, deck, ui, byId, escapeHtml, modalWindow, focusReturn, settingsPanel, applyInterfaceTexts, screenPlacement, showPresenterView, soloScreen, audienceConnection, extraWindows, broadcastOverlay, phoneRemoteHost, hidDevices, microphone, techCheck, updatePresenterView, liveCaptions, openWithTexts (from 02-state, 04-texts, 03-helpers, 09-controls-modal, 12c-screens, 12-checks, 12c-extra-windows, 12c-broadcast-overlay, 12d-phone-remote, 12e-hid-devices, 16-microphone, 16-live-captions, 13-settings-panel, 10b-presenter-preview, 12-tech-check, 10-presenter-bridges)
+//@ uses: showToast, obsWindow, obsBeep, liveCamera, obsRecorder, extraWindows, postToWindow, deck, ui, byId, escapeHtml, modalWindow, focusReturn, settingsPanel, applyInterfaceTexts, screenPlacement, showPresenterView, soloScreen, audienceConnection, extraWindows, broadcastOverlay, phoneRemoteHost, hidDevices, microphone, techCheck, updatePresenterView, liveCaptions, openWithTexts (from 02-state, 04-texts, 03-helpers, 09-controls-modal, 12c-screens, 12-checks, 12c-extra-windows, 12c-broadcast-overlay, 12d-phone-remote, 12e-hid-devices, 16-microphone, 16-live-captions, 13-settings-panel, 10b-presenter-preview, 12-tech-check, 10-presenter-bridges)
 //@ where: presenter-only
   /* ---- Connect (presenter More › Connect…, Settings › Screens and devices › Connect, the editor's File › Windows › Connect…) ----
      One window for everything that links the talk to the room. Each row opens the dialog that already does the work (Screens, Phone
@@ -14,7 +14,9 @@
     obsRows() {
       const open = () => extraWindows.of('obs').length > 0;
       const send = cmd => extraWindows.of('obs').forEach(item => postToWindow(item.win, 'obs', { cmd }));
-      return [{ id: 'obs-mark', label: 'obs.mark', note: 'obs.markNote', shown: open, run: () => { if (obsWindow.peerLater) obsBeep(); send('mark'); showToast(ui('obs.marked')); } },
+      return [{ id: 'obs-rec', label: 'obs.rec.button', note: 'obs.rec.note', shown: () => open() && !!obsWindow.peerLater, run: () => send('rec') },
+        { id: 'obs-rec-save', label: 'obs.rec.save', note: 'obs.rec.saveNote', shown: () => obsRecorder.look(), run: () => obsRecorder.save() },
+        { id: 'obs-mark', label: 'obs.mark', note: 'obs.markNote', shown: open, run: () => { if (obsWindow.peerLater) obsBeep(); send('mark'); showToast(ui('obs.marked')); } },
         { id: 'obs-list', label: 'obs.list', note: 'obs.listNote', shown: () => open() && !!obsWindow.peerLater, run: () => send('list') },
         { id: 'obs-chapters', label: 'obs.chapters', note: 'obs.chaptersNote', shown: () => !!obsWindow.peer(), run: () => obsWindow.copyChapters() }];
     },

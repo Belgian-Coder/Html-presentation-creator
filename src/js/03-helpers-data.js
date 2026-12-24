@@ -95,6 +95,25 @@
     });
   }
 
+  /** The file types a recording may use, best first: [with sound, without sound] for MP4 (H.264/AAC) and WebM (VP9 or VP8/Opus). */
+  const VIDEO_TYPES = {
+    mp4: [['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.640028'], ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F'], ['video/mp4', 'video/mp4']],
+    webm: [['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp9'], ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp8'], ['video/webm', 'video/webm']],
+  };
+  /** The best type this browser can record: `isSupported` is MediaRecorder.isTypeSupported; `format` 'mp4', 'webm' or 'auto' (MP4 first: it plays almost everywhere).
+      Returns { type, extension, asked (false: the other format had to be used) }, or null when the browser can record neither. */
+  function videoMimeChoice(isSupported, format, withAudio) {
+    const order = format === 'webm' ? ['webm', 'mp4'] : ['mp4', 'webm'];
+    for (const kind of order) {
+      for (const pair of VIDEO_TYPES[kind]) {
+        const type = pair[withAudio ? 0 : 1];
+        let fine = false;
+        try { fine = !!isSupported(type); } catch (e) { fine = false; }
+        if (fine) return { type, extension: kind, asked: format === 'auto' || kind === order[0] };
+      }
+    }
+    return null;
+  }
   /* ---- The microphone and the sound recorder (rehearsal voice and narration share them) ---- */
   /** Whether this browser can record sound. */
   function canRecordSound() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && typeof MediaRecorder !== 'undefined'; }

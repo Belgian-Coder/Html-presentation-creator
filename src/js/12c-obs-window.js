@@ -67,7 +67,7 @@
       this.fitWindow();
       try { localStorage.setItem(this.KEY, JSON.stringify({ way: this.way, color: this.color })); } catch (e) { /* storage blocked */ }   // (Check my slides then knows the camera's default place is in use)
       window.addEventListener('resize', () => { this.last = ''; this.update(); });
-      window.addEventListener('pagehide', () => this.release());
+      window.addEventListener('pagehide', () => { this.release(); obsRecorder.stop(); });
       setInterval(() => this.update(), 200);   // (the slide, its clicks, black and hold change without one event)
       this.update();
     },
@@ -82,6 +82,8 @@
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return false;
       const key = String(event.key || '').toLowerCase();
       if (key === 's') { this.mark(true); return true; }
+      if (key === 'r') { obsRecorder.toggle(); return true; }
+      if (key === 'c' && obsRecorder.current) return true;   // (the camera is being recorded: the way stays)
       if (key === 'l' && this.way === 'later') { this.saveList(this.list()); return true; }
       if (key === 'c') this.way = { window: 'opening', opening: 'later' }[this.way] || 'window';
       else if (key === 'b') this.color = (this.color + 1) % OBS_KEYS.length;
@@ -105,6 +107,7 @@
         if (beep) obsBeep();
         this.fast = setInterval(() => this.update(), 33);   // (a row of the list within a frame of the change)
       }
+      obsRecorder.mark();
       this.last = '';
       this.update();
     },
@@ -127,6 +130,7 @@
     command(payload) {
       if (!payload) return;
       if (payload.cmd === 'mark') this.mark(false);
+      if (payload.cmd === 'rec') obsRecorder.toggle();
       if (payload.cmd === 'list' && this.way === 'later') sendToPeer('obs-log', { text: this.list() });
     },
     /** Presenting window: the OBS window's take, kept here (and over a reload). */

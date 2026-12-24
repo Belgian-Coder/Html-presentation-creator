@@ -1,0 +1,146 @@
+//@ Section 12c: obsRecorder, the camera and microphone as their own file beside OBS (Add me later): the OBS window records into this browser, the presenter view shows it and saves it.
+//@ uses: obsWindow, openIdb, idbRun, videoMimeChoice, microphone, microphoneConstraints, sendToPeer, downloadFile, outputStem, pageFileStem, fileStem, shownTitle, showToast, ui, presenter, formatMinutesSeconds
+//@ where: presenter-only
+  const CAMERA_STORES = { takes: { keyPath: 'id' }, chunks: { keyPath: ['id', 'seq'] } };
+  /** The sync marks beside a camera recording: `marks` are seconds into the camera file. */
+  function cameraMarksCsv(marks) { return 'mark,time_s\n' + marks.map((time, at) => (at + 1) + ',' + time.toFixed(2)).join('\n') + '\n'; }
+  const obsRecorder = {
+    current: null,   // the OBS window's recording: { take, recorder, stream, seq, writes, started, why }
+    starting: false,
+    opened: null,
+    heard: null,     // the presenting window: the last word { state, seconds, bytes, width, height, at }
+    chip: null,
+    has: false,      // the presenting window: there is a recording to save
+    timer: 0,
+
+    /** One store for this browser (not per deck: a preview copy has a new deck each time, and a crash copy must be found again). */
+    database() { return this.opened || (this.opened = openIdb('camera', 1, CAMERA_STORES, 'deck-tools').catch(error => { this.opened = null; throw error; })); },
+    async takes() { try { return await idbRun(await this.database(), 'takes', 'readonly', store => store.getAll()) || []; } catch (error) { return []; } },
+
+    /* ---- The OBS window ---- */
+    toggle() { if (this.current) this.stop(); else this.start(); },
+    say(state, more) { sendToPeer('obs-rec', Object.assign({ state }, more)); },
+    async start() {
+      if (this.current || this.starting) return;
+      if (obsWindow.way !== 'later') { this.say('error', { why: 'obs.rec.later' }); return; }
+      this.starting = true;
+      let stream = null;
+      try {
+        const chosen = microphone.saved(), audio = Object.assign(microphoneConstraints(chosen && chosen.id, false).audio, { noiseSuppression: false, autoGainControl: false });
+        stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 }, facingMode: 'user' }, audio });
+        const choice = videoMimeChoice(type => MediaRecorder.isTypeSupported(type), 'auto', true);
+        const database = await this.database();
+        await this.dropSaved(database);
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+        const room = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate().catch(() => null) : null;
+        const recorder = new MediaRecorder(stream, { mimeType: choice.type, videoBitsPerSecond: 8000000, audioBitsPerSecond: 192000 });
+        const size = stream.getVideoTracks()[0].getSettings();
+        const take = { id: 'camera-' + Date.now().toString(36), at: Date.now(), mime: choice.type, kind: choice.extension, seconds: 0, bytes: 0, marks: [], downloaded: false,
+          width: size.width || 0, height: size.height || 0, low: !!room && room.quota - room.usage < 5e9 };
+        await idbRun(database, 'takes', 'readwrite', store => store.put(take));
+        const current = this.current = { take, recorder, stream, seq: 0, writes: Promise.resolve(), started: 0, why: '' };
+        recorder.addEventListener('start', () => { current.started = performance.now(); });
+        recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) this.keep(database, current, event.data); });
+        recorder.addEventListener('stop', () => this.finish(database, current));
+        recorder.addEventListener('error', () => this.stop('obs.rec.failed'));
+        stream.getTracks().forEach(track => track.addEventListener('ended', () => this.stop('obs.rec.lost')));
+        current.started = performance.now();
+        recorder.start(1000);
+        this.tell(current);
+      } catch (error) {
+        if (stream) stream.getTracks().forEach(track => track.stop());
+        this.current = null;
+        this.say('error', { why: error && error.name === 'NotReadableError' ? 'obs.rec.busy' : 'obs.rec.failed' });
+      } finally { this.starting = false; }
+    },
+    /** A second of the recording goes into the store at once; a write that fails (a full disk) ends the recording with what is there. */
+    keep(database, current, blob) {
+      const seq = current.seq++;
+      current.writes = current.writes.then(async () => {
+        if (current.broken) return;
+        try {
+          await idbRun(database, 'chunks', 'readwrite', store => store.put({ id: current.take.id, seq, blob }));
+          current.take.bytes += blob.size;
+          current.take.seconds = (performance.now() - current.started) / 1000;
+          await idbRun(database, 'takes', 'readwrite', store => store.put(current.take));
+          this.tell(current);
+        } catch (error) { current.broken = true; this.stop('obs.rec.full'); }
+      });
+    },
+    tell(current) {
+      const { take } = current;
+      if (this.current === current) this.say('recording', { id: take.id, seconds: take.seconds, bytes: take.bytes, width: take.width, height: take.height, low: take.low, webm: take.kind === 'webm' });
+    },
+    /** The sync mark: its place in the camera file. */
+    mark() { if (this.current) this.current.take.marks.push((performance.now() - this.current.started) / 1000); },
+    stop(why) {
+      const current = this.current;
+      if (!current) return;
+      current.why = current.why || why || '';
+      try { if (current.recorder.state !== 'inactive') current.recorder.stop(); } catch (error) { /* it had stopped */ }
+    },
+    async finish(database, current) {
+      if (this.current !== current) return;
+      await current.writes;
+      current.stream.getTracks().forEach(track => track.stop());
+      this.current = null;
+      try { await idbRun(database, 'takes', 'readwrite', store => store.put(current.take)); } catch (error) { /* the pieces are there */ }
+      this.say('done', { why: current.why });
+    },
+    /** Takes that were saved make room for the next one. */
+    async dropSaved(database) {
+      for (const take of (await this.takes()).filter(item => item.downloaded)) {
+        await idbRun(database, ['takes', 'chunks'], 'readwrite', (takes, chunks) => { chunks.delete(IDBKeyRange.bound([take.id, 0], [take.id, Infinity])); return takes.delete(take.id); });
+      }
+    },
+
+    /* ---- The presenting window ---- */
+    /** A word from the OBS window: recording (each second), done, or an error. */
+    onWord(word) {
+      if (!word) return;
+      this.heard = Object.assign({ at: Date.now() }, word);
+      clearInterval(this.timer);
+      if (word.state === 'recording') { this.has = true; this.timer = setInterval(() => this.draw(), 1000); }
+      this.draw();
+      if (word.why) showToast(ui(word.why));
+      if (word.state === 'done') this.save();
+    },
+    /** The chip over the presenter's slide: time and size while it records, or that the OBS window went quiet. */
+    draw() {
+      const main = presenter.panel && presenter.panel.querySelector('.presenter-main'), word = this.heard;
+      if (!main) return;
+      if (!this.chip || !main.contains(this.chip)) {
+        this.chip = document.createElement('div');
+        this.chip.className = 'presenter-camera-chip';
+        this.chip.setAttribute('role', 'status');
+        main.appendChild(this.chip);
+      }
+      this.chip.hidden = !word || word.state !== 'recording';
+      if (this.chip.hidden) return;
+      const quiet = Date.now() - word.at > 3000;
+      this.chip.classList.toggle('is-bad', quiet);
+      const text = quiet ? ui('obs.rec.quiet') : ui(word.webm ? 'obs.rec.chipWebm' : word.low ? 'obs.rec.chipLow' : 'obs.rec.chip',
+        { time: formatMinutesSeconds(word.seconds), mb: Math.round(word.bytes / 1e6), size: word.width + '×' + word.height });
+      if (this.chip.textContent !== text) this.chip.textContent = text;
+    },
+    /** Downloads every recording not saved yet (else the last one again), each with its sync marks. */
+    async save() {
+      const running = this.heard && this.heard.state === 'recording' && Date.now() - this.heard.at < 3000 ? this.heard.id : '';
+      const takes = (await this.takes()).filter(take => take.id !== running && take.bytes).sort((a, b) => a.at - b.at);
+      const unsaved = takes.filter(take => !take.downloaded), list = unsaved.length ? unsaved : takes.slice(-1);
+      if (!list.length) { showToast(ui('obs.rec.none')); return; }
+      try {
+        const database = await this.database();
+        for (const take of list) {
+          const pieces = await idbRun(database, 'chunks', 'readonly', store => store.getAll(IDBKeyRange.bound([take.id, 0], [take.id, Infinity])));
+          const stem = outputStem(pageFileStem() || fileStem(shownTitle()), 'camera') + (list.length > 1 ? '-' + (list.indexOf(take) + 1) : ''), type = take.mime.split(';')[0];
+          downloadFile(stem + '.' + take.kind, new Blob(pieces.map(piece => piece.blob), { type }), type);
+          if (take.marks.length) downloadFile(stem + '.csv', cameraMarksCsv(take.marks), 'text/csv');
+          await idbRun(database, 'takes', 'readwrite', store => store.put(Object.assign(take, { downloaded: true })));
+        }
+        showToast(ui('obs.rec.saved'));
+      } catch (error) { showToast(ui('obs.rec.failed')); }
+    },
+    /** True once the store holds a recording (read when the Connect window is built). */
+    look() { this.takes().then(list => { this.has = list.some(take => take.bytes); }); return this.has; },
+  };
