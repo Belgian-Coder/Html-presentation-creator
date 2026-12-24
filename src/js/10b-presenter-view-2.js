@@ -33,6 +33,7 @@
     askToRecordRuns(panel);
     rehearsals.onPresenterOpen();   // every run is recorded once you said yes (section 10)
 
+    panel.querySelector('.presenter-clock').textContent = formatClockTime(new Date());   // (at once: blank until the first tick, the clock box grew when it filled)
     presenter.refreshTimer = setInterval(() => {
       panel.querySelector('.presenter-timer').textContent = formatDuration(presenterTimer.elapsedMs());
       panel.querySelector('.presenter-clock').textContent = formatClockTime(new Date());

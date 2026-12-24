@@ -254,6 +254,14 @@ def main():
     start = time.time()
     if sys.platform == 'darwin':
         os.environ.setdefault('DECK_TEST_AS_WINDOWS', '1')   # (the browser tests are written for Ctrl; browser.mjs does this)
+    if os.name != 'nt':   # (the tests call 'python', which a Mac or Linux may lack or keep older: give them this one)
+        shim = os.path.join(ROOT, '.work', 'bin')
+        os.makedirs(shim, exist_ok=True)
+        link = os.path.join(shim, 'python')
+        if os.path.lexists(link):
+            os.remove(link)
+        os.symlink(sys.executable, link)
+        os.environ['PATH'] = shim + os.pathsep + os.environ.get('PATH', '')
     quick = [
         ('unit tests', ['node', '--test', 'tests/*.test.mjs']),
     ] + [('python unit tests: ' + name, [sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-p', name])   # (one step for each tests/test_*.py, side by side: the slowest file sets the time, not their sum)
