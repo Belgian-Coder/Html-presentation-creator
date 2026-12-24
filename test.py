@@ -260,9 +260,14 @@ def browser(script, label, fast=True, shards=None):
 
 
 def main():
+    for stream in (sys.stdout, sys.stderr):   # (redirected on Windows they are cp1252, and printing a failed step's '✖' crashed the run)
+        if hasattr(stream, 'reconfigure'):
+            stream.reconfigure(encoding='utf-8', errors='replace')
+    if sys.argv[1:2] == ['--flow'] and len(sys.argv) == 3:   # (one part or a few of ui_flows: python test.py --flow r346,r57)
+        return subprocess.run(['node', os.path.join(ROOT, 'tests', 'ui_flows.mjs')], cwd=ROOT, env=dict(os.environ, UI_FLOWS_ONLY=sys.argv[2])).returncode
     unknown = [word for word in sys.argv[1:] if word not in ('--quick', '--full')]
     if unknown:   # (a mistyped --full must not pass as the short run)
-        print('Unknown argument %s: use --quick, --full or nothing.' % ' '.join(unknown))
+        print('Unknown argument %s: use --quick, --full, --flow <names> or nothing.' % ' '.join(unknown))
         return 2
     """Runs the quick checks, then the browser checks (unless --quick; --full adds cue_parity); returns the exit code."""
     start = time.time()
