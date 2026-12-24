@@ -6,21 +6,72 @@
   "targets": {
     "full-check": {
       "host": "pc-marc",
-      "hosts": ["pc-marc"],
+      "hosts": [
+        "pc-marc"
+      ],
       "platform": "windows",
       "architecture": "x64",
       "parameters": {
-        "workers": { "default": "8", "pattern": "^([1-9]|1[0-9]|2[0-4])$" }
+        "workers": {
+          "default": "8",
+          "pattern": "^([1-9]|1[0-9]|2[0-4])$"
+        }
       },
       "commands": {
-        "validate": [["python", "-B", "eng/full_check.py", "--workers", "{param:workers}", "--output", "{output}"]]
+        "validate": [
+          [
+            "python",
+            "-B",
+            "eng/full_check.py",
+            "--workers",
+            "{param:workers}",
+            "--output",
+            "{output}"
+          ]
+        ]
       },
-      "artifacts": ["full-check.log"],
+      "artifacts": [
+        "full-check.log"
+      ],
       "uploadPolicy": "unsupported",
       "notes": [
         "Runs python test.py --full on a committed source: Python 3.10+, Node 22+, Git and Chrome or Edge are needed, no packages.",
         "The log, with the time of every step and the FLAKY ones, is full-check.log in the run's output folder.",
         "There is no package or upload: a release is one committed file, published with gh release create."
+      ]
+    },
+    "full-check-mac": {
+      "host": "macbook-pro",
+      "hosts": [
+        "macbook-pro"
+      ],
+      "platform": "macos",
+      "architecture": "arm64",
+      "parameters": {
+        "workers": {
+          "default": "12",
+          "pattern": "^([1-9]|1[0-9]|2[0-4])$"
+        }
+      },
+      "commands": {
+        "validate": [
+          [
+            "python3",
+            "-B",
+            "eng/full_check.py",
+            "--workers",
+            "{param:workers}",
+            "--output",
+            "{output}"
+          ]
+        ]
+      },
+      "artifacts": [
+        "full-check.log"
+      ],
+      "uploadPolicy": "unsupported",
+      "notes": [
+        "The same full check on MacBook-Pro (python test.py --full), when PC-MARC is off or busy: python -B eng/build.py validate --target full-check-mac"
       ]
     }
   }
