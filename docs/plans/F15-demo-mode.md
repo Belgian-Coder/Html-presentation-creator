@@ -48,4 +48,4 @@ OBS scene switch, sound, YouTube chapter.
 corner camera not moved, Hold and black mid-demo, output reloaded mid-demo, full and off camera, track end; then a real
 OBS recording with 3 switches.
 
-- [x] experiment  - [ ] shared core and state  - [ ] layers in output windows  - [ ] button, key, row, blocks  - [ ] stops and warnings  - [ ] guide
+- [x] experiment  - [x] shared core and state  - [x] layers in output windows  - [x] button, key, row, blocks  - [x] stops and warnings  - [x] guide
