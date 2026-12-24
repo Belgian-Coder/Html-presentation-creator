@@ -10,6 +10,11 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - Chart labels with a | or a leading * stay as typed when you edit the chart again.
 - Callouts and the highlight of a linked chart follow their rows when the data table changes order.
 - On touch screens, a number typed after one that changed nothing gets its own Undo step.
+- Other windows follow theme, colour and slide text changes, also when the file is opened from disk.
+- The presenter pace gauges stay right after you leave a chapter out, and the phone remote follows Pause at once.
+- The reading view shows the end state of kanban and what-if slides; a live poll vote no longer restarts its row.
+- Dragging several elements keeps all of them on the slide, and stopped photo placement leaves no empty slides.
+- My notes pause the narration and do not skip an open quiz. Small fixes to map pins, the cube and translated numbers.
 
 ## 1.0.14 (23 December 2026)
 
