@@ -18,6 +18,7 @@
         { id: 'obs-rec-save', label: 'obs.rec.save', note: 'obs.rec.saveNote', shown: () => obsRecorder.look(), run: () => obsRecorder.save() },
         { id: 'obs-mark', label: 'obs.mark', note: 'obs.markNote', shown: open, run: () => { send('mark'); if (!obsWindow.peerYoutube) obsWindow.onMarked(); } },
         { id: 'obs-youtube', label: 'obs.youtube', note: 'obs.youtubeNote', shown: open, on: () => !!obsWindow.peerYoutube, run: () => send('youtube') },
+        { id: 'obs-end', label: 'obs.end', note: 'obs.endNote', shown: () => open() && !!obsWindow.peerYoutube, run: () => send('end') },
         { id: 'obs-list', label: 'obs.list', note: 'obs.listNote', shown: () => open() && !!obsWindow.peerLater, run: () => send('list') },
         { id: 'obs-chapters', label: 'obs.chapters', note: 'obs.chaptersNote', shown: () => !!obsWindow.peer(), run: () => obsWindow.copyChapters() },
         { id: 'obs-description', label: 'obs.description', note: 'obs.descriptionNote', shown: () => !!obsWindow.peer(), run: () => obsWindow.saveDescription() },

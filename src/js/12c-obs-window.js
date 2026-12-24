@@ -44,6 +44,11 @@
     });
     return [String(title || '').replace(/\s+/g, ' ').trim(), chapters, lines.join('\n')].filter(Boolean).join('\n\n').replace(/[<>]/g, '') + '\n';
   }
+  /** The end screen's free places for YouTube's "2 videos and subscribe" elements, in px: two 16:9 video places at the sides and a round subscribe place between them. */
+  function obsEndLayout(width, height) {
+    const w = Math.round(width * .34), h = Math.round(w * 9 / 16), y = Math.round(height * .54 - h / 2), side = Math.round(width * .05), d = Math.round(width * .14);
+    return { videos: [{ x: side, y, w, h }, { x: width - side - w, y, w, h }], circle: { x: Math.round((width - d) / 2), y: Math.round(y + (h - d) / 2), d } };
+  }
   /** YouTube mode: the layout in a window that keeps `band` px free at the bottom for subtitles; a camera of half or all the screen keeps its full height. */
   function obsBandLayout(cam, width, height, band) {
     const layout = obsLayout(cam, width, height - band);
@@ -56,6 +61,7 @@
     youtube: false,    // YouTube mode: an opening by default, room for subtitles, a countdown at the mark
     ytWay: 'opening',  // the camera way of YouTube mode (the normal one keeps `way`)
     counting: 0,       // the countdown's timer
+    ending: null,      // the end screen while it shows: { at (the slide it opened on), element }
     log: null,         // Add me later: { take, start (ms since 1970), rows, last }
     clashes: {},
     color: 0,
@@ -112,8 +118,9 @@
       if (key === 'c' && obsRecorder.current) return true;   // (the camera is being recorded: the way stays)
       if (key === 'l' && this.wayNow() === 'later') { this.saveList(this.list()); return true; }
       if (key === 'y' && obsRecorder.current) return true;
+      if (key === 'e') { if (this.youtube) this.showEnd(!this.ending); return this.youtube; }
       if (key === 'c' || key === 'y') this.stopCount();
-      if (key === 'y') this.youtube = !this.youtube;
+      if (key === 'y') { this.youtube = !this.youtube; this.showEnd(false); this.showCheck(this.youtube && !this.log); }
       else if (key === 'c') this[this.youtube ? 'ytWay' : 'way'] = { window: 'opening', opening: 'later' }[this.wayNow()] || 'window';
       else if (key === 'b') this.color = (this.color + 1) % OBS_KEYS.length;
       else if (key === 't') this.test = !this.test;
@@ -127,6 +134,7 @@
     /** The sync mark; in YouTube mode after 3, 2, 1. `beep`: a key here (from the presenter view the beep sounds there). */
     startMark(beep) {
       if (this.counting) return;
+      this.showCheck(false);
       if (!this.youtube) { this.mark(beep); return; }
       const count = document.createElement('div');
       count.className = 'obs-count';
@@ -137,6 +145,33 @@
         this.counting = setTimeout(() => { if (--left) { tick(); return; } this.stopCount(); this.mark(beep); if (!beep) sendToPeer('obs-marked', {}); }, 1000);
       };
       tick();
+    },
+    /** YouTube mode: the talk's title over free places for the end-screen elements YouTube adds; a slide change closes it. */
+    showEnd(on) {
+      if (this.ending) this.ending.element.remove();
+      this.ending = null;
+      if (!on) return;
+      const element = document.createElement('div'), layout = obsEndLayout(window.innerWidth, window.innerHeight);
+      element.className = 'obs-end';
+      element.innerHTML = '<h2></h2>' + layout.videos.map(v => '<i style="left:' + v.x + 'px;top:' + v.y + 'px;width:' + v.w + 'px;height:' + v.h + 'px"></i>').join('') +
+        '<i class="is-round" style="left:' + layout.circle.x + 'px;top:' + layout.circle.y + 'px;width:' + layout.circle.d + 'px;height:' + layout.circle.d + 'px"></i>';
+      element.querySelector('h2').textContent = shownTitle();
+      deck.appendChild(element);
+      this.ending = { at: state.currentIndex, element };
+    },
+    /** YouTube mode switched on: a short list of what to do before the sync mark; the mark closes it. */
+    showCheck(on) {
+      deck.querySelectorAll('.obs-check').forEach(element => element.remove());
+      if (!on) return;
+      const card = document.createElement('div');
+      card.className = 'obs-check';
+      card.innerHTML = '<b></b><ul>' + '<li></li>'.repeat(4) + '</ul><button type="button"></button>';
+      card.querySelector('b').textContent = ui('obs.check.title');
+      card.querySelectorAll('li').forEach((item, at) => { item.textContent = ui('obs.check.' + (at + 1)); });
+      const button = card.querySelector('button');
+      button.textContent = ui('obs.check.close');
+      button.addEventListener('click', () => this.showCheck(false));
+      deck.appendChild(card);
     },
     stopCount() {
       clearTimeout(this.counting);
@@ -180,6 +215,7 @@
       if (payload.cmd === 'mark') this.startMark(false);
       if (payload.cmd === 'youtube' && !obsRecorder.current) this.onKey({ key: 'y' });
       if (payload.cmd === 'rec') obsRecorder.toggle();
+      if (payload.cmd === 'end') this.onKey({ key: 'e' });
       if (payload.cmd === 'list' && this.wayNow() === 'later') sendToPeer('obs-log', { text: this.list() });
     },
     /** Presenting window: the countdown ended and the mark is made. */
@@ -267,6 +303,7 @@
         this.box.querySelector('span').textContent = way === 'window' && this.failed ? ui('obs.cameraFailed') : this.test ? Math.round(box.width * ratio) + ' × ' + Math.round(box.height * ratio) + ' @ ' + Math.round(box.x * ratio) + ', ' + Math.round(box.y * ratio)
           : way === 'later' && !this.log && this.clash() ? ui('obs.keyClash') : '';   // (no words in the opening once a take runs: they would be keyed out too)
       }
+      if (this.ending && this.ending.at !== state.currentIndex) this.showEnd(false);
       fitStageToWindow();
       this.tellOwner();
     },

@@ -17,7 +17,7 @@ editing transcript words (the Transcripts window already does).
 **How it works.**
 - **End screen** (key `E`, and a Connect row sending `end`): after the last slide the OBS window shows the talk's title with
   two empty 16:9 places and one empty circle, placed as in YouTube's "2 videos + subscribe" template; no camera over them.
-  The window counts 20 s (YouTube needs 5 to 20 s and a video of at least 25 s). Pure `obsEndLayout(width, height)`.
+  No counter shows in the video: the guide says to leave it 20 s (YouTube needs 5 to 20 s and a video of at least 25 s). Pure `obsEndLayout(width, height)`.
 - **Checklist:** a card when `Y` turns the mode on: start OBS recording, pick the microphone, place the camera (`T` shows
   the box), keep the window visible. Plain reminders, nothing detected. Closed by its button or by `S`; never in a take.
 - **Description** (Connect in the presenter view): title, blank line, `youtubeChapters` of the last take (left out under
@@ -32,4 +32,4 @@ editing transcript words (the Transcripts window already does).
 both windows (`?view=obs` and presenter), transcript lines put in IndexedDB first: `Y`, `S`, `E`; the places don't overlap
 and the two saved files start right. A real OBS recording by hand stays open.
 
-- [x] description and subtitle files  - [ ] end screen  - [ ] checklist  - [ ] guide, release note
+- [x] description and subtitle files  - [x] end screen  - [x] checklist  - [x] guide, release note
