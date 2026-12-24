@@ -4,6 +4,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+- Present with OBS: *Connect* says the next steps in OBS while the window is open, and its switches say *Turn on* or *Turn off* and keep Connect open.
 - The editor shows only the camera fields that change something for the chosen place.
 - Present with OBS: the test picture (**T**) says the size of the window and warns when it is smaller than 1920 x 1080.
 - Present with OBS: choose a border, a shadow or both around the camera or its opening (editor, Slide tab, Camera in OBS).

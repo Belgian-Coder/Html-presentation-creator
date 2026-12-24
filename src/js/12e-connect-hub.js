@@ -18,14 +18,14 @@
         { id: 'obs-rec', label: 'obs.rec.button', note: 'obs.rec.note', shown: () => open() && !!obsWindow.peerLater, run: () => send('rec') },
         { id: 'obs-rec-save', label: 'obs.rec.save', note: 'obs.rec.saveNote', shown: () => obsRecorder.look(), run: () => obsRecorder.save() },
         { id: 'obs-mark', label: 'obs.mark', note: 'obs.markNote', shown: open, run: () => { send('mark'); if (!obsWindow.peerYoutube) obsWindow.onMarked(); } },
-        { id: 'obs-youtube', label: 'obs.youtube', note: 'obs.youtubeNote', shown: open, on: () => !!obsWindow.peerYoutube, run: () => send('youtube') },
+        { id: 'obs-youtube', label: 'obs.youtube', note: 'obs.youtubeNote', shown: open, on: () => !!obsWindow.peerYoutube, run: () => send('youtube'), toggle: true },
         { id: 'obs-end', label: 'obs.end', note: 'obs.endNote', shown: () => open() && !!obsWindow.peerYoutube, run: () => send('end') },
         { id: 'obs-list', label: 'obs.list', note: 'obs.listNote', shown: () => open() && !!obsWindow.peerLater, run: () => send('list') },
         { id: 'obs-chapters', label: 'obs.chapters', note: 'obs.chaptersNote', shown: () => !!obsWindow.peer(), run: () => obsWindow.copyChapters() },
         { id: 'obs-description', label: 'obs.description', note: 'obs.descriptionNote', shown: () => !!obsWindow.peer(), run: () => obsWindow.saveDescription() },
         { id: 'obs-subtitles', label: 'obs.subtitles', note: 'obs.subtitlesNote', shown: () => !!obsWindow.peer(), run: () => obsWindow.saveSubtitles() },
         { id: 'obs-retake', label: 'obs.retake', note: 'obs.retakeNote', shown: () => open() && !!obsWindow.peer(), run: () => obsMarkers.retake() },
-        { id: 'obs-silence', label: 'obs.silence', note: 'obs.silenceNote', shown: open, on: () => obsMarkers.findsSilences(), run: () => obsMarkers.toggleSilences() },
+        { id: 'obs-silence', label: 'obs.silence', note: 'obs.silenceNote', shown: open, on: () => obsMarkers.findsSilences(), run: () => obsMarkers.toggleSilences(), toggle: true },
         { id: 'obs-markers', label: 'obs.markers', note: 'obs.markersNote', shown: () => !!obsWindow.peer(), run: () => obsMarkers.save() }];
     },
     /** The groups of rows: [heading key, rows, more (the rows fold into More windows)]; a row is { id, label, note, run, button (its text key),
@@ -46,7 +46,7 @@
           { id: 'prompter', label: 'prompter.button', tip: 'prompter.tooltip', note: 'connect.more.prompter', run: () => extraWindows.openSingle('prompter'), on: () => extra('prompter'), extra: true },
           { id: 'reading', label: 'readview.button', tip: 'readview.tooltip', note: 'connect.more.reading', run: () => extraWindows.openSingle('reading'), on: () => extra('reading'), extra: true },
           { id: 'operator', label: 'operator.button', tip: 'operator.tooltip', note: 'connect.more.operator', run: () => extraWindows.openSingle('operator'), on: () => extra('operator'), extra: true },
-          { id: 'obs', label: 'obs.button', tip: 'obs.tooltip', note: 'connect.more.obs', run: () => extraWindows.openSingle('obs'), on: () => extra('obs'), extra: true },
+          { id: 'obs', label: 'obs.button', tip: 'obs.tooltip', note: 'connect.more.obs', onNote: 'connect.more.obsNext', run: () => extraWindows.openSingle('obs'), on: () => extra('obs'), extra: true },
           ...this.obsRows(),
           { id: 'overlay', label: 'overlay.button', tip: 'overlay.tooltip', note: 'connect.more.overlay', run: () => broadcastOverlay.open(), on: () => broadcastOverlay.windows().length > 0, extra: true },
         ], true],
@@ -126,10 +126,10 @@
         if (!button) return;
         const id = button.dataset.connectRun;
         const item = id === 'tech' ? { run: () => techCheck.open(), back: true } : this.rows().find(each => each.id === id);
-        if (item && item.extra && !item.back) {   // (a row that only opens a window: Connect stays, More windows stays unfolded, the row says Show once it is up)
+        if (item && (item.extra || item.toggle) && !item.back) {   // (a row that only opens a window or switches something: Connect stays, More windows stays unfolded, the row says what it does next)
           item.run();
           updatePresenterView();
-          [300, 1200].forEach(wait => setTimeout(() => this.render(), wait));
+          [0, 300, 1200].forEach(wait => setTimeout(() => this.render(), wait));
           return;
         }
         this.close(true);   // (the dialog of the row opens on its own)
@@ -158,10 +158,19 @@
           li.querySelector('small').setAttribute('data-ui', needs ? 'connect.needsSecond' : item.note);
           li.querySelector('small').textContent = ui(needs ? 'connect.needsSecond' : item.note);
         }
-        if (item.on) { const button = li.querySelector('button'); button.dataset.ui = on ? 'connect.show' : 'connect.go'; button.textContent = ui(button.dataset.ui); }
+        if (item.on) {
+          const button = li.querySelector('button');
+          button.dataset.ui = item.toggle ? (on ? 'connect.turnOff' : 'connect.turnOn') : on ? 'connect.show' : 'connect.go';
+          button.textContent = ui(button.dataset.ui);
+        }
+        if (item.onNote) {   // (an open OBS window: what to do in OBS now)
+          const note = li.querySelector('small');
+          note.setAttribute('data-ui', on ? item.onNote : item.note);
+          note.textContent = ui(on ? item.onNote : item.note);
+        }
       });
       this.dialog.querySelectorAll('.connect-group').forEach(group => { if (group.querySelector('[data-connect]')) group.hidden = !group.querySelector('[data-connect]:not([hidden])'); });   // (a group with no row left: no heading)
       const more = this.dialog.querySelector('.connect-more');
-      more.querySelector('summary .connect-on').hidden = !more.querySelector('li.is-on');   // (an extra window is open: said on the closed group too)
+      more.querySelector('summary .connect-on').hidden = !more.querySelector('li.is-on:not([hidden])');   // (an extra window is open: said on the closed group too)
     },
   };

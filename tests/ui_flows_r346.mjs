@@ -141,6 +141,15 @@ export async function r346({ evaluate, waitFor, check, press, freshPage, startEd
   // F6: a retake mark is in both marker files (A needs an open OBS window: the mark is put in the store here)
   await evaluate(`sessionStorage.setItem(${JSON.stringify(deckId)} + '-deck.obsMarks', JSON.stringify([{ at: Date.now() - 10000, kind: 'retake' }])); 1`);
   await evaluate(`document.querySelector('.presenter-connect').click()`);
+  // B63, B64, I14: a switch row says what it does next and keeps Connect open; hidden rows count for nothing; an open OBS window says the next steps
+  const silence = `document.querySelector('[data-connect-run="obs-silence"]')`, badge = `document.querySelector('.connect-more summary .connect-on')`;
+  check(await evaluate(`!document.querySelector('.connect-more li.is-on:not([hidden])') === ${badge}.hidden`), 'r346: More windows says On for hidden rows');
+  await evaluate(`document.querySelector('.connect-more').open = true; document.querySelector('[data-connect-run="obs"]').click(); 1`);
+  check(await waitFor(`${silence}.offsetParent !== null && ${silence}.textContent === 'Turn off'`, 10000), 'r346: no switch with its words after the OBS window opened');
+  check(await evaluate(`/Window Capture/.test(document.querySelector('[data-connect="obs"] small').textContent)`), 'r346: the open OBS window says no next steps');
+  await evaluate(`${silence}.click(); 1`);
+  check(await waitFor(`${silence}.offsetParent !== null && ${silence}.textContent === 'Turn on'`, 5000), 'r346: the silence switch closed Connect or kept its words');
+  await evaluate(`${silence}.click(); 1`);
   check(await waitFor(`(b => b && b.offsetParent !== null && (b.click(), true))(document.querySelector('[data-connect-run="obs-markers"]'))`, 5000), 'r346: Connect has no Save markers');
   check(await waitFor(`window.__saved.some(f => /markers\.txt$/.test(f.file) && f.text.includes(' Retake')) && window.__saved.some(f => /markers\.edl$/.test(f.file) && f.text.includes('ResolveColorRed |M:Retake'))`, 5000), 'r346: the marker files lack the retake');
   // F9: a thumbnail from the title slide: three proposals, saved as a 3840 x 2160 JPEG under YouTube's 2 MB
