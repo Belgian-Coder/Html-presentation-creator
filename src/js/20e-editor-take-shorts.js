@@ -1,5 +1,5 @@
 //@ Section 20e: shorts, the vertical 9:16 take of Record a take: the pure helpers (boxes, crops, camera cover, slide range, the crops in the address) and shortsComposer, which draws each frame (camera above, the slide's words below) on a canvas that is recorded.
-//@ uses: carouselCrop, carouselFit, editorRoutes, currentScene, stage, deck, root (from 17-editor-carousel, 17-editor-routes, 02-state, 08-navigation)
+//@ uses: carouselCrop, carouselFit, editorRoutes, currentScene, stage, deck, root, ui (from 17-editor-carousel, 17-editor-routes, 02-state, 08-navigation, 04-texts)
 //@ where: editor-only
   /* ---- Vertical take (YouTube Shorts) ----
      The take tab records itself as before (cut to the stage); the composer plays that share and the camera in two hidden videos and draws
@@ -96,6 +96,19 @@
     };
   }
 
+  /** The camera of a vertical take: wide, as it fills the top of the picture. */
+  function shortsCamera() { return navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false }); }
+  /** What the recording tab's address says about a vertical take. */
+  function shortsOptions(found) { return { shape: found.read('shape') === 'shorts' ? 'shorts' : '', crops: shortsDecode(found.read('crops')) }; }
+  /** The recording bar says, at `ms`, when a Short gets too long (and then shows). */
+  function shortsBar(options, bar, ms) {
+    if (!bar || options?.shape !== 'shorts') return;
+    const label = ms >= SHORTS.maxMs ? 'take.shortsOver' : ms >= SHORTS.warnMs ? 'take.shortsNear' : 'take.recording';
+    bar.classList.toggle('is-long', label !== 'take.recording');
+    bar.querySelector('.take-label').textContent = ui(label);
+  }
+
+  /* Region Capture, not Element Capture: the composer got no frames from an element share. So the bar, over that region, hides until pointed at. */
   const shortsComposer = {
     /** A composer of `display` (the share of this tab; `mode` element, region or tab) and `camera` (a stream or null): { track, stop() }. `crops`: bounds per slide name. */
     start(display, camera, crops, mode) {

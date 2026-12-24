@@ -1,5 +1,5 @@
 //@ Section 20e: takeExport, the editor's Record a take window (size, file type, camera corner), and the pure helpers of a take: takeJoinPlan, takeRetakeCut, takeIsWhole, takeDeckOf. The recording itself: takeRecorder in 20e-editor-take.
-//@ uses: outputScope, editor, editorCanvas, videoMimeChoice, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, SHORTS, shortsRange, shortsChapters, shortsEncode, slidePictures, editorRoutes, formatMinutesSeconds, escapeHtml, DECK_ID, showToast, ui (from 20e-editor-take-shorts, 17-editor-outline-pictures-2, 17-editor-routes, 20e-editor-output-scope, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 02-state, 03-helpers, 04-texts)
+//@ uses: outputScope, markInterface, uiIcon, escapeHtml, runSafely, editor, editorCanvas, videoMimeChoice, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, SHORTS, shortsRange, shortsChapters, shortsEncode, slidePictures, editorRoutes, formatMinutesSeconds, escapeHtml, DECK_ID, showToast, ui (from 20e-editor-take-shorts, 17-editor-outline-pictures-2, 17-editor-routes, 20e-editor-output-scope, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 02-state, 03-helpers, 04-texts)
 //@ where: editor-only
   /** A sound mixer made after a wait may start asleep in some browsers, and the track would be silent: woken. */
   function wakeSound(context) { if (context.state === 'suspended') context.resume().catch(() => {}); }
@@ -66,6 +66,25 @@
     };
     document.addEventListener('visibilitychange', job.hold);
     return () => document.removeEventListener('visibilitychange', job.hold);
+  }
+
+  /** The status bar of a recording tab (takeRecorder.showBar), not yet on the page. */
+  function takeBarElement(take) {
+    const bar = document.createElement('div');
+    bar.className = 'take-bar' + (take.options?.shape === 'shorts' ? ' is-tucked' : '');
+    markInterface(bar);
+    bar.setAttribute('role', 'toolbar');
+    bar.setAttribute('aria-label', ui('take.recording'));
+    bar.innerHTML = '<i class="take-dot" aria-hidden="true"></i><span class="take-label"></span><span class="take-time">0:00</span>' +
+      '<button type="button" class="take-camera-toggle"></button><button type="button" class="take-camera-move"></button><button type="button" class="take-stop"></button>';
+    bar.querySelector('.take-label').textContent = ui('take.recording');
+    bar.querySelector('.take-camera-move').textContent = ui('take.moveCamera');
+    bar.querySelector('.take-stop').innerHTML = uiIcon('stop') + '<span>' + escapeHtml(ui('take.stop')) + '</span>';
+    bar.querySelector('.take-camera-toggle').addEventListener('click', () => runSafely('take', () => take.toggleCamera()));
+    bar.querySelector('.take-camera-move').addEventListener('click', () => take.moveCamera());
+    bar.querySelector('.take-stop').addEventListener('click', () => take.stop());
+    bar.addEventListener('click', event => { if (event.detail && event.target.closest('button')) event.target.closest('button').blur(); });   // (a key press after it goes to the talk)
+    return bar;
   }
 
   /* ---- The editor's side: the Record a take window ---- */
