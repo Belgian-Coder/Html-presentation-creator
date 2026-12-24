@@ -94,7 +94,11 @@
     acquire() {
       if (!cameraBubble.supported()) { this.failed = true; return; }
       this.asking = navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false })
-        .then(stream => { if (this.way === 'window') this.stream = stream; else cameraBubble.stop(stream); })
+        .then(stream => {
+          if (this.way !== 'window') { cameraBubble.stop(stream); return; }
+          this.stream = stream;
+          stream.getVideoTracks()[0].addEventListener('ended', () => { this.stream = null; this.failed = true; this.last = ''; });   // (the camera was taken away)
+        })
         .catch(() => { this.failed = true; })
         .finally(() => { this.asking = null; this.last = ''; this.update(); });
     },
