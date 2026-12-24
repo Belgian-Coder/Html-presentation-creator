@@ -181,8 +181,9 @@
       go.textContent = ui('video.record');
       const update = () => {
         this.choice = { height: Number(size.value), format: format.value, pace: pace ? Number(pace.value) : 0 };
-        const talk = editor.presentedScenes(outputScope.fieldPicked(box).scenes), breaks = talk.filter(isBreakSlide);
-        const slides = talk.filter(scene => !isBreakSlide(scene)).map(scene => videoSlideInfo(scene, code));
+        const picked = outputScope.fieldPicked(box), own = (picked.route && picked.route.times) || {};
+        const talk = editor.presentedScenes(picked.scenes), breaks = talk.filter(isBreakSlide);
+        const slides = talk.filter(scene => !isBreakSlide(scene)).map(scene => { const info = videoSlideInfo(scene, code); if (Number.isFinite(own[info.name])) info.estimate = own[info.name]; return info; });
         const total = videoTimeline(slides, videoPace(this.choice.pace, narrated)).total, breakSeconds = breaks.reduce((sum, scene) => sum + plannedSeconds(scene), 0);
         estimate.textContent = ui('video.estimate', { length: formatMinutesSeconds(total), mb: Math.max(1, Math.round(total / 60 * videoMegabytesPerMinute(this.choice.height))) }) +
           (breaks.length ? ' ' + ui(breaks.length === 1 ? 'video.breaksLeftOne' : 'video.breaksLeft', { count: breaks.length, length: formatMinutesSeconds(breakSeconds) }) : '');   // (the time plan counts the breaks: say why the video is shorter)

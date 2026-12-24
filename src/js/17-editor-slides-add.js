@@ -200,6 +200,13 @@
       showToast(ui('editor.slidesPicked', { count: this.slidePicks.size }));
     },
     /** Deletes the open slide, or the picked slides (one undo step); one slide always stays. */
+    /** Takes away the slides named `names` (made but never filled), in one step. */
+    dropSlides(names) {
+      const rest = this.modelScenes().filter(scene => names.includes(scene.getAttribute('data-name')));
+      if (!rest.length) return;
+      if (rest.includes(this.selected)) this.select(this.modelScenes().find(scene => !rest.includes(scene)));
+      this.edit(() => { rest.forEach(scene => this.detachSlide(scene)); editorRoutes.dropMissing(names); });
+    },
     deleteSlide(options) {
       if (!this.selected) return;
       const scenesBefore = this.modelScenes();

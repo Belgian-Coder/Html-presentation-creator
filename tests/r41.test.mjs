@@ -167,3 +167,13 @@ test('map pins: 8% and 9.5% from the left do not flip their label, 80% and up do
   for (const single of ['--x:8%', '--x:9.', '--x: 8%', '--x: 9.']) assert.ok(css.includes('[style*="' + single + '"]'), single);
   assert.ok(!readRepo('src/css/effects-audience-fun.css').includes('.fx-cube.fx-live > [data-reveal-step="1"]'));
 });
+
+test('a dragged group stops together at the slide edge: no selected element leaves the slide', () => {
+  const style = () => { const set = {}; return { set, style: { setProperty: (name, value) => { set[name] = value; } } }; };
+  const { dragMoveBy, keepOnSlide } = load([['dragMoveBy', '18-canvas-drag.js'], ['keepOnSlide', '18-canvas-drag.js']], { CONFIG: { stage: { width: 1920, height: 1080 }, editor: { keepOnSlidePx: 40 } } });
+  const element = Object.assign(style(), { offsetWidth: 200, offsetHeight: 100 }), other = style();
+  const drag = { element, start: { left: 1500, top: 500 }, sceneBox: { left: 0, top: 0 }, others: [], anchors: [], followers: [{ other, x: 100, y: 500, w: 200, h: 100, origin: { left: 0, top: 0 } }] };
+  dragMoveBy.call({ keepOnSlide, showGuides() {} }, drag, { shiftKey: false }, -1400, 0, true);
+  assert.equal(other.set['--x'], '-160px');
+  assert.equal(element.set['--x'], '1240px');
+});

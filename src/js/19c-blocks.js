@@ -157,9 +157,11 @@
       scene.querySelectorAll(':scope > style[data-element-css]').forEach(block => { if (!scene.querySelector('[data-css="' + CSS.escape(block.getAttribute('data-element-css')) + '"]')) block.remove(); });
     },
     /** Masters that hold a use of the block `entry` (a block inside a block) are written again from it. */
-    rewriteMasters(entry, list) {
+    rewriteMasters(entry, list, done) {
+      done = done || new Set([entry]);
       list.forEach(other => {
-        if (other === entry || !other.html.includes('data-block')) return;
+        if (done.has(other) || !other.html.includes('data-block')) return;
+        const before = other.html;
         other.html = this.markupEdit(other.html, content => {
           let changed = false;
           content.querySelectorAll('[data-block]').forEach(node => {
@@ -175,6 +177,7 @@
           if (changed) { editorCode.unpackCarried(content.firstElementChild); this.dropCarriedRules(content.firstElementChild); }
           return changed;
         });
+        if (other.html !== before) { done.add(other); this.rewriteMasters(other, list, done); }
       });
     },
     /** In a master: the carried rules of an element that is not in it any more go. */

@@ -45,7 +45,7 @@
       drag.groupStart = drag.members ? { w: this.freeValue(element, '--w') || element.offsetWidth, h: this.freeValue(element, '--h') || element.offsetHeight } : null;
       drag.sceneBox = this.freeOrigin(element);   // coordinates are relative to this box
       drag.turnedBox = mode === 'move' && this.turnAbove(element) ? this.boxInStage(element) : null;   // in a turned group: where it is on the slide
-      drag.followers = mode === 'move' ? editorTools.group.filter(other => other !== element && this.isFree(other) && !editorLayers.isLocked(other)).map(other => ({ other, x: this.freeValue(other, '--x'), y: this.freeValue(other, '--y'), turn: (this.turnAbove(other) - this.turnAbove(element)) * Math.PI / 180 })) : [];
+      drag.followers = mode === 'move' ? editorTools.group.filter(other => other !== element && this.isFree(other) && !editorLayers.isLocked(other)).map(other => ({ other, x: this.freeValue(other, '--x'), y: this.freeValue(other, '--y'), w: other.offsetWidth, h: other.offsetHeight, origin: this.freeOrigin(other), turn: (this.turnAbove(other) - this.turnAbove(element)) * Math.PI / 180 })) : [];
       // the others a drag changes (a resized group's members, the selected ones that move along): as they were, so a drag
       // that changes nothing at all leaves no empty undo step (dragEnd)
       drag.alsoChanged = (drag.members || []).map(({ child }) => child).concat(drag.followers.map(({ other }) => other));
@@ -276,6 +276,11 @@
       if (!drag.turnedBox) {
         snapped.x = this.keepOnSlide(snapped.x, start.left, element.offsetWidth, drag.sceneBox.left, CONFIG.stage.width);
         snapped.y = this.keepOnSlide(snapped.y, start.top, element.offsetHeight, drag.sceneBox.top, CONFIG.stage.height);
+        drag.followers.forEach(({ x, y, w, h, origin, turn = 0 }) => {   // (nor the others it takes along: the group stops together)
+          if (turn || !origin) return;
+          snapped.x = start.left + this.keepOnSlide(x + snapped.x - start.left, x, w, origin.left, CONFIG.stage.width) - x;
+          snapped.y = start.top + this.keepOnSlide(y + snapped.y - start.top, y, h, origin.top, CONFIG.stage.height) - y;
+        });
       }
       element.style.setProperty('--x', Math.round(snapped.x) + 'px');
       element.style.setProperty('--y', Math.round(snapped.y) + 'px');

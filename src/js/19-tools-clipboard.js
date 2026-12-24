@@ -388,6 +388,7 @@
       const names = made.map(copy => copy.getAttribute('data-name'));
       // each slide in turn opens and takes its photos (the canvas measures where they fit); the first opens again at the end
       let finished = null;
+      const stop = index => { editor.dropSlides(names.slice(index)); finished(); return true; };   // (the slides not filled yet go)
       const fill = index => {
         if (index >= names.length) {
           if (each) { const firstCopy = editor.modelScenes().find(scene => scene.getAttribute('data-name') === names[0]); if (firstCopy) editor.select(firstCopy); }
@@ -397,14 +398,14 @@
           return;
         }
         const scene = editor.modelScenes().find(candidate => candidate.getAttribute('data-name') === names[index]);
-        if (!scene) { finished(); return; }
+        if (!scene) { stop(index); return; }
         editor.select(scene);
         requestAnimationFrame(() => requestAnimationFrame(() => runSafely('gallery slide', () => {   // (a failure ends the promise too: the chooser is free again)
-          if (!editorCanvas.scene || editorCanvas.scene.dataset.name !== names[index]) { showToast(ui('editor.galleryNotPlaced', { count: pictures.length })); finished(); return; }   // (another slide opened meanwhile: said, never dropped silently; Undo takes the empty copies away)
+          if (!editorCanvas.scene || editorCanvas.scene.dataset.name !== names[index]) { showToast(ui('editor.galleryNotPlaced', { count: pictures.length })); stop(index); return; }   // (another slide opened meanwhile: said, never dropped silently)
           this.placeGallery(groups[index], this.galleryHere(groups[index].length, null), names[index], true, true);
           fill(index + 1);
           return true;
-        }, false) || finished()));
+        }, false) || stop(index)));
       };
       return new Promise(resolve => { finished = resolve; fill(0); });
     },
