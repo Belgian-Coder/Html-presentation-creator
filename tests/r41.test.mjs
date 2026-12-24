@@ -258,6 +258,9 @@ test('a presenter that finds its held audience window again keeps it held, howev
   audienceHold.takeOverHold({ held: true, holdMessage: 'Another' });   // (held already: what the presenter has wins)
   assert.deepEqual(plain(restored), [{ on: true, message: 'Back at 2' }]);
   assert.deepEqual(toasts, ['hold.note']);
+  audienceHold.on = false; audienceHold.released = true;   // (released here before the windows linked again)
+  audienceHold.takeOverHold({ held: true, holdMessage: 'Back at 2' });
+  assert.equal(restored.length, 1);
   const greeting = load([['heldForGreeting', '10-presenter-bridges.js']], { audienceHold, audienceIsHeld: () => true });
   assert.deepEqual(plain(greeting.heldForGreeting()), { held: true, holdMessage: 'Back at 2' });
 });

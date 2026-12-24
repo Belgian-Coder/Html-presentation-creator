@@ -33,7 +33,7 @@
   }
   /** Typed words in a translation are no longer the layout's example: the marks come off the element, what holds it and (not for a slide title) what it holds. */
   function unmarkTranslated(element) {
-    const nodes = element.matches('section.scene') ? [] : [element, ...element.querySelectorAll('[data-sample], [data-sample-was]')];
+    const nodes = element.matches('section.scene, .speaker-notes') ? [] : [element, ...element.querySelectorAll('[data-sample], [data-sample-was]')];
     for (let node = element.parentElement; node && !node.matches('section.scene'); node = node.parentElement) nodes.push(node);
     nodes.forEach(node => { node.removeAttribute('data-sample'); node.removeAttribute('data-sample-was'); });
   }

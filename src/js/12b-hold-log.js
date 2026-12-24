@@ -33,6 +33,7 @@
     /** Presenter window: the hold screen on or off; going off brings the audience window to the slide the talk is at. */
     set(on) {
       this.on = !!on;
+      this.released = !this.on;
       if (this.on) sendToPeer('hold', this.payload());
       else sendSnapshot();   // (the release is the snapshot alone: its hold is off, so the screen goes after the slide is in place, never before)
       logPresenterEvent('hold', this.on);
@@ -47,7 +48,7 @@
     },
     /** Presenter window that finds its held audience window again: still held, however long it was away. */
     takeOverHold(greeting) {
-      if (this.on || !greeting || greeting.held !== true) return;
+      if (this.on || this.released || !greeting || greeting.held !== true) return;   // (released here: a late greeting never holds again)
       this.restore({ on: true, message: greeting.holdMessage });
       this.render();
       const input = presenter.panel && presenter.panel.querySelector('.presenter-hold-message');
