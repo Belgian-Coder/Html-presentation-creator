@@ -1,6 +1,6 @@
 ---
 description: "Demo mode: one key switches from the slide to your shared window or screen, with the round camera staying on top"
-status: planned
+status: building
 ---
 
 # Demo mode (F15)
@@ -9,13 +9,16 @@ status: planned
 show that window full size, with the camera (or the *Add me later* opening) where the slide had it. Press again: the
 same slide and click.
 
-**First, an experiment (decides how the picture travels).** From a file on disk, Chrome keeps the windows apart, so
-Live screen's relay is what they get: JPEG, 1280 px, about 10 pictures a second, too soft for a recording. Try a local
-WebRTC connection (signalling over the window messages) between two `file:` windows: size and frame rate at 1920 x 1080.
-If it fails: raise the relay's size and rate for the OBS window, and say that http(s) records best.
+**How the picture travels (experiment, 2026-12-24).** A local WebRTC connection, signalled over the window messages,
+works between two `file:` windows that cannot reach each other: 1920 x 1080 at 27 to 28 pictures a second in each of two
+receivers, first picture within 0.5 s, about 5 Mbit/s, host candidates only (no server). It needs `contentHint = 'detail'`,
+`degradationPreference = 'maintain-resolution'` and `maxBitrate = 20e6`; with the defaults it arrives at 1280 x 720 or
+less. A `getDisplayMedia` picture arrived the same way (1904 x 928 at 28). So: the stream itself where the window can be
+reached (http, https), else WebRTC, else the JPEG relay when WebRTC does not connect within a few seconds. Measured in
+headless Chrome on the Windows VM; a covered presenting window is checked with the real OBS recording.
 
 **How.** A deck-wide layer, not a slide effect.
-- A shared core is cut out of `liveScreen` (stream, outputs, attach, relay; today it needs a slide element); Live screen
+- A shared core is cut out of `liveScreen` (stream, outputs, attach, WebRTC, relay; today it needs a slide element); Live screen
   and Demo both use it. Relay frames go only to outputs without the stream itself.
 - The presenting page holds one prepared stream (*Demo: choose screen*, from that click). **O** or **Demo** with nothing
   chosen says so; it never opens the picker by itself. O is in `KEYS` with its text; the button works with letter keys off.
@@ -45,4 +48,4 @@ OBS scene switch, sound, YouTube chapter.
 corner camera not moved, Hold and black mid-demo, output reloaded mid-demo, full and off camera, track end; then a real
 OBS recording with 3 switches.
 
-- [ ] experiment  - [ ] shared core and state  - [ ] layers in output windows  - [ ] button, key, row, blocks  - [ ] stops and warnings  - [ ] guide
+- [x] experiment  - [ ] shared core and state  - [ ] layers in output windows  - [ ] button, key, row, blocks  - [ ] stops and warnings  - [ ] guide
