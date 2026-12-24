@@ -17,6 +17,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - My notes pause the narration and do not skip an open quiz. Small fixes to map pins, the cube and translated numbers.
 - One-language copies mark untranslated callouts and short descriptions with their language, and a second copy drops old marks.
 - Removing a language also removes its glossary words. A talk version warns only about its own untranslated texts.
+- Words changed with Find and replace or the Texts drawer are no longer treated as example text.
 
 ## 1.0.14 (23 December 2026)
 

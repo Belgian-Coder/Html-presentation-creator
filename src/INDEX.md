@@ -270,7 +270,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/13-settings-quick.js, 193 lines: Section 13: Settings › Quick (round 253): quickTilesFor, quickTilesOrdered, quickGridMove and settingsQuick, the first page of Settings: tiles like a control centre (QUICK_TILES), each a switch on its card's own input or a press that opens its card, and All settings
 - js/13-projector-check.js, 208 lines: Section 13: projectorCheck (Settings › Projector check) and handleStorageChange (a setting changed in another window)
 - js/13-colour-picker.js, 91 lines: Section 13: colorPicker, the colour picker of Settings (a square for saturation and brightness, a hue slider, a hex field, an eyedropper and the theme's own colours); pickScreenColour
-- js/14-texts.js, 595 lines: Section 14: the Texts drawer, change wording without touching the HTML
+- js/14-texts.js, 597 lines: Section 14: the Texts drawer, change wording without touching the HTML
 - js/15-images.js, 390 lines: Section 15: swap an image without code; assetRefsOf, the one walk over file references
 - js/16-booth-captions.js, 215 lines: Section 16: boothMode (the presentation plays by itself, kiosk) and small helpers shared with narratedPlay
 - js/16-narrated-play.js, 469 lines: Section 16: narratedPlay (play a narrated copy: recorded or spoken narration, captions, click steps)
@@ -478,7 +478,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20-editor-gallery.js [editor], 207 lines: Section 20: editorGallery, the one gallery pane (animations, slide transitions, text styles, themes, and the panel fields font, border, space inside, shadow, speed, progress line, footer, logo corner): tiles with a small demo, the current one marked, a preview while the pointer is on a tile (the tile and the preview are shared with Settings: js 3). Also emptyState (a small picture and one next step)
 - js/20-insert-gallery.js [editor], 228 lines: Section 20: editorInsert, the + Insert gallery: tabs (Blocks, Shapes, Icons), a tile per kind with a small live picture of the real block, a ghost on the slide where it will land, and dragging a tile onto the slide
 - js/20-editor-comments.js [editor], 213 lines: Section 20: editorComments, the author's side of comments: avatar pins on the canvas and the Comments tab (threads, resolve, reply, jump)
-- js/20-editor-find.js [editor], 341 lines: Section 20: editorFind, the floating Find and replace bar (Ctrl+H / Ctrl+F): a match count, the matches lit on the slide, previous and next, Replace and Replace all
+- js/20-editor-find.js [editor], 343 lines: Section 20: editorFind, the floating Find and replace bar (Ctrl+H / Ctrl+F): a match count, the matches lit on the slide, previous and next, Replace and Replace all
 - js/20b-editor-motion.js [editor], 224 lines: Section 20b: easingFunction and the start of `editorMotion`: quick animations; continues in 20b-motion-mine
 - js/20b-motion-mine.js [editor], 218 lines: Section 20b: editorMotion methods for my animations, saving and applying them
 - js/20b-motion-timeline.js [editor], 161 lines: Section 20b: editorMotion methods for the timeline of the Animations tab (ruler, rows, playhead)

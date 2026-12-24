@@ -223,3 +223,25 @@ test('Save one language of a talk version counts the untranslated texts of its s
   self.countedRows = context.countedRows;
   assert.equal(context.unfinished.call(self, 'nl').total, 1);
 });
+
+test('Find and replace: the words replaced are no longer an example, an unchanged part keeps its mark (B17)', () => {
+  const unmarked = [];
+  const context = load([['blockSpot', '20-editor-find.js']], { editorTools: { unmarkSample: element => unmarked.push(element) }, editorLayers: { isLocked: () => false } });
+  const first = { nodeValue: 'Your ', parentElement: { name: 'kept' } }, second = { nodeValue: 'headline', parentElement: { name: 'changed' } };
+  const spot = context.blockSpot({}, [first, second]);
+  spot.replace(/headline/g, () => 'headline');
+  assert.equal(unmarked.length, 0);
+  spot.replace(/headline/g, () => 'numbers');
+  assert.deepEqual(unmarked.map(element => element.name), ['changed']);
+});
+
+test('Texts drawer: a changed example text loses its mark, the same words keep it (B17)', () => {
+  const { writeTextItem } = load([['writeTextItem', '14-texts.js']], { emptiedTexts: new Set() });
+  const removed = [];
+  const marked = { removeAttribute: name => removed.push(name) };
+  const item = value => ({ kind: 'text', original: 'Your headline', node: { nodeValue: value }, element: { closest: selector => (selector === '[data-sample]' ? marked : null) } });
+  writeTextItem(item('Your headline'), 'Your headline');
+  assert.deepEqual(removed, []);
+  writeTextItem(item('Your headline'), 'Sales grew');
+  assert.deepEqual(removed, ['data-sample']);
+});

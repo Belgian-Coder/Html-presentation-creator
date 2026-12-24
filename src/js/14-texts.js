@@ -148,6 +148,8 @@
       const splitHost = item.node.splitHost;   // a text shown word by word (section 7): its plain text first, then split again
       if (splitHost) unsplitText(splitHost);
       item.node.nodeValue = spacesBefore + value + spacesAfter;
+      const sample = value.trim() !== item.original.trim() && item.element.closest('[data-sample]');
+      if (sample) sample.removeAttribute('data-sample');   // (changed words are the person's words, no example any more)
       if (!value.trim()) emptiedTexts.add(item.node);
       if (splitHost) splitText(splitHost);
       // an element that reads its letters out as one word (aria-label on "IDEA", "Thank you") follows the change

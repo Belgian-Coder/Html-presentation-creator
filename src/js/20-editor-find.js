@@ -147,7 +147,7 @@
     blockSpot(scene, nodes, done) {
       const get = () => nodes.map(node => node.nodeValue).join('');
       const replace = (pattern, change) => {
-        const found = Array.from(get().matchAll(pattern)), words = found.map(match => change(match[0]));
+        const found = Array.from(get().matchAll(pattern)), words = found.map(match => change(match[0])), written = new Set();   // (the parts whose words changed)
         for (let at = found.length - 1; at >= 0; at--) {   // (from the end: the places before stay right)
           // only the letters that change are written: a kept start or end keeps its own styling, an unchanged match is left alone
           const old = found[at][0], whole = words[at];
@@ -163,10 +163,12 @@
             const touches = start === end ? first && start >= here && start <= position : start < position && end > here;   // (only new letters: they go where they start)
             if (!touches) return;
             node.nodeValue = value.slice(0, Math.max(start - here, 0)) + (first ? word : '') + value.slice(Math.min(end - here, value.length));
+            written.add(node.parentElement);
             first = false;
           });
         }
-        if (done) done();
+        written.forEach(element => editorTools.unmarkSample(element));   // (replaced words are the person's words, no example any more)
+        if (done) done(written.size > 0);
       };
       return { scene, get, replace, locked: nodes.some(node => editorLayers.isLocked(node.parentElement)) };
     },
@@ -192,7 +194,7 @@
         if (kind === 'title' || kind === 'alt' || kind === 'note') { attributes.push({ scene, locked: editorLayers.isLocked(element), get: () => element.getAttribute('data-tr-' + code), replace: (pattern, change) => editorLanguages.store(element, code, element.getAttribute('data-tr-' + code).replace(pattern, change)) }); return; }
         const box = editor.model.createElement('div');   // (the translation as markup: its words are looked in, its tags never)
         box.innerHTML = value;
-        this.blocksOf(editor.model.createTreeWalker(box, NodeFilter.SHOW_TEXT)).forEach(block => texts.push(Object.assign(this.blockSpot(scene, block.nodes, () => editorLanguages.store(element, code, box.innerHTML)), { locked: editorLayers.isLocked(element) })));
+        this.blocksOf(editor.model.createTreeWalker(box, NodeFilter.SHOW_TEXT)).forEach(block => texts.push(Object.assign(this.blockSpot(scene, block.nodes, changed => { editorLanguages.store(element, code, box.innerHTML); if (changed) editorTools.unmarkSample(element); }), { locked: editorLayers.isLocked(element) })));
       });
       return texts.concat(attributes);   // (texts first, as on the canvas: the lit words line up with the matches)
     },
