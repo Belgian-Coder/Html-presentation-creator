@@ -8,6 +8,7 @@
 //   E5 Share and export's Slides to output is a row of pills (no list box) with a line that names the choice; "All slides" everywhere (no "Full talk").
 //   E6 A short selection message ("2 slides selected. Esc to clear.").
 //   P1 The presenter's version menu: two-line rows of 44 px, a check mark on the one that plays, beside the button (clear of the clock and the Next line); a switch says what plays now.
+import { presenterReady } from './quiet.mjs';
 import { pathToFileURL } from 'node:url';
 
 const rect = selector => `(e => e && e.getClientRects().length ? (r => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom, height: r.height }))(e.getBoundingClientRect()) : null)(${selector})`;
@@ -100,7 +101,7 @@ export async function r305a({ call, evaluate, waitFor, sleep, press, check, prob
     await leavePage(url + '#title');
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) { problems.push('r305a P1: the page did not open at ' + width); continue; }
     await sleep(1000); await evaluate(`document.body.focus(); 1`);
-    await press('p'); await sleep(1800);
+    await press('p'); await presenterReady(evaluate);
     if (!await evaluate(`!!document.querySelector('.presenter-tools')`)) { problems.push('r305a P1: the presenter view did not open at ' + width); continue; }
     await evaluate(`document.querySelector('.presenter-head .presenter-route-button').click(); 1`); await sleep(400);
     const pop = await evaluate(`(p => ({ rows: [...p.querySelectorAll('.presenter-route-row')].map(r => ({ name: (r.querySelector('b') || {}).textContent, size: (r.querySelector('small') || {}).textContent, height: r.getBoundingClientRect().height, tick: getComputedStyle(r.querySelector('.presenter-route-tick'), '::before').content, font: parseFloat(getComputedStyle(r).fontSize) })),

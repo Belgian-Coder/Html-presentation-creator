@@ -4,6 +4,7 @@
 //   half-faded card and no morph marks, S4 the card icons are not drawn a second time; S5 the sample deck's cockpit → cockpit-timer glides and grows the
 //   timer card; S6 the Run of show's band time stands beside the band, never inside it; S7 at 1366x768 the Next picture is larger and the clock large, and
 //   Black, White, Hold, Start and Pause move nothing.
+import { presenterReady } from './quiet.mjs';
 import { opened } from './helpers.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -97,7 +98,7 @@ export async function slides254({ call, evaluate, waitFor, sleep, press, check, 
 
   // 5. S7 and S6 in the presenter view at 1366x768
   if (await openAt(pathToFileURL(page).href + '#numbers', 1366, 768)) {
-    await press('p'); await sleep(2000);
+    await press('p'); await presenterReady(evaluate);
     const view = await evaluate(`(() => { const box = s => (e => e && e.getBoundingClientRect())(document.querySelector(s)); const preview = box('.presenter-preview'), up = document.querySelector('.presenter-upnext'), clock = document.querySelector('.presenter-clock-box'), main = document.querySelector('.presenter-time-main');
       const line = parseFloat(getComputedStyle(main.querySelector('.presenter-countdown')).lineHeight) || 40;
       return { preview: preview && Math.round(preview.height), compact: up.classList.contains('is-compact'), oneLine: up.classList.contains('is-one-line'), clock: parseFloat(getComputedStyle(main.querySelector('.presenter-countdown')).fontSize), timeOfDay: parseFloat(getComputedStyle(clock).fontSize), mainOneRow: main.getBoundingClientRect().height < line * 1.6 + 8,

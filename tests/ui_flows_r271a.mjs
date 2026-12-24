@@ -1,6 +1,7 @@
 // ui_flows part r271a (round 271, fixer A): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r271a node tests/ui_flows.mjs).
 //   P2 Esc (or D again) that ends the pen is announced. P3 the presenter view has a role and name; Esc gives the keyboard back to the Presenter button.
 //   P4 the Settings button says aria-haspopup and aria-expanded. Feature: Listen to this slide (Alt+L, More) says title, words, then notes in the slide language, stops on Esc, a second press and a slide change.
+import { presenterReady } from './quiet.mjs';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
@@ -22,7 +23,7 @@ export async function r271a({ call, evaluate, waitFor, sleep, press, check, prob
   check(shut === 'false', 'r271a P4: the Settings button says expanded=' + shut + ' after it closed');
   // the speech stub (before the presenter view builds its More list)
   await evaluate(`window.__said = []; const s = window.speechSynthesis; if (s) { s.speak = u => { window.__said.push({ text: u.text, lang: u.lang }); if (!window.__slow) setTimeout(() => u.onend && u.onend({}), 20); }; s.cancel = () => { window.__said.push({ cancel: true }); }; s.getVoices = () => []; } 1`);
-  await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(2200);
+  await evaluate(`document.body.focus(); 1`); await press('p'); await presenterReady(evaluate);
   // P3
   const view = await evaluate(`(v => v ? v.getAttribute('role') + '|' + v.getAttribute('aria-label') : '')(document.querySelector('.presenter-view'))`);
   check(view === 'region|Presenter', 'r271a P3: the presenter view role and name are ' + view);
@@ -77,7 +78,7 @@ export async function r271a({ call, evaluate, waitFor, sleep, press, check, prob
   const gone = await evaluate(`!document.querySelector('.presenter-view') ? document.activeElement.id : 'still open'`);
   check(gone === 'btnPresenter', 'r271a P3: after Esc the keyboard is on ' + gone);
   // G3: closing the presenter view (its Exit button; P only opens it, Esc is the same path) stops Listen
-  await evaluate(`window.__slow = true; window.__said.length = 0; document.body.focus(); 1`); if (!await evaluate(`!!document.querySelector('.presenter-view')`)) { await press('p'); await sleep(2200); }
+  await evaluate(`window.__slow = true; window.__said.length = 0; document.body.focus(); 1`); if (!await evaluate(`!!document.querySelector('.presenter-view')`)) { await press('p'); await presenterReady(evaluate); }
   await altL(); await sleep(400);
   await evaluate(`window.__said.length = 0; document.querySelector('.presenter-exit').click(); 1`); await sleep(900);
   const g3 = await evaluate(`JSON.stringify({ view: !!document.querySelector('.presenter-view'), said: window.__said })`);

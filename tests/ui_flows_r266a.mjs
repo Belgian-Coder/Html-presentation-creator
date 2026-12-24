@@ -2,6 +2,7 @@
 //   S1 the speaker card at Talk ended has no empty rows. S2 the chapter report card is as tall as its rows (one chapter is not a 370 px card).
 //   Feature Curtain call: when the talk ends the audience window shows a short summary card (minutes, slides shown) for about 2 s, then the closing grid
 //   is all that is left; with less motion no fade and a shorter stay; the presenting window never shows it; the grid's tiles do not move under it.
+import { presenterReady } from './quiet.mjs';
 import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
@@ -19,7 +20,7 @@ export async function r266a({ call, evaluate, waitFor, sleep, press, check, prob
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
     await sleep(1200); await evaluate(`document.body.focus(); 1`);
     if (before) await evaluate(before);
-    await press('p'); await sleep(2000);
+    await press('p'); await presenterReady(evaluate);
     return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
   });
   const connectAudience = async () => {

@@ -1,7 +1,7 @@
 // touch_flows parts round-213, round-222, phone-aria, poll-vote-mark, phone-words-224, editor225, swipe-hint, editor226, keys226, title-one-hint, editor228, editor229, presenter229, final229, presenter230 (rounds 213 to 230): run by tests/touch_flows.mjs (TOUCH_FLOWS_ONLY=NAME node tests/touch_flows.mjs runs one).
 //   Moved out of touch_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of touch_flows.mjs.
 import { opened } from './helpers.mjs';
-import { quiet } from './quiet.mjs';
+import { quiet, presenterReady } from './quiet.mjs';
 import { sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 
 /** The part round-213. */
@@ -10,7 +10,7 @@ export async function round213(ctx) {
   // ---- 16. Round 213: phone and tablet presenter, phone view, forced colours, Settings
   for (const [w, h] of [[1024, 768], [1180, 820]]) {   // the tablet lying down: a tap on Next is Next, not the Black tool that used to lie under it
     if (!await device(w, h)) { problems.push(`tablet presenter ${w}x${h}: the presentation did not start`); continue; }
-    await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
+    await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await presenterReady(evaluate);
     const hit = await evaluate(`(n => { if (!n) return null; const r = n.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!top && !!top.closest('.presenter-nav-next'); })(document.querySelector('.presenter-nav-next'))`);
     check(hit === true, `tablet presenter ${w}x${h}: the middle of the Next button is not Next (a tool lies over it)`);
     const slide0 = await index(); await tapOn('.presenter-nav-next'); await sleep(500);
@@ -21,7 +21,7 @@ export async function round213(ctx) {
   }
   for (const lang of ['nl', 'fr']) {   // the tablet's tool words in Dutch and French (Pauze, Spotlight) are not cut either
     if (!await device(1024, 768, '?lang=' + lang)) { problems.push(`tablet presenter ${lang}: the presentation did not start`); continue; }
-    await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
+    await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await presenterReady(evaluate);
     const cut = await evaluate(`[...document.querySelectorAll('.presenter-tools > button .presenter-tool-label')].filter(e => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)`);
     check(cut.length === 0, `tablet presenter 1024x768 ${lang}: tool labels are cut: ${cut.join(', ')}`);
   }
@@ -430,7 +430,7 @@ export async function presenter229(ctx) {
   const { evaluate, problems, check, device } = ctx;
   // ---- round 229: the phone presenter's More sheet in Dutch keeps each label whole (the status word sits on a second line); the notes row's size button shows an icon, not a bare rectangle
   if (!await device(390, 844, '?lang=nl')) { problems.push('phone presenter 229: the presentation did not start'); return; }
-  await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
+  await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await presenterReady(evaluate);
   const icon = await evaluate(`!!document.querySelector('.presenter-notes-label .presenter-preview-size svg')`);
   check(icon, 'phone presenter 229: the notes row size button has no icon');
   await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"]')?.click(); 1`); await sleep(700);
@@ -461,7 +461,7 @@ export async function presenter230(ctx) {
   const moves = (a, b) => a.map((line, i) => line === b[i] ? '' : line + ' -> ' + b[i].split(' ').slice(1).join(' ')).filter(Boolean);
   for (const [w, h] of [[390, 844], [844, 390], [768, 1024]]) {
     if (!await device(w, h)) { problems.push(`phone presenter 230 ${w}x${h}: the presentation did not start`); continue; }
-    await evaluate(`try { localStorage.clear(); } catch (e) {} document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
+    await evaluate(`try { localStorage.clear(); } catch (e) {} document.getElementById('btnPresenter')?.click(); 1`); await presenterReady(evaluate);
     if (!await evaluate(`!!document.querySelector('.presenter-tools') && document.querySelector('.presenter-tools').getClientRects().length > 0`)) { problems.push(`phone presenter 230 ${w}x${h}: the presenter view did not open`); continue; }
     const resting = await frame();
     const next = await evaluate(`(e => { const r = e && e.getBoundingClientRect(); return r && r.width ? [r.x + r.width / 2, r.y + r.height / 2] : null; })(document.querySelector('.presenter-phone-next, .presenter-nav-next'))`);

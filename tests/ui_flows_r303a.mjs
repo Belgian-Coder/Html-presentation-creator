@@ -10,6 +10,7 @@
 //   P8 the Chapters and Texts drawers leave the clock and the next cue in view; the Texts labels are in the presenter's type, not mono.
 //   P9 the talk-end screen: "Reopen the clock", no cue Go row and no audience warnings.
 //   P10 the operator window: Sans caps labels and a live picture of 40 % of the width or more.
+import { presenterReady } from './quiet.mjs';
 import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
@@ -30,7 +31,7 @@ export async function r303a({ call, evaluate, waitFor, sleep, press, check, prob
     await leavePage(url + hash);
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
     await sleep(1200); await evaluate(`document.body.focus(); 1`);
-    await press('p'); await sleep(2000);
+    await press('p'); await presenterReady(evaluate);
     return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
   });
   /** Opens a window from More › Connect (`kind`: audience, operator); its target id, or ''. */

@@ -1,6 +1,7 @@
 // ui_flows part r270a (round 270, fixer A): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r270a node tests/ui_flows.mjs).
 //   S1 a mouse window much taller than wide (1080x1920): the slide fills the width, nothing is clipped, the deck has a backdrop; 1366x768 is unchanged.
 //   S5 the small print of Share it is at least 12 px as shown. S6 at 1024x768 the presenter's tool buttons keep a tooltip. (S2, S3: tests/race-names.test.mjs.)
+import { presenterReady } from './quiet.mjs';
 import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
@@ -35,7 +36,7 @@ export async function r270a({ call, evaluate, waitFor, sleep, press, check, prob
     check(size >= 12, 'r270a S5: the small print of Share it is ' + size + ' px as shown');
   } else problems.push('r270a: the page did not open at 1280x720 (myth-fact)');
   if (await open(1024, 768, '#title')) {
-    await press('p'); await sleep(2000);
+    await press('p'); await presenterReady(evaluate);
     const tips = await evaluate(`[...document.querySelectorAll('.presenter-tools > button')].filter(b => !b.title && !b.getAttribute('aria-label')).map(b => b.className)`);
     check(Array.isArray(tips) && tips.length === 0, 'r270a S6: tool buttons without a tooltip at 1024x768 ' + JSON.stringify(tips));
   } else problems.push('r270a: the page did not open at 1024x768');

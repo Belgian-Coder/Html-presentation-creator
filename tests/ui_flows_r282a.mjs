@@ -1,6 +1,7 @@
 // ui_flows part r282a (round 282, fixer A): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r282a node tests/ui_flows.mjs).
 //   S1 after every slide of the talk was shown, the curtain call says the full count (the first slide has 0 ms: it counts too).
 //   S2 the Run of show's time label ends above the LIVE chip and starts under the chapter bar. S3 a reload of the audience window shows no full screen pill.
+import { presenterReady } from './quiet.mjs';
 import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
@@ -18,7 +19,7 @@ export async function r282a({ call, evaluate, waitFor, sleep, press, check, prob
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
     await sleep(1200); await evaluate(`document.body.focus(); 1`);
     if (before) await evaluate(before);
-    await press('p'); await sleep(2000);
+    await press('p'); await presenterReady(evaluate);
     return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
   });
   const connectAudience = async () => {

@@ -2,6 +2,7 @@
 //   S1 a reload mid-rehearsal goes on rehearsing (chip on, the run continues); S2 Esc during a rehearsal says it was kept and Undo takes it up again;
 //   S3 stopping the first rehearsal moves no box; S4 the planned total keeps its place between On schedule, ahead and behind; S5 a one-slide deck says "first click";
 //   S7 Tab goes from the top bar to the timer, Next, the notes and then the tools. Feature: the recovery suggestion says when the talk lands.
+import { presenterReady } from './quiet.mjs';
 import { pathToFileURL } from 'node:url';
 import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
@@ -22,7 +23,7 @@ export async function r276a({ call, evaluate, waitFor, sleep, press, check, prob
     await leavePage(url + hash);
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
     await sleep(1200); await evaluate(`document.body.focus(); 1`);
-    await press('p'); await sleep(2000);
+    await press('p'); await presenterReady(evaluate);
     return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
   };
   if (!await open('#title')) { problems.push('r276a: the presenter view did not open'); return; }
@@ -82,7 +83,7 @@ export async function r276a({ call, evaluate, waitFor, sleep, press, check, prob
   writeFileSync(one, html.slice(0, starts[2]) + html.slice(end));
   await leavePage(pathToFileURL(one).href + '#' + (await evaluate(`1`) ? '' : ''));
   if (await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) {
-    await sleep(1200); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(2000);
+    await sleep(1200); await evaluate(`document.body.focus(); 1`); await press('p'); await presenterReady(evaluate);
     const words = await evaluate(`(e => e ? e.textContent : 'none')(document.querySelector('.presenter-pace'))`);
     check(/first click/.test(words) && !/slide 2/.test(words), 'r276a S5: a one-slide deck says: ' + words + ' ' + await evaluate(`document.querySelectorAll('#stage > section.scene').length + ' ' + location.href`));
   } else problems.push('r276a S5: the one-slide deck did not open');

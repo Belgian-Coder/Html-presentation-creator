@@ -2,6 +2,7 @@
 //   E1 Bold after a pause is its own undo step (Ctrl+Z keeps the typed words), E2 Enter makes a new point and the frame follows it,
 //   E3 Enter in a one-line text goes on to the next text (the keys never fall to the page), E8 no frame round the canvas after Esc, Esc,
 //   the feature Ghost pace: a thin ghost line on the Run of show and the recovery card's words about the best kept rehearsal (nothing moves).
+import { presenterReady } from './quiet.mjs';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
@@ -61,7 +62,7 @@ export async function r261a({ call, evaluate, waitFor, sleep, press, check, prob
     if (keep) { await call('Page.navigate', { url: 'about:blank' }); await waitFor(`location.href === 'about:blank'`, 15000); await call('Page.navigate', { url: url + '#title' }); } else await leavePage(url + '#title');   // (keep: the seeded rehearsal stays)
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
     await sleep(1200); await evaluate(`document.body.focus(); 1`);
-    await press('p'); await sleep(2000);
+    await press('p'); await presenterReady(evaluate);
     return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
   };
   const SEED = `(() => { const slides = {}; document.querySelectorAll('#stage > section.scene').forEach(s => { slides[s.dataset.name] = { ms: 1500, steps: [], early: [], visits: [1500] }; }); localStorage.setItem('presentation-deck.rehearsals', JSON.stringify([{ at: Date.now() - 86400000, kind: 'rehearsal', totalMs: 1500 * Object.keys(slides).length, slides }])); return 1; })()`;

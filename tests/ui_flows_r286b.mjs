@@ -1,6 +1,7 @@
 // ui_flows part r286b (round 286, fixer B): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r286b node tests/ui_flows.mjs).
 //   P3 the editor's Present button says it opens a new tab and that Esc brings you back.  P9 the presenter's next-click line has no "preset" jargon and the
 //   Run of show names its needles and diamonds.  P12 the what-if slide never shows -100% or 0 min at any click; the race chart's bars use the width of the chart.
+import { presenterReady } from './quiet.mjs';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
@@ -42,7 +43,7 @@ export async function r286b({ call, evaluate, waitFor, sleep, press, check, prob
   await leavePage(url + '#what-if');
   if (await waitFor(started, 60000)) {
     await sleep(1200); await evaluate(`document.body.focus(); 1`);
-    await press('p'); await sleep(2200);
+    await press('p'); await presenterReady(evaluate);
     const view = await evaluate(`JSON.stringify({ cue: (document.querySelector('.presenter-next-row') || {}).textContent || '', legend: (document.querySelector('.presenter-runshow') || {}).title || '', seg: (document.querySelector('.runshow-seg') || {}).title || '', tabs: [...document.querySelectorAll('.presenter-drawer-tab')].map(t => (t.title || '') + '|' + (t.getAttribute('aria-label') || '')) })`).then(JSON.parse);
     check(view.cue && !/preset/i.test(view.cue), 'r286b P9: the next-click line is empty or says preset: ' + view.cue);
     check(/waits for your click/.test(view.cue) === false, 'r286b P9: the next-click line still says "waits for your click": ' + view.cue);

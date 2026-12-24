@@ -1,6 +1,7 @@
 // ui_flows part r288a (round 288, fixer A): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r288a node tests/ui_flows.mjs).
 //   F1 the presenter view is visible at 910x512 and 853x480.  F4 Start moves nothing in the time card.  F5 the presenter controls are larger at 2560x1440.
 //   F8 the poll's count sits next to its percent.
+import { presenterReady } from './quiet.mjs';
 import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
@@ -19,7 +20,7 @@ export async function r288a({ call, evaluate, waitFor, sleep, press, check, prob
   // ---- F1: the presenter view is visible on a short, wide window ----
   for (const [w, h] of [[910, 512], [853, 480]]) {
     if (!await open(w, h, '#what-if')) continue;
-    await press('p'); await sleep(2200);
+    await press('p'); await presenterReady(evaluate);
     const seen = JSON.parse(await evaluate(`JSON.stringify((() => {
       const vis = (sel) => { const e = document.querySelector(sel); if (!e) return 'missing'; const r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return 'empty'; const m = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return m && (m === e || e.contains(m)) ? 'ok' : 'covered by ' + (m ? m.className : 'nothing'); };
       return { next: vis('.presenter-next-row'), timer: vis('.presenter-top'), pause: vis('.presenter-pause') };
@@ -29,7 +30,7 @@ export async function r288a({ call, evaluate, waitFor, sleep, press, check, prob
 
   // ---- F4: Start moves nothing in the time card, the clock row or the next-slide picture ----
   if (await open(1366, 768, '')) {
-    await press('p'); await sleep(2200);
+    await press('p'); await presenterReady(evaluate);
     const snap = () => evaluate(`JSON.stringify((() => { const r = e => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; }; const o = {}; for (const s of ['.presenter-top', '.presenter-countdown', '.presenter-clock-box', '.presenter-pause', '.presenter-time-sub', '.presenter-elapsed', '.presenter-pace', '.presenter-time-bar', '.presenter-next-row', '.presenter-notes', '.presenter-tools']) { const e = document.querySelector(s); o[s] = e ? r(e) : null; } return o; })())`);
     const before = JSON.parse(await snap());
     const label = await evaluate(`document.querySelector('.presenter-pause').textContent`);
@@ -44,7 +45,7 @@ export async function r288a({ call, evaluate, waitFor, sleep, press, check, prob
 
   // ---- F5: the presenter controls are larger at 2560x1440 ----
   if (await open(2560, 1440, '#what-if')) {
-    await press('p'); await sleep(2200);
+    await press('p'); await presenterReady(evaluate);
     const big = JSON.parse(await evaluate(`JSON.stringify((() => { const b = document.querySelector('.presenter-tools > button'), i = b.querySelector('.ic'); return { h: Math.round(b.getBoundingClientRect().height), icon: Math.round(i.getBoundingClientRect().width) }; })())`));
     check(big.h >= 60 && big.icon >= 27, 'r288a F5: at 2560x1440 a tool button is ' + big.h + ' px high with a ' + big.icon + ' px icon');
   }

@@ -1,7 +1,7 @@
 // touch_flows parts phone, landscape, editor-bar, editor-tablet, editor-menus, lying-bar, steppers, effect-words, settings-683, lying-presenter, hash, first-load, myth, steps, presenter-phone, reading, lying-rows (the first touch flows: phone, landscape, the editor on a tablet, lying down, steppers, effect words, Settings, hash, first load, steps, the phone presenter, reading): run by tests/touch_flows.mjs (TOUCH_FLOWS_ONLY=NAME node tests/touch_flows.mjs runs one).
 //   Moved out of touch_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of touch_flows.mjs.
 import { opened } from './helpers.mjs';
-import { quiet } from './quiet.mjs';
+import { quiet, presenterReady } from './quiet.mjs';
 import { pathToFileURL } from 'node:url';
 import { openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 
@@ -436,7 +436,7 @@ export async function lyingPresenter(ctx) {
       check(chips.n === 2 && chips.on, 'landscape captions: the A- / A+ buttons are off screen at the largest size');
       check(chips.share < 0.45, 'landscape captions: the box covers ' + Math.round(chips.share * 100) + '% of the slide at the largest size (40% wanted)');
     }
-    await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
+    await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await presenterReady(evaluate);
     await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"], .presenter-more')?.click(); 1`); await sleep(600);
     const more = await evaluate(`(p => { if (!p || p.hidden) return null; const r = p.getBoundingClientRect(); p.scrollTop = p.scrollHeight; const rows = [...p.querySelectorAll('button')].filter(b => b.getClientRects().length), last = rows[rows.length - 1] && rows[rows.length - 1].getBoundingClientRect(); p.scrollTop = 0; const first = rows[0] && rows[0].getBoundingClientRect(); return { top: r.top, bottom: r.bottom, scrolls: getComputedStyle(p).overflowY !== 'visible', lastIn: !!last && last.bottom <= innerHeight + 1, firstIn: !!first && first.top >= -1 }; })(document.querySelector('.presenter-more-panel'))`);
     if (!more) problems.push('landscape presenter: the More list did not open');
@@ -580,7 +580,7 @@ export async function presenterPhone(ctx) {
   //          (390x844 and 683x384); lying down (844x390) Back / Next and the tools share one row, every tool has its frame, and the More list holds Find, White screen and Zoom without key hints
   const openPresenter = opened(problems, 'touch_phone_basics openPresenter', async (w, h) => {
     if (!await device(w, h)) return false;
-    await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
+    await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await presenterReady(evaluate);
     return await evaluate(`!!document.querySelector('.presenter-tools') && document.querySelector('.presenter-tools').getClientRects().length > 0`);
   });
   const lastMoreRow = () => evaluate(`(p => { if (!p || p.hidden) return null; p.scrollTop = p.scrollHeight; const rows = [...p.querySelectorAll('button')].filter(b => b.getClientRects().length && !b.classList.contains('presenter-more-close')), last = rows[rows.length - 1].getBoundingClientRect(), nav = document.querySelector('.presenter-phone-nav'), n = nav && nav.getClientRects().length ? nav.getBoundingClientRect() : null; return { bottom: last.bottom, navTop: n ? n.top : null, kbd: [...p.querySelectorAll('kbd')].filter(k => k.getClientRects().length).length, names: rows.map(b => b.textContent.trim()) }; })(document.getElementById('presenterMorePanel'))`);
@@ -589,7 +589,7 @@ export async function presenterPhone(ctx) {
     await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
     await evaluate(`(() => { for (const id of ['captionsShow', 'captionsOn']) { const e = document.getElementById(id); if (e && !e.checked) e.click(); } return 1; })()`); await sleep(500);
     await tapOn(CLOSE); await sleep(500);
-    await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
+    await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await presenterReady(evaluate);
     await evaluate(`window.__say('Today we want to talk about how the numbers changed over the last quarter and what that means for the team going forward'); 1`); await sleep(1500);
     const geo = await evaluate(`(r => { const row = document.querySelector('.presenter-captions-row'), bar = document.querySelector('.presenter-controls'), tools = document.querySelector('.presenter-cap-tools, .presenter-main .live-captions .cap-tools'), text = document.querySelector('.presenter-main .live-captions .cap-text'); return row && bar ? { rowBottom: row.getBoundingClientRect().bottom, barTop: bar.getBoundingClientRect().top, chips: tools ? getComputedStyle(tools).display : 'none', textHeight: text ? text.getBoundingClientRect().height : 0, font: text ? parseFloat(getComputedStyle(text).fontSize) : 0 } : null; })()`);
     if (!geo) problems.push('phone presenter captions: no captions row');
@@ -662,7 +662,7 @@ export async function lyingRows(ctx) {
     await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
     await evaluate(`(() => { for (const id of ['captionsShow', 'captionsOn']) { const e = document.getElementById(id); if (e && !e.checked) e.click(); } return 1; })()`); await sleep(500);
     await evaluate(`document.getElementById('btnCloseSettings').click(); 1`); await sleep(500);
-    await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
+    await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await presenterReady(evaluate);
     await evaluate(`window.__say('Hello everyone, today the numbers'); 1`); await sleep(800);
     const rows = () => evaluate(`(() => { const y = s => { const e = document.querySelector(s); return e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().top) : null; }; return { setup: y('.presenter-setup'), speaker: y('.presenter-speaker'), caprow: y('.presenter-captions-row'), notes: y('.presenter-notes'), chips: [...document.querySelectorAll('.presenter-states .presenter-state')].filter(e => e.getClientRects().length).map(e => Math.round(e.getBoundingClientRect().right)) }; })()`);
     const was = await rows();

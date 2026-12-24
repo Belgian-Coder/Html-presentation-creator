@@ -4,6 +4,7 @@
 //   A4 a click on the what-if slide says a short line (preset, input, the chart's number), never the whole group; A5 the click dots: unlit dots 3:1, no stale words after a jump.
 //   A6 the editor's slide area shows its focus frame after the Welcome screen closes by key; A7 the stage is no main landmark inside the presenter region (and is again after);
 //   A8 Settings at 320 px: the arrow keys on the tab strip keep the focused tab inside the strip.
+import { presenterReady } from './quiet.mjs';
 import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
@@ -21,7 +22,7 @@ export async function r298a({ call, evaluate, waitFor, sleep, press, check, prob
   });
   const presenter = async hash => {
     if (!await open(1366, 768, hash)) return false;
-    await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1800);
+    await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await presenterReady(evaluate);
     return !!await evaluate(`!!document.querySelector('.presenter-view')`);
   };
 

@@ -4,7 +4,7 @@ import { opened, dropExpected } from './helpers.mjs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
-import { quiet } from './quiet.mjs';
+import { quiet, presenterReady } from './quiet.mjs';
 
 /** The part present244. */
 export async function present244(ctx) {
@@ -20,7 +20,7 @@ export async function present244(ctx) {
       await quiet(evaluate, 1500); await evaluate(`document.body.focus(); 1`);
       return true;
     });
-    const openPresenter = opened(problems, 'ui_present244_247 openPresenter', async (width, height, query = '') => { if (!await openAt(width, height, query)) return false; await press('p'); await waitFor(`!!document.querySelector('.presenter-tools')`, 8000); await quiet(evaluate, 1500); await sleep(300); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
+    const openPresenter = opened(problems, 'ui_present244_247 openPresenter', async (width, height, query = '') => { if (!await openAt(width, height, query)) return false; await press('p'); await presenterReady(evaluate); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
     const clickTool = word => evaluate(`(b => { if (b) b.click(); return !!b; })([...document.querySelectorAll('.presenter-tools button')].find(b => b.textContent.trim() === ${JSON.stringify(word)}))`);
     // A8: the main script runs from a blob URL (the browser compiles it off the main thread); a browser that cannot make one runs it in place
     if (await openAt(1366, 768)) {
@@ -114,7 +114,7 @@ export async function present245(ctx) {
       await quiet(evaluate, 1500); await evaluate(`document.body.focus(); 1`);
       return true;
     });
-    const openPresenter = opened(problems, 'ui_present244_247 openPresenter', async (width, height, query = '', before = '') => { if (!await openAt(width, height, query, before)) return false; await press('p'); await waitFor(`!!document.querySelector('.presenter-tools')`, 8000); await quiet(evaluate, 1500); await sleep(300); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
+    const openPresenter = opened(problems, 'ui_present244_247 openPresenter', async (width, height, query = '', before = '') => { if (!await openAt(width, height, query, before)) return false; await press('p'); await presenterReady(evaluate); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
     const clickTool = word => evaluate(`(b => { if (b) b.click(); return !!b; })([...document.querySelectorAll('.presenter-tools button')].find(b => b.textContent.trim() === ${JSON.stringify(word)}))`);
     /** Every visible element of the presenter view as "tag.class x y w h" (the slide's own parts, the running numbers and the chips inside the strip left out: they may change; the strip itself is measured). */
     const rects = () => evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-view *')].filter(e => e.getClientRects().length && !(e.closest('.scene') && !e.matches('.scene')) && !(e.closest('.presenter-room') && !e.matches('.presenter-room')) && !(e.closest('.presenter-time-sub') && !e.matches('.presenter-time-sub')) && !e.closest('.presenter-solo-hint, .presenter-tool-chip, .toast, .presenter-countdown, .presenter-clock, .presenter-time-bar, .presenter-live-frame, .presenter-upnext-tile, .qa-layer, .ink-layer')).map(e => { const r = e.getBoundingClientRect(); return [e.tagName + '.' + e.className.toString().split(' ')[0], Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }))`).then(JSON.parse);
@@ -232,7 +232,7 @@ export async function present246(ctx) {
       await sleep(1500); if (before) await evaluate(before + '; 1'); await evaluate(`document.body.focus(); 1`);
       return true;
     });
-    const openPresenter = opened(problems, 'ui_present244_247 openPresenter', async (width, height, query = '', before = '') => { if (!await openAt(width, height, query, before)) return false; await press('p'); await waitFor(`!!document.querySelector('.presenter-tools')`, 8000); await quiet(evaluate, 1500); await sleep(300); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
+    const openPresenter = opened(problems, 'ui_present244_247 openPresenter', async (width, height, query = '', before = '') => { if (!await openAt(width, height, query, before)) return false; await press('p'); await presenterReady(evaluate); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
     const rects = () => evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-view *')].filter(e => e.getClientRects().length && !(e.closest('.scene') && !e.matches('.scene')) && !(e.closest('.presenter-room') && !e.matches('.presenter-room')) && !(e.closest('.presenter-time-sub') && !e.matches('.presenter-time-sub')) && !e.closest('.presenter-solo-hint, .presenter-tool-chip, .toast, .presenter-countdown, .presenter-clock, .presenter-time-bar, .presenter-live-frame, .presenter-upnext-tile, .qa-layer, .ink-layer')).map(e => { const r = e.getBoundingClientRect(); return [e.tagName + '.' + e.className.toString().split(' ')[0], Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }))`).then(JSON.parse);
     const changes = (a, b) => a.filter(line => !b.includes(line)).map(line => 'GONE ' + line).concat(b.filter(line => !a.includes(line)).map(line => 'NEW ' + line));
     const frame = `JSON.stringify([...document.querySelectorAll('.presenter-room, .presenter-main, .presenter-side > *, .presenter-notes-pane, .presenter-next-words, .presenter-preview-box, .presenter-tools > button')].filter(e => e.getClientRects().length).map(e => (r => e.className.toString().split(' ')[0] + ' ' + [r.x, r.y, r.width, r.height].map(Math.round).join(','))(e.getBoundingClientRect())))`;
@@ -273,7 +273,7 @@ export async function present246(ctx) {
       await press('b'); await sleep(300); await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(300);
       // S7: close and open the presenter view, then make the window smaller: the strip of the new view folds again
       if (width === 1366) {
-        await press('Escape'); await sleep(300); await press('Escape'); await sleep(800); await press('p'); await sleep(1800);
+        await press('Escape'); await sleep(300); await press('Escape'); await sleep(800); await press('p'); await presenterReady(evaluate);
         await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await press('b'); await sleep(900);
         await call('Emulation.setDeviceMetricsOverride', { width: 760, height: 768, screenWidth: 1920, screenHeight: 1080, deviceScaleFactor: 1, mobile: false }); await sleep(1500);
         const after = await chips();
@@ -329,7 +329,7 @@ export async function present247(ctx, half) {
       await sleep(1500); if (before) await evaluate(before + '; 1'); await evaluate(`document.body.focus(); 1`);
       return true;
     });
-    const openPresenter = opened(problems, 'ui_present244_247 openPresenter', async (width, height, query = '', before = '') => { if (!await openAt(width, height, query, before)) return false; await press('p'); await waitFor(`!!document.querySelector('.presenter-tools')`, 8000); await quiet(evaluate, 1500); await sleep(300); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
+    const openPresenter = opened(problems, 'ui_present244_247 openPresenter', async (width, height, query = '', before = '') => { if (!await openAt(width, height, query, before)) return false; await press('p'); await presenterReady(evaluate); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
     const rects = () => evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-view *')].filter(e => e.getClientRects().length && !(e.closest('.scene') && !e.matches('.scene')) && !(e.closest('.presenter-room') && !e.matches('.presenter-room')) && !(e.closest('.presenter-time-sub') && !e.matches('.presenter-time-sub')) && !e.closest('.presenter-solo-hint, .presenter-tool-chip, .toast, .presenter-countdown, .presenter-clock, .presenter-time-bar, .presenter-live-frame, .presenter-upnext-tile, .qa-layer, .ink-layer, .presenter-state-tip')).map(e => { const r = e.getBoundingClientRect(); return [e.tagName + '.' + e.className.toString().split(' ')[0], Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }))`).then(JSON.parse);
     const changes = (a, b) => a.filter(line => !b.includes(line)).map(line => 'GONE ' + line).concat(b.filter(line => !a.includes(line)).map(line => 'NEW ' + line));
     const frame = `JSON.stringify([...document.querySelectorAll('.presenter-room, .presenter-main, .presenter-side > *, .presenter-notes-pane, .presenter-next-words, .presenter-preview-box, .presenter-tools > button, .presenter-next-head .presenter-label')].filter(e => e.getClientRects().length).map(e => (r => e.className.toString().split(' ')[0] + ' ' + [r.x, r.y, r.width, r.height].map(Math.round).join(','))(e.getBoundingClientRect())))`;

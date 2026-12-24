@@ -1,6 +1,7 @@
 // ui_flows part r290a (round 290, fixer A): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r290a node tests/ui_flows.mjs).
 //   T1 the operator window stays dark on every theme (the presenter background token on a dark one) and its colours pass contrast.  T2 the reading view's controls use the deck font and the focus token.
 //   T3 popovers take the shadow tokens.  T4 the agenda, myth-fact, in-the-room and compare slides fit at 1366x768 in en, nl and fr; compare shows its "Now" outline before the click.
+import { presenterReady } from './quiet.mjs';
 import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
@@ -52,7 +53,7 @@ export async function r290a({ call, evaluate, waitFor, sleep, press, check, prob
 
   // ---- T3: popovers and drawers take the shadow tokens ----
   if (await open(1366, 768, '#numbers')) {
-    await press('p'); await sleep(2200);
+    await press('p'); await presenterReady(evaluate);
     const sh = JSON.parse(await evaluate(`JSON.stringify((() => {
       const resolve = (token) => { const p = document.createElement('div'); p.style.boxShadow = 'var(' + token + ')'; document.body.appendChild(p); const v = getComputedStyle(p).boxShadow; p.remove(); return v; };
       const out = { up: resolve('--shadow-pop-up'), pop: resolve('--shadow-pop'), drawer: resolve('--shadow-edge-drawer'), found: {} };

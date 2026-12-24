@@ -4,6 +4,7 @@
 
 const PORTRAIT = { top: 47, left: 0, right: 0, bottom: 34 }, LANDSCAPE = { top: 0, left: 47, right: 47, bottom: 21 };
 
+import { presenterReady } from './quiet.mjs';
 /** The names of the elements `selectors` finds (visible ones only) whose boxes reach into an inset; `edges` says which sides count (t, l, r, b). */
 const outside = (selectors, ins, edges) => `(() => { const W = innerWidth, H = innerHeight, I = ${JSON.stringify(ins)}, E = ${JSON.stringify(edges)}, out = [];
   document.querySelectorAll(${JSON.stringify(selectors)}).forEach(e => { const r = e.getBoundingClientRect(); if (!r.width || !r.height || getComputedStyle(e).visibility === 'hidden') return;
@@ -36,7 +37,7 @@ export async function r269a({ call, evaluate, waitFor, sleep, check, problems, d
       const bars = '.editor-bar > *, .editor-statusbar > *';
       check(!await evaluate(outside(bars, ins, 'tb')), 'r269a P3: the editor bars reach into the ' + name + ' insets: ' + await evaluate(outside(bars, ins, 'tb')));
       if (!await open(w, h, ins)) return;
-      await evaluate(`document.getElementById('btnPresenter').click(); 1`); await sleep(1800);
+      await evaluate(`document.getElementById('btnPresenter').click(); 1`); await presenterReady(evaluate);
       check(await waitFor(`document.getElementById('deck').classList.contains('is-presenter') && !!document.querySelector('.presenter-notes')`, 8000), 'r269a P4: the presenter view did not open in ' + name);
       const pres = '.presenter-drawer-tab, .presenter-notes, .presenter-phone-nav, .presenter-controls';
       check(!await evaluate(outside(pres, ins, 'lrb')), 'r269a P4: the presenter view reaches into the ' + name + ' insets: ' + await evaluate(outside(pres, ins, 'lrb')));

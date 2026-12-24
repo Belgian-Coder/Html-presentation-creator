@@ -5,7 +5,7 @@
 //   T4 a title or chapter slide's art comes in as a layer of its own (depth), done with the words.  T5 the pill (22 px from the bottom) covers no slide words at 1366 x 768 (en, fr).
 import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
-import { quiet } from './quiet.mjs';
+import { quiet, presenterReady } from './quiet.mjs';
 
 /** The part, with the helpers of ui_flows.mjs. */
 export async function r297({ call, evaluate, waitFor, sleep, press, check, problems, leavePage, touchScreen, page }) {
@@ -82,7 +82,7 @@ export async function r297({ call, evaluate, waitFor, sleep, press, check, probl
   for (const [w, h] of [[1366, 768], [1920, 1080]]) {
     if (!await open(w, h, '#process')) continue;
     await sleep(1500); await evaluate(`document.body.focus(); 1`);
-    await press('p'); await sleep(1800);
+    await press('p'); await presenterReady(evaluate);
     const dots = () => evaluate(`(b => b ? { hidden: b.hidden, label: b.getAttribute('aria-label') || '', done: b.querySelectorAll('i.is-done').length, all: b.querySelectorAll('i').length, now: b.querySelectorAll('i.is-now').length, inView: b.parentElement.classList.contains('presenter-view'), onSlide: !!b.closest('.scene') } : null)(document.querySelector('.presenter-view .presenter-steps'))`);
     const steps = await evaluate(`(() => { const sc = document.querySelector('#stage > section.scene.is-active'); return new Set([...sc.querySelectorAll('[data-reveal-step]')].map(e => e.getAttribute('data-reveal-step'))).size; })()`);
     let d = await dots();

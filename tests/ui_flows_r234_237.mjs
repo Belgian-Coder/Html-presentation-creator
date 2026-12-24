@@ -1,7 +1,7 @@
 // ui_flows parts goto234, viewer234, skill235, pictures236, pack236, editor237, presenter237, startup237 (rounds 234 to 237): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=goto234 node tests/ui_flows.mjs).
 //   Moved out of ui_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of ui_flows.mjs.
 import { opened, dropExpected } from './helpers.mjs';
-import { quiet } from './quiet.mjs';
+import { quiet, presenterReady } from './quiet.mjs';
 import { mkdtempSync, readdirSync, rmSync, readFileSync, writeFileSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -494,7 +494,7 @@ export async function presenter237(ctx) {
       await sleep(1500); await evaluate(`document.body.focus(); 1`);
       return true;
     });
-    const openPresenter = opened(problems, 'ui_r234_237 openPresenter', async (width, height, query) => { if (!await openAt(width, height, query)) return false; await press('p'); await sleep(1200); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
+    const openPresenter = opened(problems, 'ui_r234_237 openPresenter', async (width, height, query) => { if (!await openAt(width, height, query)) return false; await press('p'); await presenterReady(evaluate); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
     // C1: the Coming up titles stay in their tiles (a span in English too), nothing runs wider than the row, at 960x540 and 1366x768, English and Dutch
     for (const [width, height, query] of [[960, 540, ''], [1366, 768, ''], [960, 540, '?lang=nl'], [1366, 768, '?lang=nl']]) {
       if (!await openPresenter(width, height, query)) { problems.push('presenter 237 ' + width + 'x' + height + query + ': the presenter view did not open'); continue; }

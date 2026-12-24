@@ -9,7 +9,7 @@ import { opened } from './helpers.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { quiet } from './quiet.mjs';
+import { quiet, presenterReady } from './quiet.mjs';
 
 const TIMES = { title: 20, 'what-if': 40, cockpit: 40, captions: 40, share: 40, next: 40, thanks: 20 };   // (4:00; the countdown starts after the title: 3:40)
 const KEY = 'presentation-deck.estimates';
@@ -59,7 +59,7 @@ export async function present252({ call, evaluate, waitFor, sleep, press, check,
   if (await openAt(1280, 720, '?route=v-5min')) {
     const sheet = await cueSheet();
     check(sheet && /^5 min · 7 slides · planned 4:00/.test(sheet.head) && sheet.rows === 7, 'present252: the cue sheet of "5 min" does not plan its own times (7 slides, 4:00) ' + JSON.stringify(sheet));
-    await press('p'); await sleep(2500);
+    await press('p'); await presenterReady(evaluate);
     if (await evaluate(`!!document.querySelector('.presenter-tools')`)) {
       const start = await evaluate(`({ pace: document.querySelector('.presenter-pace').title, countdown: document.querySelector('.presenter-countdown').textContent,
         heads: [...document.querySelectorAll('.presenter-chapter-head')].map(h => ({ hidden: h.hidden, sum: h.querySelector('.chapter-sum').textContent })) })`);

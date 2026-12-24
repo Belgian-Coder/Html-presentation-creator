@@ -5,7 +5,7 @@
 //   A4 Help > Welcome screen and Help > What's new give the keyboard back to the Help button.
 //   G4 the Settings page list stays put when you leave Quick.   G5 an action from Find an action opened from a menu goes back to the text.   G6 a Welcome tile goes on from the slide area.
 import { opened } from './helpers.mjs';
-import { quiet } from './quiet.mjs';
+import { quiet, presenterReady } from './quiet.mjs';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
@@ -22,7 +22,7 @@ export async function r291a({ call, evaluate, waitFor, sleep, press, check, prob
 
   // ---- A1 the presenter buttons keep the keyboard on Enter ----
   if (await open(1366, 768)) {
-    await press('p'); await sleep(1800);
+    await press('p'); await presenterReady(evaluate);
     const selectors = ['.presenter-black', '.presenter-white', '.presenter-pen', '.presenter-spotlight', '.presenter-hold', '.presenter-pause', '.presenter-nav-next', '.presenter-nav-back'];
     let tried = 0;
     for (const selector of selectors) {

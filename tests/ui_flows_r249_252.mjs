@@ -1,6 +1,6 @@
 // ui_flows parts fixes249, a11y252, zoom250 (the fixes of round 249, accessibility of round 252, zoom reading of rounds 250 and 251): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=fixes249 node tests/ui_flows.mjs).
 //   Moved out of ui_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of ui_flows.mjs.
-import { quiet } from './quiet.mjs';
+import { quiet, presenterReady } from './quiet.mjs';
 import { pathToFileURL } from 'node:url';
 import { sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 
@@ -320,7 +320,7 @@ export async function zoom250(ctx) {
     check(await evaluate(`!getComputedStyle(document.querySelector('.phone-text')).display.includes('flex')`), 'zoom 250: the words beside the slide show in the editor');
     await press('Escape'); await evaluate(`(b => b && b.click())([...document.querySelectorAll('.editor button')].find(b => /^(Close|Done)/.test(b.textContent.trim()) && b.closest('.editor-bar, .editor-menubar, .editor-top')))`); await sleep(400);
     if (!await freshPage()) { problems.push('zoom 250: the page did not start again'); return; }
-    await sleep(900); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
+    await sleep(900); await evaluate(`document.body.focus(); 1`); await press('p'); await presenterReady(evaluate);
     check(await evaluate(`document.getElementById('deck').classList.contains('is-presenter')`) && !(await state()).zoom, 'zoom 250: the presenter view shows the words beside the slide');
     // back at 1366: the normal page
     if (!await freshPage()) { problems.push('zoom 250: the page did not start a third time'); return; }

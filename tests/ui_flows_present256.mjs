@@ -6,6 +6,7 @@
 //   White and Pause move nothing with the light on; L4 the time-recovery card moves nothing and leaves Coming up in view (round 303); L8 the counter keeps the file's numbers and says what this run leaves out ("8 / 27 · 5 left out");
 //   L2 a reload of the presenting window keeps them, in the audience window too; L5 the Run of show's band time is 10 px, under the bars and over them;
 //   L7 the end of the talk: no empty band under "Talk ended", the closing grid's hint inside the live picture; L6 the tablet's caption follows the Next label.
+import { presenterReady } from './quiet.mjs';
 import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
@@ -33,7 +34,7 @@ export async function present256({ call, evaluate, waitFor, sleep, press, check,
     await leavePage(url + query + hash);
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
     await sleep(1200); await evaluate(`document.body.focus(); 1`);
-    await press('p'); await sleep(2000);
+    await press('p'); await presenterReady(evaluate);
     return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
   });
   /** Opens the audience window through More › Connect; its session's evaluate, or null. */
@@ -208,7 +209,7 @@ export async function present256({ call, evaluate, waitFor, sleep, press, check,
   await call('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: 'coarse' }, { name: 'hover', value: 'none' }, { name: 'prefers-reduced-motion', value: 'no-preference' }] });
   await closeOthers(); await leavePage(url + '#title');
   if (await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) {
-    await sleep(1200); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(2000);
+    await sleep(1200); await evaluate(`document.body.focus(); 1`); await press('p'); await presenterReady(evaluate);
     const CAPTION = `(c => c ? { text: c.textContent, shown: c.getClientRects().length > 0 && getComputedStyle(c).visibility === 'visible' } : null)(document.querySelector('.presenter-preview-caption'))`;
     const first = await evaluate(CAPTION);
     await evaluate(`location.hash = '#three-in-one'; 1`); await sleep(1500);

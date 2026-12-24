@@ -4,6 +4,7 @@
 //   T6 a presenter message lies at the foot of the live slide, not over its title.  T7 the closing grid shows the time spoken against the plan above the key hint.
 //   T8 a mouse window 320 px wide reflows to the words under the slide.  T9 the phone presenter's notes keep 120 px or more clear of the Back / Next bar.
 //   T10 the agenda's numbers land with their cards (no extra 280 ms).  T11 the slide text floor: no part of a sample slide under 24 px at 1920x1080 (not mock-up screens).
+import { presenterReady } from './quiet.mjs';
 import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
@@ -54,7 +55,7 @@ export async function r292a({ call, evaluate, waitFor, sleep, press, check, prob
   // ---- T4 and T5 and T6 and T7: the presenter view ----
   const presenter = opened(problems, 'ui_r292a presenter', async (w, h, hash = '#numbers') => {
     if (!await open(w, h, hash)) return false;
-    await press('p'); await sleep(2200);
+    await press('p'); await presenterReady(evaluate);
     return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
   });
   const sizeOf = selector => evaluate(`(e => e ? parseFloat(getComputedStyle(e).fontSize) : 0)(document.querySelector(${JSON.stringify(selector)}))`);
@@ -73,7 +74,7 @@ export async function r292a({ call, evaluate, waitFor, sleep, press, check, prob
 
   // ---- T7: the closing grid: the time spoken against the plan, one line above the key hint ----
   if (await open(1366, 768, '#title')) {
-    await press('p'); await sleep(2200);
+    await press('p'); await presenterReady(evaluate);
     for (let step = 0; step < 3; step++) { await press('ArrowRight'); await sleep(1800, true); }   // (real Next presses: the talk's clock starts with the first, and a slide it spent time on counts as shown)
     await evaluate(`location.hash = 'thanks'; 1`); await waitFor(`document.querySelector('#stage > section.scene.is-active').dataset.name === 'thanks'`, 8000); await sleep(1500);
     await press('ArrowRight'); await sleep(3600, true);
@@ -91,7 +92,7 @@ export async function r292a({ call, evaluate, waitFor, sleep, press, check, prob
 
   // ---- T9: the phone presenter keeps the notes clear of the Back / Next bar ----
   if (await open(390, 844, '#numbers', { touch: true })) {
-    await press('p'); await sleep(2500);
+    await press('p'); await presenterReady(evaluate);
     const notes = JSON.parse(await evaluate(`JSON.stringify((() => { const n = document.querySelector('.presenter-notes'), bar = document.querySelector('.presenter-phone-nav'); if (!n || !bar) return null; const a = n.getBoundingClientRect(), b = bar.getBoundingClientRect(); return { top: a.top, bottom: a.bottom, barTop: b.top, clear: Math.min(a.bottom, b.top) - a.top }; })())`));
     check(notes && notes.clear >= 120, 'r292a T9: the phone presenter\'s notes keep ' + (notes && Math.round(notes.clear)) + ' px clear of the Back / Next bar, not 120 ' + JSON.stringify(notes));
   }

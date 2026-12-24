@@ -2,6 +2,7 @@
 //   T1 the slide Next goes to is measured in a free moment, not in the first frame of the slide change.  T2 the cube at rest is exactly front-on (no lid, no tilt).
 //   T3 the race's bars use the width of the chart at the last click (2560 and 1366).  T4 the split-flap board leaves two empty tiles between its columns.
 //   T5 the chapter strip keeps 6 px from the pill and from the window's edge.  T6 the reading window's slide picture holds the whole slide on a big screen.
+import { presenterReady } from './quiet.mjs';
 import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
@@ -65,7 +66,7 @@ export async function r296a({ call, evaluate, waitFor, sleep, press, check, prob
   if (await open(1920, 1080, '#numbers')) {
     await sleep(1500);
     const known = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
-    await press('p'); await sleep(1800);
+    await press('p'); await presenterReady(evaluate);
     await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"]')?.click(); 1`); await sleep(400);
     await evaluate(`[...document.querySelectorAll('#presenterMorePanel button')].find(b => /Connect/.test(b.textContent))?.click(); 1`); await sleep(700);
     await call('Runtime.evaluate', { userGesture: true, expression: `(b => { if (!b) return; const d = b.closest('details'); if (d) d.open = true; b.click(); })(document.querySelector('[data-connect-run="reading"]')); 1` }); await sleep(2800);

@@ -23,3 +23,14 @@ export const quietExpression = (ms, frames = 2) => `(async () => {
 
 /** Waits until the page of `evaluate` is quiet (see quietExpression), at most `ms`; true when quiet. */
 export const quiet = (evaluate, ms, frames) => timed('waits', () => evaluate(quietExpression(ms, frames)).catch(() => false));
+
+/** Waits until the presenter view is ready: its chapter list is filled (`data-filled` on the view), every Coming up picture that has room is made, and the page is quiet; at most `ms`, true when ready. */
+export const presenterReady = (evaluate, ms = 8000) => timed('waits', () => evaluate(`(async () => {
+  const end = performance.now() + ${Number(ms)}, frame = () => new Promise(done => { const late = setTimeout(done, 100); requestAnimationFrame(() => setTimeout(() => { clearTimeout(late); done(); })); });
+  const ready = () => { const p = document.querySelector('.presenter-view'); return !!p && p.hasAttribute('data-filled') && !p.querySelector('.presenter-upnext.has-room .presenter-upnext-picture:empty'); };
+  while (performance.now() < end) {
+    if (ready() && await ${quietExpression(1500)} && ready()) return true;   // (quiet: the strip is fitted after a frame, so ready is asked again)
+    await frame();
+  }
+  return false;
+})()`).catch(() => false));

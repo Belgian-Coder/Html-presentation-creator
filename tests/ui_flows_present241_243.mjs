@@ -1,7 +1,7 @@
 // ui_flows parts present241, present243, present242, final237 (presenting, rounds 241 to 243, and final237): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=present241 node tests/ui_flows.mjs).
 //   Moved out of ui_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of ui_flows.mjs.
 import { opened } from './helpers.mjs';
-import { quiet } from './quiet.mjs';
+import { quiet, presenterReady } from './quiet.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -20,7 +20,7 @@ export async function present241(ctx) {
       await quiet(evaluate, 1500); await evaluate(`document.body.focus(); 1`);
       return true;
     });
-    const openPresenter = opened(problems, 'ui_present241_243 openPresenter', async (width, height, touch = false, screen = null) => { if (!await openAt(width, height, '', '', touch, screen)) return false; await press('p'); await waitFor(`!!document.querySelector('.presenter-tools')`, 8000); await quiet(evaluate, 1500); await sleep(300); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
+    const openPresenter = opened(problems, 'ui_present241_243 openPresenter', async (width, height, touch = false, screen = null) => { if (!await openAt(width, height, '', '', touch, screen)) return false; await press('p'); await presenterReady(evaluate); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
     const pressKey = async (key, code, keyCode) => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code, windowsVirtualKeyCode: keyCode }); await call('Input.dispatchKeyEvent', { type: 'char', key, text: key }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: keyCode }); await sleep(250, true); };
     const lineOnStage = async () => { const box = await evaluate(`(r => [r.x, r.y, r.width, r.height])(document.getElementById('stage').getBoundingClientRect())`); await drag(box[0] + box[2] * .3, box[1] + box[3] * .4, box[0] + box[2] * .6, box[1] + box[3] * .5, 10); };
     // 1. B and W with the pen: the lines show on the board above the blank, the key list shows over it; the board's lines are its own
@@ -148,7 +148,7 @@ export async function present243(ctx) {
       await quiet(evaluate, 1500); await evaluate(`document.body.focus(); 1`);
       return true;
     });
-    const openPresenter = opened(problems, 'ui_present241_243 openPresenter', async (width, height, query = '', hash = '') => { if (!await openAt(width, height, query, hash)) return false; await press('p'); await waitFor(`!!document.querySelector('.presenter-tools')`, 8000); await quiet(evaluate, 1500); await sleep(300); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
+    const openPresenter = opened(problems, 'ui_present241_243 openPresenter', async (width, height, query = '', hash = '') => { if (!await openAt(width, height, query, hash)) return false; await press('p'); await presenterReady(evaluate); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
     const shown = selector => evaluate(`(e => !!e && !e.hidden && e.getClientRects().length > 0)(document.querySelector(${JSON.stringify(selector)}))`);
     const clickTool = word => evaluate(`(b => { if (b) b.click(); return !!b; })([...document.querySelectorAll('.presenter-tools button')].find(b => b.textContent.trim() === ${JSON.stringify(word)}))`);
     const sidePlaces = `[...document.querySelectorAll('.presenter-main, .presenter-top, .presenter-next-row, .presenter-setup-slot, .presenter-speaker, .presenter-upnext, .presenter-controls, .presenter-notes-pane')].map(e => (r => [r.x, r.y, r.width, r.height].map(Math.round).join(','))(e.getBoundingClientRect())).join(' ')`;
@@ -263,7 +263,7 @@ export async function present242(ctx) {
       await quiet(evaluate, 1500); await evaluate(`document.body.focus(); 1`);
       return true;
     });
-    const openPresenter = opened(problems, 'ui_present241_243 openPresenter', async (width, height, hash = '') => { if (!await openAt(width, height, '', hash)) return false; await press('p'); await waitFor(`!!document.querySelector('.presenter-tools')`, 8000); await quiet(evaluate, 1500); await sleep(300); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
+    const openPresenter = opened(problems, 'ui_present241_243 openPresenter', async (width, height, hash = '') => { if (!await openAt(width, height, '', hash)) return false; await press('p'); await presenterReady(evaluate); return !!await evaluate(`!!document.querySelector('.presenter-tools')`); });
     const ctrlK = async () => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: 2, key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75 }); await sleep(400, true); };
     const shown = selector => evaluate(`(e => !!e && !e.hidden && e.getClientRects().length > 0)(document.querySelector(${JSON.stringify(selector)}))`);
     const enter = async () => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await call('Input.dispatchKeyEvent', { type: 'char', key: 'Enter', text: '\r' }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await sleep(400, true); };   // (a button pressed by the keyboard: its click comes with the char)

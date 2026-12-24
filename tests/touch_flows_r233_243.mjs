@@ -1,6 +1,6 @@
 // touch_flows parts layout233, phone234, phone237, phone241, whatif241, phone242, phone243 (rounds 233 to 243): run by tests/touch_flows.mjs (TOUCH_FLOWS_ONLY=NAME node tests/touch_flows.mjs runs one).
 //   Moved out of touch_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of touch_flows.mjs.
-import { quiet } from './quiet.mjs';
+import { quiet, presenterReady } from './quiet.mjs';
 import { sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 
 /** The part layout233. */
@@ -32,7 +32,7 @@ export async function layout233(ctx) {
   }
   for (const lang of ['', '?lang=nl']) {
     if (!await device(320, 640, lang)) { problems.push(`layout 233 presenter ${lang}: the presentation did not start`); continue; }
-    await evaluate(`try { localStorage.clear(); } catch (e) {} document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
+    await evaluate(`try { localStorage.clear(); } catch (e) {} document.getElementById('btnPresenter')?.click(); 1`); await presenterReady(evaluate);
     if (!await evaluate(`!!document.querySelector('.presenter-tools') && document.querySelector('.presenter-tools').getClientRects().length > 0`)) { problems.push(`layout 233 presenter ${lang}: the presenter view did not open`); continue; }
     const notes = await evaluate(`(n => { const l = n && n.getAttribute('aria-labelledby'), t = l && document.getElementById(l); return { own: n && n.hasAttribute('aria-label'), name: t ? t.textContent : '', lang: t && t.closest('[lang]') ? t.closest('[lang]').getAttribute('lang') : '' }; })(document.querySelector('.presenter-notes'))`);
     check(notes.name === 'Notes text' && notes.lang === 'en', `layout 233 presenter ${lang}: the notes box is not named by an English element ` + JSON.stringify(notes));

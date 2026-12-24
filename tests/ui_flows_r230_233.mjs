@@ -1,7 +1,7 @@
 // ui_flows parts presenter230, editor230, final230, english231, a11y232, final231, assistant232, assistant233, local232, layout233 (rounds 230 to 233): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=presenter230 node tests/ui_flows.mjs).
 //   Moved out of ui_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of ui_flows.mjs.
 import { opened } from './helpers.mjs';
-import { quiet } from './quiet.mjs';
+import { quiet, presenterReady } from './quiet.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -21,7 +21,7 @@ export async function presenter230(ctx) {
       await viewport(width, height);
       await call('Page.navigate', { url: pathToFileURL(page).href });
       if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('presenter 230 ' + width + 'x' + height + ': the page did not load'); continue; }
-      await sleep(1500); await evaluate(`try { localStorage.clear(); } catch (e) {} document.body.focus(); 1`); await press('p'); await sleep(1500);
+      await sleep(1500); await evaluate(`try { localStorage.clear(); } catch (e) {} document.body.focus(); 1`); await press('p'); await presenterReady(evaluate);
       if (!await evaluate(`!!document.querySelector('.presenter-tools')`)) { problems.push('presenter 230 ' + width + 'x' + height + ': the presenter view did not open'); continue; }
       const resting = await frame();
       await press('ArrowRight'); await sleep(900);
@@ -66,7 +66,7 @@ export async function presenter230(ctx) {
       await evaluate(`(() => { const slides = {}; document.querySelectorAll('#stage > section.scene').forEach(s => { slides[s.dataset.name] = { ms: 9000, steps: [], early: [], visits: [9000] }; }); localStorage.setItem('presentation-deck.rehearsals', JSON.stringify([{ at: Date.now() - 86400000, kind: 'rehearsal', totalMs: 9000 * Object.keys(slides).length, slides }])); return 1; })()`);
       await call('Page.navigate', { url: pathToFileURL(page).href });
       await waitFor(PAGE_STARTED, 60000);
-      await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
+      await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await presenterReady(evaluate);
       const before = await evaluate(`document.querySelector('.presenter-time-bar').style.getPropertyValue('--ghost')`);
       await evaluate(`document.querySelector('.presenter-pause').click(); 1`); await sleep(3500);
       const ghost = parseFloat(await evaluate(`document.querySelector('.presenter-time-bar').style.getPropertyValue('--ghost')`));
@@ -76,7 +76,7 @@ export async function presenter230(ctx) {
     // the operator window of a talk with cues: a live picture of the slide on show over the Now cards, and the next cues count their clicks
     await call('Page.navigate', { url: pathToFileURL(page).href });
     if (await waitFor(PAGE_STARTED, 60000)) {
-      await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
+      await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await presenterReady(evaluate);
       const known = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
       await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"]').click(); 1`); await sleep(400);
       await evaluate(`[...document.querySelectorAll('#presenterMorePanel button')].find(b => /Connect/.test(b.textContent))?.click(); 1`); await sleep(700);
@@ -227,12 +227,12 @@ export async function final230(ctx) {
     } else problems.push('final 230 M3: the page did not load');
     // S1 and N1: a mouse in a 683x384 window gets the solo hint, in the kept Set up row, with its words in a title; N5: the bar's middle stays inside the bar
     if (await load(683, 384, { screenWidth: 683, screenHeight: 384 })) {
-      await press('p'); await sleep(1800);
+      await press('p'); await presenterReady(evaluate);
       const hint = await evaluate(`(h => { if (!h) return null; const r = h.getBoundingClientRect(), s = h.querySelector('span'); return { shown: h.getClientRects().length > 0 && getComputedStyle(h).display !== 'none' && r.height >= 20 && r.bottom <= innerHeight && r.right <= innerWidth + 1, title: !!s.title }; })(document.querySelector('.presenter-solo-hint'))`);
       check(!!hint && hint.shown && hint.title, 'final 230 S1: no solo hint shows at 683x384 with a mouse (or its words have no title) ' + JSON.stringify(hint));
     } else problems.push('final 230 S1: the page did not load');
     if (await load(683, 384, { screenWidth: 1366, screenHeight: 768 })) {
-      await press('p'); await sleep(1800);
+      await press('p'); await presenterReady(evaluate);
       const bar = await evaluate(`(() => { const n = document.querySelector('.presenter-phone-nav'), m = n && n.querySelector('.presenter-phone-mid'); if (!m) return null; const a = n.getBoundingClientRect(), b = m.getBoundingClientRect(); return { inside: b.top >= a.top - 1 && b.bottom <= a.bottom + 1 && b.bottom <= innerHeight, bar: [Math.round(a.top), Math.round(a.bottom)], mid: [Math.round(b.top), Math.round(b.bottom)] }; })()`);
       check(!!bar && bar.inside, 'final 230 N5: the middle of the Back / Next bar runs outside the bar or the window at 683x384 ' + JSON.stringify(bar));
     } else problems.push('final 230 N5: the page did not load');
@@ -270,7 +270,7 @@ export async function english231(ctx) {
       const [panelLang, languageHeading, languageNote, panelText] = JSON.parse(settings);
       check(panelLang === 'en' && languageHeading === 'Language of the slides' && /interface stays in English/.test(languageNote) && !FOREIGN.test(panelText), where + ': Settings is English, its language choice is for the slides (' + panelLang + ' / ' + languageHeading + ')');
       await evaluate(`document.getElementById('btnCloseSettings').click(); 1`); await sleep(500);
-      await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1300);
+      await evaluate(`document.body.focus(); 1`); await press('p'); await presenterReady(evaluate);
       if (await evaluate(`!!document.querySelector('.presenter-tools')`)) {
         const words = await evaluate(`[...document.querySelectorAll('.presenter-nav button, .presenter-tools button')].map(b => (b.getAttribute('aria-label') || b.textContent).trim()).join(' | ')`);
         check(!FOREIGN.test(words) && /Next/.test(words), where + ': the presenter view buttons are English (' + words + ')');
@@ -295,7 +295,7 @@ export async function a11y232(ctx) {
     if (!await start('', true)) { problems.push('a11y232: the presentation did not start'); }
     else {
       await sleep(1200);
-      await press('p'); await sleep(1500);
+      await press('p'); await presenterReady(evaluate);
       check(JSON.stringify(await nameProblems('.notes-smaller, .notes-bigger', 'e => e.textContent')) === '[]', 'a11y232: the notes A- and A+ names do not start with their visible text');
       check(JSON.stringify(await nameProblems('.presenter-upnext-tile', 'e => [...e.querySelectorAll(".presenter-upnext-caption > *")].map(part => part.textContent).join(" ")')) === '[]', 'a11y232: a Coming up tile name does not start with the number and title it shows');
       const labels = await evaluate(`[document.querySelector('.presenter-notes-pane').getAttribute('aria-label'), document.querySelector('.presenter-notes').getAttribute('aria-label')]`);
@@ -385,7 +385,7 @@ export async function final231(ctx) {
       await evaluate(`document.body.focus(); 1`); await press('ArrowRight'); await sleep(400);
       const said = await evaluate(`(r => r ? JSON.stringify([r.getAttribute('lang'), [...r.querySelectorAll('[lang=en]')].map(s => s.textContent).join(' '), r.textContent]) : '[]')(document.getElementById('srAnnouncer'))`);
       check(/Slide \d+ of \d+/.test(JSON.parse(said)[1] || '') && !JSON.parse(said)[1].includes(JSON.parse(said)[2].split('. Slide')[0]), 'final 231 announcer nl: "Slide N of M" says lang="en", the slide title does not (' + said + ')');
-      await press('p'); await sleep(2500);
+      await press('p'); await presenterReady(evaluate);
       await underEnglish('final 231 presenter view nl');
       check(await evaluate(`document.querySelector('.presenter-main')?.getAttribute('lang') === 'nl' && document.querySelector('.presenter-view')?.getAttribute('lang') === 'en'`), 'final 231 presenter view nl: the view says lang="en" and its slide area the slides\' language');
       await press('g'); await sleep(900);

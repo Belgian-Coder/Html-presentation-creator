@@ -1,7 +1,7 @@
 // ui_flows parts final221, rows223, repeat223, settings222, presenter, presenter226, present227, presenterReduced235, settings224, editor225, focus225, wow225, editor226, check226, final226 (rounds 221 to 226): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=final221 node tests/ui_flows.mjs).
 //   Moved out of ui_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of ui_flows.mjs.
 import { opened } from './helpers.mjs';
-import { quiet } from './quiet.mjs';
+import { quiet, presenterReady } from './quiet.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -249,7 +249,7 @@ export async function presenter(ctx) {
       await viewport(width, height);
       await call('Page.navigate', { url: pathToFileURL(page).href + (query || '') });
       if (!await waitFor(PAGE_STARTED, 60000)) return false;
-      await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1200);
+      await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await presenterReady(evaluate);
       return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
     });
     const geometry = selector => evaluate(`(e => { if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; })(document.querySelector(${JSON.stringify(selector)}))`);
@@ -390,7 +390,7 @@ export async function presenter226(ctx) {
       await evaluate(`Storage.prototype.setItem = () => {}; localStorage.clear(); sessionStorage.clear(); 1`);
       await call('Page.navigate', { url: pathToFileURL(page).href });
       if (!await waitFor(PAGE_STARTED, 60000)) return false;
-      await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1200);
+      await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await presenterReady(evaluate);
       return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
     });
     if (!await presenterAt(1366, 768)) problems.push('presenter 226: the presenter view did not open');
@@ -427,7 +427,7 @@ export async function present227(ctx) {
       await evaluate(`Storage.prototype.setItem = () => {}; localStorage.clear(); sessionStorage.clear(); 1`);
       await call('Page.navigate', { url: pathToFileURL(page).href });
       if (!await waitFor(PAGE_STARTED, 60000)) return false;
-      await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
+      await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await presenterReady(evaluate);
       return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
     };
     if (!await open227(1920, 1080)) problems.push('present 227: the presenter view did not open at 1920x1080');
@@ -459,7 +459,7 @@ export async function presenterReduced235(ctx) {
       await evaluate(`Storage.prototype.setItem = () => {}; localStorage.clear(); sessionStorage.clear(); 1`);
       await call('Page.navigate', { url: pathToFileURL(page).href });
       if (!await waitFor(PAGE_STARTED, 60000)) return false;
-      await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
+      await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await presenterReady(evaluate);
       return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
     });
     if (await openAt(960, 540)) {
@@ -487,13 +487,13 @@ export async function settings224(ctx) {
       await sleep(1500); return true;
     });
     if (await open(1366, 520)) {
-      await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1200);
+      await evaluate(`document.body.focus(); 1`); await press('p'); await presenterReady(evaluate);
       await evaluate(`document.querySelector('.presenter-more').click(); 1`); await sleep(500);
       const panel = await evaluate(`(p => { const r = p.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), p.scrollHeight > p.clientHeight ? getComputedStyle(p).overflowY : 'fits']; })(document.querySelector('.presenter-more-panel'))`);
       check(panel[0] >= 0 && panel[1] <= 520 && panel[2] !== 'visible', 'presenter 1366x520: the More panel leaves the window (' + JSON.stringify(panel) + ')');
     } else problems.push('presenter 1366x520: did not start');
     if (await open(700, 500)) {
-      await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1200);
+      await evaluate(`document.body.focus(); 1`); await press('p'); await presenterReady(evaluate);
       const out = await evaluate(`[...document.querySelectorAll('.presenter-tools > button')].filter(b => b.getClientRects().length && b.getBoundingClientRect().right > innerWidth + 1).map(b => b.className).join(',')`);
       check(!out, 'presenter 700x500: tools cut off at the right edge (' + out + ')');
       const tab = await evaluate(`(b => !b || b.getBoundingClientRect().right <= 0)(document.querySelector('.texts-tabs [data-tab=images]'))`);

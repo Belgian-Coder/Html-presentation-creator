@@ -2,6 +2,7 @@
 //   S1 the Curtain call card sits on an opaque scrim. S2 a presenter message at Talk ended stays clear of the window controls.
 //   Feature: the presenter's Talk ended summary names the chapter that finished furthest ahead of plan; the audience card does not (planned times are private).
 //   G1: on a 375 px phone the presenter's message at Talk ended is at least 200 px wide.
+import { presenterReady } from './quiet.mjs';
 import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
@@ -19,7 +20,7 @@ export async function r268a({ call, evaluate, waitFor, sleep, press, check, prob
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
     await sleep(1200); await evaluate(`document.body.focus(); 1`);
     if (before) await evaluate(before);
-    await press('p'); await sleep(2000);
+    await press('p'); await presenterReady(evaluate);
     return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
   });
   const connectAudience = async () => {

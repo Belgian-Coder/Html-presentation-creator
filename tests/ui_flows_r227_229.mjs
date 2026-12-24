@@ -1,7 +1,7 @@
 // ui_flows parts final227, editor227, settings228, editor228, editor229, presenter228, slides229, presenter229, final229 (rounds 227 to 229): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=final227 node tests/ui_flows.mjs).
 //   Moved out of ui_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of ui_flows.mjs.
 import { opened } from './helpers.mjs';
-import { quiet } from './quiet.mjs';
+import { quiet, presenterReady } from './quiet.mjs';
 import { pathToFileURL } from 'node:url';
 import { openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 
@@ -17,7 +17,7 @@ export async function final227(ctx) {
       await evaluate(`Storage.prototype.setItem = () => {}; localStorage.clear(); sessionStorage.clear(); 1`);
       await call('Page.navigate', { url: pathToFileURL(page).href });
       if (!await waitFor(PAGE_STARTED, 60000)) return false;
-      await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1200);
+      await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await presenterReady(evaluate);
       return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
     });
     if (!await presenterAt(1920, 1080)) { problems.push('final 227: the presenter view did not open'); return; }
@@ -256,7 +256,7 @@ export async function presenter228(ctx) {
       if (!await waitFor(PAGE_STARTED, 60000)) return false;
       await sleep(1500);
       await evaluate(`[...document.querySelectorAll('#stage > section.scene')].forEach((scene, i) => { if (i % 6 === 0) scene.setAttribute('data-speaker', ['Anna', 'Ben', 'Cleo'][(i / 6) % 3 | 0]); if (i === 20) scene.setAttribute('data-cues', 'Sound: music | at start'); }); document.body.focus(); 1`);
-      await press('p'); await sleep(1200);
+      await press('p'); await presenterReady(evaluate);
       return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
     });
     const frame = () => evaluate(`JSON.stringify(['.presenter-speaker', '.presenter-upnext', '.presenter-notes', '.presenter-time-bar', '.presenter-controls', '.presenter-preview', '.presenter-cue-light', '.presenter-next-head', '.presenter-top'].map(selector => { const e = document.querySelector(selector); if (!e || !e.getClientRects().length) return selector + ':-'; const r = e.getBoundingClientRect(); return selector + ':' + Math.round(r.y) + '/' + Math.round(r.height); }))`);
@@ -329,7 +329,7 @@ export async function presenter229(ctx) {
     await viewport(1366, 768);
     await call('Page.navigate', { url: pathToFileURL(page).href });
     if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('presenter 229: the page did not load'); return; }
-    await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
+    await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await presenterReady(evaluate);
     const known = new Set((await send('Target.getTargets')).result.targetInfos.map(t => t.targetId));
     await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"]').click(); 1`); await sleep(400);
     await evaluate(`[...document.querySelectorAll('#presenterMorePanel button')].find(b => /Connect/.test(b.textContent))?.click(); 1`); await sleep(900);
@@ -345,7 +345,7 @@ export async function presenter229(ctx) {
     await call('Emulation.setDeviceMetricsOverride', { width: 1000, height: 700, screenWidth: 600, screenHeight: 800, deviceScaleFactor: 1, mobile: false });
     await call('Page.navigate', { url: pathToFileURL(page).href });
     if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('presenter 229: the page did not reload'); return; }
-    await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
+    await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await presenterReady(evaluate);
     check(await evaluate(`!!document.querySelector('.presenter-solo-hint')`), 'presenter 229: the small-screen hint did not show (the check cannot run)');
     // round 230: the hint is one quiet line in the side column's kept row; it never overlaps the slide area or the private Find field (/), and the Next row, the time card and the speaker box keep their places
     const soloBefore = await evaluate(`[...document.querySelectorAll('.presenter-side > *')].map(e => Math.round(e.getBoundingClientRect().top) + ':' + Math.round(e.getBoundingClientRect().height)).join(' ')`);
@@ -365,7 +365,7 @@ export async function presenter229(ctx) {
     // a short rehearsal (3 of 26 slides): the sheet says so, offers the report first, and lists the slides furthest from the plan with a sign; Hold sits in the kept row under the time card, not over the Next picture
     await call('Page.navigate', { url: pathToFileURL(page).href });
     if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('presenter 229: the page did not reload for the rehearsal'); return; }
-    await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1500);
+    await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await presenterReady(evaluate);
     await evaluate(`document.querySelector('.presenter-pause').click(); 1`); await sleep(500);
     await evaluate(`(b => { if (!b.classList.contains('is-on')) b.click(); })(document.querySelector('.presenter-hold')); 1`); await sleep(600);   // (a hold an earlier part left on is kept by the reload: Hold must not toggle it off)
     const placed = await evaluate(`(() => { const s = document.querySelector('.presenter-states'), p = document.querySelector('.presenter-preview-box'), m = document.querySelector('.presenter-main'); if (!s || !p || !s.getClientRects().length) return null; const a = s.getBoundingClientRect(), b = p.getBoundingClientRect(), c = m.getBoundingClientRect(); return { inStrip: !!s.closest('.presenter-room'), overPicture: a.top < b.bottom && a.bottom > b.top && a.left < b.right && b.left < a.right, overSlide: a.bottom > c.top + 1 }; })()`);
@@ -410,7 +410,7 @@ export async function final229(ctx) {
     await call('Page.navigate', { url: pathToFileURL(page).href });
     if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('final 229: the page did not reload'); return; }
     await viewport(1366, 560);
-    await sleep(1500); await evaluate(`try { localStorage.clear(); } catch (e) {} document.body.focus(); 1`); await press('p'); await sleep(1500);
+    await sleep(1500); await evaluate(`try { localStorage.clear(); } catch (e) {} document.body.focus(); 1`); await press('p'); await presenterReady(evaluate);
     const holdTie = () => evaluate(`(() => { const s = document.querySelector('.presenter-states'), head = document.querySelector('.presenter-next-head'); if (!s || !head) return null; return { shown: !s.hidden && s.getClientRects().length > 0, home: !!s.closest('.presenter-room'), line: getComputedStyle(head).visibility === 'visible' && head.getClientRects().length > 0 }; })()`);   // (round 245: the chips are in the status strip, the Next line stays in view)
     await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(700);
     const startButton = await evaluate(`(b => { if (!b) return false; b.click(); return true; })([...document.querySelectorAll('.presenter-view button, .deck button')].find(b => b.getClientRects().length && /^Start$/.test(b.textContent.trim())))`);

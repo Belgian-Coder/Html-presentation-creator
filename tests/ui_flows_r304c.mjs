@@ -5,6 +5,7 @@
 //   V3 Next, Black and Hold move or resize nothing in the top bar.
 //   V4 switching mid-talk on a slide the version leaves out stays and shows "Go to slide 1".
 //   V5 Settings › Quick has a Talk version tile; Sharing and print has a Version select (This version / All slides).
+import { presenterReady } from './quiet.mjs';
 import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
@@ -23,7 +24,7 @@ export async function r304c({ call, evaluate, waitFor, sleep, press, check, prob
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
     await sleep(1000); await evaluate(`document.body.focus(); 1`);
     if (!presenter) return true;
-    await press('p'); await sleep(1800);
+    await press('p'); await presenterReady(evaluate);
     return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
   });
   const slide = () => evaluate(`document.querySelector('#stage > section.scene.is-active').dataset.name`);

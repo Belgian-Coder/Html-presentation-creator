@@ -1,6 +1,7 @@
 // ui_flows part r264a (round 264, fixer A): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r264a node tests/ui_flows.mjs).
 //   S1 a rehearsal kept in the presenter view shows the ghost line at once (no reopen), and the feature: more than 20 s behind the best
 //   run the ghost marker turns amber and "Skip to where you were" goes to the slide it had reached (laid over the line: nothing moves).
+import { presenterReady } from './quiet.mjs';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
@@ -12,7 +13,7 @@ export async function r264a({ call, evaluate, waitFor, sleep, press, check, prob
     if (keep) { await call('Page.navigate', { url: 'about:blank' }); await waitFor(`location.href === 'about:blank'`, 15000); await call('Page.navigate', { url: url + '#title' }); } else await leavePage(url + '#title');
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
     await sleep(1200); await evaluate(`document.body.focus(); 1`);
-    await press('p'); await sleep(2000);
+    await press('p'); await presenterReady(evaluate);
     return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
   };
   const SEED = `(() => { const slides = {}; document.querySelectorAll('#stage > section.scene').forEach(s => { slides[s.dataset.name] = { ms: 1500, steps: [], early: [], visits: [1500] }; }); localStorage.setItem('presentation-deck.rehearsals', JSON.stringify([{ at: Date.now() - 86400000, kind: 'rehearsal', totalMs: 1500 * Object.keys(slides).length, slides }])); return 1; })()`;

@@ -8,6 +8,7 @@
 //   P6 Rehearse: its words are the Rehearsing chip's for a few seconds, no message over the notes or the slide.
 //   P7 1024 x 768: Black and Hold keep their words (12 px or more).   P8 3840 x 2160: the tool words grow (20 px or more, about 0.7 of the icon).
 //   P9 the operator window opened on its own: the clock in the display type, the line in a card.   P10 at every window size the tools stay off Back and Next.
+import { presenterReady } from './quiet.mjs';
 import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
@@ -29,7 +30,7 @@ export async function r307a({ call, evaluate, waitFor, sleep, press, check, prob
     await leavePage(url + hash);
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
     await sleep(1200); await evaluate(`document.body.focus(); 1`);
-    await press('p'); await sleep(2000);
+    await press('p'); await presenterReady(evaluate);
     return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
   });
   const connectAudience = async () => {

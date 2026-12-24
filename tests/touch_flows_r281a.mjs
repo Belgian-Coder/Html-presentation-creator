@@ -2,16 +2,17 @@
 //   P1 the presenter's top bar buttons stay 44 px on a tall tablet, P2 Hold is 44 px on a tablet, P3 the editor's docks fold while the keyboard is up on a tablet lying down,
 //   P6 the first hint on a tablet names the tap zones.
 
+import { presenterReady } from './quiet.mjs';
 /** The part, with the helpers of touch_flows.mjs. */
 export async function r281a({ call, evaluate, waitFor, sleep, check, problems, device }) {
   await call('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 0, right: 0, bottom: 0 } }).catch(() => {});
   // P1 / P2 the presenter on a 1024 x 1366 tablet
   if (!await device(1024, 1366)) { problems.push('r281a: the tablet did not start'); return; }
-  await evaluate(`document.getElementById('btnPresenter').click(); 1`); await sleep(1800);
+  await evaluate(`document.getElementById('btnPresenter').click(); 1`); await presenterReady(evaluate);
   const head = await evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-head > button')].filter(b => b.getClientRects().length).map(b => { const r = b.getBoundingClientRect(); return [b.className.slice(0, 20), Math.round(r.width), Math.round(r.height)]; }))`).then(JSON.parse);
   check(head.length && head.every(([, w, h]) => w >= 44 && h >= 44), 'r281a P1: a top bar button is under 44 px at 1024 x 1366: ' + JSON.stringify(head));
   if (!await device(820, 1180)) { problems.push('r281a: the 820 tablet did not start'); return; }
-  await evaluate(`document.getElementById('btnPresenter').click(); 1`); await sleep(1800);
+  await evaluate(`document.getElementById('btnPresenter').click(); 1`); await presenterReady(evaluate);
   const hold = await evaluate(`(() => { const nav = document.querySelector('.presenter-phone-nav'), b = nav && nav.querySelector('.presenter-phone-hold'); if (!b) return null; nav.classList.add('has-output'); b.hidden = false; const r = b.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; })()`);
   check(hold && hold.h >= 44, 'r281a P2: Hold is under 44 px high at 820: ' + JSON.stringify(hold));
   const fit = await evaluate(`(() => { const nav = document.querySelector('.presenter-phone-nav'), mid = nav && nav.querySelector('.presenter-phone-mid'); return mid ? { nav: nav.clientHeight, mid: mid.scrollHeight } : null; })()`);

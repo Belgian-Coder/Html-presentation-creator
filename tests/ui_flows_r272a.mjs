@@ -1,5 +1,6 @@
 // ui_flows part r272a (round 272, fixer A): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r272a node tests/ui_flows.mjs).
 //   S1 Listen to this slide in Dutch says no English interface words and no lone "…", and a chart table as one short line per row. S3 a click step on the same slide stops it.
+import { presenterReady } from './quiet.mjs';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
@@ -11,7 +12,7 @@ export async function r272a({ call, evaluate, waitFor, sleep, press, check, prob
   if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) { problems.push('r272a: the page did not open'); return; }
   const altL = async () => { for (const type of ['rawKeyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key: 'l', code: 'KeyL', windowsVirtualKeyCode: 76, modifiers: 1 }); await sleep(120); };
   await evaluate(`window.__said = []; const s = window.speechSynthesis; if (s) { s.speak = u => { window.__said.push({ text: u.text, lang: u.lang }); if (!window.__slow) setTimeout(() => u.onend && u.onend({}), 20); }; s.cancel = () => { window.__said.push({ cancel: true }); }; s.getVoices = () => []; } 1`);
-  await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(2200);
+  await evaluate(`document.body.focus(); 1`); await press('p'); await presenterReady(evaluate);
   await evaluate(`window.__said.length = 0; document.body.focus(); 1`);
   await altL(); await sleep(1500);
   const spoken = (await evaluate(`window.__said.filter(x => x.text).map(x => x.text.trim())`)) || [];
@@ -36,7 +37,7 @@ export async function r272a({ call, evaluate, waitFor, sleep, press, check, prob
   await leavePage(pathToFileURL(page).href + '?lang=en#race');
   if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) { problems.push('r272a G2: the English page did not open'); return; }
   await evaluate(`window.__said = []; const s = window.speechSynthesis; if (s) { s.speak = u => { window.__said.push({ text: u.text, lang: u.lang }); setTimeout(() => u.onend && u.onend({}), 20); }; s.cancel = () => {}; } document.body.focus(); 1`);
-  await press('p'); await sleep(2200);
+  await press('p'); await presenterReady(evaluate);
   await evaluate(`window.__said.length = 0; document.body.focus(); 1`);
   await altL(); await sleep(1500);
   const english = (await evaluate(`window.__said.filter(x => x.text).map(x => x.text.trim())`)) || [];

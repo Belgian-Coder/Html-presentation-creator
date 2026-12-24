@@ -1,6 +1,7 @@
 // ui_flows part r259a (round 259, fixer A): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=r259a node tests/ui_flows.mjs).
 //   S1 the time-recovery card comes and goes without changing the size of the notes, the speaker box or the next cue at 1366x768, 1280x720 and 768x1024 (mouse and touch);
 //   S2 the Chapters drawer opened with C gives the keyboard back to where it was on Esc; S3 the edge tabs name their drawer with aria-controls.
+import { presenterReady } from './quiet.mjs';
 import { opened } from './helpers.mjs';
 import { pathToFileURL } from 'node:url';
 
@@ -21,7 +22,7 @@ export async function r259a({ call, evaluate, waitFor, sleep, press, check, prob
     await leavePage(url + '#title');
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active') && !document.documentElement.hasAttribute('aria-busy')`, 60000)) return false;
     await sleep(1200); await evaluate(`document.body.focus(); 1`);
-    await press('p'); await sleep(2000);
+    await press('p'); await presenterReady(evaluate);
     return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
   });
   for (const [width, height, touch] of [[1366, 768, false], [1280, 720, false], [768, 1024, false], [768, 1024, true], [375, 812, true]]) {

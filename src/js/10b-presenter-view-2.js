@@ -19,7 +19,7 @@
     qaPreview.setUp(panel);   // the private Q&A search and preview over the slide (section 11b)
     applyPresenterTexts();
 
-    fillChapterList(panel, () => { reorderChapterList(); updatePresenterView(); });   // (in slices after the first frame; the talk versions' order and the times follow)
+    fillChapterList(panel, () => { reorderChapterList(); updatePresenterView(); panel.dataset.filled = ''; });   // (in slices after the first frame; the talk versions' order and the times follow)
     panel.querySelector('.presenter-route select').addEventListener('change', event => { talkRoutes.choose(event.target.value); event.target.blur(); });   // (the keys go to the slides again)
     textEditor.build(panel.querySelector('.texts-editor'));
 
