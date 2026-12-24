@@ -2,7 +2,9 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
-## Next release
+## 1.0.16 (24 December 2026)
+
+Present with OBS grows into a YouTube studio: add your head later, chapters, subtitles, markers, thumbnails, vertical Shorts and a link with OBS.
 
 - Present with OBS: *Connect* says the next steps in OBS while the window is open, and its switches say *Turn on* or *Turn off* and keep Connect open.
 - The editor shows only the camera fields that change something for the chosen place.
