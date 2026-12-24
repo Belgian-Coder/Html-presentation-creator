@@ -46,6 +46,9 @@ export async function r346({ evaluate, waitFor, check, press, freshPage, startEd
   check(await waitFor(`document.querySelectorAll('.obs-end i').length === 3 && !document.querySelector('.obs-check')`, 3000), 'r346: E shows no end screen, or the checklist stayed after the mark');
   await press('e');
   check(await waitFor(`!document.querySelector('.obs-end')`, 3000), 'r346: E did not close the end screen');
+  await press('y'); await press('y'); await press('e');   // (the checklist is up again: the end screen closes it)
+  check(await waitFor(`!!document.querySelector('.obs-end') && !document.querySelector('.obs-check')`, 3000), 'r346: the checklist covers the end screen');
+  await press('e');
   await press('y');
   check(await waitFor(`!(${pane}) && !!document.querySelector('.obs-cam video') && getComputedStyle(document.querySelector('.obs-cam')).backgroundColor !== 'rgb(0, 177, 64)'`, 5000), 'r346: leaving YouTube mode did not bring the normal camera back');
   await press('c'); await press('c');   // (Add me later again, as the next lines expect)

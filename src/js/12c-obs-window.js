@@ -151,6 +151,7 @@
       if (this.ending) this.ending.element.remove();
       this.ending = null;
       if (!on) return;
+      this.showCheck(false);
       const element = document.createElement('div'), layout = obsEndLayout(window.innerWidth, window.innerHeight);
       element.className = 'obs-end';
       element.innerHTML = '<h2></h2>' + layout.videos.map(v => '<i style="left:' + v.x + 'px;top:' + v.y + 'px;width:' + v.w + 'px;height:' + v.h + 'px"></i>').join('') +
