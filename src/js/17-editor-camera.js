@@ -7,12 +7,13 @@
       const talk = editor.model.getElementById('deck').getAttribute('data-cam'), own = scene.getAttribute('data-cam') || '', now = cameraPlaceOf(talk);
       const select = (field, values, chosen, label, first) => editor.field(label, '<select data-slide-field="' + field + '">' + (first ? '<option value="">' + escapeHtml(ui(first)) + '</option>' : '') +
         values.map(value => '<option value="' + value + '"' + (value === chosen ? ' selected' : '') + '>' + escapeHtml(ui('obs.word.' + value)) + '</option>').join('') + '</select>');
+      const places = [now.place, own].filter(Boolean), corner = places.some(place => /^(top|bottom)-/.test(place)), boxed = corner || places.some(place => place.startsWith('beside'));
       return '<details class="editor-more-text" data-more="slideCamera"' + (own ? ' open' : '') + '><summary>' + escapeHtml(ui('editor.camera')) + '</summary>' +
         select('camSlide', CAMERA_PLACES, own, 'editor.cameraSlide', 'editor.cameraAsTalk') +
         select('camTalk', CAMERA_PLACES, now.place, 'editor.cameraTalk') +
-        select('camSize', CAMERA_SIZES, now.size, 'editor.cameraSize') +
-        select('camShape', CAMERA_SHAPES, now.shape, 'editor.cameraShape') +
-        select('camFrame', CAMERA_FRAMES, now.frame, 'editor.cameraFrame') +
+        (corner ? select('camSize', CAMERA_SIZES, now.size, 'editor.cameraSize') : '') +
+        (boxed ? select('camShape', CAMERA_SHAPES, now.shape, 'editor.cameraShape') : '') +
+        (boxed ? select('camFrame', CAMERA_FRAMES, now.frame, 'editor.cameraFrame') : '') +
         '<p class="editor-note">' + escapeHtml(ui('editor.cameraNote')) + '</p></details>' + this.zoomHtml(scene);
     },
     /** Zoom on each click: the talk's switch, and this slide left out (data-auto-zoom). */

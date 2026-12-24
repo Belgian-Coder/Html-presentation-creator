@@ -4,6 +4,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+- The editor shows only the camera fields that change something for the chosen place.
 - Present with OBS: choose a border, a shadow or both around the camera or its opening (editor, Slide tab, Camera in OBS).
 - Present with OBS: fixed the camera staying visible when it was switched off, on hold or on a black or white screen.
 - *More › Connect… › Link with OBS…* switches OBS scenes from your slides and starts and stops its recording.

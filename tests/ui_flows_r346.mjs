@@ -92,6 +92,11 @@ export async function r346({ evaluate, waitFor, check, press, freshPage, startEd
   check(await waitFor(`document.querySelector('[data-slide-field="camTalk"]').value === 'bottom-left'`, 5000), 'r346: the talk camera was not kept');
   check(await choose('camSlide', 'half'), 'r346: the slide field is missing');
   check(await waitFor(`document.querySelector('[data-slide-field="camSlide"]').value === 'half'`, 5000), 'r346: the slide camera was not kept');
+  check(await evaluate(`!!document.querySelector('[data-slide-field="camSize"]')`), 'r346: the corner size is gone while the talk camera is in a corner');
+  check(await choose('camTalk', 'full'), 'r346: the talk field is missing');
+  check(await waitFor(`!document.querySelector('[data-slide-field="camSize"]') && !document.querySelector('[data-slide-field="camShape"]') && !document.querySelector('[data-slide-field="camFrame"]')`, 5000), 'r346: size, shape or frame shows for half and full screen');
+  check(await choose('camTalk', 'beside-left'), 'r346: the talk field is missing');
+  check(await waitFor(`!document.querySelector('[data-slide-field="camSize"]') && !!document.querySelector('[data-slide-field="camFrame"]')`, 5000), 'r346: a side panel does not show shape and frame only');
   check(await choose('zoomTalk', 'on'), 'r346: the Zoom on each click field is missing');
   check(await waitFor(`document.querySelector('[data-slide-field="zoomTalk"]').value === 'on'`, 5000), 'r346: Zoom on each click was not kept');
   check(await choose('zoomSlide', 'off'), 'r346: the slide zoom field is missing');
