@@ -33,9 +33,18 @@
     const two = value => String(value).padStart(2, '0');
     return list.map(({ time, title }) => (time >= 3600 ? Math.floor(time / 3600) + ':' : '') + two(Math.floor(time / 60) % 60) + ':' + two(time % 60) + ' ' + title).join('\n');
   }
+  /** YouTube mode: the layout in a window that keeps `band` px free at the bottom for subtitles; a camera of half or all the screen keeps its full height. */
+  function obsBandLayout(cam, width, height, band) {
+    const layout = obsLayout(cam, width, height - band);
+    if (band && (cam.place === 'full' || cam.place === 'half')) layout.box.height = height;
+    return layout;
+  }
   const obsWindow = {
     KEY: DECK_ID + '-deck.obsWindow',
     way: 'window',     // 'window': the camera is drawn here; 'opening': a flat key colour, OBS puts its camera behind it; 'later': the same opening, the head is added in a video editor
+    youtube: false,    // YouTube mode: an opening by default, room for subtitles, a countdown at the mark
+    ytWay: 'opening',  // the camera way of YouTube mode (the normal one keeps `way`)
+    counting: 0,       // the countdown's timer
     log: null,         // Add me later: { take, start (ms since 1970), rows, last }
     clashes: {},
     color: 0,
@@ -53,6 +62,8 @@
       root.classList.add('is-obs-window');
       try { Object.assign(this, JSON.parse(localStorage.getItem(this.KEY)) || {}); } catch (e) { /* storage blocked */ }
       if (this.way !== 'opening' && this.way !== 'later') this.way = 'window';
+      if (this.ytWay !== 'window' && this.ytWay !== 'later') this.ytWay = 'opening';
+      this.youtube = !!this.youtube;
       try { this.log = JSON.parse(sessionStorage.getItem(this.KEY)); } catch (e) { /* storage blocked */ }
       if (!OBS_KEYS[this.color]) this.color = 0;
       this.pane = document.createElement('div');
@@ -65,12 +76,16 @@
       this.box.innerHTML = '<video muted playsinline></video><span></span>';
       deck.appendChild(this.box);
       this.fitWindow();
-      try { localStorage.setItem(this.KEY, JSON.stringify({ way: this.way, color: this.color })); } catch (e) { /* storage blocked */ }   // (Check my slides then knows the camera's default place is in use)
+      this.keep();   // (Check my slides then knows the camera's default place is in use)
       window.addEventListener('resize', () => { this.last = ''; this.update(); });
       window.addEventListener('pagehide', () => { this.release(); obsRecorder.stop(); });
       setInterval(() => this.update(), 200);   // (the slide, its clicks, black and hold change without one event)
       this.update();
     },
+    /** The look, kept in this browser. */
+    keep() { try { localStorage.setItem(this.KEY, JSON.stringify({ way: this.way, ytWay: this.ytWay, youtube: this.youtube, color: this.color })); } catch (e) { /* storage blocked: kept for this window */ } },
+    /** The camera way of the mode that is on. */
+    wayNow() { return this.youtube ? this.ytWay : this.way; },
     /** Sizes the window's inside to 16:9, as large as the screen allows (F11 then fills it). */
     fitWindow() {
       const region = { left: screen.availLeft || 0, top: screen.availTop || 0, width: screen.availWidth, height: screen.availHeight };
@@ -81,25 +96,47 @@
     onKey(event) {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return false;
       const key = String(event.key || '').toLowerCase();
-      if (key === 's') { this.mark(true); return true; }
+      if (key === 's') { this.startMark(true); return true; }
       if (key === 'r') { obsRecorder.toggle(); return true; }
       if (key === 'c' && obsRecorder.current) return true;   // (the camera is being recorded: the way stays)
-      if (key === 'l' && this.way === 'later') { this.saveList(this.list()); return true; }
-      if (key === 'c') this.way = { window: 'opening', opening: 'later' }[this.way] || 'window';
+      if (key === 'l' && this.wayNow() === 'later') { this.saveList(this.list()); return true; }
+      if (key === 'y' && obsRecorder.current) return true;
+      if (key === 'c' || key === 'y') this.stopCount();
+      if (key === 'y') this.youtube = !this.youtube;
+      else if (key === 'c') this[this.youtube ? 'ytWay' : 'way'] = { window: 'opening', opening: 'later' }[this.wayNow()] || 'window';
       else if (key === 'b') this.color = (this.color + 1) % OBS_KEYS.length;
       else if (key === 't') this.test = !this.test;
       else return false;
       this.failed = false;
-      try { localStorage.setItem(this.KEY, JSON.stringify({ way: this.way, color: this.color })); } catch (e) { /* kept for this window */ }
+      this.keep();
       this.last = '';
       this.update();
       return true;
+    },
+    /** The sync mark; in YouTube mode after 3, 2, 1. `beep`: a key here (from the presenter view the beep sounds there). */
+    startMark(beep) {
+      if (this.counting) return;
+      if (!this.youtube) { this.mark(beep); return; }
+      const count = document.createElement('div');
+      count.className = 'obs-count';
+      deck.appendChild(count);
+      let left = 3;
+      const tick = () => {
+        count.textContent = left;
+        this.counting = setTimeout(() => { if (--left) { tick(); return; } this.stopCount(); this.mark(beep); if (!beep) sendToPeer('obs-marked', {}); }, 1000);
+      };
+      tick();
+    },
+    stopCount() {
+      clearTimeout(this.counting);
+      this.counting = 0;
+      deck.querySelectorAll('.obs-count').forEach(element => element.remove());
     },
     /** Starts a take: the chapter times and the cutout list count from here. In Add me later also a white flash and (after a key here) a beep; elsewhere the recording shows nothing. */
     mark(beep) {
       this.log = { take: this.log ? this.log.take + 1 : 1, start: Date.now(), rows: this.log ? this.log.rows : [], last: '' };
       clearInterval(this.fast);
-      if (this.way === 'later') {
+      if (this.wayNow() === 'later') {
         const flash = document.createElement('div');
         flash.className = 'obs-flash';
         deck.appendChild(flash);
@@ -129,10 +166,13 @@
     /** A word from the presenter view: the sync mark, or the list to save there. */
     command(payload) {
       if (!payload) return;
-      if (payload.cmd === 'mark') this.mark(false);
+      if (payload.cmd === 'mark') this.startMark(false);
+      if (payload.cmd === 'youtube' && !obsRecorder.current) this.onKey({ key: 'y' });
       if (payload.cmd === 'rec') obsRecorder.toggle();
-      if (payload.cmd === 'list' && this.way === 'later') sendToPeer('obs-log', { text: this.list() });
+      if (payload.cmd === 'list' && this.wayNow() === 'later') sendToPeer('obs-log', { text: this.list() });
     },
+    /** Presenting window: the countdown ended and the mark is made. */
+    onMarked() { if (this.peerLater) obsBeep(); showToast(ui('obs.marked')); },
     /** Presenting window: the OBS window's take, kept here (and over a reload). */
     onRows(payload) {
       if (!payload) return;
@@ -159,24 +199,29 @@
     },
     /** Where the camera is now: the slide's own camera element (when it is on show), else data-cam. */
     place() {
-      const scene = currentScene(), own = scene && Array.from(scene.querySelectorAll('.fx-webcam')).find(element => !cueAccess.hidden(element));
+      const scene = currentScene(), band = this.youtube ? Math.round(window.innerHeight * .14) : 0;
+      const own = scene && Array.from(scene.querySelectorAll('.fx-webcam')).find(element => !cueAccess.hidden(element));
       if (own) {
+        const pane = { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight - band };
+        this.pane.style.cssText = 'left:0;top:0;width:' + pane.width + 'px;height:' + pane.height + 'px';
+        fitStageToWindow();   // (measured where it will stand)
+        this.last = '';
         const rect = own.getBoundingClientRect();
-        return { pane: { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight },
+        return { pane,
           box: { x: rect.left, y: rect.top, width: rect.width, height: rect.height, radius: own.getAttribute('data-shape') === 'circle' ? '50%' : '4%' } };
       }
-      return obsLayout(cameraPlaceFor(deck, scene), window.innerWidth, window.innerHeight);
+      return obsBandLayout(cameraPlaceFor(deck, scene), window.innerWidth, window.innerHeight, band);
     },
     /** True while the room sees nothing of the talk: then the camera is covered too. */
     covered() { return isBlank() || audienceHold.on || !!sync.waitingForSnapshot; },
     /** Draws the pane and the camera box when anything changed, asks for or lets go of the camera. */
     update() {
-      const layout = this.place(), covered = this.covered(), box = covered ? null : layout.box;
-      const want = this.way === 'window' && !!layout.box;
+      const way = this.wayNow(), layout = this.place(), covered = this.covered(), box = covered ? null : layout.box;
+      const want = way === 'window' && !!layout.box;
       if (want && !this.stream && !this.asking && !this.failed) this.acquire();
       if (!want && this.stream) this.release();   // (no camera on this slide: its light goes out)
       this.record(box);
-      const state = JSON.stringify([layout, covered, this.way, this.color, this.test, !!this.stream, this.failed]);
+      const state = JSON.stringify([layout, covered, way, this.color, this.test, !!this.stream, this.failed]);
       if (state === this.last) {
         if (++this.beat % 5 === 0) this.tellOwner();   // (once a second: a reloaded presenter, or one that missed the first word, learns it)
         return;
@@ -184,24 +229,25 @@
       this.last = state;
       const pane = layout.pane;
       this.pane.style.cssText = pane ? 'left:' + pane.x + 'px;top:' + pane.y + 'px;width:' + pane.width + 'px;height:' + pane.height + 'px' : 'left:0;top:0;width:100%;height:100%;visibility:hidden';
-      this.box.hidden = !box || (this.way === 'window' && !!this.asking && !this.test);   // (no black box while the camera starts)
+      this.box.hidden = !box || (way === 'window' && !!this.asking && !this.test);   // (no black box while the camera starts)
       deck.classList.toggle('is-obs-test', this.test);
       if (box) {
         this.box.style.cssText = 'left:' + box.x + 'px;top:' + box.y + 'px;width:' + box.width + 'px;height:' + box.height + 'px;border-radius:' + box.radius +
-          ';background:' + (this.way !== 'window' || this.test ? OBS_KEYS[this.color] : '#000');
+          ';background:' + (way !== 'window' || this.test ? OBS_KEYS[this.color] : '#000');
         const video = this.box.querySelector('video');
-        video.hidden = !(this.way === 'window' && this.stream && !this.test);
+        video.hidden = !(way === 'window' && this.stream && !this.test);
         if (!video.hidden && video.srcObject !== this.stream) { video.srcObject = this.stream; video.play().catch(() => {}); }
         const ratio = window.devicePixelRatio;
-        this.box.querySelector('span').textContent = this.way === 'window' && this.failed ? ui('obs.cameraFailed') : this.test ? Math.round(box.width * ratio) + ' × ' + Math.round(box.height * ratio) + ' @ ' + Math.round(box.x * ratio) + ', ' + Math.round(box.y * ratio)
-          : this.way === 'later' && !this.log && this.clash() ? ui('obs.keyClash') : '';   // (no words in the opening once a take runs: they would be keyed out too)
+        this.box.querySelector('span').textContent = way === 'window' && this.failed ? ui('obs.cameraFailed') : this.test ? Math.round(box.width * ratio) + ' × ' + Math.round(box.height * ratio) + ' @ ' + Math.round(box.x * ratio) + ', ' + Math.round(box.y * ratio)
+          : way === 'later' && !this.log && this.clash() ? ui('obs.keyClash') : '';   // (no words in the opening once a take runs: they would be keyed out too)
       }
       fitStageToWindow();
       this.tellOwner();
     },
     /** Tells the presenting window whether the camera is in use here (then it opens no second one). */
     tellOwner() {
-      sendToPeer('obs-camera', { own: this.way === 'later' || (this.way === 'window' && !!(this.stream || this.asking)), later: this.way === 'later' });
+      const way = this.wayNow();
+      sendToPeer('obs-camera', { own: way === 'later' || (way === 'window' && !!(this.stream || this.asking)), later: way === 'later', youtube: this.youtube });
       if (this.log) sendToPeer('obs-rows', { take: this.log.take, start: this.log.start, rows: this.log.rows });   // (the presenter view keeps them: Copy works after this window closed)
     },
     /** Asks the browser for the camera, large enough for half a screen. */
@@ -209,7 +255,7 @@
       if (!cameraBubble.supported()) { this.failed = true; return; }
       this.asking = navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false })
         .then(stream => {
-          if (this.way !== 'window' || !this.place().box) { cameraBubble.stop(stream); return; }
+          if (this.wayNow() !== 'window' || !this.place().box) { cameraBubble.stop(stream); return; }
           this.stream = stream;
           stream.getVideoTracks()[0].addEventListener('ended', () => { this.stream = null; this.failed = true; this.last = ''; });   // (the camera was taken away)
         })
@@ -222,6 +268,7 @@
   obsWindow.onReply = payload => {
     const own = !!(payload && payload.own);
     obsWindow.peerLater = !!(payload && payload.later);
+    obsWindow.peerYoutube = !!(payload && payload.youtube);
     if (own === liveCamera.inObs) return;
     if (own) liveCamera.stopAll(true);
     liveCamera.inObs = own;

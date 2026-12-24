@@ -31,6 +31,20 @@ export async function r346({ evaluate, waitFor, check, press, freshPage, startEd
   await press('r');
   check(await waitFor(`${takes}.then(list => list.some(take => take.bytes > 0 && take.marks.length === 1 && !take.downloaded))`, 10000), 'r346: the stopped recording lost its sync mark');
   check(await evaluate(`getComputedStyle(document.querySelector('.obs-cam')).backgroundColor === 'rgb(0, 177, 64)'`), 'r346: C left Add me later while the camera recorded');
+  // F11: Y is YouTube mode: an opening, the slide above a band for subtitles, and the mark after a countdown; the normal way is kept
+  const pane = `document.querySelector('.obs-pane').getBoundingClientRect().bottom < innerHeight * .9`;
+  await press('c');   // (normal mode: from Add me later back to the window)
+  await press('y');
+  check(await waitFor(`${pane} && getComputedStyle(document.querySelector('.obs-cam')).backgroundColor === 'rgb(0, 177, 64)'`, 5000), 'r346: YouTube mode shows no opening above a subtitle band');
+  const take = `(JSON.parse(sessionStorage.getItem(Object.keys(sessionStorage).find(key => key.endsWith('-deck.obsWindow'))) || 'null') || {}).take`;
+  const before = await evaluate(take);
+  await press('s');
+  check(await waitFor(`!!document.querySelector('.obs-count')`, 2000), 'r346: the mark has no countdown in YouTube mode');
+  check(await evaluate(`${take} === ${before}`), 'r346: the take started before the countdown ended');
+  check(await waitFor(`!document.querySelector('.obs-count') && ${take} === ${before} + 1`, 6000), 'r346: the countdown made no mark');
+  await press('y');
+  check(await waitFor(`!(${pane}) && !!document.querySelector('.obs-cam video') && getComputedStyle(document.querySelector('.obs-cam')).backgroundColor !== 'rgb(0, 177, 64)'`, 5000), 'r346: leaving YouTube mode did not bring the normal camera back');
+  await press('c'); await press('c');   // (Add me later again, as the next lines expect)
   await press('c');   // (back to the camera in the window: the kept choice must not change the next part)
   // the editor: Camera in OBS for the talk and for one slide, and Check my slides names a camera over words
   if (!check(await startEditor(1366, 900, false, page, 'numbers'), 'r346: the editor did not open')) return;

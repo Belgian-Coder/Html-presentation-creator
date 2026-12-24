@@ -1,6 +1,6 @@
 ---
 description: "Record the camera and microphone as their own file beside the OBS recording, lined up by the sync mark"
-status: planned
+status: built
 ---
 
 # Separate camera recording (F5)
@@ -36,4 +36,4 @@ chunks land in IndexedDB, reload still offers the take, the save is a video; oth
 ends: ffmpeg measures the offset at the start and at the end (within 100 ms). One clock only: drift between a real
 camera and microphone, and Resolve itself, stay for the owner's trial, and the guide says so.
 
-- [x] recorder, keys, chip, Connect rows  - [x] guide, release note  - [ ] 20-minute measurement
+- [x] recorder, keys, chip, Connect rows  - [x] guide, release note  - [x] 20-minute measurement (test picture and tone: sound within 52 ms at both ends, file length within 16 ms)

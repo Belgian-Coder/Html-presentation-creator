@@ -6,6 +6,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 - Present with OBS has *Add me later*: record with an empty opening in one colour and put your head in afterwards, with a sync mark and a list of where the opening is on each slide.
 - *Add me later* can record your camera and microphone as their own file beside OBS (**R**), lined up with the sync mark and kept after a crash.
+- Present with OBS has a YouTube mode (**Y**): a camera opening, room for subtitles and a countdown before the sync mark.
 - Present with OBS can copy YouTube chapters: press the sync mark when recording starts, then *Copy YouTube chapters* in Connect.
 - The Coming up pictures show when the presenter view is closed and opened again at once.
 

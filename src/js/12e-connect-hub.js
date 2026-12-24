@@ -16,7 +16,8 @@
       const send = cmd => extraWindows.of('obs').forEach(item => postToWindow(item.win, 'obs', { cmd }));
       return [{ id: 'obs-rec', label: 'obs.rec.button', note: 'obs.rec.note', shown: () => open() && !!obsWindow.peerLater, run: () => send('rec') },
         { id: 'obs-rec-save', label: 'obs.rec.save', note: 'obs.rec.saveNote', shown: () => obsRecorder.look(), run: () => obsRecorder.save() },
-        { id: 'obs-mark', label: 'obs.mark', note: 'obs.markNote', shown: open, run: () => { if (obsWindow.peerLater) obsBeep(); send('mark'); showToast(ui('obs.marked')); } },
+        { id: 'obs-mark', label: 'obs.mark', note: 'obs.markNote', shown: open, run: () => { send('mark'); if (!obsWindow.peerYoutube) obsWindow.onMarked(); } },
+        { id: 'obs-youtube', label: 'obs.youtube', note: 'obs.youtubeNote', shown: open, on: () => !!obsWindow.peerYoutube, run: () => send('youtube') },
         { id: 'obs-list', label: 'obs.list', note: 'obs.listNote', shown: () => open() && !!obsWindow.peerLater, run: () => send('list') },
         { id: 'obs-chapters', label: 'obs.chapters', note: 'obs.chaptersNote', shown: () => !!obsWindow.peer(), run: () => obsWindow.copyChapters() }];
     },

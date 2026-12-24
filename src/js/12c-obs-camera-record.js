@@ -22,7 +22,7 @@
     say(state, more) { sendToPeer('obs-rec', Object.assign({ state }, more)); },
     async start() {
       if (this.current || this.starting) return;
-      if (obsWindow.way !== 'later') { this.say('error', { why: 'obs.rec.later' }); return; }
+      if (obsWindow.wayNow() !== 'later') { this.say('error', { why: 'obs.rec.later' }); return; }
       this.starting = true;
       let stream = null;
       try {
