@@ -62,6 +62,20 @@ export async function demo15(ctx) {
     check(ended && !ended.shown && await evaluate(`document.querySelector('.presenter-demo-row').hidden`), 'demo: the end of the sharing left the demo up ' + JSON.stringify(ended));
     await press('ArrowRight');
     check(await waitFor(`(document.querySelector('#stage > section.scene.is-active').dataset.name + ' ' + document.querySelectorAll('#stage .is-active .is-revealed').length) !== ${JSON.stringify(at)}`, 5000), 'demo: Next did not work again after the demo');
+    // the Live screen of a slide takes the same way: the whole picture in the audience window of a file from disk
+    for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
+    await leavePage(pathToFileURL(page).href + '?templates=1');
+    await waitFor(PAGE_STARTED, 60000);
+    const name = await evaluate(`document.querySelector('.fx-livescreen').closest('section.scene').dataset.name`);
+    await leavePage(pathToFileURL(page).href + '?templates=1&live=1#' + name);
+    await waitFor(PAGE_STARTED, 60000);
+    await evaluate(FAKE_SHARE);
+    await press('p');
+    await until(() => there(/\?.*audience/, PAGE_STARTED), Boolean);
+    await waitFor(`!!document.querySelector('.presenter-live-row:not([hidden]) .presenter-live-share')`, 15000);
+    await evaluate(`document.querySelector('.presenter-live-share').click()`);
+    const live = await until(() => there(/\?.*audience/, `(v => v ? v.videoWidth : null)(document.querySelector('.scene.is-active .fx-ls-video'))`), v => v === 1920);
+    check(live === 1920, 'demo: the Live screen of a slide is not at full size in the audience window ' + JSON.stringify(live));
   } finally {
     for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
     await call('Emulation.clearDeviceMetricsOverride');
