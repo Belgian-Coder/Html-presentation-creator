@@ -13,7 +13,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - Other windows follow theme, colour and slide text changes, also when the file is opened from disk.
 - The presenter pace gauges stay right after you leave a chapter out, and the phone remote follows Pause at once.
 - The reading view shows the end state of kanban and what-if slides; a live poll vote no longer restarts its row.
-- Dragging several elements keeps all of them on the slide, and stopped photo placement leaves no empty slides.
+- Dragging several elements keeps part of each on the slide, as with one element, and stopped photo placement leaves no empty slides.
 - My notes pause the narration and do not skip an open quiz. Small fixes to map pins, the cube and translated numbers.
 - One-language copies mark untranslated callouts and short descriptions with their language, and a second copy drops old marks.
 - Removing a language also removes its glossary words. A talk version warns only about its own untranslated texts.
