@@ -71,9 +71,9 @@
   }
   /** The chart rows of `table` for editorCanvas.writeChartRows: "Label: 12" lines for one series, else a "| A | B" line and "Label | 1 | 2" lines (numbers in their plain form). */
   function tableChartText(table, series) {
-    const value = cell => { const number = dataNumber(cell, table.comma); return number ? dataDeckText(number.text, table.comma, documentDecimalMark()) : '0'; }, label = row => String(row[0] || '–').replace(/\|/g, '/');
-    if (series.length === 1) return table.rows.map(row => label(row) + ': ' + value(row[series[0]])).join('\n');
-    return '| ' + series.map((column, n) => String(table.columns[column] || ui('chart.seriesName', { n: n + 1 })).replace(/\|/g, '/')).join(' | ') + '\n' + table.rows.map(row => label(row) + ' | ' + series.map(column => value(row[column])).join(' | ')).join('\n');
+    const value = cell => { const number = dataNumber(cell, table.comma); return number ? dataDeckText(number.text, table.comma, documentDecimalMark()) : '0'; }, label = row => String(row[0] || '–');
+    if (series.length === 1) return table.rows.map(row => chartEscape(label(row), true) + ': ' + value(row[series[0]])).join('\n');
+    return '| ' + series.map((column, n) => chartEscape(table.columns[column] || ui('chart.seriesName', { n: n + 1 }), true)).join(' | ') + '\n' + table.rows.map(row => chartEscape(label(row)) + ' | ' + series.map(column => value(row[column])).join(' | ')).join('\n');
   }
 
   const pastedTables = {

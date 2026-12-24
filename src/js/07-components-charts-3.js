@@ -18,6 +18,12 @@
     const found = /^(.*?)\s*\[([^[\]]*?)(?:\s*@\s*(\d+))?\]\s*$/.exec(String(text));
     return found ? { value: found[1], note: found[2].trim(), step: Number(found[3]) || 0 } : { value: String(text).trim(), note: '', step: 0 };
   }
+  /** A line of the Rows field cut into its cells at each | that has no \ before it (a cell keeps its "\|": chartWords reads it). */
+  function chartCells(line) { return String(line).replace(/\\\|/g, '\u0001').split('|').map(part => part.replace(/\u0001/g, '\\|').trim()); }
+  /** A name of the Rows field as meant: "\|" is a |, a leading "\*" a * (neither cuts the line nor highlights). */
+  function chartWords(cell) { return String(cell).replace(/\\\|/g, '|').replace(/^\\\*/, '*'); }
+  /** A name written for the Rows field (chartWords gives it back); `star`: in a place where a leading * means highlight. */
+  function chartEscape(name, star) { const text = String(name).replace(/\|/g, '\\|'); return star ? text.replace(/^\*/, '\\*') : text; }
   /** A value's cell as written in the Rows field: the number, then its note and click in brackets. */
   function chartCellText(value) {
     return value.valueText + (value.note ? ' [' + value.note.replace(/[[\]|]/g, ' ') + (value.noteStep ? ' @' + value.noteStep : '') + ']' : '');

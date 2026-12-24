@@ -193,12 +193,17 @@
     async forget() {
       await this.init();
       this.unload();
+      const kept = { files: this.files, replaced: this.replaced };
       this.files = { runtime: null, model: null }; this.replaced = {};
+      const db = await this.db().catch(() => null);   // (no database here: nothing was ever kept)
+      if (db) {
+        try { await idbRun(db, AI_LOCAL.store, 'readwrite', store => { store.clear(); return null; }); }
+        catch (error) { this.files = kept.files; this.replaced = kept.replaced; this.settle(); return false; }   // (still in the browser: still shown, so Forget can be pressed again)
+      }
       this.forgetRuntime();
       this.modelName = ''; this.ownName = ''; this.lastError = ''; this.warmKey = ''; this.cpuForced = false;
-      const db = await this.db().catch(() => null);
-      if (db) await idbRun(db, AI_LOCAL.store, 'readwrite', store => { store.clear(); return null; }).catch(() => {});
       this.settle();
+      return true;
     },
     /** Lets the loaded model go (its memory is freed) and calls off a load that is running (it lets its model go when it ends); the files stay. */
     unload() {

@@ -106,7 +106,7 @@
     },
     /** The slide and click on show now. */
     place() { const scene = currentScene(); return { name: scene ? scene.dataset.name : '', step: state.step || 0 }; },
-    /** A few times a second: a mark when the slide or click changed (a new slide also ends the line being heard). */
+    /** Marks a changed slide or click (a new slide also ends the line being heard). */
     tick() {
       const session = this.session;
       if (!session || !session.ready) return;
@@ -133,8 +133,9 @@
       if (session.ready && record.text) this.write(session, record);   // (the final words so far, at once: a reload keeps them)
     },
     /** The line being heard ends (a pause, a new slide, Stop): it is written to the store at once, then again with its translations (the promise: when they are). */
-    cut(goesOn) {   // (goesOn: the listening goes on, so words still being said start the next line and are not kept twice)
+    cut(goesOn) {   // (goesOn: still listening, so words still being said are not stored yet: they would be kept twice)
       const line = this.line, session = this.session;
+      if (goesOn && line && !line.text && line.interim) return Promise.resolve();
       this.line = null;
       if (!line || !session) return Promise.resolve();
       if (goesOn && line.text && line.interim) this.line = Object.assign({}, line, { text: '', start: line.end }, this.place());
@@ -148,7 +149,7 @@
       this.translate(session, session.untranslated);
       return this.translate(session, record);
     },
-    /** Translates a kept line into each language the captions translate to and writes it again (the promise: when done); a resumed line left untranslated waits until a translator is ready. */
+    /** Translates a kept line into each caption language and writes it again (the promise: when done); a resumed one waits for a translator. */
     translate(session, record) {
       const codes = captionTranslation.ready();
       if (!record || !codes.length) return Promise.resolve();

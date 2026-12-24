@@ -149,21 +149,21 @@
         const before = c && each.hasAttribute('data-note') ? old.get(noteKey(row, table.rows[0].querySelectorAll('th').length > 1 ? table.rows[0].cells[c] : null, each)) : null;
         if (before) before.getAttributeNames().filter(name => name.startsWith('data-tr-')).forEach(name => each.setAttribute(name, before.getAttribute(name)));
       }));
-      if (lines.length && lines[0].includes('|')) {
-        const heads = lines[0].split('|').map(part => part.trim()), head = document.createElement('tr');
+      if (lines.length && chartCells(lines[0]).length > 1) {
+        const heads = chartCells(lines[0]), head = document.createElement('tr');
         const headCell = name => {   // (a series name; "Ours [Ahead on every test @2]" is a story highlight: that click brings it forward with its takeaway)
-          const part = chartNoteSplit(name.replace(/^\*\s*/, '')), focus = /@\s*\d+\s*\]\s*$/.test(name), node = cell('th', focus ? part.value : name.replace(/^\*\s*/, ''), name.startsWith('*'));
+          const part = chartNoteSplit(name.replace(/^\*\s*/, '')), focus = /@\s*\d+\s*\]\s*$/.test(name), node = cell('th', chartWords(focus ? part.value : name.replace(/^\*\s*/, '')), name.startsWith('*'));
           if (focus) node.setAttribute('data-focus-step', String(part.step));
           if (focus && part.note) node.setAttribute('data-takeaway', part.note);
           return node;
         };
-        head.append(cell('th', heads[0]), ...heads.slice(1).map(headCell));
+        head.append(cell('th', chartWords(heads[0])), ...heads.slice(1).map(headCell));
         const renamed = heads.length - 1 === oldSeries.length;   // (a new name in the same column keeps that column's colour)
         head.querySelectorAll('th').forEach((th, k) => { const colour = colours.get(th.textContent) || (renamed && k && !oldSeries.some(item => item.name === th.textContent) ? oldSeries[k - 1].colour : ''); if (colour) th.setAttribute('data-colour', colour); });
         table.appendChild(document.createElement('thead')).appendChild(head);
         lines.slice(1).forEach(line => {
-          const parts = line.split('|').map(part => part.trim()), row = document.createElement('tr');
-          row.append(cell('th', parts[0]), ...heads.slice(1).map((x, s) => valueCell(parts[s + 1] || '0')));
+          const parts = chartCells(line), row = document.createElement('tr');
+          row.append(cell('th', chartWords(parts[0])), ...heads.slice(1).map((x, s) => valueCell(parts[s + 1] || '0')));
           table.appendChild(row);
         });
         keepTranslations();
@@ -177,7 +177,7 @@
         const [label, value] = this.chartLineSplit(plain, at);
         const row = document.createElement('tr');
         if (highlight) row.className = 'is-highlight';
-        row.append(cell('th', label.trim()), valueCell(value.trim() || '0'));
+        row.append(cell('th', chartWords(label.trim())), valueCell(value.trim() || '0'));
         table.appendChild(row);
       });
       keepTranslations();
@@ -200,16 +200,16 @@
       if (count === series.length) return;
       const gone = count < series.length ? series.slice(count).map(item => '“' + item.name + '”').join(', ') : '';
       const said = () => { if (gone) setTimeout(() => editor.undoToast(ui('editor.chartSeriesGone', { names: gone }))); };   // (round 252: fewer series takes columns of numbers out: said, with Undo, never silently; final review: only once the rows were written (the change's undo step is made), and Undo takes back only that step)
-      if (count === 1) { this.writeChartRows(figure, rows.map(row => (row.highlight ? '*' : '') + row.label + ': ' + chartCellText(row.values[0])).join('\n')); said(); return; }
+      if (count === 1) { this.writeChartRows(figure, rows.map(row => (row.highlight ? '*' : '') + chartEscape(row.label, true) + ': ' + chartCellText(row.values[0])).join('\n')); said(); return; }
       const head = Array.from(figure.querySelectorAll('table tr')).find(chartHeaderRow);
-      const written = series.length > 1 ? chartRowsText(figure).split('\n')[0].split('|').slice(1).map(part => part.trim()) : series.map(item => (item.highlight ? '*' : '') + item.name);   // (with their story highlights)
+      const written = series.length > 1 ? chartCells(chartRowsText(figure).split('\n')[0]).slice(1) : series.map(item => (item.highlight ? '*' : '') + chartEscape(item.name, true));   // (with their story highlights)
       const names = written.slice(0, count);
       while (names.length < count) names.push(ui('chart.seriesName', { n: names.length + 1 }));
       const lines = rows.map(row => {
         const cells = row.values.map(chartCellText).slice(0, count);
         while (cells.length < count) cells.push(String(Math.round(row.values[row.values.length - 1].value * .8)));
-        return [row.label].concat(cells).join(' | ');
+        return [chartEscape(row.label)].concat(cells).join(' | ');
       });
-      this.writeChartRows(figure, [([head ? head.querySelector('th').textContent.trim() : ''].concat(names)).join(' | ')].concat(lines).join('\n'));
+      this.writeChartRows(figure, [([head ? chartEscape(head.querySelector('th').textContent.trim()) : ''].concat(names)).join(' | ')].concat(lines).join('\n'));
       said();
     },

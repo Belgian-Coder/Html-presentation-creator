@@ -110,7 +110,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-qr-code.js: qrEncoder, qrShortLink, followQrLink, drawQrCode
 - js/07-components-charts-2.js: chartCrowded, chartUnits, chartAmount, chartAmountText, chartExactStep, chartTargetText, chartStagger, chartSeriesColours, chartSpread, chartPointsText, chartDeltaOf, chartTargetWords, chartSeriesStep, chartTableCue, +12 more
 - js/07-components-charts-multi.js: chartColumnRooms, multiColumnScale, multiLineEnd, multiColumnSeries, multiColumnTarget, drawMultiColumns, chartRowLabels, drawMultiHBars, drawMultiChart
-- js/07-components-charts-3.js: chartStoryless, chartStories, CHART_STORY_MS, chartNoteSplit, chartCellText, chartNotesOf, chartTakeawaysOf, chartStoryRanks, chartMixed, chartStoryState, chartEase, chartLabelBox, chartStoryAmount, chartNotePlace, +15 more
+- js/07-components-charts-3.js: chartStoryless, chartStories, CHART_STORY_MS, chartNoteSplit, chartCells, chartWords, chartEscape, chartCellText, chartNotesOf, chartTakeawaysOf, chartStoryRanks, chartMixed, chartStoryState, chartEase, +18 more
 - js/07-components-charts-4.js: chartCleanColour, chartResolve, chartSeriesShown, chartStackSpans, chartRoundedBox, chartRoomBelow, chartStackDecimals, chartStackTotals, chartStackFrame, stackedScale, stackedSections, stackedOutsideLabels, stackedTarget, drawStackedBars
 - js/07-components-media.js: breakTimerParts, startBreakTimer, breakTimers, stillBreakTimer, MEDIA_PLAYED, playStepOf, updateVideos, resetVideo, mediaSync, mediaKey, backgroundVideo, DUCK_HOLD_MS, narrationMix, CAPTION_TICK_MS, +1 more
 - js/07-media-trim.js: trimTimeText, trimTimeParse, mediaTrim
@@ -373,7 +373,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/18-canvas-effects.js: FX_NOTES, editorEffects
 - js/18-canvas-controls.js: SEGMENT_ICONS, editorControls
 - js/18-canvas-video-trim.js: videoTrim
-- js/19c-tables.js: numberInBrackets, dataNumberText, dataIsNumber, dataJson, dataLabelSources, dataLabelWriter, writeDataBlock, DATA_KINDS, editorTables
+- js/19c-tables.js: numberInBrackets, dataNumberText, dataIsNumber, dataJson, dataLabelSources, dataLabelWriter, dataRowMarks, writeDataBlock, DATA_KINDS, editorTables
 - js/19c-tables-changes.js: Methods: editorTables.edit, editorTables.follow, editorTables.addLost, editorTables.diffRenames, editorTables.cleanName, editorTables.freshName, editorTables.uniqueColumns, editorTables.parseText, editorTables.sayCut, editorTables.fromLines, editorTables.bringAlong
 - js/19c-tables-window.js: Methods: editorTables.isOpen, editorTables.open, editorTables.usesHtml, editorTables.render, editorTables.current, editorTables.numericColumns, editorTables.flagCells, editorTables.onClick, editorTables.newTable, editorTables.deleteTable, editorTables.addRow, editorTables.addColumn, editorTables.deleteColumn, editorTables.pasteTable, editorTables.onChange, editorTables.onPaste
 - js/19c-grid-data.js: dataParse, dataBody, dataLoneMark, dataDecimalMark, dataNumber, dataSameScale, dataRealMinus, dataTargetRatio, dataUnitText, dataBlankCorner, dataHasHeader, dataDecode, dataTsv, dataFormula, +9 more

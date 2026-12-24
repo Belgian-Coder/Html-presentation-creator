@@ -1,0 +1,138 @@
+// Cycle 2 of the factory: a locked translation is kept, a failed delete is said (B9, B10).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { load, readRepo } from './helpers.mjs';
+
+test('translate the whole deck with Keep off: a locked element keeps the translation it has, and gets one only when it has none', async () => {
+  const reviewed = { name: 'reviewed', locked: true, status: 'ok' }, empty = { name: 'empty', locked: true, status: 'missing' }, free = { name: 'free', locked: false, status: 'ok' };
+  const stored = [], scene = {};
+  const context = load([['aiEachPart', '17-editor-ai-deck.js'], ['translateDeck', '17-editor-ai-deck.js']], {
+    ui: key => key, countText: () => '', draftStrip: { show() {} }, AbortController,
+    editorLayers: { isLocked: element => element.locked },
+    translationMarks: { status: element => element.status },
+    deckLanguages: { readUnit: element => element.name + ' words' },
+    onDeviceAI: { usingLocal: () => true, translatorFor: async () => ({ translate: async text => text }) },
+    editorLanguages: { nearCode: code => code, originalCode: () => 'en', list: () => [{ code: 'nl' }], nameOf: () => 'Nederlands', titleOf: () => 'One',
+      rows: () => [reviewed, empty, free].map(element => ({ element, scene })), store: element => { stored.push(element.name); return true; } },
+    editor: { edit: run => run(), model: { contains: () => true }, changedNodes: new Set(), isOpen: () => true },
+  });
+  const self = {
+    plan: (items, keep) => ({ batches: [{ slide: scene, rows: items.map((item, at) => at) }], skipped: 0, kept: 0 }),
+    translatePart: async row => row.element.name + ' vertaald', nameOf: code => code, errorText: error => String(error),
+  };
+  const show = {}, view = { alive: () => true, say() {}, busy() {} };
+  await context.translateDeck.call(self, 'en', 'nl', false, view, { querySelector: () => show });
+  assert.deepEqual(stored, ['empty', 'free']);
+});
+
+test('Delete the part downloaded: a delete that fails is not reported as done and the part stays', async () => {
+  const context = load([['discard', '17-editor-ai-download.js']], { idbRun: async () => { throw new Error('quota'); }, IDBKeyRange: { bound() {} } });
+  const self = { db: async () => ({}), paused: { small: { done: 5 } } };
+  assert.equal(await context.discard.call(self, 'small'), false);
+  assert.ok(self.paused.small);
+});
+
+test('Forget both files: a failed delete keeps the files shown and answers false', async () => {
+  const files = { runtime: { name: 'local-ai-runtime.js' }, model: { name: 'm.gguf' } };
+  const context = load([['forget', '17-editor-ai-local.js']], { AI_LOCAL: { store: 'files' }, idbRun: async () => { throw new Error('quota'); } });
+  const self = { init: async () => {}, unload() {}, db: async () => ({}), forgetRuntime() {}, settle() {}, files, replaced: {}, modelName: 'm' };
+  assert.equal(await context.forget.call(self), false);
+  assert.equal(self.files, files);
+});
+
+test('Forget both files: one failed delete makes the whole answer false', async () => {
+  const context = load([['discardAll', '17-editor-ai-download.js']]);
+  const self = { job: null, forgetting: 0, stop() {}, redraw() {}, sources: { models: [{ id: 'a' }, { id: 'b' }] }, discard: async id => id !== 'a' };
+  assert.equal(await context.discardAll.call(self, async () => true), false);
+  self.discard = async () => true;
+  assert.equal(await context.discardAll.call(self, async () => false), false);
+  assert.equal(await context.discardAll.call(self, async () => true), true);
+});
+
+test('a transcript line that is only being said is not stored while the listening goes on (no words twice)', () => {
+  const written = [];
+  const context = load([['talkEnded', '16-transcript-rows.js']], { liveCaptions: { on: true }, sync: { isAudience: false }, showToast() {}, ui: key => key });
+  const cut = vm.runInNewContext('({ ' + /\n {4}cut\(goesOn\)[\s\S]*?\n {4}\}/.exec(readRepo('src/js/16-transcript-keeper.js').replace(/\r/g, ''))[0] + ' }).cut', {});
+  const session = { seq: 2, ms: 0 }, line = { text: '', interim: 'and then we', start: 0, end: 900, name: 'a', step: 0 };
+  const self = { session, line, tick() {}, record: (kept, part, text) => ({ text, end: part.end }), write: (kept, record) => written.push(record.text), journal() {}, render() {}, translate() {}, exportLatest() {} };
+  self.cut = cut;
+  context.talkEnded.call(self);   // (the talk ends mid-sentence)
+  assert.deepEqual(written, []);
+  assert.equal(self.line, line);
+  self.line = { text: 'thank you', interim: 'and one more', start: 0, end: 900, name: 'a', step: 0 };
+  self.place = () => ({ name: 'a', step: 0 });
+  context.talkEnded.call(self);
+  assert.deepEqual(written, ['thank you']);
+  assert.equal(self.line.interim, 'and one more');
+});
+
+test('copied slides too large for sessionStorage: the reload keeps the slides and marks them as without files', () => {
+  let kept = '';
+  const context = load([['holdSlideClipboard', '17-editor-slides-add.js']], {
+    DECK_ID: 'd', hasOwn: (object, key) => Object.hasOwn(object, key), assetRefsOf: () => [{ name: 'img/a.png' }],
+    sessionStorage: { setItem: (key, value) => { if (value.length > 200) throw new Error('quota'); kept = value; }, removeItem() {} },
+  });
+  const slide = { outerHTML: '<section></section>', getAttribute: () => null, querySelectorAll: () => [] };
+  context.holdSlideClipboard.call({ slideClipboard: [slide], modelAssets: () => ({ 'img/a.png': 'x'.repeat(500) }), animations: () => ({}), slideClipboardMark: 'slides 1' });
+  assert.equal(JSON.parse(kept).incomplete, true);
+  assert.deepEqual(JSON.parse(kept).slides, ['<section></section>']);
+});
+
+test('a chart label with a | or a leading * survives the Rows field and the grid', () => {
+  const { chartCells, chartWords, chartEscape } = load(['chartCells', 'chartWords', 'chartEscape']);
+  const line = chartEscape('*North|West', true) + ': 5';
+  assert.deepEqual([...chartCells(line)].length, 1);
+  assert.equal(chartWords(chartEscape('*North|West', true)), '*North|West');
+  const grid = load([['split', '19c-grid.js'], ['join', '19c-grid.js'], 'chartCells', 'chartWords', 'chartEscape', 'chartNoteSplit', 'chartCellText'], {
+    editorCanvas: { chartLineSplit: text => text.split(': ') }, fxParts: text => text.split('|'), dataRealMinus: text => text,
+  });
+  const spec = { mode: 'pair', flag: '*', notes: true, chart: true };
+  const row = grid.split(line, spec);
+  assert.equal(row.flag, false);
+  assert.equal(row.cells[0], '*North|West');
+  assert.equal(grid.join(row, spec), line);
+  const series = { mode: 'pipes', series: true, chart: true, notes: true };
+  const typed = 'a\\|b | 1 | 2';
+  assert.deepEqual([...grid.split(typed, series).cells], ['a|b', '1', '2']);
+  assert.equal(grid.join(grid.split(typed, series), series), typed);
+});
+
+test('a linked chart: callouts and the highlight follow their rows when the table reorders or loses them', () => {
+  const context = load(['dataLabelSources', 'dataRowMarks'], { chartText: node => node.textContent });
+  const rowOf = (name, note, lit) => {
+    const map = new Map(note ? [['data-note', note]] : []), classes = new Set(lit ? ['is-highlight'] : []);
+    const cell = { get attributes() { return [...map].map(([key, value]) => ({ name: key, value })); }, removeAttribute: key => map.delete(key), setAttribute: (key, value) => map.set(key, value) };
+    const head = { textContent: name, getAttribute: () => null };
+    return { map, classes, querySelector: tag => (tag === 'th' ? head : cell), classList: { contains: key => classes.has(key), toggle: (key, on) => { if (on) classes.add(key); else classes.delete(key); } } };
+  };
+  const rows = [rowOf('North'), rowOf('South', 'why', true)];
+  const write = context.dataRowMarks(rows, ['South', 'North']);
+  rows.forEach(write);
+  assert.equal(rows[0].map.get('data-note'), 'why');
+  assert.ok(rows[0].classes.has('is-highlight'));
+  assert.equal(rows[1].map.size, 0);
+  assert.equal(rows[1].classes.size, 0);
+});
+
+test('a shorter-talk plan made before a slide was renamed is not applied', () => {
+  const context = load([['printOf', '17-editor-ai-shorter.js'], ['apply', '17-editor-ai-shorter.js']], { ui: key => key });
+  let applied = 0, said = '', removed = false, name = 'race';
+  const self = { printOf: context.printOf, chapters: () => [{ slides: [{ name, seconds: 30 }] }], applyPlan: () => { applied++; } };
+  self.plan = { print: self.printOf(self.chapters()), kept: [] };
+  name = 'the-race';
+  context.apply.call(self, { remove: () => { removed = true; } }, { say: text => { said = text; } });
+  assert.deepEqual([applied, said, removed, self.plan], [0, 'ai.shorterStale', true, null]);
+});
+
+test('a typed number that changed nothing does not let the next one join an older undo step', () => {
+  const editor = { stepSeq: 4, onPanelChange() {} }, input = { isConnected: true, value: '999', validity: { valid: true } };
+  const context = load([['applyNumber', '20f-editor-touch-typing.js']], { editor, document: { activeElement: input } });
+  const self = { live: null };
+  context.applyNumber.call(self, input);
+  assert.equal(self.live, null);
+  editor.onPanelChange = () => { editor.stepSeq++; };
+  input.value = '50';
+  context.applyNumber.call(self, input);
+  assert.equal(self.live.value, '50');
+});

@@ -29,7 +29,7 @@
       const session = this.session;
       if (sync.isAudience || !session) return;
       this.tick();
-      this.cut();
+      this.cut(liveCaptions.on);   // (still listening: words being said start the next line)
       if (!session.seq) return;
       const count = session.seq;
       session.ended = true;   // (the talk is over: the transcript is no longer unfinished, until new words are heard)

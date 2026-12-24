@@ -78,8 +78,8 @@ function findSource(name, file) {
   throw new Error('not found in src/js' + (typeof file === 'string' ? '/' + file : '') + ': ' + name);
 }
 
-/** Small helpers that many pieces call (src/js/03-helpers.js, 04-texts.js, 07-chart-helpers.js, 05b-numbers.js) and the constants they read; load() adds one when a piece uses it and the test has no stub of it. */
-const SHARED_HELPERS = ['markEnglish', 'fileSlug', 'headingElementOf', 'slugWords', 'foldAccents', 'chartLocal', 'formatChartNumber', 'documentDecimalMark', 'hasOwn', 'parseJsonOr', 'singular', 'ONE_VERBS', 'COUNTED', 'COUNTED_NOUNS', 'addressFileName'];
+/** Small helpers that many pieces call (src/js/03-helpers.js, 04-texts.js, 07-chart-helpers.js, 05b-numbers.js, 07-components-charts-3.js) and the constants they read; load() adds one when a piece uses it and the test has no stub of it. */
+const SHARED_HELPERS = ['markEnglish', 'fileSlug', 'headingElementOf', 'slugWords', 'foldAccents', 'chartLocal', 'formatChartNumber', 'documentDecimalMark', 'hasOwn', 'parseJsonOr', 'singular', 'ONE_VERBS', 'COUNTED', 'COUNTED_NOUNS', 'addressFileName', 'chartEscape', 'chartCells', 'chartWords'];
 
 /** A context holding the named pieces (methods of objects are wrapped as { name(…) {…} }) and the stubs; returns its globals.
     A piece is a name, or [name, file] to take it from that part (see sourceOf). */

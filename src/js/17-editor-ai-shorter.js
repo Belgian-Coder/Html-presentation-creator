@@ -68,6 +68,8 @@
       const total = sum(slides), kept = total === target ? slides : aiScaleTimes(slides, target), after = sum(kept);
       return { total, target, cuts: [], kept, saved: 0, percent: total ? Math.round((after - total) / total * 100) : 0, exact: !!slides.length && after === target, version: version.id, same: !!slides.length && total === target };
     },
+    /** The slides and times a plan was made from. */
+    printOf(chapters) { return JSON.stringify(chapters.map(chapter => chapter.slides.map(slide => [slide.name, slide.seconds]))); },
     /** Works the plan out for `ask` ({ by } or { fit }) and shows it in the panel, or says why there is none. */
     propose(ask, run) {
       const chapters = this.chapters(), total = chapters.reduce((all, chapter) => all + chapter.slides.reduce((sum, slide) => sum + slide.seconds, 0), 0);
@@ -79,6 +81,7 @@
       if (plan && plan.same) { this.draw(plan, chapters, run); run.say(ui('ai.shorterVersionSame', { name: this.versionOf(target).name, time: formatMinutesSeconds(target) })); return; }   // (round 255: that version exists and has this length: said, with Show me)
       if (!plan || !plan.exact) { run.say(ui('ai.shorterTooShort', { total: formatMinutesSeconds(total), target: formatMinutesSeconds(Math.max(0, target)), count })); return; }
       this.plan = plan;
+      plan.print = this.printOf(chapters);
       this.draw(plan, chapters, run);
       run.say(ui('ai.shorterReady', { time: formatMinutesSeconds(target) }));
     },
@@ -121,6 +124,7 @@
     apply(box, run) {
       const plan = this.plan;
       if (!plan) return;
+      if (plan.print !== this.printOf(this.chapters())) { this.plan = null; box.remove(); run.say(ui('ai.shorterStale')); return; }   // (a slide renamed, deleted or retimed since: the plan would miss it)
       const target = this.applyPlan(plan), names = plan.kept.map(item => item.name);
       this.plan = null;
       const made = ui('ai.shorterMade', { name: target.name, count: names.length, time: formatMinutesSeconds(plan.target) });

@@ -2,6 +2,15 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
+## Next release
+
+- Forgetting a downloaded AI model says so when the browser could not delete it, instead of saying it worked.
+- A kept transcript no longer repeats words when the talk ends in the middle of a sentence.
+- A "shorter talk" plan made before you changed the slides is no longer applied.
+- Chart labels with a | or a leading * stay as typed when you edit the chart again.
+- Callouts and the highlight of a linked chart follow their rows when the data table changes order.
+- On touch screens, a number typed after one that changed nothing gets its own Undo step.
+
 ## 1.0.14 (23 December 2026)
 
 Fixes for takes, drafts, earlier versions, video trim and saved files with browser extensions.

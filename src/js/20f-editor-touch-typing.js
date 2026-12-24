@@ -248,8 +248,9 @@
       if (live && live.value === input.value) return;
       editor.keepPanel = true;
       if (live) editor.oneStep = { recorded: true };
+      const step = editor.stepSeq;
       try { editor.onPanelChange({ target: input, type: 'change' }); } finally { editor.keepPanel = false; if (live) editor.oneStep = null; }
-      this.live = { input, value: input.value };
+      if (live || editor.stepSeq !== step) this.live = { input, value: input.value };   // (a number that changed nothing records no step: the next one needs its own)
     },
     /** The change event of a field applied while typing (it was left, or Enter): the last digits join the same undo step. */
     onNumberChange(event) {

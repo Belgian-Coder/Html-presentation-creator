@@ -54,6 +54,20 @@
       (sources[index] >= 0 ? old[sources[index]].translations : []).forEach(([name, value]) => node.setAttribute(name, value));
     };
   }
+  /** What belongs to a linked chart's row besides its name and number (its callout with translations, the highlight), found again for the row's new place as dataLabelSources finds names.
+      Call before the rows change; gives write(row, index) for the rows after. */
+  function dataRowMarks(rows, labels) {
+    const nameOf = node => node ? node.getAttribute('data-tr-orig') ?? chartText(node) : '';
+    const marksOf = cell => cell ? Array.from(cell.attributes).filter(attribute => /^data-(note|tr-)/.test(attribute.name)).map(attribute => [attribute.name, attribute.value]) : [];
+    const old = rows.map(row => ({ name: nameOf(row.querySelector('th')), marks: marksOf(row.querySelector('td')), lit: row.classList.contains('is-highlight') }));
+    const sources = dataLabelSources(old.map(entry => entry.name), labels);
+    return (row, index) => {
+      const cell = row.querySelector('td'), from = old[sources[index]];
+      marksOf(cell).forEach(([name]) => cell.removeAttribute(name));
+      (from ? from.marks : []).forEach(([name, value]) => cell.setAttribute(name, value));
+      row.classList.toggle('is-highlight', !!from && from.lit);
+    };
+  }
   /** Writes the text of a deck-level data block of the model (made right after the TEXT STYLES block when it is not there yet). */
   function writeDataBlock(id, text) {
     let block = editor.model.getElementById(id);
@@ -78,9 +92,9 @@
         if (!table) { table = host.ownerDocument.createElement('table'); host.appendChild(table); }
         let rows = Array.from(table.querySelectorAll('tr')).filter(row => !chartHeaderRow(row));
         if (!rows.length) { const row = host.ownerDocument.createElement('tr'); row.innerHTML = '<th></th><td></td>'; table.appendChild(row); rows = [row]; }
-        const before = rows.length, label = dataLabelWriter(rows.map(row => row.querySelector('th')), data.rows.map(entry => entry.label));
+        const names = data.rows.map(entry => entry.label), label = dataLabelWriter(rows.map(row => row.querySelector('th')), names), marks = dataRowMarks(rows, names);
         fxWriteItems(rows, data.rows, (row, entry, index) => {
-          if (index >= before) row.classList.remove('is-highlight');   // (a new row is not the highlighted one)
+          marks(row, index);   // (a callout and the highlight follow their row; a new row has none)
           label(row.querySelector('th'), index);
           fxSetText(row.querySelector('td'), entry.cells[0] || '0');
         });

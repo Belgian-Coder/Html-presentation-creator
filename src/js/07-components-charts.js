@@ -40,10 +40,10 @@
   /** The text of the editor's Rows field: "label: value" per line (a * before a highlighted row); with several series a header line "| Ours | *Rival" (a * highlights a series) and "label | 12 | 9" per row. */
   function chartRowsText(figure) {
     const rows = chartRowsOf(figure), series = chartSeriesOf(figure, rows);
-    if (series.length < 2) return rows.map(row => (row.highlight ? '*' : '') + row.label + ': ' + chartCellText(row.values[0])).join('\n');
+    if (series.length < 2) return rows.map(row => (row.highlight ? '*' : '') + chartEscape(row.label, true) + ': ' + chartCellText(row.values[0])).join('\n');
     const head = Array.from(figure.querySelectorAll('table tr')).find(chartHeaderRow), corner = head ? head.querySelector('th').textContent.trim() : '';
     const focus = item => (item.focus === null ? '' : ' [' + item.takeaway.replace(/[[\]|@]/g, ' ').trim() + ' @' + item.focus + ']');   // (a story highlight: "Ours [Ahead on every test @2]")
-    return [[corner].concat(series.map(item => (item.highlight ? '*' : '') + item.name + focus(item))).join(' | ').trim()].concat(rows.map(row => [row.label].concat(row.values.map(chartCellText)).join(' | '))).join('\n');
+    return [[chartEscape(corner)].concat(series.map(item => (item.highlight ? '*' : '') + chartEscape(item.name, true) + focus(item))).join(' | ').trim()].concat(rows.map(row => [chartEscape(row.label)].concat(row.values.map(chartCellText)).join(' | '))).join('\n');
   }
   /** The last click a chart uses: its series or story states (one per click, from its own click), or a callout that comes later. */
   function chartSeriesLastStep(figure) {

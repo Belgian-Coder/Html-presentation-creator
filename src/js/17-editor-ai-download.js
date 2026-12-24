@@ -196,7 +196,7 @@
       box.addEventListener('click', event => {
         const start = event.target.closest('[data-ai-dl]'), discard = event.target.closest('[data-ai-dl-discard]');
         if (start && !start.disabled) runSafely('ai download', () => this.start(start.dataset.aiDl));
-        else if (discard && !discard.disabled) runSafely('ai download discard', () => this.discard(discard.dataset.aiDlDiscard).then(() => { this.note = ui('ai.dlDiscarded'); this.redraw(); this.focusIn(box); }));
+        else if (discard && !discard.disabled) runSafely('ai download discard', () => this.discard(discard.dataset.aiDlDiscard).then(deleted => { this.note = ui(deleted ? 'ai.dlDiscarded' : 'ai.dlDiscardFailed'); this.redraw(); this.focusIn(box); }));
         else if (event.target.closest('[data-ai-dl-stop]')) this.stop();
       });
       this.init();
@@ -366,11 +366,12 @@
       if (file.size !== model.size || String.fromCharCode(...head) !== 'GGUF') { await this.discard(model.id); throw aiDlError('changed'); }
       return file;
     },
-    /** Deletes what is kept of model `id` (its chunks and its record). */
+    /** Deletes what is kept of model `id` (its chunks and its record); false when the browser could not delete it (it stays kept). */
     async discard(id) {
-      const db = await this.db().catch(() => null);
-      if (db) await idbRun(db, ['chunks', 'jobs'], 'readwrite', (chunks, jobs) => { jobs.delete(id); return chunks.delete(IDBKeyRange.bound(id + ' ', id + ' ￿')); }).catch(() => {});
+      const db = await this.db().catch(() => null);   // (no database here: nothing was ever kept)
+      if (db) { try { await idbRun(db, ['chunks', 'jobs'], 'readwrite', (chunks, jobs) => { jobs.delete(id); return chunks.delete(IDBKeyRange.bound(id + ' ', id + ' ￿')); }); } catch (error) { return false; } }
       delete this.paused[id];
+      return true;
     },
     forgetting: 0,   // while Forget both files runs: no download starts, it would leave parts behind
     /** Stops a download and deletes every part kept (Forget both files), then runs `after` (the files themselves); round 252: after the stopped download wrote its last chunk, so none is left behind. */
@@ -378,14 +379,16 @@
       const job = this.job;
       if (job) job.forgotten = true;   // (the parts being joined can no longer be stopped)
       this.forgetting++;
+      let deleted = true;
       try {
         this.stop();
         if (job && job.finished) await job.finished;
-        for (const model of this.sources.models) await this.discard(model.id);
-        if (after) await after();
+        for (const model of this.sources.models) if (!(await this.discard(model.id))) deleted = false;
+        if (after && (await after()) === false) deleted = false;
       } finally { this.forgetting--; }
       this.note = '';
       this.redraw();
+      return deleted;
     },
   };
   if (window.__deckTestHooks) window.__deckAiDownload = modelDownload;   // (checking tool: tests/ui_flows_aidownload251.mjs gives it small stand-in files; round 252: only when a test set the flag before the page started)
