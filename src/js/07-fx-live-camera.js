@@ -14,6 +14,7 @@
   const CAMERA_CORNERS = ['bottom-right', 'bottom-left', 'top-left', 'top-right'];   // (clockwise: Move goes to the next one)
   const CAMERA_SIZES = ['s', 'm', 'l'];
   const CAMERA_SHAPES = ['circle', 'rounded'];
+  const CAMERA_FRAMES = ['noframe', 'border', 'shadow', 'border-shadow'];   // (Present with OBS only: a ring and a shadow around the camera's box)
   const CAMERA_LOOK = { corner: 'bottom-right', size: 'm', shape: 'circle', mirror: true, blur: false };
 
   /** A look (corner, size, shape, mirror, blur) made safe: unknown values become the defaults. */
@@ -37,13 +38,14 @@
     return 'cam.failed';
   }
 
-  /* ---- Present with OBS: where the camera is (data-cam on #deck or a slide: "place size shape") ---- */
+  /* ---- Present with OBS: where the camera is (data-cam on #deck or a slide: "place size shape frame") ---- */
   const CAMERA_PLACES = ['off', ...CAMERA_CORNERS, 'beside-right', 'beside-left', 'half', 'full'];
-  /** A data-cam value made safe: { place, size, shape }; what is missing or unknown becomes the default (bottom right, medium, round). */
+  /** A data-cam value made safe: { place, size, shape, frame }; what is missing or unknown becomes the default (bottom right, medium, round, no frame). */
   function cameraPlaceOf(value) {
     const words = String(value || '').split(/\s+/);
     return { place: words.find(word => CAMERA_PLACES.includes(word)) || CAMERA_LOOK.corner,
-      size: words.find(word => CAMERA_SIZES.includes(word)) || CAMERA_LOOK.size, shape: words.find(word => CAMERA_SHAPES.includes(word)) || CAMERA_LOOK.shape };
+      size: words.find(word => CAMERA_SIZES.includes(word)) || CAMERA_LOOK.size, shape: words.find(word => CAMERA_SHAPES.includes(word)) || CAMERA_LOOK.shape,
+      frame: words.find(word => CAMERA_FRAMES.includes(word)) || CAMERA_FRAMES[0] };
   }
   /** The slide's own data-cam, else the talk's. */
   function cameraPlaceFor(deckElement, scene) { return cameraPlaceOf(((scene && scene.getAttribute('data-cam')) || '') + ' ' + ((deckElement && deckElement.getAttribute('data-cam')) || '')); }   // (first word of a kind wins)

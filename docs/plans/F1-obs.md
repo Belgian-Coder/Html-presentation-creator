@@ -40,4 +40,4 @@ no controls, boxes match the layout, camera asked only in the window way, hold c
 A real OBS recording by hand stays open (OBS is not on the test machines).
 
 - [x] window kind, camera, layouts  - [x] editor field, checks  - [x] guide, release note
-- [ ] a real OBS recording by hand
+- [x] a real OBS recording (OBS 33, 24 December 2026: each place, shape and frame) · [x] border and shadow

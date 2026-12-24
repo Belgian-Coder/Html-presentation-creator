@@ -4,6 +4,8 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+- Present with OBS: choose a border, a shadow or both around the camera or its opening (editor, Slide tab, Camera in OBS).
+- Present with OBS: fixed the camera staying visible when it was switched off, on hold or on a black or white screen.
 - *More › Connect… › Link with OBS…* switches OBS scenes from your slides and starts and stops its recording.
 - *Share and export… › Images › YouTube thumbnail* makes three proposals from your title slide, with room for your photo.
 - *Record a take* can make a vertical video for YouTube Shorts: your camera above, the slide below with larger words, for a chapter or a few slides.

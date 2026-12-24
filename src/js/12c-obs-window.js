@@ -281,12 +281,12 @@
     covered() { return isBlank() || audienceHold.on || !!sync.waitingForSnapshot; },
     /** Draws the pane and the camera box when anything changed, asks for or lets go of the camera. */
     update() {
-      const way = this.wayNow(), layout = this.place(), covered = this.covered(), box = covered ? null : layout.box;
+      const way = this.wayNow(), layout = this.place(), frame = cameraPlaceFor(deck, currentScene()).frame, covered = this.covered(), box = covered ? null : layout.box;
       const want = way === 'window' && !!layout.box;
       if (want && !this.stream && !this.asking && !this.failed) this.acquire();
       if (!want && this.stream) this.release();   // (no camera on this slide: its light goes out)
       this.record(box);
-      const state = JSON.stringify([layout, covered, way, this.color, this.test, !!this.stream, this.failed]);
+      const state = JSON.stringify([layout, frame, covered, way, this.color, this.test, !!this.stream, this.failed]);
       if (state === this.last) {
         if (++this.beat % 5 === 0) this.tellOwner();   // (once a second: a reloaded presenter, or one that missed the first word, learns it)
         return;
@@ -294,6 +294,8 @@
       this.last = state;
       const pane = layout.pane;
       this.pane.style.cssText = pane ? 'left:' + pane.x + 'px;top:' + pane.y + 'px;width:' + pane.width + 'px;height:' + pane.height + 'px' : 'left:0;top:0;width:100%;height:100%;visibility:hidden';
+      this.box.classList.toggle('is-bordered', frame.startsWith('border'));
+      this.box.classList.toggle('is-shadowed', frame.endsWith('shadow'));
       this.box.hidden = !box || (way === 'window' && !!this.asking && !this.test);   // (no black box while the camera starts)
       deck.classList.toggle('is-obs-test', this.test);
       if (box) {

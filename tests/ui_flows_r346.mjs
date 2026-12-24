@@ -10,6 +10,11 @@ export async function r346({ evaluate, waitFor, check, press, freshPage, startEd
   check(await evaluate(`(r => r.right > innerWidth * .8 && r.bottom > innerHeight * .8 && Math.abs(r.width - innerHeight * .32) < 2)(document.querySelector('.obs-cam').getBoundingClientRect())`), 'r346: the default camera is not the medium circle at the bottom right');
   await press('c');
   check(await waitFor(`getComputedStyle(document.querySelector('.obs-cam')).backgroundColor === 'rgb(0, 177, 64)'`, 5000), 'r346: C did not make the key colour opening');
+  await evaluate(`document.getElementById('deck').setAttribute('data-cam', 'off'); 1`);
+  check(await waitFor(`getComputedStyle(document.querySelector('.obs-cam')).display === 'none'`, 5000), 'r346: with the camera off the box still shows');
+  await evaluate(`document.getElementById('deck').setAttribute('data-cam', 'border-shadow'); 1`);
+  check(await waitFor(`(s => s.display !== 'none' && s.outlineStyle === 'solid' && s.boxShadow !== 'none')(getComputedStyle(document.querySelector('.obs-cam')))`, 5000), 'r346: no border and shadow around the opening');
+  await evaluate(`document.getElementById('deck').removeAttribute('data-cam'); 1`);
   await press('c');   // (Add me later: the same opening, plus the sync mark and the cutout list)
   await press('s');
   await press('ArrowRight');

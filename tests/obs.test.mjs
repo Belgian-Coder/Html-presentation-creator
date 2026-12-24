@@ -3,14 +3,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const PIECES = ['CAMERA_CORNERS', 'CAMERA_SIZES', 'CAMERA_SHAPES', 'CAMERA_LOOK', 'CAMERA_PLACES', 'cameraPlaceOf', 'cameraPlaceFor', 'obsLayout'];
+const PIECES = ['CAMERA_CORNERS', 'CAMERA_SIZES', 'CAMERA_SHAPES', 'CAMERA_FRAMES', 'CAMERA_LOOK', 'CAMERA_PLACES', 'cameraPlaceOf', 'cameraPlaceFor', 'obsLayout'];
 const app = () => load(PIECES);
 const node = value => ({ getAttribute: () => value });
 
 test('a data-cam value: words in any order, unknown ones fall back to bottom right, medium, round', () => {
   const { cameraPlaceOf } = app();
-  assert.deepEqual(plain(cameraPlaceOf('')), { place: 'bottom-right', size: 'm', shape: 'circle' });
-  assert.deepEqual(plain(cameraPlaceOf('l rounded top-left')), { place: 'top-left', size: 'l', shape: 'rounded' });
+  assert.deepEqual(plain(cameraPlaceOf('')), { place: 'bottom-right', size: 'm', shape: 'circle', frame: 'noframe' });
+  assert.equal(cameraPlaceOf('border-shadow top-left').frame, 'border-shadow');
+  assert.deepEqual(plain(cameraPlaceOf('l rounded top-left')), { place: 'top-left', size: 'l', shape: 'rounded', frame: 'noframe' });
   assert.deepEqual(plain(cameraPlaceOf('off')).place, 'off');
   assert.deepEqual(plain(cameraPlaceOf('nonsense')).place, 'bottom-right');
 });
@@ -51,11 +52,11 @@ test('the OBS window: the camera goes out on a slide without one, is claimed onl
   const { obsWindow } = load(['OBS_KEYS', 'obsWindow'], {
     sendToPeer: (type, payload) => sent.push(payload.own), cameraBubble: { stop: stream => stopped.push(stream), supported: () => false },
     isBlank: () => false, audienceHold: { on: false }, sync: {}, fitStageToWindow() {}, ui: key => key,
-    deck: { classList: { toggle() {} } }, currentScene: () => null, DECK_ID: 'x',
+    deck: { classList: { toggle() {} } }, currentScene: () => null, DECK_ID: 'x', cameraPlaceFor: () => ({ frame: 'noframe' }),
   });
   obsWindow.place = () => ({ pane: null, box });
   obsWindow.pane = { style: {} };
-  obsWindow.box = { style: {}, querySelector: () => ({ style: {} }) };
+  obsWindow.box = { style: {}, classList: { toggle() {} }, querySelector: () => ({ style: {} }) };
   obsWindow.stream = 'camera';
   box = null;
   obsWindow.update();
