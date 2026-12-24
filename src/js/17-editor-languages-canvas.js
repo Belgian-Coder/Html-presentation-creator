@@ -34,7 +34,7 @@
           if (words) element.setAttribute('data-tr-' + code, words); else element.removeAttribute('data-tr-' + code);
         }
         deckLanguages.writeUnit(element, original);
-        if (!asBefore) unmarkTranslated(element);   // (the original's words come back with their marks)
+        if (!asBefore && element.hasAttribute('data-tr-' + code)) unmarkTranslated(element);   // (the original's words come back with their marks)
         if (!asBefore) translationMarks.note(element, code);   // (typed by a person: checked, and made from the original as it is now)
       });
     },

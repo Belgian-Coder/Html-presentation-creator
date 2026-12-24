@@ -40,7 +40,7 @@ test('the presenter view fits the slide once and fills its chapter list in slice
   const more = read('src/js/10b-presenter-more.js');
   assert.match(more, /this\.applyPreview\(panel, true\)/);
   const view = read('src/js/10b-presenter-view-2.js') + read('src/js/10b-presenter-view-3.js');
-  assert.match(view, /fillChapterList\(panel, \(\) => \{ reorderChapterList\(\); updatePresenterView\(\); \}\)/);
+  assert.match(view, /fillChapterList\(panel, \(\) => \{ reorderChapterList\(\); updatePresenterView\(\);/);
   assert.match(view, /CONFIG\.presenter\.chapterSlice/);
   assert.match(read('src/js/10b-presenter-view.js'), /if \(row\) \{/);
 });

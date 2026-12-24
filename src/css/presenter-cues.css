@@ -94,7 +94,7 @@ html.is-view-operator { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); }
 .op-log-list b { font-weight: 700; }
 @media (max-width: 700px) { .operator, .operator.no-log { grid-template-rows: none; grid-auto-rows: auto; overflow-y: auto; } .op-main { min-height: auto; } .op-log-list { max-height: 40vh; } .op-main { grid-template-columns: 1fr; } .op-now, .op-next { overflow: visible; } .op-card { grid-template-columns: 1fr; grid-template-areas: "word" "cue" "place" "answer"; } .op-answer { justify-items: stretch; } }
 /* the overlay window: only lower thirds on a transparent or key-colour background, inside the safe area (title safe: 5% from each edge) */
-html.is-obs-window :is(.controls, .fullscreen-hint, .toast, .toast-stack, .touch-hint) { display: none !important; }
+html.is-obs-window :is(.controls, .fullscreen-hint, .toast, .toast-stack, .touch-hint, .audience-waiting) { display: none !important; }
 html.is-obs-window, html.is-obs-window * { cursor: none !important; }
 .obs-pane { position: absolute; display: grid; place-items: center; overflow: hidden; }
 .obs-cam { position: absolute; z-index: 30; overflow: hidden; pointer-events: none; display: grid; place-items: center; }

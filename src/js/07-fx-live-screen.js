@@ -366,7 +366,7 @@
     },
     /** The windows that show the slides: the audience window and, from the presenter view, the second-language and side-by-side windows. */
     outputs() {
-      const extra = hasPresenterView() && !sync.isAudience ? extraWindows.alive().filter(item => extraWindows.isAudienceOutput(item)).map(item => item.win) : [];
+      const extra = hasPresenterView() && !sync.isAudience ? extraWindows.alive().filter(item => extraWindows.isAudienceOutput(item) || item.view === 'obs').map(item => item.win) : [];
       return Array.from(new Set([peerWindow(), ...extra].filter(Boolean)));
     },
     /** The same element in the page of window `peer`, or null when that page cannot be reached (another origin, closed). */

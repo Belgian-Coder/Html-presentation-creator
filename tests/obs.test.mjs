@@ -44,3 +44,25 @@ test('a corner camera covers words under it, not beside it; beside and off cover
   assert.equal(cameraCovers(cameraPlaceOf('beside-right'), under, 1600, 900), false);
   assert.equal(cameraCovers(cameraPlaceOf('off'), under, 1600, 900), false);
 });
+
+test('the OBS window: the camera goes out on a slide without one, is claimed only while in use, and Ctrl+C is not C', () => {
+  const sent = [], stopped = [];
+  let box = { x: 0, y: 0, width: 10, height: 10, radius: '0' };
+  const { obsWindow } = load(['OBS_KEYS', 'obsWindow'], {
+    sendToPeer: (type, payload) => sent.push(payload.own), cameraBubble: { stop: stream => stopped.push(stream), supported: () => false },
+    isBlank: () => false, audienceHold: { on: false }, sync: {}, fitStageToWindow() {}, ui: key => key,
+    deck: { classList: { toggle() {} } }, currentScene: () => null, DECK_ID: 'x',
+  });
+  obsWindow.place = () => ({ pane: null, box });
+  obsWindow.pane = { style: {} };
+  obsWindow.box = { style: {}, querySelector: () => ({ style: {} }) };
+  obsWindow.stream = 'camera';
+  box = null;
+  obsWindow.update();
+  assert.deepEqual(stopped, ['camera']);
+  assert.equal(sent.at(-1), false);
+  for (let i = 0; i < 5; i++) obsWindow.update();
+  assert.equal(sent.length, 2, 'the owner is told again once a second');
+  assert.equal(obsWindow.onKey({ key: 'c', ctrlKey: true }), false);
+  assert.equal(obsWindow.way, 'window');
+});

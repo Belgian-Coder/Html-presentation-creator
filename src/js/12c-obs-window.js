@@ -13,6 +13,7 @@
     pane: null,
     box: null,
     last: '',
+    beat: 0,
 
     /** The window's page: the stage in a pane, the camera box above it, and the look kept in this browser. */
     setUp() {
@@ -30,6 +31,7 @@
       this.box.innerHTML = '<video muted playsinline></video><span></span>';
       deck.appendChild(this.box);
       this.fitWindow();
+      try { localStorage.setItem(this.KEY, JSON.stringify({ way: this.way, color: this.color })); } catch (e) { /* storage blocked */ }   // (Check my slides then knows the camera's default place is in use)
       window.addEventListener('resize', () => { this.last = ''; this.update(); });
       window.addEventListener('pagehide', () => this.release());
       setInterval(() => this.update(), 200);   // (the slide, its clicks, black and hold change without one event)
@@ -43,6 +45,7 @@
     },
     /** Keys C (camera in the window or an opening), B (key colour) and T (test picture); true when used. */
     onKey(event) {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return false;
       const key = String(event.key || '').toLowerCase();
       if (key === 'c') this.way = this.way === 'window' ? 'opening' : 'window';
       else if (key === 'b') this.color = (this.color + 1) % OBS_KEYS.length;
@@ -71,9 +74,12 @@
       const layout = this.place(), covered = this.covered(), box = covered ? null : layout.box;
       const want = this.way === 'window' && !!layout.box;
       if (want && !this.stream && !this.asking && !this.failed) this.acquire();
-      if (this.way !== 'window' && this.stream) this.release();
+      if (!want && this.stream) this.release();   // (no camera on this slide: its light goes out)
       const state = JSON.stringify([layout, covered, this.way, this.color, this.test, !!this.stream, this.failed]);
-      if (state === this.last) return;
+      if (state === this.last) {
+        if (++this.beat % 5 === 0) this.tellOwner();   // (once a second: a reloaded presenter, or one that missed the first word, learns it)
+        return;
+      }
       this.last = state;
       const pane = layout.pane;
       this.pane.style.cssText = pane ? 'left:' + pane.x + 'px;top:' + pane.y + 'px;width:' + pane.width + 'px;height:' + pane.height + 'px' : 'left:0;top:0;width:100%;height:100%;visibility:hidden';
@@ -88,14 +94,16 @@
         this.box.querySelector('span').textContent = this.way === 'window' && this.failed ? ui('obs.cameraFailed') : this.test ? Math.round(box.width) + ' × ' + Math.round(box.height) + ' @ ' + Math.round(box.x) + ', ' + Math.round(box.y) : '';
       }
       fitStageToWindow();
-      sendToPeer('obs-camera', { own: this.way === 'window' });   // (the presenting and the audience window leave the camera to this one)
+      this.tellOwner();
     },
+    /** Tells the presenting window whether the camera is in use here (then it opens no second one). */
+    tellOwner() { sendToPeer('obs-camera', { own: this.way === 'window' && !!(this.stream || this.asking) }); },
     /** Asks the browser for the camera, large enough for half a screen. */
     acquire() {
       if (!cameraBubble.supported()) { this.failed = true; return; }
       this.asking = navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false })
         .then(stream => {
-          if (this.way !== 'window') { cameraBubble.stop(stream); return; }
+          if (this.way !== 'window' || !this.place().box) { cameraBubble.stop(stream); return; }
           this.stream = stream;
           stream.getVideoTracks()[0].addEventListener('ended', () => { this.stream = null; this.failed = true; this.last = ''; });   // (the camera was taken away)
         })

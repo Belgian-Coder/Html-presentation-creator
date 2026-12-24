@@ -39,7 +39,7 @@
       return status === 'connected' && !soloMirror() ? 'live' : '';
     },
     /** True while an extra window the audience sees is open (a second or side-by-side window). */
-    seenElsewhere() { return typeof extraWindows !== 'undefined' && extraWindows.alive().some(item => extraWindows.isAudienceOutput(item)); },
+    seenElsewhere() { return typeof extraWindows !== 'undefined' && extraWindows.alive().some(item => extraWindows.isAudienceOutput(item) || item.view === 'obs'); },
     /** The words of the hold chip: the hold screen's message once (round 245: no second copy over the slide), or that no audience window shows it. */
     holdWords() {
       if (soloMirror()) return ui('states.holdSolo');
