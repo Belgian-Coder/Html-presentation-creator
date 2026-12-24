@@ -175,7 +175,8 @@
       if (downloading) item.state = 'downloading';
       const done = item.pending = created.then(translator => {
         if (this.source() !== source) { if (translator.destroy) translator.destroy(); return; }
-        if (watch && watch.current()) watch.done(); else downloadWatch.forget(id);   // (ready: no note. Never abort this try's own signal: it is the translator's too, and would end it at once; a newer try that still runs is dropped)
+        if (watch && !watch.current()) { if (translator.destroy) translator.destroy(); return; }   // (Try again replaced this try and aborted its signal: its translator is of no use)
+        if (watch) watch.done(); else downloadWatch.forget(id);   // (ready: no note. Never abort this try's own signal: it is the translator's too, and would end it at once)
         if (item.translator) { if (translator.destroy && translator !== item.translator) translator.destroy(); return; }   // (an older try that came in after all)
         item.translator = translator;
         item.failures = 0;

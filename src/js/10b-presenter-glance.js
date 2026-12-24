@@ -125,7 +125,7 @@
         if (segment.tabIndex !== (at === rover ? 0 : -1) && !bar.contains(document.activeElement)) segment.tabIndex = at === rover ? 0 : -1;
       });
       const plannedTotal = chapters.reduce((sum, chapter) => sum + chapter.plannedMs, 0);
-      const at = paceTickOf(presenterTimer.initialized ? presenterTimer.elapsedMs() : 0, plannedTotal), tick = at === '' ? '' : String(Math.round(at * 1000) / 1000);   // (where the plan says the talk is by now: the fill is behind it when late, ahead when early)
+      const at = paceTickOf(presenterTimer.initialized ? paceTracker.planElapsedMs() : 0, plannedTotal), tick = at === '' ? '' : String(Math.round(at * 1000) / 1000);   // (where the plan says the talk is by now: the fill is behind it when late, ahead when early)
       if (bar.style.getPropertyValue('--tick') !== tick) { if (tick) bar.style.setProperty('--tick', tick); else bar.style.removeProperty('--tick'); }
       const ghost = this.ghostAt(panel, chapters, presenterTimer.initialized ? presenterTimer.elapsedMs() : 0);   // (a faint marker: where the last kept rehearsal was at this moment)
       if (bar.style.getPropertyValue('--ghost') !== ghost) { if (ghost) bar.style.setProperty('--ghost', ghost); else bar.style.removeProperty('--ghost'); }

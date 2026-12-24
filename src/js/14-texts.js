@@ -222,6 +222,7 @@
       });
       storage.write(CONFIG.storageKeys.slideTexts, Object.keys(saved).length ? saved : null);
       changes.forEach(([item, value]) => writeTextItem(item, value));
+      this.tell();
       afterTextsChanged(Array.from(new Set(changes.map(([item]) => item.slideName))));
     },
     /** Puts every slide text back to its original. */
@@ -229,8 +230,13 @@
       Object.entries(this.saved()).forEach(([key, change]) => { if (change) this.putBack.set(key, change.original); });
       storage.write(CONFIG.storageKeys.slideTexts, null);
       this.items.forEach(item => writeTextItem(item, originalValueOf(item)));
+      this.tell();
       afterTextsChanged();
     },
+    /** Sends the changed texts to the other window (as colorSettings.tell). */
+    tell() { sendToPeer('texts', { saved: storage.read(CONFIG.storageKeys.slideTexts) }); },
+    /** The changed texts the other window sent. */
+    take(saved) { storage.write(CONFIG.storageKeys.slideTexts, saved || null); this.reload(); },
     putBack: new Map(),   // key -> original: the texts put back to their original on this page, never by another tab: its Save empties the browser's copy too (the editor may have taken the change before)
     /** The saved changes, and for a change the editor `taken` earlier that was put back since: its original, to be written back. */
     savedFor(taken = {}) {

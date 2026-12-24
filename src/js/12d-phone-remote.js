@@ -356,11 +356,12 @@
       const index = state.currentIndex, next = nextSlideIndex(index);
       const message = { t: 'state', index, counter: slideCounterText(index), title: titleOf(scene), next: next >= 0 ? titleOf(scenes[next]) : '',
         step: state.step, steps: stepsOf(scene), notes: this.notesText(scene), blank: isBlank(), estimate: isBackupSlide(index) || isSkipped(scene) ? 0 : (Number.isFinite(timePlan.seconds[index]) ? timePlan.seconds[index] : plannedSeconds(scene)) };   // (the presenter's own plan: this browser's times, a talk version's, and none for a backup or skipped slide)
-      const key = JSON.stringify(message), now = Date.now();
+      const paused = presenterTimer.paused || presenterTimer.waitingForFirstAdvance, now = Date.now();
+      const key = JSON.stringify([message, presenterTimer.initialized, paused, presenterTimer.runId]);   // (not the running time: it would send at every tick)
       if (!force && key === this.lastKey && now - this.lastSentAt < CONFIG.phoneRemote.clockEveryMs) return;
       this.lastKey = key;
       this.lastSentAt = now;
-      message.clock = presenterTimer.initialized ? { ms: presenterTimer.elapsedMs(), paused: presenterTimer.paused || presenterTimer.waitingForFirstAdvance, slideMs: paceTracker.spentOn(index) } : null;
+      message.clock = presenterTimer.initialized ? { ms: presenterTimer.elapsedMs(), paused, run: presenterTimer.runId, slideMs: paceTracker.spentOn(index) } : null;
       this.send(message);
     },
     /** The phone went away: say so, with the way back. */

@@ -30,7 +30,7 @@ function page(lang, kept = {}, html = HTML) {
     document: { getElementById: () => doc.getElementById('deck'), querySelectorAll: () => [], querySelector: () => null },
     location: { search: lang ? '?lang=' + lang : '', hash: '' }, parseJsonOr: (text, other) => (text ? JSON.parse(text) : other),
     storage: { read: key => store.get(key) ?? null, write: (key, value) => (value === null ? store.delete(key) : store.set(key, value)) },
-    CONFIG: { storageKeys: { slideTexts: 'texts', language: 'language' } }, showToast() {}, ui: key => key,
+    CONFIG: { storageKeys: { slideTexts: 'texts', language: 'language' } }, showToast() {}, sendToPeer() {}, ui: key => key,
     asLanguage: (code, work) => work(), afterTextsChanged() {}, textEditor: { markOutOfDate() {} },
   });
   context.deckLanguages.init();
@@ -245,7 +245,7 @@ test('another window: Calm motion and cleared storage are followed', () => {
   const { handleStorageChange } = load(['handleStorageChange'], {
     storage: { memory, forget: key => memory.delete(key) }, clicker: { STORE: 'clicker', load: note('clicker') }, mediaCaptions: { load: note('captions') }, calmMotion: { init: note('calm') },
     CONFIG: { storageKeys: { calmMotion: 'calm', mediaCaptions: 'mc', colors: 'c', theme: 't', themes: 'ts', themeAuto: 'ta', spotlight: 's', estimates: 'e', slideTexts: 'st', interfaceTexts: 'it' } },
-    colorSettings: { apply: note('colours') }, pointerTools: { applySpotlightSettings: note('spotlight') }, timePlan: { load: note('times') }, updatePresenterView() {},
+    colorSettings: { apply: note('colours') }, pointerTools: { applySpotlightSettings: note('spotlight') }, timePlan: { load: note('times') }, updatePresenterView() {}, fitStageToWindow() {},
     slideTexts: { reload: note('texts') }, interfaceTexts: { reload: note('interface') }, refreshInterfaceTexts() {}, settingsPanel: { isOpen: () => false },
   });
   handleStorageChange({ key: 'calm' });

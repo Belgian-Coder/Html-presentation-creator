@@ -248,7 +248,22 @@
     /** A theme setting as the screen shows it: the try-out's, else the stored one. */
     read(key) { return this.trialLook && key in this.trialLook ? this.trialLook[key] : storage.read(key); },
     /** Keeps a theme setting, or only holds it for the try-out. */
-    write(key, value) { if (this.trial) this.trialLook[key] = value; else storage.write(key, value); },
+    write(key, value) { if (this.trial) this.trialLook[key] = value; else { storage.write(key, value); this.tell(); } },
+    telling: false,
+    /** The look as kept here, one entry a storage key. */
+    kept() { const keys = CONFIG.storageKeys; return Object.fromEntries([keys.colors, keys.theme, keys.themes, keys.themeAuto].map(key => [key, storage.read(key)])); },
+    /** Sends the look to the other window once the change is complete: a file opened from disk or blocked storage gives it no storage event. */
+    tell() {
+      if (this.telling || sync.applyingRemoteMessage) return;
+      this.telling = true;
+      queueMicrotask(() => { this.telling = false; sendToPeer('look', this.kept()); });
+    },
+    /** The look the other window sent. */
+    take(look) {
+      Object.entries(look || {}).forEach(([key, value]) => { if (JSON.stringify(storage.read(key) ?? null) !== JSON.stringify(value ?? null)) storage.write(key, value ?? null); });
+      this.apply();
+      if (settingsPanel.isOpen()) settingsPanel.render();
+    },
     /** Before a change: a real choice ends the try-out, so it starts from the stored settings. */
     choose() { if (!this.trial) this.trialLook = null; },
     overrides() { return this.read(CONFIG.storageKeys.colors) || {}; },

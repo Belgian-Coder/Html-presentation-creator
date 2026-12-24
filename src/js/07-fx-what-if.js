@@ -77,7 +77,7 @@
     const prefix = split ? split[1] : '', suffix = split ? split[3] : '';
     let mark = parsed.ok ? parsed.mark : documentDecimalMark(), group = parsed.ok ? parsed.group : '';
     // (a number written the English way in a language with a decimal comma: shown as that language writes it, like the delta beside it)
-    if (parsed.ok && mark === '.' && documentDecimalMark() === ',') { mark = ','; group = group ? numberGroupMark() : ''; }
+    if (parsed.ok && ((mark === '.' && documentDecimalMark() === ',') || documentDecimalMark(writtenLanguage()) !== documentDecimalMark())) { mark = documentDecimalMark(); group = group ? numberGroupMark() : ''; }
     return {
       ok: parsed.ok, decimals: parsed.ok ? parsed.decimals : 0, value: parsed.value,
       format(value, decimals, plus) {

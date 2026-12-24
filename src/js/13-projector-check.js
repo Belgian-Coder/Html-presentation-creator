@@ -192,7 +192,8 @@
     const colorKeys = [CONFIG.storageKeys.colors, CONFIG.storageKeys.theme, CONFIG.storageKeys.themes, CONFIG.storageKeys.themeAuto];   // (Match the system on or off, or its two themes, in the other window)
     if (all || colorKeys.includes(event.key)) colorSettings.apply();
     if (changed(CONFIG.storageKeys.spotlight)) pointerTools.applySpotlightSettings();
-    if (changed(CONFIG.storageKeys.estimates) || String(event.key).startsWith(CONFIG.storageKeys.estimates + ':')) {   // (round 252: a talk version's own times too)
+    if (changed(CONFIG.storageKeys.zoomReading)) fitStageToWindow();
+    if (changed(CONFIG.storageKeys.talkMinutes) || changed(CONFIG.storageKeys.estimates) || String(event.key).startsWith(CONFIG.storageKeys.estimates + ':')) {   // (round 252: a talk version's own times too)
       timePlan.load();
       updatePresenterView();
     }

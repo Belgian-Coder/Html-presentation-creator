@@ -211,6 +211,7 @@
         if (effect && Math.round(value) > before) effect.bump(el, Math.round(value) - before);
       },
       min: 0, max: 9999, step: 1, label: 'fx.adjustVotes', tapAdds: true,
+      smooth: true,   // (write() refreshes the rows in place)
       /** The answer's own words (for the screen reader's name of the field). */
       named(el) { const node = el.querySelector('.poll-label'); return node ? node.textContent.trim() : ''; },
     },

@@ -109,6 +109,7 @@
       if (!this.dialog) this.build();
       this.spotOpen = this.spot();
       this.render();
+      if (narratedPlay.on && !narratedPlay.paused) { narratedPlay.togglePause(); this.held = true; }   // (the narration waits while the note is typed)
       modalWindow.show(this.dialog, this.dialog.querySelector(focusNote && this.spotOpen ? '.notebook-text' : '.notebook-card'));
     },
     /** Closes the notebook after keeping the note being typed. */
@@ -116,6 +117,7 @@
       if (!this.isOpen()) return;
       this.flushNote();
       modalWindow.hide(this.dialog);
+      if (this.held) { this.held = false; if (narratedPlay.on && narratedPlay.paused) narratedPlay.togglePause(); }
       if (this.lost()) showToast(ui('notebook.notSaved'));
     },
     /** Builds the notebook dialog once. */
@@ -202,6 +204,7 @@
       if (index < 0) return;
       this.close();
       if (sync.view === 'reading') { readingView.show(index); return; }
+      if (index > state.currentIndex && narratedLesson.holdsAnswer() && !narratedLesson.progress.seen.includes(item.name)) { narratedLesson.showPrompt(true); return; }   // (an open quiz is answered or skipped first)
       if (index === state.currentIndex) { runSafely('slide components', () => slideComponents.leave(currentScene())); state.currentIndex = -1; }   // (the same slide: it comes on again at the click)
       goToSlide(index, false, item.step > 0 ? { step: item.step, media: null } : undefined);
     },

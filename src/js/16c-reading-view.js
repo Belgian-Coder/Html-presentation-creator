@@ -270,7 +270,7 @@
       const live = this.onLive(index);
       let source = scene;
       slideFiles.put(scene);   // (a slide not shown yet: its pictures first)
-      if (!live) { source = scene.cloneNode(true); applyCueState(source, undefined, { live: false, effects: false }); }   // (another slide: its end state, all its clicks shown, no cue marks; applyCueState makes it)
+      if (!live) { source = scene.cloneNode(true); applyCueState(source, undefined, { live: false, effects: false }); const models = scene.querySelectorAll('.fx-what-if'); source.querySelectorAll('.fx-what-if').forEach((copy, at) => { copy._wi = models[at]._wi; }); }   // (another slide: its end state, all its clicks shown, no cue marks; applyCueState makes it)
       const reading = readingText.read(source, live);
       const hints = new Set([...scene.querySelectorAll('.on-touch, .on-keys')].map(line => readingText.text(line)).filter(Boolean));   // (the slide's "Swipe left to start" and key lines: a reader of this page starts nothing, so they are not read)
       if (hints.size) {

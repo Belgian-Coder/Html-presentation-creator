@@ -136,3 +136,34 @@ test('a typed number that changed nothing does not let the next one join an olde
   context.applyNumber.call(self, input);
   assert.equal(self.live.value, '50');
 });
+
+test('a kanban that is not on screen reads with every card in its last lane', () => {
+  const { liveListHtml } = load([['liveListHtml', '16c-reading-tables.js']]);
+  const lane = name => ({ name }), card = (name, path) => ({ name, getAttribute: () => path });
+  const element = { matches: selector => selector === '.fx-kanban', querySelectorAll: selector => (selector.includes('fx-lane') ? [lane('To do'), lane('Doing'), lane('Done')] : selector.includes('fx-ghost') ? [] : [card('Plan', 'todo doing done')]) };
+  const out = liveListHtml.call({ cx: {}, text: node => node.name, listHtml: lanes => lanes.map(([name, cards]) => name + ':' + cards.map(one => one[0]).join()).join(';') }, element);
+  assert.equal(out, 'To do:;Doing:;Done:Plan');
+});
+
+test('what-if numbers written with a decimal comma show with a point in an English reading, and the other way round', () => {
+  for (const [written, shown, value, expected] of [['nl', '.', '12,5 %', '12.5 %'], ['en', ',', '12.5 %', '12,5 %'], ['en', '.', '12.5 %', '12.5 %']]) {
+    const comma = written === 'nl';
+    const { whatIfLook } = load(['whatIfLook'], {
+      parseWrittenNumber: () => ({ ok: true, value: 12.5, decimals: 1, mark: comma ? ',' : '.', group: '' }), writtenLanguage: () => written,
+      documentDecimalMark: lang => (lang ? (lang === 'nl' ? ',' : '.') : shown), numberGroupMark: () => '',
+      formatWrittenNumber: (number, like) => String(number).replace('.', like.mark),
+    });
+    assert.equal(whatIfLook(written === 'nl' ? '12,5 %' : written && value).format(12.5, 1), expected);
+  }
+});
+
+test('with a chapter left out, the plan time the pace gauges read leaves out the time it bought', () => {
+  const { planElapsedMs } = load([['planElapsedMs', '10-timer.js']], { presenterTimer: { elapsedMs: () => 120000 } });
+  assert.equal(planElapsedMs.call({ planSlide: () => 2, skippedMs: () => 60000 }), 60000);
+});
+
+test('map pins: 8% and 9.5% from the left do not flip their label, 80% and up do; the cube turns by the place of its markers', () => {
+  const css = readRepo('src/css/effects-charts-line-map.css');
+  for (const single of ['--x:8%', '--x:9.', '--x: 8%', '--x: 9.']) assert.ok(css.includes('[style*="' + single + '"]'), single);
+  assert.ok(!readRepo('src/css/effects-audience-fun.css').includes('.fx-cube.fx-live > [data-reveal-step="1"]'));
+});

@@ -386,4 +386,5 @@
     textEditor.markOutOfDate();
     textEditor.refreshIfNeeded();
     updatePresenterView();
+    if (settingsPanel.isOpen()) settingsPanel.render();   // (its count of swapped pictures)
   }

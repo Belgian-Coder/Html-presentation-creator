@@ -47,7 +47,7 @@ test('Find: words typed on a slide without a match until now are found by Replac
 /** talkPosition of a talk of `count` slides, some left out for this run. */
 const talk = (count, left = []) => {
   const scenes = Array.from({ length: count }, (_, at) => ({ dataset: { name: 's' + at } }));
-  return { scenes, talkPosition: index => index, runSkips: new Set(left.map(at => scenes[at])), timePlan: { durationMs: () => 1000 }, presenterTimer: { initialized: true, waitingForFirstAdvance: false, elapsedMs: () => 500 }, paceTracker: { startIndex: 1 } };
+  return { scenes, talkPosition: index => index, runSkips: new Set(left.map(at => scenes[at])), timePlan: { durationMs: () => 1000 }, presenterTimer: { initialized: true, waitingForFirstAdvance: false, elapsedMs: () => 500 }, paceTracker: { startIndex: 1, planElapsedMs: () => 500 } };
 };
 
 test('Run of show and the best run: the slide the clock started at may be left out since', () => {

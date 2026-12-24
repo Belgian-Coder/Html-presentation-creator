@@ -124,9 +124,9 @@
 /* live: the cube in 3D, turned by --face (0 to 3), set by the clicked markers in front of it */
 .fx-cube.fx-live { height: 500px; display: grid; place-items: center; }
 .fx-cube.fx-live .fx-cube-stage { position: relative; width: var(--cube); height: var(--cube); perspective: 1400px; --face: 0; }
-.fx-cube.fx-live > [data-reveal-step="1"].is-revealed ~ .fx-cube-stage { --face: 1; }
-.fx-cube.fx-live > [data-reveal-step="2"].is-revealed ~ .fx-cube-stage { --face: 2; }
-.fx-cube.fx-live > [data-reveal-step="3"].is-revealed ~ .fx-cube-stage { --face: 3; }
+.fx-cube.fx-live > [data-reveal-step]:nth-child(1).is-revealed ~ .fx-cube-stage { --face: 1; }
+.fx-cube.fx-live > [data-reveal-step]:nth-child(2).is-revealed ~ .fx-cube-stage { --face: 2; }
+.fx-cube.fx-live > [data-reveal-step]:nth-child(3).is-revealed ~ .fx-cube-stage { --face: 3; }
 .fx-cube.fx-live .fx-cube-box { position: absolute; inset: 0; display: block; transform-style: preserve-3d;
   transform: translateZ(calc(var(--cube) / -2)) rotateY(calc(var(--face) * -90deg - 20deg));   /* (moved back half a cube so the face is at its own size; round 302: turned 20 degrees, so the next face shows beside it and it reads as a cube at rest; no lid: round 296) */ transition-property: transform; transition-duration: .7s; transition-timing-function: var(--ease-turn);   /* (a turn is done in .7 s: strong ease-out, a hair of overshoot at most) */
   animation: fx-cube-float 4.2s var(--ease-in-out) infinite alternate; }

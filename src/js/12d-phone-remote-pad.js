@@ -246,8 +246,8 @@
       find('.remote-notes').replaceChildren(...(notes.length ? notes : [ui('remote.noNotes')]).map(text => { const line = document.createElement('p'); line.textContent = String(text); if (!notes.length) markInterface(line); return line; }));
       if (message.index !== this.pulse.index) find('.remote-notes').scrollTop = 0;   // (a new slide's notes start at their top)
       find('.remote-black').setAttribute('aria-pressed', String(message.blank === true));
-      if (message.clock && this.clock && message.clock.ms < this.clock.ms - 5000) { this.buzzed = {}; this.pulse = { index: -1, seconds: 0, level: 0 }; }   // (the timer was reset: the next run buzzes again)
-      if (message.clock && Number.isFinite(message.clock.ms)) this.clock = { ms: message.clock.ms, paused: message.clock.paused === true, at: performance.now(), slideMs: Number.isFinite(message.clock.slideMs) ? message.clock.slideMs : 0 };
+      if (message.clock && this.clock && (message.clock.run !== this.clock.run || message.clock.ms < this.clock.ms - 5000)) { this.buzzed = {}; this.pulse = { index: -1, seconds: 0, level: 0 }; }   // (the timer was reset: the next run buzzes again)
+      if (message.clock && Number.isFinite(message.clock.ms)) this.clock = { ms: message.clock.ms, run: message.clock.run, paused: message.clock.paused === true, at: performance.now(), slideMs: Number.isFinite(message.clock.slideMs) ? message.clock.slideMs : 0 };
       if (message.index !== this.pulse.index) this.pulse = { index: message.index, seconds: 0, level: this.buzzed[message.index] || 0 };   // (a slide buzzed already in this run keeps its level: going back and forth does not buzz again)
       this.pulse.seconds = Number(message.estimate) > 0 ? Number(message.estimate) : 0;
       this.renderClock();

@@ -196,6 +196,12 @@
       case 'runskips':   // slides left out for this run by the presenter's time recovery
         if (sync.isAudience) applyRunSkips(payload.names);
         break;
+      case 'look':   // the theme and colours chosen in the other window
+        colorSettings.take(payload);
+        break;
+      case 'texts':   // the slide texts changed in the other window
+        slideTexts.take(payload.saved);
+        break;
       case 'lang':   // the language of the slides chosen in the other window
         deckLanguages.choose(payload.code || '', true);
         break;
@@ -237,6 +243,8 @@
       effects: effectRuns.list(),              // (a running exercise timer, the wheel's rounds)
       values: adjustableValues.changedList(),   // (numbers changed on the slides, section 7: the slides there start with them)
       camera: onlyWindow || !peerWindow() ? null : liveCamera.snapshot() });   // (the camera bubble: a camera running here moves to the audience window; with none it stays here)
+    send('look', colorSettings.kept());   // (a window without shared storage starts with the presenter's theme and texts)
+    send('texts', { saved: storage.read(CONFIG.storageKeys.slideTexts) });
     pointerTools.send();          // a spotlight that is on also shows in the new window
     ink.sendAll();                // and the lines drawn so far (section 9)
   }

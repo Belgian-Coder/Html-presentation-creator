@@ -363,7 +363,7 @@
       const input = element.querySelector(':scope > .fx-adjust input');
       if (input) input.value = effect.adjust.read(element);
       const scene = element.closest('section.scene');
-      if (scene && scene.classList.contains('is-active')) {
+      if (scene && scene.classList.contains('is-active') && !effect.adjust.smooth) {
         if (effect.leave) runSafely('effect ' + effect.name + ' (leave)', () => effect.leave(element, scene));
         if (effect.enter) runSafely('effect ' + effect.name + ' (enter)', () => effect.enter(element, scene, effectInfo(false)));
         if (effect.step) runSafely('effect ' + effect.name + ' (step)', () => effect.step(element, state.step, scene, effectInfo(false)));

@@ -125,7 +125,7 @@
       let before = 0;
       const start = talkPosition(paceTracker.startIndex);   // (by its place in the talk: the slide itself may be left out by now)
       chapters.filter(chapter => !chapter.out).forEach(chapter => chapter.indexes.forEach(index => { if (talkPosition(index) < start && !runSkips.has(scenes[index])) before += timePlan.durationMs(index); }));
-      return before + presenterTimer.elapsedMs();
+      return before + paceTracker.planElapsedMs();
     },
     /** Draws the strip: its segments again when the chapters changed, the needles and the cue states every time (called each second). */
     render(panel) {
@@ -170,7 +170,7 @@
       const planAt = this.planMs(chapters), plan = planAt === null ? '' : String(Math.round(runShowPlace(this.places, planned, out, planAt) * 1000) / 1000);
       if (strip.style.getPropertyValue('--plan') !== plan) { if (plan) strip.style.setProperty('--plan', plan); else strip.style.removeProperty('--plan'); }
       strip.classList.toggle('has-plan', !!plan);
-      const bestAt = planAt === null ? null : rehearsalGhost.bestPlannedMs(panel, presenterTimer.elapsedMs()), ghost = bestAt === null ? '' : String(Math.round(runShowPlace(this.places, planned, out, planAt - presenterTimer.elapsedMs() + bestAt) * 1000) / 1000);   // (round 261: where the best kept rehearsal was by now; a drawn mark, nothing moves)
+      const bestAt = planAt === null ? null : rehearsalGhost.bestPlannedMs(panel, presenterTimer.elapsedMs()), ghost = bestAt === null ? '' : String(Math.round(runShowPlace(this.places, planned, out, planAt - paceTracker.planElapsedMs() + bestAt) * 1000) / 1000);   // (round 261: where the best kept rehearsal was by now; a drawn mark, nothing moves)
       if (strip.style.getPropertyValue('--ghost') !== ghost) { if (ghost) strip.style.setProperty('--ghost', ghost); else strip.style.removeProperty('--ghost'); }
       strip.classList.toggle('has-ghost', !!ghost);
       const pace = shownPace();   // (round 307: the band's colour and words follow the pace line: never "+4:02" beside "On schedule")

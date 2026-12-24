@@ -17,7 +17,7 @@ test('sendSnapshot: with no audience window a camera running here stays here', (
     currentScene: () => ({ classList: { contains: () => false } }), state: { step: 0, currentIndex: 0 }, stepsOf: () => 0, sendToPeer() {}, postToWindow() {}, peerWindow: () => other,
     isBlank: () => false, isWhite: () => false, holdForSnapshot: () => null, agenda: {}, isMotionForced: () => false, isCalmMotion: () => false, runSeed: {}, talkRoutes: { activeId: () => '' },
     runSkips: new Set(), deckLanguages: {}, slideComponents: { mediaPlaces: () => [] }, talkEnd: {}, effectRuns: { list: () => [], apply() {} }, breakTimers: { endTimes: () => [] }, adjustableValues: { changedList: () => [] },
-    liveCamera: { snapshot: () => { asked++; return null; } }, pointerTools: { send() {} }, ink: { sendAll() {} },
+    liveCamera: { snapshot: () => { asked++; return null; } }, colorSettings: { kept: () => ({}) }, storage: { read: () => null }, CONFIG: { storageKeys: {} }, pointerTools: { send() {} }, ink: { sendAll() {} },
   });
   sendSnapshot();
   assert.equal(asked, 0);

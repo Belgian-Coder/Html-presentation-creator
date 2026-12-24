@@ -74,7 +74,9 @@
       paceTracker.reset(state.currentIndex);
     },
     /** Sets the timer back to zero and starts a new run. */
+    runId: 0,   // (counts the resets: the phone remote starts its buzzes again)
     reset() {
+      this.runId++;
       this.resumeOnAdvance = false;
       this.accumulatedMs = 0;
       this.startedAt = Date.now();
@@ -360,9 +362,11 @@
       if (deviation < -CONFIG.pace.onTimeMarginMs) return 'ahead';
       return 'on-time';
     },
+    /** The timer's time on the plan of the slides still in the talk: the time a left-out chapter before here bought is off. */
+    planElapsedMs() { return Math.max(0, presenterTimer.elapsedMs() - this.skippedMs(this.planSlide())); },
     /** Where the plan says we should be now, from 0 (start of the deck) to 1 (end). */
     plannedPosition() {
-      const total = timePlan.totalMs();
+      const total = timePlan.totalMs() + this.skippedMs();   // (a chapter left out keeps its place on the bar)
       return total ? clamp((timePlan.startMs(this.startIndex) + presenterTimer.elapsedMs()) / total, 0, 1) : 0;
     },
   };

@@ -82,9 +82,9 @@
           const png = await canvasToBlob(small, 'image/png');
           if (small !== canvas) small.width = small.height = 0;   // (its memory back at once: a phone allows only so much canvas)
           const name = numberedPictureName(at, scenes.length, exportScope.slugOf(scene.getAttribute('data-name')));
-          if (job.stopped) return false;   // (round 319: a window closed while the page was drawn downloads nothing)
+          if (job.stopped) { canvas.width = canvas.height = 0; return false; }   // (round 319: a window closed while the page was drawn downloads nothing)
           if (!zip) downloadFile(base + '-' + name, png, 'image/png');
-          else if (!(await zipWriter.add(zip, name, png, () => job.stopped))) return false;
+          else if (!(await zipWriter.add(zip, name, png, () => job.stopped))) { canvas.width = canvas.height = 0; return false; }
         }
         canvas.width = canvas.height = 0;
       });

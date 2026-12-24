@@ -372,7 +372,7 @@
     selector: '.fx-cube',
     /** The presenter's words for click step: "turns the cube to Notes" (the title of the face it turns to). */
     clickCue(el, step) {
-      const face = el.querySelectorAll('.fx-cube-face')[step], title = face && (face.querySelector('b') || face).textContent.replace(/\s+/g, ' ').trim();
+      const face = el.querySelectorAll('.fx-cube-face')[effectTriggers(el).filter(item => revealStepOf(item) <= step).length], title = face && (face.querySelector('b') || face).textContent.replace(/\s+/g, ' ').trim();
       return title ? ui('cue.turnsCube', { face: title }) : '';
     },
     /** A click: the words of the face it turned to (a screen reader hears the topic, not "Step 2 of 3"). */

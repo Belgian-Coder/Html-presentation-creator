@@ -194,9 +194,10 @@
         canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
         let small = canvas.toDataURL('image/webp', .82);
         if (!/^data:image\/webp/.test(small)) small = canvas.toDataURL('image/png');   // (a browser without WebP: PNG keeps see-through parts)
+        canvas.width = canvas.height = 0;   // (its memory back at once: a phone allows only so much canvas)
         return small.length < url.length ? small : url;
       } catch (error) {
-        return null;
+        return /^data:image\/svg/i.test(url) ? url : null;   // (a large drawing that cannot be drawn smaller stays as it is)
       }
     },
     /** Data effects as tables and effects that need a sentence, by effect name (the authored HTML is the end state). */

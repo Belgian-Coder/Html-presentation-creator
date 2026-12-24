@@ -68,7 +68,8 @@
         const lanes = Array.from(element.querySelectorAll(':scope > .fx-lane')).map(lane => [this.text(lane), []]);
         const ghosts = Array.from(element.querySelectorAll(':scope > .fx-ghosts > .fx-ghost'));
         Array.from(element.querySelectorAll(':scope > .fx-cards > .fx-card')).forEach((card, index) => {
-          const at = /\bfx-at-(\d)\b/.exec(ghosts[index] ? ghosts[index].className : ''), lane = lanes[at ? Number(at[1]) : 0] || lanes[0];
+          const at = /\bfx-at-(\d)\b/.exec(ghosts[index] ? ghosts[index].className : ''), path = (card.getAttribute('data-path') || '').toLowerCase().split(/\s+/).filter(word => ['todo', 'doing', 'done'].includes(word));
+          const still = !(this.cx && this.cx.hidden) && path.length ? ['todo', 'doing', 'done'].indexOf(path[path.length - 1]) : at ? Number(at[1]) : 0, lane = lanes[still] || lanes[0];   // (a slide not on screen reads as the talk ends)
           if (lane && this.text(card)) lane[1].push([this.text(card), []]);
         });
         return this.listHtml(lanes.filter(lane => lane[0] || lane[1].length));
@@ -137,7 +138,9 @@
     /** A live what-if: the slider's value and every measure with the number the slider gives now (the slide's own live read-outs). */
     whatIfHtml(element) {
       const wi = element._wi, label = part => this.text(part && part.querySelector(':scope > b'));
-      const rows = [[label(element.querySelector('.wi-input')), wi.liveInput.textContent]].concat(wi.shown.filter(entry => !this.skipped(entry.entry.item)).map(entry => [label(entry.entry.item), entry.live.textContent]));
+      const last = wi.chips[effectTriggers(element).length - 1];
+      const end = this.cx && this.cx.hidden ? null : last && last.index >= 0 ? last.index : wi.slider.baseIndex;   // (a slide not on screen reads as the talk ends)
+      const rows = [[label(element.querySelector('.wi-input')), end === null ? wi.liveInput.textContent : wi.inputLook.format(wi.slider.at(end), wi.inputDecimals)]].concat(wi.shown.filter(entry => !this.skipped(entry.entry.item)).map(entry => [label(entry.entry.item), end === null ? entry.live.textContent : entry.look.format(whatIfShownValue(entry.values[end], entry.decimals), entry.decimals)]));
       return this.dataTableHtml(this.text(element.querySelector('.wi-chart figcaption')) || interfaceWords(ui('reading.colValue')), null, rows.filter(row => row[0] && row[1]));   // (no header row: the slide's own labels say what each number is)
     },
     /** A waterfall: every bar with its change and the running total, in the deck's number marks with a real minus; the one computed total, as the chart shows it. */

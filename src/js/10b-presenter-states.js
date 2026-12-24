@@ -129,11 +129,14 @@
       this.render(panel);   // (the panel draws at most every 100 ms: a state that came on just now has no chip yet)
       const chip = panel.querySelector('.presenter-room .presenter-state[data-state="' + name + '"]'), word = chip && chip.querySelector('.presenter-state-word');
       if (!word || chip.hidden || !chip.getClientRects().length) return false;
-      clearTimeout(this.noteTimer);
+      const notes = this.notes || (this.notes = new Map()), earlier = notes.get(name);
+      if (earlier) clearTimeout(earlier.timer);
+      const note = { before: earlier && word.textContent === earlier.text ? earlier.before : word.textContent, text };
+      notes.set(name, note);
       word.textContent = text;
       this.fold(panel);
       if (!this.saidNow(name)) announce(text, true);   // (the chip coming on said its own words just now: one announcement, not two)
-      this.noteTimer = setTimeout(() => { word.textContent = ui(word.dataset.ui); this.fold(panel); }, CONFIG.presenterNoteMs);
+      note.timer = setTimeout(() => { notes.delete(name); if (word.textContent === text) word.textContent = word.dataset.ui ? ui(word.dataset.ui) : note.before; this.fold(panel); }, CONFIG.presenterNoteMs);
       return true;
     },
     /** Round 247 S5: shows the whole words of a folded or shortened chip in a small tip under it (on focus or a tap; Esc, a tap elsewhere or leaving it hides it), or hides the tip (`chip` null). Laid over the view: nothing moves. */

@@ -80,11 +80,12 @@ test('sendSnapshot tells a window that joins late whether the closing grid is op
     peerWindow: () => ({}), currentScene: () => ({ classList: { contains: () => false } }), stepsOf: () => 2, state: { currentIndex: 3, step: 0 }, sendToPeer: (type, payload) => sent.push([type, payload]),
     isBlank: () => false, isWhite: () => false, holdForSnapshot: () => ({ on: false }), agenda: { returnTo: null }, isMotionForced: () => false, isCalmMotion: () => false, runSeed: { value: 's' },
     talkRoutes: { activeId: () => '' }, runSkips: new Set(), deckLanguages: { code: 'en' }, slideComponents: { mediaPlaces: () => [] }, effectRuns: { list: () => [], apply() {} }, breakTimers: { endTimes: () => [] },
-    adjustableValues: { changedList: () => [] }, liveCamera: { snapshot: () => null }, pointerTools: { send() {} }, ink: { sendAll() {} }, talkEnd: { element: open ? {} : null }, picturePopout: { snapshot: () => null },
+    adjustableValues: { changedList: () => [] }, liveCamera: { snapshot: () => null }, pointerTools: { send() {} }, ink: { sendAll() {} }, talkEnd: { element: open ? {} : null }, picturePopout: { snapshot: () => null }, colorSettings: { kept: () => ({}) }, storage: { read: () => null }, CONFIG: { storageKeys: {} },
   }).sendSnapshot;
   make(true)(); make(false)();
-  assert.equal(sent[0][1].talkEnd, true);
-  assert.equal(sent[1][1].talkEnd, false);
+  const snapshots = sent.filter(([type]) => type === 'snapshot');
+  assert.equal(snapshots[0][1].talkEnd, true);
+  assert.equal(snapshots[1][1].talkEnd, false);
 });
 
 test('showPresenterView on a one-screen device keeps following a still-linked audience window, and a mouse laptop is offered the audience window', () => {

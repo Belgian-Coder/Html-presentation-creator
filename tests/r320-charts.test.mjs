@@ -7,7 +7,7 @@ test('a theme try-out shows its look without writing to storage; a real choice w
   const stored = new Map(), writes = [];
   const storage = { read: key => (stored.has(key) ? stored.get(key) : null), write(key, value) { writes.push(key); if (value === null) stored.delete(key); else stored.set(key, value); } };
   const CONFIG = { storageKeys: { theme: 'theme', colors: 'colors', themeAuto: 'auto', backdrop: 'backdrop' } };
-  const { colorSettings } = load(['colorSettings'], { storage, CONFIG, hasOwn: (o, k) => Object.prototype.hasOwnProperty.call(o, k),
+  const { colorSettings } = load(['colorSettings'], { storage, CONFIG, hasOwn: (o, k) => Object.prototype.hasOwnProperty.call(o, k), sync: {}, sendToPeer() {}, queueMicrotask,
     themeLibrary: { builtIn: { active: 'Dark' }, colorsOf: name => (['Dark', 'Light'].includes(name) ? {} : null) } });
   const shown = [];
   colorSettings.apply = function () { shown.push([this.activeThemeName(), this.hasOverrides()]); };
