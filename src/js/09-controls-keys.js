@@ -1,6 +1,6 @@
 //@ Section 9: keyboard, second part: a typed slide number (slideNumberEntry), Esc in the presenter view (escapeGuard), tool and command keys, and handleKeyDown with its key gating by window kind
 //@ uses: listenToSlide, readAloud, CONFIG, byId, deck, state, hasEditor, hasPresenterView, editorIsOpen, presenterHint, presenterHoldOn, audienceWindowOpen, trapTab, ui, motion, sync, mediaKey, mediaCaptions, goToSlide, goNext, goBack, talkEnd, isBlank, isWhite, setBlank, pointerTools, ink, toggleFullscreen, toggleForcedMotion, presenter, talkRoutes, talkLength, firstSlideOfTalk, lastSlideOfTalk, printSlides, updatePresenterView, openPresenterView, presentGuarded, presenterGuarded, fullscreenGuarded, closePresenterView, closePresenterMore, presenterMoreKey, presenterSearchKey, holdAudience, extraAudienceOpen, audienceIsHeld, escapeKeepsHold, presenterFieldKey, techCheckKey, togglePresenterDrawer, showLastKey, qaPreview, settingsPanel, projectorCheck, textEditor, narratedPlay, audienceNotebook, editor, viewerKeys, liveCaptions, rehearsals, markInterface, phoneSlideView, KEYS, isKey, isLetterKey, letterKeys, clicker (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 08-talk-end, 09-controls-bar, 09-controls-input, 10-timer, 10-talk-routes, 10-presenter-bridges, 11-presenter-drawers, 11b-private-preview, 13-settings-panel, 16c-notebook, 21b-viewer-keys, 03c-interface, 07-components-media, 08-navigation-2, 09-controls-pointer, 09-controls-ink, 10-stills-print, 13-projector-check, 14-texts, 16-narrated-play, 17-editor-core-editor, 16-live-captions, 10-rehearsals, 16c-read-aloud, 16c-phone-slide-view)
-//@ where: shared
+//@ where: mixed
   /* ---- A slide number typed, then Enter: digits collect for a moment with a small "Go to 9" hint; Enter goes to that
      slide of the talk being presented (its own numbers in a talk version), Backspace takes a digit away, Esc or a pause cancels. ---- */
   /** The digit a key press types, with or without Shift ('' for none): its key, else the digit row or keypad by its code (an AZERTY
@@ -278,6 +278,12 @@
       updatePresenterView();
       return true;
     }
+    /* PRESENTER-ONLY-START */
+    if (/^a$/i.test(event.key || '') && !event.ctrlKey && !event.metaKey && !event.altKey && !sync.isAudience && hasPresenterView() && !event.repeat && obsMarkers.retake()) {   // A (again): a retake mark of the OBS take (12c-obs-markers)
+      event.preventDefault();
+      return true;
+    }
+    /* PRESENTER-ONLY-END */
     if (isKey(event, 'hold') && hasPresenterView()) {   // H (or Shift+H): the hold screen of the audience window (round 307: a speaker guesses H = Hold; the highlighter is Shift+D)
       event.preventDefault();
       if (!event.repeat && !sync.isAudience) holdAudience();   // (in the audience window the key does nothing: not the highlighter either)

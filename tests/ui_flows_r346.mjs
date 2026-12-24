@@ -87,4 +87,9 @@ export async function r346({ evaluate, waitFor, check, press, freshPage, startEd
   }
   check(await waitFor(`window.__saved.some(f => f.file.endsWith('.srt') && f.text.includes('00:00:02,000 --> ') && f.text.includes('Hello from the take'))`, 5000), 'r346: the subtitles are not timed from the sync mark');
   check(await waitFor(`window.__saved.some(f => /description\.txt$/.test(f.file) && f.text.split('\\n')[0].length > 0)`, 5000), 'r346: no description file');
+  // F6: a retake mark is in both marker files (A needs an open OBS window: the mark is put in the store here)
+  await evaluate(`sessionStorage.setItem(${JSON.stringify(deckId)} + '-deck.obsMarks', JSON.stringify([{ at: Date.now() - 10000, kind: 'retake' }])); 1`);
+  await evaluate(`document.querySelector('.presenter-connect').click()`);
+  check(await waitFor(`(b => b && b.offsetParent !== null && (b.click(), true))(document.querySelector('[data-connect-run="obs-markers"]'))`, 5000), 'r346: Connect has no Save markers');
+  check(await waitFor(`window.__saved.some(f => /markers\.txt$/.test(f.file) && f.text.includes(' Retake')) && window.__saved.some(f => /markers\.edl$/.test(f.file) && f.text.includes('ResolveColorRed |M:Retake'))`, 5000), 'r346: the marker files lack the retake');
 }

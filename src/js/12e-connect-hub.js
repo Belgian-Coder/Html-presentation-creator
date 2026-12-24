@@ -1,5 +1,5 @@
 //@ Section 12e: connectHub, the Connect window: screens, the window for screen sharing, the audience and extra windows, phone as remote, devices, the microphone, and the Tech check as the last step.
-//@ uses: showToast, obsWindow, obsBeep, liveCamera, obsRecorder, extraWindows, postToWindow, deck, ui, byId, escapeHtml, modalWindow, focusReturn, settingsPanel, applyInterfaceTexts, screenPlacement, showPresenterView, soloScreen, audienceConnection, extraWindows, broadcastOverlay, phoneRemoteHost, hidDevices, microphone, techCheck, updatePresenterView, liveCaptions, openWithTexts (from 02-state, 04-texts, 03-helpers, 09-controls-modal, 12c-screens, 12-checks, 12c-extra-windows, 12c-broadcast-overlay, 12d-phone-remote, 12e-hid-devices, 16-microphone, 16-live-captions, 13-settings-panel, 10b-presenter-preview, 12-tech-check, 10-presenter-bridges)
+//@ uses: showToast, obsMarkers, obsWindow, obsBeep, liveCamera, obsRecorder, extraWindows, postToWindow, deck, ui, byId, escapeHtml, modalWindow, focusReturn, settingsPanel, applyInterfaceTexts, screenPlacement, showPresenterView, soloScreen, audienceConnection, extraWindows, broadcastOverlay, phoneRemoteHost, hidDevices, microphone, techCheck, updatePresenterView, liveCaptions, openWithTexts (from 02-state, 04-texts, 03-helpers, 09-controls-modal, 12c-screens, 12-checks, 12c-extra-windows, 12c-broadcast-overlay, 12d-phone-remote, 12e-hid-devices, 16-microphone, 16-live-captions, 13-settings-panel, 10b-presenter-preview, 12-tech-check, 10-presenter-bridges)
 //@ where: presenter-only
   /* ---- Connect (presenter More › Connect…, Settings › Screens and devices › Connect, the editor's File › Windows › Connect…) ----
      One window for everything that links the talk to the room. Each row opens the dialog that already does the work (Screens, Phone
@@ -22,7 +22,10 @@
         { id: 'obs-list', label: 'obs.list', note: 'obs.listNote', shown: () => open() && !!obsWindow.peerLater, run: () => send('list') },
         { id: 'obs-chapters', label: 'obs.chapters', note: 'obs.chaptersNote', shown: () => !!obsWindow.peer(), run: () => obsWindow.copyChapters() },
         { id: 'obs-description', label: 'obs.description', note: 'obs.descriptionNote', shown: () => !!obsWindow.peer(), run: () => obsWindow.saveDescription() },
-        { id: 'obs-subtitles', label: 'obs.subtitles', note: 'obs.subtitlesNote', shown: () => !!obsWindow.peer(), run: () => obsWindow.saveSubtitles() }];
+        { id: 'obs-subtitles', label: 'obs.subtitles', note: 'obs.subtitlesNote', shown: () => !!obsWindow.peer(), run: () => obsWindow.saveSubtitles() },
+        { id: 'obs-retake', label: 'obs.retake', note: 'obs.retakeNote', shown: () => open() && !!obsWindow.peer(), run: () => obsMarkers.retake() },
+        { id: 'obs-silence', label: 'obs.silence', note: 'obs.silenceNote', shown: open, on: () => obsMarkers.findsSilences(), run: () => obsMarkers.toggleSilences() },
+        { id: 'obs-markers', label: 'obs.markers', note: 'obs.markersNote', shown: () => !!obsWindow.peer(), run: () => obsMarkers.save() }];
     },
     /** The groups of rows: [heading key, rows, more (the rows fold into More windows)]; a row is { id, label, note, run, button (its text key),
         on (open or connected now), tip (the full description, on hover), extra (left out when solo), desk (left out on a touch screen), back (its dialog closes back to here) }. */

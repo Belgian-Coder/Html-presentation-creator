@@ -115,6 +115,7 @@
       const key = String(event.key || '').toLowerCase();
       if (key === 's') { this.startMark(true); return true; }
       if (key === 'r') { obsRecorder.toggle(); return true; }
+      if (key === 'a') { sendToPeer('obs-again', {}); return true; }   // (nothing shows here: this window is being recorded)
       if (key === 'c' && obsRecorder.current) return true;   // (the camera is being recorded: the way stays)
       if (key === 'l' && this.wayNow() === 'later') { this.saveList(this.list()); return true; }
       if (key === 'y' && obsRecorder.current) return true;
@@ -225,6 +226,7 @@
     onRows(payload) {
       if (!payload) return;
       this.peerLog = payload;
+      obsMarkers.onTake(payload.start);
       try { sessionStorage.setItem(this.KEY + '-peer', JSON.stringify(payload)); } catch (e) { /* kept in this window */ }
     },
     peer() {
