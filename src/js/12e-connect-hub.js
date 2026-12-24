@@ -1,5 +1,5 @@
 //@ Section 12e: connectHub, the Connect window: screens, the window for screen sharing, the audience and extra windows, phone as remote, devices, the microphone, and the Tech check as the last step.
-//@ uses: obsWindow, obsBeep, liveCamera, extraWindows, postToWindow, deck, ui, byId, escapeHtml, modalWindow, focusReturn, settingsPanel, applyInterfaceTexts, screenPlacement, showPresenterView, soloScreen, audienceConnection, extraWindows, broadcastOverlay, phoneRemoteHost, hidDevices, microphone, techCheck, updatePresenterView, liveCaptions, openWithTexts (from 02-state, 04-texts, 03-helpers, 09-controls-modal, 12c-screens, 12-checks, 12c-extra-windows, 12c-broadcast-overlay, 12d-phone-remote, 12e-hid-devices, 16-microphone, 16-live-captions, 13-settings-panel, 10b-presenter-preview, 12-tech-check, 10-presenter-bridges)
+//@ uses: showToast, obsWindow, obsBeep, liveCamera, extraWindows, postToWindow, deck, ui, byId, escapeHtml, modalWindow, focusReturn, settingsPanel, applyInterfaceTexts, screenPlacement, showPresenterView, soloScreen, audienceConnection, extraWindows, broadcastOverlay, phoneRemoteHost, hidDevices, microphone, techCheck, updatePresenterView, liveCaptions, openWithTexts (from 02-state, 04-texts, 03-helpers, 09-controls-modal, 12c-screens, 12-checks, 12c-extra-windows, 12c-broadcast-overlay, 12d-phone-remote, 12e-hid-devices, 16-microphone, 16-live-captions, 13-settings-panel, 10b-presenter-preview, 12-tech-check, 10-presenter-bridges)
 //@ where: presenter-only
   /* ---- Connect (presenter More › Connect…, Settings › Screens and devices › Connect, the editor's File › Windows › Connect…) ----
      One window for everything that links the talk to the room. Each row opens the dialog that already does the work (Screens, Phone
@@ -10,12 +10,13 @@
     dialog: null,
     lastKey: '',
     from: null,   // what opened it: an element (presenter More), 'settings' (Settings reopens at its card), or null (the usual way back)
-    /** Add me later (the OBS window): the sync mark and the cutout list, only while that window is in this way. */
+    /** The OBS window's rows: the sync mark, Add me later's cutout list and the YouTube chapters; always built, shown only when they can do something. */
     obsRows() {
-      if (!liveCamera.inObs || !obsWindow.peerLater) return [];
+      const open = () => extraWindows.of('obs').length > 0;
       const send = cmd => extraWindows.of('obs').forEach(item => postToWindow(item.win, 'obs', { cmd }));
-      return [{ id: 'obs-mark', label: 'obs.mark', note: 'obs.markNote', run: () => { obsBeep(); send('mark'); } },
-        { id: 'obs-list', label: 'obs.list', note: 'obs.listNote', run: () => send('list') }];
+      return [{ id: 'obs-mark', label: 'obs.mark', note: 'obs.markNote', shown: open, run: () => { if (obsWindow.peerLater) obsBeep(); send('mark'); showToast(ui('obs.marked')); } },
+        { id: 'obs-list', label: 'obs.list', note: 'obs.listNote', shown: () => open() && !!obsWindow.peerLater, run: () => send('list') },
+        { id: 'obs-chapters', label: 'obs.chapters', note: 'obs.chaptersNote', shown: () => !!obsWindow.peer(), run: () => obsWindow.copyChapters() }];
     },
     /** The groups of rows: [heading key, rows, more (the rows fold into More windows)]; a row is { id, label, note, run, button (its text key),
         on (open or connected now), tip (the full description, on hover), extra (left out when solo), desk (left out on a touch screen), back (its dialog closes back to here) }. */
@@ -132,7 +133,7 @@
     render() {
       if (!this.dialog || (!this.isOpen() && this.lastKey)) return;
       const solo = soloScreen(), touch = solo || matchMedia('(hover: none) and (pointer: coarse)').matches;
-      const states = this.rows().map(item => [item, !!(item.on && item.on()), (touch && !!item.desk), solo && item.id === 'second']);   // (on a single screen the Second window stays in the list, greyed with its reason; the overlay needs no second screen: it is a window for a video mixer)
+      const states = this.rows().map(item => [item, !!(item.on && item.on()), (touch && !!item.desk) || (!!item.shown && !item.shown()), solo && item.id === 'second']);   // (on a single screen the Second window stays in the list, greyed with its reason; the overlay needs no second screen: it is a window for a video mixer)
       const key = states.map(([item, on, hidden, needs]) => item.id + (on ? '+' : '') + (hidden ? '-' : '') + (needs ? '!' : '')).join(' ');
       if (key === this.lastKey) return;
       this.lastKey = key;

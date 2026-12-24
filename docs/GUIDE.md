@@ -430,7 +430,9 @@ On a touch screen a swipe sideways over the text turns the slide; on a phone lyi
   2. In the presenter view, open **Connect** and press **Add me later: sync mark** (or **S** in the OBS window). The window flashes and you hear a beep. With headphones on, clap once too.
   3. Give your talk. Then press **Add me later: save the cutout list** (or **L**). The CSV file has the place and size of the opening for each slide, in recording pixels and as fractions, with times counted from the mark.
   4. In your video editor, put the camera recording under the slide recording. Line up the beep with the flash. Remove the colour with a chroma key, and raise its blend a little for soft edges. Move and scale your head to the place in the list.
+  The mark shows and sounds in *Add me later* only.
   Never record with the test picture (**T**) on. A really transparent opening is not there yet.
+- **YouTube chapters.** Press **OBS: sync mark** in **Connect** (or **S** in the OBS window) right after you start recording; in the other camera ways nothing shows in the video. After the talk, **Connect › Copy YouTube chapters** and paste the lines into the video description. Slides with the same title are one chapter, chapters under 10 seconds join the one before, and YouTube needs at least 3. Going back to an earlier slide gives its title a second line. When the browser refuses the clipboard, a text file is saved.
 - **The picture freezes or is black.** Keep the window visible: a covered or minimised window can stop drawing. If Window Capture is black, turn off *Use hardware acceleration* in Chrome's settings and restart Chrome, or use OBS's *Display Capture*.
 - **Sound and black screen.** OBS records your microphone, not the window. Hold, black and white screen also cover the camera.
 

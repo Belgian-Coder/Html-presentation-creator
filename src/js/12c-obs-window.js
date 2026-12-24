@@ -1,5 +1,5 @@
 //@ Section 12c: obsWindow (?view=obs): a clean slide window for OBS with the camera drawn in it or a key-colour opening; data-cam places it.
-//@ uses: hexToRgb, slideNumberText, state, downloadFile, outputStem, showToast, sync, WINDOW_KINDS, deck, stage, currentScene, isBlank, audienceHold, moveStage, fitStageToWindow, sendToPeer, liveCamera, cameraBubble, cameraPlaceFor, obsLayout, shareWindowPlan, DECK_ID, ui, cueAccess, root
+//@ uses: titleOf, scenes, pageFileStem, fileStem, shownTitle, hexToRgb, slideNumberText, state, downloadFile, outputStem, showToast, sync, WINDOW_KINDS, deck, stage, currentScene, isBlank, audienceHold, moveStage, fitStageToWindow, sendToPeer, liveCamera, cameraBubble, cameraPlaceFor, obsLayout, shareWindowPlan, DECK_ID, ui, cueAccess, root
 //@ where: presenter-only
   const OBS_KEYS = ['#00b140', '#0047bb', '#ff00ff'];   // (green, blue, magenta: the overlay window's key colours)
   /** True when a colour of the slides is so close to the key colour that a keyer would remove it too (the distance ffmpeg's colorkey uses, 0 to 1). */
@@ -14,6 +14,24 @@
       'take,time_s,slide,x_px,y_px,width_px,height_px,x,y,width,height,shape\n';
     return head + rows.map(({ take, time, slide, box }) => [take, time.toFixed(2), slide, ...(box ? [px(box.x), px(box.y), px(box.width), px(box.height),
       part(box.x / width), part(box.y / height), part(box.width / width), part(box.height / height), box.radius === '50%' ? 'circle' : 'rounded'] : [0, 0, 0, 0, 0, 0, 0, 0, 'none'])].join(',')).join('\n') + '\n';
+  }
+  /** YouTube chapter lines ("00:00 Title") from the last take's rows [{ take, time (s since the mark), name }]; `end` (s): when they are copied. Slides with the same title are one chapter; the first is 00:00, each lasts 10 s as printed; '' under 3 chapters. */
+  function youtubeChapters(rows, titleFor, end) {
+    const last = rows.length ? rows[rows.length - 1].take : 0, list = [];
+    const join = () => { for (let at = list.length - 1; at > 0; at--) if (list[at].title === list[at - 1].title) list.splice(at, 1); };
+    rows.filter(row => row.take === last).forEach(row => list.push({ time: Math.floor(row.time), title: titleFor(row.name).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim() }));
+    if (list.length) list[0].time = 0;
+    join();
+    for (;;) {
+      const at = list.findIndex((chapter, i) => (i + 1 < list.length ? list[i + 1].time : Math.floor(end)) - chapter.time < 10);
+      if (at < 0 || list.length < 2) break;
+      if (at === 0) list[1].time = 0;
+      list.splice(at, 1);
+      join();
+    }
+    if (list.length < 3) return '';
+    const two = value => String(value).padStart(2, '0');
+    return list.map(({ time, title }) => (time >= 3600 ? Math.floor(time / 3600) + ':' : '') + two(Math.floor(time / 60) % 60) + ':' + two(time % 60) + ' ' + title).join('\n');
   }
   const obsWindow = {
     KEY: DECK_ID + '-deck.obsWindow',
@@ -63,7 +81,7 @@
     onKey(event) {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return false;
       const key = String(event.key || '').toLowerCase();
-      if (key === 's' && this.way === 'later') { this.mark(true); return true; }
+      if (key === 's') { this.mark(true); return true; }
       if (key === 'l' && this.way === 'later') { this.saveList(this.list()); return true; }
       if (key === 'c') this.way = { window: 'opening', opening: 'later' }[this.way] || 'window';
       else if (key === 'b') this.color = (this.color + 1) % OBS_KEYS.length;
@@ -75,39 +93,60 @@
       this.update();
       return true;
     },
-    /** Starts a take: a white flash (and a beep, where this window may sound), and the cutout list counts from here. */
+    /** Starts a take: the chapter times and the cutout list count from here. In Add me later also a white flash and (after a key here) a beep; elsewhere the recording shows nothing. */
     mark(beep) {
       this.log = { take: this.log ? this.log.take + 1 : 1, start: Date.now(), rows: this.log ? this.log.rows : [], last: '' };
-      const flash = document.createElement('div');
-      flash.className = 'obs-flash';
-      deck.appendChild(flash);
-      setTimeout(() => flash.remove(), 120);
-      if (beep) obsBeep();
       clearInterval(this.fast);
-      this.fast = setInterval(() => this.update(), 33);   // (a row of the list within a frame of the change)
+      if (this.way === 'later') {
+        const flash = document.createElement('div');
+        flash.className = 'obs-flash';
+        deck.appendChild(flash);
+        setTimeout(() => flash.remove(), 120);
+        if (beep) obsBeep();
+        this.fast = setInterval(() => this.update(), 33);   // (a row of the list within a frame of the change)
+      }
       this.last = '';
       this.update();
     },
     /** Adds a row when the cutout (or the slide) changed. */
     record(box) {
-      if (!this.log || this.way !== 'later') return;
+      if (!this.log) return;
       const slide = slideNumberText(state.currentIndex), now = JSON.stringify([slide, box]);
       if (now === this.log.last) return;
       this.log.last = now;
-      this.log.rows.push({ take: this.log.take, time: (Date.now() - this.log.start) / 1000, slide, box });
+      this.log.rows.push({ take: this.log.take, time: (Date.now() - this.log.start) / 1000, slide, name: currentScene().dataset.name, box });
       try { sessionStorage.setItem(this.KEY, JSON.stringify(this.log)); } catch (e) { /* kept in this window */ }
     },
     /** The cutout list as text, or '' before the first mark. */
     list() { return this.log && this.log.rows.length ? obsCutoutCsv(this.log.rows, window.innerWidth, window.innerHeight, window.devicePixelRatio) : ''; },
     saveList(text) {
-      if (text) downloadFile(outputStem() + '-cutout.csv', text, 'text/csv');
+      if (text) downloadFile(outputStem(pageFileStem() || fileStem(shownTitle()), 'cutout') + '.csv', text, 'text/csv');
       else showToast(ui('obs.noMark'));
     },
     /** A word from the presenter view: the sync mark, or the list to save there. */
     command(payload) {
-      if (this.way !== 'later' || !payload) return;
+      if (!payload) return;
       if (payload.cmd === 'mark') this.mark(false);
-      if (payload.cmd === 'list') sendToPeer('obs-log', { text: this.list() });
+      if (payload.cmd === 'list' && this.way === 'later') sendToPeer('obs-log', { text: this.list() });
+    },
+    /** Presenting window: the OBS window's take, kept here (and over a reload). */
+    onRows(payload) {
+      if (!payload) return;
+      this.peerLog = payload;
+      try { sessionStorage.setItem(this.KEY + '-peer', JSON.stringify(payload)); } catch (e) { /* kept in this window */ }
+    },
+    peer() {
+      if (!this.peerLog) { try { this.peerLog = JSON.parse(sessionStorage.getItem(this.KEY + '-peer')); } catch (e) { /* storage blocked */ } }
+      return this.peerLog;
+    },
+    /** Presenting window: the chapter lines go to the clipboard, or into a file when it refuses. */
+    copyChapters() {
+      const log = this.peer();
+      if (!log) return;
+      const text = youtubeChapters(log.rows, name => titleOf(scenes.find(scene => scene.dataset.name === name) || currentScene()), (Date.now() - log.start) / 1000);
+      if (!text) { showToast(ui('obs.fewChapters')); return; }
+      const save = () => downloadFile(outputStem(pageFileStem() || fileStem(shownTitle()), 'chapters') + '.txt', text, 'text/plain');
+      try { navigator.clipboard.writeText(text).then(() => showToast(ui('obs.chaptersCopied')), save); } catch (e) { save(); }
     },
     /** True when the key colour is also on a slide (worked out once per colour). */
     clash() {
@@ -157,7 +196,10 @@
       this.tellOwner();
     },
     /** Tells the presenting window whether the camera is in use here (then it opens no second one). */
-    tellOwner() { sendToPeer('obs-camera', { own: this.way === 'later' || (this.way === 'window' && !!(this.stream || this.asking)), later: this.way === 'later' }); },
+    tellOwner() {
+      sendToPeer('obs-camera', { own: this.way === 'later' || (this.way === 'window' && !!(this.stream || this.asking)), later: this.way === 'later' });
+      if (this.log) sendToPeer('obs-rows', { take: this.log.take, start: this.log.start, rows: this.log.rows });   // (the presenter view keeps them: Copy works after this window closed)
+    },
     /** Asks the browser for the camera, large enough for half a screen. */
     acquire() {
       if (!cameraBubble.supported()) { this.failed = true; return; }
