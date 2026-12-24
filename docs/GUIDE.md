@@ -452,7 +452,7 @@ On a touch screen a swipe sideways over the text turns the slide; on a phone lyi
   3. Press the sync mark (**S**). Its flash is in the OBS recording and its beep in the camera's sound (not when you wear headphones: clap instead). Press it again at the end to check the line-up there.
   4. Press **R** again. The presenter view saves the file (MP4 where the browser can) and, after a mark, a small `.csv` with the mark's time in that file.
   5. In your video editor, put the camera file under the slides and line up the beep with the flash.
-  The recording is also kept in this browser until the next one starts. After a crash or a closed window, open **Connect** and press **Save camera recording**. One hour takes about 3.6 GB.
+  This browser also keeps your last two recordings. After a crash, a closed window or a download the browser blocked, open **Connect** and press **Save camera recording**. One hour takes about 3.6 GB.
   Measured with a test picture and tone, not with a real camera and microphone: check the end of a long recording in your editor. If the sound drifts there, convert the camera file to a constant frame rate first.
   Never record with the test picture (**T**) on.
 - **YouTube chapters.** Press **OBS: sync mark** in **Connect** (or **S** in the OBS window) right after you start recording; in the other camera ways nothing shows in the video. After the talk, **Connect › Copy YouTube chapters** and paste the lines into the video description. Slides with the same title are one chapter, chapters under 10 seconds join the one before, and YouTube needs at least 3. Going back to an earlier slide gives its title a second line. When the browser refuses the clipboard, a text file is saved.
@@ -1263,9 +1263,7 @@ Limits:
 
 Nothing is uploaded. The take stays in this browser (IndexedDB) until you save or discard it, so a closed tab loses nothing: *Record a take…* in the same presentation shows it again. Each presentation keeps its own take. Joining parts plays them in real time; keep the tab visible. Chrome or Edge on a computer.
 
-**Vertical video for YouTube Shorts.** In the same window, choose the size **Vertical 9:16 (YouTube Shorts)**, then a chapter or a first and last slide. The video is 1080 × 1920: your camera large above, the slide below with its words enlarged, and the bottom and right edge free for YouTube's buttons. A Short is at most 3 minutes; the window shows the planned time. While it records, the bar hides until you point at the top of the window (**Esc** also stops).
-
-**Vertical video for YouTube Shorts.** In the *Record a take* window, choose the size **Vertical 9:16 (YouTube Shorts)**, then a chapter or a first and last slide. The video is 1080 × 1920: your camera large above, the slide below with its words enlarged, and the bottom and right edge free for YouTube's buttons. A Short is at most 3 minutes; the window shows the planned time. While it records, the bar hides until you point at the top of the window (**Esc** also stops).
+**Vertical video for YouTube Shorts.** In the same window, choose the size **Vertical 9:16 (YouTube Shorts)**, then a chapter or a first and last slide. The video is 1080 × 1920: your camera large above, the slide below with its words enlarged, and the bottom and right edge free for YouTube's buttons. A Short is at most 3 minutes; the window shows the planned time. While it records, the bar hides until you point at the top of the window (**Esc** also stops). From 2:45 the tab's title says that the Short is nearly full.
 
 ### Show pack and settings
 

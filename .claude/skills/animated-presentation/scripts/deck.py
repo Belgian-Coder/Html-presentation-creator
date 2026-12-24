@@ -1795,7 +1795,7 @@ DECK_ATTRIBUTES = set(DECK_ENUMS) | {   # file-format.md 3: every other attribut
     'data-deck-id', 'data-footer-text', 'data-loop', 'data-talk-minutes', 'data-routes', 'data-spotlight', 'data-editor-guides', 'data-saved-at',
     'data-preview-copy', 'data-no-editor', 'data-no-presenter', 'data-smart-transitions', 'data-optional-chapters', 'data-speaker-roles', 'data-sample-deck',
     'data-languages', 'data-decimal', 'data-thousands', 'data-review', 'data-review-of', 'data-narrated', 'data-narrated-id', 'data-rehearsal-audio',
-    'data-transcripts', 'data-cues', 'style', 'data-booth', 'data-ai', 'data-backdrop', 'data-glossary', 'data-show-pack', 'data-open-language'}
+    'data-transcripts', 'data-cues', 'style', 'data-booth', 'data-ai', 'data-backdrop', 'data-glossary', 'data-show-pack', 'data-open-language', 'data-cam', 'data-auto-zoom'}
 
 
 def check_deck_setting(name, value):

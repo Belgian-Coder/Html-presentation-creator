@@ -346,6 +346,7 @@
       newlyShown.forEach(element => countOnClick(element, true, false));   // its numbers count on this click
       runSafely('confetti', () => celebrateOnStep(scene, newlyShown));   // 🎉 also in ▶ Play, as when presenting (section 6)
       runSafely('video', () => updateVideos(scene, this.playStep));
+      editorCanvas.stageElement.dataset.talkZoom = editor.model.getElementById('deck').getAttribute('data-auto-zoom') || '';
       runSafely('zoom', () => zoomOnStep(scene, this.playStep, editorCanvas.stageElement));   // Zoom in on this click (css/13)
       editorCode.stepOnCanvas(this.playStep);   // ▶ with scripts: their onStep (section 20e)
       editor.renderPanel();

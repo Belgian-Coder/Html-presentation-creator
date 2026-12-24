@@ -18,3 +18,10 @@ test('the cutout list gives recording pixels and fractions, and a row without a 
   assert.equal(lines[2], '1,0.00,1,200,100,400,200,0.1250,0.1111,0.2500,0.2222,circle');
   assert.equal(lines[3], '1,2.50,2,0,0,0,0,0,0,0,0,none');
 });
+
+test('a row recorded at another window size keeps its own fractions', () => {
+  const box = { x: 100, y: 50, width: 200, height: 100, radius: '50%' };
+  const lines = obsCutoutCsv([{ take: 1, time: 0, slide: '1', box, size: [400, 200, 1] }], 800, 450, 2).trim().split('\n');
+  assert.match(lines[0], /window changed size/);
+  assert.equal(lines[2], '1,0.00,1,100,50,200,100,0.2500,0.2500,0.5000,0.5000,circle');
+});

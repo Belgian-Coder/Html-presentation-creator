@@ -2,7 +2,7 @@
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css; the .narrated-start and .video-card cards of css/review-narrated.css and css/editor-video-export.css */
 /*@ where: editor-only */
 /* ==== Record a take: the tab where you present and are recorded ==== */
-.deck.is-take-recording > :not(.stage, .glow, .take-bar, ) { visibility: hidden !important; }   /* (the controls bar, messages and key hints: never in the video) */
+.deck.is-take-recording > :not(.stage, .glow, .take-bar, .take-source) { visibility: hidden !important; }   /* (the controls bar, messages and key hints: never in the video) */
 .take-card { overflow-y: auto; }
 .take-card .take-mic { min-width: min(360px, 80vw); text-align: left; }
 .take-card .take-mic:empty { display: none; }
@@ -29,7 +29,6 @@
 .take-bar button[hidden] { display: none; }
 .take-bar.is-tucked { opacity: 0; transition: opacity .15s; }
 .take-bar.is-tucked:hover, .take-bar.is-tucked:focus-within { opacity: 1; }
-.take-bar.is-tucked.is-long { opacity: 1; left: auto; right: 8px; top: auto; bottom: 8px; transform: none; }
 .take-bar.is-long .take-label { color: #e5484d; font-weight: 700; }
 .editor-field.take-shorts[hidden], .editor-note.take-shorts[hidden] { display: none; }
 @media print { .take-bar { display: none !important; } }

@@ -38,13 +38,14 @@
     /** At start-up of a tab opened by Record a take: the kept take (from an earlier visit) or the Start card. */
     async setUp(options) {
       this.options = options;
+      this.chosenShape = options.shape;
       this.corner = options.camera;
       this.title = document.title;
       deck.classList.add('is-take');
       window.addEventListener('keydown', event => this.onKey(event), true);
       window.addEventListener('pagehide', () => this.release());
       this.segments = await this.stored();
-      if (this.segments.length) this.options.shape = this.segments[0].shape || '';   // (a kept take keeps its shape)
+      if (this.segments.length) this.options.shape = this.segments[0].shape || '';
       if (this.segments.length) this.showList(); else this.showStart();
     },
 
@@ -58,6 +59,7 @@
     closeCard() { if (this.card) { this.card.remove(); this.card = null; } },
     /** The Start card (`problem`: a ui key that says why the last try did not start). */
     showStart(problem, detail) {
+      this.options.shape = this.chosenShape;
       const picker = document.createElement('div');
       picker.className = 'take-mic';
       if (canRecordSound()) picker.appendChild(microphone.picker(true));
@@ -108,7 +110,7 @@
       const track = display.getVideoTracks()[0];
       if (!videoIsTab(track)) { display.getTracks().forEach(item => item.stop()); this.notStarted('take.wrongSurface', '', cut); return; }
       if (this.display !== display) {
-        if (this.mixer) { this.mixer.context.close().catch(() => {}); this.mixer = null; }   // (round 319: the old mix hears only the old share)
+        if (this.mixer) { this.mixer.context.close().catch(() => {}); this.mixer = null; }   // (the old mix hears the old share)
         if (this.display && this.display.getTracks) this.display.getTracks().forEach(item => item.stop());
         this.display = display;
         this.mode = await videoRecorder.narrow(track, this.options?.shape !== 'shorts');
@@ -405,7 +407,7 @@
           this.camera = camera;
         }
       }
-      if (this.options?.shape === 'shorts') return true;   // (the camera is drawn into the picture, not on the stage)
+      if (this.options?.shape === 'shorts') return true;   // (drawn into the picture)
       if (!this.bubble) this.bubble = cameraBubble.make(this.camera);
       else cameraBubble.show(this.bubble, this.camera);
       this.bubble.dataset.corner = this.corner || CAMERA_CORNERS[0];
@@ -441,7 +443,7 @@
       const toggle = this.bar.querySelector('.take-camera-toggle');
       toggle.textContent = ui('take.camera');
       toggle.setAttribute('aria-pressed', String(!!this.camera));
-      const tall = this.options?.shape === 'shorts';   // (the camera is fixed: the slide would jump)
+      const tall = this.options?.shape === 'shorts';   // (fixed camera)
       this.bar.querySelector('.take-camera-move').hidden = !this.camera || tall;
       toggle.hidden = tall;
     },

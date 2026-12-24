@@ -104,7 +104,7 @@
       context.fillStyle = background;
       context.fillRect(0, 0, 1280, 720);
       if (layout === 'slide' && backdrop) {
-        context.filter = 'blur(28px)';
+        context.filter = 'blur(' + 28 * scale + 'px)';   // (a filter counts canvas pixels, not the scaled ones)
         context.drawImage(backdrop, -60, -34, 1400, 788);
         context.filter = 'none';
         context.globalAlpha = 0.72;

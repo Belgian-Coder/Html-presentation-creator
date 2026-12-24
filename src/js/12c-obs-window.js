@@ -10,10 +10,15 @@
   /** The cutout list as CSV. `rows`: [{ take, time (s since the mark), slide, box (CSS px, or null: no cutout) }]; the size in pixels is times `ratio`. */
   function obsCutoutCsv(rows, width, height, ratio) {
     const px = value => Math.round(value * ratio), part = value => value.toFixed(4);
-    const head = '# window ' + px(width) + 'x' + px(height) + ' px, devicePixelRatio ' + ratio + '; time_s counts from the sync mark\n' +
+    const changed = rows.some(row => row.size && String(row.size) !== String([width, height, ratio]));
+    const head = '# window ' + px(width) + 'x' + px(height) + ' px, devicePixelRatio ' + ratio + '; time_s counts from the sync mark' +
+      (changed ? '; the window changed size: each row\'s fractions are of the window at that time' : '') + '\n' +
       'take,time_s,slide,x_px,y_px,width_px,height_px,x,y,width,height,shape\n';
-    return head + rows.map(({ take, time, slide, box }) => [take, time.toFixed(2), slide, ...(box ? [px(box.x), px(box.y), px(box.width), px(box.height),
-      part(box.x / width), part(box.y / height), part(box.width / width), part(box.height / height), box.radius === '50%' ? 'circle' : 'rounded'] : [0, 0, 0, 0, 0, 0, 0, 0, 'none'])].join(',')).join('\n') + '\n';
+    return head + rows.map(({ take, time, slide, box, size }) => {
+      const [wide, high, scale] = size || [width, height, ratio], at = value => Math.round(value * scale);
+      return [take, time.toFixed(2), slide, ...(box ? [at(box.x), at(box.y), at(box.width), at(box.height),
+        part(box.x / wide), part(box.y / high), part(box.width / wide), part(box.height / high), box.radius === '50%' ? 'circle' : 'rounded'] : [0, 0, 0, 0, 0, 0, 0, 0, 'none'])].join(',');
+    }).join('\n') + '\n';
   }
   /** YouTube chapter lines ("00:00 Title") from the last take's rows [{ take, time (s since the mark), name }]; `end` (s): when they are copied. Slides with the same title are one chapter; the first is 00:00, each lasts 10 s as printed; '' under 3 chapters. */
   function youtubeChapters(rows, titleFor, end) {
@@ -207,7 +212,7 @@
       const slide = slideNumberText(state.currentIndex), now = JSON.stringify([slide, box]);
       if (now === this.log.last) return;
       this.log.last = now;
-      this.log.rows.push({ take: this.log.take, time: (Date.now() - this.log.start) / 1000, slide, name: currentScene().dataset.name, box });
+      this.log.rows.push({ take: this.log.take, time: (Date.now() - this.log.start) / 1000, slide, name: currentScene().dataset.name, box, size: [window.innerWidth, window.innerHeight, window.devicePixelRatio] });
       try { sessionStorage.setItem(this.KEY, JSON.stringify(this.log)); } catch (e) { /* kept in this window */ }
     },
     /** The cutout list as text, or '' before the first mark. */
@@ -291,12 +296,13 @@
       if (want && !this.stream && !this.asking && !this.failed) this.acquire();
       if (!want && this.stream) this.release();   // (no camera on this slide: its light goes out)
       this.record(box);
-      const state = JSON.stringify([layout, frame, covered, way, this.color, this.test, !!this.stream, this.failed]);
-      if (state === this.last) {
+      if (this.ending && this.ending.at !== state.currentIndex) this.showEnd(false);
+      const look = JSON.stringify([layout, frame, covered, way, this.color, this.test, !!this.stream, this.failed]);
+      if (look === this.last) {
         if (++this.beat % 5 === 0) this.tellOwner();   // (once a second: a reloaded presenter, or one that missed the first word, learns it)
         return;
       }
-      this.last = state;
+      this.last = look;
       const pane = layout.pane;
       this.pane.style.cssText = pane ? 'left:' + pane.x + 'px;top:' + pane.y + 'px;width:' + pane.width + 'px;height:' + pane.height + 'px' : 'left:0;top:0;width:100%;height:100%;visibility:hidden';
       this.box.classList.toggle('is-bordered', frame.startsWith('border'));
@@ -315,7 +321,6 @@
         this.box.querySelector('span').textContent = way === 'window' && this.failed ? ui('obs.cameraFailed') : this.test ? Math.round(box.width * ratio) + ' × ' + Math.round(box.height * ratio) + ' @ ' + Math.round(box.x * ratio) + ', ' + Math.round(box.y * ratio)
           : way === 'later' && !this.log && this.clash() ? ui('obs.keyClash') : '';   // (no words in the opening once a take runs: they would be keyed out too)
       }
-      if (this.ending && this.ending.at !== state.currentIndex) this.showEnd(false);
       fitStageToWindow();
       this.tellOwner();
     },

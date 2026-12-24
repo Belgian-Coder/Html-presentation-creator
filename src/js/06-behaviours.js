@@ -259,7 +259,8 @@
   /** Zoom on each click (data-auto-zoom="on" on the deck): what this click brings, when the slide allows it. An item of a list takes the whole list. */
   function autoZoomItems(scene, step, host) {
     const deckElement = scene.ownerDocument.getElementById('deck');
-    if (!deckElement || deckElement.getAttribute('data-auto-zoom') !== 'on' || scene.getAttribute('data-auto-zoom') === 'off' || motion.reduced) return [];
+    const talk = host.dataset?.talkZoom ?? deckElement?.getAttribute('data-auto-zoom');   // (▶ Play: the editor's unsaved setting)
+    if (talk !== 'on' || scene.getAttribute('data-auto-zoom') === 'off' || motion.reduced) return [];
     if (scene.querySelector('.fx-webcam, .fx-zoom-detail, .fx-line-draw, .fx-parallax, .fx-cube') || scene.matches('.fx-zoom-detail, .fx-line-draw, .fx-parallax, .fx-cube')) return [];
     if (pointerTools.zoom || host.classList.contains('is-inking') || host.querySelector('.ink-layer path') || scene.querySelector('.ink-kept path')) return [];   // (the Z zoom, or lines that would no longer be on what they mark)
     return Array.from(scene.querySelectorAll('[data-reveal-step]'))

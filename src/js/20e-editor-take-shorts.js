@@ -100,12 +100,13 @@
   function shortsCamera() { return navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false }); }
   /** What the recording tab's address says about a vertical take. */
   function shortsOptions(found) { return { shape: found.read('shape') === 'shorts' ? 'shorts' : '', crops: shortsDecode(found.read('crops')) }; }
-  /** The recording bar says, at `ms`, when a Short gets too long (and then shows). */
+  /** The recording bar and the tab's title say, at `ms`, when a Short gets too long (not on the page itself: that would be recorded). */
   function shortsBar(options, bar, ms) {
     if (!bar || options?.shape !== 'shorts') return;
     const label = ms >= SHORTS.maxMs ? 'take.shortsOver' : ms >= SHORTS.warnMs ? 'take.shortsNear' : 'take.recording';
     bar.classList.toggle('is-long', label !== 'take.recording');
     bar.querySelector('.take-label').textContent = ui(label);
+    if (label !== 'take.recording') document.title = ui(label) + ' · ' + document.title;
   }
 
   /* Region Capture, not Element Capture: the composer got no frames from an element share. So the bar, over that region, hides until pointed at. */
