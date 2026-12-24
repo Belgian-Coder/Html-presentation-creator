@@ -2,7 +2,9 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
-## Next release
+## 1.0.15 (24 December 2026)
+
+Present with OBS: a clean window to record with your camera in it, and fixes for translations, charts, the reading view and the presenter.
 
 - Present with OBS: a clean slide window to record, with your camera in a corner, beside the slide, half or full screen (set for the talk or per slide), or a colour opening for your camera in OBS. The guide shows the set-up.
 - A translation you type or import is no longer treated as the layout's example text.
