@@ -1,6 +1,6 @@
 ---
 description: "Retake and long-silence markers for a talk recorded in OBS: one list, as text and as an EDL for DaVinci Resolve"
-status: planned
+status: built
 ---
 
 # Markers for retakes and long silences (F6)
@@ -31,4 +31,6 @@ phone remote and Stream Deck buttons.
 **Check:** unit tests (silence helper, list, text, EDL); browser flow r346: `S`, `A`, both files hold the retake;
 import the EDL in DaVinci Resolve (needs the owner's screen to be free).
 
-- [ ] retake key and button, files  - [ ] silence detection  - [ ] guide, release note
+- [x] retake key and button, files  - [x] silence detection  - [x] guide, release note
+
+The owner released it without the DaVinci Resolve import check (24 December 2026).
