@@ -30,6 +30,15 @@ export function workspace() {
 export const unstamped = html => html.replace(/ data-built-from="[^"]*"/, '');
 export const built = readFileSync(join(ROOT, 'Presentation.html'), 'utf8');
 
+/** The page with its packed blocks unpacked (build.py unpack_page). */
+function unpacked(w, html) {
+  const file = join(w.dir, 'compare.html');
+  writeFileSync(file, html);
+  const result = spawnSync(PYTHON, ['-c', 'import sys, build; sys.stdout.buffer.write(build.unpack_page(open(sys.argv[1], encoding="utf-8").read()).encode("utf-8"))', file], { cwd: w.dir, encoding: 'utf8', maxBuffer: 1 << 28 });
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout;
+}
+
 /** Extracts `html` (packed as built, or plain) into a fresh workspace and checks that building gives `html` back (unpacked, for a plain one); returns the workspace and what changed. */
 export function roundTrip(html) {
   const w = workspace();
@@ -37,6 +46,10 @@ export function roundTrip(html) {
   const output = w.run('--extract', w.saved, ...(html.includes(' data-built-from="') ? [] : ['--force']));   // (a page made by hand says no source)
   w.run();
   const rebuilt = w.read('Presentation.html');
-  assert.equal(unstamped(html.includes('<script data-deck-unpack') ? rebuilt : sourcePage(w.dir)), unstamped(html));   // (a plain page in: src/ holds it as it came, the build packs it again)
+  const packed = html.includes('<script data-deck-unpack');
+  const got = packed ? rebuilt : sourcePage(w.dir);
+  // (another zlib, as Apple's, packs the same text into other bytes: then the unpacked pages must be the same)
+  const same = unstamped(got) === unstamped(html);
+  assert.equal(unstamped(same || !packed ? got : unpacked(w, got)), unstamped(same || !packed ? html : unpacked(w, html)));
   return { ...w, output };
 }
