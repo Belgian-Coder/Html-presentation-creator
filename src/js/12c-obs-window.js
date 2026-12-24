@@ -83,7 +83,7 @@
       this.last = state;
       const pane = layout.pane;
       this.pane.style.cssText = pane ? 'left:' + pane.x + 'px;top:' + pane.y + 'px;width:' + pane.width + 'px;height:' + pane.height + 'px' : 'left:0;top:0;width:100%;height:100%;visibility:hidden';
-      this.box.hidden = !box;
+      this.box.hidden = !box || (this.way === 'window' && !!this.asking && !this.test);   // (no black box while the camera starts)
       deck.classList.toggle('is-obs-test', this.test);
       if (box) {
         this.box.style.cssText = 'left:' + box.x + 'px;top:' + box.y + 'px;width:' + box.width + 'px;height:' + box.height + 'px;border-radius:' + box.radius +

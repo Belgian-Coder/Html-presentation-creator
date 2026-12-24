@@ -85,9 +85,8 @@
       const heavy = !found.length && this.topHeavyOf(copy);   // (round 256: content that ends high with empty room below; Centre in the free room)
       if (heavy) found.push([twin(content), ui('editor.checkTopHeavy', { percent: heavy }), ['centre'], 'heavy']);
       // a corner camera of the OBS window that lies over words or pictures (when the talk or the slide says where the camera is, or this browser has opened the OBS window)
-      const obsUsed = () => { try { return !!localStorage.getItem(DECK_ID + '-deck.obsWindow'); } catch (e) { return false; } };
       const talk = editor.model.getElementById('deck');
-      if ((scene.hasAttribute('data-cam') || talk.hasAttribute('data-cam') || obsUsed()) && !copy.querySelector('.fx-webcam')) {
+      if ((scene.hasAttribute('data-cam') || talk.hasAttribute('data-cam') || this.obsUsed()) && !copy.querySelector('.fx-webcam')) {
         const cam = cameraPlaceFor(talk, scene), slide = copy.getBoundingClientRect();
         const under = Array.from(copy.querySelectorAll('h1, h2, h3, p, li, td, th, blockquote, b, small, img, pre, h4, figcaption, figure.chart, video, .stat-value, .count-up')).find(element => {
           if (element.closest('.speaker-notes, [hidden]')) return false;
@@ -121,12 +120,14 @@
       const slide = copy.getBoundingClientRect(), share = (Math.max(...blocks.map(block => block.getBoundingClientRect().bottom)) - slide.top) / slide.height;
       return share > 0 && share < CONFIG.editor.topHeavyShare ? Math.round(share * 100) : 0;
     },
+    /** True once this browser has opened the OBS window: its camera then has a default place. */
+    obsUsed() { try { return !!localStorage.getItem(DECK_ID + '-deck.obsWindow'); } catch (e) { return false; } },
     /** What every slide's measurement depends on besides its own HTML: theme, custom CSS, deck settings, interface and slide language, and the files (name, length and end of each: cheap). */
     measureEnvironment() {
       const deckElement = editor.model.getElementById('deck'), custom = editor.model.getElementById('deckCustomCss');
       const assets = editor.modelAssets(), files = Object.keys(assets).map(name => name + ':' + assets[name].length + ':' + assets[name].substr(assets[name].length >> 1, 16) + assets[name].slice(-16)).join(' ');
       return [editorLanguages.code(), editorLanguages.originalCode(), files, document.documentElement.getAttribute('style'), document.documentElement.className, custom ? custom.textContent : '',
-        deckElement ? Array.from(deckElement.attributes).map(attribute => attribute.name + '=' + attribute.value).join(' ') : '', ui('editor.checkTextBox')].join('\n');
+        deckElement ? Array.from(deckElement.attributes).map(attribute => attribute.name + '=' + attribute.value).join(' ') : '', ui('editor.checkTextBox'), this.obsUsed()].join('\n');
     },
     /** The model's element at the same place as an element of a slide's copy (null when the copy differs there). */
     modelTwinOf(element, copy, modelScene) {
