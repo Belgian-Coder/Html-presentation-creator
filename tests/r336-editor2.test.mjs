@@ -150,7 +150,7 @@ test('a CSV saved by Excel keeps its accents', () => {
 test('removing a language removes its recordings, and the question says so', () => {
   const scene = element({ 'data-narration-fr': 'voice', 'data-narration': 'keep' }), assets = { voice: 1, keep: 2 }, asked = [];
   const context = load(['removeLanguage'], { askToConfirm: words => { asked.push(words); return true; }, ui, machineTranslation: {}, editorCanvas: { finishTyping() {} }, translationMarks: { dropLanguage() {} },
-    dropStoredLanguage() {}, deckLanguages: { NARRATION: ['data-narration', 'data-narration-captions'] }, assetRefsOf: () => [{ name: 'keep' }], dataBlocks: { readable: () => true }, hasOwn: Object.hasOwn, writeAssetsOf() {},
+    dropStoredLanguage() {}, dropGlossaryLanguage() {}, deckLanguages: { NARRATION: ['data-narration', 'data-narration-captions'] }, assetRefsOf: () => [{ name: 'keep' }], dataBlocks: { readable: () => true }, hasOwn: Object.hasOwn, writeAssetsOf() {},
     editor: { modelScenes: () => [scene], model: { querySelectorAll: () => [] }, edit: run => run(), modelAssets: () => assets, changedNodes: new Set() } });
   context.removeLanguage.call({ list: () => [{ code: 'fr', name: 'Français' }], code: () => '', writeList() {} }, 'fr');
   assert.deepEqual(asked, ['editor.transRemoveAskSound']);
