@@ -431,6 +431,15 @@ On a touch screen a swipe sideways over the text turns the slide; on a phone lyi
   3. Give your talk. Then press **Add me later: save the cutout list** (or **L**). The CSV file has the place and size of the opening for each slide, in recording pixels and as fractions, with times counted from the mark.
   4. In your video editor, put the camera recording under the slide recording. Line up the beep with the flash. Remove the colour with a chroma key, and raise its blend a little for soft edges. Move and scale your head to the place in the list.
   The mark shows and sounds in *Add me later* only.
+
+- **Record the camera as its own file.** In *Add me later* the app can record your camera and microphone beside the OBS recording, so the head can be made larger, moved or left out afterwards.
+  1. Close the camera in OBS and other programs: many webcams open in one program at a time.
+  2. Start the recording in OBS. Then press **R** in the OBS window, or **Add me later: record camera** in **Connect**. A red note in the presenter view shows the time, the size and the picture size. Check OBS's own red dot too: the app cannot see OBS.
+  3. Press the sync mark (**S**). Its flash is in the OBS recording and its beep in the camera's sound (not when you wear headphones: clap instead). Press it again at the end to check the line-up there.
+  4. Press **R** again. The presenter view saves the file (MP4 where the browser can) and, after a mark, a small `.csv` with the mark's time in that file.
+  5. In your video editor, put the camera file under the slides and line up the beep with the flash.
+  The recording is also kept in this browser until the next one starts. After a crash or a closed window, open **Connect** and press **Save camera recording**. One hour takes about 3.6 GB.
+  Measured with a test picture and tone, not with a real camera and microphone: check the end of a long recording in your editor. If the sound drifts there, convert the camera file to a constant frame rate first.
   Never record with the test picture (**T**) on. A really transparent opening is not there yet.
 - **YouTube chapters.** Press **OBS: sync mark** in **Connect** (or **S** in the OBS window) right after you start recording; in the other camera ways nothing shows in the video. After the talk, **Connect › Copy YouTube chapters** and paste the lines into the video description. Slides with the same title are one chapter, chapters under 10 seconds join the one before, and YouTube needs at least 3. Going back to an earlier slide gives its title a second line. When the browser refuses the clipboard, a text file is saved.
 - **The picture freezes or is black.** Keep the window visible: a covered or minimised window can stop drawing. If Window Capture is black, turn off *Use hardware acceleration* in Chrome's settings and restart Chrome, or use OBS's *Display Capture*.

@@ -18,7 +18,7 @@ OBS shows no camera, so the browser can have it. In the other two ways `R` says 
   when only WebM is there). 8 Mbit/s, about 3.6 GB an hour.
 - **Crash safe:** 1 s chunks go to IndexedDB (`<deck>-camera`, the owner deck for a preview copy), never held in memory.
   `storage.persist()`; a warning under 5 GB free. A stopped take is saved by the **presenter view** (same store, so no
-  download bar over the OBS window) and kept until the next recording, which first saves an unsaved one and then drops it.
+  download bar over the OBS window) and kept until the next recording; an unsaved one stays until it is saved.
   *Save camera recording* in Connect gives it again, also after a crash. No questions to answer.
 - **Full disk, lost or busy camera:** the recorder stops, keeps what was written, and says why ("close the camera in OBS").
 - **Seeing that it runs:** the OBS window draws nothing. It sends state each second; a chip in the presenter view shows
@@ -36,4 +36,4 @@ chunks land in IndexedDB, reload still offers the take, the save is a video; oth
 ends: ffmpeg measures the offset at the start and at the end (within 100 ms). One clock only: drift between a real
 camera and microphone, and Resolve itself, stay for the owner's trial, and the guide says so.
 
-- [ ] recorder, keys, chip, Connect rows  - [ ] guide, release note  - [ ] 20-minute measurement
+- [x] recorder, keys, chip, Connect rows  - [x] guide, release note  - [ ] 20-minute measurement
