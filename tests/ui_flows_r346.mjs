@@ -122,4 +122,15 @@ export async function r346({ evaluate, waitFor, check, press, freshPage, startEd
   await evaluate(`document.querySelector('.presenter-connect').click()`);
   check(await waitFor(`(b => b && b.offsetParent !== null && (b.click(), true))(document.querySelector('[data-connect-run="obs-markers"]'))`, 5000), 'r346: Connect has no Save markers');
   check(await waitFor(`window.__saved.some(f => /markers\.txt$/.test(f.file) && f.text.includes(' Retake')) && window.__saved.some(f => /markers\.edl$/.test(f.file) && f.text.includes('ResolveColorRed |M:Retake'))`, 5000), 'r346: the marker files lack the retake');
+  // F9: a thumbnail from the title slide: three proposals, saved as a 3840 x 2160 JPEG under YouTube's 2 MB
+  if (!check(await startEditor(1366, 900, false, page, 'numbers'), 'r346: the editor did not open again')) return;
+  await evaluate(`(() => { window.__thumbs = []; HTMLAnchorElement.prototype.click = function () { const file = this.download; fetch(this.href).then(r => r.blob()).then(async blob => { const bitmap = await createImageBitmap(blob); window.__thumbs.push({ file, size: blob.size, width: bitmap.width, height: bitmap.height }); }); }; })(); 1`);
+  await evaluate(`document.getElementById('editorMenu-file').click(); 1`);
+  check(await waitFor(`(b => b && (b.click(), true))([...document.querySelectorAll('[role^=menuitem]')].find(e => /Share and export/.test(e.textContent)))`, 5000), 'r346: no Share and export in File');
+  await waitFor(`(b => b && (b.getAttribute('aria-expanded') === 'true' || (b.click(), true)))(document.querySelector('.share-more-toggle'))`, 5000);
+  check(await waitFor(`(b => b && (b.click(), true))(document.querySelector('.share-card[data-card="images"] [data-choice="thumbnail"]'))`, 5000), 'r346: the Images card has no thumbnail choice');
+  await evaluate(`document.querySelector('.share-card[data-card="images"] [data-go]').click(); 1`);
+  check(await waitFor(`document.querySelectorAll('.editor-dialog:not([hidden]) .thumb-choice canvas').length === 3 && !document.querySelector('.editor-dialog:not([hidden]) .thumb-go').disabled`, 20000), 'r346: no three thumbnail proposals');
+  await evaluate(`document.querySelector('.editor-dialog:not([hidden]) .thumb-go').click(); 1`);
+  check(await waitFor(`window.__thumbs.some(t => /-thumbnail\\.jpg$/.test(t.file) && t.width === 3840 && t.height === 2160 && t.size <= 2000000)`, 20000), 'r346: no thumbnail under 2 MB was saved');
 }

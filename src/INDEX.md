@@ -101,7 +101,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-core-2.css [editor], 175 lines: Section 13, editor: editor panel, Element tab, picture tools, Crop, the draft and stalled-save questions, the template picker (second half of editor-core)
 - css/editor-help-versions.css [editor], 130 lines: Section 13, editor: Help and learning (shortcuts sheet, What's new, the pop-ups of the ⓘ), File › Earlier versions, the Layout tip chip, First steps
 - css/editor-dialogs.css [editor], 154 lines: Section 13: editor dialogs (versions, tables, grid tools, Fit my talk), first part; continues in editor-dialogs-export.css
-- css/editor-dialogs-export.css [editor], 236 lines: Section 13: editor dialogs, second part: save slides as pictures, reading version, pictures and media, captions
+- css/editor-dialogs-export.css [editor], 240 lines: Section 13: editor dialogs, second part: save slides as pictures, reading version, pictures and media, captions
 - css/editor-dialogs-2.css [editor], 197 lines: Section 13: editor dialogs: languages, narration, shrink pictures, compare talk versions, + New slide and New presentation starters, second half of editor-dialogs
 - css/editor-find-share.css [editor], 214 lines: Section 13: editor windows: Find and replace bar, outline, translations and talk versions polish, and the Share and export cards
 - css/editor-new-presentation.css [editor], 82 lines: Section 13: editor windows: After Save and the New presentation theme strip and how to start
@@ -145,7 +145,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 20 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 416 lines: The settings panel markup (filled by the script): Quick (tiles, js 13-settings-quick), then a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY; a card's description is one line, the rest in its How it works fold; data-ui-viewer is the text of a copy for viewing
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 8117 lines, 502 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 8129 lines, 503 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/slide-texts.html, 132 lines: SLIDE TEXTS JSON block: the few words the effects draw inside a slide, in the slides' language (en, nl, fr)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
@@ -351,6 +351,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-office-read.js [editor], 476 lines: Section 17: zipReader (reads a zip in the browser: stored and deflated entries), xmlTree (a small XML reader) and officeOutline (a PowerPoint or Word file as slides: titles, points, pictures, notes; pure)
 - js/17-editor-office-import.js [editor], 271 lines: Section 17: officeImport, File › Import › Slides from a PowerPoint or Word file… (also a .pptx or .docx dropped on the slide): the window that lists what comes in, then the slides as one undo step
 - js/17-editor-carousel.js [editor], 231 lines: Section 17: carouselExport (chosen slides on square 1:1 or portrait 4:5 pages for a social post: a PDF and/or a zip of PNG pictures), carouselLayout and carouselPdf
+- js/17-editor-thumbnail.js [editor], 158 lines: Section 17: thumbnailMaker (File › Share and export… › Images › YouTube thumbnail): three 16:9 proposals from the title slide, thumbnailFit and thumbnailBoxes
 - js/17-editor-export.js [editor], 379 lines: Section 17: exportScope and editorShowPack (which slides go in a shared copy; the show pack)
 - js/17-editor-reading-version.js [editor], 269 lines: Section 17: readingVersion, File › Share and export… › Reading version (one long accessible page of the talk: texts, tables, pictures, notes)
 - js/17-editor-reading-version-2.js [editor], 35 lines: Section 17: the reading version's readers for radar, slope, dumbbell and bubble charts (their rows as tables)
@@ -488,7 +489,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20b-motion-timeline.js [editor], 161 lines: Section 20b: editorMotion methods for the timeline of the Animations tab (ruler, rows, playhead)
 - js/20b-motion-path.js [editor], 453 lines: Section 20b: editorMotion methods for Record, the easing window, motion path
 - js/20b-motion-path-2.js [editor], 390 lines: Section 20b: editorMotion methods for drawing a path and morph pairing, second half of 20b-motion-path
-- js/20c-editor-commands.js [editor], 201 lines: Section 20c: COMMANDS table (every action of Find an action, the menus and the bars)
+- js/20c-editor-commands.js [editor], 202 lines: Section 20c: COMMANDS table (every action of Find an action, the menus and the bars)
 - js/20c-commands-menu-table.js [editor], 159 lines: Section 20c: wordCount, MENUS (the menu bar), MENU_HINT_LINES, MENU_SHORT_LABELS, MENU_ONLY, SEARCH_WORDS, COMMAND_WORDS, MENU_OF, menuPathOf
 - js/20c-editor-commands-2.js [editor], 349 lines: Section 20c: COMMAND_ICONS, COMMAND_INTERNET, SUBMENU_ICONS, PALETTE_GROUPS, commandScore, paletteSort, TIPS, editorTour (guided tour), editorA11y, editorTip, second half of 20c-editor-commands
 - js/20c-commands-menus.js [editor], 278 lines: Section 20c: the start of `editorCommands`: set-up, the text bar (bold, size, colours, link) and tips
@@ -514,7 +515,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20e-editor-layout-chip.js [editor], 402 lines: Section 20e: editorLayoutChip, the one-line tip under a slide just made from a layout with repeated items (what Enter, Ctrl+D, a drag and a click on a number do there); galleryChoice, where dropped photos go; overlayRoom, the floating parts never on each other; dupFill, Fill the row / Make a grid from the Ctrl+D ghost
 - js/20e-editor-tray.js [editor], 161 lines: Section 20e: editorTray, the one row under the top bar that holds the floating parts on a small window with a mouse (round 246): the photo chooser, the layout tip, the Ctrl+D fill chip, the selection bar and the messages, never over the slide
 - js/20e-editor-smart-place.js [editor], 169 lines: Section 20e: smart placement on Insert (round 249): freeSpot, the biggest free part of the slide for a new shape or icon (pure), and smartPlace: the block placed there, a Make room chip when the slide has no room, a short ghost from the menu to the spot
-- js/20e-editor-share.js [editor], 243 lines: Section 20e: editorShare, File › Share and export…: one window of cards, one card per outcome, each running an existing save, print or export command
+- js/20e-editor-share.js [editor], 244 lines: Section 20e: editorShare, File › Share and export…: one window of cards, one card per outcome, each running an existing save, print or export command
 - js/20e-editor-copy-receipt.js [editor], 117 lines: Section 20e: editorCopyReceipt (round 249), "What leaves with this copy" in each Save a copy… window and on the page cards of Share and export: the slides, files and languages a copy holds, the language it opens in, and what COPY_POLICY took out, row by row, counted on the copy as editor.finishCopy makes it for the save (round 250: the same steps serialize writes)
 - js/20e-editor-output-scope.js [editor], 165 lines: Section 20e: outputScope (round 304), which slides every output of the editor holds: All slides or one talk version, with or without the backup slides; the "Slides to output" bar of Share and export, the Print choice and the version field of Video and Record a take
 - js/20e-editor-video-export.js [editor], 472 lines: Section 20e: videoExport, File › Share and export… as video…: the deck plays by itself in a new tab that records its own slide (screen share of this tab, cut to the stage) into a WebM or MP4 file

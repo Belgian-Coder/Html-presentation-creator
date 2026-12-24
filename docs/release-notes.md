@@ -4,6 +4,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+- *Share and export… › Images › YouTube thumbnail* makes three proposals from your title slide, with room for your photo.
 - *Record a take* can make a vertical video for YouTube Shorts: your camera above, the slide below with larger words, for a chapter or a few slides.
 - On a Mac the editor's top bar stays one row, *Share* fits its window, and on a phone *✓ Done* sits above the status bar.
 - Present with OBS has *Add me later*: record with an empty opening in one colour and put your head in afterwards, with a sync mark and a list of where the opening is on each slide. The guide shows how OBS can record the opening as really transparent.

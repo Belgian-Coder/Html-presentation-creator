@@ -51,7 +51,7 @@
       return '';
     },
     /** Round 287: the copies Share and export already offers as choices: not palette rows of their own; their names and words find Share and export instead (the commands stay for the cards, Show me and the menus; Save one language… stays a row: its window is not on a card). */
-    SHARE_PALETTE_FOLDED: ['export-clean', 'export-no-presenter', 'export-slides-only', 'review-copy', 'show-pack', 'narrated-copy', 'reading-version', 'save-pictures', 'export-carousel', 'print-handout', 'print-lines', 'print-cues', 'export-video', 'record-take'],
+    SHARE_PALETTE_FOLDED: ['export-clean', 'export-no-presenter', 'export-slides-only', 'review-copy', 'show-pack', 'narrated-copy', 'reading-version', 'save-pictures', 'export-carousel', 'export-thumbnail', 'print-handout', 'print-lines', 'print-cues', 'export-video', 'record-take'],
     /** Round 308: true for a command that goes on the internet (Picture from the web, the icon search) or must first download a model: Find an action puts it after an offline one. */
     needsInternet(id) {
       const kind = typeof COMMAND_INTERNET[id] === 'function' ? runSafely('editor: internet mark', () => COMMAND_INTERNET[id]()) : COMMAND_INTERNET[id];

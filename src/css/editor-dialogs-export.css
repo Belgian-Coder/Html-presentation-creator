@@ -234,3 +234,7 @@ audio.capedit-player { background: none; max-height: none; }
 @media (max-width: 1799px), (max-height: 899px) { .share-card[data-card="selfrunning"] .share-actions > .copy-receipt { flex-basis: 100%; order: -1; text-align: start; } }   /* (the narrated lesson matches Get feedback: the receipt on a line above the button; not on a big screen, where the three rows must fit) */
 .share-card:is([data-card="audience"], [data-card="feedback"]) .share-actions > .copy-receipt { text-align: start; }
 .share-actions > .copy-receipt > summary { font-weight: 500; }
+.thumb-list { display: flex; flex-wrap: wrap; gap: 12px; }
+.thumb-choice { display: flex; align-items: flex-start; gap: 6px; flex: 1 1 220px; max-width: 340px; cursor: pointer; }
+.thumb-choice canvas { width: 100%; min-width: 0; height: auto; border-radius: 6px; }
+.thumb-choice input:checked + canvas { outline-style: solid; outline-width: 3px; outline-color: var(--color-accent); }

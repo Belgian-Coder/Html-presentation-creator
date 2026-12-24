@@ -187,6 +187,7 @@
     ['save-pictures', 'cmd.savePictures', '', () => slidePictures.open()],
     ['export-pptx', 'cmd.exportPptx', '', () => pptxExport.open()],
     ['export-carousel', 'cmd.exportCarousel', '', () => carouselExport.open()],
+    ['export-thumbnail', 'cmd.exportThumbnail', '', () => thumbnailMaker.open()],
     ['reading-version', 'cmd.readingVersion', '', () => readingVersion.open()],
     ['media-inventory', 'cmd.mediaInventory', '', () => mediaInventory.open()],
     ['shrink-file', 'cmd.shrinkFile', '', () => fileShrink.open()],   // Make this file smaller…

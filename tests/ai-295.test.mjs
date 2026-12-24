@@ -95,7 +95,7 @@ test('Share and export: "Save" saves at once, "Choose and save…" when a second
   assert.equal(uiText('share.save'), 'Save');
   assert.equal(uiText('share.saveChoose'), 'Choose and save…');
   const share = readRepo('src/js/20e-editor-share.js');
-  assert.match(share, /id: 'images', icon: 'image', badge: 'PNG', badges: \{ carousel: 'PDF', pptx: 'PPTX' \}/);
+  assert.match(share, /id: 'images', icon: 'image', badge: 'PNG', badges: \{ carousel: 'PDF', pptx: 'PPTX', thumbnail: 'JPEG' \}/);
   for (const id of ['elsewhere', 'images', 'reading']) assert.match(share, new RegExp("id: '" + id + "'[^\\n]*asks: true"), id);
   assert.equal(fillIn(uiText('toast.noSlideNamed'), { name: 'x' }), 'No slide is named “x”: the talk starts at its first slide.');
 });

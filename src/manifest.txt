@@ -324,6 +324,7 @@ js/17-editor-pptx.js
 js/17-editor-office-read.js
 js/17-editor-office-import.js
 js/17-editor-carousel.js
+js/17-editor-thumbnail.js
 js/17-editor-export.js
 js/17-editor-reading-version.js
 js/17-editor-reading-version-2.js

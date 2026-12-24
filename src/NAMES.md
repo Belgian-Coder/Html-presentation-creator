@@ -287,6 +287,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/17-editor-office-read.js: zipReader, xmlTree, officeOutline. Methods: zipReader.kindOf, zipReader.isEncrypted, zipReader.entries, zipReader.bytesOf, zipReader.open, xmlTree.decode, xmlTree.parse, xmlTree.local, xmlTree.attr, xmlTree.kids, xmlTree.first, xmlTree.all, officeOutline.resolve, officeOutline.relsPath, officeOutline.rels, officeOutline.words, officeOutline.tableRows, officeOutline.tableCells, officeOutline.tableOf, officeOutline.picture, officeOutline.pptx, officeOutline.pptxSlide, officeOutline.pptxShape, officeOutline.pptxNotes, officeOutline.docxStyles, officeOutline.docxBlocks, officeOutline.docx, officeOutline.docxSlides, officeOutline.addTable, officeOutline.firstSentence, +4 more
 - js/17-editor-office-import.js: officeImport
 - js/17-editor-carousel.js: CAROUSEL_SHAPES, CAROUSEL_MAX_PAGES, carouselExport, carouselLayout, carouselExtendEdges, carouselEdgeSpread, carouselCrop, carouselFit, carouselPdf
+- js/17-editor-thumbnail.js: THUMBNAIL_LIMIT, THUMBNAIL_LAYOUTS, thumbnailWords, thumbnailBoxes, thumbnailFit, thumbnailMaker
 - js/17-editor-export.js: exportScope, editorShowPack
 - js/17-editor-reading-version.js: readingDate, readingVersion
 - js/17-editor-reading-version-2.js: chartChange

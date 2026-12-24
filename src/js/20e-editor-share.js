@@ -27,9 +27,10 @@
       ['handout', 'share.print.handout', 'print-handout', { previewCopy: true, withoutEditor: true }],
       ['lines', 'share.print.lines', 'print-lines', { previewCopy: true, withoutEditor: true, withoutNotes: true }],
       ['cues', 'share.print.cues', 'print-cues', { previewCopy: true, cueSheet: true }, hasPresenterView]] },
-    { id: 'images', icon: 'image', badge: 'PNG', badges: { carousel: 'PDF', pptx: 'PPTX' }, pic: 'strip', asks: true, variants: [
+    { id: 'images', icon: 'image', badge: 'PNG', badges: { carousel: 'PDF', pptx: 'PPTX', thumbnail: 'JPEG' }, pic: 'strip', asks: true, variants: [
       ['pictures', 'share.images.pictures', 'save-pictures', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
       ['carousel', 'share.images.carousel', 'export-carousel', { previewCopy: true, withoutNotes: true }],
+      ['thumbnail', 'share.images.thumbnail', 'export-thumbnail', { previewCopy: true, withoutNotes: true }],
       ['pptx', 'share.images.pptx', 'export-pptx', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }]] },   // (PowerPoint: a picture per slide with its title; the speaker notes only when ticked in its window)
     { id: 'video', icon: 'video', badge: 'MP4', pic: 'slide', go: 'video.record', needs: () => (videoCanRecord() ? '' : ui('video.unsupported')), variants: [
       ['auto', 'share.video.auto', 'export-video', { previewCopy: true, withoutNotes: true }],
