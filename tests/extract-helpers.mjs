@@ -39,6 +39,13 @@ function unpacked(w, html) {
   return result.stdout;
 }
 
+/** `got` is the page `want`, without the source stamp. Another zlib, as Apple's, packs the same text into other bytes: then the unpacked pages must be the same. */
+export function assertSamePage(w, got, want) {
+  if (unstamped(got) === unstamped(want)) return;
+  const packed = want.includes('<script data-deck-unpack');
+  assert.equal(unstamped(packed ? unpacked(w, got) : got), unstamped(packed ? unpacked(w, want) : want));
+}
+
 /** Extracts `html` (packed as built, or plain) into a fresh workspace and checks that building gives `html` back (unpacked, for a plain one); returns the workspace and what changed. */
 export function roundTrip(html) {
   const w = workspace();
@@ -48,8 +55,6 @@ export function roundTrip(html) {
   const rebuilt = w.read('Presentation.html');
   const packed = html.includes('<script data-deck-unpack');
   const got = packed ? rebuilt : sourcePage(w.dir);
-  // (another zlib, as Apple's, packs the same text into other bytes: then the unpacked pages must be the same)
-  const same = unstamped(got) === unstamped(html);
-  assert.equal(unstamped(same || !packed ? got : unpacked(w, got)), unstamped(same || !packed ? html : unpacked(w, html)));
+  assertSamePage(w, got, html);
   return { ...w, output };
 }
