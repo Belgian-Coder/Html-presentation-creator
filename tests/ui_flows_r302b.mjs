@@ -137,7 +137,7 @@ export async function r302b({ call, evaluate, waitFor, sleep, press, check, prob
 
   // (loop round 12: the same after a click on a slide, which leaves the keyboard on the page)
   const clickSlide = async at => {
-    const spot = await evaluate(`(b => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 }))(document.querySelectorAll('.editor-slide-list > li[data-index]')[${at}].getBoundingClientRect())`);
+    const spot = await evaluate(`(e => { e.scrollIntoView({ block: 'center', behavior: 'instant' }); const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })(document.querySelectorAll('.editor-slide-list > li[data-index]')[${at}])`);
     for (const type of ['mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, x: spot.x, y: spot.y, button: 'left', clickCount: 1 });
     check(await waitFor(`${openName} === document.querySelectorAll('.editor-slide-list > li[data-index]')[${at}].dataset.name || document.querySelectorAll('.editor-slide-list > li[data-index]')[${at}].matches('.is-selected')`, 3000), 'r302b P5: a click did not open slide ' + (at + 1));
   };

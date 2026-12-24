@@ -4,6 +4,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+- On a Mac the editor's top bar stays one row, *Share* fits its window, and on a phone *✓ Done* sits above the status bar.
 - Present with OBS has *Add me later*: record with an empty opening in one colour and put your head in afterwards, with a sync mark and a list of where the opening is on each slide. The guide shows how OBS can record the opening as really transparent.
 - *Add me later* can record your camera and microphone as their own file beside OBS (**R**), lined up with the sync mark and kept after a crash.
 - Present with OBS has a YouTube mode (**Y**): a camera opening, room for subtitles and a countdown before the sync mark.

@@ -135,6 +135,17 @@ function sweepStaleBrowsers() {
   if (stale.size) console.error(`Closed ${stale.size} test browser(s) left by earlier runs.`);
 }
 
+/** What a Windows test's input means on a Mac: Ctrl+click is Cmd+click (a Mac makes a right-click of Ctrl), and a key sent by a test edits only with its native command named (Ctrl+Z, Enter, Backspace...). */
+export function asMac(method, params) {
+  if (method === 'Input.dispatchMouseEvent') return (params.modifiers || 0) & 2 ? { ...params, modifiers: (params.modifiers & ~2) | 4 } : params;
+  if (method !== 'Input.dispatchKeyEvent') return params;
+  if (params.commands || (params.type !== 'rawKeyDown' && params.type !== 'keyDown')) return params;
+  const mods = params.modifiers || 0, key = String(params.key || '').toLowerCase();
+  const name = mods === 2 ? { z: 'undo', y: 'redo', x: 'cut', c: 'copy', v: 'paste', a: 'selectAll' }[key] : mods === 10 && key === 'z' ? 'redo'
+    : mods === 0 || mods === 8 ? { enter: mods ? 'insertLineBreak' : 'insertNewline', backspace: 'deleteBackward', delete: 'deleteForward' }[key] : '';
+  return name ? { ...params, commands: [name] } : params;
+}
+
 /** Flags for a test browser (round 311): no timer or renderer throttling of a window in the background (the audience, operator and reading windows), no extensions, updates, sync or sound. */
 const QUIET_FLAGS = ['--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-extensions',
   '--disable-component-update', '--disable-default-apps', '--disable-sync', '--mute-audio'];
@@ -186,7 +197,7 @@ const timer = setInterval(() => {
   let id = 0; const pending = new Map(), listeners = [];
   socket.onmessage = message => { const data = JSON.parse(message.data); if (data.id && pending.has(data.id)) { pending.get(data.id)(data); pending.delete(data.id); } else listeners.forEach(l => l(data)); };
   // every browser call answers within 30 s (a page that hangs must never freeze the script): after that it resolves with an error
-  const send = (method, params = {}, sessionId) => new Promise(done => { const n = ++id; const timer = setTimeout(() => { if (pending.delete(n)) done({ error: { message: 'no answer in ' + CALL_TIMEOUT_MS / 1000 + ' s: ' + method } }); }, CALL_TIMEOUT_MS); pending.set(n, data => { clearTimeout(timer); done(data); }); try { socket.send(JSON.stringify(sessionId ? { id: n, method, params, sessionId } : { id: n, method, params })); } catch (e) { clearTimeout(timer); pending.delete(n); done({ error: { message: String(e) } }); } });
+  const send = (method, params = {}, sessionId) => new Promise(done => { if (process.env.DECK_TEST_AS_WINDOWS && method.startsWith('Input.')) params = asMac(method, params); const n = ++id; const timer = setTimeout(() => { if (pending.delete(n)) done({ error: { message: 'no answer in ' + CALL_TIMEOUT_MS / 1000 + ' s: ' + method } }); }, CALL_TIMEOUT_MS); pending.set(n, data => { clearTimeout(timer); done(data); }); try { socket.send(JSON.stringify(sessionId ? { id: n, method, params, sessionId } : { id: n, method, params })); } catch (e) { clearTimeout(timer); pending.delete(n); done({ error: { message: String(e) } }); } });
   // the real browser process (to close it and everything it started), then the watchdog for it
   try { const main = (await Promise.race([send('SystemInfo.getProcessInfo'), pause(5000)]))?.result?.processInfo?.find(p => p.type === 'browser'); if (main?.id) browserPid = main.id; } catch { /* keep child.pid */ }
   try { spawn(process.execPath, ['-e', WATCHDOG, String(process.pid), String(browserPid), kept ? '' : profile], { stdio: 'ignore', detached: true, windowsHide: true }).unref(); } catch { /* the exit handler still closes the browser */ }
@@ -207,8 +218,8 @@ const timer = setInterval(() => {
     if (m.method === 'Page.javascriptDialogOpening') call('Page.handleJavaScriptDialog', { accept: true });
   });
   await call('Runtime.enable'); await call('Page.enable');
-  // The tests press Ctrl and read 'Ctrl' in texts: on a Mac, test.py asks the page to call itself Windows (an iPad, a Mac with touch, stays what it is).
-  if (process.env.DECK_TEST_AS_WINDOWS) await call('Page.addScriptToEvaluateOnNewDocument', { source: "{ const real = Object.getOwnPropertyDescriptor(Navigator.prototype, 'platform').get; Object.defineProperty(Navigator.prototype, 'platform', { configurable: true, get() { const value = real.call(this); return /^Mac/.test(value) && !this.maxTouchPoints ? 'Win32' : value; } }); }" });
+  // The tests press Ctrl and read 'Ctrl' in texts: on a Mac, test.py asks the page to call itself Windows (an iPad, a Mac with touch, stays what it is). Nor does it hyphenate there: a Windows test browser has no word lists, a Mac one does (an adopted sheet is never saved into a copy).
+  if (process.env.DECK_TEST_AS_WINDOWS) await call('Page.addScriptToEvaluateOnNewDocument', { source: "{ const real = Object.getOwnPropertyDescriptor(Navigator.prototype, 'platform').get; Object.defineProperty(Navigator.prototype, 'platform', { configurable: true, get() { const value = real.call(this); return /^Mac/.test(value) && !this.maxTouchPoints ? 'Win32' : value; } }); const sheet = new CSSStyleSheet(); sheet.replaceSync('* { hyphens: manual !important; }'); document.adoptedStyleSheets = [sheet]; }" });
   await send('Target.setDiscoverTargets', { discover: true });   // (never Target.setAutoAttach: it made pages hang while they load, round 337)
   await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });   // (as most screens: animations on)
