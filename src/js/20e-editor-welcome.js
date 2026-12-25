@@ -155,8 +155,11 @@
       const ringRight = Math.min(area.width - edge, box.right - area.left + 4), ringBottom = Math.min(area.height - edge, box.bottom - area.top + 4);
       Object.assign(ring.style, { left: ringLeft + 'px', top: ringTop + 'px', width: ringRight - ringLeft + 'px', height: ringBottom - ringTop + 'px' });
       const dock = editorCommands.dockOf('left');   // a part in the slide list: the bubble stays in that column (a small window: never over the timeline beside it)
-      bubble.style.width = dock && dock.contains(target) ? Math.min(290, dock.getBoundingClientRect().width - 16) + 'px' : '';
-      if (box.height > area.height / 2) {   // (a tall part, such as a folded list: the bubble goes to its right, centred)
+      const column = dock && dock.contains(target) ? dock.getBoundingClientRect().width - 16 : 0;
+      // a narrow slide list would squeeze the words into a thin strip: the bubble goes beside it, unless the timeline is there
+      const beside = column > 0 && column < 220 && area.right - box.right > 290 + gap + 12 && !editor.element.querySelector('.editor-timeline')?.checkVisibility();
+      bubble.style.width = column && !beside ? Math.min(290, column) + 'px' : '';
+      if (beside || box.height > area.height / 2) {   // (a tall part, such as a folded list: the bubble goes to its right, centred)
         const top = clamp(box.top - area.top + (box.height - bubble.offsetHeight) / 2, 12, Math.max(12, area.height - bubble.offsetHeight - 12));
         bubble.style.left = clamp(box.right - area.left + gap, 12, Math.max(12, area.width - bubble.offsetWidth - 12)) + 'px';
         bubble.style.top = top + 'px';
