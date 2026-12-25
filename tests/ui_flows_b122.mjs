@@ -1,0 +1,59 @@
+// ui_flows_b122.mjs: B122: the presenter view with only backup slides, Find on a translated chart, and Record a take with a canvas in place of the shared tab.
+import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+/** The part, with the helpers of ui_flows.mjs. */
+export async function b122({ call, evaluate, waitFor, check, press, freshPage, startEditor, page, folder, errors }) {
+  // Find with a translation shown lights only what it counts: not the chart's untranslated years, not a noted number
+  if (!check(await startEditor(1366, 768, false, page, 'race'), 'b122: the editor did not open')) return;
+  await evaluate(`(b => b && b.click())(document.querySelector('[data-action="language-menu"]')); 1`);
+  await waitFor(`!!document.querySelector('[data-action="pick-language"][data-value="nl"]')`, 3000);
+  await evaluate(`document.querySelector('[data-action="pick-language"][data-value="nl"]').click(); 1`);
+  await evaluate(`document.querySelector('.editor-menubar [data-menu-id="edit"]').click(); 1`);
+  await waitFor(`!!document.querySelector('[data-command="find-replace"]')`, 3000);
+  await evaluate(`document.querySelector('[data-command="find-replace"]').click(); 1`);
+  await waitFor(`!!document.querySelector('[data-find-field="find"]')?.getClientRects().length`, 4000);
+  await evaluate(`(f => { f.value = '2'; f.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('[data-find-field="find"]')); 1`);
+  check(await waitFor(`/[0-9]/.test(document.querySelector('.editor-find-count').textContent)`, 3000), 'b122: Find counted nothing');
+  const lit = await evaluate(`[...(CSS.highlights.get('editor-find') || [])].map(r => r.startContainer.textContent).join(' ')`);
+  check(lit === '', 'b122: Find lights chart numbers it does not count: ' + lit);
+
+  // a talk of backup slides only: the presenter view opens without errors
+  const file = join(folder, 'b122.html'), text = readFileSync(page, 'utf8');
+  writeFileSync(file, text.replace(/<section (?=[^>]*class="scene)/g, '<section data-backup '));
+  try {
+    const before = errors.length;
+    if (check(await freshPage(pathToFileURL(file).href + '?presenter'), 'b122: the backup-only deck did not open')) {
+      await press('p');
+      check(await waitFor(`!!document.querySelector('.presenter-tools')?.getClientRects().length`, 10000), 'b122: the presenter view did not open');
+      await press('ArrowRight');
+      await new Promise(done => setTimeout(done, 3000));   // (fixed: the presenter view ticks)
+      check(errors.length === before, 'b122: a talk of backup slides only gives errors: ' + errors.slice(before).join(' | '));
+    }
+  } finally { unlinkSync(file); }
+
+  // Record a take: a canvas stands in for the shared tab (a real MediaRecorder writes it)
+  const added = await call('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 180;
+    const paint = canvas.getContext('2d'); setInterval(() => { paint.fillStyle = '#' + Math.floor(Math.random() * 0xfff).toString(16).padStart(3, '0'); paint.fillRect(0, 0, 320, 180); }, 40);
+    if (!navigator.mediaDevices) return;
+    navigator.mediaDevices.getDisplayMedia = async () => canvas.captureStream(30);
+    navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', 'NotFoundError'); }; })()` });
+  const copy = join(folder, 'b122-take.html');   // (Record a take opens a preview copy: the mark it reads)
+  writeFileSync(copy, text.replace('<div class="deck" id="deck"', '<div class="deck" id="deck" data-preview-copy'));
+  if (!check(await freshPage(pathToFileURL(copy).href + '#?take=720&format=webm&camera='), 'b122: the recording tab did not open')) return;
+  const start = `document.querySelector('.take-card .video-card-buttons button')`;
+  if (!check(await waitFor(`!!${start}`, 15000), 'b122: no Start card')) return;
+  await evaluate(`${start}.click(); 1`);
+  if (!check(await waitFor(`!!document.querySelector('.take-stop')?.getClientRects().length`, 10000), 'b122: the take did not start')) return;
+  await new Promise(done => setTimeout(done, 2500));
+  await evaluate(`document.querySelector('.take-stop').click(); 1`);
+  check(await waitFor(`!!document.querySelector('.take-slides li')`, 10000), 'b122: the stopped take lists no slide');
+  const bytes = await evaluate(`new Promise((done, fail) => { const open = indexedDB.open('deck-takes'); open.onerror = () => fail(open.error);
+    open.onsuccess = () => { const names = [...open.result.objectStoreNames]; if (!names.includes('chunks')) { open.result.close(); done(-1); return; }
+      const all = open.result.transaction('chunks').objectStore('chunks').getAll(); all.onsuccess = () => { open.result.close(); done(all.result.reduce((sum, item) => sum + (item.blob || item.data || item.chunk || { size: 0 }).size, 0)); }; }; })`);
+  check(bytes !== 0, 'b122: the take stored no video');
+  await evaluate(`document.querySelectorAll('.take-card .video-card-buttons button')[1].click(); 1`);
+  if (added?.result?.identifier) await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: added.result.identifier });
+  unlinkSync(copy);
+}
