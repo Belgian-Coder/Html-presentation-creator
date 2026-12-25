@@ -1,5 +1,5 @@
 //@ Section 12c: demoMode, Demo mode: a window or screen chosen before the talk, shown full size over the slide in the audience and OBS windows at a press of Demo or O.
-//@ uses: screenLink, liveScreen, sync, sendToPeer, stage, deck, cueAccess, currentScene, showToast, ui, talkEnd, selfRunning, updatePresenterView, presenter, liveFrameSize, liveErrorKey, liveCropFit, liveCropClip, liveBoxToSource, liveCamera, cameraNext, cameraPlaceFor, CAMERA_CORNERS, obsWindow, isBlank, clamp, LIVE_RELAY (from 07-screen-link, 07-fx-live-screen, 05-sync, 02-state, 03-helpers, 04-texts, 08-talk-end, 08-navigation-2, 07-fx-live-camera, 12c-obs-window, 03c-interface)
+//@ uses: screenLink, liveScreen, sync, sendToPeer, stage, deck, cueAccess, currentScene, showToast, ui, talkEnd, selfRunning, updatePresenterView, presenter, liveFrameSize, liveErrorKey, liveCropFit, liveCropClip, liveBoxToSource, obsLink, operatorDesk, liveCamera, cameraNext, cameraPlaceFor, CAMERA_CORNERS, obsWindow, isBlank, clamp, LIVE_RELAY (from 07-screen-link, 07-fx-live-screen, 05-sync, 02-state, 03-helpers, 04-texts, 08-talk-end, 08-navigation-2, 07-fx-live-camera, 12c-obs-window, 03c-interface)
 //@ where: presenter-only
   /* ---- Demo mode ----
      The presenting window holds one stream (More › Demo: choose screen, asked from that click). Demo or O puts it over the slide in the
@@ -90,6 +90,7 @@
     set(on) {
       on = !!on && !!this.stream;
       if (on === this.on) return;
+      operatorDesk.demoCue = null;   // (started or ended by hand: a Demo cue that waits for the end of a Hold no longer starts it)
       if (on && !screenLink.windows('demo').length) { showToast(ui('demo.noWindow')); return; }   // (nothing could show it, and Next would wait)
       if (on) talkEnd.close();
       this.on = on;

@@ -145,10 +145,12 @@
       if (!this.linked || !this.known) return;
       const on = demoMode.on;
       if (!this.session) {
-        if (!on) return;
-        const scene = this.demoScene(), left = this.left;   // (also '' is kept: a new choice counts from the next demo)
+        // a link lost during a demo, linked again while OBS still shows the demo scene: the scene to come back to is known
+        const left = this.left, back = left && this.current === left.scene ? left.back : '';
         this.left = null;
-        this.session = { scene, back: left && left.scene === scene && this.current === scene ? left.back : '', shown: false, picked: false };
+        if (!on) { if (back) this.switchTo(back); return; }   // (the demo ended while the link was down)
+        const scene = this.demoScene(), same = !!back && left.scene === scene;   // (also '' is kept: a new choice counts from the next demo)
+        this.session = { scene, back: same ? back : '', shown: same, picked: false };   // (shown: paused or held now switches back at once)
       }
       const session = this.session, shown = !!session.scene && on && !demoMode.look.paused && !audienceHold.on && !isBlank();
       if (shown !== session.shown) {

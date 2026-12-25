@@ -128,7 +128,7 @@ test('a link lost during a demo: linking again still knows the scene to come bac
   socket.readyState = 1;
   obs.state.pending.length = 0;
   Object.assign(obs.obsLink, { socket, linked: true, known: new Set(['Slides', 'Demo app']), current: 'Demo app' });
-  obs.demo(true); await obs.answer();
+  obs.demo(true);
   obs.state.sent.length = 0;
   obs.demo(false);
   assert.deepEqual(obs.state.sent, ['Slides']);
@@ -169,4 +169,20 @@ test('the shared screen going while OBS has not answered asks the scene before a
   obs.demo(false);
   obs.obsLink.hurry();
   assert.deepEqual(obs.state.sent, ['Demo app', 'Slides']);
+});
+
+test('linked again after a lost link: a demo that ended or is paused meanwhile does not stay on the demo scene', async () => {
+  for (const ended of [true, false]) {
+    const obs = linkedObs();
+    obs.demo(true); await obs.answer();
+    const socket = obs.obsLink.socket;
+    socket.readyState = 3;
+    obs.obsLink.unlink();
+    socket.readyState = 1;
+    obs.state.pending.length = 0;
+    obs.state.sent.length = 0;
+    Object.assign(obs.obsLink, { socket, linked: true, known: new Set(['Slides', 'Demo app']), current: 'Demo app' });
+    obs.demo(!ended, () => { obs.demoMode.look.paused = true; });
+    assert.deepEqual(obs.state.sent, ['Slides']);
+  }
 });

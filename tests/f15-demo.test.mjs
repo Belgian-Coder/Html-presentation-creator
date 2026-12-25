@@ -8,7 +8,7 @@ function demo(stubs = {}) {
   const { demoMode } = load([['demoMode', '12c-demo.js'], ['demoLook', '12c-demo.js'], ['demoZoomAt', '12c-demo.js']], {
     window: { addEventListener() {} }, ui: key => key, showToast: text => toasts.push(text), talkEnd: { close() {}, pace() {} }, selfRunning: { schedule() {} }, updatePresenterView() {},
     sendToPeer: (type, payload) => told.push([type, payload]), currentScene: () => null, screenLink: { windows: () => [{}], has: () => false, close() {}, pace() {} }, LIVE_RELAY: { everyMs: 100 },
-    setInterval: () => 1, clearInterval() {}, presenter: { panel: null }, ...stubs,
+    setInterval: () => 1, clearInterval() {}, presenter: { panel: null }, operatorDesk: {}, ...stubs,
   });
   demoMode.updateRow = () => {};
   return { demoMode, told, toasts };
@@ -82,7 +82,7 @@ function looks(camera = true) {
   const all = load(names, {
     window: { addEventListener() {} }, ui: key => key, showToast() {}, talkEnd: { close() {}, pace() {} }, selfRunning: { schedule() {} }, updatePresenterView() {}, presenter: { panel: null },
     sendToPeer: (type, payload) => told.push([type, payload]), currentScene: () => null, screenLink: { windows: () => [{}], has: () => true, close() {}, pace() {} }, LIVE_RELAY: { everyMs: 100 },
-    setInterval: () => 1, clearInterval() {}, setTimeout: run => run(), deck: {}, liveCamera: { on: camera, remote: {}, inObs: false, look: () => ({ corner: 'bottom-right' }), toggle: () => bubble++ },
+    setInterval: () => 1, clearInterval() {}, setTimeout: run => run(), deck: {}, operatorDesk: {}, liveCamera: { on: camera, remote: {}, inObs: false, look: () => ({ corner: 'bottom-right' }), toggle: () => bubble++ },
     CAMERA_CORNERS: ['bottom-right', 'bottom-left', 'top-left', 'top-right'], cameraNext: (list, value) => list[(list.indexOf(value) + 1) % list.length], clamp: (v, a, b) => Math.min(b, Math.max(a, v)),
   });
   all.demoMode.updateRow = () => {};
@@ -166,4 +166,13 @@ test('A demo that is off sends one frame a second, a demo that is on has no cap'
   await new Promise(done => setImmediate(done));   // (one setParameters at a time)
   assert.equal(encoding.maxFramerate, undefined);
   assert.equal(encoding.maxBitrate, 20e6);
+});
+
+test('a demo started or ended by hand drops a Demo cue that waits for the end of a Hold', () => {
+  const operatorDesk = { demoCue: {} };
+  const { demoMode } = demo({ operatorDesk, deck: {} });
+  demoMode.stream = { getTracks: () => [] };
+  demoMode.pauseMedia = demoMode.resumeMedia = demoMode.tell = () => {};
+  demoMode.toggle();
+  assert.equal(operatorDesk.demoCue, null);
 });
