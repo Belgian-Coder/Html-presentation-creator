@@ -66,6 +66,7 @@
           '<div class="remote-side"><div class="remote-pointer" hidden><span data-ui="remote.pointerHint"></span></div>' +
           '<div class="remote-nav"><button class="remote-back" data-ui="remote.back"></button><button class="remote-forward" data-ui="remote.next"></button></div>' +
           '<div class="remote-tools"><button class="remote-black" aria-pressed="false" data-ui="remote.black"></button>' +
+            '<button class="remote-demo" aria-pressed="false" data-ui="demo.show" hidden></button>' +
             '<button class="remote-pointer-toggle" aria-pressed="false" data-ui="remote.pointer"></button>' +
             '<select class="remote-go" data-ui-aria-label="remote.goLabel"></select></div></div></section>' +
         '<section data-screen="lost"><h1 data-ui="remote.lostTitle"></h1><p data-ui="remote.lostHow"></p><button class="remote-again remote-big" data-ui="remote.pairAgain"></button></section>' +
@@ -88,6 +89,7 @@
       on('.remote-back', () => this.command({ t: 'prev' }));
       on('.remote-forward', () => this.command({ t: 'next' }));
       on('.remote-black', event => this.command({ t: 'black', on: event.currentTarget.getAttribute('aria-pressed') !== 'true' }));
+      on('.remote-demo', event => this.command({ t: 'demo', on: event.currentTarget.getAttribute('aria-pressed') !== 'true' }));
       on('.remote-pointer-toggle', event => {
         const shown = event.currentTarget.getAttribute('aria-pressed') !== 'true';
         event.currentTarget.setAttribute('aria-pressed', String(shown));
@@ -246,6 +248,8 @@
       find('.remote-notes').replaceChildren(...(notes.length ? notes : [ui('remote.noNotes')]).map(text => { const line = document.createElement('p'); line.textContent = String(text); if (!notes.length) markInterface(line); return line; }));
       if (message.index !== this.pulse.index) find('.remote-notes').scrollTop = 0;   // (a new slide's notes start at their top)
       find('.remote-black').setAttribute('aria-pressed', String(message.blank === true));
+      find('.remote-demo').hidden = !message.demo;   // (only while a window or screen is chosen on the laptop)
+      find('.remote-demo').setAttribute('aria-pressed', String(!!(message.demo && message.demo.on)));
       if (message.clock && this.clock && (message.clock.run !== this.clock.run || message.clock.ms < this.clock.ms - 5000)) { this.buzzed = {}; this.pulse = { index: -1, seconds: 0, level: 0 }; }   // (the timer was reset: the next run buzzes again)
       if (message.clock && Number.isFinite(message.clock.ms)) this.clock = { ms: message.clock.ms, run: message.clock.run, paused: message.clock.paused === true, at: performance.now(), slideMs: Number.isFinite(message.clock.slideMs) ? message.clock.slideMs : 0 };
       if (message.index !== this.pulse.index) this.pulse = { index: message.index, seconds: 0, level: this.buzzed[message.index] || 0 };   // (a slide buzzed already in this run keeps its level: going back and forth does not buzz again)

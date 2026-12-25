@@ -1,5 +1,5 @@
 //@ Section 12c: demoMode, Demo mode: a window or screen chosen before the talk, shown full size over the slide in the audience and OBS windows at a press of Demo or O.
-//@ uses: screenLink, liveScreen, sync, sendToPeer, stage, currentScene, showToast, ui, talkEnd, selfRunning, updatePresenterView, presenter, liveFrameSize, liveErrorKey, LIVE_RELAY (from 07-screen-link, 07-fx-live-screen, 05-sync, 02-state, 03-helpers, 04-texts, 08-talk-end, 08-navigation-2)
+//@ uses: screenLink, liveScreen, sync, sendToPeer, stage, deck, cueAccess, currentScene, showToast, ui, talkEnd, selfRunning, updatePresenterView, presenter, liveFrameSize, liveErrorKey, LIVE_RELAY (from 07-screen-link, 07-fx-live-screen, 05-sync, 02-state, 03-helpers, 04-texts, 08-talk-end, 08-navigation-2)
 //@ where: presenter-only
   /* ---- Demo mode ----
      The presenting window holds one stream (More › Demo: choose screen, asked from that click). Demo or O puts it over the slide in the
@@ -82,7 +82,7 @@
     snapshot() { return this.stream ? { on: this.on, ready: true, direct: false } : { on: false, ready: false }; },
     /** Presenting window: tells the showing windows, and sends frames to those without the stream. */
     tell() {
-      const windows = screenLink.windows();
+      const windows = screenLink.windows('demo');
       this.direct = !!this.stream && windows.length > 0 && windows.map(win => screenLink.has('demo', win)).every(Boolean);
       sendToPeer('demo', { on: this.on, ready: !!this.stream, direct: this.direct });
       const relay = this.on && !this.direct;
@@ -92,7 +92,7 @@
     /** One frame as JPEG, for a window that has no connection (yet). */
     sendFrame() {
       const video = this.source;
-      if (this.busy || !video || !video.videoWidth || !screenLink.windows().length) return;
+      if (this.busy || !video || !video.videoWidth || !screenLink.windows('demo').length) return;
       this.busy = true;
       const size = liveFrameSize(video.videoWidth, video.videoHeight, LIVE_RELAY.maxWidth);
       const canvas = this.work || (this.work = document.createElement('canvas'));
@@ -104,7 +104,7 @@
         .then(buffer => { if (buffer && this.on) sendToPeer('demo-frame', { buffer }); })
         .catch(() => {}).then(() => { this.busy = false; });
     },
-    /** A showing window: the layer over the slides (under the camera bubble). */
+    /** A showing window: the layer over the slides (under the camera bubble); in the side-by-side window one layer over both panes. */
     build() {
       if (this.layer) return this.layer;
       const layer = this.layer = document.createElement('div');
@@ -112,12 +112,12 @@
       layer.hidden = true;
       layer.setAttribute('aria-hidden', 'true');
       layer.innerHTML = '<video muted playsinline></video><canvas></canvas>';
-      stage.appendChild(layer);
+      (sync.view === 'split' ? deck : stage).appendChild(layer);
       return layer;
     },
     /** A showing window: the presenting window's word about the demo. */
     apply(state) {
-      if (!sync.isAudience || !sync.kind.audience || sync.view === 'split' || sync.view === 'frame' || !state) return;
+      if (!sync.isAudience || !sync.kind.audience || sync.view === 'frame' || !state) return;
       const layer = this.build(), video = layer.querySelector('video'), canvas = layer.querySelector('canvas');
       if (!state.ready) {
         screenLink.close('demo');
@@ -130,8 +130,33 @@
       if (on !== this.shown) { if (on) this.pauseMedia(); else this.resumeMedia(); }
       this.shown = on;
       layer.hidden = !on;
+      deck.classList.toggle('is-demo', on);
       layer.classList.toggle('is-relay', !video.srcObject);
       if (on && video.srcObject) video.play().catch(() => {});
+      this.showCameras();
+      if (on) setTimeout(() => this.showCameras(), 1500);   // (after a reload the slide's entrance still moves its camera)
+    },
+    /** A showing window: the slide's own camera pictures (a camera placed on it, a Live screen's webcam) again on top of the layer, at the same place and size. */
+    showCameras() {
+      const layer = this.layer, scene = currentScene();
+      layer.querySelectorAll('.demo-cam').forEach(copy => copy.remove());
+      if (!this.shown || !scene) return;
+      const room = layer.getBoundingClientRect();
+      scene.querySelectorAll('.fx-webcam.is-on, .fx-livescreen.is-on.has-camera .fx-ls-cam').forEach(box => {
+        const source = box.querySelector('video'), rect = box.getBoundingClientRect();
+        if (!source || !source.srcObject || !rect.width || !room.width || cueAccess.hidden(box)) return;
+        const copy = document.createElement('div'), video = document.createElement('video'), look = getComputedStyle(box);
+        copy.className = 'demo-cam';
+        Object.assign(copy.style, { left: (rect.left - room.left) / room.width * 100 + '%', top: (rect.top - room.top) / room.height * 100 + '%',
+          width: rect.width / room.width * 100 + '%', height: rect.height / room.height * 100 + '%', borderRadius: look.borderRadius, border: look.border, boxShadow: look.boxShadow });
+        video.muted = true;
+        video.playsInline = true;
+        video.srcObject = source.srcObject;
+        video.style.transform = getComputedStyle(source).transform;   // (mirrored as on the slide)
+        copy.appendChild(video);
+        layer.appendChild(copy);
+        video.play().catch(() => {});
+      });
     },
     /** A showing window: a frame to draw while it has no connection. */
     frame(data) {
@@ -172,7 +197,7 @@
       row.hidden = !this.stream;
       if (!this.stream) return;
       if (this.source.parentElement !== row) { row.insertBefore(this.source, row.querySelector('.presenter-demo-toggle')); this.source.play().catch(() => {}); }
-      if (this.shownWindows !== screenLink.windows().length || Date.now() - this.toldAt > 3000) { this.shownWindows = screenLink.windows().length; this.toldAt = Date.now(); this.tell(); }   // (a window opened or reloaded since gets it too)
+      if (this.shownWindows !== screenLink.windows('demo').length || Date.now() - this.toldAt > 3000) { this.shownWindows = screenLink.windows('demo').length; this.toldAt = Date.now(); this.tell(); }   // (a window opened or reloaded since gets it too)
       const surface = (this.stream.getVideoTracks()[0].getSettings() || {}).displaySurface;
       row.querySelector('.presenter-prompter-label').textContent = ui(surface === 'monitor' ? 'demo.surfaceScreen' : surface === 'browser' ? 'demo.surfaceTab' : 'demo.surfaceWindow');
       const toggle = row.querySelector('.presenter-demo-toggle');

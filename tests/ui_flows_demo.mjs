@@ -76,6 +76,46 @@ export async function demo15(ctx) {
     await evaluate(`document.querySelector('.presenter-live-share').click()`);
     const live = await until(() => there(/\?.*audience/, `(v => v ? v.videoWidth : null)(document.querySelector('.scene.is-active .fx-ls-video'))`), v => v === 1920);
     check(live === 1920, 'demo: the Live screen of a slide is not at full size in the audience window ' + JSON.stringify(live));
+    // part 1b: a camera placed on a slide stays on top of the demo, and the side-by-side window shows one demo over both panes
+    const closeOthers = async () => { for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {}); };
+    await closeOthers();
+    await leavePage(pathToFileURL(page).href + '?templates=1');
+    await waitFor(PAGE_STARTED, 60000);
+    const camera = await evaluate(`document.querySelector('.fx-webcam').closest('section.scene').dataset.name`);
+    await leavePage(pathToFileURL(page).href + '?templates=1&cam=1#' + camera);
+    await waitFor(PAGE_STARTED, 60000);
+    await evaluate(FAKE_SHARE);
+    await press('p');
+    await until(() => there(/\?.*audience/, PAGE_STARTED), Boolean);
+    const CAMERA_ON = `(() => { const el = document.querySelector('.scene.is-active .fx-webcam'); if (el.classList.contains('is-on')) return true;
+      if (!window.__cam) { const c = document.createElement('canvas'); c.width = c.height = 480; const g = c.getContext('2d'); setInterval(() => g.fillRect(0, 0, 480, 480), 100); window.__cam = c; }
+      navigator.mediaDevices.getUserMedia = async () => window.__cam.captureStream(10); el.querySelector('.fx-webcam-ask').click(); return false; })()`;
+    check(await until(() => there(/\?.*audience/, CAMERA_ON), v => v === true), 'demo: the camera on the slide did not turn on');   // (pressed again until the window has settled on its slide)
+    await waitFor(`!!document.querySelector('.presenter-demo-choose')`, 15000);
+    await evaluate(`document.querySelector('.presenter-demo-choose').click()`);
+    await waitFor(`!!document.querySelector('.presenter-demo-row:not([hidden]) video')`, 5000);
+    await press('o');
+    const CAM = `(() => { const copy = document.querySelector('.demo-layer:not([hidden]) .demo-cam'); if (!copy) return null; const a = copy.getBoundingClientRect(), b = document.querySelector('.scene.is-active .fx-webcam').getBoundingClientRect();
+      return { off: Math.round(Math.abs(a.left - b.left) + Math.abs(a.top - b.top) + Math.abs(a.width - b.width)), video: copy.querySelector('video').videoWidth }; })()`;
+    const cam = await until(() => there(/\?.*audience/, CAM), v => v && v.video > 0 && v.off <= 3);
+    check(cam && cam.video > 0 && cam.off <= 3, 'demo: the camera placed on the slide is not at its place over the demo ' + JSON.stringify(cam));
+    await closeOthers();
+    await leavePage(pathToFileURL(page).href);   // (the example talk has other languages)
+    await waitFor(PAGE_STARTED, 60000);
+    await evaluate(FAKE_SHARE);
+    await press('p');
+    await waitFor(`!!document.querySelector('.presenter-connect')`, 15000);
+    await evaluate(`document.querySelector('.presenter-connect').click()`);
+    await evaluate(`document.querySelector('[data-connect="second"] button').click()`);
+    await call('Runtime.evaluate', { userGesture: true, expression: `(d => { d.querySelector('input[name="secondLayout"][value="split"]').click(); d.querySelector('.second-open').click(); })(document.querySelector('.second-window:not(.connect-hub)'))` });   // (a window opens only from a person's click)
+    await until(() => there(/view=split/, PAGE_STARTED), Boolean);
+    await evaluate(`document.querySelector('.presenter-demo-choose').click()`);
+    await waitFor(`!!document.querySelector('.presenter-demo-row:not([hidden]) video')`, 5000);
+    await evaluate(`document.querySelector('.presenter-demo-toggle').click()`);
+    const SPLIT = `(() => { const l = document.querySelector('.deck > .demo-layer'); if (!l || l.hidden) return null; const panes = document.querySelector('.split-panes').getBoundingClientRect(), box = l.getBoundingClientRect();
+      return { width: l.querySelector(':scope > video').videoWidth, covers: box.width >= panes.width && box.height >= panes.height }; })()`;
+    const both = await until(() => there(/view=split/, SPLIT), v => v && v.width === 1920);
+    check(both && both.width === 1920 && both.covers, 'demo: the side-by-side window does not show one demo over both panes ' + JSON.stringify(both));
   } finally {
     for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
     await call('Emulation.clearDeviceMetricsOverride');

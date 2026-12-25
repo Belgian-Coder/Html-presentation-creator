@@ -167,7 +167,7 @@
       for (let index = 0; index < count; index++) if (typeof parts[index] !== 'string') return null;
       return parts.join('');
     },
-    /** What a phone's message asks the presenting page to do ({ kind: next | back | go | blank | pointer, ... }), or null for anything else.
+    /** What a phone's message asks the presenting page to do ({ kind: next | back | go | blank | demo | pointer, ... }), or null for anything else.
         go: a slide number within 0..slideCount-1; pointer: x and y from 0..1 to stage pixels. */
     action(message, slideCount, width, height) {
       if (!message || typeof message !== 'object') return null;
@@ -177,6 +177,7 @@
         case 'prev': return { kind: 'back' };
         case 'go': return Number.isInteger(message.index) && message.index >= 0 && message.index < slideCount ? { kind: 'go', index: message.index } : null;
         case 'black': return { kind: 'blank', on: message.on === true };
+        case 'demo': return { kind: 'demo', on: message.on === true };
         case 'pointer':
           if (message.on !== true) return { kind: 'pointer', on: false };
           if (!Number.isFinite(Number(message.x)) || !Number.isFinite(Number(message.y))) return null;

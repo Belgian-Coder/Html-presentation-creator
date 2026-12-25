@@ -56,7 +56,11 @@
 /* ---- Demo mode (12c-demo): the chosen window or screen over the slide, under the camera bubble (z 40); the presenter view's preview of it ---- */
 .demo-layer { position: absolute; inset: 0; z-index: 35; background: #000; }
 .demo-layer[hidden] { display: none; }
-.demo-layer :is(video, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.demo-layer.is-relay video, .demo-layer:not(.is-relay) canvas { display: none; }
+.deck > .demo-layer { z-index: 19; }   /* (side by side: over both panes, under the black screen) */
+.deck.is-demo .split-label { display: none; }
+.demo-layer .demo-cam { position: absolute; overflow: hidden; background: #000; box-sizing: border-box; }
+.demo-layer .demo-cam video { display: block; position: static; width: 100%; height: 100%; object-fit: cover; }
+.demo-layer > :is(video, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.demo-layer.is-relay > video, .demo-layer:not(.is-relay) > canvas { display: none; }
 .presenter-demo-row video { width: 96px; aspect-ratio: 16 / 9; object-fit: contain; background: #000; border-radius: 4px; flex: none; }
 .presenter-demo-row[hidden] { display: none; }

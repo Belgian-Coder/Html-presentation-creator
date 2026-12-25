@@ -10,9 +10,9 @@
     served: new Map(),    // presenting window: id -> { streams: () => ({ screen, camera }), changed() }
     sending: new Map(),   // presenting window: id -> Map(window -> connection)
     taking: new Map(),    // showing window: id -> { pc, show, streams, at }
-    /** Presenting window: the windows that can take a connection (the two-pane side-by-side window keeps the frames: both its panes get them). */
-    windows() {
-      const extra = hasPresenterView() ? extraWindows.alive().filter(item => item.view !== 'split' && (extraWindows.isAudienceOutput(item) || item.view === 'obs')).map(item => item.win) : [];
+    /** Presenting window: the windows that can take a connection for the picture `id` (for a Live screen the two-pane side-by-side window keeps the frames: both its panes get them; a demo covers both). */
+    windows(id) {
+      const extra = hasPresenterView() ? extraWindows.alive().filter(item => (id === 'demo' || item.view !== 'split') && (extraWindows.isAudienceOutput(item) || item.view === 'obs')).map(item => item.win) : [];
       return Array.from(new Set([peerWindow(), ...extra].filter(Boolean)));
     },
     /** Presenting window: the picture `id` can be asked for; `changed` runs when a connection comes up or goes. */
@@ -84,7 +84,7 @@
       if (typeof RTCPeerConnection !== 'function' || !source) return;
       const id = String(data.id || '');
       if (!sync.isAudience) {
-        if (!this.served.has(id) || !this.windows().includes(source)) return;
+        if (!this.served.has(id) || !this.windows(id).includes(source)) return;
         if (data.need) { this.offer(id, source); return; }
         const pc = (this.sending.get(id) || new Map()).get(source);
         if (pc && data.answer) pc.setRemoteDescription(data.answer).catch(() => {});

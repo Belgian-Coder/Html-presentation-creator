@@ -126,6 +126,7 @@ test('remoteCodec.action maps the phone messages and refuses the rest', () => {
   assert.deepEqual(plain(remoteCodec.action({ t: 'black', on: true }, 10, 1600, 900)), { kind: 'blank', on: true });
   assert.deepEqual(plain(remoteCodec.action({ t: 'pointer', on: true, x: 0.5, y: 2 }, 10, 1600, 900)), { kind: 'pointer', on: true, x: 800, y: 900 });
   assert.deepEqual(plain(remoteCodec.action({ t: 'pointer', on: false }, 10, 1600, 900)), { kind: 'pointer', on: false });
+  assert.deepEqual(plain(remoteCodec.action({ t: 'demo', on: true }, 10, 1600, 900)), { kind: 'demo', on: true });
   assert.equal(remoteCodec.action({ t: 'eval', code: 'x' }, 10, 1600, 900), null);
   assert.equal(remoteCodec.action(null, 10, 1600, 900), null);
 });
