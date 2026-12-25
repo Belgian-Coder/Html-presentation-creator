@@ -376,15 +376,18 @@
       screenLink.ask(this.channel(el), (role, stream) => {
         const run = this.run(el), video = el.querySelector(role === 'camera' ? '.fx-ls-cam-video' : '.fx-ls-video');
         if (!video || !run.on || (run.paused && video.srcObject)) return;   // (a paused picture stays as it was)
+        stream.viaLink = true;
         if (video.srcObject !== stream) video.srcObject = stream;
         if (!run.paused) video.play().catch(() => {});
         if (role !== 'camera') { run.relay = false; this.fit(el); this.render(el); }
       }, () => { if (this.run(el).paused) return; el.querySelectorAll('.fx-ls-video, .fx-ls-cam-video').forEach(video => { video.srcObject = null; }); });
     },
+    /** True unless the video has the presenting window's own stream (attach): that one is never replaced by a connection. */
+    linkedPicture(el) { const video = el.querySelector('.fx-ls-video'); return !!video && (!video.srcObject || !!video.srcObject.viaLink); },
     /** The windows that show the slides: the audience window and, from the presenter view, the second-language and side-by-side windows. */
     outputs() {
       const extra = hasPresenterView() && !sync.isAudience ? extraWindows.alive().filter(item => !(item.unanswered > 5) && (extraWindows.isAudienceOutput(item) || item.view === 'obs')).map(item => item.win) : [];
-      return Array.from(new Set([answeringPeer(), ...extra].filter(Boolean)));
+      return Array.from(new Set([peerWindow(), ...extra].filter(Boolean)));
     },
     /** The same element in the page of window `peer`, or null when that page cannot be reached (another origin, closed). */
     peerElement(el, peer) {
@@ -438,13 +441,14 @@
       if (!sync.isAudience || !data) return;
       const run = this.run(el);
       if (data.kind === 'state') {
+        const resumed = run.paused && !data.paused;
         run.on = !!data.on;
         run.paused = !!data.paused;
         run.crop = data.crop ? parseLiveCrop(liveCropText(data.crop)) : null;
         run.camera = !!data.camera;
         if (!run.on || data.direct) run.relay = false;
         if (!run.on) { this.clearMedia(el); screenLink.close(this.channel(el)); }
-        else if (!data.direct || (!run.paused && screenLink.taking.has(this.channel(el)))) this.take(el);   // (a connection renewed during a pause gives its picture at Resume)
+        else if (!data.direct || (resumed && screenLink.taking.has(this.channel(el)) && this.linkedPicture(el))) this.take(el);   // (a connection renewed during a pause gives its picture at Resume)
         if (!data.camera) { const cam = el.querySelector('.fx-ls-cam-video'); if (cam) cam.srcObject = null; }
         el.querySelectorAll('.fx-ls-video, .fx-ls-cam-video').forEach(video => { if (video.srcObject) { if (run.paused) video.pause(); else video.play().catch(() => {}); } });
         this.fit(el);

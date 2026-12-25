@@ -193,7 +193,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-fx-sankey-decision.js, 446 lines: Effects: sankey and decision tree
 - js/07-fx-charts-3.js, 325 lines: Effects: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a written list)
 - js/07-screen-link.js, 115 lines: Section 7: screenLink, a shared picture from the presenting window to the windows that show the slides over a local WebRTC connection (Live screen and Demo), for a file whose windows cannot reach each other
-- js/07-fx-live-screen.js, 511 lines: Effects: live screen (another window, tab or screen shared live into the slide; webcam bubble, crop, pause, stop; the audience window shows it too) and its pure crop helpers
+- js/07-fx-live-screen.js, 515 lines: Effects: live screen (another window, tab or screen shared live into the slide; webcam bubble, crop, pause, stop; the audience window shows it too) and its pure crop helpers
 - js/07-fx-live-camera.js, 362 lines: Effects: live camera (cameraBubble, the round or rounded camera picture on the stage that Record a take shares; liveCamera, the bubble while presenting: V or the presenter view, in the window that shows the slides; the fx-webcam element, a camera placed on one slide)
 - js/07-fx-applause.js, 171 lines: Effects: applause meter (the room claps, the microphone level fills a gauge live with a peak mark, the next click stamps "Loudest: 87")
 - js/07-fx-what-if-formula.js, 87 lines: Effects: what-if, its safe formula reader (formulaTokens, formulaParse, formulaRun: numbers, names, + − × ÷ and brackets, never run as code)
@@ -227,7 +227,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/10-talk-routes.js, 317 lines: Section 10: talk versions (talkRoutes), the place in the talk, slides left out for this run (runSkips), Next and Back order
 - js/10-speakers-cues.js, 191 lines: Section 10: speakers of the chapters, production cues, the cue sheet rows and table
 - js/10-stills-print.js, 210 lines: Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides
-- js/10-presenter-bridges.js, 120 lines: Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works
+- js/10-presenter-bridges.js, 118 lines: Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works
 - js/10b-presenter-view.js [presenter], 244 lines: Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c)
 - js/10b-presenter-preview.js [presenter], 375 lines: Section 10b: next-slide preview, notes, countdown and the side panel's drawing (continues the PRESENTER-ONLY block; opening it: 10b-presenter-open)
 - js/10b-presenter-open.js [presenter], 129 lines: Section 10b: opening the presenter view: the audience window's address, Present from a preview tab, showPresenterView and the small-screen hint (continues the PRESENTER-ONLY block)

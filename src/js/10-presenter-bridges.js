@@ -71,8 +71,6 @@
   /** True while the presenter holds the audience (the hold screen is up in their window). */
   function presenterHoldOn() { return hasPresenterView() && audienceHold.on; }
   /** True while an audience window is open, answering or not yet (connecting, not responding, on another slide): Esc then asks twice (round 245). */
-  /** The audience window, or null when it stopped answering (hung, or gone to another page): it gets no shared picture. */
-  function answeringPeer() { return !sync.isAudience && hasPresenterView() && audienceConnection.status() === 'not-responding' ? null : peerWindow(); }
   function audienceWindowOpen() { return hasPresenterView() && audienceConnection.status() !== 'closed'; }
   /** True while a second or side-by-side window the audience sees is open (the audience window itself may be closed). */
   function extraAudienceOpen() { return hasPresenterView() && presenterStates.seenElsewhere(); }
