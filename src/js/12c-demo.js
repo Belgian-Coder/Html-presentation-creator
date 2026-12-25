@@ -155,7 +155,7 @@
             height: percent(rect.height, room.height), borderRadius: look.borderRadius, border: look.border, boxShadow: look.boxShadow } });
       });
       const key = JSON.stringify(wanted.map(item => [item.stream.id, item.transform, item.style])), copies = layer.querySelectorAll('.demo-cam');
-      if (key === this.cameraKey && copies.length === wanted.length) return;   // (a new video element would flash black)
+      if (key === this.cameraKey && copies.length === wanted.length && wanted.every((item, at) => copies[at].firstElementChild.srcObject === item.stream)) return;   // (a new video element would flash black)
       this.cameraKey = key;
       copies.forEach(copy => copy.remove());
       wanted.forEach(item => {

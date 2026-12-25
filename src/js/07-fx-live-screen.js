@@ -384,7 +384,7 @@
     /** The windows that show the slides: the audience window and, from the presenter view, the second-language and side-by-side windows. */
     outputs() {
       const extra = hasPresenterView() && !sync.isAudience ? extraWindows.alive().filter(item => !(item.unanswered > 5) && (extraWindows.isAudienceOutput(item) || item.view === 'obs')).map(item => item.win) : [];
-      return Array.from(new Set([peerWindow(), ...extra].filter(Boolean)));
+      return Array.from(new Set([answeringPeer(), ...extra].filter(Boolean)));
     },
     /** The same element in the page of window `peer`, or null when that page cannot be reached (another origin, closed). */
     peerElement(el, peer) {
@@ -444,7 +444,7 @@
         run.camera = !!data.camera;
         if (!run.on || data.direct) run.relay = false;
         if (!run.on) { this.clearMedia(el); screenLink.close(this.channel(el)); }
-        else if (!data.direct) this.take(el);
+        else if (!data.direct || (!run.paused && screenLink.taking.has(this.channel(el)))) this.take(el);   // (a connection renewed during a pause gives its picture at Resume)
         if (!data.camera) { const cam = el.querySelector('.fx-ls-cam-video'); if (cam) cam.srcObject = null; }
         el.querySelectorAll('.fx-ls-video, .fx-ls-cam-video').forEach(video => { if (video.srcObject) { if (run.paused) video.pause(); else video.play().catch(() => {}); } });
         this.fit(el);

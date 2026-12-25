@@ -13,7 +13,7 @@
     /** Presenting window: the windows that can take a connection for the picture `id` (for a Live screen the two-pane side-by-side window keeps the frames: both its panes get them; a demo covers both). */
     windows(id) {
       const extra = hasPresenterView() ? extraWindows.alive().filter(item => !(item.unanswered > 5) && (id === 'demo' || item.view !== 'split') && (extraWindows.isAudienceOutput(item) || item.view === 'obs')).map(item => item.win) : [];
-      return Array.from(new Set([peerWindow(), ...extra].filter(Boolean)));
+      return Array.from(new Set([answeringPeer(), ...extra].filter(Boolean)));
     },
     /** Presenting window: the picture `id` can be asked for; `changed` runs when a connection comes up or goes. */
     serve(id, streams, changed) { this.served.set(id, { streams, changed }); },

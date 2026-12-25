@@ -165,7 +165,7 @@
     if (audienceIsHeld() && !isGreeting(type) && type !== 'techcheck-ack' && !isReply(type)) return;   // (the hold screen is up: this window says nothing about its own slide)
     if (sync.isAudience && (isGreeting(type) || isReply(type))) payload = Object.assign({ view: sync.view, code: EXTRA_CODE }, isGreeting(type) ? heldForGreeting() : null, payload);   // (the presenter tells the audience window from the extra windows)
     const message = { source: MESSAGE_SOURCE, type, payload };
-    const other = peerWindow();
+    const other = type === 'demo-frame' ? answeringPeer() : peerWindow();   // (frames of the shared screen only to a window that answers)
     if (other) { try { other.postMessage(message, SYNC_ORIGIN); } catch (e) { /* window just closed */ } }
     if (!sync.isAudience) sendToExtraWindows(message);   // (the second language window, the side-by-side window and the confidence monitor get the same, section 12c)
   }
