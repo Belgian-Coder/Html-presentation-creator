@@ -380,13 +380,9 @@ export async function present251(ctx) {
           await press('ArrowRight'); await sleep(900);
         }
         check(first.heights.length >= 3 && twoLines && !uneven.length && !moved.length, 'present 251 S6 1280x720: Coming up\'s captions are not two lines high, no long title wraps, or the tiles moved ' + JSON.stringify({ first, uneven: uneven.slice(0, 2), moved: moved.slice(0, 2) }));
-        // the ahead/behind band: no transition when less motion is asked, 0.6 s otherwise
-        const motion = () => evaluate(`getComputedStyle(document.querySelector('.runshow-track'), '::after').transitionDuration`);
-        const normal = await motion();
-        await emulateMedia('', 'reduce'); await sleep(300);
-        const reduced = await motion();
-        await emulateMedia('', 'no-preference');
-        check(normal === '0.6s' && reduced === '0s', 'present 251 band: the band moves with less motion asked, or not at all without ' + JSON.stringify({ normal, reduced }));
+        // I18: what moves each second (needles, band, its label, the time bar's marks) has no transition: it laid the page out every frame
+        const moving = await evaluate(`[['.presenter-runshow', '::before'], ['.presenter-runshow', '::after'], ['.runshow-track', '::before'], ['.runshow-track', '::after'], ['.presenter-time-bar', '::before'], ['.presenter-time-bar', '::after']].map(([s, p]) => { const e = document.querySelector(s); if (s === '.presenter-time-bar') { e.style.setProperty('--tick', '.5'); e.style.setProperty('--ghost', '.4'); } return s + p + ' ' + getComputedStyle(e, p).transitionDuration; })`);
+        check(moving.every(m => m.endsWith(' 0s')), 'present 251 I18: a needle, band or time bar mark has a transition again ' + JSON.stringify(moving));
       } else problems.push('present 251 S6: the presenter view did not open at 1280x720');
       await closeOthers();
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);

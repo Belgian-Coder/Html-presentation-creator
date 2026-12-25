@@ -4,6 +4,8 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+- The presenter view does much less work while it runs, so it uses less battery.
+- *Link with OBS*: the **Unlink** and **Start recording** buttons no longer touch.
 - *Link with OBS* can show its own scene in OBS while a demo is on, and go back after it.
 - Phone remote: lifting your finger now ends the spotlight also while the computer's editor is open.
 - On a phone, **Create my talk** in *Start a new talk* works again with one tap.

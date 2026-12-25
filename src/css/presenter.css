@@ -129,6 +129,7 @@
 .presenter-head > button:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 
 .obslink-form { display: grid; gap: 10px; }
+.obslink-form .second-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .obslink-form label, .obslink-demo-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .obslink-demo { max-width: 60%; }
 .presenter-obs-rec { color: var(--color-rose); font-weight: 700; white-space: nowrap; }
