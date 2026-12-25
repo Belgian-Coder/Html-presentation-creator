@@ -121,7 +121,14 @@
     isLookedIn(node) {
       const parent = node.parentElement;
       return !!parent && !parent.closest(this.SKIP + ', .is-untranslated') && (this.notes || !parent.closest('.speaker-notes')) && !editorTables.writtenBy(parent)
-        && !(editorLanguages.code() && parent.closest('.editor-canvas') && !parent.closest('[data-tr-orig]'));   // (a translation shown: only its translated parts are lit, as the count finds them)
+        && this.isShownWords(parent);
+    },
+    /** With a translation shown, the canvas lights only the words the count finds: a part that has this translation, and not a noted chart number (its translation is its note). */
+    isShownWords(element) {
+      const code = editorLanguages.code();
+      if (!code || !element.closest('.editor-canvas')) return true;
+      const part = element.closest('[data-tr-orig]');
+      return !!part && !part.matches('td[data-note]') && part.hasAttribute('data-tr-' + code);
     },
     /** True when two text nodes of `block` do not read on: a line break, a block or a part that is never looked in (a counted number, a drawing) stands between them (round 319). */
     isApart(block, before, after) {

@@ -293,7 +293,7 @@
     reset(atIndex) {
       this.spentMs = scenes.map(() => 0);
       this.enteredAtMs = presenterTimer.elapsedMs();
-      this.startIndex = clamp(atIndex, 0, mainSlideCount - 1);   // opened on a backup slide: the plan starts at the last slide
+      this.startIndex = clamp(atIndex, 0, Math.max(0, mainSlideCount - 1));   // opened on a backup slide: the plan starts at the last slide (0 when every slide is a backup)
       this.furthestIndex = this.startIndex;
     },
     /** The tracker as a reload keeps it (with the clock). */
@@ -303,7 +303,7 @@
       if (!kept || !Array.isArray(kept.spent) || kept.spent.length !== scenes.length) return;
       this.spentMs = kept.spent.map(ms => (Number.isFinite(ms) ? ms : 0));
       this.enteredAtMs = Number(kept.entered) || 0;
-      this.startIndex = clamp(Number(kept.start) || 0, 0, mainSlideCount - 1);
+      this.startIndex = clamp(Number(kept.start) || 0, 0, Math.max(0, mainSlideCount - 1));
       this.furthestIndex = clamp(Number(kept.furthest) || 0, 0, scenes.length - 1);
     },
     /** Books the time spent on the slide we leave. */
