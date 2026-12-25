@@ -124,7 +124,7 @@
     /** What a window that just joined needs (null: no demo to tell about). */
     snapshot() {
       if (!this.stream) return { on: false, ready: false };
-      return Object.assign({ on: this.on, ready: true, direct: false }, this.on ? { look: this.look, title: this.title, still: this.still ? { buffer: this.still, still: true } : null } : null);   // (the paused picture travels with the snapshot, so it cannot arrive before it)
+      return Object.assign({ on: this.on, ready: true, direct: false }, this.on ? { look: this.look, title: this.title, camera: this.cameraOn(), still: this.still ? { buffer: this.still, still: true } : null } : null);   // (the paused picture travels with the snapshot, so it cannot arrive before it)
     },
     freshLook() { this.look = demoLook(); this.still = null; this.pausing = null; },
     /** True when a camera shows that the look can act on. */
@@ -236,7 +236,7 @@
       const changed = on !== this.shown;
       if (changed) { if (on) this.pauseMedia(); else if (!audienceIsHeld()) this.resumeMedia(); }   // (nothing sounds under the hold screen)
       this.shown = on;
-      this.peerCamera = !!(payload && payload.camera);
+      this.peerCamera = !!state.camera;
       layer.hidden = !on;
       deck.classList.toggle('is-demo', on);
       layer.classList.toggle('is-relay', !video.srcObject);

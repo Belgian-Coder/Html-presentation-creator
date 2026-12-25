@@ -215,3 +215,15 @@ test('C from a window that sees a camera moves the corner; the others are told w
   assert.equal(demoMode.look.corner, 'bottom-left');
   assert.equal(told.at(-1)[1].camera, false);
 });
+
+test('a showing window puts the layer up and knows of the presenting window\'s camera, also from a snapshot', () => {
+  const element = () => ({ hidden: true, dataset: {}, style: {}, textContent: '', classList: { toggle() {}, remove() {}, add() {} } });
+  const layer = Object.assign(element(), { querySelector: () => element() });
+  const { demoMode } = demo({ sync: { isAudience: true, kind: { audience: true }, view: 'audience' }, deck: element(), screenLink: { windows: () => [{}], has: () => false, close() {}, ask() {}, pace() {} }, audienceIsHeld: () => false, setTimeout() {}, currentScene: () => null });
+  Object.assign(demoMode, { build: () => layer, pauseMedia() {}, resumeMedia() {}, place() {}, showCameras() {} });
+  demoMode.apply({ on: true, ready: true, direct: true, camera: true });
+  assert.equal(layer.hidden, false);
+  assert.equal(demoMode.peerCamera, true);
+  Object.assign(demoMode, { stream: {}, on: true });
+  assert.equal(demoMode.snapshot().camera, false);
+});
