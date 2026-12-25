@@ -237,7 +237,7 @@
       if (payload.cmd === 'rec') obsRecorder.toggle();
       if (payload.cmd === 'end') this.onKey({ key: 'e' });
       if (payload.cmd === 'list' && this.wayNow() === 'later') sendToPeer('obs-log', { text: this.list() });
-      if (payload.cmd === 'setup') { this.marks(!!payload.marks); sendToPeer('obs-setup', this.setUpReport()); }
+      if (payload.cmd === 'setup') { this.marks(!!payload.marks); setTimeout(() => sendToPeer('obs-setup', this.setUpReport()), 0); }   // (after the message that asked: a window says nothing while it handles one)
       if (payload.cmd === 'marks') this.marks(false);
     },
     /** What Set up OBS needs: the camera way, the talk's camera place (CSS px, null: none), the key colour and the size. A key colour that is

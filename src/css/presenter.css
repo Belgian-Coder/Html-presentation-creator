@@ -132,7 +132,7 @@
 .obslink-form { display: grid; gap: 10px; }
 .obslink-form .second-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .obslink-setup { display: grid; gap: 10px; }
-.obslink-setup[hidden] { display: none; }
+.obslink-setup[hidden], .obslink-camera-row[hidden] { display: none; }
 .obslink-setup-state:empty { display: none; }
 .obslink-form label, .obslink-demo-row, .obslink-camera-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .obslink-form input, .obslink-demo, .obslink-camera { box-sizing: border-box; min-width: 0; min-height: 44px; padding: 0 12px; border-top-width: 1px; border-top-style: solid; border-top-color: var(--color-line); border-right-width: 1px; border-right-style: solid; border-right-color: var(--color-line); border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: var(--color-line); border-left-width: 1px; border-left-style: solid; border-left-color: var(--color-line); border-radius: var(--r-md); background-color: var(--color-surface); color: var(--color-text); font-family: inherit; font-size: max(16px, var(--fs-md)); }   /* (16 px: a phone does not zoom into the field) */

@@ -1,7 +1,7 @@
 // F16: Set up OBS. Its pure crop, fit, place and colour helpers, and the requests it makes to a stand-in OBS.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, plain } from './helpers.mjs';
+import { load, plain, until } from './helpers.mjs';
 
 const pure = load(['OBS_MARK', 'obsFindMarks', 'obsPlaces', 'obsKeyValue', 'obsFreeName', 'obsCameras']);
 const { obsFindMarks, obsPlaces, obsKeyValue, obsFreeName, obsCameras } = pure;
@@ -257,4 +257,15 @@ test('the OBS window reports way, place, size and a key colour free of the slide
   assert.deepEqual([obsWindowStand('opening', [0, 1, 2]).setUpReport().clash, obsWindowStand('opening', [0, 1, 2]).setUpReport().key], [true, '#00b140']);
   assert.equal(obsWindowStand('window', [0]).setUpReport().key, '#00b140');   // (no key is used)
   assert.equal(obsWindowStand('opening', [0], false).setUpReport().key, '#00b140');
+});
+
+test('the OBS window answers after the message that asked has been handled, or the answer would be dropped', async () => {
+  const sent = [];
+  let handling = true;
+  const { obsWindow } = load(['OBS_KEYS', 'obsWindow'], { DECK_ID: 'x', setTimeout, sendToPeer: (type, payload) => { if (!handling) sent.push([type, payload]); } });
+  Object.assign(obsWindow, { marks() {}, setUpReport: () => 'report' });
+  obsWindow.command({ cmd: 'setup' });
+  handling = false;
+  await until(() => sent.length);
+  assert.deepEqual(plain(sent), [['obs-setup', 'report']]);
 });
