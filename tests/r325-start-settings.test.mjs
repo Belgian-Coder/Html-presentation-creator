@@ -185,6 +185,9 @@ test('A coach mark in a narrow slide list stands beside it at full width', () =>
   });
   context.placeCoach.call({}, target, { style: {} }, bubble);
   assert.deepEqual([bubble.style.width, parseFloat(bubble.style.left) > 108], ['', true]);
+  context.editor.element.querySelector = () => ({ checkVisibility: () => true });   // (the timeline is open)
+  context.placeCoach.call({}, target, { style: {} }, bubble);
+  assert.equal(bubble.style.width, '100px', 'with the timeline open the tip stays in the column');
 });
 
 test('The first steps pill adds its page listeners once, however often it is drawn anew', () => {
