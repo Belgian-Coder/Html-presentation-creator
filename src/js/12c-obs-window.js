@@ -67,6 +67,7 @@
     youtube: false,    // YouTube mode: an opening by default, room for subtitles, a countdown at the mark
     ytWay: 'opening',  // the camera way of YouTube mode (the normal one keeps `way`)
     counting: 0,       // the countdown's timer
+    marked: 0,         // Set up OBS: the timer that takes the corner marks away
     ending: null,      // the end screen while it shows: { at (the slide it opened on), element }
     log: null,         // Add me later: { take, start (ms since 1970), rows, last }
     clashes: {},
@@ -236,6 +237,38 @@
       if (payload.cmd === 'rec') obsRecorder.toggle();
       if (payload.cmd === 'end') this.onKey({ key: 'e' });
       if (payload.cmd === 'list' && this.wayNow() === 'later') sendToPeer('obs-log', { text: this.list() });
+      if (payload.cmd === 'setup') { this.marks(!!payload.marks); sendToPeer('obs-setup', this.setUpReport()); }
+      if (payload.cmd === 'marks') this.marks(false);
+    },
+    /** What Set up OBS needs: the camera way, the talk's camera place (CSS px, null: none), the key colour and the size. A key colour that is
+        on the slides too gives way to a free one first; the test picture and the cards go. */
+    setUpReport() {
+      if (this.test || this.ending) { this.test = false; this.showEnd(false); this.last = ''; this.update(); }
+      this.showCheck(false);
+      const way = this.wayNow(), band = this.youtube ? Math.round(window.innerHeight * .14) : 0;
+      const box = obsBandLayout(cameraPlaceOf(deck.getAttribute('data-cam')), window.innerWidth, window.innerHeight, band).box;
+      if (way !== 'window' && box && this.clash()) {
+        const from = this.color;
+        do this.color = (this.color + 1) % OBS_KEYS.length; while (this.color !== from && this.clash());
+        this.keep();
+        this.last = '';
+        this.update();
+      }
+      return { title: document.title, way, box, width: window.innerWidth, height: window.innerHeight, ratio: window.devicePixelRatio,
+        key: OBS_KEYS[this.color], clash: way !== 'window' && !!box && this.clash() };
+    },
+    /** The four cyan corner marks Set up OBS finds its crop by; they go by themselves when no word comes. */
+    marks(on) {
+      clearTimeout(this.marked);
+      document.querySelectorAll('.obs-mark').forEach(element => element.remove());
+      if (!on) return;
+      ['left:0;top:0', 'right:0;top:0', 'left:0;bottom:0', 'right:0;bottom:0'].forEach(corner => {
+        const mark = document.createElement('i');
+        mark.className = 'obs-mark';
+        mark.style.cssText = corner;
+        document.body.appendChild(mark);
+      });
+      this.marked = setTimeout(() => this.marks(false), 15000);
     },
     /** Presenting window: the countdown ended and the mark is made. */
     onMarked() { if (this.peerLater) obsBeep(); showToast(ui('obs.marked')); },

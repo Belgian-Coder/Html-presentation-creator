@@ -227,6 +227,7 @@ js/12c-obs-window.js
 js/12c-obs-camera-record.js
 js/12c-obs-markers.js
 js/12c-obs-link.js
+js/12c-obs-setup.js
 js/12c-demo.js
 js/12c-broadcast-overlay.js
 js/12d-phone-remote-codec.js

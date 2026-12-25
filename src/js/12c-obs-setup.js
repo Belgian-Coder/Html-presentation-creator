@@ -1,0 +1,238 @@
+//@ Section 12c: obsSetup, Set up OBS in Link with OBS: a new scene with the slides window, the colour key and the camera; and its pure crop, fit, place, name and colour helpers.
+//@ uses: DECK_ID, ui, obsLink, postToWindow
+//@ where: presenter-only
+  /* ---- Set up OBS ----
+     One press makes a new scene "Talk slides" (a second press "Talk slides 2") with a capture of the OBS window and, for an opening,
+     the camera under it with a colour key. Nothing that was in OBS before is changed or removed; a failed step removes only what the
+     press made. The OBS window shows cyan corner marks for a moment: where they are in OBS's picture of it is the crop. */
+
+  const OBS_MARK = [0, 254, 254];   // (the corner marks' colour, .obs-mark)
+
+  /** The crop that leaves the window's inside only, from the corner marks in OBS's screenshot of it (RGBA `data`, `width` x `height`);
+      `want`: the inside's size in real pixels. null: the four marks are not there. */
+  function obsFindMarks(data, width, height, want) {
+    const rows = new Int32Array(height), columns = new Int32Array(width);
+    const marked = (x, y) => { const at = (y * width + x) * 4; return Math.abs(data[at] - OBS_MARK[0]) < 17 && Math.abs(data[at + 1] - OBS_MARK[1]) < 17 && Math.abs(data[at + 2] - OBS_MARK[2]) < 17; };
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (marked(x, y)) { rows[y]++; columns[x]++; }
+    const full = count => count >= 4;
+    const left = columns.findIndex(full), top = rows.findIndex(full);
+    let right = width - 1, bottom = height - 1;
+    while (right >= 0 && !full(columns[right])) right--;
+    while (bottom >= 0 && !full(rows[bottom])) bottom--;
+    if (left < 0 || top < 0 || Math.abs(right - left + 1 - want.width) > 4 || Math.abs(bottom - top + 1 - want.height) > 4) return null;
+    if (![[left + 6, top + 6], [right - 6, top + 6], [left + 6, bottom - 6], [right - 6, bottom - 6]].every(([x, y]) => marked(x, y))) return null;
+    return { cropLeft: left, cropTop: top, cropRight: width - 1 - right, cropBottom: height - 1 - bottom, width: right - left + 1, height: bottom - top + 1 };
+  }
+
+  /** Where the slides and the camera go on OBS's `canvas`. `inside`: the cropped window's size in its own pixels; `report`: the OBS
+      window's { width, height, box } in CSS px (box null: no camera). The camera covers its opening and is cut to it. */
+  function obsPlaces(canvas, inside, report) {
+    const slides = { positionX: canvas.width / 2, positionY: canvas.height / 2, alignment: 0, boundsType: 'OBS_BOUNDS_SCALE_INNER', boundsAlignment: 0, boundsWidth: canvas.width, boundsHeight: canvas.height };
+    const box = report.box;
+    if (!box) return { slides, camera: null };
+    const scale = Math.min(canvas.width / inside.width, canvas.height / inside.height);
+    const x = scale * inside.width / report.width, y = scale * inside.height / report.height;   // (canvas px per CSS px of the window)
+    return { slides, camera: {
+      positionX: (canvas.width - inside.width * scale) / 2 + box.x * x, positionY: (canvas.height - inside.height * scale) / 2 + box.y * y, alignment: 5,
+      boundsType: 'OBS_BOUNDS_SCALE_OUTER', boundsAlignment: 0, cropToBounds: true, boundsWidth: box.width * x, boundsHeight: box.height * y,
+    } };
+  }
+
+  /** OBS's number for a colour "#rrggbb": blue, green, red. */
+  function obsKeyValue(hex) { return parseInt(hex.slice(5, 7) + hex.slice(3, 5) + hex.slice(1, 3), 16); }
+
+  /** `name`, or "name 2", "name 3"…: the first one not in `taken`. */
+  function obsFreeName(name, taken) {
+    let free = name;
+    for (let number = 2; taken.has(free); number++) free = name + ' ' + number;
+    return free;
+  }
+
+  /** The cameras of a video capture source's list; OBS's own output (its virtual camera) is none. */
+  function obsCameras(items) {
+    return (items || []).filter(item => item.itemValue && item.itemEnabled !== false && !/^OBS Virtual Camera/i.test(item.itemName));
+  }
+
+  const obsSetup = {
+    CAMERA_KEY: DECK_ID + '-deck.obsCamera',
+    SCENE: 'Talk slides',
+    busy: false,
+    heard: null,       // the OBS window's last answer
+    cameras: null,     // several cameras to pick from, after a press that found them
+    note: '',          // what the last press did, in words
+
+    pause(ms) { return new Promise(done => setTimeout(done, ms)); },
+    /** The OBS window answered. */
+    onReport(payload) { this.heard = payload || null; },
+    say(text) { this.note = text; obsLink.show(); },
+    camera() { try { return localStorage.getItem(this.CAMERA_KEY) || ''; } catch (error) { return ''; } },
+    chooseCamera(value) { try { localStorage.setItem(this.CAMERA_KEY, value); } catch (error) { /* storage blocked: picked again next time */ } },
+
+    /** A request to OBS that fails loudly, with OBS's words. */
+    ask(type, data) {
+      return new Promise((done, fail) => {
+        let why = '';
+        const timer = setTimeout(() => fail(new Error(ui('obslink.setup.noAnswer'))), 10000);
+        obsLink.request(type, data, comment => { why = comment; }).then(answer => {
+          clearTimeout(timer);
+          if (answer) done(answer); else fail(new Error(why || ui('obslink.closed')));
+        });
+      });
+    },
+    /** Asks the OBS window for its way, camera place, key colour and size (`marks`: with its corner marks) until two answers agree. */
+    async windowReport(win, marks) {
+      let last = '';
+      for (let tries = 0; tries < 40; tries++) {
+        this.heard = null;
+        postToWindow(win, 'obs', { cmd: 'setup', marks });
+        await this.pause(300);
+        const report = this.heard;
+        if (!report) continue;
+        const now = JSON.stringify([report.width, report.height, report.ratio, report.way, report.box, report.key]);
+        if (now === last) return report;
+        last = now;
+      }
+      throw new Error(ui('obslink.setup.noWindow'));
+    },
+    /** Points the new window capture at the one window whose name holds the OBS window's title (priority 1: the title must match). */
+    async pickWindow(inputName, title) {
+      for (let tries = 0; ; tries++) {
+        const list = await this.ask('GetInputPropertiesListPropertyItems', { inputName, propertyName: 'window' });
+        const found = list.propertyItems.filter(item => item.itemValue && item.itemName.includes(title));
+        if (found.length > 1) throw new Error(ui('obslink.setup.twice'));
+        if (found.length === 1) return this.ask('SetInputSettings', { inputName, inputSettings: { window: found[0].itemValue, priority: 1 } });
+        if (tries === 10) throw new Error(ui('obslink.setup.notListed'));
+        await this.pause(300);   // (a window just opened is not listed at once)
+      }
+    },
+    /** Puts the camera in the new scene: { id } of its item, { list } when the person has to pick, null when OBS sees none. */
+    async addCamera(sceneName, free, made) {
+      const own = (await this.ask('GetInputList', { inputKind: 'dshow_input' })).inputs.map(input => input.inputName);
+      let inputName = own[0], item = null;
+      const create = async inputSettings => {
+        inputName = free(sceneName + ' camera');
+        item = await this.ask('CreateInput', { sceneName, inputName, inputKind: 'dshow_input', inputSettings });
+        made.inputs.push(inputName);
+      };
+      if (!inputName) await create({});   // (only a source can list the cameras)
+      const cameras = obsCameras((await this.ask('GetInputPropertiesListPropertyItems', { inputName, propertyName: 'video_device_id' })).propertyItems);
+      if (!cameras.length) return null;
+      const chosen = cameras.find(camera => camera.itemValue === this.camera()) || (cameras.length === 1 ? cameras[0] : null);
+      if (!chosen) return { list: cameras };
+      const settings = { video_device_id: chosen.itemValue };
+      for (const sourceName of own) {   // (a source of that camera is used again: two on one camera can leave one black)
+        const has = await this.ask('GetInputSettings', { inputName: sourceName });
+        if (has.inputSettings.video_device_id === chosen.itemValue) return { id: (await this.ask('CreateSceneItem', { sceneName, sourceName })).sceneItemId };
+      }
+      if (item) await this.ask('SetInputSettings', { inputName, inputSettings: settings });
+      else await create(settings);
+      return { id: item.sceneItemId };
+    },
+    /** The pixels of OBS's screenshot (a data: address). */
+    async pixels(url) {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      context.drawImage(image, 0, 0);
+      return context.getImageData(0, 0, canvas.width, canvas.height);
+    },
+    /** Where the window's inside is in OBS's picture of the source `sourceName`: the OBS window shows its marks meanwhile. */
+    async measure(win, sourceName) {
+      try {
+        const report = await this.windowReport(win, true);
+        const want = { width: Math.round(report.width * report.ratio), height: Math.round(report.height * report.ratio) };
+        for (let tries = 0; tries < 20; tries++) {
+          await this.pause(250);
+          const shot = await this.ask('GetSourceScreenshot', { sourceName, imageFormat: 'png' }).catch(() => null);   // (no frame yet: OBS cannot draw it)
+          if (!shot) continue;
+          const image = await this.pixels(shot.imageData);
+          const crop = obsFindMarks(image.data, image.width, image.height, want);
+          if (crop) return { report, crop };
+        }
+        throw new Error(ui('obslink.setup.noMarks'));
+      } finally { postToWindow(win, 'obs', { cmd: 'marks' }); }
+    },
+    /** Takes out what this press made, after showing the scene from before again. */
+    async undo(made) {
+      const quietly = (type, data) => this.ask(type, data).catch(() => {});
+      if (made.back) await quietly('SetCurrentProgramScene', { sceneName: made.back });
+      for (const inputName of made.inputs) await quietly('RemoveInput', { inputName });
+      if (made.scene) await quietly('RemoveScene', { sceneName: made.scene });
+    },
+    /** Set up OBS. `win`: the OBS window, opened by the press (null: the browser blocked it). */
+    async run(win) {
+      if (this.busy || !obsLink.linked) return;
+      if (!win) { this.say(ui('obslink.setup.blocked')); return; }
+      this.busy = true;
+      this.cameras = null;
+      this.say(ui('obslink.setup.working'));
+      const made = { scene: '', inputs: [], back: '' };
+      let step = ui('obslink.setup.step.check');
+      try {
+        const record = await this.ask('GetRecordStatus'), stream = await this.ask('GetStreamStatus');
+        if (record.outputActive || stream.outputActive) { this.say(ui('obslink.setup.recording')); return; }
+        step = ui('obslink.setup.step.window');
+        const first = await this.windowReport(win, false);
+        step = ui('obslink.setup.step.scene');
+        const scenes = await this.ask('GetSceneList'), inputs = await this.ask('GetInputList');
+        const taken = new Set(scenes.scenes.map(scene => scene.sceneName).concat(inputs.inputs.map(input => input.inputName)));   // (OBS keeps scenes and sources in one list of names)
+        const free = name => { const found = obsFreeName(name, taken); taken.add(found); return found; };
+        const sceneName = free(this.SCENE);
+        await this.ask('CreateScene', { sceneName });
+        made.scene = sceneName;
+        step = ui('obslink.setup.step.slides');
+        const inputName = free(sceneName + ' window');
+        const slides = await this.ask('CreateInput', { sceneName, inputName, inputKind: 'window_capture', inputSettings: { cursor: false, client_area: true } });
+        made.inputs.push(inputName);
+        await this.pickWindow(inputName, first.title);
+        let camera = null;
+        if (first.way === 'opening' && first.box) {
+          step = ui('obslink.setup.step.camera');
+          camera = await this.addCamera(sceneName, free, made);
+          if (!camera) throw new Error(ui('obslink.setup.noCamera'));
+          if (camera.list) {
+            await this.undo(made);
+            this.cameras = camera.list;
+            this.say(ui('obslink.setup.pick'));
+            return;
+          }
+        }
+        step = ui('obslink.setup.step.show');   // (OBS captures a window only while its scene shows: the crop comes after)
+        await this.ask('SetCurrentProgramScene', { sceneName });
+        made.back = scenes.currentProgramSceneName;
+        step = ui('obslink.setup.step.crop');
+        const { report, crop } = await this.measure(win, inputName);
+        step = ui('obslink.setup.step.fit');
+        const video = await this.ask('GetVideoSettings');
+        const places = obsPlaces({ width: video.baseWidth, height: video.baseHeight }, crop, camera ? report : {});
+        const { cropLeft, cropTop, cropRight, cropBottom } = crop;
+        await this.ask('SetSceneItemTransform', { sceneName, sceneItemId: slides.sceneItemId, sceneItemTransform: Object.assign({ cropLeft, cropTop, cropRight, cropBottom }, places.slides) });
+        if (camera) {
+          step = ui('obslink.setup.step.camera');
+          await this.ask('CreateSourceFilter', { sourceName: inputName, filterName: 'Key', filterKind: 'color_key_filter_v2',
+            filterSettings: { key_color_type: 'custom', key_color: obsKeyValue(report.key), similarity: 230, smoothness: 60 } });
+          await this.ask('SetSceneItemTransform', { sceneName, sceneItemId: camera.id, sceneItemTransform: places.camera });
+          await this.ask('SetSceneItemIndex', { sceneName, sceneItemId: camera.id, sceneItemIndex: 0 });
+        }
+        step = ui('obslink.setup.step.sound');
+        const sound = await this.ask('GetSpecialInputs');
+        const todo = [ui('obslink.setup.done', { scene: sceneName })];
+        if (video.outputWidth < 1920 || video.outputHeight < 1080) todo.push(ui('obslink.setup.small', { size: video.outputWidth + ' × ' + video.outputHeight }));
+        if (!['mic1', 'mic2', 'mic3', 'mic4'].some(key => sound[key])) todo.push(ui('obslink.setup.noMic'));
+        if (camera && report.clash) todo.push(ui('obslink.setup.clash'));
+        todo.push(ui('obslink.setup.cue', { scene: sceneName }));
+        this.say(todo.join(' '));
+      } catch (error) {
+        const lost = !obsLink.linked;
+        await this.undo(made);
+        this.say(ui(lost ? 'obslink.setup.lost' : 'obslink.setup.failed', { step, why: error.message }));
+      } finally {
+        this.busy = false;
+        obsLink.show();
+      }
+    },
+  };
