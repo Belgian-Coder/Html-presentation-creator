@@ -27,4 +27,9 @@ test('capitals only, a / or a quote before the comment: it goes, and words in an
   assert.equal(clean('<b title="x"data-editor-note="geheim">a</b>'), '<b title="x">a</b>');
   assert.equal(clean('<b title="x"data-editor-note="geheim"class="y">a</b>'), '<b title="x" class="y">a</b>');
   assert.equal(clean('<b title="see data-editor-note=foo">a</b>'), '<b title="see data-editor-note=foo">a</b>');
+  assert.equal(clean('<b data-editor-note=call?id=secret>a</b>'), '<b>a</b>');
+  assert.equal(clean("<b data-editor-note=it's-secret>a</b>"), '<b>a</b>');
+  assert.equal(clean('<a href=/x/data-editor-note>a</a>'), '<a href=/x/data-editor-note>a</a>');
+  const open = '<b ' + 'a= '.repeat(5000);   // (a tag that never closes is given up quickly)
+  assert.equal(clean(open + 'data-x'), open + 'data-x');
 });

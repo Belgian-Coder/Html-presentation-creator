@@ -16,6 +16,11 @@ class Review16(unittest.TestCase):
         self.assertEqual(clean('<b title="x"data-editor-note="secret">a</b>'), '<b title="x">a</b>')
         self.assertEqual(clean('<b title="x"data-editor-note="secret"class="y">a</b>'), '<b title="x" class="y">a</b>')
         self.assertEqual(clean('<b title="see data-editor-note=foo">a</b>'), '<b title="see data-editor-note=foo">a</b>')
+        self.assertEqual(clean('<b data-editor-note=call?id=secret>a</b>'), '<b>a</b>')
+        self.assertEqual(clean("<b data-editor-note=it's-secret>a</b>"), '<b>a</b>')
+        self.assertEqual(clean('<a href=/x/data-editor-note>a</a>'), '<a href=/x/data-editor-note>a</a>')
+        unclosed = '<b ' + 'a= ' * 5000 + 'data-x'   # (a tag that never closes is given up quickly)
+        self.assertEqual(clean(unclosed), unclosed)
 
 
 if __name__ == '__main__':

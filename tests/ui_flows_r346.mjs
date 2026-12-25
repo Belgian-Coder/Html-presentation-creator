@@ -149,6 +149,13 @@ export async function r346({ evaluate, waitFor, check, press, freshPage, startEd
   await evaluate(`${silence}.click(); 1`);
   check(await waitFor(`${silence}.offsetParent !== null && ${silence}.textContent === 'Turn on'`, 5000), 'r346: the silence switch closed Connect or kept its words');
   await evaluate(`${silence}.click(); 1`);
+  // review 16: the Link with OBS window opens and Link tries the port (none listens on this one)
+  check(await waitFor(`(b => b && (b.click(), true))(document.querySelector('[data-connect-run="obs-link"]'))`, 5000), 'r346: Connect has no Link with OBS');
+  check(await waitFor(`!!document.querySelector('.obs-link:not([hidden]) .obslink-link')`, 5000), 'r346: Link with OBS did not open');
+  await evaluate(`(w => { w.querySelector('.obslink-port').value = 4999; w.querySelector('.obslink-link').click(); })(document.querySelector('.obs-link')); 1`);
+  check(await waitFor(`/OBS/.test(document.querySelector('.obs-link .obslink-state').textContent) && document.querySelector('.obs-link .obslink-link').textContent === 'Link' && document.querySelector('.obs-link .obslink-state').textContent !== 'Not linked.'`, 15000), 'r346: Link did not try the port: ' + await evaluate(`document.querySelector('.obs-link').innerText`));
+  await evaluate(`document.querySelector('.obs-link .second-close').click(); 1`);
+  await evaluate(`document.querySelector('.presenter-connect').click()`);
   check(await waitFor(`(b => b && b.offsetParent !== null && (b.click(), true))(document.querySelector('[data-connect-run="obs-markers"]'))`, 5000), 'r346: Connect has no Save markers');
   check(await waitFor(`window.__saved.some(f => /markers\.txt$/.test(f.file) && f.text.includes(' Retake')) && window.__saved.some(f => /markers\.edl$/.test(f.file) && f.text.includes('ResolveColorRed |M:Retake'))`, 5000), 'r346: the marker files lack the retake');
   // F9: a thumbnail from the title slide: three proposals, saved as a 3840 x 2160 JPEG under YouTube's 2 MB

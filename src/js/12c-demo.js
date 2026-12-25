@@ -132,8 +132,8 @@
       const scene = currentScene();
       return !!(liveCamera.on || liveCamera.remote.on || liveCamera.remote.live || liveCamera.inObs || (scene && scene.querySelector('.fx-webcam.is-on, .fx-livescreen.has-camera')));
     },
-    /** While the demo is on: the showing windows hear at once that the camera went on or off (C there acts on what they were told). */
-    cameraNews() { if (this.on && this.toldCamera !== this.cameraOn()) this.tell(); },
+    /** While the demo is on: the showing windows hear at once that the camera went on or off (C there acts on what they were told). While a message is handled nothing is sent, so the news waits. */
+    cameraNews() { if (this.on && !sync.applyingRemoteMessage && this.toldCamera !== this.cameraOn()) this.tell(); },
     /** The corner the camera is in now: the OBS window's, else the bubble's look in this browser. */
     cornerNow() {
       let place = liveCamera.inObs ? cameraPlaceFor(deck, currentScene()).place : liveCamera.look().corner;

@@ -277,13 +277,13 @@
       find('.obslink-link').textContent = ui(this.socket ? 'obslink.unlink' : 'obslink.link');
       this.showSetUp(find('.obslink-setup'));
       find('.obslink-record').hidden = !this.linked || !this.record;
+      find('.obslink-record').disabled = obsSetup.busy;   // (a recording would get the scene switch and the corner marks)
       if (this.record) find('.obslink-record').textContent = ui(active ? 'obslink.stop' : 'obslink.start') + (active ? ' (' + this.time() + ')' : '');
     },
     /** Set up OBS: the button while linked, what the last press did, and the cameras to pick from. */
     showSetUp(part) {
       part.hidden = !this.linked || !/^Win/.test(navigator.platform);   // (other systems have other capture and camera sources)
       part.querySelector('.obslink-setup-run').disabled = obsSetup.busy;
-      part.querySelector('.obslink-record').disabled = obsSetup.busy;   // (a recording would get the scene switch and the corner marks)
       part.querySelector('.obslink-setup-state').textContent = obsSetup.note;
       const row = part.querySelector('.obslink-camera-row'), select = part.querySelector('.obslink-camera'), cameras = obsSetup.cameras;
       row.hidden = !cameras;
