@@ -12,7 +12,7 @@
     taking: new Map(),    // showing window: id -> { pc, show, streams, at }
     /** Presenting window: the windows that can take a connection for the picture `id` (for a Live screen the two-pane side-by-side window keeps the frames: both its panes get them; a demo covers both). */
     windows(id) {
-      const extra = hasPresenterView() ? extraWindows.alive().filter(item => (id === 'demo' || item.view !== 'split') && (extraWindows.isAudienceOutput(item) || item.view === 'obs')).map(item => item.win) : [];
+      const extra = hasPresenterView() ? extraWindows.alive().filter(item => !(item.unanswered > 5) && (id === 'demo' || item.view !== 'split') && (extraWindows.isAudienceOutput(item) || item.view === 'obs')).map(item => item.win) : [];
       return Array.from(new Set([peerWindow(), ...extra].filter(Boolean)));
     },
     /** Presenting window: the picture `id` can be asked for; `changed` runs when a connection comes up or goes. */
@@ -43,6 +43,7 @@
       const sender = screen && pc.addTrack(screen, streams.screen);
       if (streams.camera) streams.camera.getVideoTracks().forEach(track => pc.addTrack(track, streams.camera));
       pc.createOffer().then(offer => pc.setLocalDescription(offer)).then(() => {
+        if (peers.get(win) !== pc) return undefined;   // (replaced or closed meanwhile)
         postToWindow(win, 'share-rtc', { id, offer: pc.localDescription.toJSON(), camera: streams.camera ? streams.camera.id : '' });
         if (!sender) return undefined;
         const settings = sender.getParameters();   // (the defaults send 720p or less)
@@ -52,17 +53,18 @@
       }).catch(() => {});
     },
     /** Showing window: asks for the picture `id` unless a connection is there or being made; `show(role, stream)` gets 'screen' and 'camera'. */
-    ask(id, show) {
+    ask(id, show, lost) {
       if (typeof RTCPeerConnection !== 'function' || !peerWindow()) return;
       const held = this.taking.get(id);
       if (held) {
         held.show = show;
+        held.lost = lost;
         const state = held.pc && held.pc.connectionState;
         if (state === 'connected') { this.deliver(held); return; }
-        if (state !== 'failed' && state !== 'closed' && state !== 'disconnected' && Date.now() - held.at < 5000) return;
+        if (state !== 'failed' && state !== 'closed' && state !== 'disconnected' && Date.now() - held.at < (held.pc ? 15000 : 5000)) return;   // (a slow connection gets time)
         if (held.pc) held.pc.close();
       }
-      this.taking.set(id, { pc: null, show, streams: {}, at: Date.now() });
+      this.taking.set(id, { pc: null, show, lost, streams: {}, at: Date.now() });
       postToWindow(peerWindow(), 'share-rtc', { id, need: true });
     },
     /** Showing window: hands the streams of a connected picture over. */
@@ -75,7 +77,11 @@
       take.at = Date.now();
       pc.onicecandidate = event => { if (event.candidate && peerWindow()) postToWindow(peerWindow(), 'share-rtc', { id, ice: event.candidate.toJSON() }); };
       pc.ontrack = event => { const stream = event.streams[0]; if (stream) take.streams[stream.id === data.camera ? 'camera' : 'screen'] = stream; };
-      pc.onconnectionstatechange = () => { if (take.pc === pc && pc.connectionState === 'connected') this.deliver(take); };
+      pc.onconnectionstatechange = () => {
+        if (take.pc !== pc) return;
+        if (pc.connectionState === 'connected') this.deliver(take);
+        else if (take.lost && /^(failed|closed|disconnected)$/.test(pc.connectionState)) take.lost();
+      };
       pc.setRemoteDescription(data.offer).then(() => pc.createAnswer()).then(answer => pc.setLocalDescription(answer))
         .then(() => { if (peerWindow()) postToWindow(peerWindow(), 'share-rtc', { id, answer: pc.localDescription.toJSON() }); }).catch(() => {});
     },
@@ -105,5 +111,5 @@
       this.taking.delete(id);
     },
     /** Presenting window: window `win` just loaded: what was connected to it is gone. */
-    forget(win) { this.sending.forEach(peers => { const pc = peers.get(win); if (pc) { pc.close(); peers.delete(win); } }); },
+    forget(win) { this.sending.forEach((peers, id) => { const pc = peers.get(win); if (!pc) return; pc.close(); peers.delete(win); const served = this.served.get(id); if (served) served.changed(); }); },
   };

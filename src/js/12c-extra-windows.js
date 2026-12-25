@@ -52,6 +52,7 @@
     keepsBack(item, type) {
       if (type === 'ping') return false;
       if ((item.unanswered || 0) > 5) return true;
+      if (type === 'demo-frame') return !(this.isAudienceOutput(item) || item.view === 'obs');   // (only windows that show the slides draw it)
       if (type === 'confidence') return !(WINDOW_KINDS[item.view].receive || {}).confidence;
       return audienceHold.on && (item.view === 'reading' || item.view === 'overlay') && type !== 'hold' && type !== 'overlay';
     },

@@ -145,7 +145,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 20 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 416 lines: The settings panel markup (filled by the script): Quick (tiles, js 13-settings-quick), then a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY; a card's description is one line, the rest in its How it works fold; data-ui-viewer is the text of a copy for viewing
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 8174 lines, 505 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 8175 lines, 505 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/slide-texts.html, 132 lines: SLIDE TEXTS JSON block: the few words the effects draw inside a slide, in the slides' language (en, nl, fr)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
@@ -192,7 +192,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-fx-analysis.js, 285 lines: Effects: waterfall and small multiples
 - js/07-fx-sankey-decision.js, 446 lines: Effects: sankey and decision tree
 - js/07-fx-charts-3.js, 325 lines: Effects: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a written list)
-- js/07-screen-link.js, 109 lines: Section 7: screenLink, a shared picture from the presenting window to the windows that show the slides over a local WebRTC connection (Live screen and Demo), for a file whose windows cannot reach each other
+- js/07-screen-link.js, 115 lines: Section 7: screenLink, a shared picture from the presenting window to the windows that show the slides over a local WebRTC connection (Live screen and Demo), for a file whose windows cannot reach each other
 - js/07-fx-live-screen.js, 511 lines: Effects: live screen (another window, tab or screen shared live into the slide; webcam bubble, crop, pause, stop; the audience window shows it too) and its pure crop helpers
 - js/07-fx-live-camera.js, 362 lines: Effects: live camera (cameraBubble, the round or rounded camera picture on the stage that Record a take shares; liveCamera, the bubble while presenting: V or the presenter view, in the window that shows the slides; the fx-webcam element, a camera placed on one slide)
 - js/07-fx-applause.js, 171 lines: Effects: applause meter (the room claps, the microphone level fills a gauge live with a peak mark, the next click stamps "Loudest: 87")
@@ -242,11 +242,11 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/10b-presenter-runshow.js [presenter], 273 lines: Section 10b: the Run of show strip above the slide (runShow, round 250): the chapters by planned time, coloured by speaker, where the talk is and where the plan puts it, the production cues, the chapters that can be left out
 - js/10b-presenter-upnext.js [presenter], 325 lines: Section 10b: the Coming up filmstrip (upNextStrip) and the talk summary (talkSummary, Save report)
 - js/11-presenter-drawers.js [presenter], 262 lines: Section 11: the four drawers of the presenter view (drawerAccess: their keyboard access)
-- js/11b-private-preview.js [presenter], 373 lines: Section 11b: private Q&A preview (find a slide and show it to the presenter only)
+- js/11b-private-preview.js [presenter], 374 lines: Section 11b: private Q&A preview (find a slide and show it to the presenter only)
 - js/12-checks.js [presenter], 208 lines: Section 12: the audience window's connection (audienceConnection: ping, answer, reload, resync), the row of checks at the bottom of the presenter view, playTone
 - js/12-tech-check.js [presenter], 348 lines: Section 12: techCheck, the tech check (Settings › Tech check, presenter view › More › Tech check): clicker, audience window, cue, sound, microphone, captions, projector
 - js/12b-hold-log.js [presenter], 294 lines: Section 12b: hold screen and event log
-- js/12c-extra-windows.js [presenter], 451 lines: Section 12c: extraWindows (open, follow and answer the extra windows) and splitHost
+- js/12c-extra-windows.js [presenter], 452 lines: Section 12c: extraWindows (open, follow and answer the extra windows) and splitHost
 - js/12c-confidence-prompter.js [presenter], 456 lines: Section 12c: confidence monitor and teleprompter windows
 - js/12c-operator-desk.js [presenter], 377 lines: Section 12c: operatorDesk, the production cues at the desk and the operator window
 - js/12c-screens.js [presenter], 403 lines: Section 12c: screenPlacement (two screens through the Window Management API, the Screens dialog, Identify, the window for screen sharing) and its pure helpers
@@ -254,10 +254,10 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/12c-obs-camera-record.js [presenter], 163 lines: Section 12c: obsRecorder, the camera and microphone as their own file beside OBS (Add me later): the OBS window records into this browser, the presenter view shows it and saves it
 - js/12c-obs-markers.js [presenter], 136 lines: Section 12c: obsMarkers, retake and long-silence marks of an OBS take, kept by the presenter view and saved as a text list and as an EDL for DaVinci Resolve
 - js/12c-obs-link.js [presenter], 198 lines: Section 12c: obsLink, the link with OBS over obs-websocket 5 (this computer only): scenes by cue, start and stop the recording; obsAuth and obsSceneAt
-- js/12c-demo.js [presenter], 211 lines: Section 12c: demoMode, Demo mode: a window or screen chosen before the talk, shown full size over the slide in the audience and OBS windows at a press of Demo or O
+- js/12c-demo.js [presenter], 225 lines: Section 12c: demoMode, Demo mode: a window or screen chosen before the talk, shown full size over the slide in the audience and OBS windows at a press of Demo or O
 - js/12c-broadcast-overlay.js [presenter], 254 lines: Section 12c: broadcastOverlay (lower thirds), per-kind window rows. Closes the PRESENTER-ONLY block
 - js/12d-phone-remote-codec.js, 188 lines: Section 12d: remoteCodec, the pure helpers of Phone as remote: a WebRTC description made small (packed or deflated), split into QR codes and joined again, the typed code, and the phone's messages checked
-- js/12d-phone-remote.js, 390 lines: Section 12d: Phone as remote, the laptop's side: remoteSupport, remoteQrSvg, remoteGathered, remoteScanner and phoneRemoteHost (the pairing window: the offer as QR codes, the phone's answer by webcam or typed code, then the data channel)
+- js/12d-phone-remote.js, 391 lines: Section 12d: Phone as remote, the laptop's side: remoteSupport, remoteQrSvg, remoteGathered, remoteScanner and phoneRemoteHost (the pairing window: the offer as QR codes, the phone's answer by webcam or typed code, then the data channel)
 - js/12d-phone-remote-pad.js, 346 lines: Section 12d: Phone as remote, the phone's side: phoneRemotePad (?view=remote: scan the laptop's code, show the answer, then the big Next and Back, title, next slide, clock, notes, black screen and a touch pointer) and phoneRemote.init
 - js/12e-stream-deck.js [presenter], 383 lines: Section 12e: the Elgato Stream Deck over WebHID: models, key layout and pages, key pictures packed into reports, the driver (streamDeck). Opens the PRESENTER-ONLY block (to 12e-hid-devices)
 - js/12e-spotlight.js [presenter], 357 lines: Section 12e: the Logitech Spotlight and Spotlight 2 over WebHID (HID++ 2.0): messages, feature discovery, gestures, motion, the laser dot (devicePointer) and timed vibrations (spotlightRemote)

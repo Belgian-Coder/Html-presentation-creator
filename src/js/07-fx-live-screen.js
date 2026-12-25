@@ -375,15 +375,15 @@
     take(el) {
       screenLink.ask(this.channel(el), (role, stream) => {
         const run = this.run(el), video = el.querySelector(role === 'camera' ? '.fx-ls-cam-video' : '.fx-ls-video');
-        if (!video || !run.on) return;
+        if (!video || !run.on || (run.paused && video.srcObject)) return;   // (a paused picture stays as it was)
         if (video.srcObject !== stream) video.srcObject = stream;
         if (!run.paused) video.play().catch(() => {});
         if (role !== 'camera') { run.relay = false; this.fit(el); this.render(el); }
-      });
+      }, () => { if (this.run(el).paused) return; el.querySelectorAll('.fx-ls-video, .fx-ls-cam-video').forEach(video => { video.srcObject = null; }); });
     },
     /** The windows that show the slides: the audience window and, from the presenter view, the second-language and side-by-side windows. */
     outputs() {
-      const extra = hasPresenterView() && !sync.isAudience ? extraWindows.alive().filter(item => extraWindows.isAudienceOutput(item) || item.view === 'obs').map(item => item.win) : [];
+      const extra = hasPresenterView() && !sync.isAudience ? extraWindows.alive().filter(item => !(item.unanswered > 5) && (extraWindows.isAudienceOutput(item) || item.view === 'obs')).map(item => item.win) : [];
       return Array.from(new Set([peerWindow(), ...extra].filter(Boolean)));
     },
     /** The same element in the page of window `peer`, or null when that page cannot be reached (another origin, closed). */

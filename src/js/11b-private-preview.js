@@ -304,6 +304,7 @@
     },
     /** Back to where I was: both windows to the remembered slide and click (no click is played again). */
     goBack() {
+      if (demoHoldsSlide()) return;   // (the way back stays for after the demo)
       const spot = this.returnTo;
       if (!spot || !scenes[spot.index]) { this.returnTo = null; this.render(); return; }
       this.returnTo = null;

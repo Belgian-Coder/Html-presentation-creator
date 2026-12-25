@@ -7,7 +7,7 @@ function demo(stubs = {}) {
   const told = [], toasts = [];
   const { demoMode } = load([['demoMode', '12c-demo.js']], {
     window: { addEventListener() {} }, ui: key => key, showToast: text => toasts.push(text), talkEnd: { close() {} }, selfRunning: { schedule() {} }, updatePresenterView() {},
-    sendToPeer: (type, payload) => told.push([type, payload]), currentScene: () => null, screenLink: { windows: () => [], has: () => false, close() {} }, LIVE_RELAY: { everyMs: 100 },
+    sendToPeer: (type, payload) => told.push([type, payload]), currentScene: () => null, screenLink: { windows: () => [{}], has: () => false, close() {} }, LIVE_RELAY: { everyMs: 100 },
     setInterval: () => 1, clearInterval() {}, ...stubs,
   });
   demoMode.updateRow = () => {};
@@ -21,6 +21,14 @@ test('Demo with nothing chosen says so and stays off', () => {
   assert.equal(demoMode.on, false);
   assert.equal(demoMode.holds(), false);
   assert.equal(told.length, 0);
+});
+
+test('Demo stays off when no window shows the slides, so Next never waits for nothing', () => {
+  const { demoMode, toasts } = demo({ screenLink: { windows: () => [], has: () => false, close() {} } });
+  demoMode.stream = { getTracks: () => [] };
+  demoMode.toggle();
+  assert.equal(demoMode.holds(), false);
+  assert.deepEqual(toasts, ['demo.noWindow']);
 });
 
 test('Demo on and off tells the other windows; the end of the sharing switches it off', () => {

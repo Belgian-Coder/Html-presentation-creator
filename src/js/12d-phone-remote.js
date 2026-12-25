@@ -306,6 +306,7 @@
       const action = remoteCodec.action(message, scenes.length, CONFIG.stage.width, CONFIG.stage.height);
       if (!action || editorIsOpen()) return;
       if ((action.kind === 'next' || action.kind === 'back') && isBlank()) { setBlank(false); updatePresenterView(); this.sendState(); return; }   // (the first press after a black screen only shows the slide again, as a key does)
+      if (['next', 'back', 'go'].includes(action.kind) && demoHoldsSlide()) { this.sendState(); return; }   // (no clock start, no preview closed)
       if (action.kind === 'next' && !presenterTimer.initialized) presenterTimer.init();   // (the talk's clock starts with the first Next of the phone, the presenter view open or not)
       if (action.kind === 'next' || action.kind === 'back' || action.kind === 'go') closePrivatePreview();
       if (action.kind === 'next') goNext();

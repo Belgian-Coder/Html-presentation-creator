@@ -57,6 +57,7 @@
     set(on) {
       on = !!on && !!this.stream;
       if (on === this.on) return;
+      if (on && !screenLink.windows('demo').length) { showToast(ui('demo.noWindow')); return; }   // (nothing could show it, and Next would wait)
       if (on) talkEnd.close();
       this.on = on;
       if (on) this.pauseMedia(); else this.resumeMedia();
@@ -83,6 +84,7 @@
     /** Presenting window: tells the showing windows, and sends frames to those without the stream. */
     tell() {
       const windows = screenLink.windows('demo');
+      if (this.on && !windows.length) { this.set(false); return; }   // (the last window that showed it is gone)
       this.direct = !!this.stream && windows.length > 0 && windows.map(win => screenLink.has('demo', win)).every(Boolean);
       sendToPeer('demo', { on: this.on, ready: !!this.stream, direct: this.direct });
       const relay = this.on && !this.direct;
@@ -124,35 +126,46 @@
         video.srcObject = null;
         canvas.width = 0;
       } else if (!state.direct) {
-        screenLink.ask('demo', (role, stream) => { if (video.srcObject !== stream) video.srcObject = stream; if (this.shown) video.play().catch(() => {}); layer.classList.remove('is-relay'); });
+        screenLink.ask('demo', (role, stream) => { if (video.srcObject !== stream) video.srcObject = stream; if (this.shown) video.play().catch(() => {}); layer.classList.remove('is-relay'); },
+          () => { video.srcObject = null; layer.classList.add('is-relay'); });   // (the connection went: the frames again)
       }
       const on = !!state.on && !!state.ready;
-      if (on !== this.shown) { if (on) this.pauseMedia(); else this.resumeMedia(); }
+      const changed = on !== this.shown;
+      if (changed) { if (on) this.pauseMedia(); else if (!audienceIsHeld()) this.resumeMedia(); }   // (nothing sounds under the hold screen)
       this.shown = on;
       layer.hidden = !on;
       deck.classList.toggle('is-demo', on);
       layer.classList.toggle('is-relay', !video.srcObject);
       if (on && video.srcObject) video.play().catch(() => {});
+      if (changed && sync.view === 'obs') { obsWindow.last = ''; obsWindow.update(); }
       this.showCameras();
       if (on) setTimeout(() => this.showCameras(), 1500);   // (after a reload the slide's entrance still moves its camera)
     },
     /** A showing window: the slide's own camera pictures (a camera placed on it, a Live screen's webcam) again on top of the layer, at the same place and size. */
     showCameras() {
       const layer = this.layer, scene = currentScene();
-      layer.querySelectorAll('.demo-cam').forEach(copy => copy.remove());
-      if (!this.shown || !scene) return;
-      const room = layer.getBoundingClientRect();
+      const room = layer.getBoundingClientRect(), wanted = [];
+      if (this.shown && scene)
       scene.querySelectorAll('.fx-webcam.is-on, .fx-livescreen.is-on.has-camera .fx-ls-cam').forEach(box => {
         const source = box.querySelector('video'), rect = box.getBoundingClientRect();
         if (!source || !source.srcObject || !rect.width || !room.width || cueAccess.hidden(box)) return;
-        const copy = document.createElement('div'), video = document.createElement('video'), look = getComputedStyle(box);
+        const look = getComputedStyle(box), percent = (value, whole) => Math.round(value / whole * 10000) / 100 + '%';
+        wanted.push({ stream: source.srcObject, transform: getComputedStyle(source).transform,   // (mirrored as on the slide)
+          style: { left: percent(rect.left - room.left, room.width), top: percent(rect.top - room.top, room.height), width: percent(rect.width, room.width),
+            height: percent(rect.height, room.height), borderRadius: look.borderRadius, border: look.border, boxShadow: look.boxShadow } });
+      });
+      const key = JSON.stringify(wanted.map(item => [item.stream.id, item.transform, item.style])), copies = layer.querySelectorAll('.demo-cam');
+      if (key === this.cameraKey && copies.length === wanted.length) return;   // (a new video element would flash black)
+      this.cameraKey = key;
+      copies.forEach(copy => copy.remove());
+      wanted.forEach(item => {
+        const copy = document.createElement('div'), video = document.createElement('video');
         copy.className = 'demo-cam';
-        Object.assign(copy.style, { left: (rect.left - room.left) / room.width * 100 + '%', top: (rect.top - room.top) / room.height * 100 + '%',
-          width: rect.width / room.width * 100 + '%', height: rect.height / room.height * 100 + '%', borderRadius: look.borderRadius, border: look.border, boxShadow: look.boxShadow });
+        Object.assign(copy.style, item.style);
         video.muted = true;
         video.playsInline = true;
-        video.srcObject = source.srcObject;
-        video.style.transform = getComputedStyle(source).transform;   // (mirrored as on the slide)
+        video.srcObject = item.stream;
+        video.style.transform = item.transform;
         copy.appendChild(video);
         layer.appendChild(copy);
         video.play().catch(() => {});
@@ -163,6 +176,7 @@
       const layer = this.layer;
       if (!sync.isAudience || !layer || !this.shown || !data || !data.buffer || layer.querySelector('video').srcObject || typeof createImageBitmap !== 'function') return;
       createImageBitmap(new Blob([data.buffer], { type: 'image/jpeg' })).then(bitmap => {
+        if (!this.shown || layer.querySelector('video').srcObject) { bitmap.close(); return; }   // (the demo ended while the frame was read)
         const canvas = layer.querySelector('canvas');
         if (canvas.width !== bitmap.width || canvas.height !== bitmap.height) { canvas.width = bitmap.width; canvas.height = bitmap.height; }
         canvas.getContext('2d').drawImage(bitmap, 0, 0);
