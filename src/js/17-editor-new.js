@@ -5,7 +5,7 @@
     /** New presentation, one window (round 286): Blank or one of the starters (the STARTERS block), its theme, language, talk length and where it starts (addNewHowRow).
         Each starter is a small fan of three of its slides (its title and its two most typical ones), in the chosen theme and language. */
     openNewDialog(fromWelcome) {
-      const dialog = this.openDialog(ui('editor.chooseStarter'), { icon: 'filePlus' });
+      const dialog = this.openDialog(ui(fromWelcome ? 'welcome.templateTitle' : 'editor.chooseStarter'), { icon: 'filePlus' });   // (the welcome's tile keeps its words as the heading)
       this.starterTheme = '';
       this.newFromWelcome = !!fromWelcome;   // (the welcome tile promises a new file: Save as a new file is the main card)
       const grid = dialog.querySelector('.editor-template-grid');
