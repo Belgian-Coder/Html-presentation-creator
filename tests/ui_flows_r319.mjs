@@ -111,5 +111,12 @@ export async function r319({ call, evaluate, waitFor, check, startEditor, page, 
       const editor = { ${methods[1]} model: document.implementation.createHTMLDocument(''), cleanForeign: node => node };
       return editor.cleanForeignMaster('<div><style data-carried-css="r319h" onload="void 0">p {}</style><svg><style data-carried-css="r319s" onload="void 0"><a onclick="void 0">q {}</a></style></svg></div>'); })()`);
     check(hostile.includes('r319h') && hostile.includes('r319s') && !/ on[a-z]+=|<a[ >]/i.test(hostile), 'r319: a block of another file kept a handler or an element in its rules: ' + hostile);
+    // a comment like the program's own mark must not move rules into a drawing, where they are read as markup at the next parse
+    const forged = await evaluate(`(() => { const ui = key => key, editorCode = { ${methods[0]} isElementSheet: () => true };
+      const editor = { ${methods[1]} model: document.implementation.createHTMLDocument(''), cleanForeign: node => node };
+      const made = editor.cleanForeignMaster('<div><svg><!--carried-place--><!--carried-place 0--></svg><style data-carried-css="r319f">p { --a: "<img src=x onerror=void(0)>" }</style></div>');
+      const again = document.createElement('template'); again.innerHTML = made;
+      return { made, images: again.content.querySelectorAll('img').length, kept: again.content.querySelectorAll('div > style[data-carried-css="r319f"]').length }; })()`);
+    check(forged.images === 0 && forged.kept === 1, 'r319: a forged place moved the rules of a block: ' + JSON.stringify(forged));
   } finally { unlinkSync(file); }
 }

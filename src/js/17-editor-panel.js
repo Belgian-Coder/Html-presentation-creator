@@ -56,17 +56,19 @@
     cleanForeignMaster(html) {
       const holder = this.model.createElement('template');
       holder.innerHTML = String(html);
-      const carried = Array.from(holder.content.querySelectorAll('style[data-carried-css]')).map(style => {
-        style.replaceWith(holder.ownerDocument.createComment('carried-place'));   // (parseHtml takes every style and template away: a comment keeps the place)
+      const mark = 'carried-place ' + Math.random().toString(36).slice(2) + ' ';   // (a comment written in the other file can never be taken for a place)
+      const carried = Array.from(holder.content.querySelectorAll('style[data-carried-css]')).map((style, index) => {
+        style.replaceWith(holder.ownerDocument.createComment(mark + index));   // (parseHtml takes every style and template away: a comment keeps the place)
         return style;
       });
       const { node } = editorCode.parseHtml(holder.innerHTML, 'element');
       if (!node) return '';
       const places = [], walker = node.ownerDocument.createTreeWalker(node, 128);   // (128: comments)
-      while (walker.nextNode()) if (walker.currentNode.data === 'carried-place') places.push(walker.currentNode);
-      places.forEach((place, index) => {
-        const from = carried[index], id = from && from.getAttribute('data-carried-css');
-        if (!from || !editorCode.isElementSheet(from.textContent, id)) { place.remove(); return; }
+      while (walker.nextNode()) if (walker.currentNode.data.startsWith(mark)) places.push(walker.currentNode);
+      places.forEach(place => {
+        const from = carried[place.data.slice(mark.length)], id = from && from.getAttribute('data-carried-css');
+        // (rules go back only into the same kind of parent: an HTML style's text inside a drawing would be read as markup)
+        if (!from || from.namespaceURI !== place.parentNode.namespaceURI || !editorCode.isElementSheet(from.textContent, id)) { place.remove(); return; }
         const style = node.ownerDocument.createElementNS(from.namespaceURI, 'style');   // (a new element: no on… handler or child of the other file comes along)
         style.setAttribute('data-carried-css', id);
         style.textContent = from.textContent;
