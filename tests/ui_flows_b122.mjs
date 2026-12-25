@@ -49,9 +49,8 @@ export async function b122({ call, evaluate, waitFor, check, press, freshPage, s
   await new Promise(done => setTimeout(done, 2500));
   await evaluate(`document.querySelector('.take-stop').click(); 1`);
   check(await waitFor(`!!document.querySelector('.take-slides li')`, 10000), 'b122: the stopped take lists no slide');
-  const bytes = await evaluate(`new Promise((done, fail) => { const open = indexedDB.open('deck-takes'); open.onerror = () => fail(open.error);
-    open.onsuccess = () => { const names = [...open.result.objectStoreNames]; if (!names.includes('chunks')) { open.result.close(); done(-1); return; }
-      const all = open.result.transaction('chunks').objectStore('chunks').getAll(); all.onsuccess = () => { open.result.close(); done(all.result.reduce((sum, item) => sum + (item.blob || item.data || item.chunk || { size: 0 }).size, 0)); }; }; })`);
+  const bytes = await evaluate(`indexedDB.databases().then(list => Promise.all(list.filter(item => item.name.endsWith('-deck-takes')).map(item => new Promise((done, fail) => { const open = indexedDB.open(item.name); open.onerror = () => fail(open.error);
+    open.onsuccess = () => { const all = open.result.transaction('chunks').objectStore('chunks').getAll(); all.onsuccess = () => { open.result.close(); done(all.result.reduce((sum, piece) => sum + piece.blob.size, 0)); }; }; })))).then(sizes => sizes.reduce((sum, size) => sum + size, 0))`);
   check(bytes > 0, 'b122: the take stored no video ' + bytes);
   await evaluate(`document.querySelectorAll('.take-card .video-card-buttons button')[1].click(); 1`);
   if (added?.result?.identifier) await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: added.result.identifier });
