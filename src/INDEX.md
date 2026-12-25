@@ -192,7 +192,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-fx-analysis.js, 285 lines: Effects: waterfall and small multiples
 - js/07-fx-sankey-decision.js, 446 lines: Effects: sankey and decision tree
 - js/07-fx-charts-3.js, 325 lines: Effects: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a written list)
-- js/07-screen-link.js, 115 lines: Section 7: screenLink, a shared picture from the presenting window to the windows that show the slides over a local WebRTC connection (Live screen and Demo), for a file whose windows cannot reach each other
+- js/07-screen-link.js, 122 lines: Section 7: screenLink, a shared picture from the presenting window to the windows that show the slides over a local WebRTC connection (Live screen and Demo), for a file whose windows cannot reach each other
 - js/07-fx-live-screen.js, 515 lines: Effects: live screen (another window, tab or screen shared live into the slide; webcam bubble, crop, pause, stop; the audience window shows it too) and its pure crop helpers
 - js/07-fx-live-camera.js, 362 lines: Effects: live camera (cameraBubble, the round or rounded camera picture on the stage that Record a take shares; liveCamera, the bubble while presenting: V or the presenter view, in the window that shows the slides; the fx-webcam element, a camera placed on one slide)
 - js/07-fx-applause.js, 171 lines: Effects: applause meter (the room claps, the microphone level fills a gauge live with a peak mark, the next click stamps "Loudest: 87")
@@ -254,7 +254,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/12c-obs-camera-record.js [presenter], 163 lines: Section 12c: obsRecorder, the camera and microphone as their own file beside OBS (Add me later): the OBS window records into this browser, the presenter view shows it and saves it
 - js/12c-obs-markers.js [presenter], 136 lines: Section 12c: obsMarkers, retake and long-silence marks of an OBS take, kept by the presenter view and saved as a text list and as an EDL for DaVinci Resolve
 - js/12c-obs-link.js [presenter], 198 lines: Section 12c: obsLink, the link with OBS over obs-websocket 5 (this computer only): scenes by cue, start and stop the recording; obsAuth and obsSceneAt
-- js/12c-demo.js [presenter], 387 lines: Section 12c: demoMode, Demo mode: a window or screen chosen before the talk, shown full size over the slide in the audience and OBS windows at a press of Demo or O
+- js/12c-demo.js [presenter], 388 lines: Section 12c: demoMode, Demo mode: a window or screen chosen before the talk, shown full size over the slide in the audience and OBS windows at a press of Demo or O
 - js/12c-broadcast-overlay.js [presenter], 254 lines: Section 12c: broadcastOverlay (lower thirds), per-kind window rows. Closes the PRESENTER-ONLY block
 - js/12d-phone-remote-codec.js, 188 lines: Section 12d: remoteCodec, the pure helpers of Phone as remote: a WebRTC description made small (packed or deflated), split into QR codes and joined again, the typed code, and the phone's messages checked
 - js/12d-phone-remote.js, 391 lines: Section 12d: Phone as remote, the laptop's side: remoteSupport, remoteQrSvg, remoteGathered, remoteScanner and phoneRemoteHost (the pairing window: the offer as QR codes, the phone's answer by webcam or typed code, then the data channel)

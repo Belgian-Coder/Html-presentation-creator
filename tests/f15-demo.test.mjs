@@ -6,8 +6,8 @@ import { load } from './helpers.mjs';
 function demo(stubs = {}) {
   const told = [], toasts = [];
   const { demoMode } = load([['demoMode', '12c-demo.js'], ['demoLook', '12c-demo.js'], ['demoZoomAt', '12c-demo.js']], {
-    window: { addEventListener() {} }, ui: key => key, showToast: text => toasts.push(text), talkEnd: { close() {} }, selfRunning: { schedule() {} }, updatePresenterView() {},
-    sendToPeer: (type, payload) => told.push([type, payload]), currentScene: () => null, screenLink: { windows: () => [{}], has: () => false, close() {} }, LIVE_RELAY: { everyMs: 100 },
+    window: { addEventListener() {} }, ui: key => key, showToast: text => toasts.push(text), talkEnd: { close() {}, pace() {} }, selfRunning: { schedule() {} }, updatePresenterView() {},
+    sendToPeer: (type, payload) => told.push([type, payload]), currentScene: () => null, screenLink: { windows: () => [{}], has: () => false, close() {}, pace() {} }, LIVE_RELAY: { everyMs: 100 },
     setInterval: () => 1, clearInterval() {}, presenter: { panel: null }, ...stubs,
   });
   demoMode.updateRow = () => {};
@@ -24,7 +24,7 @@ test('Demo with nothing chosen says so and stays off', () => {
 });
 
 test('Demo stays off when no window shows the slides, so Next never waits for nothing', () => {
-  const { demoMode, toasts } = demo({ screenLink: { windows: () => [], has: () => false, close() {} } });
+  const { demoMode, toasts } = demo({ screenLink: { windows: () => [], has: () => false, close() {}, pace() {} } });
   demoMode.stream = { getTracks: () => [] };
   demoMode.toggle();
   assert.equal(demoMode.holds(), false);
@@ -80,8 +80,8 @@ function looks(camera = true) {
   const told = [];
   let bubble = 0;
   const all = load(names, {
-    window: { addEventListener() {} }, ui: key => key, showToast() {}, talkEnd: { close() {} }, selfRunning: { schedule() {} }, updatePresenterView() {}, presenter: { panel: null },
-    sendToPeer: (type, payload) => told.push([type, payload]), currentScene: () => null, screenLink: { windows: () => [{}], has: () => true, close() {} }, LIVE_RELAY: { everyMs: 100 },
+    window: { addEventListener() {} }, ui: key => key, showToast() {}, talkEnd: { close() {}, pace() {} }, selfRunning: { schedule() {} }, updatePresenterView() {}, presenter: { panel: null },
+    sendToPeer: (type, payload) => told.push([type, payload]), currentScene: () => null, screenLink: { windows: () => [{}], has: () => true, close() {}, pace() {} }, LIVE_RELAY: { everyMs: 100 },
     setInterval: () => 1, clearInterval() {}, setTimeout: run => run(), deck: {}, liveCamera: { on: camera, remote: {}, inObs: false, look: () => ({ corner: 'bottom-right' }), toggle: () => bubble++ },
     CAMERA_CORNERS: ['bottom-right', 'bottom-left', 'top-left', 'top-right'], cameraNext: (list, value) => list[(list.indexOf(value) + 1) % list.length], clamp: (v, a, b) => Math.min(b, Math.max(a, v)),
   });
@@ -150,4 +150,18 @@ test('The keys of the look: letters without Shift, Shift with an arrow', () => {
   assert.deepEqual([...demoKeyAction({ key: 'ArrowUp', shiftKey: true })[1]], [0, -1]);
   assert.equal(demoKeyAction({ key: 'ArrowUp' }), null);
   assert.equal(demoKeyAction({ key: 'v', ctrlKey: true }), null);
+});
+
+test('A demo that is off sends one frame a second, a demo that is on has no cap', () => {
+  const { screenLink } = load([['screenLink', '07-screen-link.js']], {});
+  const encoding = {}, sender = { getParameters: () => ({ encodings: [encoding] }), setParameters: () => Promise.resolve() };
+  let on = false;
+  screenLink.serve('demo', () => ({ screen: null, camera: null }), () => {}, () => on);
+  screenLink.sending.set('demo', new Map([['window', { screen: sender }]]));
+  screenLink.pace('demo');
+  assert.equal(encoding.maxFramerate, 1);
+  on = true;
+  screenLink.pace('demo');
+  assert.equal(encoding.maxFramerate, undefined);
+  assert.equal(encoding.maxBitrate, 20e6);
 });

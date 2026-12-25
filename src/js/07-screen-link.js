@@ -7,7 +7,7 @@
      window that shows the picture asks for it ({ need }), so a reloaded window gets it again. Until it is connected, the sender relays JPEG
      frames. `id` names the picture: 'demo', or 'fx:<slide>:<place>' for a live screen on a slide. */
   const screenLink = {
-    served: new Map(),    // presenting window: id -> { streams: () => ({ screen, camera }), changed() }
+    served: new Map(),    // presenting window: id -> { streams: () => ({ screen, camera }), changed(), live?() (false: the screen is sent at 1 frame a second) }
     sending: new Map(),   // presenting window: id -> Map(window -> connection)
     taking: new Map(),    // showing window: id -> { pc, show, streams, at }
     /** Presenting window: the windows that can take a connection for the picture `id` (for a Live screen the two-pane side-by-side window keeps the frames: both its panes get them; a demo covers both). */
@@ -16,7 +16,7 @@
       return Array.from(new Set([peerWindow(), ...extra].filter(Boolean)));
     },
     /** Presenting window: the picture `id` can be asked for; `changed` runs when a connection comes up or goes. */
-    serve(id, streams, changed) { this.served.set(id, { streams, changed }); },
+    serve(id, streams, changed, live) { this.served.set(id, { streams, changed, live }); },
     /** The streams' names, to know when one was added or went. */
     key(streams) { return [streams.screen, streams.camera].map(stream => (stream ? stream.id : '')).join(' '); },
     /** Presenting window: true when window `win` has the picture `id` as it is now (another camera or screen: it is offered again). */
@@ -42,16 +42,23 @@
       if (screen) screen.contentHint = 'detail';   // (small text stays sharp)
       const sender = screen && pc.addTrack(screen, streams.screen);
       if (streams.camera) streams.camera.getVideoTracks().forEach(track => pc.addTrack(track, streams.camera));
+      pc.screen = sender;
       pc.createOffer().then(offer => pc.setLocalDescription(offer)).then(() => {
         if (peers.get(win) !== pc) return undefined;   // (replaced or closed meanwhile)
         postToWindow(win, 'share-rtc', { id, offer: pc.localDescription.toJSON(), camera: streams.camera ? streams.camera.id : '' });
-        if (!sender) return undefined;
-        const settings = sender.getParameters();   // (the defaults send 720p or less)
-        settings.degradationPreference = 'maintain-resolution';
-        if (settings.encodings && settings.encodings.length) settings.encodings[0].maxBitrate = 20e6;
-        return sender.setParameters(settings);
+        return this.tune(id, pc);
       }).catch(() => {});
     },
+    /** Presenting window: how the screen of `pc` is sent: at full size (the defaults send 720p or less), and 1 frame a second while the picture is not live. */
+    tune(id, pc) {
+      if (!pc.screen) return undefined;
+      const served = this.served.get(id), settings = pc.screen.getParameters();
+      settings.degradationPreference = 'maintain-resolution';
+      if (settings.encodings && settings.encodings.length) Object.assign(settings.encodings[0], { maxBitrate: 20e6, maxFramerate: !served.live || served.live() ? undefined : 1 });   // (1: a warm trickle, no blank at the next start; a cap when live halves the rate)
+      return pc.screen.setParameters(settings);
+    },
+    /** Presenting window: the picture `id` went live or stopped being so: its connections follow, without a new offer. */
+    pace(id) { (this.sending.get(id) || new Map()).forEach(pc => { Promise.resolve(this.tune(id, pc)).catch(() => {}); }); },
     /** Showing window: asks for the picture `id` unless a connection is there or being made; `show(role, stream)` gets 'screen' and 'camera'. */
     ask(id, show, lost) {
       if (typeof RTCPeerConnection !== 'function' || !peerWindow()) return;

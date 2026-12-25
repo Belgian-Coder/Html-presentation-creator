@@ -76,7 +76,7 @@
       }
       this.source.srcObject = stream;
       this.source.play().catch(() => {});
-      screenLink.serve('demo', () => ({ screen: this.stream, camera: null }), () => this.tell());
+      screenLink.serve('demo', () => ({ screen: this.stream, camera: null }), () => this.tell(), () => this.on);   // (one frame a second while the demo is off)
       this.tell();
       this.updateRow();
       updatePresenterView();
@@ -92,6 +92,7 @@
       if (on && !screenLink.windows('demo').length) { showToast(ui('demo.noWindow')); return; }   // (nothing could show it, and Next would wait)
       if (on) talkEnd.close();
       this.on = on;
+      screenLink.pace('demo');
       this.freshLook();
       if (on) this.pauseMedia(); else this.resumeMedia();
       this.tell();
