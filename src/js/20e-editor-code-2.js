@@ -300,8 +300,13 @@
         return sheet.cssRules.length === 1 && sheet.cssRules[0].constructor.name === 'CSSScopeRule';
       } catch (e) { return false; }
     },
-    /** CSS as it may stand in a <style> of the file: "</style" would end it there (CSS reads "<\/style" the same). */
-    safeInStyle(text) { return String(text).replace(/<\/(style)/gi, '<\\/$1'); },
+    /** CSS as it may stand in a <style> of the file, or in a block's HTML that is read again: nothing in it opens or ends a tag ("</style" would end the
+        element there; inside a drawing or formula any tag would be read). In a text "<" is written as its CSS escape; outside one a space follows it,
+        so a range such as (400px<width) stays one. */
+    safeInStyle(text) {
+      const tag = /<(?=[a-z!\/?])/gi;
+      return String(text).replace(/("(?:\\[^]|[^"\\\n])*"|'(?:\\[^]|[^'\\\n])*')|<(?=[a-z!\/?])/gi, (found, quoted) => (quoted ? quoted.replace(tag, '\\3c ') : '< '));
+    },
     /** The slide's <style data-slide-css> with these rules (none: no block). */
     slideBlock(scene, text) {
       let block = scene.querySelector(':scope > style[data-slide-css]');

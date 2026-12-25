@@ -33,3 +33,12 @@ test('rules without any outside address are made safe too', () => {
   assert.doesNotMatch(foreignCss(EVIL), /<\/style/i);
   assert.equal(foreignCss('color: red'), 'color: red');
 });
+
+// B133: a block's HTML is read again, maybe inside a drawing or formula where a style's text is markup: nothing in carried rules may open a tag.
+test('carried rules never hold the start of a tag, and a range or a text still means the same', () => {
+  const made = safeInStyle('p { --a: "<img src=x onerror=void(0)>"; content: \'</style>\' } @media (400px<width) { p { gap: 0 } } /* <b> "open */ a::after { content: "<i>" }');
+  assert.doesNotMatch(made, /<[a-z!\/?]/i);
+  assert.match(made, /\(400px< width\)/);
+  assert.match(made, /--a: "\\3c img/);
+  assert.equal(safeInStyle('@media (width <= 40em) { p { content: "1 < 2" } }'), '@media (width <= 40em) { p { content: "1 < 2" } }');
+});
