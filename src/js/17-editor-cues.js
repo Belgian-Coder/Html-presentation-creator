@@ -7,7 +7,7 @@
      they are. Edit as text shows the lines themselves. The Role field gives the speaker of the slide a role for the broadcast
      overlay (data-speaker-roles on #deck, JSON name -> role). Each change is one undo step. */
   /** The kinds the form offers (another kind written by hand is offered too); '' is a cue without a kind. */
-  const CUE_FORM_KINDS = ['Sound', 'Light', 'Video', 'Lower third', 'Overlay', 'Camera', 'Stage'];
+  const CUE_FORM_KINDS = ['Sound', 'Light', 'Video', 'Lower third', 'Overlay', 'Demo', 'Camera', 'Stage'];
 
   /** One cue line as the form's fields: { kind ('' none), text, when ('start', 'click' or 'end'), click, standN (0: no stand by), standUnit ('click' or 'slide'), extra: [parts kept as written] }. */
   function cueFormRow(line) {
@@ -91,7 +91,7 @@
       const row = { kind: value('kind'), text: value('text'), when: value('when'), click: value('click'), standUnit: value('stand') === 'slide' ? 'slide' : 'click', standN: value('stand') === 'none' ? 0 : value('standN') };
       const show = (name, on) => { const control = element.querySelector('[data-cue-part="' + name + '"]'); if (control) control.hidden = !on; };
       show('click', row.when === 'click'); show('standN', !!row.standN);
-      if (at >= lines.length && !row.text.trim() && !productionCues.LOWER_THIRD.test(row.kind)) return;   // (a new row is written once it has words)
+      if (at >= lines.length && !row.text.trim() && !productionCues.LOWER_THIRD.test(row.kind) && !productionCues.DEMO.test(row.kind)) return;   // (a new row is written once it has words)
       lines[Math.min(at, lines.length)] = cueFormMerge(at < lines.length ? lines[at] : '', row);
       this.assign(scene, lines.join('\n'));
     },
