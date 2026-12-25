@@ -186,13 +186,23 @@
     const start = entry.offset + 30 + view.getUint16(entry.offset + 26, true) + view.getUint16(entry.offset + 28, true);
     return bytes.subarray(start, start + entry.compressedSize);
   }
-  /** The text of the zip entry named `name` (bytes: a Uint8Array), or null when there is none or it cannot be read. */
+  const ZIP_TEXT_LIMIT = 4 * 1024 * 1024;   // (a theme part is some kilobytes: a made-up file that unpacks to far more would freeze the window)
+  /** The text of the zip entry named `name` (bytes: a Uint8Array), or null when there is none, it cannot be read or it is larger than ZIP_TEXT_LIMIT. */
   function zipEntryText(bytes, name) {
     const entry = zipEntriesOf(bytes).find(item => item.name === name), raw = entry && zipEntryBytes(bytes, entry);
     if (!raw) return Promise.resolve(null);
-    if (entry.method === 0) return Promise.resolve(new TextDecoder().decode(raw));
+    if (entry.method === 0) return Promise.resolve(raw.length > ZIP_TEXT_LIMIT ? null : new TextDecoder().decode(raw));
     if (entry.method !== 8 || typeof DecompressionStream !== 'function') return Promise.resolve(null);
-    return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text().catch(() => null);
+    const reader = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), decoder = new TextDecoder();
+    let size = 0, text = '';
+    const read = () => reader.read().then(({ done, value }) => {
+      if (done) return text + decoder.decode();
+      size += value.length;   // (counted as it unpacks: the size written in the zip may be made up)
+      if (size > ZIP_TEXT_LIMIT) { reader.cancel().catch(() => {}); return null; }
+      text += decoder.decode(value, { stream: true });
+      return read();
+    });
+    return read().catch(() => null);
   }
   /** The theme part of a PowerPoint file or Office theme (its zip entries' names): the slide master's first theme, else any theme1.xml, else any theme. */
   function officeThemePath(names) {

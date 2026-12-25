@@ -70,6 +70,11 @@ class CleanSaved(unittest.TestCase):
         saved = '<!doctype html>\n<html lang="en"><div id="deck" data-spotlight="on" data-saved-at="2026"></div><script></script></body></html>'
         self.assertEqual(build.clean_saved(saved), '<!doctype html><html lang="en"><div id="deck"></div><script></script>\n</body></html>')
 
+    def test_only_the_deck_tag(self):
+        saved = '<div class="deck" id="deck" data-spotlight="on" data-built-from="1"><section class="scene"><code>x data-spotlight="kept" data-saved-at="kept"</code></section></div>'
+        self.assertIn('<code>x data-spotlight="kept" data-saved-at="kept"</code>', build.clean_saved(saved))
+        self.assertNotIn('data-built-from', build.clean_saved(saved))
+
 
 class FindPart(unittest.TestCase):
     """find_part: a part is found by its first two lines, or by its banner."""
