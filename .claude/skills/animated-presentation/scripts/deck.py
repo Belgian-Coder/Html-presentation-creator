@@ -2716,6 +2716,13 @@ def selector_match(node, selector):
     return wanted < 0
 
 
+def translation_without(markup, hidden):
+    """HTML written as text (a translation) without the attributes named in `hidden`."""
+    attribute = r"""\s(data-[\w-]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>`=]+))?"""
+    clean = lambda tag: re.sub(attribute, lambda found: '' if found.group(1).lower() in hidden else found.group(0), tag.group(0), flags=re.I)
+    return re.sub(r"""<(?:[^<>"']|"[^"]*"|'[^']*')*>""", clean, markup)
+
+
 def export_text(deck, kind, stamp):
     """The text of a copy of `deck` for --kind (EXPORT_KINDS), as the editor's serialize makes it: the COPY_POLICY rows of its destinations, the marks on #deck, a new deck id, the EDITOR-ONLY or PRESENTER-ONLY parts cut."""
     destinations = EXPORT_KINDS[kind]
@@ -2736,6 +2743,16 @@ def export_text(deck, kind, stamp):
             hit = [name for name in node.attrs if name in names or (row[1] == 'attrs' and any(name.startswith(prefix + '-') for prefix in names))]
             if hit and (not only or selector_match(node, only)):
                 drops.setdefault(id(node), (node, set()))[1].update(hit)
+    # (a translation holds its words as HTML in an attribute: the private attributes go from that text too, as in the app)
+    hidden = {name for row in rows if row[1] == 'attr' and len(row) < 4 for name in row[2].split()}
+    translated = {}
+    for node in deck.nodes:
+        for name, value in node.attrs.items():
+            if hidden and name.startswith('data-tr-') and value and 'data-' in value.lower():
+                cleaned = translation_without(value, hidden)
+                if cleaned != value:
+                    translated.setdefault(id(node), {})[name] = cleaned
+                    drops.setdefault(id(node), (node, set()))
     deck_node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
     if deck_node is None:
         raise SystemExit('No <div id="deck">.')
@@ -2747,7 +2764,7 @@ def export_text(deck, kind, stamp):
     drops.setdefault(id(deck_node), (deck_node, set()))[1].add('data-sample-deck')   # (round 254: every file the app writes drops the shipped example's mark)
     for node, names in drops.values():
         if not inside(node):
-            splices.append((node.start, node.open_end, start_tag_with(deck, node, marks if node is deck_node else {}, sorted(names))))
+            splices.append((node.start, node.open_end, start_tag_with(deck, node, dict(translated.get(id(node), {}), **(marks if node is deck_node else {})), sorted(names))))
     for row in rows:
         if row[1] in ('json', 'empty'):
             for element_id in row[2].split():

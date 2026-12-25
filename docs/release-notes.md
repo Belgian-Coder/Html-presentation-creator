@@ -5,6 +5,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 ## Next release
 
 - A pasted or imported picture can no longer put a script into your saved file through its style rules.
+- A copy for the audience no longer keeps comments that sit inside a translation (also with `deck.py export`).
 
 ## 1.0.18 (25 December 2026)
 
