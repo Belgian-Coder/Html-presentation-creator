@@ -131,5 +131,9 @@
 .obslink-form { display: grid; gap: 10px; }
 .obslink-form .second-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .obslink-form label, .obslink-demo-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.obslink-form input, .obslink-demo { box-sizing: border-box; min-width: 0; min-height: 44px; padding: 0 12px; border-top-width: 1px; border-top-style: solid; border-top-color: var(--color-line); border-right-width: 1px; border-right-style: solid; border-right-color: var(--color-line); border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: var(--color-line); border-left-width: 1px; border-left-style: solid; border-left-color: var(--color-line); border-radius: var(--r-md); background-color: var(--color-surface); color: var(--color-text); font-family: inherit; font-size: max(16px, var(--fs-md)); }   /* (16 px: a phone does not zoom into the field) */
+.obslink-form input:focus-visible, .obslink-demo:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
+.obslink-form input, .obslink-demo { width: 60%; }
 .obslink-demo { max-width: 60%; }
+.obslink-form .second-open { min-height: 44px; }
 .presenter-obs-rec { color: var(--color-rose); font-weight: 700; white-space: nowrap; }

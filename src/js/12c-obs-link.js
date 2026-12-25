@@ -266,10 +266,11 @@
     /** The demo scene's choices: none, OBS's scenes once linked, and the one chosen before; redrawn only when they changed. */
     showScenes(select) {
       const chosen = this.demoScene(), names = [...new Set([...(this.known || []), ...(chosen ? [chosen] : [])])];
-      const key = JSON.stringify(names);
+      const key = JSON.stringify([!this.known, names]);
       if (select.dataset.names !== key) {
         select.dataset.names = key;
         select.replaceChildren(new Option(ui('obslink.demoNone'), ''), ...names.map(name => new Option(name, name)));
+        if (!this.known) { const hint = new Option(ui('obslink.demoLink'), '-'); hint.disabled = true; select.add(hint); }
       }
       select.value = chosen;
     },
