@@ -8,6 +8,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 - The first tour tip on New slide is wider: on a large screen it stands beside the slide list and reads in one go.
 - A pasted or imported picture can no longer put a script into your saved file through its style rules.
+- A reusable block from another file can no longer run a script through its style rules.
 - A copy for the audience no longer keeps comments that sit inside a translation (also with `deck.py export`).
 - The presenter view of a talk with backup slides only, *Find* in a translated chart, a made-up theme file and `build.py --extract` no longer go wrong.
 - During a demo, a camera switched on in the audience window shows its buttons at once. **C** there reacts right away.

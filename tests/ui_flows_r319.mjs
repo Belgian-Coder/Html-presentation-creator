@@ -107,5 +107,9 @@ export async function r319({ call, evaluate, waitFor, check, startEditor, page, 
       const editor = { ${methods[1]} model: document.implementation.createHTMLDocument(''), cleanForeign: node => node };
       return editor.cleanForeignMaster('<div data-css="r319m"><style data-carried-css="r319m">@scope {[data-css="r319m"] {letter-spacing: 3px;}}</style>Own</div>'); })()`);
     check(/<style data-carried-css="r319m">[^]*letter-spacing/.test(master), 'r319: a block lost the rules it carries: ' + master);
+    const hostile = await evaluate(`(() => { const ui = key => key, editorCode = { ${methods[0]} isElementSheet: () => true };
+      const editor = { ${methods[1]} model: document.implementation.createHTMLDocument(''), cleanForeign: node => node };
+      return editor.cleanForeignMaster('<div><style data-carried-css="r319h" onload="void 0">p {}</style><svg><style data-carried-css="r319s" onload="void 0"><a onclick="void 0">q {}</a></style></svg></div>'); })()`);
+    check(hostile.includes('r319h') && hostile.includes('r319s') && !/ on[a-z]+=|<a[ >]/i.test(hostile), 'r319: a block of another file kept a handler or an element in its rules: ' + hostile);
   } finally { unlinkSync(file); }
 }

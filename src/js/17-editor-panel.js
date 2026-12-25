@@ -64,7 +64,14 @@
       if (!node) return '';
       const places = [], walker = node.ownerDocument.createTreeWalker(node, 128);   // (128: comments)
       while (walker.nextNode()) if (walker.currentNode.data === 'carried-place') places.push(walker.currentNode);
-      places.forEach((place, index) => { if (carried[index] && editorCode.isElementSheet(carried[index].textContent, carried[index].getAttribute('data-carried-css'))) place.replaceWith(carried[index]); else place.remove(); });
+      places.forEach((place, index) => {
+        const from = carried[index], id = from && from.getAttribute('data-carried-css');
+        if (!from || !editorCode.isElementSheet(from.textContent, id)) { place.remove(); return; }
+        const style = node.ownerDocument.createElementNS(from.namespaceURI, 'style');   // (a new element: no on… handler or child of the other file comes along)
+        style.setAttribute('data-carried-css', id);
+        style.textContent = from.textContent;
+        place.replaceWith(style);
+      });
       return this.cleanForeign(node).outerHTML;
     },
     /** The slides of another file made with this program, cleaned, with the files and animations they may take along. */
