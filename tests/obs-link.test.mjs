@@ -265,3 +265,11 @@ test('a cue scene OBS lacks never becomes the way back from the demo scene', asy
   obs.demo(true, () => { obs.audienceHold.on = true; });
   assert.deepEqual(obs.state.sent, ['Demo app', 'Slides']);
 });
+
+test('a scene made in OBS after the link can be the way back', async () => {
+  const obs = linkedObs();
+  await obs.event('New');
+  obs.demo(true); await obs.answer();
+  obs.demo(false);
+  assert.deepEqual(obs.state.sent, ['Demo app', 'New']);
+});

@@ -99,9 +99,11 @@
         operatorDesk.spot = '';
         operatorDesk.check();
         this.demo();   // (linked while a demo is on; after the cue of this place)
-      } else if (message.op === 5 && data.eventType === 'CurrentProgramSceneChanged') {
-        if (this.sending) return;   // (while asking, the answer is what counts)
+      } else if (message.op === 5 && (data.eventType === 'CurrentProgramSceneChanged' || data.eventType === 'SceneCreated')) {
         const name = (data.eventData || {}).sceneName || '';
+        if (name && this.known) this.known.add(name);   // (made or renamed in OBS since the link: it has it)
+        if (data.eventType === 'SceneCreated') return;
+        if (this.sending) return;   // (while asking, the answer is what counts)
         this.leave();
         this.current = name;
         if (this.session && this.session.shown) this.session.picked = this.current !== this.session.scene;   // (picked by hand: the demo leaves OBS alone)
@@ -282,7 +284,7 @@
       });
       element.querySelector('.obslink-form').addEventListener('submit', event => {
         event.preventDefault();
-        if (this.socket) { this.left = null; this.unlink(); return; }   // (by hand: no way back is kept for a later Link)
+        if (this.socket) { if (this.linked) this.left = null; this.unlink(); return; }   // (Unlink by hand: no way back is kept; a press while linking keeps it)
         const number = Math.min(65535, Math.max(1, Math.round(port.value) || 4455));
         try { localStorage.setItem(this.PORT_KEY, number); sessionStorage.setItem(this.PASSWORD_KEY, password.value); } catch (error) { /* storage blocked: asked again next time */ }
         this.link(number, password.value);
