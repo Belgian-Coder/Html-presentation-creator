@@ -304,7 +304,7 @@
       try { message = JSON.parse(data); } catch (e) { return; }
       if (message && message.t === 'hello') { this.sendSlides(); this.sendState(true); return; }
       const action = remoteCodec.action(message, scenes.length, CONFIG.stage.width, CONFIG.stage.height);
-      if (!action || editorIsOpen()) return;
+      if (!action || (editorIsOpen() && !(action.kind === 'pointer' && !action.on))) return;   // (a lifted finger is taken in the editor too, or the spotlight stays on after it closes)
       if ((action.kind === 'next' || action.kind === 'back') && isBlank()) { setBlank(false); updatePresenterView(); this.sendState(); return; }   // (the first press after a black screen only shows the slide again, as a key does)
       if (['next', 'back', 'go'].includes(action.kind) && demoHoldsSlide()) { this.sendState(); return; }   // (no clock start, no preview closed)
       if (action.kind === 'next' && !presenterTimer.initialized) presenterTimer.init();   // (the talk's clock starts with the first Next of the phone, the presenter view open or not)

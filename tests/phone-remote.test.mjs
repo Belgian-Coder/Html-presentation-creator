@@ -130,3 +130,17 @@ test('remoteCodec.action maps the phone messages and refuses the rest', () => {
   assert.equal(remoteCodec.action({ t: 'eval', code: 'x' }, 10, 1600, 900), null);
   assert.equal(remoteCodec.action(null, 10, 1600, 900), null);
 });
+
+test('the phone\'s finger lifted while the editor is open lets the pointer go', () => {
+  let editorOpen = false;
+  const pointerTools = { spotlight: false, changed() {}, render() {}, send() {} };
+  const page = load(['remoteCodec', ['receive', '12d-phone-remote.js'], ['point', '12d-phone-remote.js']],
+    { scenes: [], CONFIG: { stage: { width: 100, height: 100 } }, editorIsOpen: () => editorOpen, pointerTools });
+  const remote = { pointerOn: false, sendState() {}, point: page.point, receive: page.receive };
+  remote.receive(JSON.stringify({ t: 'pointer', on: true, x: 0.5, y: 0.5 }));
+  assert.equal(pointerTools.spotlight, true);
+  editorOpen = true;
+  remote.receive(JSON.stringify({ t: 'pointer', on: false }));
+  assert.equal(pointerTools.spotlight, false);
+  assert.equal(remote.pointerOn, false);
+});
