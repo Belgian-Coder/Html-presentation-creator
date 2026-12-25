@@ -130,7 +130,7 @@
     /** True when a camera shows that the look can act on. */
     cameraOn() {
       const scene = currentScene();
-      return !!(liveCamera.on || liveCamera.remote.on || liveCamera.inObs || (scene && scene.querySelector('.fx-webcam, .fx-livescreen.has-camera')));
+      return !!(liveCamera.on || liveCamera.remote.on || liveCamera.inObs || (scene && scene.querySelector('.fx-webcam.is-on, .fx-livescreen.has-camera')));
     },
     /** The corner the camera is in now: the OBS window's, else the bubble's look in this browser. */
     cornerNow() {
@@ -229,7 +229,7 @@
         video.srcObject = null;
         canvas.width = 0;
       } else if (!state.direct && !(state.look && state.look.paused)) {
-        screenLink.ask('demo', (role, stream) => { if (video.srcObject !== stream) video.srcObject = stream; if (this.shown && !(this.lookNow && this.lookNow.paused)) video.play().catch(() => {}); layer.classList.remove('is-relay'); },
+        screenLink.ask('demo', (role, stream) => { if (video.srcObject !== stream) video.srcObject = stream; if (this.shown && !(this.lookNow && this.lookNow.paused)) video.play().catch(() => {}); if (!(this.lookNow && this.lookNow.paused)) layer.classList.remove('is-relay'); },   // (paused: the still picture stays)
           () => { video.srcObject = null; layer.classList.add('is-relay'); });   // (the connection went: the frames again)
       }
       const on = !!state.on && !!state.ready;

@@ -27,6 +27,7 @@
     linked: false,
     scene: '',            // the scene of the last OBS cue gone by
     current: '',          // OBS's program scene, as far as known
+    prior: '',            // the program scene before this one: the way back when OBS already showed the demo scene
     want: '',             // the scene asked last; one request is under way at a time
     sending: false,
     session: null,        // during a demo: { scene: the demo scene, back: the one to return to, shown: the demo scene is asked }
@@ -52,7 +53,7 @@
       socket.onclose = event => {
         if (this.socket !== socket) return;
         const was = this.linked;
-        if (this.session && this.session.back) this.left = this.session;   // (a link lost during a demo: linking again knows the scene to come back to)
+        if (this.session && this.session.back) this.left = Object.assign(this.session, { cue: this.scene });   // (a link lost during a demo: linking again knows the scene to come back to)
         this.unlink();
         this.say(event.code === 4009 ? 'obslink.wrongPassword' : was ? 'obslink.closed' : 'obslink.failed');
         if (was) showToast(ui('obslink.closed'));
@@ -66,7 +67,7 @@
       this.linked = false;
       this.record = null;
       this.known = null;
-      this.scene = this.current = this.want = '';
+      this.scene = this.current = this.want = this.prior = '';
       this.sending = false;
       this.session = null;
       this.warned.clear();
@@ -91,6 +92,7 @@
         this.known = new Set(((list && list.scenes) || []).map(scene => scene.sceneName));
         this.current = (list && list.currentProgramSceneName) || '';
         this.checkScenes();
+        if (this.left && this.current === this.left.scene) this.scene = this.left.cue;   // (the cue already gone by is not a new one: it would take a hand-picked way back)
         if (this.demoShows()) this.demo();   // (before any cue of this place: the demo scene stays, and the cue is what comes back)
         await this.readRecord();
         if (socket !== this.socket) return;
@@ -99,7 +101,9 @@
         this.demo();   // (linked while a demo is on; after the cue of this place)
       } else if (message.op === 5 && data.eventType === 'CurrentProgramSceneChanged') {
         if (this.sending) return;   // (while asking, the answer is what counts)
-        this.current = (data.eventData || {}).sceneName || '';
+        const name = (data.eventData || {}).sceneName || '';
+        if (this.current && this.current !== name) this.prior = this.current;
+        this.current = name;
         if (this.session && this.session.shown) this.session.picked = this.current !== this.session.scene;   // (picked by hand: the demo leaves OBS alone)
       } else if (message.op === 5 && data.eventType === 'RecordStateChanged') {
         if (/STOPP/.test((data.eventData || {}).outputState)) {   // (GetRecordStatus can still say active while OBS stops)
@@ -138,6 +142,7 @@
       if (!name || name === this.scene) return;
       this.scene = name;
       const session = this.session;
+      if (session && name === session.scene) return;   // (during a demo, the demo says whether its scene shows; it is never the way back)
       if (session && session.shown) { session.back = name; if (!session.picked) return; }   // (a scene picked by hand is showing, not the demo's: the cue switches)
       this.switchTo(name);
     },
@@ -160,7 +165,13 @@
       const session = this.session, shown = !!session.scene && this.demoShows();
       if (shown !== session.shown) {
         session.shown = shown;
-        if (shown) { if (!session.picked) { if (this.current !== session.scene) session.back = this.current; this.switchTo(session.scene); } }
+        if (shown) {
+          if (!session.picked) {
+            if (this.current !== session.scene) session.back = this.current; else if (!session.back) session.back = this.prior;
+            if (!session.back) showToast(ui('obslink.noBack', { name: session.scene }));
+            this.switchTo(session.scene);
+          }
+        }
         else if (this.current === session.scene && session.back) this.switchTo(session.back);   // (a scene picked by hand in OBS stays)
       }
       if (!on) this.session = this.left = null;
@@ -169,6 +180,7 @@
     hurry() { if (this.linked && this.sending) this.request('SetCurrentProgramScene', { sceneName: this.want }); },
     /** Asks OBS for a scene: one request at a time, the last one asked wins. */
     switchTo(name) {
+      if (this.current && this.current !== name) this.prior = this.current;
       this.current = this.want = name;
       if (!this.sending) this.sendScene();
     },

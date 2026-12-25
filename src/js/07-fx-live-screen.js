@@ -376,7 +376,7 @@
       screenLink.ask(this.channel(el), (role, stream) => {
         const run = this.run(el), video = el.querySelector(role === 'camera' ? '.fx-ls-cam-video' : '.fx-ls-video');
         stream.lost = false;
-        if (!video || !run.on || (run.paused && video.srcObject) || (video.srcObject && !video.srcObject.viaLink)) return;   // (a paused picture stays as it was, and so does the presenting window's own stream)
+        if (!video || !run.on || (run.paused && (video.srcObject || run.relay)) || (video.srcObject && !video.srcObject.viaLink)) return;   // (a paused picture stays as it was, and so does the presenting window's own stream)
         stream.viaLink = true;
         if (video.srcObject !== stream) video.srcObject = stream;
         if (!run.paused) video.play().catch(() => {});

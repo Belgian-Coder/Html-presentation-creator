@@ -228,3 +228,30 @@ test('a cue that goes while a scene picked by hand shows during a demo switches 
   obs.obsLink.follow(['Slides'], 0, 0, 0);
   assert.deepEqual(obs.state.sent, ['Demo app', 'Slides']);
 });
+
+test('OBS already on the demo scene by its cue: Pause goes back to the scene before it', async () => {
+  const obs = linkedObs();
+  obs.obsLink.follow(['Demo app'], 0, 0, 0); await obs.answer();
+  obs.demo(true); await obs.answer();
+  obs.demo(true, () => { obs.demoMode.look.paused = true; });
+  assert.deepEqual(obs.state.sent, ['Demo app', 'Demo app', 'Slides']);
+});
+
+test('a demo scene that was on before the link: no way back is known, and a message says so', async () => {
+  const obs = linkedObs({ current: 'Demo app' });
+  obs.demo(true); await obs.answer();
+  assert.deepEqual(obs.state.toasts, ['obslink.noBack']);
+});
+
+test('linked again during a demo: a scene picked by hand before it stays the way back', async () => {
+  const obs = linkedObs();
+  obs.desk.cues = ['Slides'];
+  obs.obsLink.follow(['Slides'], 0, 0, 0);
+  obs.state.pending.length = 0; obs.obsLink.sending = false; obs.state.sent.length = 0;
+  await obs.event('Close');
+  obs.demo(true); await obs.answer();
+  obs.lose();
+  assert.deepEqual(await obs.relink('Demo app'), []);
+  obs.demo(false);
+  assert.deepEqual(obs.state.sent.filter(name => !name.startsWith('Get')), ['Close']);
+});

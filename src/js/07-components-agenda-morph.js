@@ -34,6 +34,7 @@
     },
     /** Goes to the slide an item names and remembers the way back to the agenda. */
     open(item) {
+      if (demoHoldsSlide()) return;   // (the slide stays during a demo: no way back to keep either)
       const target = scenes.findIndex(scene => scene.dataset.name === item.getAttribute('data-goto'));
       if (target < 0) { showToast(ui('components.agendaMissing', { name: item.getAttribute('data-goto') })); return; }
       if (target === state.currentIndex) return;   // (already there: no way back to keep)
