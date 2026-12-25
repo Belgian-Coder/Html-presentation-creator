@@ -26,7 +26,7 @@ function linkedObs({ choice = 'Demo app', current = 'Slides', hold = { on: false
   const demoMode = { on: false, look: { paused: false } }, audienceHold = hold, state = { blank: false, toasts: [], sent: [], pending: [] };
   const socket = { send: text => { if (socket.readyState === 3) return; const { d } = JSON.parse(text); state.sent.push(d.requestData ? d.requestData.sceneName : d.requestType); state.pending.push(d); }, close() {} };
   const desk = { spot: '', cues: [], plan: () => ({ items: [] }), check() { obsLink.follow(desk.cues, 0, 0, 0); } };
-  const { obsLink } = load(['obsLink'], { demoMode, operatorDesk: desk, WebSocket: function () { return socket; }, audienceHold, isBlank: () => state.blank, DECK_ID: 'x', ui: key => key, presenter: {}, obsSceneAt: (items, pos) => items[pos],
+  const { obsLink } = load(['obsLink'], { obsSetup: {}, demoMode, operatorDesk: desk, WebSocket: function () { return socket; }, audienceHold, isBlank: () => state.blank, DECK_ID: 'x', ui: key => key, presenter: {}, obsSceneAt: (items, pos) => items[pos],
     showToast: text => state.toasts.push(text), localStorage: { getItem: () => (state.chosen !== undefined ? state.chosen : typeof choice === 'function' ? choice() : choice), setItem: (key, value) => { state.chosen = value; } }, clearInterval() {} });
   obsLink.link(4455, '');   // (sets the socket's handlers)
   Object.assign(obsLink, { linked: true, known: new Set(['Slides', 'Demo app', 'Close']), current });

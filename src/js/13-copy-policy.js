@@ -229,8 +229,10 @@
     // (a translation holds its words as HTML in an attribute: the private attributes go from that text too)
     const hidden = new Set(COPY_POLICY.filter(row => row[1] === 'attr' && !row[3] && row[0].split(' ').some(name => destinations.has(name))).flatMap(row => row[2].split(' ')));
     if (hidden.size) scopes().flatMap(scope => Array.from(scope.querySelectorAll('*'))).forEach(element => Array.from(element.attributes).forEach(({ name, value }) => {
-      if (!/^data-tr-/.test(name) || value.indexOf('data-') < 0) return;
-      const cleaned = value.replace(/<(?:[^<>"']|"[^"]*"|'[^']*')*>/g, tag => tag.replace(/\s(data-[\w-]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>`=]+))?/gi, (all, attribute) => (hidden.has(attribute.toLowerCase()) ? '' : all)));
+      if (!/^data-tr-/.test(name) || !/data-/i.test(value)) return;
+      // (a quoted value is stepped over whole; an attribute may follow a space, a / or the quote before it)
+      const cleaned = value.replace(/<(?:[^<>"']|"[^"]*"|'[^']*')*>/g, tag => tag.replace(/(=\s*(?:"[^"]*"|'[^']*'))|[\s/]*(?<=[\s/"'])(data-[\w-]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>`=]+))?/gi,
+        (all, quoted, attribute, at) => (quoted || !hidden.has(attribute.toLowerCase()) ? all : /^(?:[\s/>]|$)/.test(tag.slice(at + all.length)) ? '' : ' ')));
       if (cleaned !== value) element.setAttribute(name, cleaned);
     }));
     return removed;

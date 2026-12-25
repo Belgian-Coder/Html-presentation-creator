@@ -4,25 +4,31 @@ import assert from 'node:assert/strict';
 import { load } from './helpers.mjs';
 
 function windows() {
-  const told = [];
+  const told = [], sync = { isAudience: false, applyingRemoteMessage: false };
   const liveCamera = { on: false, inObs: false, remote: { on: false, live: false, asking: false, error: '' } };
-  const demo = { on: true, toldCamera: false, tell() { this.toldCamera = this.cameraOn(); told.push(this.toldCamera); } };
+  const demo = { on: true, toldCamera: false, tell() { this.toldCamera = this.cameraOn(); if (!sync.applyingRemoteMessage) told.push(this.toldCamera); } };   // (as sendToPeer: silent while a message is handled)
   const { cameraOn, cameraNews } = load([['cameraOn', '12c-demo.js'], ['cameraNews', '12c-demo.js']], { liveCamera, currentScene: () => null });
   Object.assign(demo, { cameraOn, cameraNews });
-  const { fromAudience } = load([['fromAudience', '07-fx-live-camera.js']], { sync: { isAudience: false }, demoMode: demo, showToast() {}, ui: key => key });
-  return { demo, told, heard: state => fromAudience.call(liveCamera, state) };
+  const { fromAudience } = load([['fromAudience', '07-fx-live-camera.js']], { sync, demoMode: demo, showToast() {}, ui: key => key, setTimeout, hasPresenterView: () => true });
+  const heard = async state => {
+    sync.applyingRemoteMessage = true;
+    fromAudience.call(liveCamera, state);
+    sync.applyingRemoteMessage = false;
+    await new Promise(done => setTimeout(done, 5));
+  };
+  return { demo, told, heard };
 }
 
-test('a slide camera turned on in the audience window counts in the presenting window', () => {
+test('a slide camera turned on in the audience window counts in the presenting window', async () => {
   const { demo, heard } = windows();
-  heard({ on: false, live: true });
+  await heard({ on: false, live: true });
   assert.equal(demo.cameraOn(), true);
 });
 
-test('the audience window hears at once that the camera went on or off, and only then', () => {
+test('the audience window hears at once that the camera went on or off, and only then', async () => {
   const { told, heard } = windows();
-  heard({ on: true, live: true });
-  heard({ on: true, live: true });
-  heard({ on: false, live: false });
+  await heard({ on: true, live: true });
+  await heard({ on: true, live: true });
+  await heard({ on: false, live: false });
   assert.deepEqual(told, [true, false]);
 });

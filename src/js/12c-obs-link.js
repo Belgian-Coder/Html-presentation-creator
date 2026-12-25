@@ -65,6 +65,8 @@
       if (this.linked && session && session.back && this.current === session.scene) this.request('SetCurrentProgramScene', { sceneName: session.back });   // (Unlink during a demo; on a lost link it goes nowhere)
       this.socket = null;
       this.linked = false;
+      obsSetup.cameras = null;   // (they are of the OBS that was linked)
+      obsSetup.note = '';
       this.record = null;
       this.known = null;
       this.scene = this.current = this.want = this.prior = '';
@@ -281,6 +283,7 @@
     showSetUp(part) {
       part.hidden = !this.linked || !/^Win/.test(navigator.platform);   // (other systems have other capture and camera sources)
       part.querySelector('.obslink-setup-run').disabled = obsSetup.busy;
+      part.querySelector('.obslink-record').disabled = obsSetup.busy;   // (a recording would get the scene switch and the corner marks)
       part.querySelector('.obslink-setup-state').textContent = obsSetup.note;
       const row = part.querySelector('.obslink-camera-row'), select = part.querySelector('.obslink-camera'), cameras = obsSetup.cameras;
       row.hidden = !cameras;
@@ -292,6 +295,7 @@
         select.replaceChildren(hint, ...cameras.map(camera => new Option(camera.itemName, camera.itemValue)));
         select.value = '';
       }
+      if (cameras) select.value = cameras.some(camera => camera.itemValue === obsSetup.camera()) ? obsSetup.camera() : '';
     },
     /** The demo scene's choices: none, OBS's scenes once linked, and the one chosen before; redrawn only when they changed. */
     showScenes(select) {

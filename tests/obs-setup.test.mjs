@@ -62,7 +62,7 @@ test('the key colour as OBS writes it, free names, and no camera of OBS\'s own',
 
 // The request sequence, against a stand-in OBS that keeps its scenes and sources.
 const TITLE = 'My talk · OBS slides';
-function standIn({ way = 'opening', hasCamera = true, cameras = ['Webcam'], sources = [], windows = [TITLE], recording = false, streaming = false, fail = '', stored = '', video = 1080, mics = true, clash = false, marks = true } = {}) {
+function standIn({ way = 'opening', hasCamera = true, cameras = ['Webcam'], sources = [], windows = [TITLE], recording = false, streaming = false, fail = '', stored = '', video = 1080, mics = true, clash = false, marks = true, groups = [] } = {}) {
   const obs = { scenes: ['Scene'], inputs: sources.map(source => ({ ...source })), current: 'Scene', sent: [], stored };
   const report = { title: TITLE, way, box: hasCamera ? { x: 40, y: 250, width: 100, height: 100 } : null, width: 640, height: 360, ratio: 1, key: '#00b140', clash };
   const told = [];
@@ -75,6 +75,7 @@ function standIn({ way = 'opening', hasCamera = true, cameras = ['Webcam'], sour
     CreateScene: data => { obs.scenes.push(data.sceneName); return {}; },
     CreateInput: data => { obs.inputs.push({ inputName: data.inputName, inputKind: data.inputKind, settings: data.inputSettings }); return { sceneItemId: obs.inputs.length }; },
     CreateSceneItem: () => ({ sceneItemId: 77 }),
+    GetGroupList: () => ({ groups }),
     GetInputSettings: data => ({ inputSettings: obs.inputs.find(input => input.inputName === data.inputName).settings }),
     GetInputPropertiesListPropertyItems: data => data.propertyName === 'window' ? items(windows.map(name => '[chrome.exe]: ' + name + ' - Google Chrome')) : items(cameras),
     GetSourceScreenshot: () => ({ imageData: 'data:' }),
@@ -116,9 +117,9 @@ function leavesAlone(stand, before) {
 test('the opening way: scene, window, camera, crop, fit, key and camera under the slides', async () => {
   const stand = standIn();
   await stand.run();
-  assert.deepEqual(stand.types(), ['GetRecordStatus', 'GetStreamStatus', 'GetSceneList', 'GetInputList', 'CreateScene', 'CreateInput',
+  assert.deepEqual(stand.types(), ['GetRecordStatus', 'GetStreamStatus', 'GetSceneList', 'GetInputList', 'GetGroupList', 'CreateScene', 'CreateInput',
     'GetInputPropertiesListPropertyItems', 'SetInputSettings', 'GetInputList', 'CreateInput', 'GetInputPropertiesListPropertyItems', 'SetInputSettings',
-    'SetCurrentProgramScene', 'GetSourceScreenshot', 'GetVideoSettings', 'SetSceneItemTransform', 'CreateSourceFilter', 'SetSceneItemTransform', 'SetSceneItemIndex', 'GetSpecialInputs']);
+    'GetRecordStatus', 'GetStreamStatus', 'SetCurrentProgramScene', 'GetSourceScreenshot', 'GetVideoSettings', 'SetSceneItemTransform', 'CreateSourceFilter', 'SetSceneItemTransform', 'SetSceneItemIndex', 'GetSpecialInputs']);
   assert.deepEqual(stand.data('CreateInput')[0], { sceneName: 'Talk slides', inputName: 'Talk slides window', inputKind: 'window_capture', inputSettings: { cursor: false, client_area: true } });
   assert.deepEqual(stand.data('SetInputSettings')[0].inputSettings, { window: '[chrome.exe]: ' + TITLE + ' - Google Chrome:value', priority: 1 });
   assert.deepEqual(stand.data('SetInputSettings')[1], { inputName: 'Talk slides camera', inputSettings: { video_device_id: 'Webcam:value' } });
@@ -137,8 +138,8 @@ test('camera in the window, Add me later and a talk with no camera: the slides w
   for (const options of [{ way: 'window' }, { way: 'later' }, { way: 'opening', hasCamera: false }, { way: 'window', hasCamera: false }]) {
     const stand = standIn(options);
     await stand.run();
-    assert.deepEqual(stand.types(), ['GetRecordStatus', 'GetStreamStatus', 'GetSceneList', 'GetInputList', 'CreateScene', 'CreateInput',
-      'GetInputPropertiesListPropertyItems', 'SetInputSettings', 'SetCurrentProgramScene', 'GetSourceScreenshot', 'GetVideoSettings', 'SetSceneItemTransform', 'GetSpecialInputs'], JSON.stringify(options));
+    assert.deepEqual(stand.types(), ['GetRecordStatus', 'GetStreamStatus', 'GetSceneList', 'GetInputList', 'GetGroupList', 'CreateScene', 'CreateInput',
+      'GetInputPropertiesListPropertyItems', 'SetInputSettings', 'GetRecordStatus', 'GetStreamStatus', 'SetCurrentProgramScene', 'GetSourceScreenshot', 'GetVideoSettings', 'SetSceneItemTransform', 'GetSpecialInputs'], JSON.stringify(options));
     assert.equal(stand.obs.current, 'Talk slides');
   }
 });
@@ -172,7 +173,7 @@ test('several cameras: the first press lists them and leaves nothing, the second
   stand.obsSetup.chooseCamera('Capture card:value');
   stand.obs.sent.length = 0;
   await stand.run();
-  assert.equal(stand.obsSetup.cameras, null);
+  assert.equal(stand.obsSetup.cameras.length, 2);   // (the list stays: a wrong pick can be changed)
   assert.deepEqual(stand.data('SetInputSettings')[1].inputSettings, { video_device_id: 'Capture card:value' });
   assert.deepEqual(stand.obs.scenes, ['Scene', 'Talk slides']);
 });
@@ -240,6 +241,56 @@ test('a blocked OBS window makes nothing; a link that closes midway does not lea
   await stand.run();
   assert.equal(stand.note(), 'obslink.setup.lost {"step":"obslink.setup.step.check","why":"obslink.closed"}');
   assert.equal(stand.obsSetup.busy, false);
+});
+
+test('a group of OBS keeps its name, and storage that is blocked still keeps the picked camera', async () => {
+  const stand = standIn({ way: 'window', groups: ['Talk slides'] });
+  await stand.run();
+  assert.deepEqual(stand.data('CreateScene'), [{ sceneName: 'Talk slides 2' }]);
+  const blocked = load(['obsSetup'], { DECK_ID: 'x', localStorage: { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } } }).obsSetup;
+  blocked.chooseCamera('Capture card:value');
+  assert.equal(blocked.camera(), 'Capture card:value');
+});
+
+test('a recording that starts while the press runs stops it before the scene is shown', async () => {
+  const stand = standIn({ way: 'window' });
+  let asked = 0;
+  const send = stand.obsLink.socket.send;
+  stand.obsLink.socket.send = text => { if (JSON.parse(text).d.requestType === 'GetSceneList') asked = 1; send(text); };
+  stand.obsSetup.idle = async () => !asked;
+  await stand.run();
+  assert.equal(stand.note(), 'obslink.setup.failed {"step":"obslink.setup.step.show","why":"obslink.setup.recording"}');
+  assert.ok(!stand.types().includes('SetCurrentProgramScene'));
+  assert.deepEqual(stand.obs.scenes, ['Scene']);
+});
+
+test('linked again while a press runs: the other OBS is asked nothing', async () => {
+  const stand = standIn({ way: 'window' });
+  const other = [];
+  stand.obsSetup.pickWindow = async () => { Object.assign(stand.obsLink, { socket: { send: text => other.push(text), close() {} }, linked: true }); };
+  await stand.run();
+  assert.deepEqual(other, []);
+  assert.match(stand.note(), /^obslink\.setup\.lost /);
+});
+
+test('C or Y pressed in the OBS window during the press: it stops and leaves nothing', async () => {
+  const stand = standIn({ way: 'window' });
+  const measure = stand.obsSetup.measure.bind(stand.obsSetup);
+  stand.obsSetup.measure = async (...args) => { const found = await measure(...args); return { ...found, report: { ...found.report, way: 'later' } }; };
+  await stand.run();
+  assert.equal(stand.note(), 'obslink.setup.failed {"step":"obslink.setup.step.crop","why":"obslink.setup.changed"}');
+  assert.deepEqual([stand.obs.scenes, stand.obs.current], [['Scene'], 'Scene']);
+});
+
+test('a scene OBS makes too late is still removed', async () => {
+  const stand = standIn({ way: 'window' });
+  const ask = stand.obsSetup.ask;
+  stand.obsSetup.ask = function (type, data) {
+    const done = ask.call(this, type, data);
+    return type === 'CreateScene' ? done.then(() => { throw Object.assign(new Error('obslink.setup.noAnswer'), { late: true }); }) : done;
+  };
+  await stand.run();
+  assert.deepEqual(stand.obs.scenes, ['Scene']);
 });
 
 // The OBS window's answer: the talk's camera place, and a key colour on the slides gives way to a free one.

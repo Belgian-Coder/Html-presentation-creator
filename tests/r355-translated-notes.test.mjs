@@ -12,3 +12,19 @@ test('a comment inside a translation leaves the copy, quoted or not', () => {
   applyCopyPolicy(copy, new Set(['view']));
   assert.equal(heading.getAttribute('data-tr-nl'), '<b>a</b><b title="A > B">b</b><b>c</b>');
 });
+
+test('capitals only, a / or a quote before the comment: it goes, and words in another value stay', () => {
+  const clean = html => {
+    const copy = parseDocument('<html><body><section class="scene"><h2>Hi</h2></section></body></html>');
+    const heading = copy.querySelector('h2');
+    heading.setAttribute('data-tr-nl', html);
+    const { applyCopyPolicy } = load(['applyCopyPolicy'], { COPY_POLICY: [['view', 'attr', 'data-editor-note']] });
+    applyCopyPolicy(copy, new Set(['view']));
+    return heading.getAttribute('data-tr-nl');
+  };
+  assert.equal(clean('<b DATA-EDITOR-NOTE="geheim">c</b>'), '<b>c</b>');
+  assert.equal(clean('<b/data-editor-note="geheim">a</b>'), '<b>a</b>');
+  assert.equal(clean('<b title="x"data-editor-note="geheim">a</b>'), '<b title="x">a</b>');
+  assert.equal(clean('<b title="x"data-editor-note="geheim"class="y">a</b>'), '<b title="x" class="y">a</b>');
+  assert.equal(clean('<b title="see data-editor-note=foo">a</b>'), '<b title="see data-editor-note=foo">a</b>');
+});

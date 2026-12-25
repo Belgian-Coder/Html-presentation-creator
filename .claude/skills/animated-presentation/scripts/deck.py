@@ -2718,8 +2718,15 @@ def selector_match(node, selector):
 
 def translation_without(markup, hidden):
     """HTML written as text (a translation) without the attributes named in `hidden`."""
-    attribute = r"""\s(data-[\w-]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>`=]+))?"""
-    clean = lambda tag: re.sub(attribute, lambda found: '' if found.group(1).lower() in hidden else found.group(0), tag.group(0), flags=re.I)
+    # a quoted value is stepped over whole; an attribute may follow a space, a / or the quote before it
+    attribute = r"""(=\s*(?:"[^"]*"|'[^']*'))|[\s/]*(?<=[\s/"'])(data-[\w-]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>`=]+))?"""
+
+    def drop(found):
+        if found.group(1) or found.group(2).lower() not in hidden:
+            return found.group(0)
+        return '' if re.match(r'[\s/>]|$', found.string[found.end():]) else ' '
+
+    clean = lambda tag: re.sub(attribute, drop, tag.group(0), flags=re.I)
     return re.sub(r"""<(?:[^<>"']|"[^"]*"|'[^']*')*>""", clean, markup)
 
 

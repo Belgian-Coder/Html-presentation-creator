@@ -2,7 +2,9 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
-## Next release
+## 1.0.19 (25 December 2026)
+
+*Link with OBS* gets **Set up OBS** on Windows, and several privacy, OBS, demo and editor faults are fixed.
 
 - The first tour tip on New slide is wider: on a large screen it stands beside the slide list and reads in one go.
 - A pasted or imported picture can no longer put a script into your saved file through its style rules.
@@ -11,7 +13,8 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - During a demo, a camera switched on in the audience window shows its buttons at once. **C** there reacts right away.
 - *Link with OBS*: a scene you remove, or rename and make again, during the talk works as expected.
 - *Link with OBS* no longer switches the OBS scene while the audience sees **Hold**.
-- *Link with OBS* has **Set up OBS** (Windows): one press makes a new scene with the slides window, the colour key and your camera.
+- *Link with OBS* has **Set up OBS** (Windows): one press makes a new scene with the slides window, the colour key and your camera. It was tested only with stand-ins and has not captured a real window or webcam yet.
+- Saving the HTML of a reusable block, or bringing a block from another talk, keeps the style rules it carries.
 
 ## 1.0.18 (25 December 2026)
 

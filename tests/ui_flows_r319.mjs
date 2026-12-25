@@ -5,6 +5,7 @@
 //   P1 The private "→" lines of the notes stay out of the reading version and the show pack, whatever their tag; the other lines are all there.
 import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { sourceOf } from './helpers.mjs';
 
 const SLIDE = `<section class="scene" data-name="r319" data-title="Round 319" data-estimate="30"><div class="content">
   <h2 aria-label="IDEA"><span>I</span><span>D</span><span>E</span><span>A</span></h2>
@@ -99,5 +100,12 @@ export async function r319({ call, evaluate, waitFor, check, startEditor, page, 
       await evaluate(`(how => { if (how && [...how.options].some(o => o.value === 'files')) { how.value = 'files'; how.dispatchEvent(new Event('change', { bubbles: true })); } })(document.querySelector('.editor-dialog:not([hidden]) .pack-how')); document.querySelector('.editor-dialog:not([hidden]) .pack-save').click(); 1`);
       await readFile('/cue-sheet\\.html$/', 'cue sheet');
     } else check(false, 'r319 P1: the show pack window did not open');
+
+    // ---- a block's HTML keeps the rules it carries (review 16) ----
+    const methods = [sourceOf('parseHtml', '20e-editor-code-2.js'), sourceOf('cleanForeignMaster', '17-editor-panel.js')];   // (the program's own two, in the real browser)
+    const master = await evaluate(`(() => { const ui = key => key, editorCode = { ${methods[0]} isElementSheet: () => true };
+      const editor = { ${methods[1]} model: document.implementation.createHTMLDocument(''), cleanForeign: node => node };
+      return editor.cleanForeignMaster('<div data-css="r319m"><style data-carried-css="r319m">@scope {[data-css="r319m"] {letter-spacing: 3px;}}</style>Own</div>'); })()`);
+    check(/<style data-carried-css="r319m">[^]*letter-spacing/.test(master), 'r319: a block lost the rules it carries: ' + master);
   } finally { unlinkSync(file); }
 }

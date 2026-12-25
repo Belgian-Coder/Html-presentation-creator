@@ -52,7 +52,7 @@ export async function b122({ call, evaluate, waitFor, check, press, freshPage, s
   const bytes = await evaluate(`new Promise((done, fail) => { const open = indexedDB.open('deck-takes'); open.onerror = () => fail(open.error);
     open.onsuccess = () => { const names = [...open.result.objectStoreNames]; if (!names.includes('chunks')) { open.result.close(); done(-1); return; }
       const all = open.result.transaction('chunks').objectStore('chunks').getAll(); all.onsuccess = () => { open.result.close(); done(all.result.reduce((sum, item) => sum + (item.blob || item.data || item.chunk || { size: 0 }).size, 0)); }; }; })`);
-  check(bytes !== 0, 'b122: the take stored no video');
+  check(bytes > 0, 'b122: the take stored no video');
   await evaluate(`document.querySelectorAll('.take-card .video-card-buttons button')[1].click(); 1`);
   if (added?.result?.identifier) await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: added.result.identifier });
   unlinkSync(copy);

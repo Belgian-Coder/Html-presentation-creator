@@ -57,14 +57,14 @@
       const holder = this.model.createElement('template');
       holder.innerHTML = String(html);
       const carried = Array.from(holder.content.querySelectorAll('style[data-carried-css]')).map(style => {
-        const place = holder.ownerDocument.createElement('template');   // (parseHtml takes every style away: a mark keeps the place)
-        place.setAttribute('data-carried-place', '');
-        style.replaceWith(place);
+        style.replaceWith(holder.ownerDocument.createComment('carried-place'));   // (parseHtml takes every style and template away: a comment keeps the place)
         return style;
       });
       const { node } = editorCode.parseHtml(holder.innerHTML, 'element');
       if (!node) return '';
-      Array.from(node.querySelectorAll('[data-carried-place]')).forEach((place, index) => { if (carried[index] && editorCode.isElementSheet(carried[index].textContent, carried[index].getAttribute('data-carried-css'))) place.replaceWith(carried[index]); else place.remove(); });
+      const places = [], walker = node.ownerDocument.createTreeWalker(node, 128);   // (128: comments)
+      while (walker.nextNode()) if (walker.currentNode.data === 'carried-place') places.push(walker.currentNode);
+      places.forEach((place, index) => { if (carried[index] && editorCode.isElementSheet(carried[index].textContent, carried[index].getAttribute('data-carried-css'))) place.replaceWith(carried[index]); else place.remove(); });
       return this.cleanForeign(node).outerHTML;
     },
     /** The slides of another file made with this program, cleaned, with the files and animations they may take along. */

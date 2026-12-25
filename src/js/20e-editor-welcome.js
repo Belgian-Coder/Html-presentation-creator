@@ -157,7 +157,7 @@
       const dock = editorCommands.dockOf('left');   // a part in the slide list: the bubble stays in that column (a small window: never over the timeline beside it)
       const column = dock && dock.contains(target) ? dock.getBoundingClientRect().width - 16 : 0;
       // a narrow slide list would squeeze the words into a thin strip: the bubble goes beside it, unless the timeline is there
-      const beside = column > 0 && column < 220 && area.right - box.right > 290 + gap + 12 && !editor.element.querySelector('.editor-timeline')?.checkVisibility();
+      const beside = column > 0 && column < 220 && area.right - box.right > 290 + gap + 12 && !editor.element.querySelector('.editor-timeline')?.getClientRects().length;   // (checkVisibility is missing in Safari before 17.4)
       bubble.style.width = column && !beside ? Math.min(290, column) + 'px' : '';
       if (beside || box.height > area.height / 2) {   // (a tall part, such as a folded list: the bubble goes to its right, centred)
         const top = clamp(box.top - area.top + (box.height - bubble.offsetHeight) / 2, 12, Math.max(12, area.height - bubble.offsetHeight - 12));

@@ -60,24 +60,32 @@
     heard: null,       // the OBS window's last answer
     cameras: null,     // several cameras to pick from, after a press that found them
     note: '',          // what the last press did, in words
+    chosen: '',        // the camera picked here (also when storage is blocked)
 
     pause(ms) { return new Promise(done => setTimeout(done, ms)); },
     /** The OBS window answered. */
     onReport(payload) { this.heard = payload || null; },
     say(text) { this.note = text; obsLink.show(); },
-    camera() { try { return localStorage.getItem(this.CAMERA_KEY) || ''; } catch (error) { return ''; } },
-    chooseCamera(value) { try { localStorage.setItem(this.CAMERA_KEY, value); } catch (error) { /* storage blocked: picked again next time */ } },
+    camera() { if (this.chosen) return this.chosen; try { return localStorage.getItem(this.CAMERA_KEY) || ''; } catch (error) { return ''; } },
+    chooseCamera(value) { this.chosen = value; try { localStorage.setItem(this.CAMERA_KEY, value); } catch (error) { /* storage blocked: kept here until a reload */ } },
 
     /** A request to OBS that fails loudly, with OBS's words. */
     ask(type, data) {
       return new Promise((done, fail) => {
+        if (obsLink.socket !== this.socket) { fail(new Error(ui('obslink.closed'))); return; }   // (linked again, maybe to another OBS: this press asks it nothing)
         let why = '';
-        const timer = setTimeout(() => fail(new Error(ui('obslink.setup.noAnswer'))), 10000);
+        const timer = setTimeout(() => fail(Object.assign(new Error(ui('obslink.setup.noAnswer')), { late: true })), 10000);
         obsLink.request(type, data, comment => { why = comment; }).then(answer => {
           clearTimeout(timer);
           if (answer) done(answer); else fail(new Error(why || ui('obslink.closed')));
         });
       });
+    },
+    /** A request that makes something: with no answer in time OBS may still make it, so `note` it for the clean-up. */
+    making(type, data, note) { return this.ask(type, data).catch(error => { if (error.late) note(); throw error; }); },
+    async idle() {
+      const record = await this.ask('GetRecordStatus'), stream = await this.ask('GetStreamStatus');
+      return !record.outputActive && !stream.outputActive;
     },
     /** Asks the OBS window for its way, camera place, key colour and size (`marks`: with its corner marks) until two answers agree. */
     async windowReport(win, marks) {
@@ -98,7 +106,7 @@
     async pickWindow(inputName, title) {
       for (let tries = 0; ; tries++) {
         const list = await this.ask('GetInputPropertiesListPropertyItems', { inputName, propertyName: 'window' });
-        const found = list.propertyItems.filter(item => item.itemValue && item.itemName.includes(title));
+        const found = list.propertyItems.filter(item => title && item.itemValue && item.itemName.includes(title));
         if (found.length > 1) throw new Error(ui('obslink.setup.twice'));
         if (found.length === 1) return this.ask('SetInputSettings', { inputName, inputSettings: { window: found[0].itemValue, priority: 1 } });
         if (tries === 10) throw new Error(ui('obslink.setup.notListed'));
@@ -111,13 +119,14 @@
       let inputName = own[0], item = null;
       const create = async inputSettings => {
         inputName = free(sceneName + ' camera');
-        item = await this.ask('CreateInput', { sceneName, inputName, inputKind: 'dshow_input', inputSettings });
+        item = await this.making('CreateInput', { sceneName, inputName, inputKind: 'dshow_input', inputSettings }, () => made.inputs.push(inputName));
         made.inputs.push(inputName);
       };
       if (!inputName) await create({});   // (only a source can list the cameras)
       const cameras = obsCameras((await this.ask('GetInputPropertiesListPropertyItems', { inputName, propertyName: 'video_device_id' })).propertyItems);
       if (!cameras.length) return null;
       const chosen = cameras.find(camera => camera.itemValue === this.camera()) || (cameras.length === 1 ? cameras[0] : null);
+      if (cameras.length > 1) this.cameras = cameras;   // (the list stays, so another one can be picked)
       if (!chosen) return { list: cameras };
       const settings = { video_device_id: chosen.itemValue };
       for (const sourceName of own) {   // (a source of that camera is used again: two on one camera can leave one black)
@@ -168,25 +177,25 @@
       if (this.busy || !obsLink.linked) return;
       if (!win) { this.say(ui('obslink.setup.blocked')); return; }
       this.busy = true;
+      this.socket = obsLink.socket;
       this.cameras = null;
       this.say(ui('obslink.setup.working'));
       const made = { scene: '', inputs: [], back: '' };
       let step = ui('obslink.setup.step.check');
       try {
-        const record = await this.ask('GetRecordStatus'), stream = await this.ask('GetStreamStatus');
-        if (record.outputActive || stream.outputActive) { this.say(ui('obslink.setup.recording')); return; }
+        if (!await this.idle()) { this.say(ui('obslink.setup.recording')); return; }
         step = ui('obslink.setup.step.window');
         const first = await this.windowReport(win, false);
         step = ui('obslink.setup.step.scene');
-        const scenes = await this.ask('GetSceneList'), inputs = await this.ask('GetInputList');
-        const taken = new Set(scenes.scenes.map(scene => scene.sceneName).concat(inputs.inputs.map(input => input.inputName)));   // (OBS keeps scenes and sources in one list of names)
+        const scenes = await this.ask('GetSceneList'), inputs = await this.ask('GetInputList'), groups = await this.ask('GetGroupList');
+        const taken = new Set(scenes.scenes.map(scene => scene.sceneName).concat(inputs.inputs.map(input => input.inputName), groups.groups));   // (OBS keeps scenes, sources and groups in one list of names)
         const free = name => { const found = obsFreeName(name, taken); taken.add(found); return found; };
         const sceneName = free(this.SCENE);
-        await this.ask('CreateScene', { sceneName });
+        await this.making('CreateScene', { sceneName }, () => { made.scene = sceneName; });
         made.scene = sceneName;
         step = ui('obslink.setup.step.slides');
         const inputName = free(sceneName + ' window');
-        const slides = await this.ask('CreateInput', { sceneName, inputName, inputKind: 'window_capture', inputSettings: { cursor: false, client_area: true } });
+        const slides = await this.making('CreateInput', { sceneName, inputName, inputKind: 'window_capture', inputSettings: { cursor: false, client_area: true } }, () => made.inputs.push(inputName));
         made.inputs.push(inputName);
         await this.pickWindow(inputName, first.title);
         let camera = null;
@@ -202,10 +211,12 @@
           }
         }
         step = ui('obslink.setup.step.show');   // (OBS captures a window only while its scene shows: the crop comes after)
+        if (!await this.idle()) throw new Error(ui('obslink.setup.recording'));   // (started while this press ran)
+        made.back = scenes.currentProgramSceneName;   // (before asking: a switch that answers too late is undone too)
         await this.ask('SetCurrentProgramScene', { sceneName });
-        made.back = scenes.currentProgramSceneName;
         step = ui('obslink.setup.step.crop');
         const { report, crop } = await this.measure(win, inputName);
+        if (report.way !== first.way || !report.box !== !first.box) throw new Error(ui('obslink.setup.changed'));   // (C or Y pressed in the OBS window meanwhile)
         step = ui('obslink.setup.step.fit');
         const video = await this.ask('GetVideoSettings');
         const places = obsPlaces({ width: video.baseWidth, height: video.baseHeight }, crop, camera ? report : {});
@@ -227,7 +238,7 @@
         todo.push(ui('obslink.setup.cue', { scene: sceneName }));
         this.say(todo.join(' '));
       } catch (error) {
-        const lost = !obsLink.linked;
+        const lost = !obsLink.linked || obsLink.socket !== this.socket;
         await this.undo(made);
         this.say(ui(lost ? 'obslink.setup.lost' : 'obslink.setup.failed', { step, why: error.message }));
       } finally {
