@@ -31,4 +31,4 @@ pause, Hold, black) is seen.
 quick off and on, late answers, link closed mid-change, link during a demo, no choice, missing scene. A trial against a
 real OBS (portable copy, own settings): the scene switches and returns in a recording.
 
-**Steps:** - [ ] scene switch  - [ ] field  - [ ] tests  - [ ] guide, release note  - [ ] real OBS trial
+**Steps:** - [x] scene switch  - [x] field  - [x] tests  - [x] guide, release note  - [ ] real OBS trial

@@ -1,9 +1,10 @@
-//@ Section 12c: obsLink, the link with OBS over obs-websocket 5 (this computer only): scenes by cue, start and stop the recording; obsAuth and obsSceneAt.
-//@ uses: DECK_ID, ui, showToast, presenter, operatorDesk, modalWindow, applyInterfaceTexts, formatMinutesSeconds (from 02-state, 04-texts, 03-helpers, 12c-operator-desk, 09-controls-modal, 03c-interface)
+//@ Section 12c: obsLink, the link with OBS over obs-websocket 5 (this computer only): scenes by cue and during a demo, start and stop the recording; obsAuth and obsSceneAt.
+//@ uses: DECK_ID, ui, showToast, presenter, operatorDesk, modalWindow, applyInterfaceTexts, formatMinutesSeconds, demoMode, audienceHold, isBlank (from 02-state, 04-texts, 03-helpers, 12c-operator-desk, 09-controls-modal, 03c-interface, 12c-demo, 12b-hold-log, 09-controls-bar)
 //@ where: presenter-only
   /* ---- Link with OBS ----
      Connect > Link with OBS opens a WebSocket to OBS on this computer (127.0.0.1) only, and only after the presenter presses Link. A production
-     cue "OBS: <scene>" switches OBS's program scene when the talk reaches it; the recording can be started and stopped here. The password stays
+     cue "OBS: <scene>" switches OBS's program scene when the talk reaches it, and a chosen scene shows while a demo does (then the one before
+     again); the recording can be started and stopped here. The password stays
      in this tab's sessionStorage, never in the file or a copy. No automatic reconnect: a closed link says so. */
 
   /** obs-websocket's answer to its challenge: base64(sha256(base64(sha256(password + salt)) + challenge)). */
@@ -24,7 +25,11 @@
   const obsLink = {
     socket: null,
     linked: false,
-    scene: '',            // the scene last sent
+    scene: '',            // the scene of the last OBS cue gone by
+    current: '',          // OBS's program scene, as far as known
+    want: '',             // the scene asked last; one request is under way at a time
+    sending: false,
+    session: null,        // during a demo: { scene: the demo scene, back: the one to return to, shown: the demo scene is asked }
     known: null,          // OBS's scene names
     warned: new Set(),
     record: null,         // { active, paused, ms, at }: OBS's recording as last read
@@ -35,6 +40,7 @@
     note: '',             // the state in words
     PORT_KEY: DECK_ID + '-deck.obsPort',
     PASSWORD_KEY: DECK_ID + '-deck.obsPassword',
+    DEMO_KEY: DECK_ID + '-deck.obsDemoScene',
 
     /** Links to OBS on `port`; the outcome shows in the panel. */
     link(port, password) {
@@ -58,7 +64,9 @@
       this.linked = false;
       this.record = null;
       this.known = null;
-      this.scene = '';
+      this.scene = this.current = this.want = '';
+      this.sending = false;
+      this.session = null;
       this.warned.clear();
       this.requests.clear();
       clearInterval(this.timer);
@@ -70,7 +78,7 @@
       if (socket !== this.socket) return;
       const data = message.d || {};
       if (message.op === 0) {   // (hello: a challenge only when OBS asks for a password)
-        const identify = { rpcVersion: 1, eventSubscriptions: 64 };   // (64: the outputs, so the recording's state)
+        const identify = { rpcVersion: 1, eventSubscriptions: 68 };   // (64: the outputs, so the recording's state; 4: the scenes)
         if (data.authentication) identify.authentication = await obsAuth(password, data.authentication.salt, data.authentication.challenge);
         socket.send(JSON.stringify({ op: 1, d: identify }));
       } else if (message.op === 2) {
@@ -78,10 +86,14 @@
         this.say('obslink.linked');
         const list = await this.request('GetSceneList');
         this.known = new Set(((list && list.scenes) || []).map(scene => scene.sceneName));
+        this.current = (list && list.currentProgramSceneName) || '';
         this.checkScenes();
         await this.readRecord();
         operatorDesk.spot = '';
         operatorDesk.check();
+        this.demo();   // (linked while a demo is on; after the cue of this place)
+      } else if (message.op === 5 && data.eventType === 'CurrentProgramSceneChanged') {
+        if (!this.sending) this.current = (data.eventData || {}).sceneName || '';   // (while asking, the answer is what counts)
       } else if (message.op === 5 && data.eventType === 'RecordStateChanged') {
         if (/STOPP/.test((data.eventData || {}).outputState)) {   // (GetRecordStatus can still say active while OBS stops)
           clearInterval(this.timer);
@@ -104,9 +116,10 @@
         this.socket.send(JSON.stringify({ op: 6, d: { requestType, requestId, requestData } }));
       });
     },
-    /** Names every cue scene OBS does not have, before the talk needs it. */
+    /** Names every cue scene and the demo scene OBS does not have, before the talk needs it. */
     checkScenes() {
-      const missing = [...new Set(operatorDesk.plan().items.filter(item => item.cue.obs && item.cue.text && !this.known.has(item.cue.text)).map(item => item.cue.text))];
+      const wanted = operatorDesk.plan().items.filter(item => item.cue.obs && item.cue.text).map(item => item.cue.text).concat(this.demoScene() || []);
+      const missing = [...new Set(wanted.filter(name => !this.known.has(name)))];
       missing.forEach(name => this.warned.add(name));
       if (missing.length) this.say('obslink.missing', { names: missing.join(', ') });
     },
@@ -116,11 +129,46 @@
       const name = obsSceneAt(items, pos, index, step);
       if (!name || name === this.scene) return;
       this.scene = name;
-      this.request('SetCurrentProgramScene', { sceneName: name }).then(answer => {
-        if (answer || !this.linked || this.warned.has(name)) return;
+      if (this.session && this.session.shown) this.session.back = name; else this.switchTo(name);
+    },
+    /** The scene chosen for demos ('' changes nothing). */
+    demoScene() { try { return localStorage.getItem(this.DEMO_KEY) || ''; } catch (error) { return ''; } },
+    /** A demo went on or off, or was paused, held or blanked: the demo scene shows only while the demo itself does. */
+    demo() {
+      if (!this.linked || !this.known) return;
+      const on = demoMode.on;
+      if (!this.session) {
+        const scene = on ? this.demoScene() : '';
+        if (!scene) return;
+        this.session = { scene, back: '', shown: false };
+      }
+      const session = this.session, shown = on && !demoMode.look.paused && !audienceHold.on && !isBlank();
+      if (shown !== session.shown) {
+        session.shown = shown;
+        if (shown) { if (this.current !== session.scene) session.back = this.current; this.switchTo(session.scene); }
+        else if (this.current === session.scene && session.back) this.switchTo(session.back);   // (a scene picked by hand in OBS stays)
+      }
+      if (!on) this.session = null;
+    },
+    /** Asks OBS for a scene: one request at a time, the last one asked wins. */
+    switchTo(name) {
+      this.current = this.want = name;
+      if (!this.sending) this.sendScene();
+    },
+    async sendScene() {
+      const socket = this.socket, name = this.want;
+      this.sending = true;
+      const answer = await this.request('SetCurrentProgramScene', { sceneName: name });
+      if (socket !== this.socket) return;
+      if (!answer && !this.warned.has(name)) {
         this.warned.add(name);
         showToast(ui('obslink.missing', { names: name }));
-      });
+      }
+      if (this.want !== name) { this.sendScene(); return; }
+      this.sending = false;
+      if (answer) return;
+      const now = await this.request('GetCurrentProgramScene');   // (refused: ask what OBS does show)
+      if (socket === this.socket && !this.sending) this.current = (now && now.currentProgramSceneName) || '';
     },
     /** Reads whether OBS records and how long; the clock then runs here. */
     async readRecord() {
@@ -152,10 +200,21 @@
       }
       if (!this.element) return;
       const find = selector => this.element.querySelector(selector);
+      this.showScenes(find('.obslink-demo'));
       find('.obslink-state').textContent = this.note || ui('obslink.off');
       find('.obslink-link').textContent = ui(this.socket ? 'obslink.unlink' : 'obslink.link');
       find('.obslink-record').hidden = !this.linked || !this.record;
       if (this.record) find('.obslink-record').textContent = ui(active ? 'obslink.stop' : 'obslink.start') + (active ? ' (' + this.time() + ')' : '');
+    },
+    /** The demo scene's choices: none, OBS's scenes once linked, and the one chosen before; redrawn only when they changed. */
+    showScenes(select) {
+      const chosen = this.demoScene(), names = [...new Set([...(this.known || []), ...(chosen ? [chosen] : [])])];
+      const key = JSON.stringify(names);
+      if (select.dataset.names !== key) {
+        select.dataset.names = key;
+        select.replaceChildren(new Option(ui('obslink.demoNone'), ''), ...names.map(name => new Option(name, name)));
+      }
+      select.value = chosen;
     },
     /** The window with the port, the password, the state and the recording button. */
     openPanel() {
@@ -177,12 +236,18 @@
         '<label><span data-ui="obslink.password"></span> <input type="password" class="obslink-password" autocomplete="off"></label>' +
         '<div class="second-actions"><button type="submit" class="obslink-link second-open"></button>' +
         '<button type="button" class="obslink-record second-open" hidden></button></div></form>' +
+        '<label class="obslink-demo-row"><span data-ui="obslink.demoScene"></span> <select class="obslink-demo"></select></label>' +
         '<p class="second-note obslink-state" role="status" aria-live="polite"></p></div>';
       document.body.appendChild(element);
       applyInterfaceTexts(element);
       const port = element.querySelector('.obslink-port'), password = element.querySelector('.obslink-password');
       try { port.value = localStorage.getItem(this.PORT_KEY) || 4455; password.value = sessionStorage.getItem(this.PASSWORD_KEY) || ''; } catch (error) { port.value = 4455; }
       element.querySelector('.second-close').addEventListener('click', () => modalWindow.hide(element));
+      element.querySelector('.obslink-demo').addEventListener('change', event => {
+        try { localStorage.setItem(this.DEMO_KEY, event.target.value); } catch (error) { /* storage blocked: no demo scene */ }
+        if (this.linked && this.known) this.checkScenes();
+        this.show();
+      });
       element.querySelector('.obslink-form').addEventListener('submit', event => {
         event.preventDefault();
         if (this.socket) { this.unlink(); return; }

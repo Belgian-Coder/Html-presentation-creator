@@ -20,3 +20,92 @@ test('the last OBS cue gone by wins; a backup slide\'s own cue shows while it do
   assert.equal(obsSceneAt(items, 2, 9, 0), 'Demo');
   assert.equal(obsSceneAt([], 3, 3, 0), '');
 });
+
+// F19: the demo scene. A stand-in OBS answers when the test lets it.
+function linkedObs({ choice = 'Demo app', current = 'Slides' } = {}) {
+  const demoMode = { on: false, look: { paused: false } }, audienceHold = { on: false }, state = { blank: false, toasts: [], sent: [], pending: [] };
+  const socket = { send: text => { const { d } = JSON.parse(text); state.sent.push(d.requestData ? d.requestData.sceneName : d.requestType); state.pending.push(d); }, close() {} };
+  const { obsLink } = load(['obsLink'], { demoMode, audienceHold, isBlank: () => state.blank, DECK_ID: 'x', ui: key => key, presenter: {}, obsSceneAt: (items, pos) => items[pos],
+    showToast: text => state.toasts.push(text), localStorage: { getItem: () => choice }, clearInterval() {} });
+  Object.assign(obsLink, { socket, linked: true, known: new Set(['Slides', 'Demo app', 'Close']), current });
+  const demo = (on, extra) => { demoMode.on = on; if (extra) extra(); obsLink.demo(); };
+  /** OBS answers the oldest open request. */
+  const answer = async (ok = true, responseData = {}) => {
+    const d = state.pending.shift();
+    await obsLink.receive(socket, { op: 7, d: { requestId: d.requestId, requestStatus: { result: ok }, responseData } });
+    await new Promise(done => setImmediate(done));
+  };
+  const event = sceneName => obsLink.receive(socket, { op: 5, d: { eventType: 'CurrentProgramSceneChanged', eventData: { sceneName } } });
+  return { obsLink, demoMode, audienceHold, state, demo, answer, event };
+}
+
+test('a demo shows the demo scene and gives the scene before back', async () => {
+  const obs = linkedObs();
+  obs.demo(true); await obs.answer();
+  obs.demo(true);   // (the same state again: nothing)
+  obs.demo(false); await obs.answer();
+  assert.deepEqual(obs.state.sent, ['Demo app', 'Slides']);
+});
+
+test('pause, Hold and black take the demo scene off, and the demo brings it back', async () => {
+  for (const [start, end] of [[o => { o.demoMode.look.paused = true; }, o => { o.demoMode.look.paused = false; }], [o => { o.audienceHold.on = true; }, o => { o.audienceHold.on = false; }], [o => { o.state.blank = true; }, o => { o.state.blank = false; }]]) {
+    const obs = linkedObs();
+    obs.demo(true); await obs.answer();
+    obs.demo(true, () => start(obs)); await obs.answer();
+    obs.demo(true, () => end(obs)); await obs.answer();
+    obs.demo(false); await obs.answer();
+    assert.deepEqual(obs.state.sent, ['Demo app', 'Slides', 'Demo app', 'Slides']);
+  }
+});
+
+test('a scene picked by hand in OBS stays after the demo', async () => {
+  const obs = linkedObs();
+  obs.demo(true); await obs.answer();
+  await obs.event('Close');
+  obs.demo(false);
+  assert.deepEqual(obs.state.sent, ['Demo app']);
+});
+
+test('off and on before OBS answered: one request at a time, the last one wins', async () => {
+  const obs = linkedObs();
+  obs.demo(true);
+  obs.demo(false);
+  obs.demo(true);
+  obs.demo(false);
+  assert.deepEqual(obs.state.sent, ['Demo app']);
+  await obs.event('Demo app');   // (late: what was asked since counts)
+  await obs.answer(); await obs.answer();
+  assert.deepEqual(obs.state.sent, ['Demo app', 'Slides']);
+  assert.equal(obs.obsLink.current, 'Slides');
+});
+
+test('an OBS cue that goes during a demo is what comes back', async () => {
+  const obs = linkedObs();
+  obs.demo(true); await obs.answer();
+  obs.obsLink.follow(['Close'], 0, 0, 0);
+  obs.demo(false); await obs.answer();
+  assert.deepEqual(obs.state.sent, ['Demo app', 'Close']);
+});
+
+test('no demo scene chosen changes nothing; a link closed mid-change does not block the next one', async () => {
+  const none = linkedObs({ choice: '' });
+  none.demo(true); none.demo(false);
+  assert.deepEqual(none.state.sent, []);
+  const obs = linkedObs();
+  obs.demo(true);
+  const { socket, known } = obs.obsLink;
+  obs.obsLink.unlink();
+  assert.equal(obs.obsLink.session, null);
+  Object.assign(obs.obsLink, { socket, linked: true, known, current: 'Slides' });
+  obs.demo(true);
+  assert.deepEqual(obs.state.sent, ['Demo app', 'Demo app']);
+});
+
+test('a demo scene OBS refuses is named once, and nothing is switched back', async () => {
+  const obs = linkedObs();
+  obs.demo(true);
+  await obs.answer(false); await obs.answer(true, { currentProgramSceneName: 'Slides' });
+  obs.demo(false);
+  assert.deepEqual(obs.state.toasts, ['obslink.missing']);
+  assert.deepEqual(obs.state.sent, ['Demo app', 'GetCurrentProgramScene']);
+});

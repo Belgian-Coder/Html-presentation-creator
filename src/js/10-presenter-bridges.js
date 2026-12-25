@@ -1,10 +1,12 @@
 //@ Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works.
-//@ uses: presenterStates, hasEditor, editor, toggleFullscreen, readingView, phoneView, hasPresenterView, presenter, presenterView, audienceHold, sync, extraWindows, splitHost, presenterLog, presenterTimer, hidDevices, audienceConnection, qaPreview (from 16c-reading-view, 03-helpers, 10b-presenter-more, 12b-hold-log, 05-sync, 12c-extra-windows, 10-timer, 12e-hid-devices, 12-checks, 16c-phone-view)
+//@ uses: presenterStates, hasEditor, editor, toggleFullscreen, readingView, phoneView, hasPresenterView, presenter, presenterView, audienceHold, sync, extraWindows, splitHost, presenterLog, presenterTimer, hidDevices, audienceConnection, qaPreview, obsLink (from 16c-reading-view, 03-helpers, 10b-presenter-more, 12b-hold-log, 05-sync, 12c-extra-windows, 10-timer, 12e-hid-devices, 12-checks, 16c-phone-view, 12c-obs-link)
 //@ where: shared
   /* ---- The presenter view (sections 10b-12, between the PRESENTER-ONLY marks): the rest of the file calls it through
      these, so a copy without it ("Export without presenter view") works, just without it ---- */
   /** Redraws the reading view, the phone view and, with a presenter view, the presenter view and the connected devices. */
-  function updatePresenterView() { readingView.update(); phoneView.update(); if (hasPresenterView()) { presenterView.update(); hidDevices.update(); } }   // (the reading view follows the slide and click too)
+  function updatePresenterView() { readingView.update(); phoneView.update(); if (hasPresenterView()) { presenterView.update(); hidDevices.update(); obsLink.demo(); } }   // (the reading view follows the slide and click too)
+  /** The black or white screen went on or off, however it was asked: OBS's demo scene follows. */
+  function presenterBlankChanged() { if (hasPresenterView()) obsLink.demo(); }
   /** Opens or closes the presenter view. */
   function openPresenterView() { if (!scenes.length) emptyDeck.say(); else if (hasPresenterView()) presenterView.open(); }   // (a file without slides: nothing to present)
   /** Round 301: starts presenting through `go` (the presenter view, full screen, a rehearsal: `kind` 'present' or 'rehearse'). With the editor, while this tab
