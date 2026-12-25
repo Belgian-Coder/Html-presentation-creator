@@ -185,3 +185,18 @@ test('Stop during a Hold drops the waiting Demo cue, so the next screen does not
   demoMode.forget();
   assert.equal(operatorDesk.demoCue, null);
 });
+
+test('a paused demo sends its still once; again only with a snapshot for a window that joins', async () => {
+  const later = [], picture = new ArrayBuffer(4);
+  const { demoMode, told } = demo({ liveFrameSize: (width, height) => ({ width, height }), setTimeout: run => later.push(run),
+    document: { createElement: () => ({ getContext: () => ({ drawImage() {} }), toBlob: done => done({ arrayBuffer: () => Promise.resolve(picture) }) }) } });
+  const stills = () => told.filter(([type]) => type === 'demo-frame').length;
+  Object.assign(demoMode, { stream: {}, on: true, source: { videoWidth: 4, videoHeight: 2 } });
+  demoMode.pause(true);
+  await new Promise(done => setImmediate(done));
+  assert.equal(stills(), 1);
+  demoMode.tell(); demoMode.tell();   // (the presenter view's 3-second round)
+  assert.equal(stills(), 1);
+  demoMode.snapshot(); later.forEach(run => run());
+  assert.equal(stills(), 2);
+});

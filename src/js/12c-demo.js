@@ -177,6 +177,7 @@
           this.still = buffer;
           this.look.paused = true;
           this.changed();
+          this.sendStill();   // (once: a window that joins or comes back, also after a Hold, gets it with its snapshot)
         }).catch(() => { if (this.pausing === wait) this.pausing = null; });
     },
     sendStill() { if (this.on && this.still) sendToPeer('demo-frame', { buffer: this.still, still: true }); },
@@ -186,7 +187,6 @@
       if (this.on && !windows.length) { this.set(false); return; }   // (the last window that showed it is gone)
       this.direct = !!this.stream && windows.length > 0 && windows.map(win => screenLink.has('demo', win)).every(Boolean);
       sendToPeer('demo', Object.assign({ on: this.on, ready: !!this.stream, direct: this.direct }, this.on ? { look: this.look, title: this.title } : null));
-      this.sendStill();
       const relay = this.on && !this.direct && !this.look.paused;
       if (relay && !this.relay) this.relay = setInterval(() => this.sendFrame(), LIVE_RELAY.everyMs);
       if (!relay && this.relay) { clearInterval(this.relay); this.relay = 0; }
