@@ -222,7 +222,7 @@
         [node].concat(Array.from(node.querySelectorAll('[data-css]'))).forEach(element => { if (element.getAttribute('data-css') === id) element.setAttribute('data-css', fresh); });
         const block = document.createElement('style');
         block.setAttribute('data-element-css', fresh);
-        block.textContent = carried.textContent.split('[data-css="' + id + '"]').join('[data-css="' + fresh + '"]');
+        block.textContent = this.safeInStyle(carried.textContent.split('[data-css="' + id + '"]').join('[data-css="' + fresh + '"]'));   // (entities of a later parse are text by now)
         carried.remove();
         scene.appendChild(block);
       });
@@ -300,13 +300,8 @@
         return sheet.cssRules.length === 1 && sheet.cssRules[0].constructor.name === 'CSSScopeRule';
       } catch (e) { return false; }
     },
-    /** CSS as it may stand in a <style> of the file, or in a block's HTML that is read again: nothing in it opens or ends a tag ("</style" would end the
-        element there; inside a drawing or formula any tag would be read). In a text "<" is written as its CSS escape; outside one a space follows it,
-        so a range such as (400px<width) stays one. */
-    safeInStyle(text) {
-      const tag = /<(?=[a-z!\/?])/gi;
-      return String(text).replace(/("(?:\\[^]|[^"\\\n])*"|'(?:\\[^]|[^'\\\n])*')|<(?=[a-z!\/?])/gi, (found, quoted) => (quoted ? quoted.replace(tag, '\\3c ') : '< '));
-    },
+    /** CSS as it may stand in a <style> of the file: "</style" would end it there (CSS reads "<\/style" the same). */
+    safeInStyle(text) { return String(text).replace(/<\/(style)/gi, '<\\/$1'); },
     /** The slide's <style data-slide-css> with these rules (none: no block). */
     slideBlock(scene, text) {
       let block = scene.querySelector(':scope > style[data-slide-css]');
@@ -357,7 +352,10 @@
       return lettersOnly ? (/^[a-z]$/i.test(letter) ? letter : all) : letter || (code ? all : '');
     });
     const clean = css => strip(read(css)) === read(css);
-    if (clean(String(text))) return editorCode.safeInStyle(strip(String(text)));
+    // and it opens no tag: a block's HTML is read again, maybe inside a drawing or formula where a style's text is markup. In a text "<" is written as
+    // its CSS escape; outside one a space follows it, so a range such as (400px<width) stays one.
+    const noTags = css => css.replace(/("(?:\\[^]|[^"\\\n])*"|'(?:\\[^]|[^'\\\n])*')|<(?=[a-z!\/?])/gi, (found, quoted) => (quoted ? quoted.replace(/<(?=[a-z!\/?])/gi, '\\3c ') : '< '));
+    if (clean(String(text))) return noTags(editorCode.safeInStyle(strip(String(text))));
     const kept = editorCode.safeInStyle(strip(read(String(text), true)));
-    return clean(kept) ? kept : '';   // (an address hidden another way: none of it)
+    return clean(kept) ? noTags(kept) : '';   // (an address hidden another way: none of it)
   }

@@ -60,7 +60,7 @@ test('a copied picture keeps its Code-tab rules through HTML', () => {
   carryRules(copy);
   const pasted = make('img');   // (the HTML of a picture keeps its attributes only: no children)
   copy.attributes.forEach(({ name, value }) => pasted.setAttribute(name, value));
-  adoptRules.call({ unpackCarried, newCssId: () => 'c2' }, pasted, scene);
+  adoptRules.call({ unpackCarried, newCssId: () => 'c2', safeInStyle: text => text }, pasted, scene);
   const block = scene.querySelector('style[data-element-css="c2"]');
   assert.equal(pasted.getAttribute('data-css'), 'c2');
   assert.ok(block && block.textContent.includes('[data-css="c2"]'));
@@ -156,7 +156,7 @@ test('a reusable block of a picture gives its rules to the slide, and leaves no 
   const queryAll = scene.querySelectorAll.bind(scene);
   scene.querySelectorAll = selector => queryAll(selector.replace(':scope > ', ''));
   const { unpackCarried } = load([['unpackCarried', '20e-editor-code-2.js']], { document, editorCode: { safeInStyle: text => text } });
-  const { adoptRules } = load([['adoptRules', '19c-blocks.js']], { document, CSS: { escape: String }, editorCode: { unpackCarried } });
+  const { adoptRules } = load([['adoptRules', '19c-blocks.js']], { document, CSS: { escape: String }, editorCode: { unpackCarried, safeInStyle: text => text } });
   adoptRules.call({}, picture, scene, 'logo');
   assert.equal(picture.hasAttribute('data-carried-css') || picture.hasAttribute('data-carried-rules'), false);
   assert.match(scene.querySelector('style').textContent, /opacity/);

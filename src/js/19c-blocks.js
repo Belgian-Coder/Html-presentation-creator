@@ -149,7 +149,7 @@
         carried.remove();
         let block = Array.from(scene.querySelectorAll(':scope > style[data-element-css]')).find(item => item.getAttribute('data-element-css') === name);
         if (!block) { block = scene.ownerDocument.createElement('style'); block.setAttribute('data-element-css', name); scene.appendChild(block); }
-        block.textContent = text;
+        block.textContent = editorCode.safeInStyle(text);   // (in a slide it is an HTML style: nothing in it may end it)
       });
     },
     /** The rules blocks of a slide whose element is gone (the use was written again under a new name) go too. */

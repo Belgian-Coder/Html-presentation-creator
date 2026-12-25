@@ -39,7 +39,7 @@ test('an address elsewhere written with an escaped letter goes from imported CSS
   assert.equal(foreignCss('content: "a\\"b"'), 'content: "a\\"b"');
   // what stays keeps its other escapes, also beside an address that goes: no </style>, no brace that ends a block, no broken class name
   const rest = '.md\\:flex{content:"<\\/style><script>"} .a{content:"\\7d \\"x"}';
-  assert.equal(foreignCss('.b{background:url(https://a/b.png)}' + rest), '.b{background:none}' + rest);
+  assert.equal(foreignCss('.b{background:url(https://a/b.png)}' + rest), '.b{background:none}' + rest.replace('<script>', '\\3c script>'));   // (the same text to CSS, no tag to HTML)
   assert.ok(!/<\/style/i.test(foreignCss('.b{background:url(https://a/b.png)} .c{content:"</\\73tyle><script>"}')));
   assert.equal(foreignCss('a{background:image-set("https:\\2f\\2f a/b.png" 1x)}'), '', 'an address hidden in a text: none of it');
 });
