@@ -135,5 +135,5 @@
 .obslink-form input:focus-visible, .obslink-demo:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
 .obslink-form input, .obslink-demo { width: 60%; }
 .obslink-demo { max-width: 60%; }
-.obslink-form .second-open { min-height: 44px; }
+.obslink-form .second-open { display: inline-flex; align-items: center; box-sizing: border-box; min-height: 44px; }
 .presenter-obs-rec { color: var(--color-rose); font-weight: 700; white-space: nowrap; }
