@@ -1,5 +1,5 @@
 //@ Section 12c: obsLink, the link with OBS over obs-websocket 5 (this computer only): scenes by cue and during a demo, start and stop the recording; obsAuth and obsSceneAt.
-//@ uses: DECK_ID, ui, showToast, presenter, operatorDesk, modalWindow, applyInterfaceTexts, formatMinutesSeconds, demoMode, audienceHold, isBlank (from 02-state, 04-texts, 03-helpers, 12c-operator-desk, 09-controls-modal, 03c-interface, 12c-demo, 12b-hold-log, 09-controls-bar)
+//@ uses: DECK_ID, ui, showToast, presenter, operatorDesk, modalWindow, applyInterfaceTexts, formatMinutesSeconds, demoMode, audienceHold, isBlank, obsSetup, extraWindows (from 02-state, 04-texts, 03-helpers, 12c-operator-desk, 09-controls-modal, 03c-interface, 12c-demo, 12b-hold-log, 09-controls-bar, 12c-obs-setup, 12c-extra-windows)
 //@ where: presenter-only
   /* ---- Link with OBS ----
      Connect > Link with OBS opens a WebSocket to OBS on this computer (127.0.0.1) only, and only after the presenter presses Link. A production
@@ -71,7 +71,9 @@
       this.sending = false;
       this.session = null;
       this.warned.clear();
+      const waiting = [...this.requests.values()];
       this.requests.clear();
+      waiting.forEach(done => done.awaited && done({}));   // (no answer comes any more: Set up OBS goes on)
       clearInterval(this.timer);
       if (socket) socket.close();
       this.say('obslink.off');
@@ -118,7 +120,7 @@
       else if (message.op === 7) {
         const done = this.requests.get(data.requestId);
         this.requests.delete(data.requestId);
-        if (done) done(data.requestStatus && data.requestStatus.result ? data.responseData || {} : null);
+        if (done) done(data);
       }
     },
     /** A scene was made, removed or renamed in OBS: the names kept follow, and the window shows it. A group is no scene. */
@@ -148,12 +150,18 @@
       this.warned.delete(data.sceneName);
       this.checkScenes();
     },
-    /** A request to OBS; resolves with its answer, or null when OBS refused it. */
-    request(requestType, requestData) {
+    /** A request to OBS; resolves with its answer, or null when OBS refused it (`refused` then gets OBS's words). */
+    request(requestType, requestData, refused) {
       if (!this.linked) return Promise.resolve(null);
       const requestId = 'deck' + (++this.seq);
       return new Promise(done => {
-        this.requests.set(requestId, done);
+        const answer = message => {
+          const status = message.requestStatus || {};
+          if (!status.result && refused) refused(status.comment || String(status.code || ''));
+          done(status.result ? message.responseData || {} : null);
+        };
+        answer.awaited = !!refused;   // (someone waits for it even when the link goes: Set up OBS)
+        this.requests.set(requestId, answer);
         this.socket.send(JSON.stringify({ op: 6, d: { requestType, requestId, requestData } }));
       });
     },
@@ -265,8 +273,25 @@
       this.showScenes(find('.obslink-demo'));
       find('.obslink-state').textContent = this.note || ui('obslink.off');
       find('.obslink-link').textContent = ui(this.socket ? 'obslink.unlink' : 'obslink.link');
+      this.showSetUp(find('.obslink-setup'));
       find('.obslink-record').hidden = !this.linked || !this.record;
       if (this.record) find('.obslink-record').textContent = ui(active ? 'obslink.stop' : 'obslink.start') + (active ? ' (' + this.time() + ')' : '');
+    },
+    /** Set up OBS: the button while linked, what the last press did, and the cameras to pick from. */
+    showSetUp(part) {
+      part.hidden = !this.linked || !/^Win/.test(navigator.platform);   // (other systems have other capture and camera sources)
+      part.querySelector('.obslink-setup-run').disabled = obsSetup.busy;
+      part.querySelector('.obslink-setup-state').textContent = obsSetup.note;
+      const row = part.querySelector('.obslink-camera-row'), select = part.querySelector('.obslink-camera'), cameras = obsSetup.cameras;
+      row.hidden = !cameras;
+      const key = JSON.stringify(cameras);
+      if (cameras && select.dataset.cameras !== key) {
+        select.dataset.cameras = key;
+        const hint = new Option(ui('obslink.setup.cameraNone'), '');
+        hint.disabled = true;
+        select.replaceChildren(hint, ...cameras.map(camera => new Option(camera.itemName, camera.itemValue)));
+        select.value = '';
+      }
     },
     /** The demo scene's choices: none, OBS's scenes once linked, and the one chosen before; redrawn only when they changed. */
     showScenes(select) {
@@ -299,6 +324,10 @@
         '<label><span data-ui="obslink.password"></span> <input type="password" class="obslink-password" autocomplete="off"></label>' +
         '<div class="second-actions"><button type="submit" class="obslink-link second-open"></button>' +
         '<button type="button" class="obslink-record second-open" hidden></button></div></form>' +
+        '<div class="obslink-setup" hidden><p class="second-note" data-ui="obslink.setup.note"></p>' +
+        '<label class="obslink-camera-row" hidden><span data-ui="obslink.setup.camera"></span> <select class="obslink-camera"></select></label>' +
+        '<div class="second-actions"><button type="button" class="obslink-setup-run second-open" data-ui="obslink.setup.button"></button></div>' +
+        '<p class="second-note obslink-setup-state" role="status" aria-live="polite"></p></div>' +
         '<label class="obslink-demo-row"><span data-ui="obslink.demoScene"></span> <select class="obslink-demo"></select></label>' +
         '<p class="second-note obslink-state" role="status" aria-live="polite"></p></div>';
       document.body.appendChild(element);
@@ -317,6 +346,12 @@
         const number = Math.min(65535, Math.max(1, Math.round(port.value) || 4455));
         try { localStorage.setItem(this.PORT_KEY, number); sessionStorage.setItem(this.PASSWORD_KEY, password.value); } catch (error) { /* storage blocked: asked again next time */ }
         this.link(number, password.value);
+      });
+      element.querySelector('.obslink-camera').addEventListener('change', event => obsSetup.chooseCamera(event.target.value));
+      element.querySelector('.obslink-setup-run').addEventListener('click', () => {
+        if (obsSetup.busy) return;
+        const open = extraWindows.of('obs')[0] || extraWindows.openSingle('obs');   // (in the click, so the browser allows the window)
+        obsSetup.run(open && open.win);
       });
       element.querySelector('.obslink-record').addEventListener('click', event => {
         event.currentTarget.blur();   // (a clicker's Enter or Space must not stop the recording)

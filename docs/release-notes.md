@@ -11,6 +11,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - During a demo, a camera switched on in the audience window shows its buttons at once. **C** there reacts right away.
 - *Link with OBS*: a scene you remove, or rename and make again, during the talk works as expected.
 - *Link with OBS* no longer switches the OBS scene while the audience sees **Hold**.
+- *Link with OBS* has **Set up OBS** (Windows): one press makes a new scene with the slides window, the colour key and your camera.
 
 ## 1.0.18 (25 December 2026)
 

@@ -248,7 +248,7 @@
     setUp: () => broadcastOverlay.setUp(), key: event => broadcastOverlay.onKey(event), onCaption: caption => broadcastOverlay.caption(caption),
   });
   Object.assign(WINDOW_KINDS.obs, {
-    reply: { 'obs-camera': (item, payload) => obsWindow.onReply(payload), 'obs-log': (item, payload) => obsWindow.saveList(payload && payload.text), 'obs-rows': (item, payload) => obsWindow.onRows(payload), 'obs-rec': (item, payload) => obsRecorder.onWord(payload), 'obs-marked': () => obsWindow.onMarked(), 'obs-again': () => obsMarkers.retake() },   // (the camera is drawn there, or given back)
+    reply: { 'obs-camera': (item, payload) => obsWindow.onReply(payload), 'obs-log': (item, payload) => obsWindow.saveList(payload && payload.text), 'obs-rows': (item, payload) => obsWindow.onRows(payload), 'obs-rec': (item, payload) => obsRecorder.onWord(payload), 'obs-marked': () => obsWindow.onMarked(), 'obs-again': () => obsMarkers.retake(), 'obs-setup': (item, payload) => obsSetup.onReport(payload) },   // (the camera is drawn there, or given back)
     setUp: () => obsWindow.setUp(), receive: { obs: payload => obsWindow.command(payload) }, key: event => obsWindow.onKey(event),
   });
 /* PRESENTER-ONLY-END */

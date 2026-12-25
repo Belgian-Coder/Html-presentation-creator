@@ -420,16 +420,21 @@ On a touch screen a swipe sideways over the text turns the slide; on a phone lyi
 
 **Present with OBS.** To record yourself with your slides, use *More › Connect… › More windows › Present with OBS…* (or *File › Windows*). A clean slide window opens, without bar, cursor or messages. Keep your presenter view on another screen; it is never in the recording.
 
-1. In the presenter view, press **Present with OBS…**. Allow the camera when the browser asks.
-2. Drag the window to the screen you record and press **F11**, so it fills that screen.
-3. In OBS, add a **Window Capture** source and pick the window *OBS slides*. Set the OBS video size to 1920 x 1080.
-4. Add your microphone as an **Audio Input Capture** source.
-5. Press **Start Recording** in OBS and give your talk from the presenter view.
+**Set up OBS** (Windows) does the OBS work with one press. Do this once: in OBS, switch the WebSocket server on (see **Link with OBS** above).
+
+1. In *Link with OBS…*, press **Link**.
+2. Press **Set up OBS**. The OBS window opens. Allow the camera there when the browser asks, and keep the window visible. It shows four cyan corner marks for a moment: OBS uses them to cut off the browser's bar, so you need no **F11**.
+3. For another camera way, press **C** in the OBS window, then press **Set up OBS** again.
+4. Press **Start recording** and give your talk from the presenter view.
+
+OBS gets a new scene, **Talk slides**, and shows it. Your other scenes and sources stay as they are. It holds the slides window; for an opening (also **YouTube mode**) also your camera behind the slides and a colour key; for *Add me later* the slides window only, without a key. A colour that is also on your slides is swapped for a free one. With several cameras, the first press lists them: pick one and press again. The choice stays in this browser. A second press makes a second scene (*Talk slides 2*): press again after you change the camera way, the camera's place or the window's size. It stops while OBS records or streams. The window then names what is left to do, such as adding a microphone in OBS or setting its output to 1920 x 1080. To switch to the scene from a slide, give it the cue `OBS: Talk slides`.
+
+On macOS or Linux, set OBS up by hand: add a **Window Capture** of *OBS slides* (press **F11** in that window), your microphone, and set the video size to 1920 x 1080.
 
 - **Where the camera is.** Set it in the editor, Slide tab, **Camera in OBS**: a corner over the slide, beside the slide (nothing is covered), half the screen, full screen or no camera. The talk has one choice, and each slide can have its own. A camera you placed on a slide (*Insert › Camera*) wins there. **Border and shadow** in the same place puts an accent-colour ring, a soft shadow or both around the camera or its opening, for the whole talk; the opening keeps its size. *Check my slides* says when a corner camera covers words.
   ![Camera places in an OBS recording: circle with border and shadow, rounded, side panel and half screen; the orange source behind stands for the camera](obs-camera-shapes.png)
 - **Keys in the OBS window.** **C** switches the camera between *drawn in the window* and an *opening*: a flat colour that OBS can remove. **B** changes that colour (green, blue, magenta). **T** shows a test picture with the camera box, its size and the window's size. It warns when the window is smaller than 1920 x 1080, because OBS would then record black or cut edges.
-- **Using your camera in OBS instead** (for background removal or filters). Press **C**. Add a **Video Capture Device** source under the window capture, add a **Color Key** filter to the window capture for the colour, and move the camera so it fills the opening. A camera has one place in OBS, so use one place for the whole talk.
+- **Using your camera in OBS instead** (for background removal or filters). Press **C**, then **Set up OBS**; add your filters to the camera source. By hand: add a **Video Capture Device** source under the window capture, add a **Color Key** filter to the window capture for the colour, and move the camera so it fills the opening. A camera has one place in OBS, so use one place for the whole talk.
 - **YouTube mode.** Press **Y** in the OBS window (or **YouTube mode** in **Connect**). The camera place becomes an opening for your OBS camera (**C** switches back), the slide leaves a band at the bottom free for subtitles, and the sync mark (**S**) counts down 3, 2, 1 first. Because the slide is smaller, move the camera source in OBS to match (**T** shows the place). Set 1920 x 1080, 2560 x 1440 or 3840 x 2160 as the video size in OBS; 1440p and 4K need a screen that large for the window.
 - **Add me later: record now, put your head in afterwards.** Press **C** twice in the OBS window. No camera is asked, and the camera places stay empty in the key colour. When the box says the colour is also on your slides, press **B**.
   1. Start OBS recording and your camera's recording.
