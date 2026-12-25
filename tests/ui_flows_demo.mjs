@@ -87,7 +87,8 @@ export async function demo15(ctx) {
     await evaluate(FAKE_SHARE);
     await press('p');
     await until(() => there(/\?.*audience/, PAGE_STARTED), Boolean);
-    const CAMERA_ON = `(() => { const el = document.querySelector('.scene.is-active .fx-webcam'); if (el.classList.contains('is-on')) return true;
+    const CAMERA_ON = `(() => { const el = document.querySelector('.scene.is-active .fx-webcam'); if (el.classList.contains('is-on')) return Date.now() - (window.__onSince ||= Date.now()) > 2000;   // (a window that still settles loses the camera again: on for 2 s counts)
+      window.__onSince = 0;
       if (!window.__cam) { const c = document.createElement('canvas'); c.width = c.height = 480; const g = c.getContext('2d'); setInterval(() => g.fillRect(0, 0, 480, 480), 100); window.__cam = c; }
       navigator.mediaDevices.getUserMedia = async () => window.__cam.captureStream(10); el.querySelector('.fx-webcam-ask').click(); return false; })()`;
     check(await until(() => there(/\?.*audience/, CAMERA_ON), v => v === true), 'demo: the camera on the slide did not turn on');   // (pressed again until the window has settled on its slide)
@@ -114,7 +115,7 @@ export async function demo15(ctx) {
     await evaluate(`document.querySelector('.presenter-demo-toggle').click()`);
     const SPLIT = `(() => { const l = document.querySelector('.deck > .demo-layer'); if (!l || l.hidden) return null; const panes = document.querySelector('.split-panes').getBoundingClientRect(), box = l.getBoundingClientRect();
       return { width: l.querySelector(':scope > video').videoWidth, covers: box.width >= panes.width && box.height >= panes.height }; })()`;
-    const both = await until(() => there(/view=split/, SPLIT), v => v && v.width === 1920);
+    const both = await until(() => there(/view=split/, SPLIT), v => v && v.width === 1920, 30000);   // (a connection that fails is asked again: seen over 15 s on a Mac; frames show meanwhile)
     check(both && both.width === 1920 && both.covers, 'demo: the side-by-side window does not show one demo over both panes ' + JSON.stringify(both));
   } finally {
     for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
