@@ -22,8 +22,8 @@ test('the last OBS cue gone by wins; a backup slide\'s own cue shows while it do
 });
 
 // F19: the demo scene. A stand-in OBS answers when the test lets it.
-function linkedObs({ choice = 'Demo app', current = 'Slides' } = {}) {
-  const demoMode = { on: false, look: { paused: false } }, audienceHold = { on: false }, state = { blank: false, toasts: [], sent: [], pending: [] };
+function linkedObs({ choice = 'Demo app', current = 'Slides', hold = { on: false } } = {}) {
+  const demoMode = { on: false, look: { paused: false } }, audienceHold = hold, state = { blank: false, toasts: [], sent: [], pending: [] };
   const socket = { send: text => { if (socket.readyState === 3) return; const { d } = JSON.parse(text); state.sent.push(d.requestData ? d.requestData.sceneName : d.requestType); state.pending.push(d); }, close() {} };
   const desk = { spot: '', cues: [], plan: () => ({ items: [] }), check() { obsLink.follow(desk.cues, 0, 0, 0); } };
   const { obsLink } = load(['obsLink'], { demoMode, operatorDesk: desk, WebSocket: function () { return socket; }, audienceHold, isBlank: () => state.blank, DECK_ID: 'x', ui: key => key, presenter: {}, obsSceneAt: (items, pos) => items[pos],
@@ -342,6 +342,24 @@ test('a scene renamed while its switch waits: the new name is asked for, without
   await obs.answer(false);
   assert.deepEqual(obs.state.sent, ['Demo app', 'App']);
   assert.deepEqual(obs.state.toasts, []);
+});
+
+// B120: the audience sees Hold, so OBS keeps its scene until the release (the real audienceHold.set does it).
+test('a slide changed on Hold does not switch OBS; the release switches to its scene', async () => {
+  let obs, spot = 0;
+  const { audienceHold } = load(['audienceHold'], { sync: { isAudience: false }, presenter: { panel: {} }, sendToPeer() {}, sendSnapshot() {}, logPresenterEvent() {}, peerWindow: () => ({}), showToast() {},
+    operatorDesk: { set spot(value) { obs.desk.spot = value; } }, updatePresenterView: () => obs.desk.check() });
+  audienceHold.render = () => {};
+  obs = linkedObs({ choice: '', hold: audienceHold });
+  obs.desk.check = () => { if (obs.desk.spot === spot) return; obs.desk.spot = spot; obs.obsLink.follow(['Slides', 'Close'], spot, 0, 0); };   // (as operatorDesk: only a new place is looked at)
+  obs.desk.check();
+  obs.state.pending.length = 0; obs.obsLink.sending = false; obs.state.sent.length = 0;
+  audienceHold.set(true);
+  spot = 1;
+  obs.desk.check();
+  assert.deepEqual(obs.state.sent, []);
+  audienceHold.set(false);
+  assert.deepEqual(obs.state.sent, ['Close']);
 });
 
 test('a demo scene removed during a demo is not asked for on Pause and resume, and is used again when made again', async () => {

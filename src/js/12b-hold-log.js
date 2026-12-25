@@ -1,5 +1,5 @@
 //@ Section 12b: hold screen and event log.
-//@ uses: sync, presenter, peerWindow, showToast, ui, sendToPeer, sendSnapshot, logPresenterEvent, updatePresenterView, phoneNav, escapeHtml, formatClockTime, shownTitle (from 05-sync, 10-timer, 03c-interface, 04-texts, 10-presenter-bridges, 10b-presenter-more, 03-helpers)
+//@ uses: sync, presenter, peerWindow, showToast, ui, sendToPeer, sendSnapshot, logPresenterEvent, updatePresenterView, phoneNav, escapeHtml, formatClockTime, shownTitle, operatorDesk (from 05-sync, 10-timer, 03c-interface, 04-texts, 10-presenter-bridges, 10b-presenter-more, 03-helpers, 12c-operator-desk)
 //@ where: presenter-only
   /* ===========================================================================
      12b. HOLD SCREEN AND EVENT LOG
@@ -34,6 +34,7 @@
     set(on) {
       this.on = !!on;
       this.released = !this.on;
+      if (!this.on) operatorDesk.spot = '';   // (the release looks at this place again: OBS gets the scene of the slide shown)
       if (this.on) sendToPeer('hold', this.payload());
       else sendSnapshot();   // (the release is the snapshot alone: its hold is off, so the screen goes after the slide is in place, never before)
       logPresenterEvent('hold', this.on);
