@@ -175,6 +175,18 @@ test('A first coach mark that is skipped closes the slide list it opened', () =>
   assert.deepEqual([welcome.openedDock, closed], [false, 1]);
 });
 
+test('A coach mark in a narrow slide list stands beside it at full width', () => {
+  const rect = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
+  const bubble = { style: { width: '', setProperty() {} }, classList: { add() {}, remove() {}, toggle() {} }, get offsetWidth() { return parseFloat(this.style.width) || 290; }, offsetHeight: 90 };
+  const target = { getBoundingClientRect: () => rect(8, 800, 100, 32) };
+  const context = load(['placeCoach'], {
+    clamp: (value, low, high) => Math.min(high, Math.max(low, value)), editor: { element: { getBoundingClientRect: () => rect(0, 0, 1536, 864), querySelector: () => null } },
+    editorCommands: { dockOf: () => ({ contains: () => true, getBoundingClientRect: () => rect(0, 40, 116, 780) }) },
+  });
+  context.placeCoach.call({}, target, { style: {} }, bubble);
+  assert.deepEqual([bubble.style.width, parseFloat(bubble.style.left) > 108], ['', true]);
+});
+
 test('The first steps pill adds its page listeners once, however often it is drawn anew', () => {
   let added = 0;
   const names = [['update', '20e-editor-first-run.js']];
