@@ -81,7 +81,7 @@
     deliver(take) { Object.entries(take.streams).forEach(([role, stream]) => take.show(role, stream)); },
     /** Showing window: answers an offer. */
     answer(id, take, data) {
-      if (take.pc) take.pc.close();
+      if (take.pc) { Object.values(take.streams).forEach(stream => { stream.lost = true; }); take.pc.close(); }   // (no event tells the old pictures are dead)
       const pc = take.pc = new RTCPeerConnection({ iceServers: [] });
       take.streams = {};
       take.at = Date.now();

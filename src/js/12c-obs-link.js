@@ -27,7 +27,7 @@
     linked: false,
     scene: '',            // the scene of the last OBS cue gone by
     current: '',          // OBS's program scene, as far as known
-    prior: '',            // the program scene before this one: the way back when OBS already showed the demo scene
+    prior: '',            // the last scene OBS has that was left and is not the demo scene: the way back when OBS already showed that one
     want: '',             // the scene asked last; one request is under way at a time
     sending: false,
     session: null,        // during a demo: { scene: the demo scene, back: the one to return to, shown: the demo scene is asked }
@@ -102,7 +102,7 @@
       } else if (message.op === 5 && data.eventType === 'CurrentProgramSceneChanged') {
         if (this.sending) return;   // (while asking, the answer is what counts)
         const name = (data.eventData || {}).sceneName || '';
-        if (this.current && this.current !== name) this.prior = this.current;
+        this.leave();
         this.current = name;
         if (this.session && this.session.shown) this.session.picked = this.current !== this.session.scene;   // (picked by hand: the demo leaves OBS alone)
       } else if (message.op === 5 && data.eventType === 'RecordStateChanged') {
@@ -143,7 +143,7 @@
       this.scene = name;
       const session = this.session;
       if (session && name === session.scene) return;   // (during a demo, the demo says whether its scene shows; it is never the way back)
-      if (session && session.shown) { session.back = name; if (!session.picked) return; }   // (a scene picked by hand is showing, not the demo's: the cue switches)
+      if (session && session.shown) { if (this.known.has(name)) session.back = name; if (!session.picked) return; }   // (a scene picked by hand is showing, not the demo's: the cue switches)
       this.switchTo(name);
     },
     /** True while the demo's picture is what the audience sees. */
@@ -167,7 +167,7 @@
         session.shown = shown;
         if (shown) {
           if (!session.picked) {
-            if (this.current !== session.scene) session.back = this.current; else if (!session.back) session.back = this.prior;
+            if (this.current !== session.scene && this.known.has(this.current)) session.back = this.current; else if (!session.back) session.back = this.prior;   // (never a scene OBS lacks)
             if (!session.back) showToast(ui('obslink.noBack', { name: session.scene }));
             this.switchTo(session.scene);
           }
@@ -178,9 +178,11 @@
     },
     /** The page or the shared screen goes: a switch still waiting for an answer is asked at once. */
     hurry() { if (this.linked && this.sending) this.request('SetCurrentProgramScene', { sceneName: this.want }); },
+    /** The scene about to go is remembered, when it can be a way back. */
+    leave() { if (this.known && this.known.has(this.current) && this.current !== this.demoScene()) this.prior = this.current; },
     /** Asks OBS for a scene: one request at a time, the last one asked wins. */
     switchTo(name) {
-      if (this.current && this.current !== name) this.prior = this.current;
+      this.leave();
       this.current = this.want = name;
       if (!this.sending) this.sendScene();
     },
@@ -280,7 +282,7 @@
       });
       element.querySelector('.obslink-form').addEventListener('submit', event => {
         event.preventDefault();
-        if (this.socket) { this.unlink(); return; }
+        if (this.socket) { this.left = null; this.unlink(); return; }   // (by hand: no way back is kept for a later Link)
         const number = Math.min(65535, Math.max(1, Math.round(port.value) || 4455));
         try { localStorage.setItem(this.PORT_KEY, number); sessionStorage.setItem(this.PASSWORD_KEY, password.value); } catch (error) { /* storage blocked: asked again next time */ }
         this.link(number, password.value);

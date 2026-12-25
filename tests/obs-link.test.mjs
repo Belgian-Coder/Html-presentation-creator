@@ -255,3 +255,13 @@ test('linked again during a demo: a scene picked by hand before it stays the way
   obs.demo(false);
   assert.deepEqual(obs.state.sent.filter(name => !name.startsWith('Get')), ['Close']);
 });
+
+test('a cue scene OBS lacks never becomes the way back from the demo scene', async () => {
+  const obs = linkedObs();
+  obs.obsLink.follow(['Demo app'], 0, 0, 0); await obs.answer();
+  obs.obsLink.follow(['Typo'], 0, 0, 0); await obs.answer(false); await obs.answer(true, { currentProgramSceneName: 'Demo app' });
+  obs.state.sent.length = 0;
+  obs.demo(true); await obs.answer();
+  obs.demo(true, () => { obs.audienceHold.on = true; });
+  assert.deepEqual(obs.state.sent, ['Demo app', 'Slides']);
+});
