@@ -18,6 +18,11 @@ class FailedNames(unittest.TestCase):
         log = '--- unit tests: FAILED (exit 1) in 31.1 s\n\u2716 a name: with words (61.7597ms)\n\u2716 failing tests:\n\u2716 a name: with words (61.7597ms)\n'
         self.assertEqual(full_check.failed_names(log), ['unit tests', 'a name: with words'])
 
+    def test_adds_the_first_problems_of_a_part_that_failed_again(self):
+        log = ('--- ui_flows:r319: FAILED again alone in 55.0 s\n  r319: no box\n  WARN slow\nLAP r319\n  r319: two\n'
+               '  r319: three\n  r319: four\n--- calm_loops: ok in 1.0 s\n  not ours\n')
+        self.assertEqual(full_check.failed_names(log), ['ui_flows:r319', 'ui_flows:r319: r319: no box', 'ui_flows:r319: r319: two', 'ui_flows:r319: r319: three'])
+
 
 if __name__ == '__main__':
     unittest.main()

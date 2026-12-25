@@ -19,7 +19,17 @@ def failed_names(log):
     again = re.findall(r'^--- (.+?): FAILED again alone', log, re.M)
     quick = re.findall(r'^--- (.+?): FAILED \(exit', log, re.M)
     tests = re.findall(r'^\s*\u2716 (.+?)(?: \([\d.]+ms\))?$', log, re.M)
-    return list(dict.fromkeys(again + quick + [name for name in tests if not name.startswith('failing tests')]))
+    names = list(dict.fromkeys(again + quick + [name for name in tests if not name.startswith('failing tests')]))
+    return names + failed_problems(log)
+
+
+def failed_problems(log):
+    """The first 3 problem lines of each part that failed again, as 'name: problem': the log of another computer is often unreadable."""
+    found = []
+    for name, body in re.findall(r'^--- (.+?): FAILED again alone.*\n((?:(?!--- ).*\n?)*)', log, re.M):
+        lines = [line.strip() for line in body.splitlines() if line.startswith('  ') and not line.startswith('  WARN')]
+        found += ['%s: %s' % (name, line) for line in lines[:3]]
+    return found
 
 
 def node_folder():
