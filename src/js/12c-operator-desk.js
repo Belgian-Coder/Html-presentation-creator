@@ -69,6 +69,7 @@
     /** Presenting window: after a slide or click changed (presenterView.update), the cues are worked out again. */
     check() {
       if (sync.isAudience || (!this.enabled() && !extraWindows.of('operator').length)) return;
+      this.startDemo();   // (a Demo cue that waited for the end of Hold)
       const key = state.currentIndex + ':' + state.step + '|' + this.routeKey();
       if (key === this.spot) return;
       this.spot = key;
@@ -82,13 +83,24 @@
       if (pos < 0) pos = this.pos;   // (a backup slide: the talk's place stays where it was)
       this.pos = pos;
       obsLink.follow(plan.items, pos, index, step);
+      const before = this.lastAt, backOnSlide = !!before && before.index === index && before.step > step;
+      this.lastAt = { index, step };
       plan.items.forEach(item => {
         const was = this.states[item.id] || 'wait', now = this.stateOf(item, pos, index, step);
         if (now === was) return;
         this.states[item.id] = now;
         this.moved(item, was, now);
+        if (item.cue.demo && now === 'go' && was !== 'done' && !backOnSlide && item.index === index && item.step === step) this.demoCue = item;
       });
+      this.startDemo();
       this.broadcast();
+    },
+    /** Starts the demo of a Demo cue that just went: not on Hold, and only after the message of the window that moved the talk is done (nothing is sent during one). */
+    startDemo() {
+      const item = this.demoCue;
+      if (!item || audienceHold.on) return;
+      this.demoCue = null;
+      setTimeout(() => { if (item.index === state.currentIndex && item.step === state.step && !audienceHold.on && demoMode.stream) demoMode.set(true); }, 0);
     },
     /** A cue changed state: what to note, and what an acknowledgement is worth now. */
     moved(item, was, now) {

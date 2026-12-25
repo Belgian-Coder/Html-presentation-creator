@@ -84,6 +84,21 @@ export async function demo15(ctx) {
     check(ended && !ended.shown && await evaluate(`document.querySelector('.presenter-demo-row').hidden`), 'demo: the end of the sharing left the demo up ' + JSON.stringify(ended));
     await press('ArrowRight');
     check(await waitFor(`(document.querySelector('#stage > section.scene.is-active').dataset.name + ' ' + document.querySelectorAll('#stage .is-active .is-revealed').length) !== ${JSON.stringify(at)}`, 5000), 'demo: Next did not work again after the demo');
+    // a "Demo:" cue starts it, also from a clicker on the audience window; O ends it for good on that click
+    await evaluate(`document.querySelector('.presenter-demo-choose').click()`);
+    await waitFor(`!!document.querySelector('.presenter-demo-row:not([hidden]) video')`, 5000);
+    const next = await evaluate(`(s => { const n = s.nextElementSibling; n.setAttribute('data-cues', 'Demo: the terminal'); return n.dataset.name; })(document.querySelector('#stage > section.scene.is-active'))`);
+    let cued = null;
+    for (let presses = 0; presses < 12 && !(cued && cued.shown); presses++) {
+      await there(/\?audience/, `document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))`);
+      cued = await until(audience, v => v && v.shown, 1500);
+    }
+    check(cued && cued.shown && cued.slide === next, 'demo: the Demo cue did not start the demo from the audience window ' + JSON.stringify([next, cued]));
+    await press('o');
+    await until(audience, v => v && !v.shown);
+    await sleep(1000, true);   // (fixed: nothing may start it again)
+    const stayed = await audience();
+    check(stayed && !stayed.shown, 'demo: the demo of a cue came back on the same click ' + JSON.stringify(stayed));
     // the Live screen of a slide takes the same way: the whole picture in the audience window of a file from disk
     for (const t of (await send('Target.getTargets')).result.targetInfos) if (t.type === 'page' && !known.has(t.targetId)) await send('Target.closeTarget', { targetId: t.targetId }).catch(() => {});
     await leavePage(pathToFileURL(page).href + '?templates=1');

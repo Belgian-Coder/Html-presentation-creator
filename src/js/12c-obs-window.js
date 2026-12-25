@@ -14,7 +14,8 @@
     const head = '# window ' + px(width) + 'x' + px(height) + ' px, devicePixelRatio ' + ratio + '; time_s counts from the sync mark' +
       (changed ? '; the window changed size: each row\'s fractions are of the window at that time' : '') + '\n' +
       'take,time_s,slide,x_px,y_px,width_px,height_px,x,y,width,height,shape\n';
-    return head + rows.map(({ take, time, slide, box, size }) => {
+    const cut = row => JSON.stringify([row.take, row.slide, row.name, row.box, row.size]);   // (a row that only says the demo went on or off is no new cutout)
+    return head + rows.filter((row, at) => !at || cut(row) !== cut(rows[at - 1])).map(({ take, time, slide, box, size }) => {
       const [wide, high, scale] = size || [width, height, ratio], at = value => Math.round(value * scale);
       return [take, time.toFixed(2), slide, ...(box ? [at(box.x), at(box.y), at(box.width), at(box.height),
         part(box.x / wide), part(box.y / high), part(box.width / wide), part(box.height / high), box.radius === '50%' ? 'circle' : 'rounded'] : [0, 0, 0, 0, 0, 0, 0, 0, 'none'])].join(',');
@@ -24,7 +25,7 @@
   function youtubeChapters(rows, titleFor, end) {
     const last = rows.length ? rows[rows.length - 1].take : 0, list = [];
     const join = () => { for (let at = list.length - 1; at > 0; at--) if (list[at].title === list[at - 1].title) list.splice(at, 1); };
-    rows.filter(row => row.take === last).forEach(row => list.push({ time: Math.floor(row.time), title: titleFor(row.name).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim() }));
+    rows.filter(row => row.take === last).forEach(row => list.push({ time: Math.floor(row.time), title: String(row.demo || titleFor(row.name)).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim() }));
     if (list.length) list[0].time = 0;
     join();
     for (;;) {
@@ -209,10 +210,16 @@
     /** Adds a row when the cutout (or the slide) changed. */
     record(box) {
       if (!this.log) return;
-      const slide = slideNumberText(state.currentIndex), now = JSON.stringify([slide, box, window.innerWidth, window.innerHeight, window.devicePixelRatio]);
-      if (now === this.log.last) return;
-      this.log.last = now;
-      this.log.rows.push({ take: this.log.take, time: (Date.now() - this.log.start) / 1000, slide, name: currentScene().dataset.name, box, size: [window.innerWidth, window.innerHeight, window.devicePixelRatio] });
+      const slide = slideNumberText(state.currentIndex), demo = demoMode.shown ? demoMode.titleShown || ui('demo.chapter') : '';
+      const now = JSON.stringify([slide, box, window.innerWidth, window.innerHeight, window.devicePixelRatio, !!demo]), rows = this.log.rows;
+      let changed = now !== this.log.last;
+      if (changed) {
+        this.log.last = now;
+        rows.push(Object.assign({ take: this.log.take, time: (Date.now() - this.log.start) / 1000, slide, name: currentScene().dataset.name, box, size: [window.innerWidth, window.innerHeight, window.devicePixelRatio] }, demo ? { demo } : null));
+      }
+      // (one demo is one chapter, named by its last title)
+      for (let at = rows.length - 1; demo && at >= 0 && rows[at].demo && rows[at].take === this.log.take; at--) if (rows[at].demo !== demo) { rows[at].demo = demo; changed = true; }
+      if (!changed) return;
       try { sessionStorage.setItem(this.KEY, JSON.stringify(this.log)); } catch (e) { /* kept in this window */ }
     },
     /** The cutout list as text, or '' before the first mark. */

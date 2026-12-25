@@ -810,6 +810,8 @@ Tips for single layouts:
 
 **Demo mode.** Switch from any slide to another window and back. Before the talk, choose *More › Demo: choose screen…* in the presenter view and pick the window in the browser's question. Press **O**, or **Demo** in the presenter view's *Demo* row, to show it full size in the audience and OBS windows; the camera in its corner stays on top, and so does a camera placed on the slide. A phone used as remote has a **Demo** button too. Press again for the same slide and click. While it is on, Next, Back and slide numbers wait. In the OBS window a camera that is beside the slide, on half or on the full screen moves to a corner. **Stop** ends the sharing, as do the editor, closing the presenter view and the end of the talk. The row warns when you share a window or screen that may show the presentation itself. The side-by-side window shows the demo once, over both languages.
 
+**Start a demo from a slide:** give it the production cue `Demo: what to show`, for example `| at click 2`. With a screen chosen, the demo starts when your talk gets there; press **O** to come back. Choose the screen before that click, else press **O** yourself. On **Hold** it waits for the release. In the YouTube chapters a demo is its own chapter, named by its title line, else *Demo*.
+
 **While a demo is on** the *Demo* row also holds:
 
 - **Camera** (**V**): on, small or hidden. **Camera corner** (**C**) moves it to the next corner.

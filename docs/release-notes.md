@@ -7,6 +7,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - On a phone, **Create my talk** in *Start a new talk* works again with one tap.
 - The window that *Start a new talk* opens now has that heading.
 - While a demo is on you can hide, shrink or move your camera, pause the picture, zoom into a part of it and put a title line under it (presenter view, *Demo* row, or **V**, **C**, **K**, **Z** and **Shift** with an arrow).
+- A production cue `Demo: ...` starts the demo when your talk gets there, and a demo is its own YouTube chapter.
 - With a screen chosen for a demo, the computer works much less until you show it.
 - Demo mode: choose a window before the talk (presenter view, *More*), then press **O** to show it over the slide, and again to come back to the same slide and click. A camera on the slide stays in place, and a phone remote has a **Demo** button.
 - Live screen from a file opened from disk now shows the audience the full picture and speed.

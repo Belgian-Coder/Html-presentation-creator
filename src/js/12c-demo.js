@@ -49,6 +49,7 @@
     still: null,       // presenting window: the frozen picture (JPEG) while paused
     pausing: null,
     lookNow: null,     // a showing window: the look it was told
+    titleShown: '',    // a showing window: the title line it was told
     /** True while the slide must stay: here a demo runs, or this window shows one. */
     holds() { return this.on || this.shown; },
     /** Asks which window or screen (the click started it) and keeps it ready. */
@@ -243,6 +244,7 @@
       deck.dataset.demoCorner = (look && look.corner) || '';
       const title = layer.querySelector('.demo-title'), words = (on && String(state.title || '')) || '';
       if (title.textContent !== words) title.textContent = words;
+      this.titleShown = words;
       title.hidden = !words;
       this.place();
       if ((changed || key !== this.camLook) && sync.view === 'obs') { obsWindow.last = ''; obsWindow.update(); }

@@ -70,6 +70,7 @@
      data-cues. data-speaker-roles on #deck ({"Anna": "Head of product"}) gives the speakers' roles to the overlay. This only reads. */
   const productionCues = {
     LOWER_THIRD: /^(lower[ -]?third|overlay)$/i,
+    DEMO: /^demo$/i,   // ("Demo: ..." also starts Demo mode: operatorDesk)
     /** The codes a "xx = ..." part may use: the page's language, the original and the listed ones. */
     knownLanguages() { return [shownLanguage.as, deckLanguages.code, deckLanguages.originalCode].concat(deckLanguages.list ? deckLanguages.list().map(entry => entry.code) : []).filter(Boolean).map(code => String(code).toLowerCase()); },
     /** The text of data-cues for a file of one language: each line's "code = Kind: text" part for `code` comes first, every "xx = ..." part is dropped. */
@@ -81,7 +82,7 @@
         const rest = parts.slice(1).filter(part => !mark.test(part));
         let first = parts[0];
         if (own) {   // (the translation's words; the kind stays when it gives none, and "Lower third" always: the overlay knows that word)
-          const base = this.kindAndText(parts[0]), words = this.kindAndText(own[2].trim()), keep = base && (!words || this.LOWER_THIRD.test(base[1].trim()));
+          const base = this.kindAndText(parts[0]), words = this.kindAndText(own[2].trim()), keep = base && (!words || this.LOWER_THIRD.test(base[1].trim()) || this.DEMO.test(base[1].trim()));
           first = keep ? base[1].trim() + ': ' + (words ? words[2] : own[2]).trim() : own[2].trim();
         }
         return [first].concat(rest).join(' | ');
@@ -102,8 +103,9 @@
         const first = this.kindAndText(parts[0]);
         if (first) { cue.kind = first[1].trim() || 'Cue'; cue.text = first[2].trim(); } else cue.text = parts[0];
         cue.overlay = this.LOWER_THIRD.test(cue.kind);
+        cue.demo = this.DEMO.test(cue.kind);   // (before a translation renames the kind)
         cue.obs = /^obs(\s+scene)?$/i.test(cue.kind);   // ("OBS: Wide" switches OBS's scene (obsLink), not the operator's)
-        if (!cue.text && !cue.overlay) cue.problems.push({ key: 'cues.problemNoText', part: '' });
+        if (!cue.text && !cue.overlay && !cue.demo) cue.problems.push({ key: 'cues.problemNoText', part: '' });
         parts.slice(1).forEach(part => {
           let match;
           if (/^at\s+start$/i.test(part)) cue.click = 'start';
