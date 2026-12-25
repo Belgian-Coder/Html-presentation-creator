@@ -124,6 +124,7 @@ import { final242, final243, editor244, editor245 } from './ui_flows_editor244_2
 import { editor246, editor247, editor249, editor250 } from './ui_flows_editor246_250.mjs';
 import { present244, present245, present246, present247 } from './ui_flows_present244_247.mjs';
 import { demo15 } from './ui_flows_demo.mjs';
+import { b62 } from './ui_flows_b62.mjs';
 import { present249, present250, present251 } from './ui_flows_present249_251.mjs';
 import { fixes249, a11y252, zoom250 } from './ui_flows_r249_252.mjs';
 import { ai250 } from './ui_flows_ai250.mjs';
@@ -449,6 +450,7 @@ try {
     await part('editor249', 11, () => editor249(ctx));
     await part('editor250', 6, () => editor250(ctx));
     await part('demo15', 5, () => demo15(ctx));
+    await part('b62', 5, () => b62(ctx));
     await part('present244', 4, () => present244(ctx));
     await part('present245', 0, () => present245(ctx));
     await part('present246', 1, () => present246(ctx));

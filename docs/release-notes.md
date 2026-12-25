@@ -4,6 +4,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+- On a phone, **Create my talk** in *Start a new talk* works again with one tap.
 - Demo mode: choose a window before the talk (presenter view, *More*), then press **O** to show it over the slide, and again to come back to the same slide and click. A camera on the slide stays in place, and a phone remote has a **Demo** button.
 - Live screen from a file opened from disk now shows the audience the full picture and speed.
 
