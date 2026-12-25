@@ -375,13 +375,19 @@
     take(el) {
       screenLink.ask(this.channel(el), (role, stream) => {
         const run = this.run(el), video = el.querySelector(role === 'camera' ? '.fx-ls-cam-video' : '.fx-ls-video');
+        stream.lost = false;
         if (!video || !run.on || (run.paused && video.srcObject) || (video.srcObject && !video.srcObject.viaLink)) return;   // (a paused picture stays as it was, and so does the presenting window's own stream)
         stream.viaLink = true;
         if (video.srcObject !== stream) video.srcObject = stream;
         if (!run.paused) video.play().catch(() => {});
         if (role !== 'camera') { run.relay = false; this.fit(el); this.render(el); }
-      }, () => { if (this.run(el).paused) return; el.querySelectorAll('.fx-ls-video, .fx-ls-cam-video').forEach(video => { if (video.srcObject && video.srcObject.viaLink) video.srcObject = null; }); });
+      }, () => {
+        el.querySelectorAll('.fx-ls-video, .fx-ls-cam-video').forEach(video => { if (video.srcObject && video.srcObject.viaLink) video.srcObject.lost = true; });
+        if (!this.run(el).paused) this.dropLost(el);
+      });
     },
+    /** A showing window: videos whose connection went are emptied, so the frames show again (not during a pause: the picture stays). */
+    dropLost(el) { el.querySelectorAll('.fx-ls-video, .fx-ls-cam-video').forEach(video => { if (video.srcObject && video.srcObject.lost) video.srcObject = null; }); },
     /** True unless the video has the presenting window's own stream (attach): that one is never replaced by a connection. */
     linkedPicture(el) { const video = el.querySelector('.fx-ls-video'); return !!video && (!video.srcObject || !!video.srcObject.viaLink); },
     /** The windows that show the slides: the audience window and, from the presenter view, the second-language and side-by-side windows. */
@@ -447,6 +453,7 @@
         run.crop = data.crop ? parseLiveCrop(liveCropText(data.crop)) : null;
         run.camera = !!data.camera;
         if (!run.on || data.direct) run.relay = false;
+        if (resumed) this.dropLost(el);
         if (!run.on) { this.clearMedia(el); screenLink.close(this.channel(el)); }
         else if (!data.direct || (resumed && screenLink.taking.has(this.channel(el)) && this.linkedPicture(el))) this.take(el);   // (a connection renewed during a pause gives its picture at Resume)
         if (!data.camera) { const cam = el.querySelector('.fx-ls-cam-video'); if (cam) cam.srcObject = null; }

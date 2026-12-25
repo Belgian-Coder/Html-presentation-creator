@@ -68,3 +68,19 @@ test('error words: denied, not found, other; for the window and for the camera',
   assert.equal(live.liveErrorKey({ name: 'AbortError' }, false), 'fx.ls.failed');
   assert.equal(live.liveErrorKey(null, true), 'fx.ls.cameraFailed');
 });
+
+test('a connection lost during a pause: the picture stays, and Resume empties the video so the frames show', () => {
+  let show, lost;
+  const { liveScreen } = load([['liveScreen', '07-fx-live-screen.js']], { effects: { push() {} }, screenLink: { ask: (id, s, l) => { show = s; lost = l; }, taking: new Map() }, sync: { isAudience: true } });
+  const video = { srcObject: null, play: () => Promise.resolve(), pause() {} };
+  const el = { closest: () => null, querySelector: selector => (selector === '.fx-ls-video' ? video : null), querySelectorAll: () => [video] };
+  const run = { on: true, paused: false };
+  Object.assign(liveScreen, { run: () => run, fit() {}, render() {} });
+  liveScreen.take(el);
+  show('screen', {});
+  liveScreen.message(el, { kind: 'state', on: true, direct: true, paused: true });
+  lost();
+  assert.ok(video.srcObject);
+  liveScreen.message(el, { kind: 'state', on: true, direct: false, paused: false });
+  assert.equal(video.srcObject, null);
+});

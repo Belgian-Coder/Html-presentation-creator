@@ -25,9 +25,11 @@ test('the last OBS cue gone by wins; a backup slide\'s own cue shows while it do
 function linkedObs({ choice = 'Demo app', current = 'Slides' } = {}) {
   const demoMode = { on: false, look: { paused: false } }, audienceHold = { on: false }, state = { blank: false, toasts: [], sent: [], pending: [] };
   const socket = { send: text => { if (socket.readyState === 3) return; const { d } = JSON.parse(text); state.sent.push(d.requestData ? d.requestData.sceneName : d.requestType); state.pending.push(d); }, close() {} };
-  const { obsLink } = load(['obsLink'], { demoMode, audienceHold, isBlank: () => state.blank, DECK_ID: 'x', ui: key => key, presenter: {}, obsSceneAt: (items, pos) => items[pos],
+  const desk = { spot: '', cues: [], plan: () => ({ items: [] }), check() { obsLink.follow(desk.cues, 0, 0, 0); } };
+  const { obsLink } = load(['obsLink'], { demoMode, operatorDesk: desk, WebSocket: function () { return socket; }, audienceHold, isBlank: () => state.blank, DECK_ID: 'x', ui: key => key, presenter: {}, obsSceneAt: (items, pos) => items[pos],
     showToast: text => state.toasts.push(text), localStorage: { getItem: () => (typeof choice === 'function' ? choice() : choice) }, clearInterval() {} });
-  Object.assign(obsLink, { socket, linked: true, known: new Set(['Slides', 'Demo app', 'Close']), current });
+  obsLink.link(4455, '');   // (sets the socket's handlers)
+  Object.assign(obsLink, { linked: true, known: new Set(['Slides', 'Demo app', 'Close']), current });
   const demo = (on, extra) => { demoMode.on = on; if (extra) extra(); obsLink.demo(); };
   /** OBS answers the oldest open request. */
   const answer = async (ok = true, responseData = {}) => {
@@ -36,7 +38,18 @@ function linkedObs({ choice = 'Demo app', current = 'Slides' } = {}) {
     await new Promise(done => setImmediate(done));
   };
   const event = sceneName => obsLink.receive(socket, { op: 5, d: { eventType: 'CurrentProgramSceneChanged', eventData: { sceneName } } });
-  return { obsLink, demoMode, audienceHold, state, demo, answer, event };
+  /** The connection drops: OBS stays on what it shows. */
+  const lose = () => { socket.readyState = 3; socket.onclose({ code: 1006 }); socket.readyState = 1; state.pending.length = 0; state.sent.length = 0; };
+  /** Link pressed again, with OBS showing `shows`: OBS answers all that is asked. */
+  const relink = async shows => {
+    obsLink.link(4455, '');
+    const linked = obsLink.receive(socket, { op: 2 }, '');
+    while (state.pending.length) await answer(true, state.pending[0].requestType === 'GetSceneList' ? { scenes: ['Slides', 'Demo app', 'Close'].map(sceneName => ({ sceneName })), currentProgramSceneName: shows } : {});
+    await linked;
+    while (state.pending.length) await answer();
+    return state.sent.filter(name => !name.startsWith('Get'));
+  };
+  return { obsLink, demoMode, audienceHold, state, desk, demo, answer, event, lose, relink };
 }
 
 test('a demo shows the demo scene and gives the scene before back', async () => {
@@ -122,16 +135,10 @@ test('Unlink during a demo gives the scene before back, also while an answer is 
 test('a link lost during a demo: linking again still knows the scene to come back to', async () => {
   const obs = linkedObs();
   obs.demo(true); await obs.answer();
-  const socket = obs.obsLink.socket;
-  socket.readyState = 3;   // (lost: OBS stays on the demo scene)
-  obs.obsLink.unlink();
-  socket.readyState = 1;
-  obs.state.pending.length = 0;
-  Object.assign(obs.obsLink, { socket, linked: true, known: new Set(['Slides', 'Demo app']), current: 'Demo app' });
-  obs.demo(true);
-  obs.state.sent.length = 0;
+  obs.lose();
+  assert.deepEqual(await obs.relink('Demo app'), []);
   obs.demo(false);
-  assert.deepEqual(obs.state.sent, ['Slides']);
+  assert.deepEqual(obs.state.sent.filter(name => !name.startsWith('Get')), ['Slides']);
 });
 
 test('a scene picked by hand during a demo stays through Hold and after it', async () => {
@@ -175,14 +182,49 @@ test('linked again after a lost link: a demo that ended or is paused meanwhile d
   for (const ended of [true, false]) {
     const obs = linkedObs();
     obs.demo(true); await obs.answer();
-    const socket = obs.obsLink.socket;
-    socket.readyState = 3;
-    obs.obsLink.unlink();
-    socket.readyState = 1;
-    obs.state.pending.length = 0;
-    obs.state.sent.length = 0;
-    Object.assign(obs.obsLink, { socket, linked: true, known: new Set(['Slides', 'Demo app']), current: 'Demo app' });
-    obs.demo(!ended, () => { obs.demoMode.look.paused = true; });
-    assert.deepEqual(obs.state.sent, ['Slides']);
+    obs.lose();
+    if (ended) obs.demoMode.on = false; else obs.demoMode.look.paused = true;
+    assert.deepEqual(await obs.relink('Demo app'), ['Slides']);
   }
+});
+
+test('linked again during a demo: the cue of the place does not take the demo scene off', async () => {
+  const obs = linkedObs();
+  obs.demo(true); await obs.answer();
+  obs.lose();
+  obs.desk.cues = ['Close'];
+  assert.deepEqual(await obs.relink('Demo app'), []);
+  obs.demo(false);
+  assert.deepEqual(obs.state.sent.filter(name => !name.startsWith('Get')), ['Close']);
+});
+
+test('linked again with another demo scene chosen: this demo keeps its scene and the way back', async () => {
+  for (const choice of ['', 'Close']) {
+    let chosen = 'Demo app';
+    const obs = linkedObs({ choice: () => chosen });
+    obs.demo(true); await obs.answer();
+    obs.lose();
+    chosen = choice;
+    assert.deepEqual(await obs.relink('Demo app'), []);
+    obs.demo(false);
+    assert.deepEqual(obs.state.sent.filter(name => !name.startsWith('Get')), ['Slides']);
+  }
+});
+
+test('after Unlink a later Link leaves a scene picked by hand alone', async () => {
+  const obs = linkedObs();
+  obs.demo(true); await obs.answer();
+  obs.obsLink.unlink();
+  obs.demoMode.on = false;
+  obs.state.pending.length = 0;
+  obs.state.sent.length = 0;
+  assert.deepEqual(await obs.relink('Demo app'), []);
+});
+
+test('a cue that goes while a scene picked by hand shows during a demo switches OBS', async () => {
+  const obs = linkedObs();
+  obs.demo(true); await obs.answer();
+  await obs.event('Close');
+  obs.obsLink.follow(['Slides'], 0, 0, 0);
+  assert.deepEqual(obs.state.sent, ['Demo app', 'Slides']);
 });

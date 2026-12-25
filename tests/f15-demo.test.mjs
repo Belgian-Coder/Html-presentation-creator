@@ -176,3 +176,12 @@ test('a demo started or ended by hand drops a Demo cue that waits for the end of
   demoMode.toggle();
   assert.equal(operatorDesk.demoCue, null);
 });
+
+test('Stop during a Hold drops the waiting Demo cue, so the next screen does not start by it', () => {
+  const operatorDesk = { demoCue: {} };
+  const { demoMode } = demo({ operatorDesk, deck: {}, hasPresenterView: () => false });
+  demoMode.stream = { getTracks: () => [] };   // (chosen, and Hold keeps the demo off)
+  demoMode.tell = demoMode.updateRow = () => {};
+  demoMode.forget();
+  assert.equal(operatorDesk.demoCue, null);
+});

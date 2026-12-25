@@ -52,6 +52,7 @@
       socket.onclose = event => {
         if (this.socket !== socket) return;
         const was = this.linked;
+        if (this.session && this.session.back) this.left = this.session;   // (a link lost during a demo: linking again knows the scene to come back to)
         this.unlink();
         this.say(event.code === 4009 ? 'obslink.wrongPassword' : was ? 'obslink.closed' : 'obslink.failed');
         if (was) showToast(ui('obslink.closed'));
@@ -60,7 +61,6 @@
     /** Closes the link; OBS keeps doing what it does, but is not left on the demo scene. */
     unlink() {
       const socket = this.socket, session = this.session;
-      if (session && session.back) this.left = session;   // (a link lost during a demo: linking again knows the scene to come back to)
       if (this.linked && session && session.back && this.current === session.scene) this.request('SetCurrentProgramScene', { sceneName: session.back });   // (Unlink during a demo; on a lost link it goes nowhere)
       this.socket = null;
       this.linked = false;
@@ -91,6 +91,7 @@
         this.known = new Set(((list && list.scenes) || []).map(scene => scene.sceneName));
         this.current = (list && list.currentProgramSceneName) || '';
         this.checkScenes();
+        if (this.demoShows()) this.demo();   // (before any cue of this place: the demo scene stays, and the cue is what comes back)
         await this.readRecord();
         if (socket !== this.socket) return;
         operatorDesk.spot = '';
@@ -132,12 +133,16 @@
     },
     /** The talk moved (operatorDesk): OBS gets the scene of the last OBS cue, when that is another one than before. */
     follow(items, pos, index, step) {
-      if (!this.linked) return;
+      if (!this.linked || !this.known) return;
       const name = obsSceneAt(items, pos, index, step);
       if (!name || name === this.scene) return;
       this.scene = name;
-      if (this.session && this.session.shown) this.session.back = name; else this.switchTo(name);
+      const session = this.session;
+      if (session && session.shown) { session.back = name; if (!session.picked) return; }   // (a scene picked by hand is showing, not the demo's: the cue switches)
+      this.switchTo(name);
     },
+    /** True while the demo's picture is what the audience sees. */
+    demoShows() { return demoMode.on && !demoMode.look.paused && !audienceHold.on && !isBlank(); },
     /** The scene chosen for demos ('' changes nothing). */
     demoScene() { try { return localStorage.getItem(this.DEMO_KEY) || ''; } catch (error) { return ''; } },
     /** A demo went on or off, or was paused, held or blanked: the demo scene shows only while the demo itself does. */
@@ -149,10 +154,10 @@
         const left = this.left, back = left && this.current === left.scene ? left.back : '';
         this.left = null;
         if (!on) { if (back) this.switchTo(back); return; }   // (the demo ended while the link was down)
-        const scene = this.demoScene(), same = !!back && left.scene === scene;   // (also '' is kept: a new choice counts from the next demo)
-        this.session = { scene, back: same ? back : '', shown: same, picked: false };   // (shown: paused or held now switches back at once)
+        // (a new choice counts from the next demo, '' too; shown: paused or held now switches back at once)
+        this.session = back ? { scene: left.scene, back, shown: true, picked: false } : { scene: this.demoScene(), back: '', shown: false, picked: false };
       }
-      const session = this.session, shown = !!session.scene && on && !demoMode.look.paused && !audienceHold.on && !isBlank();
+      const session = this.session, shown = !!session.scene && this.demoShows();
       if (shown !== session.shown) {
         session.shown = shown;
         if (shown) { if (!session.picked) { if (this.current !== session.scene) session.back = this.current; this.switchTo(session.scene); } }

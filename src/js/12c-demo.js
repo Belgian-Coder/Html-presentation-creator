@@ -106,6 +106,7 @@
     forget() {
       this.asking = null;
       if (!this.stream) return;
+      operatorDesk.demoCue = null;   // (also when Hold has the demo off: the next screen chosen must not start by the old cue)
       this.set(false);
       if (hasPresenterView()) obsLink.hurry();
       this.stream.getTracks().forEach(track => track.stop());

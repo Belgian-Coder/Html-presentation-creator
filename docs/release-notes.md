@@ -2,7 +2,9 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
-## Next release
+## 1.0.17 (25 December 2026)
+
+Demo mode gets camera, pause, zoom and title controls, Demo cues and its own OBS scene. The presenter view works much less, and a few phone and OBS problems are fixed.
 
 - The presenter view does much less work while it runs, so it uses less battery.
 - *Link with OBS*: the **Unlink** and **Start recording** buttons no longer touch.
