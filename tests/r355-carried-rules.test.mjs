@@ -55,6 +55,6 @@ for (const part of ['20e-editor-code-2.js', '19c-blocks.js']) {
     picture.appendChild(carried);
     const { adoptRules } = load([['adoptRules', part]], { document, CSS: { escape: String }, editorCode: { unpackCarried() {}, safeInStyle, newCssId: () => 'c2' } });
     adoptRules.call({ unpackCarried() {}, safeInStyle, newCssId: () => 'c2' }, picture, scene, 'logo');
-    assert.doesNotMatch(scene.querySelector('style').textContent, /<\/style/i);
+    assert.doesNotMatch(scene.querySelector('style').textContent, /<[a-z!\/?]/i);
   });
 }

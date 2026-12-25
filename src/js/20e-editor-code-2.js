@@ -222,7 +222,8 @@
         [node].concat(Array.from(node.querySelectorAll('[data-css]'))).forEach(element => { if (element.getAttribute('data-css') === id) element.setAttribute('data-css', fresh); });
         const block = document.createElement('style');
         block.setAttribute('data-element-css', fresh);
-        block.textContent = this.safeInStyle(carried.textContent.split('[data-css="' + id + '"]').join('[data-css="' + fresh + '"]'));   // (entities of a later parse are text by now)
+        // carried rules may come from another file, their entities decoded by a later parse: in a slide they open no tag, so no copy of them can become markup
+        block.textContent = this.safeInStyle(carried.textContent.split('[data-css="' + id + '"]').join('[data-css="' + fresh + '"]')).replace(/<(?=[a-z!\/?])/gi, '\\3c ');
         carried.remove();
         scene.appendChild(block);
       });
