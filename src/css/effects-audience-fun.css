@@ -141,6 +141,7 @@
 /* its own entrance: the cube fades and grows in after the heading (never there at once over the slide that leaves) */
 .scene.is-visible .fx-cube.fx-live .fx-cube-stage { animation: fx-cube-in .8s var(--ease-out) calc(2 * var(--reveal-stagger) + var(--scene-enter-delay) + 150ms) both; }
 .scene.is-whole .fx-cube.fx-live .fx-cube-stage { animation: none; }
+.scene:not(.is-visible) .fx-cube.fx-live :is(.fx-cube-box, .fx-cube-shadow) { animation-play-state: paused; }   /* (no float loop on a slide that is not shown) */
 @keyframes fx-cube-in { from { opacity: 0; scale: .9; } }
 @keyframes fx-cube-float { from { translate: 0 0; } to { translate: 0 -14px; } }
 @keyframes fx-cube-shadow { from { scale: 1; opacity: 1; } to { scale: .88; opacity: .7; } }

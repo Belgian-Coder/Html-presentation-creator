@@ -45,7 +45,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/effects-text-compare-2.css, 144 lines: Section 5b: after effects-before-after-versus.css: plans, ranking, device (the rest is in effects-browser-chat.css)
 - css/effects-browser-chat.css, 188 lines: Section 5b: browser, chat, notifications, code diff, photo pile
 - css/effects-audience-analysis.css, 152 lines: Section 5b: timer, wheel, scratch, poll, emoji rain, checklist, particles, parallax, cube. First half of the last EFFECTS CSS part (then effects-audience-analysis-2.css; the END mark is in effects-sankey-whatif.css)
-- css/effects-audience-fun.css, 152 lines: Section 5b: emoji rain, checklist, particles, parallax, cube (middle of the audience effects, between effects-audience-analysis and effects-audience-analysis-2)
+- css/effects-audience-fun.css, 153 lines: Section 5b: emoji rain, checklist, particles, parallax, cube (middle of the audience effects, between effects-audience-analysis and effects-audience-analysis-2)
 - css/effects-compare-charts.css, 89 lines: Section 5b: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a list). Inside the EFFECTS CSS block
 - css/effects-live-screen.css, 82 lines: Section 5b: live screen (a window shared live into the slide: title bar, view, placeholder card, webcam bubble, LIVE badge, crop frame, bar). Inside the EFFECTS CSS block
 - css/effects-live-camera.css, 75 lines: Section 5b: live camera (the camera bubble on the stage, shared with Record a take; the fx-webcam element and its placeholder; the presenter view's Camera row) and the applause meter (gauge, peak mark, stamp). Inside the EFFECTS CSS block
