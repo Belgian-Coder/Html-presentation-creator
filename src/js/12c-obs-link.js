@@ -99,10 +99,11 @@
         operatorDesk.spot = '';
         operatorDesk.check();
         this.demo();   // (linked while a demo is on; after the cue of this place)
-      } else if (message.op === 5 && (data.eventType === 'CurrentProgramSceneChanged' || data.eventType === 'SceneCreated')) {
+      } else if (message.op === 5 && /^Scene(Created|Removed|NameChanged)$/.test(data.eventType)) {
+        this.sceneList(data.eventType, data.eventData || {});
+      } else if (message.op === 5 && data.eventType === 'CurrentProgramSceneChanged') {
         const name = (data.eventData || {}).sceneName || '';
-        if (name && this.known) this.known.add(name);   // (made or renamed in OBS since the link: it has it)
-        if (data.eventType === 'SceneCreated') return;
+        if (name && this.known) this.known.add(name);   // (made in OBS since the link: it has it)
         if (this.sending) return;   // (while asking, the answer is what counts)
         this.leave();
         this.current = name;
@@ -119,6 +120,28 @@
         this.requests.delete(data.requestId);
         if (done) done(data.requestStatus && data.requestStatus.result ? data.responseData || {} : null);
       }
+    },
+    /** A scene was made, removed or renamed in OBS: the names kept follow, and the window shows it. A group is no scene. */
+    sceneList(type, data) {
+      const name = type === 'SceneNameChanged' ? data.oldSceneName : data.sceneName, kept = [this.session, this.left].filter(Boolean);
+      if (!this.known || !name) return;
+      if (type === 'SceneCreated') {
+        if (data.isGroup) return;
+        this.known.add(name);
+      } else if (type === 'SceneRemoved') {
+        if (!this.known.delete(name)) return;
+        if (this.prior === name) this.prior = '';
+        kept.forEach(item => { if (item.back === name) item.back = ''; });
+      } else {
+        if (!this.known.delete(name)) return;   // (a group renamed)
+        const next = data.sceneName;
+        this.known.add(next);
+        ['current', 'want', 'prior'].forEach(key => { if (this[key] === name) this[key] = next; });
+        kept.forEach(item => ['scene', 'back'].forEach(key => { if (item[key] === name) item[key] = next; }));
+        if (this.demoScene() === name) try { localStorage.setItem(this.DEMO_KEY, next); } catch (error) { /* storage blocked */ }
+      }
+      this.warned.delete(data.sceneName);
+      this.checkScenes();
     },
     /** A request to OBS; resolves with its answer, or null when OBS refused it. */
     request(requestType, requestData) {

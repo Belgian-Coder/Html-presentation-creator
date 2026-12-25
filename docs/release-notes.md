@@ -2,6 +2,11 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
+## Next release
+
+- *Link with OBS* follows scenes you rename or remove in OBS, shows new scenes at once and no longer offers groups.
+- During a demo without a camera, **C** keeps its usual meaning.
+
 ## 1.0.17 (25 December 2026)
 
 Demo mode gets camera, pause, zoom and title controls, Demo cues and its own OBS scene. The presenter view works much less, and a few phone and OBS problems are fixed.

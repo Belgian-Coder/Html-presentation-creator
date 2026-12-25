@@ -27,7 +27,7 @@ function linkedObs({ choice = 'Demo app', current = 'Slides' } = {}) {
   const socket = { send: text => { if (socket.readyState === 3) return; const { d } = JSON.parse(text); state.sent.push(d.requestData ? d.requestData.sceneName : d.requestType); state.pending.push(d); }, close() {} };
   const desk = { spot: '', cues: [], plan: () => ({ items: [] }), check() { obsLink.follow(desk.cues, 0, 0, 0); } };
   const { obsLink } = load(['obsLink'], { demoMode, operatorDesk: desk, WebSocket: function () { return socket; }, audienceHold, isBlank: () => state.blank, DECK_ID: 'x', ui: key => key, presenter: {}, obsSceneAt: (items, pos) => items[pos],
-    showToast: text => state.toasts.push(text), localStorage: { getItem: () => (typeof choice === 'function' ? choice() : choice) }, clearInterval() {} });
+    showToast: text => state.toasts.push(text), localStorage: { getItem: () => (state.chosen !== undefined ? state.chosen : typeof choice === 'function' ? choice() : choice), setItem: (key, value) => { state.chosen = value; } }, clearInterval() {} });
   obsLink.link(4455, '');   // (sets the socket's handlers)
   Object.assign(obsLink, { linked: true, known: new Set(['Slides', 'Demo app', 'Close']), current });
   const demo = (on, extra) => { demoMode.on = on; if (extra) extra(); obsLink.demo(); };
@@ -38,6 +38,7 @@ function linkedObs({ choice = 'Demo app', current = 'Slides' } = {}) {
     await new Promise(done => setImmediate(done));
   };
   const event = sceneName => obsLink.receive(socket, { op: 5, d: { eventType: 'CurrentProgramSceneChanged', eventData: { sceneName } } });
+  const scenes = (eventType, eventData) => obsLink.receive(socket, { op: 5, d: { eventType, eventData } });
   /** The connection drops: OBS stays on what it shows. */
   const lose = () => { socket.readyState = 3; socket.onclose({ code: 1006 }); socket.readyState = 1; state.pending.length = 0; state.sent.length = 0; };
   /** Link pressed again, with OBS showing `shows`: OBS answers all that is asked. */
@@ -49,7 +50,7 @@ function linkedObs({ choice = 'Demo app', current = 'Slides' } = {}) {
     while (state.pending.length) await answer();
     return state.sent.filter(name => !name.startsWith('Get'));
   };
-  return { obsLink, demoMode, audienceHold, state, desk, demo, answer, event, lose, relink };
+  return { obsLink, demoMode, audienceHold, state, desk, demo, answer, event, scenes, lose, relink };
 }
 
 test('a demo shows the demo scene and gives the scene before back', async () => {
@@ -272,4 +273,31 @@ test('a scene made in OBS after the link can be the way back', async () => {
   obs.demo(true); await obs.answer();
   obs.demo(false);
   assert.deepEqual(obs.state.sent, ['Demo app', 'New']);
+});
+
+test('a scene renamed in OBS stays the way back, and the demo scene keeps its choice', async () => {
+  const obs = linkedObs();
+  obs.demo(true); await obs.answer();
+  await obs.scenes('SceneNameChanged', { oldSceneName: 'Slides', sceneName: 'Deck' });
+  await obs.scenes('SceneNameChanged', { oldSceneName: 'Demo app', sceneName: 'App' });
+  obs.demo(false); await obs.answer();
+  assert.deepEqual(obs.state.sent, ['Demo app', 'Deck']);
+  assert.equal(obs.state.chosen, 'App');
+  obs.demo(true);
+  assert.equal(obs.state.sent.at(-1), 'App');
+});
+
+test('a group is not a scene, a removed scene is gone, and the window is drawn again', async () => {
+  const obs = linkedObs();
+  let drawn = 0;
+  obs.obsLink.show = () => drawn++;
+  await obs.scenes('SceneCreated', { sceneName: 'Group', isGroup: true });
+  await obs.scenes('SceneNameChanged', { oldSceneName: 'Group', sceneName: 'Group 2' });
+  assert.equal(obs.obsLink.known.has('Group') || obs.obsLink.known.has('Group 2'), false);
+  assert.equal(drawn, 0);
+  await obs.scenes('SceneCreated', { sceneName: 'New', isGroup: false });
+  assert.equal(obs.obsLink.known.has('New'), true);
+  assert.ok(drawn > 0);
+  await obs.scenes('SceneRemoved', { sceneName: 'Close', isGroup: false });
+  assert.equal(obs.obsLink.known.has('Close'), false);
 });
