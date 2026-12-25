@@ -131,7 +131,8 @@
       } else if (type === 'SceneRemoved') {
         if (!this.known.delete(name)) return;
         if (this.prior === name) this.prior = '';
-        kept.forEach(item => { if (item.back === name) item.back = ''; });
+        ['scene', 'current', 'want'].forEach(key => { if (this[key] === name) this[key] = ''; });
+        kept.forEach(item => { if (item.back !== name) return; item.back = this.prior === item.scene ? '' : this.prior; if (!item.back && item.shown) showToast(ui('obslink.noBack', { name: item.scene })); });   // (the way back is gone: another one, or said at once)
       } else {
         if (!this.known.delete(name)) return;   // (a group renamed)
         const next = data.sceneName;

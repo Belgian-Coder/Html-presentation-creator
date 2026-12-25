@@ -9,7 +9,8 @@
 /* B118: an iPhone zooms into a field with letters under 16 px and may stay zoomed in. One rule for every field of the program (never one that is part of a slide:
    :not(.scene *)); !important beats every component's own size. The code box's line numbers keep the size of its text. */
 @media (pointer: coarse) {
-  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="hidden"]), select, textarea, [contenteditable]:not([contenteditable="false"]), .code-gutter):not(.scene, .scene *) { font-size: max(16px, 1em) !important; }
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="hidden"]), select, textarea, [contenteditable]:not([contenteditable="false"]), .code-gutter):not(.scene, .scene *) { font-size: max(16px, var(--fs-md)) !important; }
+  .deck :is(.goto-input, .qa-input):not(.scene *), .deck .oview-row[data-level="0"] .oview-text:not(.scene *) { font-size: max(16px, var(--fs-lg)) !important; }   /* (the fields that are larger keep their size) */
 }
 /* a finger: every button 44 px; the chapter bar is one 44 px strip a finger can also drag along (js 9 buildChapterBar), as the segments of a long talk are narrower than a finger */
 @media (pointer: coarse), (hover: none) {

@@ -290,6 +290,7 @@
       return true;
     }
     const look = hasPresenterView() && (sync.isAudience ? demoMode.shown : demoMode.on) && !isBlank() && demoKeyAction(event);
+    if (look && look[0] === 'corner' && sync.isAudience && !demoMode.cameraOn()) sendToPeer('demo-key', { action: look[0] });   // (this window does not see a camera in the OBS window: the presenting one does; C also goes on here)
     if (look && (look[0] !== 'corner' || demoMode.cameraOn())) {   // (while a demo is on: its camera, pause, zoom; 12c-demo. Without a camera C keeps its own meaning)
       event.preventDefault();
       if (event.repeat && look[0] !== 'pan') return true;

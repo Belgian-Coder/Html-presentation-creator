@@ -197,6 +197,6 @@ test('a paused demo sends its still once; again only with a snapshot for a windo
   assert.equal(stills(), 1);
   demoMode.tell(); demoMode.tell();   // (the presenter view's 3-second round)
   assert.equal(stills(), 1);
-  demoMode.snapshot(); later.forEach(run => run());
-  assert.equal(stills(), 2);
+  assert.equal(demoMode.snapshot().still.buffer, picture);   // (in the snapshot itself: never before it)
+  assert.equal(stills(), 1);
 });

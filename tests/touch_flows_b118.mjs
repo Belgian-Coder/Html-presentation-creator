@@ -8,4 +8,6 @@ export async function b118({ evaluate, check, problems, device }) {
     const out = made.map(field => parseFloat(getComputedStyle(field).fontSize)); made.forEach(field => field.remove()); return out; })()`);
   check(sizes.filter((size, i) => i % 2 === 0).every(size => size >= 16), 'b118: a field of the program is under 16 px on a phone ' + JSON.stringify(sizes));
   check(sizes.filter((size, i) => i % 2 === 1).every(size => size === 12), 'b118: the rule changed the letters of a field on a slide ' + JSON.stringify(sizes));
+  const large = await evaluate(`['goto-input', 'qa-input'].map(name => { const field = document.getElementById('deck').appendChild(document.createElement('input')); field.className = name; const size = parseFloat(getComputedStyle(field).fontSize); field.remove(); return size; })`);
+  check(large.every(size => size === 18), 'b118: a field that is larger than 16 px got smaller ' + JSON.stringify(large));
 }

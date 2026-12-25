@@ -296,7 +296,7 @@
     showAudienceWaiting(false);
     keepHeldAudienceQuiet();   // (a video that started under the hold screen stops again)
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
-    if (hasPresenterView()) demoMode.apply(payload.demo);
+    if (hasPresenterView()) { demoMode.apply(payload.demo); demoMode.frame(payload.demo && payload.demo.still); }
   }
 
   /** The way back to the agenda (agenda.returnTo, with the ones around it) by slide names, for the kept place. */

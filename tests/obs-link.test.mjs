@@ -301,3 +301,16 @@ test('a group is not a scene, a removed scene is gone, and the window is drawn a
   await obs.scenes('SceneRemoved', { sceneName: 'Close', isGroup: false });
   assert.equal(obs.obsLink.known.has('Close'), false);
 });
+
+test('the way-back scene removed during a demo: the scene before takes its place, else it is said at once', async () => {
+  const obs = linkedObs();
+  obs.demo(true);
+  await obs.answer();
+  assert.equal(obs.obsLink.session.back, 'Slides');
+  obs.obsLink.prior = 'Close';
+  await obs.scenes('SceneRemoved', { sceneName: 'Slides' });
+  assert.equal(obs.obsLink.session.back, 'Close');
+  obs.obsLink.prior = '';
+  await obs.scenes('SceneRemoved', { sceneName: 'Close' });
+  assert.ok(obs.state.toasts.includes('obslink.noBack'));
+});
