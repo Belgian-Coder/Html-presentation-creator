@@ -225,6 +225,7 @@
       if (sync.isAudience || !payload) return;
       this.remote = { on: !!payload.on, live: !!payload.live, asking: !!payload.asking, error: String(payload.error || ''), blur: !!payload.blur };
       if (this.remote.error && !this.remote.asking) showToast(ui(this.remote.error));
+      demoMode.cameraNews();
     },
     /** For the snapshot a new audience window gets: the bubble as it is wanted. A camera running here moves there (this window lets it go). */
     snapshot() {
