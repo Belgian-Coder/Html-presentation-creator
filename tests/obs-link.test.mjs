@@ -325,3 +325,21 @@ test('a scene removed while its switch waits: OBS is never asked for a scene wit
   await obs.answer(true, { currentProgramSceneName: 'Slides' });
   assert.equal(obs.obsLink.current, 'Slides');
 });
+
+test('the way-back scene removed while a scene picked by hand shows: no warning', async () => {
+  const obs = linkedObs();
+  obs.demo(true); await obs.answer();
+  await obs.event('Close');
+  obs.obsLink.prior = '';
+  await obs.scenes('SceneRemoved', { sceneName: 'Slides' });
+  assert.ok(!obs.state.toasts.includes('obslink.noBack'));
+});
+
+test('a scene renamed while its switch waits: the new name is asked for, without a message about the old one', async () => {
+  const obs = linkedObs();
+  obs.demo(true);
+  await obs.scenes('SceneNameChanged', { oldSceneName: 'Demo app', sceneName: 'App' });
+  await obs.answer(false);
+  assert.deepEqual(obs.state.sent, ['Demo app', 'App']);
+  assert.deepEqual(obs.state.toasts, []);
+});

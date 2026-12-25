@@ -132,10 +132,11 @@
         if (!this.known.delete(name)) return;
         if (this.prior === name) this.prior = '';
         ['scene', 'current', 'want'].forEach(key => { if (this[key] === name) this[key] = ''; });
-        kept.forEach(item => { if (item.back !== name) return; item.back = this.prior === item.scene ? '' : this.prior; if (!item.back && item.shown) showToast(ui('obslink.noBack', { name: item.scene })); });   // (the way back is gone: another one, or said at once)
+        kept.forEach(item => { if (item.back !== name) return; item.back = this.prior === item.scene ? '' : this.prior; if (!item.back && item.shown && !item.picked) showToast(ui('obslink.noBack', { name: item.scene })); });   // (the way back is gone: another one, or said at once)
       } else {
         if (!this.known.delete(name)) return;   // (a group renamed)
         const next = data.sceneName;
+        this.warned.add(name);   // (a request still waiting for the old name is refused: no message)
         this.known.add(next);
         ['current', 'want', 'prior'].forEach(key => { if (this[key] === name) this[key] = next; });
         kept.forEach(item => ['scene', 'back'].forEach(key => { if (item[key] === name) item[key] = next; }));

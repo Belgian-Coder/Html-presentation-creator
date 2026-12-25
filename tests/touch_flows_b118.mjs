@@ -10,4 +10,6 @@ export async function b118({ evaluate, check, problems, device }) {
   check(sizes.filter((size, i) => i % 2 === 1).every(size => size === 12), 'b118: the rule changed the letters of a field on a slide ' + JSON.stringify(sizes));
   const large = await evaluate(`['goto-input', 'qa-input'].map(name => { const field = document.getElementById('deck').appendChild(document.createElement('input')); field.className = name; const size = parseFloat(getComputedStyle(field).fontSize); field.remove(); return size; })`);
   check(large.every(size => size === 18), 'b118: a field that is larger than 16 px got smaller ' + JSON.stringify(large));
+  const big = await evaluate(`(() => { const root = document.documentElement, was = root.style.fontSize; root.style.fontSize = '24px'; const field = document.getElementById('deck').appendChild(document.createElement('input')); const size = parseFloat(getComputedStyle(field).fontSize); field.remove(); root.style.fontSize = was; return size; })()`);
+  check(big >= 24, 'b118: a field got smaller than the large letters of the page ' + big);
 }

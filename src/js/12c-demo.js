@@ -41,6 +41,7 @@
     relay: 0,
     busy: false,
     work: null,
+    peerCamera: false, // a showing window: the presenting one has a camera (also one only OBS draws)
     shown: false,      // a showing window: the layer is up
     layer: null,
     paused: [],        // the videos and sounds of the hidden slide that a demo stopped
@@ -148,7 +149,7 @@
       if (action === 'cam') {
         if (!this.cameraOn()) { liveCamera.toggle(); return; }   // (V as always)
         look.cam = look.cam === '' ? 'small' : look.cam === 'small' ? 'off' : '';
-      } else if (action === 'corner' && this.cameraOn()) look.corner = cameraNext(CAMERA_CORNERS, look.corner || this.cornerNow());
+      } else if (action === 'corner' && (value || this.cameraOn())) look.corner = cameraNext(CAMERA_CORNERS, look.corner || this.cornerNow());
       else if (action === 'pause') { this.pause(!look.paused && !this.pausing); return; }
       else if (action === 'zoom') { look.zoom = !look.zoom; look.at = demoZoomAt(.5, .5); }
       else if (action === 'at' && look.zoom && value) look.at = demoZoomAt(value.x, value.y);
@@ -185,7 +186,7 @@
       const windows = screenLink.windows('demo');
       if (this.on && !windows.length) { this.set(false); return; }   // (the last window that showed it is gone)
       this.direct = !!this.stream && windows.length > 0 && windows.map(win => screenLink.has('demo', win)).every(Boolean);
-      sendToPeer('demo', Object.assign({ on: this.on, ready: !!this.stream, direct: this.direct }, this.on ? { look: this.look, title: this.title } : null));
+      sendToPeer('demo', Object.assign({ on: this.on, ready: !!this.stream, direct: this.direct }, this.on ? { look: this.look, title: this.title, camera: this.cameraOn() } : null));
       const relay = this.on && !this.direct && !this.look.paused;
       if (relay && !this.relay) this.relay = setInterval(() => this.sendFrame(), LIVE_RELAY.everyMs);
       if (!relay && this.relay) { clearInterval(this.relay); this.relay = 0; }
@@ -235,6 +236,7 @@
       const changed = on !== this.shown;
       if (changed) { if (on) this.pauseMedia(); else if (!audienceIsHeld()) this.resumeMedia(); }   // (nothing sounds under the hold screen)
       this.shown = on;
+      this.peerCamera = !!(payload && payload.camera);
       layer.hidden = !on;
       deck.classList.toggle('is-demo', on);
       layer.classList.toggle('is-relay', !video.srcObject);

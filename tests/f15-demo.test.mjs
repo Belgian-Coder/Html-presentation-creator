@@ -8,7 +8,7 @@ function demo(stubs = {}) {
   const { demoMode } = load([['demoMode', '12c-demo.js'], ['demoLook', '12c-demo.js'], ['demoZoomAt', '12c-demo.js']], {
     window: { addEventListener() {} }, ui: key => key, showToast: text => toasts.push(text), talkEnd: { close() {}, pace() {} }, selfRunning: { schedule() {} }, updatePresenterView() {},
     sendToPeer: (type, payload) => told.push([type, payload]), currentScene: () => null, screenLink: { windows: () => [{}], has: () => false, close() {}, pace() {} }, LIVE_RELAY: { everyMs: 100 },
-    setInterval: () => 1, clearInterval() {}, presenter: { panel: null }, operatorDesk: {}, ...stubs,
+    setInterval: () => 1, clearInterval() {}, presenter: { panel: null }, operatorDesk: {}, liveCamera: { remote: {} }, ...stubs,
   });
   demoMode.updateRow = () => {};
   return { demoMode, told, toasts };
@@ -206,4 +206,12 @@ test('C without a camera leaves the demo\'s corner alone', () => {
   demoMode.toggle();
   demoMode.control('corner');
   assert.equal(demoMode.look.corner, '');
+});
+
+test('C from a window that sees a camera moves the corner; the others are told whether there is one', () => {
+  const { demoMode, told } = looks(false);
+  demoMode.toggle();
+  demoMode.key('corner', true);
+  assert.equal(demoMode.look.corner, 'bottom-left');
+  assert.equal(told.at(-1)[1].camera, false);
 });
