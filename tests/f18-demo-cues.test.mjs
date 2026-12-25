@@ -9,7 +9,7 @@ const tick = () => new Promise(done => setTimeout(done, 5));
 function desk(cue = { raw: 'Demo:', kind: 'Demo', text: '', demo: true, standN: 0 }) {
   const state = { currentIndex: 0, step: 0 }, hold = { on: false }, set = [], demoMode = { stream: {}, set: on => set.push(on) };
   const { operatorDesk } = load([['operatorDesk', '12c-operator-desk.js']], {
-    DECK_ID: 'test', state, audienceHold: hold, demoMode, obsLink: { follow() {} }, titleOf: () => 'A', runSafely: (name, run) => run(), sync: { isAudience: false }, setTimeout, runSkips: new Set(), talkRoutes: { activeId: () => '' }
+    DECK_ID: 'test', state, audienceHold: hold, isBlank: () => false, demoMode, obsLink: { follow() {} }, titleOf: () => 'A', runSafely: (name, run) => run(), sync: { isAudience: false }, setTimeout, runSkips: new Set(), talkRoutes: { activeId: () => '' }
   });
   operatorDesk.enabled = () => true;
   operatorDesk.broadcast = () => {};

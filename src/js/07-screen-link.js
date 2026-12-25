@@ -52,10 +52,13 @@
     /** Presenting window: how the screen of `pc` is sent: at full size (the defaults send 720p or less), and 1 frame a second while the picture is not live. */
     tune(id, pc) {
       if (!pc.screen) return undefined;
-      const served = this.served.get(id), settings = pc.screen.getParameters();
-      settings.degradationPreference = 'maintain-resolution';
-      if (settings.encodings && settings.encodings.length) Object.assign(settings.encodings[0], { maxBitrate: 20e6, maxFramerate: !served.live || served.live() ? undefined : 1 });   // (1: a warm trickle, no blank at the next start; a cap when live halves the rate)
-      return pc.screen.setParameters(settings);
+      // (one at a time: a second setParameters while one runs is refused, and a live demo stayed at 1 frame a second)
+      return pc.tuning = Promise.resolve(pc.tuning).catch(() => {}).then(() => {
+        const served = this.served.get(id), settings = pc.screen.getParameters();
+        settings.degradationPreference = 'maintain-resolution';
+        if (served && settings.encodings && settings.encodings.length) Object.assign(settings.encodings[0], { maxBitrate: 20e6, maxFramerate: !served.live || served.live() ? undefined : 1 });   // (1: a warm trickle, no blank at the next start; a cap when live halves the rate)
+        return pc.screen.setParameters(settings);
+      });
     },
     /** Presenting window: the picture `id` went live or stopped being so: its connections follow, without a new offer. */
     pace(id) { (this.sending.get(id) || new Map()).forEach(pc => { Promise.resolve(this.tune(id, pc)).catch(() => {}); }); },

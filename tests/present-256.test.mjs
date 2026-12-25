@@ -145,7 +145,7 @@ test('L1: Enter ends a typed slide number before a focused button takes it, neve
 
 test('the feature is wired: the settled message is the presenter\'s own (never forwarded), Next asks first, Settings has the switch, the texts are English', () => {
   const sync = read('src/js/05-sync.js');
-  assert.match(sync, /'camera', 'camera-state', 'settled'\];/);
+  assert.match(sync, /'camera', 'camera-state', 'settled', 'demo-key'\];/);
   assert.match(read('src/js/05-sync-messages.js'), /case 'settled':[^\n]*\n\s+if \(!sync\.isAudience\) presenterSlideSettled\(payload\);/);
   assert.match(read('src/js/08-navigation-2.js'), /if \(nextWaitsForSlide\(automatic\)\) return;/);
   assert.match(read('src/markup/settings.html'), /<input type="checkbox" id="ignoreNextBuilding">/);

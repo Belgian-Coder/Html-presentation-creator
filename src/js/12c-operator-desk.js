@@ -96,12 +96,12 @@
       this.startDemo();
       this.broadcast();
     },
-    /** Starts the demo of a Demo cue that just went: not on Hold, and only after the message of the window that moved the talk is done (nothing is sent during one). */
+    /** Starts the demo of a Demo cue that just went: not on Hold or a blank screen, and only after the message of the window that moved the talk is done (nothing is sent during one). */
     startDemo() {
       const item = this.demoCue;
-      if (!item || audienceHold.on) return;
+      if (!item || audienceHold.on || isBlank()) return;
       this.demoCue = null;
-      setTimeout(() => { if (item.index === state.currentIndex && item.step === state.step && !audienceHold.on && demoMode.stream) demoMode.set(true); }, 0);
+      setTimeout(() => { if (item.index === state.currentIndex && item.step === state.step && !audienceHold.on && !isBlank() && demoMode.stream) demoMode.set(true); }, 0);
     },
     /** A cue changed state: what to note, and what an acknowledgement is worth now. */
     moved(item, was, now) {

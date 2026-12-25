@@ -152,16 +152,18 @@ test('The keys of the look: letters without Shift, Shift with an arrow', () => {
   assert.equal(demoKeyAction({ key: 'v', ctrlKey: true }), null);
 });
 
-test('A demo that is off sends one frame a second, a demo that is on has no cap', () => {
+test('A demo that is off sends one frame a second, a demo that is on has no cap', async () => {
   const { screenLink } = load([['screenLink', '07-screen-link.js']], {});
   const encoding = {}, sender = { getParameters: () => ({ encodings: [encoding] }), setParameters: () => Promise.resolve() };
   let on = false;
   screenLink.serve('demo', () => ({ screen: null, camera: null }), () => {}, () => on);
   screenLink.sending.set('demo', new Map([['window', { screen: sender }]]));
   screenLink.pace('demo');
+  await new Promise(done => setImmediate(done));   // (one setParameters at a time)
   assert.equal(encoding.maxFramerate, 1);
   on = true;
   screenLink.pace('demo');
+  await new Promise(done => setImmediate(done));   // (one setParameters at a time)
   assert.equal(encoding.maxFramerate, undefined);
   assert.equal(encoding.maxBitrate, 20e6);
 });

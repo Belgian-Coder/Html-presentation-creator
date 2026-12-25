@@ -128,6 +128,7 @@
       const missing = [...new Set(wanted.filter(name => !this.known.has(name)))];
       missing.forEach(name => this.warned.add(name));
       if (missing.length) this.say('obslink.missing', { names: missing.join(', ') });
+      else if (this.linked) this.say('obslink.linked');
     },
     /** The talk moved (operatorDesk): OBS gets the scene of the last OBS cue, when that is another one than before. */
     follow(items, pos, index, step) {
