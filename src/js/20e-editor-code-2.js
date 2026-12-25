@@ -207,7 +207,7 @@
         if (!holder.hasAttribute('data-carried-rules')) return;
         const id = holder.getAttribute('data-carried-css'), carried = document.createElement('style');
         carried.setAttribute('data-carried-css', id);
-        carried.textContent = holder.getAttribute('data-carried-rules');
+        carried.textContent = editorCode.safeInStyle(holder.getAttribute('data-carried-rules'));
         holder.removeAttribute('data-carried-css');
         holder.removeAttribute('data-carried-rules');
         Array.from(node.querySelectorAll('style[data-carried-css]')).filter(older => older.getAttribute('data-carried-css') === id).forEach(older => older.remove());
@@ -352,7 +352,7 @@
       return lettersOnly ? (/^[a-z]$/i.test(letter) ? letter : all) : letter || (code ? all : '');
     });
     const clean = css => strip(read(css)) === read(css);
-    if (clean(String(text))) return strip(String(text));
+    if (clean(String(text))) return editorCode.safeInStyle(strip(String(text)));
     const kept = editorCode.safeInStyle(strip(read(String(text), true)));
     return clean(kept) ? kept : '';   // (an address hidden another way: none of it)
   }

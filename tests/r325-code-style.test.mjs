@@ -54,7 +54,7 @@ test('a copied picture keeps its Code-tab rules through HTML', () => {
   const doc = parseDocument('<section><img data-css="c1"><style data-element-css="c1">@scope {[data-css="c1"] {opacity: .5}}</style></section>');
   const scene = doc.querySelector('section'), make = tag => doc.createElement(tag);
   const { carryRules, adoptRules, unpackCarried } = load([['carryRules', '20e-editor-code-2.js'], ['unpackCarried', '20e-editor-code-2.js'], ['adoptRules', '20e-editor-code-2.js']], {
-    editorCanvas: { scene }, CSS: { escape: text => text }, document: { createElement: make },
+    editorCanvas: { scene }, CSS: { escape: text => text }, document: { createElement: make }, editorCode: { safeInStyle: text => text },
   });
   const copy = scene.querySelector('img').cloneNode();
   carryRules(copy);
@@ -155,7 +155,7 @@ test('a reusable block of a picture gives its rules to the slide, and leaves no 
   Object.defineProperty(scene, 'ownerDocument', { value: document });
   const queryAll = scene.querySelectorAll.bind(scene);
   scene.querySelectorAll = selector => queryAll(selector.replace(':scope > ', ''));
-  const { unpackCarried } = load([['unpackCarried', '20e-editor-code-2.js']], { document });
+  const { unpackCarried } = load([['unpackCarried', '20e-editor-code-2.js']], { document, editorCode: { safeInStyle: text => text } });
   const { adoptRules } = load([['adoptRules', '19c-blocks.js']], { document, CSS: { escape: String }, editorCode: { unpackCarried } });
   adoptRules.call({}, picture, scene, 'logo');
   assert.equal(picture.hasAttribute('data-carried-css') || picture.hasAttribute('data-carried-rules'), false);
@@ -164,7 +164,7 @@ test('a reusable block of a picture gives its rules to the slide, and leaves no 
 
 test('a picture with rules inside a bigger block: its newer rules take the place of the older ones', () => {
   const document = parseDocument('<html><body><div><p><img data-css="c1" data-carried-css="c1" data-carried-rules="new"></p><style data-carried-css="c1">old</style></div></body></html>');
-  const { unpackCarried } = load([['unpackCarried', '20e-editor-code-2.js']], { document }), box = document.querySelector('div');
+  const { unpackCarried } = load([['unpackCarried', '20e-editor-code-2.js']], { document, editorCode: { safeInStyle: text => text } }), box = document.querySelector('div');
   unpackCarried(box);
   assert.deepEqual(box.querySelectorAll('style').map(style => style.textContent), ['new']);
   assert.equal(box.querySelector('img').hasAttribute('data-carried-rules'), false);
