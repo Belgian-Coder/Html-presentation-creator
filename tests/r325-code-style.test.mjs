@@ -54,7 +54,7 @@ test('a copied picture keeps its Code-tab rules through HTML', () => {
   const doc = parseDocument('<section><img data-css="c1"><style data-element-css="c1">@scope {[data-css="c1"] {opacity: .5}}</style></section>');
   const scene = doc.querySelector('section'), make = tag => doc.createElement(tag);
   const { carryRules, adoptRules, unpackCarried } = load([['carryRules', '20e-editor-code-2.js'], ['unpackCarried', '20e-editor-code-2.js'], ['adoptRules', '20e-editor-code-2.js']], {
-    editorCanvas: { scene }, CSS: { escape: text => text }, document: { createElement: make }, editorCode: { safeInStyle: text => text },
+    editorCanvas: { scene }, CSS: { escape: text => text }, document: { createElement: make, createElementNS: (namespace, tag) => make(tag) }, editorCode: { safeInStyle: text => text },
   });
   const copy = scene.querySelector('img').cloneNode();
   carryRules(copy);

@@ -194,7 +194,7 @@
         const block = id && scene.querySelector(':scope > style[data-element-css="' + CSS.escape(id) + '"]');
         if (!block || copy.querySelector('style[data-carried-css="' + CSS.escape(id) + '"]')) return;
         if (/^(img|hr|br|input|table|thead|tbody|tfoot|tr|colgroup|col)$/i.test(copy.localName)) { copy.setAttribute('data-carried-css', id); copy.setAttribute('data-carried-rules', block.textContent); return; }
-        const carried = document.createElement('style');
+        const carried = document.createElementNS(copy.namespaceURI, 'style');   // (in a drawing it must be the drawing's own style: an HTML one is written unescaped and read back as markup)
         carried.setAttribute('data-carried-css', id);
         carried.textContent = block.textContent;
         copy.appendChild(carried);
@@ -205,7 +205,7 @@
     unpackCarried(node) {
       [node].concat(Array.from(node.querySelectorAll('[data-carried-rules]'))).forEach(holder => {
         if (!holder.hasAttribute('data-carried-rules')) return;
-        const id = holder.getAttribute('data-carried-css'), carried = document.createElement('style');
+        const id = holder.getAttribute('data-carried-css'), carried = document.createElementNS(node.namespaceURI, 'style');   // (the root's kind, as in carryRules)
         carried.setAttribute('data-carried-css', id);
         carried.textContent = editorCode.safeInStyle(holder.getAttribute('data-carried-rules'));
         holder.removeAttribute('data-carried-css');

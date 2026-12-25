@@ -34,6 +34,7 @@ class El {
   set className(value) { this.setAttribute('class', value); }
   createTextNode(text) { return new Txt(text); }
   createElement(tag) { return new El(tag, this.doc); }
+  createElementNS(namespace, tag) { return this.createElement(tag); }
   set innerHTML(html) { const into = this.content || this; into.children = []; parseInto(into, html, this.doc); }
   get innerHTML() { return (this.content ? this.content.children : this.children).map(child => child.text !== undefined ? child.text : child.outerHTML).join(''); }
   replaceWith(...nodes) { if (!this.parent) return; const list = this.parent.children, at = list.indexOf(this), made = nodes.map(node => (typeof node === 'string' ? new Txt(node) : node)); made.forEach(node => { node.parent = this.parent; }); list.splice(at, 1, ...made); this.parent = null; }

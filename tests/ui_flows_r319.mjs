@@ -118,5 +118,15 @@ export async function r319({ call, evaluate, waitFor, check, startEditor, page, 
       const again = document.createElement('template'); again.innerHTML = made;
       return { made, images: again.content.querySelectorAll('img').length, kept: again.content.querySelectorAll('div > style[data-carried-css="r319f"]').length }; })()`);
     check(forged.images === 0 && forged.kept === 1, 'r319: a forged place moved the rules of a block: ' + JSON.stringify(forged));
+    // rules carried for a drawing stay text when the block is written and read again
+    const drawing = await evaluate(`(() => { const editorCanvas = { scene: document.createElement('section') }, editorCode = { safeInStyle: text => text };
+      const code = { ${sourceOf('carryRules', '20e-editor-code-2.js')} ${sourceOf('unpackCarried', '20e-editor-code-2.js')} };
+      const rules = 'p { --a: "<foreignObject><img src=x onerror=void(0)></foreignObject>" }';
+      const read = node => { const again = document.createElement('template'); again.innerHTML = node.outerHTML; return again.content.querySelectorAll('img').length; };
+      const block = document.createElement('style'); block.setAttribute('data-element-css', 'c1'); block.textContent = rules; editorCanvas.scene.appendChild(block);
+      const copied = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); copied.setAttribute('data-css', 'c1'); code.carryRules(copied);
+      const attribute = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); attribute.setAttribute('data-carried-css', 'c1'); attribute.setAttribute('data-carried-rules', rules); code.unpackCarried(attribute);
+      return [read(copied), read(attribute), copied.querySelectorAll('style').length, attribute.querySelectorAll('style').length]; })()`);
+    check(String(drawing) === '0,0,1,1', 'r319: rules of a drawing block were read back as markup: ' + drawing);
   } finally { unlinkSync(file); }
 }
