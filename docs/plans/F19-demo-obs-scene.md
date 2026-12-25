@@ -1,6 +1,6 @@
 ---
 description: "Demo mode part 3b: OBS switches to a demo scene while a demo is on and back after it; the shown app's sound is recorded by OBS"
-status: building
+status: built
 ---
 
 # Demo mode, part 3b (F19, part of Demo mode, F15-demo-mode.md)
@@ -31,4 +31,4 @@ pause, Hold, black) is seen.
 quick off and on, late answers, link closed mid-change, link during a demo, no choice, missing scene. A trial against a
 real OBS (portable copy, own settings): the scene switches and returns in a recording.
 
-**Steps:** - [x] scene switch  - [x] field  - [x] tests  - [x] guide, release note  - [ ] real OBS trial
+**Steps:** - [x] scene switch  - [x] field  - [x] tests  - [x] guide, release note  - [x] real OBS trial
