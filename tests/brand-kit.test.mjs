@@ -13,7 +13,7 @@ const COLOR_SETTINGS = [
   { token: '--color-presenter-background', against: '--color-text', min: 4.5 },
 ];
 const kit = load(['clamp', 'isHexColor', 'hexToRgb', 'rgbToHex', 'hexToHsv', 'hsvToHex', 'wcagContrast', 'hexContrast', 'readableOn', 'readableHex', 'readableFixes', 'paletteFrom', 'HARMONIES', 'isDarkColor',
-  'brandColours', 'brandLookOf', 'brandNameOf', 'BRAND_NAME_SKIP', 'brandOfColours', 'brandThemes', 'officeThemeOf', 'brandOfOffice', 'brandFontFallback', 'brandFontStack', 'zipEntriesOf', 'zipEntryBytes', 'zipEntryText', 'officeThemePath'],
+  'brandColours', 'brandLookOf', 'brandNameOf', 'BRAND_NAME_SKIP', 'brandOfColours', 'brandThemes', 'officeThemeOf', 'brandOfOffice', 'brandFontFallback', 'brandFontStack', 'ZIP_TEXT_LIMIT', 'zipEntriesOf', 'zipEntryBytes', 'zipEntryText', 'officeThemePath'],
 { COLOR_SETTINGS, TextDecoder, TextEncoder, DataView, Uint8Array, Blob, Response, DecompressionStream });
 
 /** RGBA pixels: `parts` [[r, g, b, a], count]. */
