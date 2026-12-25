@@ -4,6 +4,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+- On an iPhone or iPad, tapping a field of the editor, its windows or the presenter view no longer zooms the page.
 - *Link with OBS*: larger fields in the look of the slides, and it says where OBS shows the password.
 - *Link with OBS* follows scenes you rename or remove in OBS, shows new scenes at once and no longer offers groups.
 - During a demo without a camera, **C** keeps its usual meaning.

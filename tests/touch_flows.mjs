@@ -54,6 +54,7 @@ import { r301a } from './touch_flows_r301a.mjs';
 import { r306b } from './touch_flows_r306b.mjs';
 import { r310b } from './touch_flows_r310b.mjs';
 import { r321 } from './touch_flows_r321.mjs';
+import { b118 } from './touch_flows_b118.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 let page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
@@ -740,6 +741,7 @@ try {
   await part('r306b', 1, () => r306b({ call, evaluate, waitFor, sleep, check, problems, device, tap, pageOf: () => page, usePage: file => { page = file; } }));   // (round 306 B: the review copy on a phone lying down, 16 px fields, the narrated quiz's short Yours and 44 px Continue, the swipe pill off the bar, the progress bubble at touch, the ⋯ menu at 360 x 640, Welcome back at the top, one bookmark per slide; tests/touch_flows_r306b.mjs)
   await part('r310b', 2, () => r310b({ evaluate, waitFor, sleep, check, problems, device, tap }));   // (round 310 B: a newcomer's first minutes with a finger: the first slide's touch line in en and nl, no Press or E, the editor's welcome on a phone and a tablet, Settings' tabs in view and no keyboard by itself; tests/touch_flows_r310b.mjs)
   await part('r321', 2, () => r321(ctx));   // (round 321: one finger at a time in the tablet editor; tests/touch_flows_r321.mjs)
+  await part('b118', 2, () => b118(ctx));   // (B118: fields of 16 px on a phone; tests/touch_flows_b118.mjs)
 
   await runner.run();   // (round 311: script errors are counted per part)
 } finally {
