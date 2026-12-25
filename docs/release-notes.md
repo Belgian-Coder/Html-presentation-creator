@@ -2,6 +2,11 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
+## Next release
+
+- A pasted or imported picture can no longer put a script into your saved file through its style rules.
+- A copy for the audience no longer keeps comments that sit inside a translation (also with `deck.py export`).
+
 ## 1.0.18 (25 December 2026)
 
 Fields no longer zoom the page on an iPhone or iPad, and *Link with OBS* follows scene changes and has larger fields.
