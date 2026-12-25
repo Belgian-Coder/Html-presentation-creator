@@ -57,9 +57,11 @@
         if (was) showToast(ui('obslink.closed'));
       };
     },
-    /** Closes the link; OBS keeps doing what it does. */
+    /** Closes the link; OBS keeps doing what it does, but is not left on the demo scene. */
     unlink() {
-      const socket = this.socket;
+      const socket = this.socket, session = this.session;
+      if (session && session.back) this.left = session;   // (a link lost during a demo: linking again knows the scene to come back to)
+      if (this.linked && session && session.back && this.current === session.scene) this.request('SetCurrentProgramScene', { sceneName: session.back });   // (Unlink during a demo; on a lost link it goes nowhere)
       this.socket = null;
       this.linked = false;
       this.record = null;
@@ -85,15 +87,19 @@
         this.linked = true;
         this.say('obslink.linked');
         const list = await this.request('GetSceneList');
+        if (socket !== this.socket) return;
         this.known = new Set(((list && list.scenes) || []).map(scene => scene.sceneName));
         this.current = (list && list.currentProgramSceneName) || '';
         this.checkScenes();
         await this.readRecord();
+        if (socket !== this.socket) return;
         operatorDesk.spot = '';
         operatorDesk.check();
         this.demo();   // (linked while a demo is on; after the cue of this place)
       } else if (message.op === 5 && data.eventType === 'CurrentProgramSceneChanged') {
-        if (!this.sending) this.current = (data.eventData || {}).sceneName || '';   // (while asking, the answer is what counts)
+        if (this.sending) return;   // (while asking, the answer is what counts)
+        this.current = (data.eventData || {}).sceneName || '';
+        if (this.session && this.session.shown) this.session.picked = this.current !== this.session.scene;   // (picked by hand: the demo leaves OBS alone)
       } else if (message.op === 5 && data.eventType === 'RecordStateChanged') {
         if (/STOPP/.test((data.eventData || {}).outputState)) {   // (GetRecordStatus can still say active while OBS stops)
           clearInterval(this.timer);
@@ -138,18 +144,21 @@
       if (!this.linked || !this.known) return;
       const on = demoMode.on;
       if (!this.session) {
-        const scene = on ? this.demoScene() : '';
-        if (!scene) return;
-        this.session = { scene, back: '', shown: false };
+        if (!on) return;
+        const scene = this.demoScene(), left = this.left;   // (also '' is kept: a new choice counts from the next demo)
+        this.left = null;
+        this.session = { scene, back: left && left.scene === scene && this.current === scene ? left.back : '', shown: false, picked: false };
       }
-      const session = this.session, shown = on && !demoMode.look.paused && !audienceHold.on && !isBlank();
+      const session = this.session, shown = !!session.scene && on && !demoMode.look.paused && !audienceHold.on && !isBlank();
       if (shown !== session.shown) {
         session.shown = shown;
-        if (shown) { if (this.current !== session.scene) session.back = this.current; this.switchTo(session.scene); }
+        if (shown) { if (!session.picked) { if (this.current !== session.scene) session.back = this.current; this.switchTo(session.scene); } }
         else if (this.current === session.scene && session.back) this.switchTo(session.back);   // (a scene picked by hand in OBS stays)
       }
-      if (!on) this.session = null;
+      if (!on) this.session = this.left = null;
     },
+    /** The page or the shared screen goes: a switch still waiting for an answer is asked at once. */
+    hurry() { if (this.linked && this.sending) this.request('SetCurrentProgramScene', { sceneName: this.want }); },
     /** Asks OBS for a scene: one request at a time, the last one asked wins. */
     switchTo(name) {
       this.current = this.want = name;
@@ -164,6 +173,7 @@
         this.warned.add(name);
         showToast(ui('obslink.missing', { names: name }));
       }
+      if (!answer && this.session && this.session.scene === name) { this.session.scene = ''; this.session.shown = false; }   // (no such scene: cues switch as without one)
       if (this.want !== name) { this.sendScene(); return; }
       this.sending = false;
       if (answer) return;

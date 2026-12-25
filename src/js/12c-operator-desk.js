@@ -85,6 +85,7 @@
       obsLink.follow(plan.items, pos, index, step);
       const before = this.lastAt, backOnSlide = !!before && before.index === index && before.step > step;
       this.lastAt = { index, step };
+      if (this.demoCue && (this.demoCue.index !== index || this.demoCue.step !== step)) this.demoCue = null;   // (the talk left that click during a Hold)
       plan.items.forEach(item => {
         const was = this.states[item.id] || 'wait', now = this.stateOf(item, pos, index, step);
         if (now === was) return;

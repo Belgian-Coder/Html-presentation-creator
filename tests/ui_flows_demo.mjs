@@ -59,7 +59,7 @@ export async function demo15(ctx) {
     check(again && again.shown && again.width === 1920, 'demo: a reloaded audience window did not get the picture again ' + JSON.stringify(again));
     // the look of the demo: a title typed without running a key, a still picture that stays after a reload, a zoom
     const LOOK = `(() => { const l = document.querySelector('.demo-layer'); if (!l || l.hidden) return null; const v = l.querySelector('video'), c = l.querySelector('canvas');
-      return { paused: l.classList.contains('is-paused'), still: c.width ? c.getContext('2d').getImageData(10, 10, 1, 1).data[2] : -1, video: getComputedStyle(v).display, title: l.querySelector('.demo-title').textContent, width: (l.classList.contains('is-paused') ? c : v).style.width }; })()`;
+      return { stopped: v.paused, paused: l.classList.contains('is-paused'), still: c.width ? c.getContext('2d').getImageData(10, 10, 1, 1).data[2] : -1, video: getComputedStyle(v).display, title: l.querySelector('.demo-title').textContent, width: (l.classList.contains('is-paused') ? c : v).style.width }; })()`;
     const look = fits => until(() => there(/\?audience/, LOOK), v => v && fits(v), 30000);
     await evaluate(`(f => f.focus())(document.querySelector('.presenter-demo-title'))`);
     for (const key of ['b', 'o', 'k', 'z']) await press(key);
@@ -79,6 +79,14 @@ export async function demo15(ctx) {
     await press('z'); await press('k');
     const resumed = await look(v => !v.paused && !v.width);
     check(resumed && !resumed.paused && !resumed.width, 'demo: the live picture did not come back ' + JSON.stringify(resumed));
+    // a pause during a Hold: the still picture does not reach a held window, so its video holds its frame and the live app does not show when the Hold ends
+    await press('h'); await press('k');
+    await look(v => v.stopped);
+    await press('h');
+    const frozen = await look(v => v.paused);
+    check(frozen && frozen.stopped && frozen.paused && frozen.video === 'none', 'demo: a pause during a Hold left the live picture running ' + JSON.stringify(frozen));
+    await press('k');
+    check(await look(v => !v.paused && !v.stopped), 'demo: the live picture did not come back after that pause');
     await evaluate(`(t => { t.stop(); t.dispatchEvent(new Event('ended')); })(window.__demoShare.getVideoTracks()[0])`);
     const ended = await until(audience, v => v && !v.shown);
     check(ended && !ended.shown && await evaluate(`document.querySelector('.presenter-demo-row').hidden`), 'demo: the end of the sharing left the demo up ' + JSON.stringify(ended));

@@ -375,12 +375,12 @@
     take(el) {
       screenLink.ask(this.channel(el), (role, stream) => {
         const run = this.run(el), video = el.querySelector(role === 'camera' ? '.fx-ls-cam-video' : '.fx-ls-video');
-        if (!video || !run.on || (run.paused && video.srcObject)) return;   // (a paused picture stays as it was)
+        if (!video || !run.on || (run.paused && video.srcObject) || (video.srcObject && !video.srcObject.viaLink)) return;   // (a paused picture stays as it was, and so does the presenting window's own stream)
         stream.viaLink = true;
         if (video.srcObject !== stream) video.srcObject = stream;
         if (!run.paused) video.play().catch(() => {});
         if (role !== 'camera') { run.relay = false; this.fit(el); this.render(el); }
-      }, () => { if (this.run(el).paused) return; el.querySelectorAll('.fx-ls-video, .fx-ls-cam-video').forEach(video => { video.srcObject = null; }); });
+      }, () => { if (this.run(el).paused) return; el.querySelectorAll('.fx-ls-video, .fx-ls-cam-video').forEach(video => { if (video.srcObject && video.srcObject.viaLink) video.srcObject = null; }); });
     },
     /** True unless the video has the presenting window's own stream (attach): that one is never replaced by a connection. */
     linkedPicture(el) { const video = el.querySelector('.fx-ls-video'); return !!video && (!video.srcObject || !!video.srcObject.viaLink); },

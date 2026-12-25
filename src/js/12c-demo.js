@@ -106,6 +106,7 @@
       this.asking = null;
       if (!this.stream) return;
       this.set(false);
+      if (hasPresenterView()) obsLink.hurry();
       this.stream.getTracks().forEach(track => track.stop());
       this.stream = null;
       this.title = '';
@@ -131,7 +132,8 @@
     },
     /** The corner the camera is in now: the OBS window's, else the bubble's look in this browser. */
     cornerNow() {
-      const place = liveCamera.inObs ? cameraPlaceFor(deck, currentScene()).place : liveCamera.look().corner;
+      let place = liveCamera.inObs ? cameraPlaceFor(deck, currentScene()).place : liveCamera.look().corner;
+      if (place === 'beside-left') place = 'bottom-left';   // (as the OBS window shows it during a demo)
       return CAMERA_CORNERS.includes(place) ? place : 'bottom-right';
     },
     /** O (no action) or a key of the look, pressed in another window. */
@@ -225,7 +227,7 @@
         video.srcObject = null;
         canvas.width = 0;
       } else if (!state.direct && !(state.look && state.look.paused)) {
-        screenLink.ask('demo', (role, stream) => { if (video.srcObject !== stream) video.srcObject = stream; if (this.shown) video.play().catch(() => {}); layer.classList.remove('is-relay'); },
+        screenLink.ask('demo', (role, stream) => { if (video.srcObject !== stream) video.srcObject = stream; if (this.shown && !(this.lookNow && this.lookNow.paused)) video.play().catch(() => {}); layer.classList.remove('is-relay'); },
           () => { video.srcObject = null; layer.classList.add('is-relay'); });   // (the connection went: the frames again)
       }
       const on = !!state.on && !!state.ready;
@@ -235,7 +237,8 @@
       layer.hidden = !on;
       deck.classList.toggle('is-demo', on);
       layer.classList.toggle('is-relay', !video.srcObject);
-      if (on && video.srcObject) video.play().catch(() => {});
+      // (paused: the video holds its frame at once; during a Hold the still picture does not come, and the live app must not show when the Hold ends)
+      if (on && video.srcObject) { if (state.look && state.look.paused) video.pause(); else video.play().catch(() => {}); }
       const look = on && state.look || null, key = JSON.stringify(look && [look.cam, look.corner]);
       this.lookNow = look;
       if (!look || !look.paused) layer.classList.remove('is-paused');   // (paused: set when the still is drawn)
