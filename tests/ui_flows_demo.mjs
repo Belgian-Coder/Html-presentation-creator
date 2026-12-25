@@ -57,6 +57,28 @@ export async function demo15(ctx) {
     await there(/\?audience/, 'location.reload()');
     const again = await until(audience, v => v && v.shown && v.width === 1920, 30000);
     check(again && again.shown && again.width === 1920, 'demo: a reloaded audience window did not get the picture again ' + JSON.stringify(again));
+    // the look of the demo: a title typed without running a key, a still picture that stays after a reload, a zoom
+    const LOOK = `(() => { const l = document.querySelector('.demo-layer'); if (!l || l.hidden) return null; const v = l.querySelector('video'), c = l.querySelector('canvas');
+      return { paused: l.classList.contains('is-paused'), still: c.width ? c.getContext('2d').getImageData(10, 10, 1, 1).data[2] : -1, video: getComputedStyle(v).display, title: l.querySelector('.demo-title').textContent, width: (l.classList.contains('is-paused') ? c : v).style.width }; })()`;
+    const look = fits => until(() => there(/\?audience/, LOOK), v => v && fits(v), 30000);
+    await evaluate(`(f => f.focus())(document.querySelector('.presenter-demo-title'))`);
+    for (const key of ['b', 'o', 'k', 'z']) await press(key);
+    await evaluate(`(f => { f.value = 'bock'; f.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('.presenter-demo-title'))`);
+    const titled = await look(v => v.title === 'bock' && !v.paused && !v.width);
+    check(titled && titled.title === 'bock' && !titled.paused && !titled.width, 'demo: typing in the title field ran a key or showed no title ' + JSON.stringify(titled));
+    await evaluate(`document.activeElement.blur()`);
+    await press('k');
+    const paused = await look(v => v.paused);
+    check(paused && paused.paused && paused.video === 'none' && paused.still >= 0, 'demo: K did not freeze the picture ' + JSON.stringify(paused));
+    await there(/\?audience/, 'location.reload()');
+    const kept = await look(v => v.paused);
+    check(kept && paused && kept.paused && kept.still === paused.still, 'demo: a window that reloaded during a pause does not show the same still picture ' + JSON.stringify([paused, kept]));
+    await press('z');
+    const zoomed = await look(v => v.width === '200%');
+    check(zoomed && zoomed.width === '200%', 'demo: Z did not zoom the picture ' + JSON.stringify(zoomed));
+    await press('z'); await press('k');
+    const resumed = await look(v => !v.paused && !v.width);
+    check(resumed && !resumed.paused && !resumed.width, 'demo: the live picture did not come back ' + JSON.stringify(resumed));
     await evaluate(`(t => { t.stop(); t.dispatchEvent(new Event('ended')); })(window.__demoShare.getVideoTracks()[0])`);
     const ended = await until(audience, v => v && !v.shown);
     check(ended && !ended.shown && await evaluate(`document.querySelector('.presenter-demo-row').hidden`), 'demo: the end of the sharing left the demo up ' + JSON.stringify(ended));

@@ -62,5 +62,22 @@
 .demo-layer .demo-cam video { display: block; position: static; width: 100%; height: 100%; object-fit: cover; }
 .demo-layer > :is(video, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .demo-layer.is-relay > video, .demo-layer:not(.is-relay) > canvas { display: none; }
-.presenter-demo-row video { width: 96px; aspect-ratio: 16 / 9; object-fit: contain; background: #000; border-radius: 4px; flex: none; }
+.demo-layer.is-paused > video { display: none; }
+.demo-layer.is-paused > canvas { display: block; }
+.demo-layer { overflow: hidden; container-type: size; }
+.demo-layer .demo-title { position: absolute; z-index: 1; left: 50%; bottom: 4%; transform: translateX(-50%); max-width: 44%; box-sizing: border-box; padding: .35em .9em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-radius: 999px; font-size: 3.4cqh; font-weight: 700; line-height: 1.3; color: #fff; background: rgba(10, 14, 16, .82); }
+.demo-layer .demo-title[hidden] { display: none; }
+.deck[data-demo-cam="off"] .cam-bubble { display: none; }
+.deck[data-demo-cam="small"] .cam-bubble { width: 150px; }
+.deck[data-demo-corner$="right"] .cam-bubble { right: 40px; left: auto; }
+.deck[data-demo-corner$="left"] .cam-bubble { left: 40px; right: auto; }
+.deck[data-demo-corner^="bottom"] .cam-bubble { bottom: 40px; top: auto; }
+.deck[data-demo-corner^="top"] .cam-bubble { top: 40px; bottom: auto; }
+.presenter-demo-row { flex-wrap: wrap; }
+.presenter-demo-preview { position: relative; display: block; flex: none; width: 96px; overflow: hidden; }
+.presenter-demo-preview.is-zoomed { width: 240px; cursor: crosshair; }
+.presenter-demo-preview video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; border-radius: 4px; }
+.presenter-demo-preview i { position: absolute; box-sizing: border-box; border: 2px solid #fff; outline: 1px solid #000; pointer-events: none; }
+.presenter-demo-preview i[hidden], .presenter-demo-look[hidden] { display: none; }
+.presenter-demo-title { flex: 1 1 140px; min-width: 0; font: inherit; }
 .presenter-demo-row[hidden] { display: none; }

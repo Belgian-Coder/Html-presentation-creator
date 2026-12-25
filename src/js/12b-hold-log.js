@@ -116,9 +116,9 @@
     /** Keys while the message field or the log's file type has the keyboard: Esc and Enter leave the field, a remote's PageDown and PageUp still move the talk. */
     fieldKey(event) {
       const active = document.activeElement;
-      if (!active || !active.matches('.presenter-hold-message, .presenter-log-format, .presenter-stage-message')) return false;
+      if (!active || !active.matches('.presenter-hold-message, .presenter-log-format, .presenter-stage-message, .presenter-demo-title')) return false;
       if (event.key === 'PageDown' || event.key === 'PageUp') { active.blur(); return false; }
-      if (event.key === 'Escape' || (event.key === 'Enter' && active.matches('.presenter-hold-message, .presenter-stage-message'))) {
+      if (event.key === 'Escape' || (event.key === 'Enter' && active.matches('.presenter-hold-message, .presenter-stage-message, .presenter-demo-title'))) {
         event.preventDefault();
         active.blur();
         if (active.matches('.presenter-hold-message')) { const goBack = () => { const opener = audienceHold.opener; const back = opener && opener.isConnected && opener.getClientRects().length ? opener : presenter.panel && presenter.panel.querySelector('.presenter-more'); if (back) back.focus(); }; goBack(); requestAnimationFrame(() => { if (!document.activeElement || document.activeElement === document.body) goBack(); }); }   // (the keyboard goes back to More, where the field was opened: Esc never drops it onto the page)

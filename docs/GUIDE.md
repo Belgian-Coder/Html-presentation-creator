@@ -810,6 +810,15 @@ Tips for single layouts:
 
 **Demo mode.** Switch from any slide to another window and back. Before the talk, choose *More › Demo: choose screen…* in the presenter view and pick the window in the browser's question. Press **O**, or **Demo** in the presenter view's *Demo* row, to show it full size in the audience and OBS windows; the camera in its corner stays on top, and so does a camera placed on the slide. A phone used as remote has a **Demo** button too. Press again for the same slide and click. While it is on, Next, Back and slide numbers wait. In the OBS window a camera that is beside the slide, on half or on the full screen moves to a corner. **Stop** ends the sharing, as do the editor, closing the presenter view and the end of the talk. The row warns when you share a window or screen that may show the presentation itself. The side-by-side window shows the demo once, over both languages.
 
+**While a demo is on** the *Demo* row also holds:
+
+- **Camera** (**V**): on, small or hidden. **Camera corner** (**C**) moves it to the next corner.
+- **Pause** (**K**): the slides and the recording keep the picture as it is, so you can type a password or find a window in private.
+- **Zoom** (**Z**): twice as large. Click in the row's small picture to choose the part, or move it with **Shift** and an arrow.
+- **Title line:** type a few words to show them under the demo. You can type them before the demo starts.
+
+The camera, pause and zoom go back to normal when you return to the slide.
+
 **Live camera.** Press **V** while presenting to show your camera in a bubble on the slides; press it again to turn it off. The presenter view's *Camera* row (in the *Set up* box: before the first Next, or *More › Set up*) does the same and, while it is on, sets the bubble: **Move** (the next corner), **Size** (S, M or L), round or rounded, **Mirror**, and **Blur background** when the browser and camera offer it themselves. The browser asks for the camera only when you turn it on. With an audience window, the camera runs there and the row says so; a red dot shows it is live, and the status strip above your slide shows *Camera on* with **Stop**. The camera goes off at the end of the talk, when the presenter view closes and when the page closes.
 - **On one slide.** The *Camera* layout (or *Insert › Camera (All menus)*) places a camera on the slide like a picture. It is live only while presenting, and only on its slide. The editor, thumbnails, print and exports show a camera icon. The Element tab makes it round or a rounded square. While it is live, the corner camera (**V**) hides, so you are never on screen twice.
 

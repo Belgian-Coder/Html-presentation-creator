@@ -1,6 +1,6 @@
 ---
 description: "Demo mode part 2: hide, move and shrink the camera, pause, zoom and a title line while a demo is on"
-status: building
+status: built
 ---
 
 # Demo controls (F17, part of Demo mode, F15-demo-mode.md)
@@ -34,4 +34,4 @@ or another window is chosen (the title text stays in its field until Stop sharin
 audience window, pause holds the picture also after a reload, the camera is back after the demo, typing in the title
 runs no key; guide and release note.
 
-**Steps:** - [ ] look and message  - [ ] layers  - [ ] row and keys  - [ ] tests  - [ ] guide
+**Steps:** - [x] look and message  - [x] layers  - [x] row and keys  - [x] tests  - [x] guide

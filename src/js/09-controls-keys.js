@@ -289,6 +289,13 @@
       if (!event.repeat && !sync.isAudience) holdAudience();   // (in the audience window the key does nothing: not the highlighter either)
       return true;
     }
+    const look = hasPresenterView() && (sync.isAudience ? demoMode.shown : demoMode.on) && !isBlank() && demoKeyAction(event);
+    if (look) {   // (while a demo is on: its camera, pause, zoom; 12c-demo)
+      event.preventDefault();
+      if (event.repeat && look[0] !== 'pan') return true;
+      if (sync.isAudience) sendToPeer('demo-key', { action: look[0], value: look[1] }); else demoMode.control(look[0], look[1]);
+      return true;
+    }
     if (isKey(event, 'demo') && hasPresenterView()) {
       event.preventDefault();
       if (event.repeat) return true;

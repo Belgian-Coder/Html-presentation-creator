@@ -282,18 +282,18 @@
         fitStageToWindow();   // (measured where it will stand)
         this.last = '';
         const rect = own.getBoundingClientRect();
-        return { pane,
-          box: { x: rect.left, y: rect.top, width: rect.width, height: rect.height, radius: own.getAttribute('data-shape') === 'circle' ? '50%' : '4%' } };
+        return demoMode.camLayout({ pane,
+          box: { x: rect.left, y: rect.top, width: rect.width, height: rect.height, radius: own.getAttribute('data-shape') === 'circle' ? '50%' : '4%' } }, pane);
       }
       let cam = cameraPlaceFor(deck, scene);
       if (demoMode.shown && /^(beside|half|full)/.test(cam.place)) cam = Object.assign({}, cam, { place: cam.place === 'beside-left' ? 'bottom-left' : 'bottom-right' });   // (a demo needs the whole window: the camera waits in a corner)
-      return obsBandLayout(cam, window.innerWidth, window.innerHeight, band);
+      return demoMode.camLayout(obsBandLayout(cam, window.innerWidth, window.innerHeight, band), { width: window.innerWidth, height: window.innerHeight - band });
     },
     /** True while the room sees nothing of the talk: then the camera is covered too. */
     covered() { return isBlank() || audienceHold.on || !!sync.waitingForSnapshot; },
     /** Draws the pane and the camera box when anything changed, asks for or lets go of the camera. */
     update() {
-      const way = this.wayNow(), layout = this.place(), frame = cameraPlaceFor(deck, currentScene()).frame, covered = this.covered(), box = covered ? null : layout.box;
+      const way = this.wayNow(), layout = this.place(), frame = cameraPlaceFor(deck, currentScene()).frame, covered = this.covered(), box = covered || layout.hidden ? null : layout.box;
       const want = way === 'window' && !!layout.box;
       if (want && !this.stream && !this.asking && !this.failed) this.acquire();
       if (!want && this.stream) this.release();   // (no camera on this slide: its light goes out)

@@ -74,7 +74,7 @@ test('the texts: the guard, the new talk path, the share button and the presente
 
 test('P, F5, F and the bar buttons share one guard: when the editor asks, presenting waits for the answer; already presenting never asks', () => {
   const log = [];
-  const stubs = { sync: { isAudience: false }, document: { fullscreenElement: null }, isBlank: () => false, isWhite: () => false, setBlank() {}, updatePresenterView() {}, holdAudience() {},
+  const stubs = { sync: { isAudience: false }, demoMode: {}, document: { fullscreenElement: null }, isBlank: () => false, isWhite: () => false, setBlank() {}, updatePresenterView() {}, holdAudience() {},
     toggleFullscreen: () => log.push('fullscreen'), hasPresenterView: () => true, openPresenterView: () => log.push('presenter'), hasEditor: () => true, presenter: { panel: null },
     editor: { open() {}, askBeforePresenting: kind => { log.push('asked ' + kind); return true; } }, settingsPanel: { open() {} } };
   const pieces = ['KEYS', 'isKey', 'commandKey', 'presentGuarded', 'fullscreenGuarded', 'presenterGuarded'];

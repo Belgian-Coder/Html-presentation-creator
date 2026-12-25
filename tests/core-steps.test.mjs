@@ -48,7 +48,7 @@ test('the link answers a ping in the audience window and says other messages are
 function commands({ isAudience = false, blank = false, white = false, presenterView = true } = {}) {
   const log = [];
   const stubs = {
-    sync: { isAudience }, document: { fullscreenElement: null },
+    sync: { isAudience }, document: { fullscreenElement: null }, demoMode: {},
     isBlank: () => blank, isWhite: () => white, setBlank: (on, asWhite) => log.push(['blank', on, asWhite]),
     updatePresenterView() {}, toggleFullscreen: () => log.push(['fullscreen']), hasPresenterView: () => presenterView, holdAudience: () => log.push(['hold']),
     openPresenterView: () => log.push(['presenter']), hasEditor: () => true, presenter: { panel: null }, editor: { open: () => log.push(['editor']), askBeforePresenting: () => false }, settingsPanel: { open: () => log.push(['settings']) },

@@ -218,7 +218,7 @@
         if (hasPresenterView()) demoMode.frame(payload);
         break;
       case 'demo-key':   // O in the audience window: the presenting window holds the picture
-        if (!sync.isAudience && hasPresenterView()) setTimeout(() => demoMode.toggle(), 0);   // (after this message: what it tells the windows is not held back)
+        if (!sync.isAudience && hasPresenterView()) setTimeout(() => demoMode.key(payload && payload.action, payload && payload.value), 0);   // (after this message: what it tells the windows is not held back)
         break;
       case 'camera':   // the camera bubble on or off (the audience window holds the camera)
         liveCamera.fromPresenter(payload);
