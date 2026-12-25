@@ -8,6 +8,8 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - A copy for the audience no longer keeps comments that sit inside a translation (also with `deck.py export`).
 - The presenter view of a talk with backup slides only, *Find* in a translated chart, a made-up theme file and `build.py --extract` no longer go wrong.
 - During a demo, a camera switched on in the audience window shows its buttons at once. **C** there reacts right away.
+- *Link with OBS*: a scene you remove, or rename and make again, during the talk works as expected.
+- *Link with OBS* no longer switches the OBS scene while the audience sees **Hold**.
 
 ## 1.0.18 (25 December 2026)
 

@@ -361,3 +361,28 @@ test('a slide changed on Hold does not switch OBS; the release switches to its s
   audienceHold.set(false);
   assert.deepEqual(obs.state.sent, ['Close']);
 });
+
+test('a demo scene removed during a demo is not asked for on Pause and resume, and is used again when made again', async () => {
+  const obs = linkedObs();
+  obs.demo(true); await obs.answer();
+  await obs.scenes('SceneRemoved', { sceneName: 'Demo app' });
+  obs.state.sent.length = 0;
+  obs.demo(true, () => { obs.demoMode.look.paused = true; });
+  obs.demo(true, () => { obs.demoMode.look.paused = false; });
+  assert.deepEqual(obs.state.sent, []);
+  await obs.scenes('SceneCreated', { sceneName: 'Demo app' });
+  obs.demo(true, () => { obs.demoMode.look.paused = true; });
+  obs.demo(true, () => { obs.demoMode.look.paused = false; });
+  assert.deepEqual(obs.state.sent, ['Demo app']);
+});
+
+test('a cue scene renamed and made again is switched to', async () => {
+  const obs = linkedObs({ current: 'Slides' });
+  obs.desk.cues = ['Close'];
+  obs.desk.check(); await obs.answer();
+  await obs.scenes('SceneNameChanged', { oldSceneName: 'Close', sceneName: 'Close old' });
+  await obs.scenes('SceneCreated', { sceneName: 'Close' });
+  obs.state.sent.length = 0;
+  obs.desk.check();
+  assert.deepEqual(obs.state.sent, ['Close']);
+});

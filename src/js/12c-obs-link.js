@@ -128,16 +128,19 @@
       if (type === 'SceneCreated') {
         if (data.isGroup) return;
         this.known.add(name);
+        if (this.scene === name) this.scene = '';   // (made again: the cue switches to it)
       } else if (type === 'SceneRemoved') {
         if (!this.known.delete(name)) return;
         if (this.prior === name) this.prior = '';
         ['scene', 'current', 'want'].forEach(key => { if (this[key] === name) this[key] = ''; });
+        kept.forEach(item => { if (item.scene === name) item.shown = item.picked = false; });   // (the demo scene is gone: not asked for until it is made again)
         kept.forEach(item => { if (item.back !== name) return; item.back = this.prior === item.scene ? '' : this.prior; if (!item.back && item.shown && !item.picked) showToast(ui('obslink.noBack', { name: item.scene })); });   // (the way back is gone: another one, or said at once)
       } else {
         if (!this.known.delete(name)) return;   // (a group renamed)
         const next = data.sceneName;
         this.warned.add(name);   // (a request still waiting for the old name is refused: no message)
         this.known.add(next);
+        if (this.scene === next) this.scene = '';
         ['current', 'want', 'prior'].forEach(key => { if (this[key] === name) this[key] = next; });
         kept.forEach(item => ['scene', 'back'].forEach(key => { if (item[key] === name) item[key] = next; }));
         if (this.demoScene() === name) try { localStorage.setItem(this.DEMO_KEY, next); } catch (error) { /* storage blocked */ }
@@ -189,7 +192,7 @@
         // (a new choice counts from the next demo, '' too; shown: paused or held now switches back at once)
         this.session = back ? { scene: left.scene, back, shown: true, picked: false } : { scene: this.demoScene(), back: '', shown: false, picked: false };
       }
-      const session = this.session, shown = !!session.scene && this.demoShows();
+      const session = this.session, shown = !!session.scene && this.known.has(session.scene) && this.demoShows();
       if (shown !== session.shown) {
         session.shown = shown;
         if (shown) {
