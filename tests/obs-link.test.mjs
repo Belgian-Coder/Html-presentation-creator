@@ -314,3 +314,14 @@ test('the way-back scene removed during a demo: the scene before takes its place
   await obs.scenes('SceneRemoved', { sceneName: 'Close' });
   assert.ok(obs.state.toasts.includes('obslink.noBack'));
 });
+
+test('a scene removed while its switch waits: OBS is never asked for a scene with no name', async () => {
+  const obs = linkedObs();
+  obs.demo(true);
+  await obs.scenes('SceneRemoved', { sceneName: 'Demo app' });
+  obs.obsLink.hurry();
+  await obs.answer(false);
+  assert.deepEqual(obs.state.sent, ['Demo app', 'GetCurrentProgramScene']);
+  await obs.answer(true, { currentProgramSceneName: 'Slides' });
+  assert.equal(obs.obsLink.current, 'Slides');
+});

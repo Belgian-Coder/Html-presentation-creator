@@ -203,7 +203,7 @@
       if (!on) this.session = this.left = null;
     },
     /** The page or the shared screen goes: a switch still waiting for an answer is asked at once. */
-    hurry() { if (this.linked && this.sending) this.request('SetCurrentProgramScene', { sceneName: this.want }); },
+    hurry() { if (this.linked && this.sending && this.want) this.request('SetCurrentProgramScene', { sceneName: this.want }); },
     /** The scene about to go is remembered, when it can be a way back. */
     leave() { if (this.known && this.known.has(this.current) && this.current !== this.demoScene()) this.prior = this.current; },
     /** Asks OBS for a scene: one request at a time, the last one asked wins. */
@@ -215,13 +215,13 @@
     async sendScene() {
       const socket = this.socket, name = this.want;
       this.sending = true;
-      const answer = await this.request('SetCurrentProgramScene', { sceneName: name });
+      const answer = name ? await this.request('SetCurrentProgramScene', { sceneName: name }) : null;   // (no name: the scene asked for was removed; only ask what shows)
       if (socket !== this.socket) return;
-      if (!answer && !this.warned.has(name)) {
+      if (name && !answer && !this.warned.has(name)) {
         this.warned.add(name);
         showToast(ui('obslink.missing', { names: name }));
       }
-      if (!answer && this.session && this.session.scene === name) { this.session.scene = ''; this.session.shown = false; }   // (no such scene: cues switch as without one)
+      if (name && !answer && this.session && this.session.scene === name) { this.session.scene = ''; this.session.shown = false; }   // (no such scene: cues switch as without one)
       if (this.want !== name) { this.sendScene(); return; }
       this.sending = false;
       if (answer) return;

@@ -148,7 +148,7 @@
       if (action === 'cam') {
         if (!this.cameraOn()) { liveCamera.toggle(); return; }   // (V as always)
         look.cam = look.cam === '' ? 'small' : look.cam === 'small' ? 'off' : '';
-      } else if (action === 'corner') look.corner = cameraNext(CAMERA_CORNERS, look.corner || this.cornerNow());
+      } else if (action === 'corner' && this.cameraOn()) look.corner = cameraNext(CAMERA_CORNERS, look.corner || this.cornerNow());
       else if (action === 'pause') { this.pause(!look.paused && !this.pausing); return; }
       else if (action === 'zoom') { look.zoom = !look.zoom; look.at = demoZoomAt(.5, .5); }
       else if (action === 'at' && look.zoom && value) look.at = demoZoomAt(value.x, value.y);

@@ -200,3 +200,10 @@ test('a paused demo sends its still once; again only with a snapshot for a windo
   assert.equal(demoMode.snapshot().still.buffer, picture);   // (in the snapshot itself: never before it)
   assert.equal(stills(), 1);
 });
+
+test('C without a camera leaves the demo\'s corner alone', () => {
+  const { demoMode } = looks(false);
+  demoMode.toggle();
+  demoMode.control('corner');
+  assert.equal(demoMode.look.corner, '');
+});
