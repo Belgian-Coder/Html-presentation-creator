@@ -10,25 +10,28 @@ zoom into a part of it; put one title line under it. From the presenter view's D
 
 **Not included (next part):** slide cues that start a demo, OBS scene switch, sound, YouTube chapter.
 
-**How.** One "look" of the demo in `demoMode`: `{ cam: 'on'|'small'|'off', corner: ''|corner, paused, zoom: 1|2, at: {x, y}, title }`.
+**How.** One look in `demoMode`: `{ cam: ''|'small'|'off', corner: ''|corner, paused, zoom: false|true, at: {x, y}, title }`.
+It lives in the presenting window and goes with the `demo` message and the snapshot. It is reset when the demo goes off
+or another window is chosen (the title text stays in its field until Stop sharing). Nothing is saved.
 
-- It lives in the presenting window, goes in the `demo` message (and the snapshot), and is reset when the demo stops being on
-  (the title text stays in its field until Stop sharing). Nothing is saved; the camera look kept in this browser is not changed.
-- Showing windows apply it to what a demo shows: the OBS camera box (`obsWindow.place()`, so the cutout list records it),
-  the `.demo-cam` copies, and the presenting camera bubble (`.cam-bubble`, by CSS on the deck). Demo off: each is as before.
-- Pause: the layer draws its current picture on the canvas and ignores new frames until resume; the stream keeps running.
-  A window that loads during a pause shows the current picture (it has no older one) and then freezes.
-- Zoom: CSS `transform: scale(2)` with `transform-origin` at `at` on video and canvas; the layer clips. The centre at first;
-  a click on the presenter view's preview moves it; arrows move it by a quarter of the shown part.
-- Title: a band at the bottom of the layer, `textContent` only, one line with ellipsis, readable at 1920x1080.
-- Keys, only while the demo is on (else they keep their meaning): **V** camera on / small / off, **C** next corner,
-  **K** pause, **Z** zoom, arrows pan while zoomed. In the audience window they go to the presenting window
-  (`demo-key {action}`), like O. Next, Back and slide numbers stay blocked. Letter keys off: the buttons still work.
-- Presenter view row: Camera, Corner, Pause, Zoom (all with `aria-pressed` or their state as words) and the title field.
-- Phone: unchanged (Demo on/off only).
+- **Camera:** applies to the OBS box (both branches of `obsWindow.place()`, so the cutout list records it; the stream stays
+  open while hidden), to the first `.demo-cam` copy (others hide once a corner is chosen) and to the presenting bubble
+  (CSS on the deck). The first Corner press goes on from the corner of the OBS camera, else of this browser's bubble.
+- **Pause:** the presenting window keeps one still and sends it (`demo-frame {still}`) after every `demo` message, so a
+  window that joins shows the old picture. No live frames and no new connection while paused. Class `is-paused` wins over
+  `is-relay`. No picture yet: pause says so and does nothing.
+- **Zoom 2x:** `at` is a fraction of the shared picture; the layer places the picture with `liveCropFit` (the Live screen
+  crop), so every window and shape agrees. A click on the preview moves it; Shift+arrows move by a quarter of the shown
+  part. The preview grows and outlines the shown part. Relay frames are 1920 wide while zoomed.
+- **Title:** a centred pill at the bottom, at most 44 % wide (clear of a camera in either corner), `textContent`, ellipsis.
+  Its field keeps its keys (`fieldKey`); Enter and Esc leave it.
+- **Keys, only while the demo is on:** V camera on / small / off (only when a camera is on; else V as always), C next corner,
+  K pause, Z zoom, Shift+arrows pan (not on a black screen). In the audience window they go to the presenting window
+  (`demo-key {action}`; no action = O). Letter keys off: the buttons still work.
+- Phone: unchanged.
 
-**Check:** unit tests of the look (cycle, reset, keys only while on, pan stays inside); the demo browser flow gets: each
-control changes the audience and OBS windows, pause holds the picture, a reloaded window gets the look, after Back to the
-slide the camera is where it was; guide pictures.
+**Check:** unit tests (cycle, reset, keys only while on, pan stays inside); the demo browser flow: controls change the
+audience window, pause holds the picture also after a reload, the camera is back after the demo, typing in the title
+runs no key; guide and release note.
 
 **Steps:** - [ ] look and message  - [ ] layers  - [ ] row and keys  - [ ] tests  - [ ] guide
