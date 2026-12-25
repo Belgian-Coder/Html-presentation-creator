@@ -130,8 +130,10 @@
     /** True when a camera shows that the look can act on. */
     cameraOn() {
       const scene = currentScene();
-      return !!(liveCamera.on || liveCamera.remote.on || liveCamera.inObs || (scene && scene.querySelector('.fx-webcam.is-on, .fx-livescreen.has-camera')));
+      return !!(liveCamera.on || liveCamera.remote.on || liveCamera.remote.live || liveCamera.inObs || (scene && scene.querySelector('.fx-webcam.is-on, .fx-livescreen.has-camera')));
     },
+    /** While the demo is on: the showing windows hear at once that the camera went on or off (C there acts on what they were told). */
+    cameraNews() { if (this.on && this.toldCamera !== this.cameraOn()) this.tell(); },
     /** The corner the camera is in now: the OBS window's, else the bubble's look in this browser. */
     cornerNow() {
       let place = liveCamera.inObs ? cameraPlaceFor(deck, currentScene()).place : liveCamera.look().corner;
@@ -186,7 +188,8 @@
       const windows = screenLink.windows('demo');
       if (this.on && !windows.length) { this.set(false); return; }   // (the last window that showed it is gone)
       this.direct = !!this.stream && windows.length > 0 && windows.map(win => screenLink.has('demo', win)).every(Boolean);
-      sendToPeer('demo', Object.assign({ on: this.on, ready: !!this.stream, direct: this.direct }, this.on ? { look: this.look, title: this.title, camera: this.cameraOn() } : null));
+      this.toldCamera = this.on && this.cameraOn();
+      sendToPeer('demo', Object.assign({ on: this.on, ready: !!this.stream, direct: this.direct }, this.on ? { look: this.look, title: this.title, camera: this.toldCamera } : null));
       const relay = this.on && !this.direct && !this.look.paused;
       if (relay && !this.relay) this.relay = setInterval(() => this.sendFrame(), LIVE_RELAY.everyMs);
       if (!relay && this.relay) { clearInterval(this.relay); this.relay = 0; }
@@ -375,6 +378,7 @@
       toggle.textContent = ui(this.on ? 'demo.back' : 'demo.show');
       toggle.setAttribute('aria-pressed', String(this.on));
       row.querySelector('.presenter-demo-stop').textContent = ui('fx.ls.stop');
+      this.cameraNews();   // (a camera turned on or off in this window)
       const look = this.look, camera = this.on && this.cameraOn();
       const texts = { cam: ui(look.cam === 'off' ? 'demo.camOff' : look.cam === 'small' ? 'demo.camSmall' : 'demo.camOn'), corner: ui('demo.corner'), pause: ui(look.paused ? 'fx.ls.resume' : 'fx.ls.pause'), zoom: ui('demo.zoom') };
       row.querySelectorAll('.presenter-demo-look').forEach(button => {
