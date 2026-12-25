@@ -164,7 +164,7 @@
     },
     /** The talk moved (operatorDesk): OBS gets the scene of the last OBS cue, when that is another one than before. */
     follow(items, pos, index, step) {
-      if (!this.linked || !this.known) return;
+      if (!this.linked || !this.known || audienceHold.on) return;   // (on Hold OBS keeps its scene; the release looks again, 12b)
       const name = obsSceneAt(items, pos, index, step);
       if (!name || name === this.scene) return;
       this.scene = name;
