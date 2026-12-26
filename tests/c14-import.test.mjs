@@ -49,7 +49,36 @@ test('every way to ask stays closed', () => {
     '@import url("https://evil/a;b.css") layer(x);', 'a { b: url("https://evil/t.png" }', 'a: url(x" https://evil)', '--a: url("data:x" ; b: url(https://evil/t.png)']) {
     assert.doesNotMatch(foreignCss(css), /evil|var\(/, css + ' -> ' + foreignCss(css));
   }
-  assert.equal(foreignCss('a { b: c } @import "x"; d { e: f }').replace(/\s+/g, ' '), 'a { b: c } d { e: f }');
-  assert.equal(foreignCss('a { @import "x" } d { e: f }'), 'a { } d { e: f }');
+  assert.equal(foreignCss('a { b: c } @import "x"; d { e: f }').replace(/\/\*\*\//g, '').replace(/\s+/g, ' '), 'a { b: c } d { e: f }');
+  assert.equal(foreignCss('a { @import "x" } d { e: f }'), 'a { /**/} d { e: f }');
   for (const own of ['a: url("data:image/png;base64,AA")', 'a: url(\'#g\')', 'a: url( data:x )', 'a: src("data:x")']) assert.equal(foreignCss(own), own);
+});
+
+test('taking an @import out joins nothing into an address or a tag', () => {
+  for (const css of ['a { b: u@import;rl(https://evil/t.png) }', 'a { b: u@import{}rl(https://evil/t.png) }', 'a { b: image-@import "x";set("https://evil/t.png") }',
+    'a { b: s@import "x";rc("https://evil/t.png") }', 'a { b: u\\72@import;l(https://evil/t.png) }', 'a { b: u\\72 @import;l(https://evil/t.png) }']) {
+    const out = foreignCss(css);
+    assert.doesNotMatch(out.replace(/\\72 ?/g, 'r'), /(url|image-set|src)\(\s*["']?https/, css + ' -> ' + out);
+  }
+  for (const css of ['@scope { p{--x:<@import;/style><@import;img src=x onerror=alert(1)>} }', '@scope { --a: <@import{}/style><@import{}script>x<@import{}/script>; }', 'a{b:<@import{};url(https://evil/t) onload=x>}']) {
+    const out = foreignCss(css);
+    assert.doesNotMatch(out, /<[a-z!\/?]/i, css + ' -> ' + out);
+  }
+});
+
+test('an unmatched ) in an @import, src( without quotes and each animation value are cleaned', () => {
+  assert.match(foreignCss('a { @import "x" ); } b { color: red; }'), /b \{ color: red; \}/);
+  assert.doesNotMatch(foreignCss('a { b: src(https://evil/t.png) }'), /evil/);
+  assert.doesNotMatch(foreignCss('a { b: url(\u0000#g) }'), /\u0000/);
+  for (const values of ['/*;url(https://evil/f.svg#x)', '";url(https://evil/f.svg#x)', 'url(data:x;url(https://evil/f.svg#x)']) {
+    const node = { localName: 'animate', matches: () => false, attributes: [{ name: 'values', value: values }], written: values, setAttribute(name, value) { this.written = value; }, removeAttribute() {}, querySelectorAll: () => [], getAttribute: () => 'filter', remove() {} };
+    cleanForeign(node);
+    assert.doesNotMatch(node.written, /evil/, values + ' -> ' + node.written);
+  }
+});
+
+test('a long run of escaped quotes stays quick', () => {
+  const started = Date.now();
+  for (const piece of ['\\"', "\\'"]) foreignCss('a{x:' + piece.repeat(100000));
+  assert.ok(Date.now() - started < 5000);
 });

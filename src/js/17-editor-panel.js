@@ -51,7 +51,7 @@
         Array.from(node.attributes).forEach(({ name, value }) => {
           if (/^data-tr-/.test(name)) { if (!plain) node.setAttribute(name, editorLanguages.cleanHtml(value)); }
           else if (/^(style|filter|mask|clip-path|fill|stroke|cursor|marker(-start|-mid|-end)?)$/.test(name)) { const kept = foreignCss(value); if (kept !== value) node.setAttribute(name, kept); }   // (a drawing's own attributes take url() too)
-          else if (/^(to|from|by|values)$/.test(name) && /^(set|animate|animateTransform|animateMotion)$/.test(node.localName)) { const kept = foreignCss(value); if (kept !== value) node.setAttribute(name, kept); }   // (an animation hands these to filter, mask or cursor)
+          else if (/^(to|from|by|values)$/.test(name) && /^(set|animate|animateTransform|animateMotion)$/.test(node.localName)) { const kept = (name === 'values' ? value.split(';') : [value]).map(foreignCss).join(';'); if (kept !== value) node.setAttribute(name, kept); }   // (an animation hands these to filter, mask or cursor; `values` is a list the browser splits at every ";")
           else if ((/^(src|poster|background)$/.test(name) && outside(value)) || (name === 'srcset' && listOutside(value)) || name === 'ping') node.removeAttribute(name);
           else if (/^(xlink:)?href$/.test(name) && !node.matches('a, area') && outside(value)) node.removeAttribute(name);
           else if (name === 'data-carried-rules') { const kept = foreignCss(value); if (editorCode.isElementSheet(kept, node.getAttribute('data-carried-css'))) node.setAttribute(name, kept); else node.removeAttribute(name); }

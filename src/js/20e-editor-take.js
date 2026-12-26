@@ -42,7 +42,7 @@
       this.corner = options.camera;
       this.title = document.title;
       deck.classList.add('is-take');
-      addEditorStyles();   // (the tab's cards and bar are editor styles, held back at start: without them they show unstyled for some seconds)
+      addEditorStyles();   // (held back at start)
       window.addEventListener('keydown', event => this.onKey(event), true);
       window.addEventListener('pagehide', () => this.release());
       this.segments = await this.stored();
@@ -116,7 +116,7 @@
         this.display = display;
         this.mode = await videoRecorder.narrow(track, this.options?.shape !== 'shorts');
         if (this.mode === 'other') { this.display = null; display.getTracks().forEach(item => item.stop()); return this.notStarted('take.wrongSurface', '', cut); }
-        track.addEventListener('ended', () => { if (this.phase === 'recording') this.stop(); });   // (Stop sharing in the browser's bar: what is recorded is kept)
+        track.addEventListener('ended', () => { if (this.phase === 'recording') this.stop(); });   // (Stop sharing: what is recorded is kept)
       }
       if (!this.mic && canRecordSound()) {
         this.mic = await microphone.openLive();
@@ -140,7 +140,7 @@
       if (cut) segment.retakes = { keep: cut.keep.map(kept => [kept.id, kept.cut]), drop: cut.drop };   // (the old end goes once the new one is there)
       const current = this.current = { segment, recorder, cut, chunks: [], seq: 0, writes: Promise.resolve(), started: performance.now() };
       if (cut && this.storeIsOld) current.unkept = current.forgotten = true;   // (the store keeps the older, whole take)
-      recorder.addEventListener('start', () => { current.started = performance.now(); current.begun = true; segment.at = Date.now(); segment.cues = segment.cues.slice(-1).map(([name, step]) => [name, step, 0]); });   // (the video's first moment: a kept transcript is timed from it, and the slide then shown is its first one)
+      recorder.addEventListener('start', () => { current.started = performance.now(); current.begun = true; segment.at = Date.now(); segment.cues = segment.cues.slice(-1).map(([name, step]) => [name, step, 0]); });   // (the video's first moment: a transcript is timed from it, its first slide is the one then shown)
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) this.saveChunk(current, event.data); });
       recorder.addEventListener('stop', () => runSafely('take', () => this.finish(current)));
       recorder.addEventListener('error', () => { if (this.current === current) { current.failed = true; this.stop(true); } });
@@ -150,10 +150,9 @@
       this.phase = 'recording';
       const heard = liveCaptions.on;
       transcriptKeeper.talkStarted();
-      if (!heard && liveCaptions.on) this.startedCaptions = true;   // (Keep a transcript: the captions listen while the take records)
+      if (!heard && liveCaptions.on) this.startedCaptions = true;   // (Keep a transcript: captions listen)
       this.mark();
       this.showBar();
-      this.tick();
       this.timer = setInterval(() => runSafely('take', () => this.tick()), this.TICK_MS);
     },
     /** The tab's sound and the voice as one track (a Web Audio mix); null when there is neither. */
@@ -174,7 +173,7 @@
       if (this.phase !== 'recording') return;
       this.mark();
       const ms = takeJoinPlan(this.current.cut ? this.current.cut.keep : this.segments).total + performance.now() - this.current.started;
-      const time = this.current.begun ? formatMinutesSeconds(ms / 1000) : ui('take.starting');   // (no video yet: the speaker waits)
+      const time = this.current.begun ? formatMinutesSeconds(ms / 1000) : ui('take.starting');
       document.title = ui('take.titleRecording', { time });
       if (this.bar) this.bar.querySelector('.take-time').textContent = time;
       shortsBar(this.options, this.bar, ms);
@@ -246,7 +245,7 @@
       this.current = null;
       if (this.segments.length) { this.showList(); return; }
       this.release();   // (the shared tab, the microphone and the camera go off)
-      this.phase = 'idle';   // (a first take that holds nothing: back to Start, not an empty list)
+      this.phase = 'idle';   // (nothing recorded)
       this.showStart('take.empty');
     },
 

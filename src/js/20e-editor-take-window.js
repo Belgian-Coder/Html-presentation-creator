@@ -75,7 +75,7 @@
     markInterface(bar);
     bar.setAttribute('role', 'toolbar');
     bar.setAttribute('aria-label', ui('take.recording'));
-    bar.innerHTML = '<i class="take-dot" aria-hidden="true"></i><span class="take-label"></span><span class="take-time">0:00</span>' +
+    bar.innerHTML = '<i class="take-dot" aria-hidden="true"></i><span class="take-label"></span><span class="take-time">' + ui('take.starting') + '</span>' +
       '<button type="button" class="take-camera-toggle"></button><button type="button" class="take-camera-move"></button><button type="button" class="take-stop"></button>';
     bar.querySelector('.take-label').textContent = ui('take.recording');
     bar.querySelector('.take-camera-move').textContent = ui('take.moveCamera');
