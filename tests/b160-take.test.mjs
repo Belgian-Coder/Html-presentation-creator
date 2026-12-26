@@ -25,7 +25,12 @@ function secondTab(recording, { note = true, storeIsOld = false, ms = 1000, vide
   const { takeRecorder, takeRetakenElsewhere } = load(['takeRecorder', ...fns], { DECK_ID: 'talk', navigator: { locks }, askToConfirm: () => true, showToast: text => words.push(text), ui: key => key, IDBKeyRange: { bound: low => low }, Blob });
   Object.assign(takeRecorder, { phase: 'list', segments: [], blobs: new Map(), leftInStore: [], storeIsOld, options: {}, blobOf: async item => ({ size: item.id === 'new' ? video : 5 }),
     forget: async ids => { forgotten.push(...ids); ids.forEach(id => stored.delete(id)); }, showList() { this.phase = 'list'; }, release() {}, showStart() {},
-    ask: async (mode, make, name) => name === 'chunks' ? (video === null ? null : { value: make({ count: () => video }) }) : ({ value: make({ put: item => { stored.set(item.id, item); }, delete: id => stored.delete(id), getAll: () => [...stored.values()].map(item => ({ ...item })) }, { delete: ([id]) => forgotten.push(id) }) }) });
+    async ask(mode, make, name) {
+      if (name === 'chunks') return video === null ? null : { value: make({ count: () => video }) };
+      const notes = { put: item => stored.set(item.id, item), delete: id => stored.delete(id), getAll: () => structuredClone([...stored.values()]) };
+      const chunks = { delete: ([id]) => forgotten.push(id), getAllKeys: () => ({ result: [...stored.keys()].filter(id => id !== 'new' || video).map(id => [id, 0]) }) };
+      return { value: make(notes, chunks) };
+    } });
   return { takeRecorder, takeRetakenElsewhere, forgotten, words, locks, stored };
 }
 
@@ -106,5 +111,20 @@ test('B172: a missing part or a discarded take blocks a retake from a stale list
     ids.forEach(id => stored.delete(id));
     assert.equal(await takeRetakenElsewhere(takeRecorder), true);
     assert.deepEqual(words, ['take.changedElsewhere']);
+  }
+});
+
+test('B175: a positive length without any video cannot hide a real take or open an empty list', async () => {
+  for (const recording of [true, false]) {
+    const { takeRecorder, stored } = secondTab(recording, { note: false });
+    const chunks = { getAllKeys: () => ({ result: [['a', 0], ['b', 0]] }) };
+    takeRecorder.ask = async (mode, make, names) => ({ value: make(names === 'chunks' ? chunks : {
+      getAll: () => structuredClone([...stored.values()]),
+    }, chunks) });
+    stored.set('empty', { id: 'empty', session: 'empty', at: 4, ms: 7, partial: true });
+    assert.deepEqual((await takeRecorder.stored()).map(note => note.id), ['a', 'b']);
+    stored.delete('a');
+    stored.delete('b');
+    assert.deepEqual(await takeRecorder.stored(), []);
   }
 });

@@ -87,20 +87,22 @@
     },
     /** `alone`: no tab records this take now. */
     async readStored(alone) {
-      const got = await this.ask('readonly', store => store.getAll());
-      let notes = (got && Array.isArray(got.value) ? got.value : []).filter(note => note && typeof note.id === 'string' && note.ms > 0)
+      let keys;
+      const got = await this.ask('readonly', (notes, chunks) => {
+        keys = chunks.getAllKeys();   // (the same snapshot as the notes, without loading the videos)
+        return notes.getAll();
+      }, ['segments', 'chunks']);
+      if (!got || !Array.isArray(got.value)) return [];
+      const video = new Set(keys.result.map(([id]) => id));
+      let notes = got.value.filter(note => note && typeof note.id === 'string' && note.ms > 0)
         .sort((first, second) => first.at - second.at).map(note => Object.assign(note, { cues: Array.isArray(note.cues) ? note.cues : [] }));
+      if (alone) await this.forget(notes.filter(note => note.retakes && !video.has(note.id)).map(note => note.id));
+      notes = notes.filter(note => video.has(note.id) && (alone || !note.retakes));
       const newest = notes[notes.length - 1];
       if (newest) notes = notes.filter(note => note.session === newest.session);   // (two tabs record apart: the newest take; an older one shows after Discard)
       for (const note of notes.filter(note => note.retakes)) {   // (closed during a retake: it replaces the old end if it holds video)
         const { keep, drop } = note.retakes;
-        if (!alone) { notes = notes.filter(other => other !== note); continue; }   // (another tab still records it: the old take stays whole)
-        if (!(await this.blobOf(note)).size) {
-          notes = notes.filter(other => other !== note);
-          const pieces = await this.ask('readonly', store => store.count(IDBKeyRange.bound([note.id, 0], [note.id, Number.MAX_SAFE_INTEGER])), 'chunks');
-          if (pieces && !pieces.value) await this.forget([note.id]);   // (it never held anything; a read that failed is tried again next time)
-          continue;
-        }
+        if (!(await this.blobOf(note)).size) { notes = notes.filter(other => other !== note); continue; }   // (try an unreadable video again next time)
         notes = notes.filter(other => !drop.includes(other.id));
         keep.forEach(([id, cut]) => { const kept = notes.find(other => other.id === id); if (kept) kept.cut = cut; });
         const cut = { keep: notes.filter(other => keep.some(([id]) => id === other.id)), drop };
