@@ -22,11 +22,11 @@ function secondTab(recording, { note = true, storeIsOld = false, ms = 1000, vide
   const forgotten = [], words = [], locks = lockStand();
   if (recording) locks.held.push({ name: 'deck-take-talk', mode: 'exclusive' });
   const stored = new Map([{ id: 'a', session: 'a', at: 1, ms: 5000 }, { id: 'b', session: 'a', at: 2, ms: 4000 }].concat(note ? [{ id: 'new', session: 'a', at: 3, ms, retakes: { keep: [['a', 2000]], drop: ['b'] } }] : []).map(item => [item.id, item]));
-  const { takeRecorder } = load(['takeRecorder', ...fns], { DECK_ID: 'talk', navigator: { locks }, askToConfirm: () => true, showToast: text => words.push(text), ui: key => key, IDBKeyRange: { bound: low => low }, Blob });
+  const { takeRecorder, takeRetakenElsewhere } = load(['takeRecorder', ...fns], { DECK_ID: 'talk', navigator: { locks }, askToConfirm: () => true, showToast: text => words.push(text), ui: key => key, IDBKeyRange: { bound: low => low }, Blob });
   Object.assign(takeRecorder, { phase: 'list', segments: [], blobs: new Map(), leftInStore: [], storeIsOld, options: {}, blobOf: async item => ({ size: item.id === 'new' ? video : 5 }),
     forget: async ids => { forgotten.push(...ids); ids.forEach(id => stored.delete(id)); }, showList() { this.phase = 'list'; }, release() {}, showStart() {},
     ask: async (mode, make, name) => name === 'chunks' ? (video === null ? null : { value: make({ count: () => video }) }) : ({ value: make({ put: item => { stored.set(item.id, item); }, getAll: () => [...stored.values()].map(item => ({ ...item })) }) }) });
-  return { takeRecorder, forgotten, words, locks, stored };
+  return { takeRecorder, takeRetakenElsewhere, forgotten, words, locks, stored };
 }
 
 test('a retake that still records: a second tab shows the old take whole and drops nothing', async () => {
@@ -97,4 +97,14 @@ test('B179: the changed-take message points back to Record a take in the editor'
   const advice = uiText('take.changedElsewhere');
   assert.ok(advice.includes(uiText('take.title')));
   assert.doesNotMatch(advice, /reload/i);
+});
+
+test('B172: a missing part or a discarded take blocks a retake from a stale list', async () => {
+  for (const ids of [['a'], ['a', 'b']]) {
+    const { takeRecorder, takeRetakenElsewhere, stored, words } = secondTab(false, { note: false });
+    takeRecorder.segments = await takeRecorder.stored();
+    ids.forEach(id => stored.delete(id));
+    assert.equal(await takeRetakenElsewhere(takeRecorder), true);
+    assert.deepEqual(words, ['take.changedElsewhere']);
+  }
 });

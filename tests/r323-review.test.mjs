@@ -38,7 +38,8 @@ test('Retake: a tab closed meanwhile keeps the new end when it holds video, and 
 });
 
 test('Retake with a full browser storage: the store keeps the old take, this tab has the new end, and Discard empties both', async () => {
-  const { takeRecorder, forgotten, words } = takeStub({ askToConfirm: () => true }), ask = takeRecorder.ask, current = retake([]);
+  const { takeRecorder, forgotten, words, stored } = takeStub({ askToConfirm: () => true }), ask = takeRecorder.ask, current = retake([]);
+  takeRecorder.segments.forEach(note => stored.set(note.id, note));
   Object.assign(takeRecorder, { stores: true, ask: async (mode, make, name) => (name === 'chunks' ? null : ask(mode, make)), release() {}, showStart() {} });
   takeRecorder.saveChunk(Object.assign(current, { seq: 0 }), new Blob(['video']));
   await takeRecorder.finish(current);

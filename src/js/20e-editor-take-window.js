@@ -73,7 +73,12 @@
     if (!take.segments.length || (!take.stores && !got)) return false;   // (nothing kept, or no storage at all)
     const known = new Set(take.segments.map(segment => segment.id).concat(take.leftInStore || []));
     const notes = got && Array.isArray(got.value) ? got.value : null;
-    let changed = !notes || notes.some(note => take.segments.some(segment => segment.id === note?.id && note.ms > segment.ms));   // (a failed read blocks; so does a part that another tab saw shorter)
+    const stored = new Map((notes || []).filter(Boolean).map(note => [note.id, note]));
+    let changed = !notes || take.segments.some(segment => {
+      const note = stored.get(segment.id);
+      if (note) return note.ms > segment.ms;
+      return !(take.storeIsOld && take.blobs.has(segment.id));   // (a part kept only in this tab never had a stored note)
+    });
     for (const note of (notes || []).filter(note => note && note.ms > 0 && note.session === take.segments[0].session && !known.has(note.id))) {
       const pieces = note.retakes && await take.ask('readonly', store => store.count(IDBKeyRange.bound([note.id, 0], [note.id, Number.MAX_SAFE_INTEGER])), 'chunks');
       if (!pieces || pieces.value) changed = true;   // (a retake left with no video changed nothing; a failed read blocks)
