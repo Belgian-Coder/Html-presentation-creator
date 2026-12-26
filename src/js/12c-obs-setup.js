@@ -57,8 +57,8 @@
   /** Where a camera box is, without its shape: one camera in one place needs no move. */
   function obsSpot(box) { return JSON.stringify({ x: box.x, y: box.y, width: box.width, height: box.height }); }
 
-  /** What of the OBS window's answer a set up stands on: C, B, Y or a new size changes it. */
-  function obsShape(report) { return JSON.stringify([report.way, report.box, report.more, report.width, report.height, report.placedCamera, report.key]); }
+  /** What of the OBS window's answer a set up stands on: C, Y, a new size or, for an opening, B changes it. */
+  function obsShape(report) { return JSON.stringify([report.way, report.box, report.more, report.width, report.height, report.placedCamera, report.way === 'opening' && report.key]); }
 
   const obsSetup = {
     CAMERA_KEY: DECK_ID + '-deck.obsCamera',

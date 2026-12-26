@@ -67,10 +67,11 @@
   /** True, saying so, when another tab retook `take` (takeRecorder) meanwhile: a second retake from this list would mix the two. Nothing in the store is touched: that tab may still record. */
   async function takeRetakenElsewhere(take) {
     const got = take.segments.length && await take.ask('readonly', store => store.getAll());
-    if (!got || !Array.isArray(got.value)) return false;
+    if (!take.segments.length || (!take.stores && !got)) return false;   // (nothing kept, or no storage at all)
     const known = new Set(take.segments.map(segment => segment.id).concat(take.leftInStore || []));
-    let changed = false;
-    for (const note of got.value.filter(note => note && note.ms > 0 && note.session === take.segments[0].session && !known.has(note.id))) {
+    const notes = got && Array.isArray(got.value) ? got.value : null;
+    let changed = !notes || notes.some(note => take.segments.some(segment => segment.id === note?.id && note.ms > segment.ms));   // (a failed read blocks; so does a part that another tab saw shorter)
+    for (const note of (notes || []).filter(note => note && note.ms > 0 && note.session === take.segments[0].session && !known.has(note.id))) {
       const pieces = note.retakes && await take.ask('readonly', store => store.count(IDBKeyRange.bound([note.id, 0], [note.id, Number.MAX_SAFE_INTEGER])), 'chunks');
       if (!pieces || pieces.value) changed = true;   // (a retake left with no video changed nothing; a failed read blocks)
     }

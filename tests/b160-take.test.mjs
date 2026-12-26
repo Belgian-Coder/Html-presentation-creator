@@ -69,6 +69,22 @@ test('a failed read of another retake keeps the take', async () => {
   assert.deepEqual([forgotten, words], [[], ['take.changedElsewhere']]);
 });
 
+test('a failed read of the notes keeps the take', async () => {
+  const { takeRecorder, forgotten, words } = secondTab(false, { note: false });
+  takeRecorder.segments = [{ id: 'a', session: 'a', ms: 5000 }, { id: 'b', session: 'a', ms: 4000 }];
+  takeRecorder.stores = true;
+  takeRecorder.ask = async () => null;
+  await takeRecorder.discard();
+  assert.deepEqual([forgotten, words], [[], ['take.changedElsewhere']]);
+});
+
+test('a tab that listed a recording while it was shorter does not discard the longer take', async () => {
+  const { takeRecorder, forgotten, words } = secondTab(false, { note: false });
+  takeRecorder.segments = [{ id: 'a', session: 'a', ms: 2000 }];
+  await takeRecorder.discard();
+  assert.deepEqual([forgotten, words], [[], ['take.changedElsewhere']]);
+});
+
 test('a retake whose tab is gone replaces the old end, as before, and lets the lock go', async () => {
   const { takeRecorder, forgotten, locks } = secondTab(false);
   assert.deepEqual((await takeRecorder.stored()).map(item => [item.id, item.cut]), [['a', 2000], ['new', undefined]]);
