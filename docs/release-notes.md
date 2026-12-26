@@ -2,6 +2,22 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
+## 1.0.22 (26 December 2026)
+
+*Record a take* can pause and counts down, and takes, *Set up OBS* and *Find* lose a set of faults.
+
+- *Record a take*: you can pause a recording and resume it.
+- *Record a take* counts 3, 2, 1 before it records.
+- *Record a take*: **Esc** closes Settings or the key list and the recording goes on.
+- *Record a take*: retakes, takes open in two tabs and failed saves no longer lose or bring back an ending.
+- *Record a take*: a retake that cannot start stops the screen share and the microphone.
+- **Set up OBS** lists what is left to do, one line each.
+- **Set up OBS** moves the camera to the slide on show, and never moves a source in another OBS.
+- **Set up OBS** tells you when the camera of an earlier scene stays behind.
+- *Find* with a translation shown marks only what it counts, and stays fast on long notes.
+- Editing a translated literal-code block keeps its original words.
+- Importing no longer drops an element's language.
+
 ## 1.0.21 (26 December 2026)
 
 *Record a take* is safer and clearer, and *Set up OBS* handles overlapping camera openings.
