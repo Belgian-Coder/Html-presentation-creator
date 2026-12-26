@@ -65,6 +65,7 @@ export async function r288b({ call, evaluate, waitFor, sleep, check, problems, s
   await evaluate(`(b => b && b.click())(document.querySelector('.editor-firstrun [data-firstrun="slides"]')); 1`); check(await waitFor(`!!document.querySelector('.editor-dialog:not([hidden]) .layout-finder input')`, Math.max(3 * 1000, 2000)),  'r288b B1: Add slides did not open + New slide'); await quiet(evaluate, 1000);
   await key('Escape', 'Escape', 27); await sleep(500);
   await evaluate(`(b => b && b.click())(document.querySelector('.editor-firstrun [data-firstrun="title"]')); 1`); check(await waitFor(`!!document.querySelector('.editor-canvas :is(h1, h2).is-editor-selected, .editor-canvas .is-editor-selected :is(h1, h2)')`, Math.max(3 * 700, 2000)),  'r288b B1: Write the title did not select the title'); await quiet(evaluate, 700);
+  check(await evaluate(`(t => !!t && t.contains(document.activeElement) && getSelection().toString().trim() === document.activeElement.textContent.trim())(document.querySelector('.editor-canvas :is(h1, h2)'))`), 'I24: Write the title left no cursor in the title, its words selected');
   await call('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false }); await sleep(700);
   first = await steps();
   check(first && !first.listShown && first.count === 'false', 'r288b B1: under 1500 px the First steps do not fold into their count ' + JSON.stringify(first));
