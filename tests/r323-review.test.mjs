@@ -137,3 +137,15 @@ test('two tabs that recorded apart are two takes: the newest is shown, the older
   assert.deepEqual((await takeRecorder.stored()).map(item => item.id), ['a', 'c']);
   assert.equal(stored.size, 3);
 });
+
+test('B168: a failed finish releases the recording lock exactly once', async () => {
+  const { takeRecorder } = takeStub();
+  let released = 0;
+  const current = { ...retake([new Blob(['video'])]), letGo: () => released++ };
+  takeRecorder.current = current;
+  takeRecorder.ask = async () => { throw new Error('store closed'); };
+  await assert.rejects(takeRecorder.finish(current), /store closed/);
+  await takeRecorder.finish(current);
+  assert.equal(released, 1);
+  assert.equal(takeRecorder.current, null);
+});

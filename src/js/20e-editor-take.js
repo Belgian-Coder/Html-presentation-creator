@@ -229,50 +229,53 @@
       if (current.finished) return;
       current.finished = true;
       this.phase = 'stopping';
-      clearInterval(this.timer);
-      this.composer = this.composer?.stop();
-      current.held = current.held?.free();   // (stopped while paused)
-      deck.classList.remove('is-take-recording');
-      this.removeBar();
-      document.title = this.title;
-      this.stopCaptions();
-      const segment = current.segment, blob = new Blob(current.chunks, { type: segment.mime.split(';')[0] });
-      segment.partial = false;
-      segment.ms = segment.ms || Math.round(this.passed(current));
-      if (blob.size && segment.ms > 0 && !(current.cut && current.failed)) {   // (failed: old end)
-        this.blobs.set(segment.id, blob);
-        await current.writes;
-        const noted = current.unkept ? null : await this.ask('readwrite', store => store.put(segment));   // (pieces are missing: never a note of the whole length)
-        if (current.cut && this.stores && (current.unkept || !noted || this.storeIsOld)) {   // (storage full, now or earlier: the store keeps the old take, this tab the new end)
-          const pieces = current.cut.drop;
-          this.leftInStore.push(...pieces);
-          this.storeIsOld = true;
-          this.segments = current.cut.keep;
-          if (!current.forgotten) await this.forget([segment.id]);
+      try {
+        clearInterval(this.timer);
+        this.composer = this.composer?.stop();
+        current.held = current.held?.free();   // (stopped while paused)
+        deck.classList.remove('is-take-recording');
+        this.removeBar();
+        document.title = this.title;
+        this.stopCaptions();
+        const segment = current.segment, blob = new Blob(current.chunks, { type: segment.mime.split(';')[0] });
+        segment.partial = false;
+        segment.ms = segment.ms || Math.round(this.passed(current));
+        if (blob.size && segment.ms > 0 && !(current.cut && current.failed)) {   // (failed: old end)
           this.blobs.set(segment.id, blob);
-          showToast(ui('take.notKept'));
-        } else if (current.cut) {
-          await this.drop(current.cut);
-          delete segment.retakes;
-          await this.ask('readwrite', store => store.put(segment));
-        } else if (this.stores && (current.unkept || !noted)) {   // (storage full at a first recording: the pieces that fit stay)
-          this.storeIsOld = true;
-          const partMs = Math.min(segment.ms, current.keptMs || 0);
-          const part = Object.assign({}, segment, { partial: true, ms: partMs, cues: segment.cues.filter((cue, at) => !at || (Number(cue[2]) || 0) < partMs) });
-          if (!current.kept || (!(await this.ask('readwrite', store => store.put(part))) && !current.noted)) {   // (nothing the list could show stays in the store: this tab keeps its copy)
-            await this.forget([segment.id]);
+          await current.writes;
+          const noted = current.unkept ? null : await this.ask('readwrite', store => store.put(segment));   // (pieces are missing: never a note of the whole length)
+          if (current.cut && this.stores && (current.unkept || !noted || this.storeIsOld)) {   // (storage full, now or earlier: the store keeps the old take, this tab the new end)
+            const pieces = current.cut.drop;
+            this.leftInStore.push(...pieces);
+            this.storeIsOld = true;
+            this.segments = current.cut.keep;
+            if (!current.forgotten) await this.forget([segment.id]);
             this.blobs.set(segment.id, blob);
+            showToast(ui('take.notKept'));
+          } else if (current.cut) {
+            await this.drop(current.cut);
+            delete segment.retakes;
+            await this.ask('readwrite', store => store.put(segment));
+          } else if (this.stores && (current.unkept || !noted)) {   // (storage full at a first recording: the pieces that fit stay)
+            this.storeIsOld = true;
+            const partMs = Math.min(segment.ms, current.keptMs || 0);
+            const part = Object.assign({}, segment, { partial: true, ms: partMs, cues: segment.cues.filter((cue, at) => !at || (Number(cue[2]) || 0) < partMs) });
+            if (!current.kept || (!(await this.ask('readwrite', store => store.put(part))) && !current.noted)) {   // (nothing the list could show stays in the store: this tab keeps its copy)
+              await this.forget([segment.id]);
+              this.blobs.set(segment.id, blob);
+            }
+            showToast(ui('take.notKept'));
           }
-          showToast(ui('take.notKept'));
+          this.segments.push(segment);
+        } else {
+          await current.writes;
+          await this.forget([segment.id]);
+          if (current.cut) showToast(ui('take.retakeEmpty'));
         }
-        this.segments.push(segment);
-      } else {
-        await current.writes;
-        await this.forget([segment.id]);
-        if (current.cut) showToast(ui('take.retakeEmpty'));
+      } finally {
+        this.current = null;
+        if (current.letGo) current.letGo();
       }
-      if (current.letGo) current.letGo();
-      this.current = null;
       if (this.segments.length) { this.showList(); return; }
       this.release();   // (the shared tab, the microphone and the camera go off)
       this.phase = 'idle';   // (nothing recorded)
