@@ -128,7 +128,7 @@
       const code = editorLanguages.code();
       if (!code || !element.closest('.editor-canvas')) return true;
       const part = element.closest('[data-tr-orig]');
-      return !!part && !part.matches('td[data-note]') && part.hasAttribute('data-tr-' + code);
+      return !!part && !part.matches('td[data-note]') && (part.hasAttribute('data-tr-' + code) || part.getAttribute('data-tr-orig') === '');   // (empty: a point or notes made in this language, whose words are saved as its translation, B134)
     },
     /** True when two text nodes of `block` do not read on: a line break, a block or a part that is never looked in (a counted number, a drawing) stands between them (round 319). */
     isApart(block, before, after) {

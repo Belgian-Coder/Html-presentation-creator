@@ -5,6 +5,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 ## Next release
 
 - **Present with OBS:** *Save the list* (Add me later) in the presenter view saves the list again.
+- *Find* with a translation shown marks the word that *Replace* changes, also in a list point you just added.
 
 ## 1.0.19 (25 December 2026)
 
