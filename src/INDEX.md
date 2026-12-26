@@ -253,7 +253,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/12c-obs-window.js [presenter], 426 lines: Section 12c: obsWindow (?view=obs): a clean slide window for OBS with the camera drawn in it or a key-colour opening; data-cam places it
 - js/12c-obs-camera-record.js [presenter], 163 lines: Section 12c: obsRecorder, the camera and microphone as their own file beside OBS (Add me later): the OBS window records into this browser, the presenter view shows it and saves it
 - js/12c-obs-markers.js [presenter], 136 lines: Section 12c: obsMarkers, retake and long-silence marks of an OBS take, kept by the presenter view and saved as a text list and as an EDL for DaVinci Resolve
-- js/12c-obs-link.js [presenter], 365 lines: Section 12c: obsLink, the link with OBS over obs-websocket 5 (this computer only): scenes by cue and during a demo, start and stop the recording; obsAuth and obsSceneAt
+- js/12c-obs-link.js [presenter], 370 lines: Section 12c: obsLink, the link with OBS over obs-websocket 5 (this computer only): scenes by cue and during a demo, start and stop the recording; obsAuth and obsSceneAt
 - js/12c-obs-setup.js [presenter], 249 lines: Section 12c: obsSetup, Set up OBS in Link with OBS: a new scene with the slides window, the colour key and the camera; and its pure crop, fit, place, name and colour helpers
 - js/12c-demo.js [presenter], 402 lines: Section 12c: demoMode, Demo mode: a window or screen chosen before the talk, shown full size over the slide in the audience and OBS windows at a press of Demo or O
 - js/12c-broadcast-overlay.js [presenter], 254 lines: Section 12c: broadcastOverlay (lower thirds), per-kind window rows. Closes the PRESENTER-ONLY block

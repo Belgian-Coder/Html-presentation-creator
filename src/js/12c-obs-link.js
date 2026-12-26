@@ -184,7 +184,7 @@
       const session = this.session;
       if (session && name === session.scene) return;   // (during a demo, the demo says whether its scene shows; it is never the way back)
       if (session && session.shown) { if (this.known.has(name)) session.back = name; if (!session.picked) return; }   // (a scene picked by hand is showing, not the demo's: the cue switches)
-      this.switchTo(name);
+      this.switchTo(name, true);
     },
     /** True while the demo's picture is what the audience sees. */
     demoShows() { return demoMode.on && !demoMode.look.paused && !audienceHold.on && !isBlank(); },
@@ -217,13 +217,14 @@
       if (!on) this.session = this.left = null;
     },
     /** The page or the shared screen goes: a switch still waiting for an answer is asked at once. */
-    hurry() { if (this.linked && this.sending && this.want) this.request('SetCurrentProgramScene', { sceneName: this.want }); },
+    hurry() { if (this.linked && this.sending && this.want && !(audienceHold.on && this.wantCue)) this.request('SetCurrentProgramScene', { sceneName: this.want }); },
     /** The scene about to go is remembered, when it can be a way back. */
     leave() { if (this.known && this.known.has(this.current) && this.current !== this.demoScene()) this.prior = this.current; },
     /** Asks OBS for a scene: one request at a time, the last one asked wins. */
-    switchTo(name) {
+    switchTo(name, cue = false) {
       this.leave();
       this.current = this.want = name;
+      this.wantCue = cue;
       if (!this.sending) this.sendScene();
     },
     async sendScene() {
@@ -236,7 +237,11 @@
         showToast(ui('obslink.missing', { names: name }));
       }
       if (name && !answer && this.session && this.session.scene === name) { this.session.scene = ''; this.session.shown = false; }   // (no such scene: cues switch as without one)
-      if (this.want !== name) { this.sendScene(); return; }
+      if (this.want !== name) {
+        if (!(audienceHold.on && this.wantCue)) { this.sendScene(); return; }
+        this.current = this.want = name;   // (on Hold the waiting cue is not sent; the release looks again)
+        this.scene = '';
+      }
       this.sending = false;
       if (answer) return;
       const now = await this.request('GetCurrentProgramScene');   // (refused: ask what OBS does show)
