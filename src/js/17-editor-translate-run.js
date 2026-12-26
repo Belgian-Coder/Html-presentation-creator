@@ -118,7 +118,7 @@
     async part(row, translate, code) {
       const rules = glossaryRules(this.glossary(), code), html = deckLanguages.readUnit(row.element);
       if (row.kind === 'notes') return editorLanguages.cleanHtml(await this.notes(html, translate, rules, code));
-      if (row.kind !== 'text') return editorLanguages.fromText(row.kind, translateDecode((await this.piece(translateEncode(html), translate, rules, code)).html));   // (a title, an alt text, a callout: plain words)
+      if (row.kind !== 'text') return editorLanguages.fromText(row.kind, translateDecode((await this.piece(translateEncode(row.kind === 'xmp' ? editorLanguages.toText(row.kind, html) : html), translate, rules, code)).html));   // (a title, an alt text, a callout: plain words)
       const done = (await this.piece(html, translate, rules, code)).html;
       return editorLanguages.TAG_TEST.test(done) ? editorLanguages.cleanHtml(done) : done;
     },

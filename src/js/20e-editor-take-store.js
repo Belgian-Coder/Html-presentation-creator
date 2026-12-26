@@ -152,8 +152,13 @@
     /** True for a stored retake without its mark: it failed and could not be deleted, or nothing proves that it is good, so it never replaces the old end. */
     retakeFailed(note) {
       if (!note.retakes) return false;
+      if (note.retakes.marked === undefined) return false;   // (stored by an older version: recovered as it did)
       if (!note.retakes.marked) return true;
       try { return localStorage.getItem(this.markKey(note.id)) === null; } catch (error) { return true; }
+    },
+    /** True only when a retake is known to have failed: its mark was set and is gone. One that is merely unproven stays in the store. */
+    retakeProvenFailed(note) {
+      try { return !!note.retakes.marked && localStorage.getItem(this.markKey(note.id)) === null; } catch (error) { return false; }
     },
     /** Publish the new ending, the cut and all deletions together, including when recovering a retake. */
     replaceEnd({ keep, drop }, segment) {
@@ -189,7 +194,7 @@
       const video = new Set(keys.result.map(([id]) => id));
       let notes = got.value.filter(note => note && typeof note.id === 'string' && note.ms > 0)
         .sort((first, second) => first.at - second.at).map(note => Object.assign(note, { cues: Array.isArray(note.cues) ? note.cues : [] }));
-      if (alone) await this.forget(notes.filter(note => note.retakes && (!video.has(note.id) || this.retakeFailed(note))).map(note => note.id));
+      if (alone) await this.forget(notes.filter(note => note.retakes && (!video.has(note.id) || this.retakeProvenFailed(note))).map(note => note.id));
       notes = notes.filter(note => video.has(note.id) && (alone || !note.retakes) && !this.retakeFailed(note));
       const newest = notes[notes.length - 1];
       if (newest) notes = notes.filter(note => note.session === newest.session);   // (two tabs record apart: the newest take; an older one shows after Discard)

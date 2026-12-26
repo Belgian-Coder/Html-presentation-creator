@@ -461,7 +461,7 @@
       if (!busy && (event.key === 'Enter' || event.key === ' ') && this.card?.contains(event.target)) { event.stopImmediatePropagation(); if (event.repeat) event.preventDefault(); return; }   // (a focused button of the card takes the key, not the talk's Next)
       const press = event.key === 'Enter' || event.key === ' ';
       if (press && (this.phase === 'recording' || this.phase === 'counting') && this.bar?.contains(event.target)) { event.stopImmediatePropagation(); if (event.repeat) event.preventDefault(); return; }
-      if (event.key !== 'Escape' && this.phase === 'recording' && this.current?.pausedAt != null) {
+      if (event.key !== 'Escape' && this.phase === 'recording' && this.current?.pausedAt != null && !(press && settingsPanel.isOpen())) {
         event.stopImmediatePropagation();
         if (event.ctrlKey || event.metaKey || event.altKey || (event.key !== 'F5' && /^(Tab|F\d+)$/.test(event.key))) return;   // (the browser's own: to the bar's buttons, full screen; F5 is blocked)
         event.preventDefault();
