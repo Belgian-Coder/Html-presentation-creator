@@ -115,3 +115,15 @@ test('a translation keeps no element whose text is written out unescaped', () =>
   for (const tag of ['script', 'style', 'noscript', 'iframe', 'xmp', 'noembed', 'noframes', 'plaintext']) assert.ok(removed.split(', ').includes(tag), tag);
 });
 
+test('a translation carries no translation mark inside it, and an imported slide no canvas mark', () => {
+  const dropped = [];
+  const inner = { attributes: ['data-tr-orig', 'data-tr-nl', 'class'].map(name => ({ name, value: '<img src=x onerror=alert(1)>' })), removeAttribute: name => dropped.push(name) };
+  const content = { querySelectorAll: selector => selector === '*' ? [inner] : [] };
+  const { editorLanguages } = load([['editorLanguages', '17-editor-languages.js']], { document: { createElement: () => ({ content, innerHTML: '' }) } });
+  editorLanguages.cleanHtml('x');
+  assert.deepEqual(dropped, ['data-tr-orig', 'data-tr-nl']);
+  const node = element('p', { 'data-tr-orig': '<img src=x onerror=alert(1)>' });
+  cleanForeign(node);
+  assert.equal(node.getAttribute('data-tr-orig'), null);
+});
+

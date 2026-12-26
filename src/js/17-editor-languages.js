@@ -254,7 +254,7 @@
       box.content.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => {
         const name = attribute.name.toLowerCase();
         const value = attribute.value.replace(/[\u0000-\u0020\u007f-\u009f\u00ad\u200b-\u200f\u2028\u2029\ufeff]/g, '');   // (the parser decoded &#9; and the like: what is left is what the browser reads)
-        const unsafe = /^on/.test(name) || /^(src|srcset|poster|background|action|formaction|data|ping|srcdoc|xlink:href)$/.test(name)
+        const unsafe = /^on|^data-tr-/.test(name) || /^(src|srcset|poster|background|action|formaction|data|ping|srcdoc|xlink:href)$/.test(name)
           || (name === 'href' && !/^(https?:|mailto:|#)/i.test(value))
           || (name === 'style' && /url\(|image-set\(|src\(|expression|@import|javascript:|\\|\/\*/i.test(value));
         if (unsafe) element.removeAttribute(attribute.name);
