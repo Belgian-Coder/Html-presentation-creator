@@ -62,9 +62,9 @@ test('the key colour as OBS writes it, free names, and no camera of OBS\'s own',
 
 // The request sequence, against a stand-in OBS that keeps its scenes and sources.
 const TITLE = 'My talk · OBS slides';
-function standIn({ way = 'opening', hasCamera = true, cameras = ['Webcam'], sources = [], windows = [TITLE], recording = false, streaming = false, fail = '', stored = '', video = 1080, mics = true, clash = false, marks = true, groups = [] } = {}) {
+function standIn({ way = 'opening', hasCamera = true, cameras = ['Webcam'], sources = [], windows = [TITLE], recording = false, streaming = false, fail = '', stored = '', video = 1080, mics = true, clash = false, uuids = false, changed = false, marks = true, groups = [] } = {}) {
   const obs = { scenes: ['Scene'], inputs: sources.map(source => ({ ...source })), current: 'Scene', sent: [], stored };
-  const report = { title: TITLE, way, box: hasCamera ? { x: 40, y: 250, width: 100, height: 100 } : null, width: 640, height: 360, ratio: 1, key: '#00b140', clash };
+  const report = { title: TITLE, way, box: hasCamera ? { x: 40, y: 250, width: 100, height: 100 } : null, width: 640, height: 360, ratio: 1, key: '#00b140', clash, ...(changed ? { changed } : {}) };
   const told = [];
   const items = names => ({ propertyItems: names.map(name => ({ itemName: name, itemValue: name + ':value', itemEnabled: true })) });
   const answers = {
@@ -72,8 +72,8 @@ function standIn({ way = 'opening', hasCamera = true, cameras = ['Webcam'], sour
     GetStreamStatus: () => ({ outputActive: streaming }),
     GetSceneList: () => ({ scenes: obs.scenes.map(sceneName => ({ sceneName })), currentProgramSceneName: obs.current }),
     GetInputList: data => ({ inputs: obs.inputs.filter(input => !data || !data.inputKind || input.inputKind === data.inputKind) }),
-    CreateScene: data => { obs.scenes.push(data.sceneName); return {}; },
-    CreateInput: data => { obs.inputs.push({ inputName: data.inputName, inputKind: data.inputKind, settings: data.inputSettings }); return { sceneItemId: obs.inputs.length }; },
+    CreateScene: data => { obs.scenes.push(data.sceneName); return uuids ? { sceneUuid: 'scene-1' } : {}; },
+    CreateInput: data => { obs.inputs.push({ inputName: data.inputName, inputKind: data.inputKind, settings: data.inputSettings }); return { sceneItemId: obs.inputs.length, ...(uuids ? { inputUuid: 'input-' + obs.inputs.length } : {}) }; },
     CreateSceneItem: () => ({ sceneItemId: 77 }),
     GetGroupList: () => ({ groups }),
     GetInputSettings: data => ({ inputSettings: obs.inputs.find(input => input.inputName === data.inputName).settings }),
@@ -319,4 +319,42 @@ test('the OBS window answers after the message that asked has been handled, or t
   handling = false;
   await until(() => sent.length);
   assert.deepEqual(plain(sent), [['obs-setup', 'report']]);
+});
+
+test('a failed press takes its scene and source out by their ids, so another one renamed meanwhile stays', async () => {
+  const stand = standIn({ way: 'window', fail: 'SetSceneItemTransform', uuids: true });
+  await stand.run();
+  assert.deepEqual([stand.data('RemoveInput'), stand.data('RemoveScene')], [[{ inputUuid: 'input-1' }], [{ sceneUuid: 'scene-1' }]]);
+});
+
+test('the OBS window closed during the press: it stops at once', async () => {
+  const stand = standIn({ way: 'window' });
+  const win = {};
+  let asked = 0;
+  stand.obsSetup.pause = async () => { if (++asked === 1) win.closed = true; stand.obsSetup.heard = null; };
+  await stand.obsSetup.run(win);
+  assert.equal(asked, 1);
+  assert.match(stand.note(), /noWindow/);
+});
+
+test('a screenshot that cannot be read yet is tried again', async () => {
+  const stand = standIn({ way: 'window' });
+  const pixels = stand.obsSetup.pixels;
+  let shots = 0;
+  stand.obsSetup.pixels = async url => { if (++shots === 1) throw new Error('decode'); return pixels(url); };
+  await stand.run();
+  assert.match(stand.note(), /^obslink\.setup\.done/);
+});
+
+test('a press that fails gives the OBS window its key colour back', async () => {
+  const stand = standIn({ fail: 'SetSceneItemTransform', changed: true });
+  await stand.run();
+  assert.equal(stand.told.at(-1).cmd, 'revert');
+  const obsWindow = obsWindowStand('opening', [0]);
+  obsWindow.marks = () => {};
+  assert.equal(obsWindow.setUpReport(7).changed, true);
+  obsWindow.obey({ cmd: 'revert', press: 6 });
+  assert.equal(obsWindow.color, 1);   // (another press's word: nothing)
+  obsWindow.obey({ cmd: 'revert', press: 7 });
+  assert.equal(obsWindow.color, 0);
 });

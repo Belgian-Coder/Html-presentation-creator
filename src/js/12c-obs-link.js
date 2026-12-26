@@ -129,10 +129,11 @@
     sceneList(type, data) {
       const name = type === 'SceneNameChanged' ? data.oldSceneName : data.sceneName, kept = [this.session, this.left].filter(Boolean);
       if (!this.known || !name) return;
+      let again = false;   // (the cue's scene is there now: the talk asks for it again)
       if (type === 'SceneCreated') {
         if (data.isGroup) return;
         this.known.add(name);
-        if (this.scene === name) this.scene = '';   // (made again: the cue switches to it)
+        if (this.scene === name) { this.scene = ''; again = true; }   // (made again: the cue switches to it)
       } else if (type === 'SceneRemoved') {
         if (!this.known.delete(name)) return;
         if (this.prior === name) this.prior = '';
@@ -144,13 +145,14 @@
         const next = data.sceneName;
         this.warned.add(name);   // (a request still waiting for the old name is refused: no message)
         this.known.add(next);
-        if (this.scene === next) this.scene = '';
+        if (this.scene === next) { this.scene = ''; again = true; }
         ['current', 'want', 'prior'].forEach(key => { if (this[key] === name) this[key] = next; });
         kept.forEach(item => ['scene', 'back'].forEach(key => { if (item[key] === name) item[key] = next; }));
         if (this.demoScene() === name) try { localStorage.setItem(this.DEMO_KEY, next); } catch (error) { /* storage blocked */ }
       }
       this.warned.delete(data.sceneName);
       this.checkScenes();
+      if (again) { operatorDesk.spot = ''; operatorDesk.check(); }
     },
     /** A request to OBS; resolves with its answer, or null when OBS refused it (`refused` then gets OBS's words). */
     request(requestType, requestData, refused) {

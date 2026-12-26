@@ -92,10 +92,13 @@
       let last = '';
       for (let tries = 0; tries < 40; tries++) {
         this.heard = null;
-        postToWindow(win, 'obs', { cmd: 'setup', marks });
+        if (obsLink.socket !== this.socket || !obsLink.linked) throw new Error(ui('obslink.closed'));
+        if (win.closed) break;
+        postToWindow(win, 'obs', { cmd: 'setup', marks, press: this.press });
         await this.pause(300);
         const report = this.heard;
         if (!report) continue;
+        if (report.changed) this.changed = true;   // (the window gave its key colour up: a press that fails gives it back)
         const now = JSON.stringify([report.width, report.height, report.ratio, report.way, report.box, report.key]);
         if (now === last) return report;
         last = now;
@@ -121,6 +124,7 @@
         inputName = free(sceneName + ' camera');
         item = await this.making('CreateInput', { sceneName, inputName, inputKind: 'dshow_input', inputSettings }, () => made.inputs.push(inputName));
         made.inputs.push(inputName);
+        made.ids[inputName] = item.inputUuid;
       };
       if (!inputName) await create({});   // (only a source can list the cameras)
       const cameras = obsCameras((await this.ask('GetInputPropertiesListPropertyItems', { inputName, propertyName: 'video_device_id' })).propertyItems);
@@ -158,7 +162,8 @@
           await this.pause(250);
           const shot = await this.ask('GetSourceScreenshot', { sourceName, imageFormat: 'png' }).catch(() => null);   // (no frame yet: OBS cannot draw it)
           if (!shot) continue;
-          const image = await this.pixels(shot.imageData);
+          const image = await this.pixels(shot.imageData).catch(() => null);   // (an empty picture: not drawn yet)
+          if (!image) continue;
           const crop = obsFindMarks(image.data, image.width, image.height, want);
           if (crop) return { report, crop };
         }
@@ -169,9 +174,12 @@
     async undo(made) {
       const quietly = (type, data) => this.ask(type, data).catch(() => {});
       if (made.back) await quietly('SetCurrentProgramScene', { sceneName: made.back });
-      for (const inputName of made.inputs) await quietly('RemoveInput', { inputName });
-      if (made.scene) await quietly('RemoveScene', { sceneName: made.scene });
+      // (by its id where OBS gives one: a name may belong to another scene by now)
+      for (const inputName of made.inputs) await quietly('RemoveInput', made.ids[inputName] ? { inputUuid: made.ids[inputName] } : { inputName });
+      if (made.scene) await quietly('RemoveScene', made.ids[made.scene] ? { sceneUuid: made.ids[made.scene] } : { sceneName: made.scene });
     },
+    /** A press that made nothing: the OBS window takes its key colour from before again. */
+    giveKeyBack(win) { if (this.changed) postToWindow(win, 'obs', { cmd: 'revert', press: this.press }); },
     /** Set up OBS. `win`: the OBS window, opened by the press (null: the browser blocked it). */
     async run(win) {
       if (this.busy || !obsLink.linked) return;
@@ -180,7 +188,9 @@
       this.socket = obsLink.socket;
       this.cameras = null;
       this.say(ui('obslink.setup.working'));
-      const made = { scene: '', inputs: [], back: '' };
+      const made = { scene: '', inputs: [], back: '', ids: {} };
+      this.press = Date.now();
+      this.changed = false;
       let step = ui('obslink.setup.step.check');
       try {
         if (!await this.idle()) { this.say(ui('obslink.setup.recording')); return; }
@@ -191,12 +201,13 @@
         const taken = new Set(scenes.scenes.map(scene => scene.sceneName).concat(inputs.inputs.map(input => input.inputName), groups.groups));   // (OBS keeps scenes, sources and groups in one list of names)
         const free = name => { const found = obsFreeName(name, taken); taken.add(found); return found; };
         const sceneName = free(this.SCENE);
-        await this.making('CreateScene', { sceneName }, () => { made.scene = sceneName; });
+        made.ids[sceneName] = (await this.making('CreateScene', { sceneName }, () => { made.scene = sceneName; })).sceneUuid;
         made.scene = sceneName;
         step = ui('obslink.setup.step.slides');
         const inputName = free(sceneName + ' window');
         const slides = await this.making('CreateInput', { sceneName, inputName, inputKind: 'window_capture', inputSettings: { cursor: false, client_area: true } }, () => made.inputs.push(inputName));
         made.inputs.push(inputName);
+        made.ids[inputName] = slides.inputUuid;
         await this.pickWindow(inputName, first.title);
         let camera = null;
         if (first.way === 'opening' && first.box) {
@@ -205,6 +216,7 @@
           if (!camera) throw new Error(ui('obslink.setup.noCamera'));
           if (camera.list) {
             await this.undo(made);
+            this.giveKeyBack(win);
             this.cameras = camera.list;
             this.say(ui('obslink.setup.pick'));
             return;
@@ -240,6 +252,7 @@
       } catch (error) {
         const lost = !obsLink.linked || obsLink.socket !== this.socket;
         await this.undo(made);
+        this.giveKeyBack(win);
         this.say(ui(lost ? 'obslink.setup.lost' : 'obslink.setup.failed', { step, why: error.message }));
       } finally {
         this.busy = false;

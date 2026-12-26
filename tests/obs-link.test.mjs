@@ -76,6 +76,16 @@ test('a cue switch still waiting when Hold starts is not sent; the release asks 
   assert.deepEqual(obs.state.sent, ['Demo app', 'Close']);
 });
 
+test('a cue scene made in OBS after the cue asked for it is switched to at once', async () => {
+  const obs = linkedObs();
+  obs.desk.cues = ['New'];
+  obs.desk.check();
+  await obs.answer(false);
+  while (obs.state.pending.length) await obs.answer(true, { currentProgramSceneName: 'Slides' });
+  obs.scenes('SceneCreated', { sceneName: 'New' });
+  assert.equal(obs.state.sent.filter(name => name === 'New').length, 2);
+});
+
 test('pause, Hold and black take the demo scene off, and the demo brings it back', async () => {
   for (const [start, end] of [[o => { o.demoMode.look.paused = true; }, o => { o.demoMode.look.paused = false; }], [o => { o.audienceHold.on = true; }, o => { o.audienceHold.on = false; }], [o => { o.state.blank = true; }, o => { o.state.blank = false; }]]) {
     const obs = linkedObs();
@@ -396,8 +406,7 @@ test('a cue scene renamed and made again is switched to', async () => {
   obs.desk.cues = ['Close'];
   obs.desk.check(); await obs.answer();
   await obs.scenes('SceneNameChanged', { oldSceneName: 'Close', sceneName: 'Close old' });
-  await obs.scenes('SceneCreated', { sceneName: 'Close' });
   obs.state.sent.length = 0;
-  obs.desk.check();
+  await obs.scenes('SceneCreated', { sceneName: 'Close' });   // (at once, without a step in the talk)
   assert.deepEqual(obs.state.sent, ['Close']);
 });

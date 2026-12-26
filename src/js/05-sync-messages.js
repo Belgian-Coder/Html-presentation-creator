@@ -84,7 +84,7 @@
     if (sync.isAudience && sync.waitingForSnapshot && !['snapshot', 'move', 'share', 'overlay'].includes(type)) return true;   // (the stream overlay's settings and lower thirds do not depend on the slide, and during a hold no snapshot comes)
     // the hold screen is up: the audience window takes no slide, click or video from the presenter until the hold ends (its snapshot then brings it to the slide)
     // (Set up OBS works during a hold too: its two words to the OBS window change no slide, and its corner marks must go)
-    if (type === 'obs' && ['setup', 'marks'].includes((payload || {}).cmd)) return !!(sync.isAudience && sync.waitingForSnapshot);
+    if (type === 'obs' && ['setup', 'marks', 'revert'].includes((payload || {}).cmd)) return !!(sync.isAudience && sync.waitingForSnapshot);
     if (audienceIsHeld() && !['demo', 'hold', 'snapshot', 'blank', 'move', 'share', 'mediacaptions', 'motion', 'calm', 'camera', 'image', 'laser', 'look', 'texts'].includes(type)) return true;
     // what the audience window does while it loads (going to its first slide) is not the presenter's: a Next pressed in
     // that moment would be undone. Its hello, which follows, puts both windows on the presenter's slide.
