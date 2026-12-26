@@ -4,6 +4,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+- *Record a take*'s list names each slide by its own heading, not its chapter.
 - *Record a take*: *Retake from here* asks first when slides recorded after it would be replaced.
 - A take you open again records on at its size, and a vertical one with its word close-ups.
 - While recording, **Esc** first ends zoom, the pen or the spotlight; the next **Esc** stops.

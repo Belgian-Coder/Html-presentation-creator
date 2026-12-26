@@ -65,7 +65,7 @@ test('a new presentation does not get the unreadable ASSETS block of the old one
 /** A first recording of three pieces, the third not stored (the browser's storage is full). */
 async function fullStorageTake() {
   const notes = [], toasts = [], forgotten = [];
-  const context = load([['finish', '20e-editor-take.js'], ['saveChunk', '20e-editor-take.js'], ['journal', '20e-editor-take.js']], {
+  const context = load([['finish', '20e-editor-take.js'], ['saveChunk', '20e-editor-take-store.js'], ['journal', '20e-editor-take-store.js']], {
     Blob, performance, deck: { classList: { remove() {} } }, document: {}, clearInterval() {}, ui: key => key, showToast: text => toasts.push(text),
   });
   const recorder = {

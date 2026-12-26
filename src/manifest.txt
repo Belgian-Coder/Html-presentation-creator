@@ -499,6 +499,7 @@ js/20e-editor-video-export.js
 js/20e-editor-take-shorts.js
 js/20e-editor-take-window.js
 js/20e-editor-take.js
+js/20e-editor-take-store.js
 js/20e-editor-transcript.js
 js/20f-editor-touch.js
 js/20f-editor-touch-start.js

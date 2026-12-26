@@ -99,7 +99,7 @@ test('after a save the swaps stay in this browser when the ASSETS block cannot b
 /** A recording of three pieces in a store that refuses the pieces `full(seq)` names; `stop`: finish it, else the tab closes. */
 async function recording(full, stop = true, retakes) {
   const notes = new Map(), pieces = [];
-  const context = load([['finish', '20e-editor-take.js'], ['saveChunk', '20e-editor-take.js'], ['journal', '20e-editor-take.js'], ['forget', '20e-editor-take.js']], {
+  const context = load([['finish', '20e-editor-take.js'], ['saveChunk', '20e-editor-take-store.js'], ['journal', '20e-editor-take-store.js'], ['forget', '20e-editor-take-store.js']], {
     Blob, performance, deck: { classList: { remove() {} } }, document: {}, clearInterval() {}, ui: key => key, showToast() {}, IDBKeyRange: { bound: low => ({ low }) },
   });
   const recorder = {

@@ -1,5 +1,5 @@
 //@ Section 20e: takeRecorder, Record a take (its window and its pure helpers: 20e-editor-take-window): you present the talk yourself in a new tab (keys, clicker, voice, a round camera bubble) and it becomes a video; Retake from a slide records on from there and the runs are joined.
-//@ uses: addEditorStyles, takeRetakenElsewhere, takeBarElement, takeDeckOf, wakeSound, takeLetGo, takeJoinPlan, takeRetakeCut, takeIsWhole, outputScope, cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, SHORTS, shortsComposer, shortsOptions, shortsBar, shortsCamera, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, titleOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui, ink, pointerTools, picturePopout, talkEnd (from 20e-editor-take-shorts, 20e-editor-take-window, 20e-editor-output-scope, 07-fx-live-camera, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts, 03-helpers-data, 09-controls-ink, 09-controls-pointer, 08-picture-popout, 08-talk-end)
+//@ uses: addEditorStyles, takeRetakenElsewhere, takeBarElement, takeDeckOf, wakeSound, takeLetGo, takeJoinPlan, takeRetakeCut, takeIsWhole, outputScope, cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, SHORTS, shortsComposer, shortsOptions, shortsBar, shortsCamera, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, slideHeadingOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui, ink, pointerTools, picturePopout, talkEnd (from 20e-editor-take-shorts, 20e-editor-take-window, 20e-editor-output-scope, 07-fx-live-camera, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts, 03-helpers-data, 09-controls-ink, 09-controls-pointer, 08-picture-popout, 08-talk-end)
 //@ where: editor-only
   /* ---- Record a take ----
      The editor's window (takeExport.open) picks size, type and corner, then opens a preview copy at
@@ -83,7 +83,7 @@
       plan.slides.forEach(visit => {
         const scene = scenes.find(item => item.dataset.name === visit.name), line = document.createElement('li');
         line.innerHTML = '<span class="take-slide-name"></span><span class="take-slide-time"></span><button type="button" class="is-secondary"></button>';
-        line.querySelector('.take-slide-name').textContent = scene ? titleOf(scene) : visit.name;
+        line.querySelector('.take-slide-name').textContent = scene ? slideHeadingOf(scene) : visit.name;
         line.querySelector('.take-slide-time').textContent = formatMinutesSeconds(visit.length / 1000);
         const retake = line.querySelector('button');
         retake.textContent = ui('take.retake');
@@ -265,7 +265,7 @@
       const record = () => this.begin(Math.max(0, scenes.findIndex(scene => scene.dataset.name === visit.name)), takeRetakeCut(this.segments, visit));
       if (!later) { record(); return; }
       const scene = scenes.find(item => item.dataset.name === visit.name);   // (a press on the card is a fresh click: the browser may still be asked to share)
-      this.showCard(ui('take.retakeTitle'), ui('take.retakeAsk', { name: scene ? titleOf(scene) : visit.name, count: later }), null,
+      this.showCard(ui('take.retakeTitle'), ui('take.retakeAsk', { name: scene ? slideHeadingOf(scene) : visit.name, count: later }), null,
         [['take.retake', record, false, 'video'], ['take.retakeKeep', () => this.showList(), true]]);
     },
     /** The end of the take goes, in this tab and in the store (a retake took its place). */
@@ -475,100 +475,3 @@
       if (this.phase === 'recording') this.stop();
       else if (this.joining) this.joining.cancelled = true;
     },
-
-    /* ---- This browser's store (IndexedDB): a note per segment, its video in pieces of a second ---- */
-    stores: false,     // true once the store answered (else the take lives in this tab only)
-    /** The database: a promise of it, or of null where the browser has none (a preview tab may have no storage). */
-    open() {
-      if (!this.dbPromise) this.dbPromise = openIdb('deck-takes', 1, TAKE_STORES, this.owner()).then(async db => { this.stores = true; await this.adoptOld(db); return db; }).catch(() => null);
-      return this.dbPromise;
-    },
-    /** The deck id this take is kept under (the deck that opened the tab). */
-    owner() { return (this.options && this.options.deck) || DECK_ID; },
-    /** Once: a take kept under this tab's own id (before takes were kept per deck) moves into the deck's store, then the old store goes. */
-    async adoptOld(db) {
-      const oldName = DECK_ID + '-deck-takes';
-      if (this.owner() === DECK_ID || !indexedDB.databases) return;
-      const names = await indexedDB.databases().then(list => list.map(item => item.name)).catch(() => []);
-      if (!names.includes(oldName)) return;
-      try {
-        const old = await openIdb('deck-takes', 1, TAKE_STORES);
-        const [notes, chunks] = await Promise.all([idbRun(old, 'segments', 'readonly', store => store.getAll()), idbRun(old, 'chunks', 'readonly', store => store.getAll())]);
-        await idbRun(db, ['segments', 'chunks'], 'readwrite', (segments, pieces) => { notes.forEach(note => segments.put(note)); chunks.forEach(piece => pieces.put(piece)); });
-        old.close();
-        indexedDB.deleteDatabase(oldName);
-      } catch (error) { console.warn('take: old store', error); }
-    },
-    /** One request on a store, as a promise of { value } (null when it failed). */
-    async ask(mode, make, storeName = 'segments') {
-      const db = await this.open();
-      if (!db) return null;
-      try { return { value: await idbRun(db, storeName, mode, make) }; } catch (error) { return null; }
-    },
-    /** Writes one piece of video (in order with the other writes of its segment) and the segment's note. */
-    saveChunk(current, blob) {
-      if (current.finished) return;   // (data after the segment was closed: its note stays as finish left it)
-      current.chunks.push(blob);
-      const seq = current.seq++;
-      current.writes = current.writes.then(() => current.unkept ? null : this.ask('readwrite', store => store.put({ id: current.segment.id, seq, blob }), 'chunks')).then(written => { if (!written) current.unkept = true; else if (!current.unkept) current.kept = (current.kept || 0) + 1; });   // (no piece after a gap)
-      this.journal(current);
-    },
-    /** Writes the note of the segment being recorded (its length and cues so far). */
-    journal(current) {
-      const note = Object.assign({}, current.segment, { cues: current.segment.cues.slice(), ms: current.segment.ms || Math.round(performance.now() - current.started) });
-      current.writes = current.writes.then(async () => {
-        if (current.unkept && current.segment.retakes) { if (!current.forgotten) { current.forgotten = true; await this.forget([note.id]); } return; }   // (a retake that does not fit: the old take stays whole, also when the tab closes now)
-        if (current.unkept && !current.kept) { await this.ask('readwrite', store => store.delete(note.id)); return; }   // (no video stored: no note)
-        if (current.unkept) note.ms = Math.min(note.ms, current.kept * 1000);
-        if (await this.ask('readwrite', store => store.put(note))) current.noted = true;
-      });
-    },
-    /** The take kept in this browser: its segments in order (one the tab left while recording counts up to its last stored second). */
-    async stored() {
-      const got = await this.ask('readonly', store => store.getAll());
-      let notes = (got && Array.isArray(got.value) ? got.value : []).filter(note => note && typeof note.id === 'string' && note.ms > 0)
-        .sort((first, second) => first.at - second.at).map(note => Object.assign(note, { cues: Array.isArray(note.cues) ? note.cues : [] }));
-      const newest = notes[notes.length - 1];
-      if (newest) notes = notes.filter(note => note.session === newest.session);   // (two tabs record apart: the newest take; an older one shows after Discard)
-      for (const note of notes.filter(note => note.retakes)) {   // (closed during a retake: it replaces the old end if it holds video)
-        const { keep, drop } = note.retakes;
-        if (!(await this.blobOf(note)).size) {
-          notes = notes.filter(other => other !== note);
-          const pieces = await this.ask('readonly', store => store.count(IDBKeyRange.bound([note.id, 0], [note.id, Number.MAX_SAFE_INTEGER])), 'chunks');
-          if (pieces && !pieces.value) await this.forget([note.id]);   // (it never held anything; a read that failed is tried again next time)
-          continue;
-        }
-        notes = notes.filter(other => !drop.includes(other.id));
-        keep.forEach(([id, cut]) => { const kept = notes.find(other => other.id === id); if (kept) kept.cut = cut; });
-        await this.drop({ keep: notes.filter(other => keep.some(([id]) => id === other.id)), drop });
-        delete note.retakes;
-        await this.ask('readwrite', store => store.put(note));
-      }
-      return notes;
-    },
-    /** The video of a segment: this tab's copy, else its stored pieces. */
-    async blobOf(segment) {
-      if (this.blobs.has(segment.id)) return this.blobs.get(segment.id);
-      const got = await this.ask('readonly', store => store.getAll(IDBKeyRange.bound([segment.id, 0], [segment.id, Number.MAX_SAFE_INTEGER])), 'chunks');
-      const blob = new Blob((got && Array.isArray(got.value) ? got.value : []).sort((first, second) => first.seq - second.seq).map(row => row.blob), { type: String(segment.mime || 'video/webm').split(';')[0] });
-      if (blob.size) this.blobs.set(segment.id, blob);   // (a read that failed is tried again)
-      return blob;
-    },
-    /** Deletes segments: their notes, their pieces and this tab's copies. */
-    async forget(ids) {
-      for (const id of ids) {
-        this.blobs.delete(id);
-        await this.ask('readwrite', store => store.delete(id));
-        await this.ask('readwrite', store => store.delete(IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER])), 'chunks');
-      }
-    },
-
-    /** A preview copy opened by Record a take (#?take=1080&format=auto&camera=bottom-right) starts its Start card once the page has started. */
-    fromAddress() {
-      const found = videoAddressOptions('take');
-      if (!found) return;
-      const camera = found.read('camera'), options = { ...shortsOptions(found), height: found.height, format: found.format, camera: CAMERA_CORNERS.includes(camera) ? camera : '', deck: takeDeckOf(location.hash, DECK_ID) };
-      setTimeout(() => this.setUp(options).catch(error => console.error('take', error)), 0);   // (after init: section 23)
-    },
-  };
-  takeRecorder.fromAddress();   // (read now: the first slide changes the address)

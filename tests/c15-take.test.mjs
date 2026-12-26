@@ -7,13 +7,13 @@ const cues = [['a', 0, 0], ['b', 0, 3000], ['c', 0, 6000]];
 
 test('B157: retake from an earlier slide asks first and records only after the press; the last slide records at once', () => {
   const calls = [];
-  const { takeRecorder, takeJoinPlan } = load(['takeJoinPlan', 'takeRetakeCut', 'takeRecorder'], { scenes: [{ dataset: { name: 'a' } }, { dataset: { name: 'b' } }, { dataset: { name: 'c' } }], titleOf: scene => scene.dataset.name, ui: (key, values) => key + (values ? ' ' + values.count : '') });
+  const { takeRecorder, takeJoinPlan } = load(['takeJoinPlan', 'takeRetakeCut', 'takeRecorder'], { scenes: [{ dataset: { name: 'a' } }, { dataset: { name: 'b' } }, { dataset: { name: 'c' } }], slideHeadingOf: scene => 'Heading ' + scene.dataset.name, ui: (key, values) => key + (values ? ' ' + values.name + ' ' + values.count : '') });
   Object.assign(takeRecorder, { phase: 'list', segments: [{ id: 's', ms: 9000, cut: null, cues }], begin: index => calls.push(['begin', index]), showList: () => calls.push('list'),
     showCard: (title, words, part, buttons) => calls.push([words, buttons]) });
   const visits = takeJoinPlan(takeRecorder.segments).slides;
   takeRecorder.retake(visits[1]);
   assert.equal(calls.length, 1, 'nothing records yet');
-  assert.equal(calls[0][0], 'take.retakeAsk 1', 'it says how many slides go');
+  assert.equal(calls[0][0], 'take.retakeAsk Heading b 1', 'it names the slide by its heading and says how many go');
   calls[0][1][1][1]();
   assert.deepEqual(calls.pop(), 'list', 'Keep the take goes back to the list');
   calls[0][1][0][1]();
