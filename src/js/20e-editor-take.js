@@ -1,5 +1,5 @@
 //@ Section 20e: takeRecorder, Record a take (its window and its pure helpers: 20e-editor-take-window): you present the talk yourself in a new tab (keys, clicker, voice, a round camera bubble) and it becomes a video; Retake from a slide records on from there and the runs are joined. The count-in and Pause: 20e-editor-take-pause.
-//@ uses: addEditorStyles, takeRetakenElsewhere, takeForget, takeLockName, takeHold, takeBarElement, takeDeckOf, wakeSound, takeLetGo, takeJoinPlan, takeRetakeCut, takeIsWhole, outputScope, cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, SHORTS, shortsComposer, shortsOptions, shortsBar, shortsCamera, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, slideHeadingOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui, ink, pointerTools, picturePopout, talkEnd (from 20e-editor-take-shorts, 20e-editor-take-window, 20e-editor-output-scope, 07-fx-live-camera, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts, 03-helpers-data, 09-controls-ink, 09-controls-pointer, 08-picture-popout, 08-talk-end)
+//@ uses: addEditorStyles, takeRetakenElsewhere, takeForget, takeLockName, takeHold, takeWatch, takeBarElement, takeDeckOf, wakeSound, takeLetGo, takeJoinPlan, takeRetakeCut, takeIsWhole, outputScope, cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, SHORTS, shortsComposer, shortsOptions, shortsBar, shortsCamera, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, restartCurrentSlide, firstSlideOfTalk, currentScene, slideHeadingOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui, ink, pointerTools, picturePopout, talkEnd, goToBox (from 20e-editor-take-shorts, 20e-editor-take-window, 20e-editor-output-scope, 07-fx-live-camera, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 08-navigation-2, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts, 03-helpers-data, 09-controls-ink, 09-controls-pointer, 08-picture-popout, 08-talk-end, 21c-goto)
 //@ where: editor-only
   /* ---- Record a take ----
      The editor's window (takeExport.open) picks size, type and corner, then opens a preview copy at
@@ -47,6 +47,12 @@
       this.title = document.title;
       deck.classList.add('is-take');
       addEditorStyles();   // (held back at start)
+      takeWatch.watch();
+      if (!this.wrappedGoTo && typeof goToBox !== 'undefined') {
+        this.wrappedGoTo = true;
+        const available = goToBox.available.bind(goToBox);
+        goToBox.available = () => available() && !deck.classList.contains('is-take');
+      }
       window.addEventListener('keydown', event => this.onKey(event), true);
       window.addEventListener('pagehide', () => this.release());
       this.segments = await this.stored();
@@ -155,10 +161,11 @@
       const current = this.current = { segment, recorder, cut, chunks: [], seq: 0, writes: Promise.resolve(), letGo, started: performance.now() };
       if (cut && this.storeIsOld) current.unkept = current.forgotten = true;   // (the store keeps the older, whole take)
       recorder.addEventListener('start', () => { current.started = performance.now(); segment.at = Date.now(); segment.cues = segment.cues.slice(-1).map(([name, step]) => [name, step, 0]); });   // (the video's first moment: a transcript is timed from it, its first slide is the one then shown)
-      recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) { current.begun = true; this.saveChunk(current, event.data); } });   // ("start" comes before any video: the first piece says it records, I25)
+      recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) { current.begun = true; this.saveChunk(current, event.data); } else { current.flushedAt = null; if (current.onFlush) current.onFlush(); } });   // ("start" comes before any video: the first piece says it records, I25)
       recorder.addEventListener('stop', () => runSafely('take', () => this.finish(current)));
       recorder.addEventListener('error', () => { if (this.current === current) { current.failed = true; this.stop(true); } });
-      goToSlide(index); if (state.step) goToStep(0);
+      takeWatch.watch();
+      if (state.currentIndex === index) restartCurrentSlide(); else { goToSlide(index); if (state.step) goToStep(0); }
       deck.classList.add('is-take-recording');
       if (!await this.countIn(current)) return;   // (cancelled: cancelCount has let everything go)
       current.started = performance.now();
@@ -189,13 +196,13 @@
     tick() {
       if (this.phase !== 'recording') return;
       this.mark();
-      const ms = takeJoinPlan(this.current.cut ? this.current.cut.keep : this.segments).total + this.passed(this.current), paused = this.current.pausedAt != null;
+      const ms = takeJoinPlan(this.current.cut ? this.current.cut.keep : this.segments).total + this.passed(this.current), paused = this.current.pausedAt != null && !this.current.pausing;
       const time = this.current.begun ? formatMinutesSeconds(ms / 1000) : ui('take.starting');
       document.title = ui(paused ? 'take.titlePaused' : 'take.titleRecording', { time });
       if (this.bar) this.bar.querySelector('.take-time').textContent = time;
       shortsBar(this.options, this.bar, ms);
       if (this.bar && paused) this.bar.querySelector('.take-label').textContent = ui('take.paused');
-      if (this.bar && this.current.begun) this.bar.querySelector('.take-pause').disabled = false;
+      if (this.bar && this.current.begun) this.bar.querySelector('.take-pause').disabled = !!this.current.pausing;
     },
 
     /** A cue [slide name, click, ms into the segment] when the slide or the click changed. */
@@ -250,7 +257,8 @@
           await this.ask('readwrite', store => store.put(segment));
         } else if (this.stores && (current.unkept || !noted)) {   // (storage full at a first recording: the pieces that fit stay)
           this.storeIsOld = true;
-          const part = Object.assign({}, segment, { partial: true, ms: Math.min(segment.ms, (current.kept || 0) * 1000, current.keptMs || 0) });
+          const partMs = Math.min(segment.ms, current.keptMs || 0);
+          const part = Object.assign({}, segment, { partial: true, ms: partMs, cues: segment.cues.filter((cue, at) => !at || (Number(cue[2]) || 0) < partMs) });
           if (!current.kept || (!(await this.ask('readwrite', store => store.put(part))) && !current.noted)) {   // (nothing the list could show stays in the store: this tab keeps its copy)
             await this.forget([segment.id]);
             this.blobs.set(segment.id, blob);
@@ -470,13 +478,15 @@
     /** The Camera button says whether the bubble is on; Move camera only shows with it. Pause becomes Resume while paused. During the count: the number, and Cancel in the place of Stop. */
     renderBar() {
       if (!this.bar) return;
-      const paused = this.current?.pausedAt != null && !this.current.resuming, pause = this.bar.querySelector('.take-pause');
+      const paused = this.current?.pausedAt != null && !this.current.resuming && !this.current.pausing, pause = this.bar.querySelector('.take-pause');
       this.bar.classList.toggle('is-paused', paused);
+      deck.classList[paused ? 'add' : 'remove']('is-take-paused');   // (a message shows: nothing records)
       this.bar.classList.toggle('is-counting', this.count > 0);
       this.bar.querySelector('.take-stop span').textContent = ui(this.count ? 'take.cancelJoin' : 'take.stop');
       this.bar.querySelector('.take-count').innerHTML = this.count ? '<b class="narr-count">' + this.count + '</b>' : '';   // (made again: each number pops, as in the Narration window)
       if (paused) this.bar.classList.remove('is-away');
       pause.innerHTML = uiIcon(paused ? 'play' : 'pause') + '<span>' + escapeHtml(ui(paused ? 'take.resume' : 'take.pause')) + '</span>';
+      if (this.current?.begun) pause.disabled = !!this.current.pausing;
       if (!paused) this.bar.querySelector('.take-label').textContent = ui(this.count ? 'editor.narrationCountingIn' : 'take.recording');
       const toggle = this.bar.querySelector('.take-camera-toggle');
       toggle.textContent = ui('take.camera');
@@ -496,7 +506,7 @@
       if (press && (this.phase === 'recording' || this.phase === 'counting') && this.bar?.contains(event.target)) { event.stopImmediatePropagation(); if (event.repeat) event.preventDefault(); return; }
       if (event.key !== 'Escape' && this.phase === 'recording' && this.current?.pausedAt != null) {
         event.stopImmediatePropagation();
-        if (event.ctrlKey || event.metaKey || event.altKey || /^(Tab|F\d+)$/.test(event.key)) return;   // (the browser's own: to the bar's buttons, full screen)
+        if (event.ctrlKey || event.metaKey || event.altKey || (event.key !== 'F5' && /^(Tab|F\d+)$/.test(event.key))) return;   // (the browser's own: to the bar's buttons, full screen; F5 is blocked)
         event.preventDefault();
         if (press && !event.repeat) this.resume();
         return;

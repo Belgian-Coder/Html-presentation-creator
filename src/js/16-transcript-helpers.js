@@ -124,7 +124,7 @@
   /** The lines of a transcript (times from `sessionAt`, a clock time) on the time line of a take made of segments [{ at (clock time), ms, cut, pauses: [[ms into it, length]] }] played one after the other:
       a line spoken while a segment recorded (in part) moves to that segment's place in the joined video; lines outside every kept part, or in a pause, are left out. */
   function transcriptForTake(lines, sessionAt, segments) {
-    const pieces = [];
+    const pieces = [], pauses = [];
     let total = 0;
     (segments || []).forEach(segment => {
       const ms = Math.max(0, Number(segment.ms) || 0), end = segment.cut == null ? ms : Math.max(0, Math.min(ms, segment.cut));
@@ -132,14 +132,18 @@
       (segment.pauses || []).concat([[end, 0]]).forEach(([pause, length]) => {   // (what was recorded up to each pause, then up to the end)
         const to = Math.min(pause, end);
         if (to > at) pieces.push({ segment, from: clock, to: clock + to - at, start: total + at });
-        clock += Math.max(0, to - at) + length;
+        clock += Math.max(0, to - at);
+        if (length > 0 && to < end) pauses.push([clock, clock + length]);   // (lines that start in a pause stay out, even if padded past resume)
+        clock += length;
         at = Math.max(at, to);
       });
       total += end;
     });
     const out = [];
     (lines || []).forEach(line => {
-      const at = sessionAt + line.start, until = sessionAt + line.end, heard = pieces.filter(item => at < item.to && until > item.from), piece = heard[0], last = heard.filter(item => item.segment === piece.segment).pop();   // (a line that began just before the recording counts from its start)
+      const at = sessionAt + line.start, until = sessionAt + line.end;
+      if (pauses.some(([from, to]) => at >= from && at < to)) return;
+      const heard = pieces.filter(item => at < item.to && until > item.from), piece = heard[0], last = heard.filter(item => item.segment === piece.segment).pop();   // (a line that began just before the recording counts from its start)
       if (!piece) return;
       out.push(Object.assign({}, line, { start: piece.start + Math.max(at, piece.from) - piece.from, end: last.start + Math.min(until, last.to) - last.from }));
     });

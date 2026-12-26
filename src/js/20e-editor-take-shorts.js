@@ -118,6 +118,7 @@
       const context = canvas.getContext('2d'), frames = shortsFrames(display.getVideoTracks()[0]), face = camera ? shortsVideo(camera) : null;
       const area = camera ? SHORTS.slide : SHORTS.middle, background = getComputedStyle(root).getPropertyValue('--color-background').trim() || '#000';
       let name = '', since = 0, crop = null, target = null;
+      const cropFor = sceneName => { const bounds = crops.get(sceneName); return bounds ? shortsCrop(bounds, area) : { x: 0, y: 0, width: 1, height: 1 }; };
       const pulse = document.createElement('i');   // (a shared element sends a picture only when it is painted again: this dot keeps a still slide coming)
       pulse.className = 'take-paint';
       pulse.setAttribute('aria-hidden', 'true');
@@ -125,7 +126,7 @@
       const draw = () => {
         pulse.classList.toggle('is-on');
         const scene = currentScene(), now = performance.now();
-        if (scene && scene.dataset.name !== name) { name = scene.dataset.name; since = now; const bounds = crops.get(name); target = bounds ? shortsCrop(bounds, area) : { x: 0, y: 0, width: 1, height: 1 }; }
+        if (scene && scene.dataset.name !== name) { name = scene.dataset.name; since = now; target = cropFor(name); }
         if (!crop) crop = target;
         else if (now - since > 200 && target) crop = { x: crop.x + (target.x - crop.x) * 0.25, y: crop.y + (target.y - crop.y) * 0.25, width: crop.width + (target.width - crop.width) * 0.25, height: crop.height + (target.height - crop.height) * 0.25 };   // (the old slide is still on screen at first)
         const slide = frames.read(), wide = slide ? slide.displayWidth : 0, high = slide ? slide.displayHeight : 0;
@@ -140,6 +141,14 @@
       const output = canvas.captureStream(30), track = output.getVideoTracks()[0];
       return {
         track,
+        snap() {
+          const scene = currentScene();
+          if (!scene) return;
+          name = scene.dataset.name;
+          since = 0;
+          crop = target = cropFor(name);
+          draw();
+        },
         stop() {
           clearInterval(timer);
           track.stop();

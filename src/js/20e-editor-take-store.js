@@ -1,6 +1,6 @@
 //@ Section 20e: takeRecorder, continued: the take in this browser's store (IndexedDB: a note per segment, its video in pieces of a second) and the start from the address.
 //@ inside: const takeRecorder = { ... } (from 20e-editor-take-pause; the object ends here)
-//@ uses: openIdb, idbRun, DECK_ID, takeDeckOf, takeHold, takeLockName, videoAddressOptions, shortsOptions, CAMERA_CORNERS, TAKE_STORES (from 03-helpers-data, 02-state, 20e-editor-take-window, 20e-editor-video-export, 20e-editor-take-shorts, 07-fx-live-camera, 20e-editor-take)
+//@ uses: openIdb, idbRun, DECK_ID, takeDeckOf, takeHold, takeLockName, videoAddressOptions, shortsOptions, CAMERA_CORNERS, TAKE_STORES, showToast, ui (from 03-helpers-data, 03c-interface, 04-texts, 02-state, 20e-editor-take-window, 20e-editor-video-export, 20e-editor-take-shorts, 07-fx-live-camera, 20e-editor-take)
 //@ where: editor-only
     /* ---- This browser's store (IndexedDB): a note per segment, its video in pieces of a second ---- */
     stores: false,     // true once the store answered (else the take lives in this tab only)
@@ -35,9 +35,14 @@
     saveChunk(current, blob) {
       if (current.finished) return;   // (data after the segment was closed: its note stays as finish left it)
       current.chunks.push(blob);
-      const seq = current.seq++, upTo = Math.round(this.passed(current));
-      current.writes = current.writes.then(() => current.unkept ? null : this.ask('readwrite', store => store.put({ id: current.segment.id, seq, blob }), 'chunks')).then(written => { if (!written) current.unkept = true; else if (!current.unkept) { current.kept = (current.kept || 0) + 1; current.keptMs = upTo; } });   // (no piece after a gap)
+      const seq = current.seq++, upTo = current.flushedAt != null ? current.flushedAt : Math.round(this.passed(current));
+      current.flushedAt = null;
+      current.writes = current.writes.then(() => current.unkept ? null : this.ask('readwrite', store => store.put({ id: current.segment.id, seq, blob }), 'chunks')).then(written => {
+        if (!written) { current.unkept = true; if (this.stores && current.pausedAt != null && !current.warned) { current.warned = true; showToast(ui('take.notKept')); } }
+        else if (!current.unkept) { current.kept = (current.kept || 0) + 1; current.keptMs = upTo; }
+      });   // (no piece after a gap)
       this.journal(current);
+      if (current.onFlush) current.onFlush();
     },
     /** Writes the note of the segment being recorded (its length and cues so far). */
     journal(current) {
@@ -45,8 +50,9 @@
       current.writes = current.writes.then(async () => {
         if (current.unkept && current.segment.retakes) { if (!current.forgotten) { current.forgotten = true; await this.forget([note.id]); } return; }   // (a retake that does not fit: the old take stays whole, also when the tab closes now)
         if (current.unkept && !current.kept) { await this.ask('readwrite', store => store.delete(note.id)); return; }   // (no video stored: no note)
-        if (current.unkept) note.ms = Math.min(note.ms, current.kept * 1000, current.keptMs);   // (a pause makes a piece shorter than a second)
+        if (current.unkept) { note.ms = Math.min(note.ms, current.keptMs); note.cues = note.cues.filter((cue, at) => !at || (Number(cue[2]) || 0) < note.ms); }   // (actual stored length, not 1 s per chunk)
         if (await this.ask('readwrite', store => store.put(note))) current.noted = true;
+        else if (this.stores && current.pausedAt != null && !current.warned) { current.warned = true; showToast(ui('take.notKept')); }   // (messages are hidden while it records: Stop says it then)
       });
     },
     /** The take kept in this browser: its segments in order (one the tab left while recording counts up to its last stored second). */

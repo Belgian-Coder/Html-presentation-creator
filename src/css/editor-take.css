@@ -3,6 +3,9 @@
 /*@ where: editor-only */
 /* ==== Record a take: the tab where you present and are recorded ==== */
 .deck.is-take-recording > :not(.stage, .glow, .take-bar, .take-source) { visibility: hidden !important; }   /* (the controls bar, messages and key hints: never in the video) */
+.deck.is-take-recording.is-take-paused > .toast { visibility: visible !important; }   /* (the store is full) */
+.stage.is-take-instant .scene, .stage.is-take-instant .scene * { transition: none !important; }
+.deck.is-take-held .stage *, .deck.is-take-held .stage *::before, .deck.is-take-held .stage *::after { animation-play-state: paused !important; }
 .take-card { overflow-y: auto; }
 .take-card .take-mic { min-width: min(360px, 80vw); text-align: left; }
 .take-card .take-mic:empty { display: none; }

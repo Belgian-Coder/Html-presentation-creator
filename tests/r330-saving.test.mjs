@@ -102,6 +102,7 @@ async function recording(full, stop = true, retakes) {
   const context = load([['finish', '20e-editor-take.js'], ['saveChunk', '20e-editor-take-store.js'], ['journal', '20e-editor-take-store.js'], ['forget', '20e-editor-take-store.js']], {
     Blob, performance, deck: { classList: { remove() {} } }, document: {}, clearInterval() {}, ui: key => key, showToast() {}, IDBKeyRange: { bound: low => ({ low }) },
   });
+  let now = 0;
   const recorder = {
     stores: true, storeIsOld: false, segments: [], blobs: new Map(), leftInStore: [], saveChunk: context.saveChunk, journal: context.journal, forget: context.forget,
     async ask(mode, make, storeName) {
@@ -114,11 +115,11 @@ async function recording(full, stop = true, retakes) {
     },
     showList() {},
     stopCaptions() {},
-    passed: () => 3000,
+    passed: () => now,
     removeBar() {},
   };
   const current = { segment: Object.assign({ id: 's', ms: 0, cues: [], mime: 'video/webm', partial: true }, retakes ? { retakes } : {}), cut: null, chunks: [], seq: 0, writes: Promise.resolve(), started: performance.now() - 3000 };
-  for (let n = 0; n < 3; n++) recorder.saveChunk(current, new Blob(['x']));
+  for (let n = 0; n < 3; n++) { now = (n + 1) * 1000; recorder.saveChunk(current, new Blob(['x'])); }
   if (stop) await context.finish.call(recorder, current); else await current.writes;
   return { recorder, notes, pieces };
 }
