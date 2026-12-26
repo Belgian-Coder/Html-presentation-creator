@@ -518,7 +518,7 @@ test('an opening with its own camera leaves the one on top; a place no camera ha
   assert.equal(moves(stand), before + 2, 'home shows and the camera is there');
 });
 
-test('a link lost during a move does not stop the camera following for good; a failed second press keeps the first one\'s camera (review 24)', async () => {
+test('a link lost during a move does not stop the camera following for good; a failed second press keeps the first one\'s camera (review 24)', { timeout: 10000 }, async () => {
   const stand = standIn({ overlap: true });
   await stand.run();
   const { obsSetup, obsLink } = stand, socket = obsLink.socket, send = socket.send;
