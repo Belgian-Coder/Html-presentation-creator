@@ -109,7 +109,8 @@
     /** The recording did not start: the Start card says why; after a retake (`cut`) the take is still whole, so its list comes back with the reason. */
     notStarted(problem, detail, cut) {
       this.phase = 'idle';
-      if (!cut) { this.release(); this.showStart(problem, detail); return; }   // (nothing records: the share, microphone and camera go off)
+      this.release();   // (nothing records: the share, microphone and camera go off)
+      if (!cut) { this.showStart(problem, detail); return; }
       this.showList();
       showToast(ui(problem, { error: detail || '' }));
     },
@@ -146,7 +147,7 @@
       if (!choice) { this.notStarted('take.unsupported', '', cut); return; }
       const letGo = await takeHold(takeLockName(this.owner()), cut ? 'exclusive' : 'shared');   // (a retake records alone; nobody deletes while a tab records)
       if (!letGo) { this.notStarted('take.recordingElsewhere', '', cut); return; }
-      if (cut && await takeRetakenElsewhere(this)) { letGo(); return; }
+      if (cut && await takeRetakenElsewhere(this)) { letGo(); this.release(); return; }
       let recorder;
       try {
         if (shorts) this.composer = shortsComposer.start(display, this.camera, this.options.crops, this.mode);

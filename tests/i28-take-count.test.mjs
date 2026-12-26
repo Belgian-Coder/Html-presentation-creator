@@ -237,3 +237,19 @@ test('the first cue uses the intended slide even after navigation in the last 25
   await tick(250);
   assert.deepEqual(plain(takeRecorder.current.segment.cues), [['b', 0, 0]]);
 });
+
+test('B171: a busy or changed take turns off the retake share and microphone', async () => {
+  for (const busy of [true, false]) {
+    const stopped = [];
+    const { takeRecorder } = countStand({ cut: CUT, extra: {
+      canRecordSound: () => true, microphone: { openLive: async () => ({}), close: () => stopped.push('mic') },
+      takeHold: async () => busy ? null : () => stopped.push('lock'),
+      takeRetakenElsewhere: async take => { take.showList(); return true; },
+    } });
+    takeRecorder.mixed = () => null;
+    const display = { getVideoTracks: () => [{ addEventListener() {} }], getTracks: () => [{ stop: () => stopped.push('share') }] };
+    await takeRecorder.record(display, 0, 1080, CUT);
+    assert.deepEqual(stopped.sort(), busy ? ['mic', 'share'] : ['lock', 'mic', 'share']);
+    assert.equal(takeRecorder.phase, 'list');
+  }
+});
