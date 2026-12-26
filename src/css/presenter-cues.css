@@ -29,6 +29,8 @@ html.is-view-operator { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); }
 .operator.is-cueless .op-clock { font-size: clamp(2rem, 9vmin, 6.4rem); }
 .op-now-pic { margin: 0 0 1.4vmin; }
 .op-now-pic .op-pic-frame { width: min(100%, 42vw, 72vmin); }   /* (round 303: about 40 % of the window, readable across the desk) */   /* (round 230: a talk with cues: the slide on show as a small picture over the Now cards) */
+/* (an active cue: the picture gives its room to the GO card) */
+.op-now:has(.op-card) .op-now-pic .op-pic-frame { width: min(100%, 28vw, 36vmin); }
 .op-pics { min-height: 0; overflow: hidden; container-type: size; display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); align-items: start; gap: 3vmin; }
 .op-pic { margin: 0; min-width: 0; display: grid; gap: 1vmin; }
 .op-pic figcaption { display: flex; gap: 1.2vmin; align-items: baseline; min-width: 0; font-family: var(--font-body); font-size: clamp(.75rem, 1.8vmin, 1.1rem); font-weight: 600; letter-spacing: var(--label-tracking); text-transform: uppercase; color: var(--op-muted); }

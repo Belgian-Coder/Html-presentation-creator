@@ -78,10 +78,11 @@
       const ready = SHARE_CARDS.filter(card => !later.includes(card)), first = SHARE_FIRST.map(id => ready.find(card => card.id === id)).filter(Boolean), rest = ready.filter(card => !first.includes(card));
       if (want && !first.some(card => card.id === want)) this.moreOpen = true;   // (a card in More formats that someone asked for: shown open)
       const cards = (list, from) => '<div class="share-cards" style="--share-cols:' + this.columnsFor(list.length) + '">' + list.map((card, n) => this.cardHtml(card, n + from)).join('') + '</div>';
-      grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + ' <label class="share-theme-only"><input type="checkbox" class="share-theme-only-box"' + (copyThemeOnly.on() ? ' checked' : '') + '> ' + escapeHtml(ui('share.themeOnly')) + '</label></p>' + outputScope.barHtml() + cards(first, 0) +
+      grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + '</p>' + outputScope.barHtml() + cards(first, 0) +
         (rest.length || later.length ? '<button type="button" class="share-more-toggle" aria-expanded="' + !!this.moreOpen + '" aria-controls="shareMore">' + uiIcon('chevron') + '<span>' + escapeHtml(ui(this.moreOpen ? 'share.fewerFormats' : 'share.moreFormats')) + '</span></button>' +
           '<div class="share-more" id="shareMore"' + (this.moreOpen ? '' : ' hidden') + '>' + (rest.length ? cards(rest, first.length) : '') +
-          (later.length ? '<h3 class="share-later-title">' + escapeHtml(ui('share.notReady')) + '</h3><div class="share-later">' + later.map(card => this.laterHtml(card)).join('') + '</div>' : '') + '</div>' : '') + '</div>';
+          (later.length ? '<h3 class="share-later-title">' + escapeHtml(ui('share.notReady')) + '</h3><div class="share-later">' + later.map(card => this.laterHtml(card)).join('') + '</div>' : '') + '</div>' : '') +
+        '<label class="share-theme-only"><input type="checkbox" class="share-theme-only-box"' + (copyThemeOnly.on() ? ' checked' : '') + '> ' + escapeHtml(ui('share.themeOnly')) + '</label></div>';
       const box = grid.querySelector('.share-box');
       outputScope.bindBar(box, () => box.querySelectorAll('.share-card[data-card]').forEach(element => { const card = SHARE_CARDS.find(entry => entry.id === element.dataset.card); if (card && !element.classList.contains('is-off')) this.refresh(element, card); }));   // (round 304: the slides of every card; an open receipt counts them again)
       this.holdFactsHeight(box);

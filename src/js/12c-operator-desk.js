@@ -290,6 +290,7 @@
       this.put('cues', signature, () => {
         const cards = box.querySelector('.op-cards');
         cards.replaceChildren(...active.map(cue => this.card(cue)));
+        this.scalePictures();   // (a card changes the picture frame: fit the slide again)
         const quiet = box.querySelector('.op-quiet');
         quiet.hidden = active.length > 0;
         quiet.textContent = ui(data.cues.length ? 'operator.nothingNow' : 'operator.noCues');

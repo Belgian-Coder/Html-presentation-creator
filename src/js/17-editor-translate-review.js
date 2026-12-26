@@ -76,7 +76,7 @@
       button.classList.toggle('is-primary', main);
       if (done) done.classList.toggle('is-primary', !main && !need);
       if (!machineTranslation.has() || !ready) { button.hidden = true; this.renderModel(null, need); return; }
-      button.hidden = false;
+      button.hidden = !machineTranslation.job && !need && !this.openRows().length;   // (nothing left to translate: no button that only says so)
       this.renderModel(button);
       if (machineTranslation.job) { button.textContent = ui('editor.aiCancel'); button.title = ''; return; }
       button.textContent = ui('editor.transMachine');

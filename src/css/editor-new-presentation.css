@@ -62,7 +62,7 @@
 .editor-dialog.is-from-share :is(label, .editor-field) { font-size: var(--fs-md); }   /* (the choices of a window opened from Share and export: 14 px like the cards) */
 .editor .editor-dialog-head button.editor-dialog-x[hidden] { display: none; }
 .editor .editor-dialog-head button.editor-dialog-x { margin-left: 6px; }
-.share-theme-only { display: flex; align-items: center; gap: 8px; margin-top: 8px; }   /* (the tick has a line of its own under the intro) */
+.share-theme-only { display: flex; align-items: center; gap: 8px; margin-top: 8px; }   /* (the tick has a line of its own under the cards) */
 .editor .share-theme-only input.share-theme-only-box { width: 16px; height: 16px; margin: 0; flex: none; }
 /* round 257: the notes window's preview shows each proposed slide as a small picture with its planned time; chapters are set apart; the dimmed "+ 2 points" */
 .outline-extra { color: var(--color-text-muted); }
