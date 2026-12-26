@@ -65,7 +65,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/talk-end-card.css, 28 lines: Section 8: the end card of a copy for viewing (js 08-talk-end talkEnd.cardElement): under the closing grid, Start over, Print / PDF and Reading view; the presenter's key hint under it; the curtain call card of the audience window
 - css/review-narrated.css, 128 lines: Section 8: review copy bar and comment window; continues in review-narrated-play.css
 - css/review-narrated-play.css, 157 lines: Section 8: narrated play (Start screen, pause note, caption box), lesson checkpoints and transcript; second part of review-narrated.css
-- css/presenter.css [presenter], 143 lines: Section 9: presenter view: the panel, its chips and top bar, the talk version button (the time card and the rest of the side column are in presenter-side.css). Opens the PRESENTER-ONLY block (the END mark is in presenter-cues.css)
+- css/presenter.css [presenter], 144 lines: Section 9: presenter view: the panel, its chips and top bar, the talk version button (the time card and the rest of the side column are in presenter-side.css). Opens the PRESENTER-ONLY block (the END mark is in presenter-cues.css)
 - css/presenter-side.css [presenter], 121 lines: Section 9: presenter view, side column second part: the time card and its bar, the live states, the speaker notes, voice follow, the control row and the More list. Inside the PRESENTER-ONLY block
 - css/presenter-panel.css [presenter], 111 lines: Section 9: presenter view, panel second part: the Set up box, the Next row (cue, next words, clicks left), the check row, the pace colours and the ready light (round 256)
 - css/presenter-routes.css [presenter], 223 lines: Section 9: presenter view, second part: talk versions (route picker), the slides and texts drawers, reduced motion
@@ -145,7 +145,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 20 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 416 lines: The settings panel markup (filled by the script): Quick (tiles, js 13-settings-quick), then a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY; a card's description is one line, the rest in its How it works fold; data-ui-viewer is the text of a copy for viewing
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 8230 lines, 509 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 8232 lines, 509 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/slide-texts.html, 132 lines: SLIDE TEXTS JSON block: the few words the effects draw inside a slide, in the slides' language (en, nl, fr)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
@@ -163,7 +163,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/03c-interface.js, 417 lines: Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles and their arrow keys, toast, fadeOut, playAgain, announce, choiceAria, isTabStop, trapTab, the tab keys, the Needs internet mark)
 - js/03d-zip.js, 126 lines: Section 3d: zipWriter, the one zip writer (stored, or deflated by the browser's CompressionStream) (the editor's exports: slides as pictures, PowerPoint, carousel, show pack; the transcript's subtitles), and zipTextFiles
 - js/04-texts.js, 126 lines: Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block
-- js/04b-languages.js, 315 lines: Section 4b: deckLanguages, the language of the slides (data-tr-CODE written into the slides at start)
+- js/04b-languages.js, 323 lines: Section 4b: deckLanguages, the language of the slides (data-tr-CODE written into the slides at start)
 - js/05-sync.js, 183 lines: Section 5: reduced and calm motion, window sync (the sync object, sending to the other window) and WINDOW_KINDS, the one table of window kinds
 - js/05-sync-messages.js, 362 lines: Section 5: window sync, receiving: messages from the other window (handlePeerMessage, applyPeerMessage), the snapshot and talkResume (a reload keeps the talk's place)
 - js/05b-numbers.js, 139 lines: Section 5b: numbers as people write them (parseWrittenNumber, formatWrittenNumber, writtenDecimalSign) and as the shown language writes them (numberText, percentText, moneyText, numberGroupFrom, sampleNumberIn)
@@ -254,7 +254,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/12c-obs-camera-record.js [presenter], 163 lines: Section 12c: obsRecorder, the camera and microphone as their own file beside OBS (Add me later): the OBS window records into this browser, the presenter view shows it and saves it
 - js/12c-obs-markers.js [presenter], 136 lines: Section 12c: obsMarkers, retake and long-silence marks of an OBS take, kept by the presenter view and saved as a text list and as an EDL for DaVinci Resolve
 - js/12c-obs-link.js [presenter], 372 lines: Section 12c: obsLink, the link with OBS over obs-websocket 5 (this computer only): scenes by cue and during a demo, start and stop the recording; obsAuth and obsSceneAt
-- js/12c-obs-setup.js [presenter], 326 lines: Section 12c: obsSetup, Set up OBS in Link with OBS: a new scene with the slides window, the colour key and the camera; and its pure crop, fit, place, name and colour helpers
+- js/12c-obs-setup.js [presenter], 346 lines: Section 12c: obsSetup, Set up OBS in Link with OBS: a new scene with the slides window, the colour key and the camera; and its pure crop, fit, place, name and colour helpers
 - js/12c-demo.js [presenter], 402 lines: Section 12c: demoMode, Demo mode: a window or screen chosen before the talk, shown full size over the slide in the audience and OBS windows at a press of Demo or O
 - js/12c-broadcast-overlay.js [presenter], 254 lines: Section 12c: broadcastOverlay (lower thirds), per-kind window rows. Closes the PRESENTER-ONLY block
 - js/12d-phone-remote-codec.js, 188 lines: Section 12d: remoteCodec, the pure helpers of Phone as remote: a WebRTC description made small (packed or deflated), split into QR codes and joined again, the typed code, and the phone's messages checked
@@ -427,7 +427,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/18-editor-canvas-fx.js [editor], 311 lines: Section 18: editorFxDrawings and the start of `editorCanvas`: its fields, typing and points; continues in 18-editor-canvas-show
 - js/18-editor-canvas-show.js [editor], 108 lines: Section 18: editorCanvas methods for showing the slide on the canvas (decimal marks, the copy of the slide, its texts made editable), second part of 18-editor-canvas
 - js/18-editor-canvas-2.js [editor], 334 lines: Section 18: editorCanvas methods for scrolling, fitting, typing, inserting blocks and pictures, second half of 18-editor-canvas
-- js/18-editor-canvas-3.js [editor], 140 lines: Section 18: editorCanvas methods for the clean copy, writing the canvas back into the model, change, appear and leaving, and typing input; third part of 18-editor-canvas; continues in 18-editor-canvas-4
+- js/18-editor-canvas-3.js [editor], 150 lines: Section 18: editorCanvas methods for the clean copy, writing the canvas back into the model, change, appear and leaving, and typing input; third part of 18-editor-canvas; continues in 18-editor-canvas-4
 - js/18-editor-canvas-4.js [editor], 264 lines: Section 18: editorCanvas methods for typed numbers, bullet points and the text tail, fourth part of 18-editor-canvas
 - js/18-canvas-select.js [editor], 289 lines: Section 18: editorCanvas methods for selecting an element, the counting-number and chart fields; continues in 18-canvas-select-numbers
 - js/18-canvas-select-numbers.js [editor], 253 lines: Section 18: editorCanvas methods for numbers typed in place, picture placeholders, double-click, marquee and body drag, second half of 18-canvas-select
@@ -487,7 +487,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20-editor-gallery.js [editor], 207 lines: Section 20: editorGallery, the one gallery pane (animations, slide transitions, text styles, themes, and the panel fields font, border, space inside, shadow, speed, progress line, footer, logo corner): tiles with a small demo, the current one marked, a preview while the pointer is on a tile (the tile and the preview are shared with Settings: js 3). Also emptyState (a small picture and one next step)
 - js/20-insert-gallery.js [editor], 228 lines: Section 20: editorInsert, the + Insert gallery: tabs (Blocks, Shapes, Icons), a tile per kind with a small live picture of the real block, a ghost on the slide where it will land, and dragging a tile onto the slide
 - js/20-editor-comments.js [editor], 213 lines: Section 20: editorComments, the author's side of comments: avatar pins on the canvas and the Comments tab (threads, resolve, reply, jump)
-- js/20-editor-find.js [editor], 359 lines: Section 20: editorFind, the floating Find and replace bar (Ctrl+H / Ctrl+F): a match count, the matches lit on the slide, previous and next, Replace and Replace all
+- js/20-editor-find.js [editor], 354 lines: Section 20: editorFind, the floating Find and replace bar (Ctrl+H / Ctrl+F): a match count, the matches lit on the slide, previous and next, Replace and Replace all
 - js/20b-editor-motion.js [editor], 224 lines: Section 20b: easingFunction and the start of `editorMotion`: quick animations; continues in 20b-motion-mine
 - js/20b-motion-mine.js [editor], 218 lines: Section 20b: editorMotion methods for my animations, saving and applying them
 - js/20b-motion-timeline.js [editor], 161 lines: Section 20b: editorMotion methods for the timeline of the Animations tab (ruler, rows, playhead)

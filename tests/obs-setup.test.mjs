@@ -77,6 +77,7 @@ function standIn({ way = 'opening', hasCamera = true, cameras = ['Webcam'], sour
     CreateInput: data => { obs.inputs.push({ inputName: data.inputName, inputKind: data.inputKind, settings: data.inputSettings }); return { sceneItemId: obs.inputs.length, ...(uuids ? { inputUuid: 'input-' + obs.inputs.length } : {}) }; },
     CreateSceneItem: () => ({ sceneItemId: 77 }),
     GetGroupList: () => ({ groups }),
+    GetSceneItemList: data => ({ sceneItems: obs.others ? [{ sceneItemId: 2, sourceName: 'Desktop' }] : [{ sceneItemId: 2, sourceName: (data.sceneName || 'Talk slides') + ' camera' }] }),
     GetInputSettings: data => ({ inputSettings: obs.inputs.find(input => input.inputName === data.inputName).settings }),
     GetInputPropertiesListPropertyItems: data => data.propertyName === 'window' ? items(windows.map(name => '[chrome.exe]: ' + name + ' - Google Chrome')) : items(cameras),
     GetSourceScreenshot: () => ({ imageData: 'data:' }),
@@ -132,7 +133,7 @@ test('the opening way: scene, window, camera, crop, fit, key and camera under th
   assert.equal(stand.data('SetSceneItemIndex')[0].sceneItemIndex, 0);
   assert.equal(stand.obs.current, 'Talk slides');
   assert.deepEqual(plain(stand.told.filter(said => said.cmd === 'marks').at(-1)), { cmd: 'marks' });
-  assert.equal(stand.note(), 'obslink.setup.done {"scene":"Talk slides"} obslink.setup.cue {"scene":"Talk slides"}');
+  assert.equal(stand.note(), 'obslink.setup.done {"scene":"Talk slides"}\nobslink.setup.cue {"scene":"Talk slides"}');
   leavesAlone(stand, ['Scene']);
 });
 
@@ -231,7 +232,7 @@ test('marks OBS cannot see: the step says so, the marks go and nothing stays', a
 test('what is left to do is named: a small output, no microphone, a key colour on the slides', async () => {
   const stand = standIn({ video: 720, mics: false, clash: true });
   await stand.run();
-  assert.equal(stand.note(), 'obslink.setup.done {"scene":"Talk slides"} obslink.setup.small {"size":"1280 × 720"} obslink.setup.noMic obslink.setup.clash obslink.setup.cue {"scene":"Talk slides"}');
+  assert.equal(stand.note(), 'obslink.setup.done {"scene":"Talk slides"}\nobslink.setup.small {"size":"1280 × 720"}\nobslink.setup.noMic\nobslink.setup.clash\nobslink.setup.cue {"scene":"Talk slides"}');
 });
 
 test('a blocked OBS window makes nothing; a link that closes midway does not leave the press hanging', async () => {
@@ -330,6 +331,7 @@ test('a talk camera beside a placed camera is still set up', () => {
   const slides = [{ getAttribute: () => null, querySelector: () => ({}) }];
   const obsWindow = obsWindowStand('opening', [], true, slides);
   assert.equal(obsWindow.setUpReport().placedCamera, undefined);
+  assert.equal(obsWindow.setUpReport().overlap, true);   // (B163: the message asks to keep OBS linked)
 });
 
 test('the OBS window reports way, place, size and a key colour free of the slides', () => {
@@ -606,3 +608,64 @@ test('B pressed during a setup that makes no key does not stop it', async () => 
   assert.match(stand.note(), /obslink\.setup\.done/);
 });
 
+const whole = { x: 0, y: 0, width: 640, height: 360 };
+
+test('B170: B does not stop an opening with no camera, and is seen while the earlier camera moves home', async () => {
+  const none = standIn({ hasCamera: false });
+  const report = none.obsSetup.windowReport.bind(none.obsSetup);
+  let asked = 0;
+  none.obsSetup.windowReport = async (...args) => { const answer = await report(...args); return ++asked > 2 ? { ...answer, key: '#0000ff' } : answer; };
+  await none.run();
+  assert.match(none.note(), /obslink\.setup\.done/);
+
+  const stand = standIn({ overlap: true });
+  await stand.run();
+  await stand.obsSetup.follow(word(whole));
+  const ask = stand.obsSetup.windowReport.bind(stand.obsSetup), move = stand.obsSetup.move.bind(stand.obsSetup);
+  let pressed = false;
+  stand.obsSetup.move = (...args) => { pressed = true; return move(...args); };
+  stand.obsSetup.windowReport = async (...args) => { const answer = await ask(...args); return pressed ? { ...answer, key: '#0000ff' } : answer; };
+  stand.obsSetup.latest = null;
+  await stand.run();
+  assert.match(stand.note(), /obslink\.setup\.changed/);
+});
+
+test('B180: another display scale during the press stops it', async () => {
+  const stand = standIn();
+  const report = stand.obsSetup.windowReport.bind(stand.obsSetup);
+  let asked = 0;
+  stand.obsSetup.windowReport = async (...args) => { const answer = await report(...args); return ++asked > 2 ? { ...answer, ratio: 1.25 } : answer; };
+  await stand.run();
+  assert.match(stand.note(), /obslink\.setup\.changed/);
+});
+
+test('B167, B176: a second press names the earlier scene whose camera stays away or no longer moves', async () => {
+  const stand = standIn({ overlap: true });
+  await stand.run();
+  await stand.obsSetup.follow(word(whole));
+  stand.obsSetup.latest = null;
+  const move = stand.obsSetup.move.bind(stand.obsSetup);
+  let tries = 0;
+  stand.obsSetup.move = () => { tries++; return Promise.resolve(null); };
+  await stand.run();
+  stand.obsSetup.move = move;
+  assert.equal(tries, 2);
+  assert.match(stand.note(), /obslink\.setup\.stuck \{"scene":"Talk slides"\}\nobslink\.setup\.still \{"scene":"Talk slides"\}/);
+});
+
+test('B177: the camera goes to the slide on show before setup says ready', async () => {
+  const stand = standIn({ overlap: true });
+  await stand.obsSetup.follow(word(whole));
+  await stand.run();
+  assert.equal(stand.data('SetSceneItemTransform').at(-1).sceneItemTransform.boundsWidth, 1920);
+});
+
+test('B184: on a link where that item is not the camera, nothing is moved', async () => {
+  const stand = standIn({ overlap: true });
+  await stand.run();
+  const before = moves(stand);
+  stand.obs.others = true;
+  stand.obsSetup.checked = null;   // (linked again)
+  await stand.obsSetup.follow(word(whole));
+  assert.equal(moves(stand), before);
+});

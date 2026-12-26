@@ -1,5 +1,5 @@
 //@ Section 20: editorFind, the floating Find and replace bar (Ctrl+H / Ctrl+F): a match count, the matches lit on the slide, previous and next, Replace and Replace all.
-//@ uses: cueAccess, editor, editorCanvas, editorForm, editorHelp, escapeHtml, ui, uiIcon, showToast, playAgain, applyInterfaceTexts, translationMarks, deckLanguages (from 17-editor-core-editor, 18-editor-canvas, 20g-editor-form, 03-helpers, 04-texts, 03b-icons, 03c-interface, 17-editor-translate-run)
+//@ uses: editor, editorCanvas, editorForm, editorHelp, editorLanguages, ui, uiIcon, showToast, playAgain, applyInterfaceTexts, translationMarks, deckLanguages (from 17-editor-core-editor, 18-editor-canvas, 20g-editor-form, 17-editor-languages, 04-texts, 03b-icons, 03c-interface, 17-editor-translate-run, 04b-languages)
 //@ where: editor-only
   /* ===========================================================================
      FIND AND REPLACE (editorFind; css/13 "Find and replace bar")
@@ -118,26 +118,21 @@
       return new RegExp(edge[0] + body + edge[1], 'gu' + (this.matchCase ? '' : 'i'));
     },
     /** Whether a text node of a slide (the file's copy or the canvas's) is looked in. */
-    isLookedIn(node) {
+    isLookedIn(node, canvasCode) {
       const parent = node.parentElement;
       return !!parent && !parent.closest(this.SKIP) && (this.notes || !parent.closest('.speaker-notes')) && !editorTables.writtenBy(parent)
-        && this.isShownWords(parent);
+        && (!canvasCode || this.isShownWords(parent, canvasCode));
     },
-    /** With a translation shown, the canvas lights only the words the count finds: a part that has this translation or words typed over the original, and not a noted chart number (its translation is its note). */
-    isShownWords(element) {
-      const code = editorLanguages.code();
-      if (!code || !element.closest('.editor-canvas')) return true;
-      const part = element.closest('[data-tr-orig]');
+    /** Light only a translated text. After typing, the model can have a new translation before the canvas is drawn again. */
+    isShownWords(element, code) {
+      const part = element && element.closest('[data-tr-orig]');
       if (!part || part.matches('td[data-note]')) return false;
-      const original = part.getAttribute('data-tr-orig');
-      if (part.getAttribute('data-tr-' + code) || original === '') return true;   // (empty: a point or notes made in this language, whose words are saved as its translation, B134)
-      const shown = part.cloneNode(true);   // (typed just now: the canvas marks it untranslated until it is drawn again, B151)
-      shown.querySelectorAll('[data-editor-wrap]').forEach(wrap => wrap.replaceWith(...wrap.childNodes));   // (marks of the canvas, not typing: as in cleanCopy)
-      shown.querySelectorAll('[contenteditable]').forEach(inner => { inner.removeAttribute('contenteditable'); inner.removeAttribute('spellcheck'); });
-      editorCanvas.stripRuntime(shown);
-      cueAccess.strip(shown);
-      shown.querySelectorAll('[class=""]').forEach(inner => inner.removeAttribute('class'));
-      return !editorLanguages.sameShown(deckLanguages.readUnit(shown), original);
+      return editorCanvas.writtenTranslations?.get(part) ?? !!deckLanguages.translationOf(part, code);
+    },
+    /** The form's fields show copies of the slide texts. Check the translation on the part each field edits. */
+    formTexts(code) {
+      return editorForm.cards.flatMap(card => Array.from(card.element.querySelectorAll('.editor-form-input[data-form-key^="t:"]')).filter(field =>
+        !code || this.isShownWords(editorForm.atPath(field.dataset.formKey.slice(2), card.scene), code)));
     },
     /** True when two text nodes of `block` do not read on: a line break, a block or a part that is never looked in (a counted number, a drawing) stands between them (round 319). */
     isApart(block, before, after) {
@@ -145,11 +140,11 @@
       return Array.from(block.querySelectorAll('*')).some(part => (!/^(SPAN|B|I|U|S|EM|STRONG|A|MARK|SUB|SUP|CODE|SMALL|ABBR|WBR|BDI|BDO|CITE|DEL|DFN|INS|KBD|Q|SAMP|VAR)$/.test(part.tagName) || part.matches(this.SKIP)) && follows(before, part) && follows(part, after));
     },
     /** The text blocks under `root`: the looked-in text nodes grouped by their nearest non-inline element, so a phrase may cross a styled word. Each: { nodes, text }. */
-    blocksOf(walker) {
+    blocksOf(walker, canvasCode) {
       const blocks = new Map();
       while (walker.nextNode()) {
         const node = walker.currentNode;
-        if (!this.isLookedIn(node)) continue;
+        if (!this.isLookedIn(node, canvasCode)) continue;
         let block = node.parentElement;
         while (block.parentElement && /^(SPAN|B|I|U|S|EM|STRONG|A|MARK|SUB|SUP|CODE|SMALL|ABBR|BDI|BDO|CITE|DEL|DFN|INS|KBD|Q|SAMP|VAR)$/.test(block.tagName)) block = block.parentElement;
         const runs = blocks.get(block), last = runs && runs[runs.length - 1];
@@ -258,12 +253,12 @@
       this.element.querySelector('[data-find-field="find"]').classList.toggle('is-none', !!this.text && !count);
       ['prev', 'next', 'replace', 'replace-all'].forEach(what => { this.element.querySelector('[data-find="' + what + '"]').disabled = !count; });
       this.clearLights();
-      const form = editorForm.on, pattern = this.pattern();
+      const form = editorForm.on, pattern = this.pattern(), code = editorLanguages.code();
       if (!pattern || !window.CSS || !CSS.highlights || typeof Highlight !== 'function') return;
       const ranges = [], here = this.matches.filter(match => match.spot.scene === editor.selected), match = this.matches[this.current];
       let own = null;
-      (form ? Array.from(editorForm.element.querySelectorAll('.editor-form-input:not(textarea)')) : editorCanvas.scene ? [editorCanvas.scene] : []).forEach(root => {
-        this.blocksOf(document.createTreeWalker(root, NodeFilter.SHOW_TEXT)).forEach(({ nodes, text }) => {
+      (form ? this.formTexts(code) : editorCanvas.scene ? [editorCanvas.scene] : []).forEach(root => {
+        this.blocksOf(document.createTreeWalker(root, NodeFilter.SHOW_TEXT), form ? '' : code).forEach(({ nodes, text }) => {
           let nth = 0;
           for (const found of text.matchAll(pattern)) {
             const range = new Range(), end = found.index + found[0].length;

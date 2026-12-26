@@ -75,7 +75,7 @@
     INLINE_TAG_TEST: /<\/?(?:b|i|em|strong|span|a|br|u|s|sup|sub|mark|code|small|abbr|bdi|bdo|cite|data|del|dfn|ins|kbd|q|samp|time|var|wbr)\b[^>]*>/i,   // (a real formatting tag: "x<y" is only words)
     // not texts to translate: drawings, code, the parts a script makes, the counted numbers, the QR codes
     // (a [hidden] text, like the click-step texts of the mindset slide, is a text: it is translated too)
-    SKIP: 'svg, style, script, template, [data-no-edit], .count-up, [data-edit-attr], .break-timer time, .qr-code, [data-fx-runtime], .slide-footer, [data-editor-wrap]',
+    SKIP: 'svg, style, script, noembed, noframes, noscript, plaintext, iframe, template, [data-no-edit], .count-up, [data-edit-attr], .break-timer time, .qr-code, [data-fx-runtime], .slide-footer, [data-editor-wrap]',
 
     /* ---- The model's languages ---- */
     /** The language of the slides as written. */
