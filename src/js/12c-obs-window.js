@@ -241,12 +241,13 @@
       if (payload.cmd === 'revert' && this.before && this.before.press === payload.press) { this.color = this.before.color; this.before = null; this.keep(); this.last = ''; this.update(); }
       if (payload.cmd === 'marks') this.marks(!!payload.on);
     },
-    /** What Set up OBS needs: the camera way, the talk's camera place (CSS px, null: none; `more`: other places slides set, none overlapping),
+    /** What Set up OBS needs: the camera way, any placed camera it cannot key, the talk's camera place (CSS px, null: none; `more`: other places slides set, none overlapping),
         the key colour and the size. A key colour that is on the slides too gives way to a free one first; the test picture and the cards go. */
     setUpReport(press) {
       if (this.test || this.ending) { this.test = false; this.showEnd(false); this.last = ''; this.update(); }
       this.showCheck(false);
       const way = this.wayNow(), band = this.youtube ? Math.round(window.innerHeight * .14) : 0;
+      const placedCamera = way === 'opening' && scenes.some(scene => scene.querySelector('.fx-webcam'));
       const places = [];
       let overlap = false;
       const own = !scenes.length || scenes.some(scene => !scene.getAttribute('data-cam'));   // (the talk's own place, when a slide uses it)
@@ -258,7 +259,7 @@
         else if (at.x !== under.x || at.y !== under.y || at.width !== under.width || at.height !== under.height) overlap = true;   // (one camera cannot wait under both: it moves with the slides)
       });
       const [box = null, ...more] = places;
-      if (way !== 'window' && box && this.clash()) {
+      if (way !== 'window' && !placedCamera && box && this.clash()) {
         const from = this.color;
         if (!this.before || this.before.press !== press) this.before = { press, color: from };
         do this.color = (this.color + 1) % OBS_KEYS.length; while (this.color !== from && this.clash());
@@ -267,7 +268,8 @@
         this.update();
       }
       return { title: document.title, way, box, ...(more.length ? { more } : {}), ...(overlap ? { overlap } : {}), width: window.innerWidth, height: window.innerHeight, ratio: window.devicePixelRatio,
-        key: OBS_KEYS[this.color], clash: way !== 'window' && !!box && this.clash(),
+        key: OBS_KEYS[this.color], clash: way !== 'window' && !placedCamera && !!box && this.clash(),
+        ...(placedCamera ? { placedCamera } : {}),
         ...(press && this.before && this.before.press === press ? { changed: true } : {}) };
     },
     /** The four cyan corner marks Set up OBS finds its crop by; they go by themselves when no word comes. */

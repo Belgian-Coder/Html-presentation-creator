@@ -126,7 +126,7 @@
         await this.pause(300);
         const report = this.heard;
         if (!report) continue;
-        const now = JSON.stringify([report.width, report.height, report.ratio, report.way, report.box, report.more, report.key]);
+        const now = JSON.stringify([report.width, report.height, report.ratio, report.way, report.box, report.more, report.key, report.placedCamera]);
         if (now === last) return report;
         last = now;
       }
@@ -228,6 +228,7 @@
         if (!await this.idle()) { this.say(ui('obslink.setup.recording')); return; }
         step = ui('obslink.setup.step.window');
         const first = await this.windowReport(win, false);
+        if (first.placedCamera) { this.say(ui('obslink.setup.placedCamera')); return; }
         step = ui('obslink.setup.step.scene');
         const scenes = await this.ask('GetSceneList'), inputs = await this.ask('GetInputList'), groups = await this.ask('GetGroupList');
         const taken = new Set(scenes.scenes.map(scene => scene.sceneName).concat(inputs.inputs.map(input => input.inputName), groups.groups));   // (OBS keeps scenes, sources and groups in one list of names)
@@ -260,6 +261,7 @@
         await this.ask('SetCurrentProgramScene', { sceneName });
         step = ui('obslink.setup.step.crop');
         const { report, crop } = await this.measure(win, inputName);
+        if (report.placedCamera) throw new Error(ui('obslink.setup.placedCamera'));
         if (report.way !== first.way || !report.box !== !first.box) throw new Error(ui('obslink.setup.changed'));   // (C or Y pressed in the OBS window meanwhile)
         step = ui('obslink.setup.step.fit');
         const video = await this.ask('GetVideoSettings');

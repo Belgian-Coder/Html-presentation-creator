@@ -296,12 +296,35 @@ test('a scene OBS makes too late is still removed', async () => {
 });
 
 // The OBS window's answer: the talk's camera place, and a key colour on the slides gives way to a free one.
-function obsWindowStand(way, clashing, hasBox = true) {
+function obsWindowStand(way, clashing, hasBox = true, scenes = []) {
   const { obsWindow } = load(['OBS_KEYS', 'obsWindow'], { document: { title: TITLE }, window: { innerWidth: 640, innerHeight: 360, devicePixelRatio: 1.5 },
-    DECK_ID: 'x', deck: { getAttribute: () => 'bottom-right' }, cameraPlaceOf: value => value, scenes: [], obsBandLayout: () => ({ box: hasBox ? box : null }) });
+    DECK_ID: 'x', deck: { getAttribute: () => hasBox ? 'bottom-right' : 'off' }, cameraPlaceOf: value => value, cameraPlaceFor: () => 'off',
+    scenes, obsBandLayout: () => ({ box: hasBox ? box : null }) });
   Object.assign(obsWindow, { way, color: 0, clash() { return clashing.includes(this.color); }, keep() {}, update() {}, showEnd() {}, showCheck() {} });
   return obsWindow;
 }
+
+test('with the talk camera off and a camera on another slide, setup explains why it cannot key the opening', async () => {
+  const slides = [false, true].map(placed => ({
+    getAttribute: () => null,
+    querySelector: selector => placed && selector === '.fx-webcam' ? {} : null,
+  }));
+  for (const way of ['opening', 'window', 'later']) {
+    const obsWindow = obsWindowStand(way, [], false, slides);
+    const stand = standIn({ hasCamera: false, way });
+    const receive = stand.obsSetup.onReport.bind(stand.obsSetup);
+    stand.obsSetup.onReport = () => receive({ ...obsWindow.setUpReport(), ratio: 1 });   // (the stand-in screenshot is at 1×)
+    await stand.run();
+    if (way === 'opening') {
+      assert.match(stand.note(), /obslink\.setup\.placedCamera/);
+      assert.deepEqual(stand.data('CreateScene'), []);
+    } else {
+      assert.match(stand.note(), /obslink\.setup\.done/);
+      assert.deepEqual(stand.obs.inputs.map(input => input.inputKind), ['window_capture']);
+    }
+    assert.deepEqual(stand.data('CreateSourceFilter'), []);
+  }
+});
 
 test('the OBS window reports way, place, size and a key colour free of the slides', () => {
   const report = plain(obsWindowStand('opening', [0, 1]).setUpReport());
