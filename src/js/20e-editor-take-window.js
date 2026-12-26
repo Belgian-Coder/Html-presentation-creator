@@ -7,14 +7,14 @@
   async function takeLetGo(recorder, then) {
     if (recorder.phase !== 'idle') return;
     recorder.phase = 'saving';
-    if (!await takeForget(recorder)) return;
-    recorder.phase = 'idle';
-    then();
+    let removed;
+    try { removed = await takeForget(recorder); } finally { recorder.phase = 'idle'; }
+    if (removed) then();
   }
   /** Takes the whole take out of the store. False, saying why, while another tab records or once another one changed it: its retake still needs the parts. */
   async function takeForget(take) {
     const letGo = await takeHold(takeLockName(take.owner()));
-    if (!letGo) { take.showList(); showToast(ui('take.recordingElsewhere')); return false; }
+    if (!letGo) { showToast(ui('take.recordingElsewhere')); return false; }
     try {
       if (await takeRetakenElsewhere(take)) return false;
       await take.forget(take.segments.map(segment => segment.id).concat(take.leftInStore.splice(0)));
@@ -30,7 +30,7 @@
   }
 
   /** The joined take from its segments ([{ id, ms, cut, cues: [[slide name, click, ms]] }]; cut: where the segment ends in the take, null for its whole length):
-      the pieces to play ({ id, to, start }, each from its own start), the slide visits ({ name, segment, at (ms into its segment), start, length }) and the total in ms. */
+      the pieces to play ({ id, to, start }, each from its own start), the slide visits ({ name, segment, at (ms into its segment), start, length, later }) and the total in ms. */
   function takeJoinPlan(segments) {
     const pieces = [], slides = [];
     let total = 0;
@@ -45,7 +45,10 @@
       });
       total += end;
     });
-    slides.forEach((slide, at) => { slide.length = (at + 1 < slides.length ? slides[at + 1].start : total) - slide.start; });
+    slides.forEach((slide, at) => {
+      slide.length = (at + 1 < slides.length ? slides[at + 1].start : total) - slide.start;
+      slide.later = slides.length - at - 1;
+    });
     return { pieces, slides, total };
   }
   /** Retake from a visit of takeJoinPlan: the segments kept (the one that holds the visit now ends where the visit began; it goes when that is its start)
@@ -70,13 +73,17 @@
     if (!take.segments.length || (!take.stores && !got)) return false;   // (nothing kept, or no storage at all)
     const known = new Set(take.segments.map(segment => segment.id).concat(take.leftInStore || []));
     const notes = got && Array.isArray(got.value) ? got.value : null;
-    let changed = !notes || notes.some(note => take.segments.some(segment => segment.id === note?.id && note.ms > segment.ms));   // (a failed read blocks; so does a part that another tab saw shorter)
+    const stored = new Map((notes || []).filter(Boolean).map(note => [note.id, note]));
+    let changed = !notes || take.segments.some(segment => {
+      const note = stored.get(segment.id);
+      if (note) return note.ms > segment.ms;
+      return !(take.storeIsOld && take.blobs.has(segment.id));   // (a part kept only in this tab never had a stored note)
+    });
     for (const note of (notes || []).filter(note => note && note.ms > 0 && note.session === take.segments[0].session && !known.has(note.id))) {
       const pieces = note.retakes && await take.ask('readonly', store => store.count(IDBKeyRange.bound([note.id, 0], [note.id, Number.MAX_SAFE_INTEGER])), 'chunks');
       if (!pieces || pieces.value) changed = true;   // (a retake left with no video changed nothing; a failed read blocks)
     }
     if (!changed) return false;
-    take.showList();
     showToast(ui('take.changedElsewhere'));
     return true;
   }

@@ -38,7 +38,7 @@ test('B158: a kept take brings back its shape, size and word crops over what the
 
 test('B159: while recording, Esc goes to the talk when a tool is on; else it stops the take', () => {
   const ink = { mode: '' }, pointer = { on: false, isPinned() { return this.on; } }, popout = { layer: null }, end = { element: null };
-  const { takeRecorder } = load(['takeRecorder'], { ink, pointerTools: pointer, picturePopout: popout, talkEnd: end, KEYS: { editor: ['e'] } });
+  const { takeRecorder } = load(['takeRecorder'], { settingsPanel: { isOpen: () => false }, viewerKeys: { isOpen: () => false }, ink, pointerTools: pointer, picturePopout: popout, talkEnd: end, KEYS: { editor: ['e'] } });
   let stopped = 0, held = 0;
   Object.assign(takeRecorder, { phase: 'recording', stop: () => stopped++ });
   const press = () => takeRecorder.onKey({ key: 'Escape', preventDefault: () => held++, stopImmediatePropagation() {} });
@@ -73,4 +73,43 @@ test('review 24: two visits at one moment still ask; Enter on a button of the ca
   calls.length = 0;
   takeRecorder.retake(takeJoinPlan(takeRecorder.segments).slides[1]);
   assert.deepEqual(calls, ['begin'], 'the second of two visits at one moment is the last');
+});
+test('B165: Esc reaches Settings and closes the key list even when the shared stage keeps focus', () => {
+  let panel = 'settings';
+  const { takeRecorder } = load(['takeRecorder'], {
+    settingsPanel: { isOpen: () => panel === 'settings' }, viewerKeys: { isOpen: () => panel === 'keys', close: () => { panel = ''; } },
+    ink: {}, pointerTools: { isPinned: () => false }, picturePopout: {}, talkEnd: {},
+  });
+  const calls = [];
+  Object.assign(takeRecorder, { phase: 'recording', stop: () => calls.push('stop') });
+  const esc = () => takeRecorder.onKey({ key: 'Escape', preventDefault() {}, stopImmediatePropagation: () => calls.push('held') });
+  esc();
+  panel = 'keys';
+  esc();
+  assert.equal(panel, '');
+  assert.deepEqual(calls, ['held']);
+  esc();
+  assert.deepEqual(calls, ['held', 'held', 'stop']);
+});
+
+test('B185: returning to the same slide in the same millisecond distinguishes the first and last visit', () => {
+  const calls = [];
+  const { takeRecorder, takeJoinPlan } = load(['takeJoinPlan', 'takeRetakeCut', 'takeRecorder'], {
+    scenes: [], ui: (key, values) => values?.count ?? key,
+  });
+  Object.assign(takeRecorder, { phase: 'list', segments: [{ id: 's', ms: 500, cues: [['a', 0, 0], ['b', 0, 0], ['a', 0, 0]] }],
+    begin: () => calls.push('record'), showCard: (title, count) => calls.push(count) });
+  const visits = takeJoinPlan(takeRecorder.segments).slides;
+  visits.forEach(visit => takeRecorder.retake(visit));
+  assert.deepEqual(calls, [2, 1, 'record']);
+});
+
+test('B174: a reopened vertical take frames the moved words in its new part', () => {
+  const { takeRecorder, SHORTS, shortsCrop } = load(['takeRecorder', 'SHORTS', 'shortsCrop', 'carouselCrop']);
+  const old = { x: 0, y: 0, width: 0.1, height: 0.1 }, moved = { ...old, x: 0.9, y: 0.9 };
+  takeRecorder.chosen = { crops: new Map([['title', moved]]) };
+  takeRecorder.options = {};
+  takeRecorder.keptOptions({ shape: 'shorts', crops: new Map([['title', old]]) });
+  const crop = shortsCrop(takeRecorder.options.crops.get('title'), SHORTS.slide);
+  assert.ok(crop.x + crop.width >= 1 && crop.y + crop.height >= 1);
 });

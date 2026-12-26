@@ -140,22 +140,20 @@ test('Retake: cancelling the question to share the tab leaves the take whole; th
   const { takeRecorder } = load(['takeJoinPlan', 'takeRetakeCut', 'takeRecorder'], { scenes: [{ dataset: { name: 'a' } }, { dataset: { name: 'b' } }], VIDEO_SIZES: { 1080: [1920, 1080] }, videoCanRecord: () => true, ui: key => key, showToast: words => calls.push(words),
     videoShareThisTab: () => { calls.push('asked'); return Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' })); } });
   const segments = [{ id: 's1', ms: 5000 }, { id: 's2', ms: 4000 }];
-  Object.assign(takeRecorder, { phase: 'list', segments, options: { height: 1080 }, display: null, closeCard() {}, showList() { calls.push('list'); this.phase = 'list'; }, forget: async ids => { calls.push(['forget', ...ids]); }, ask: async () => null });
+  Object.assign(takeRecorder, { phase: 'list', segments, options: { height: 1080 }, display: null, closeCard() {}, release() {}, showList() { calls.push('list'); this.phase = 'list'; }, forget: async ids => { calls.push(['forget', ...ids]); }, ask: async () => null });
   takeRecorder.retake({ name: 'b', segment: 0, at: 2000 });
   assert.deepEqual(calls, ['asked'], 'the browser is asked right in the click');
   await new Promise(done => setImmediate(done));
   assert.deepEqual(calls, ['asked', 'list', 'take.denied']);
   assert.equal(takeRecorder.segments, segments);
-  await takeRecorder.drop(plain({ keep: [{ id: 's1', ms: 5000, cut: 2000 }], drop: ['s2'] }));
-  assert.deepEqual(calls.pop(), ['forget', 's2']);
-  assert.equal(takeRecorder.segments.length, 1);
+  assert.deepEqual(plain(takeRecorder.segments), [{ id: 's1', ms: 5000 }, { id: 's2', ms: 4000 }]);
 });
 
-test('a retake after another tab retook the take draws the list again instead of recording', async () => {
-  let shown = 0;
-  const { takeRetakenElsewhere } = load(['takeRetakenElsewhere'], { showToast() {}, ui: key => key });
-  const take = notes => ({ segments: [{ id: 's1', session: 's1' }], leftInStore: [], ask: async () => ({ value: notes }), stored: async () => assert.fail('the store is left alone'), showList: () => shown++ });
+test('a stale retake warns without changing the open card', async () => {
+  const words = [];
+  const { takeRetakenElsewhere } = load(['takeRetakenElsewhere'], { showToast: key => words.push(key), ui: key => key });
+  const take = notes => ({ segments: [{ id: 's1', session: 's1' }], leftInStore: [], ask: async () => ({ value: notes }), stored: async () => assert.fail('the store is left alone'), showList: () => assert.fail('keep the card') });
   assert.equal(await takeRetakenElsewhere(take([{ id: 's1', session: 's1', ms: 9 }, { id: 'x', session: 'x', ms: 9 }])), false, 'a take of its own is another take');
   assert.equal(await takeRetakenElsewhere(take([{ id: 's1', session: 's1', ms: 9 }, { id: 's2', session: 's1', ms: 9 }])), true);
-  assert.equal(shown, 1);
+  assert.deepEqual(words, ['take.changedElsewhere']);
 });

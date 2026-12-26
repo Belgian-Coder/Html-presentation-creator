@@ -1,5 +1,5 @@
 //@ Section 20e: takeRecorder, Record a take (its window and its pure helpers: 20e-editor-take-window): you present the talk yourself in a new tab (keys, clicker, voice, a round camera bubble) and it becomes a video; Retake from a slide records on from there and the runs are joined. The count-in and Pause: 20e-editor-take-pause.
-//@ uses: addEditorStyles, takeRetakenElsewhere, takeForget, takeLockName, takeHold, takeWatch, takeBarElement, takeDeckOf, wakeSound, takeLetGo, takeJoinPlan, takeRetakeCut, takeIsWhole, outputScope, cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, SHORTS, shortsComposer, shortsOptions, shortsBar, shortsCamera, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, restartCurrentSlide, firstSlideOfTalk, currentScene, slideHeadingOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui, ink, pointerTools, picturePopout, talkEnd, goToBox (from 20e-editor-take-shorts, 20e-editor-take-window, 20e-editor-output-scope, 07-fx-live-camera, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 08-navigation-2, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts, 03-helpers-data, 09-controls-ink, 09-controls-pointer, 08-picture-popout, 08-talk-end, 21c-goto)
+//@ uses: addEditorStyles, takeRetakenElsewhere, takeForget, takeLockName, takeHold, takeWatch, takeBarElement, takeDeckOf, wakeSound, takeLetGo, takeJoinPlan, takeRetakeCut, takeIsWhole, outputScope, cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, SHORTS, shortsComposer, shortsOptions, shortsBar, shortsCamera, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, restartCurrentSlide, firstSlideOfTalk, currentScene, slideHeadingOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui, ink, pointerTools, picturePopout, talkEnd, goToBox, settingsPanel, viewerKeys (from 13-settings-panel, 21b-viewer-keys, 20e-editor-take-shorts, 20e-editor-take-window, 20e-editor-output-scope, 07-fx-live-camera, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 08-navigation-2, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts, 03-helpers-data, 09-controls-ink, 09-controls-pointer, 08-picture-popout, 08-talk-end, 21c-goto)
 //@ where: editor-only
   /* ---- Record a take ----
      The editor's window (takeExport.open) picks size, type and corner, then opens a preview copy at
@@ -60,11 +60,11 @@
       if (this.segments.length) this.showList(); else this.showStart();
     },
 
-    /** A kept take records on as it began: its shape, size and word crops, whatever this tab was opened with. */
+    /** A kept take records on as it began: its shape and size, with fresh word positions wherever the editor measured them. */
     keptOptions(first) {
       this.options.shape = first.shape || '';
       if (first.height) this.options.height = first.height;
-      if (first.crops) this.options.crops = new Map([...(this.chosen.crops || []), ...first.crops]);
+      if (first.crops) this.options.crops = new Map([...first.crops, ...(this.chosen.crops || [])]);
     },
 
     /* ---- Cards ---- */
@@ -109,7 +109,8 @@
     /** The recording did not start: the Start card says why; after a retake (`cut`) the take is still whole, so its list comes back with the reason. */
     notStarted(problem, detail, cut) {
       this.phase = 'idle';
-      if (!cut) { this.release(); this.showStart(problem, detail); return; }   // (nothing records: the share, microphone and camera go off)
+      this.release();   // (nothing records: the share, microphone and camera go off)
+      if (!cut) { this.showStart(problem, detail); return; }
       this.showList();
       showToast(ui(problem, { error: detail || '' }));
     },
@@ -146,7 +147,7 @@
       if (!choice) { this.notStarted('take.unsupported', '', cut); return; }
       const letGo = await takeHold(takeLockName(this.owner()), cut ? 'exclusive' : 'shared');   // (a retake records alone; nobody deletes while a tab records)
       if (!letGo) { this.notStarted('take.recordingElsewhere', '', cut); return; }
-      if (cut && await takeRetakenElsewhere(this)) { letGo(); return; }
+      if (cut && await takeRetakenElsewhere(this)) { letGo(); this.release(); this.showList(); return; }
       let recorder;
       try {
         if (shorts) this.composer = shortsComposer.start(display, this.camera, this.options.crops, this.mode);
@@ -229,50 +230,53 @@
       if (current.finished) return;
       current.finished = true;
       this.phase = 'stopping';
-      clearInterval(this.timer);
-      this.composer = this.composer?.stop();
-      current.held = current.held?.free();   // (stopped while paused)
-      deck.classList.remove('is-take-recording');
-      this.removeBar();
-      document.title = this.title;
-      this.stopCaptions();
-      const segment = current.segment, blob = new Blob(current.chunks, { type: segment.mime.split(';')[0] });
-      segment.partial = false;
-      segment.ms = segment.ms || Math.round(this.passed(current));
-      if (blob.size && segment.ms > 0 && !(current.cut && current.failed)) {   // (failed: old end)
-        this.blobs.set(segment.id, blob);
-        await current.writes;
-        const noted = current.unkept ? null : await this.ask('readwrite', store => store.put(segment));   // (pieces are missing: never a note of the whole length)
-        if (current.cut && this.stores && (current.unkept || !noted || this.storeIsOld)) {   // (storage full, now or earlier: the store keeps the old take, this tab the new end)
-          const pieces = current.cut.drop;
-          this.leftInStore.push(...pieces);
-          this.storeIsOld = true;
-          this.segments = current.cut.keep;
-          if (!current.forgotten) await this.forget([segment.id]);
+      try {
+        clearInterval(this.timer);
+        this.composer = this.composer?.stop();
+        current.held = current.held?.free();   // (stopped while paused)
+        deck.classList.remove('is-take-recording');
+        this.removeBar();
+        document.title = this.title;
+        this.stopCaptions();
+        const segment = current.segment, blob = new Blob(current.chunks, { type: segment.mime.split(';')[0] });
+        segment.partial = false;
+        segment.ms = segment.ms || Math.round(this.passed(current));
+        if (blob.size && segment.ms > 0 && !(current.cut && current.failed)) {   // (failed: old end)
           this.blobs.set(segment.id, blob);
-          showToast(ui('take.notKept'));
-        } else if (current.cut) {
-          await this.drop(current.cut);
-          delete segment.retakes;
-          await this.ask('readwrite', store => store.put(segment));
-        } else if (this.stores && (current.unkept || !noted)) {   // (storage full at a first recording: the pieces that fit stay)
-          this.storeIsOld = true;
-          const partMs = Math.min(segment.ms, current.keptMs || 0);
-          const part = Object.assign({}, segment, { partial: true, ms: partMs, cues: segment.cues.filter((cue, at) => !at || (Number(cue[2]) || 0) < partMs) });
-          if (!current.kept || (!(await this.ask('readwrite', store => store.put(part))) && !current.noted)) {   // (nothing the list could show stays in the store: this tab keeps its copy)
-            await this.forget([segment.id]);
-            this.blobs.set(segment.id, blob);
+          await current.writes;
+          const noted = current.unkept || this.storeIsOld ? null : current.cut
+            ? await this.replaceEnd(current.cut, segment)
+            : await this.ask('readwrite', store => store.put(segment));
+          if (current.cut) {
+            this.segments = current.cut.keep;
+            delete segment.retakes;
+            if (this.stores && !noted) {   // (the store keeps the old take, this tab the new end)
+              this.leftInStore.push(...current.cut.drop);
+              this.storeIsOld = true;
+              if (!current.forgotten) await this.forget([segment.id]);
+              this.blobs.set(segment.id, blob);
+              showToast(ui('take.notKept'));
+            } else current.cut.drop.forEach(id => this.blobs.delete(id));
+          } else if (this.stores && !noted) {   // (storage full at a first recording: the pieces that fit stay)
+            this.storeIsOld = true;
+            const partMs = Math.min(segment.ms, current.keptMs || 0);
+            const part = Object.assign({}, segment, { partial: true, ms: partMs, cues: segment.cues.filter((cue, at) => !at || (Number(cue[2]) || 0) < partMs) });
+            if (!current.kept || (!(await this.ask('readwrite', store => store.put(part))) && !current.noted)) {   // (nothing the list could show stays in the store: this tab keeps its copy)
+              await this.forget([segment.id]);
+              this.blobs.set(segment.id, blob);
+            }
+            showToast(ui('take.notKept'));
           }
-          showToast(ui('take.notKept'));
+          this.segments.push(segment);
+        } else {
+          await current.writes;
+          await this.forget([segment.id]);
+          if (current.cut) showToast(ui('take.retakeEmpty'));
         }
-        this.segments.push(segment);
-      } else {
-        await current.writes;
-        await this.forget([segment.id]);
-        if (current.cut) showToast(ui('take.retakeEmpty'));
+      } finally {
+        this.current = null;
+        if (current.letGo) current.letGo();
       }
-      if (current.letGo) current.letGo();
-      this.current = null;
       if (this.segments.length) { this.showList(); return; }
       this.release();   // (the shared tab, the microphone and the camera go off)
       this.phase = 'idle';   // (nothing recorded)
@@ -283,18 +287,12 @@
     /** Retake from a slide: the recording goes on from that slide, and once it is there the take is cut where that slide began. */
     retake(visit) {
       if (this.phase !== 'list') return;
-      const slides = takeJoinPlan(this.segments).slides, later = slides.length - 1 - slides.findIndex(item => item.segment === visit.segment && item.at === visit.at && item.name === visit.name);
+      const later = visit.later;
       const record = () => this.begin(Math.max(0, scenes.findIndex(scene => scene.dataset.name === visit.name)), takeRetakeCut(this.segments, visit));
       if (!later) { record(); return; }
       const scene = scenes.find(item => item.dataset.name === visit.name);   // (a press on the card is a fresh click: the browser may still be asked to share)
       this.showCard(ui('take.retakeTitle'), ui('take.retakeAsk', { name: scene ? slideHeadingOf(scene) : visit.name, count: later }), null,
         [['take.retake', record, false, 'video'], ['take.retakeKeep', () => this.showList(), true]]);
-    },
-    /** The end of the take goes, in this tab and in the store (a retake took its place). */
-    async drop({ keep, drop }) {
-      this.segments = keep;
-      await this.forget(drop);
-      if (keep.length) await this.ask('readwrite', store => store.put(keep[keep.length - 1]));   // (its new end)
     },
     /** Save video: the take as one file (joined in real time when it has several parts), downloaded (the store stays until New take or Close tab). */
     async save() {
@@ -325,7 +323,7 @@
     async discard() {
       if (this.phase !== 'list' || !askToConfirm(ui('take.discardAsk'))) return;
       this.phase = 'saving';   // (no Save video or Retake while the take goes)
-      if (!await takeForget(this)) return;
+      if (!await takeForget(this)) { this.phase = 'list'; return; }
       this.release();   // (the shared tab, the microphone and the camera go off)
       this.phase = 'idle';
       this.showStart();
@@ -496,7 +494,7 @@
       toggle.hidden = tall;
     },
 
-    /** Keys: Esc never closes the tab; while recording it first ends the pen, zoom, spotlight, laser, an open picture or the closing grid, else it stops; E is held back.
+    /** Keys: Esc never closes the tab; while recording it first closes Settings or the key list, ends the pen, zoom, spotlight, laser, an open picture or the closing grid, else it stops; E is held back.
         While paused, Space or Enter resumes and the other keys wait: a clicker does not move the slide. A focused button of the bar takes Space and Enter itself.
         While asking, counting, stopping or joining every key is held back (Esc cancels the count and stops a join). */
     onKey(event) {
@@ -517,11 +515,12 @@
         return;
       }
       if (event.key !== 'Escape' && !busy && !(this.phase === 'recording' && KEYS.editor.includes(event.key))) return;
-      if (event.key === 'Escape' && this.phase === 'recording' && !event.repeat && (ink.mode || pointerTools.isPinned() || picturePopout.layer || talkEnd.element)) return;   // (Esc first ends the tool that is on, as in the talk)
+      if (event.key === 'Escape' && this.phase === 'recording' && !event.repeat && (settingsPanel.isOpen() || ink.mode || pointerTools.isPinned() || picturePopout.layer || talkEnd.element)) return;   // (Esc first ends the tool that is on, as in the talk)
       event.preventDefault();
       event.stopImmediatePropagation();
       if (event.key !== 'Escape' || event.repeat) return;
-      if (this.phase === 'recording') this.stop();
+      if (this.phase === 'recording' && viewerKeys.isOpen()) viewerKeys.close();   // (the hidden list cannot take focus during a recording)
+      else if (this.phase === 'recording') this.stop();
       else if (this.phase === 'counting') this.cancelCount();
       else if (this.joining) this.joining.cancelled = true;
     },

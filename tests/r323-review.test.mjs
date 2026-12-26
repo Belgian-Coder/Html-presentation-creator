@@ -4,13 +4,17 @@ import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
 /** A take of two segments with a store of notes that can be read back; `size` is what each recording holds. */
-function takeStub(more = {}) {
+function takeStub(more = {}, size = 5) {
   const forgotten = [], stored = new Map(), words = [];
-  const { takeRecorder } = load(['takeRecorder', ['takeRetakeCut', '20e-editor-take-window.js'], ['takeRetakenElsewhere', '20e-editor-take-window.js'], ['takeForget', '20e-editor-take-window.js'], ['takeLockName', '20e-editor-take-window.js'], ['takeHold', '20e-editor-take-window.js']], { DECK_ID: 'x', deck: { classList: { remove() {}, add() {} } }, document: { title: '' }, Blob, performance: { now: () => 9000 }, clearInterval() {}, clearTimeout, setTimeout, showToast: text => words.push(text),
+  const { takeRecorder } = load(['takeRecorder', ['takeRetakeCut', '20e-editor-take-window.js'], ['takeRetakenElsewhere', '20e-editor-take-window.js'], ['takeForget', '20e-editor-take-window.js'], ['takeLockName', '20e-editor-take-window.js'], ['takeHold', '20e-editor-take-window.js']], { DECK_ID: 'x', IDBKeyRange: { bound: low => low }, deck: { classList: { remove() {}, add() {} } }, document: { title: '' }, Blob, performance: { now: () => 9000 }, clearInterval() {}, clearTimeout, setTimeout, showToast: text => words.push(text),
     ui: (key, values) => key + (values && values.error ? ' ' + values.error : ''), ...more });
   Object.assign(takeRecorder, { phase: 'recording', options: { height: 1080 }, blobs: new Map(), showList() { this.phase = 'list'; }, card: { querySelector: () => ({}) }, showCard() {}, bar: null,
     segments: [{ id: 'a', ms: 5000, cues: [] }, { id: 'b', ms: 4000, cues: [] }], forget: async ids => { forgotten.push(...ids); ids.forEach(id => stored.delete(id)); },
-    ask: async (mode, make) => ({ value: await make({ put: note => { stored.set(note.id, JSON.parse(JSON.stringify(note))); }, delete: id => { stored.delete(id); }, getAll: () => [...stored.values()] }) }) });
+    async ask(mode, make) {
+      const notes = { put: note => stored.set(note.id, structuredClone(note)), delete: id => stored.delete(id), getAll: () => structuredClone([...stored.values()]) };
+      const chunks = { delete: ([id]) => forgotten.push(id), getAllKeys: () => ({ result: [...stored.keys()].filter(id => id !== 'new' || size).map(id => [id, 0]) }) };
+      return { value: make(notes, chunks) };
+    } });
   return { takeRecorder, forgotten, stored, words };
 }
 const retake = chunks => ({ segment: { id: 'new', mime: 'video/webm', ms: 1000, cues: [], retakes: { keep: [['a', 2000]], drop: ['b'] } }, chunks, writes: Promise.resolve(), started: 0, cut: { keep: [{ id: 'a', ms: 5000, cut: 2000, cues: [] }], drop: ['b'] } });
@@ -27,18 +31,17 @@ test('Retake: the old end goes only once the new recording holds something', asy
 
 test('Retake: a tab closed meanwhile keeps the new end when it holds video, and the old one when it does not', async () => {
   for (const [size, expected] of [[5, [['a', 2000], ['new', undefined]]], [0, [['a', undefined], ['b', undefined]]]]) {
-    const { takeRecorder, stored } = takeStub();
+    const { takeRecorder, stored } = takeStub({}, size);
     [{ id: 'a', at: 1, ms: 5000 }, { id: 'b', at: 2, ms: 4000 }, Object.assign({ at: 3 }, retake([]).segment)].forEach(note => stored.set(note.id, note));
     takeRecorder.blobOf = async () => ({ size });
-    const ask = takeRecorder.ask;
-    takeRecorder.ask = async (mode, make, name) => (name === 'chunks' ? { value: 0 } : ask(mode, make));   // (nothing was written)
     assert.deepEqual((await takeRecorder.stored()).map(item => [item.id, item.cut]), expected);
     assert.equal(stored.has('new'), !!size, 'an empty retake leaves the store');
   }
 });
 
 test('Retake with a full browser storage: the store keeps the old take, this tab has the new end, and Discard empties both', async () => {
-  const { takeRecorder, forgotten, words } = takeStub({ askToConfirm: () => true }), ask = takeRecorder.ask, current = retake([]);
+  const { takeRecorder, forgotten, words, stored } = takeStub({ askToConfirm: () => true }), ask = takeRecorder.ask, current = retake([]);
+  takeRecorder.segments.forEach(note => stored.set(note.id, note));
   Object.assign(takeRecorder, { stores: true, ask: async (mode, make, name) => (name === 'chunks' ? null : ask(mode, make)), release() {}, showStart() {} });
   takeRecorder.saveChunk(Object.assign(current, { seq: 0 }), new Blob(['video']));
   await takeRecorder.finish(current);
@@ -136,4 +139,80 @@ test('two tabs that recorded apart are two takes: the newest is shown, the older
   [{ id: 'a', at: 1, ms: 5000, session: 'a' }, { id: 'b', at: 2, ms: 4000, session: 'b' }, { id: 'c', at: 3, ms: 3000, session: 'a' }].forEach(note => stored.set(note.id, note));
   assert.deepEqual((await takeRecorder.stored()).map(item => item.id), ['a', 'c']);
   assert.equal(stored.size, 3);
+});
+
+test('B168: a failed finish releases the recording lock exactly once', async () => {
+  const { takeRecorder } = takeStub();
+  let released = 0;
+  const current = { ...retake([new Blob(['video'])]), letGo: () => released++ };
+  takeRecorder.current = current;
+  takeRecorder.ask = async () => { throw new Error('store closed'); };
+  await assert.rejects(takeRecorder.finish(current), /store closed/);
+  await takeRecorder.finish(current);
+  assert.equal(released, 1);
+  assert.equal(takeRecorder.current, null);
+});
+
+// A second tab reads after every committed write. A failed transaction publishes none of its changes.
+function retakeStore(fail = '') {
+  const { takeRecorder, stored, words } = takeStub();
+  const current = retake([new Blob(['video'])]), views = [];
+  takeRecorder.stores = true;
+  takeRecorder.segments.forEach((note, i) => stored.set(note.id, { ...note, at: i + 1 }));
+  current.segment.at = 3;
+  stored.set('new', structuredClone(current.segment));
+  const view = async () => (await takeRecorder.readStored(false)).map(note => [note.id, note.cut ?? note.ms]);
+  takeRecorder.ask = async (mode, make, names) => {
+    const next = new Map(stored), chunks = { delete() {}, getAllKeys: () => ({ result: [...stored.keys()].map(id => [id, 0]) }) };
+    let failed = false;
+    const store = {
+      getAll: () => structuredClone([...stored.values()]),
+      put(note) {
+        if (note.id === fail && !note.retakes) failed = true;
+        next.set(note.id, structuredClone(note));
+      },
+      delete(id) { if (id === fail) failed = true; next.delete(id); },
+    };
+    const value = make(names === 'chunks' ? chunks : store, chunks);
+    if (failed) return null;
+    if (mode === 'readwrite') {
+      stored.clear();
+      next.forEach((note, id) => stored.set(id, note));
+      views.push(await view());
+    }
+    return { value };
+  };
+  takeRecorder.forget = load([['forget', '20e-editor-take-store.js']], { IDBKeyRange: { bound: low => low } }).forget;
+  return { takeRecorder, stored, words, current, views, view };
+}
+
+test('B166: a tab opened during retake completion sees only a whole old or new ending', async () => {
+  const { takeRecorder, current, views, view } = retakeStore();
+  const old = [['a', 5000], ['b', 4000]], done = [['a', 2000], ['new', 1000]];
+  assert.deepEqual(await view(), old);
+  await takeRecorder.finish(current);
+  assert.deepEqual(await view(), done);
+  for (const visible of views) assert.deepEqual(visible, visible.at(-1)?.[0] === 'new' ? done : old);
+});
+
+test('B173: a failed cut, deletion or replacement warns and keeps the new video in this tab', async () => {
+  for (const fail of ['a', 'b', 'new']) {
+    const { takeRecorder, current, words, view } = retakeStore(fail);
+    await takeRecorder.finish(current);
+    assert.deepEqual(words, ['take.notKept'], fail);
+    assert.equal(takeRecorder.storeIsOld, true);
+    assert.deepEqual(await view(), [['a', 5000], ['b', 4000]]);
+    assert.equal(takeRecorder.blobs.get('new').size, 5);
+    assert.deepEqual(takeRecorder.segments.map(note => [note.id, note.cut ?? note.ms]), [['a', 2000], ['new', 1000]]);
+  }
+});
+
+test('B173: failed recovery leaves the retake instructions for the next open', async () => {
+  const { takeRecorder, stored, words, view } = retakeStore('a');
+  takeRecorder.blobOf = async () => new Blob(['video']);
+  const recovered = await takeRecorder.stored();
+  assert.deepEqual(recovered.map(note => [note.id, note.cut ?? note.ms]), [['a', 2000], ['new', 1000]]);
+  assert.deepEqual(words, ['take.notKept']);
+  assert.ok(stored.get('new').retakes);
+  assert.deepEqual(await view(), [['a', 5000], ['b', 4000]]);
 });
