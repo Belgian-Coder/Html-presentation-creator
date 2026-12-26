@@ -77,7 +77,7 @@
       return box.value;
     },
     /** A raw text block is saved without escaping, so an end tag would let the following words out. */
-    closesXmp(words) { return /<\/xmp[\t\n\f\r />]/i.test(words); },
+    closesXmp(words) { return /<\/xmp(?![^\t\n\f\r />])/i.test(words); },
     /** The translation of an element in a language, or null when it has no usable translation. */
     translationOf(element, code) {
       const value = element.getAttribute('data-tr-' + code);

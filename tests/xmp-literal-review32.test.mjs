@@ -6,8 +6,8 @@ const read = name => readFileSync(new URL('../src/js/' + name, import.meta.url),
 
 test('only a real </xmp end tag is refused, not a word that starts like one', () => {
   const closes = new Function('return ({ ' + read('04b-languages.js').match(/closesXmp\(words\) \{[^\n]*\},/)[0] + ' }).closesXmp;')();
-  for (const words of ['</xmp>', '</XMP >', '</xmp/', '</xmp\n']) assert.equal(closes(words), true, words);
-  for (const words of ['</xmpp>', '</xmp-preview>', '</xmp']) assert.equal(closes(words), false, words);
+  for (const words of ['</xmp>', '</XMP >', '</xmp/', '</xmp\n', '</xmp']) assert.equal(closes(words), true, words);
+  for (const words of ['</xmpp>', '</xmp-preview>']) assert.equal(closes(words), false, words);
 });
 
 test('machine translation reads a literal block as its own words, not as escaped ones', () => {

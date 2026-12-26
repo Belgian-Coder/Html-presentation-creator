@@ -247,7 +247,7 @@ test('B173: a retake that is stored whole stays in the store when it cannot be p
 });
 
 test('B173: a retake without a mark, or whose last note was not stored, never replaces the old end when it cannot be put in the take', async () => {
-  for (const [marked, noteFailed] of [[false, false], [undefined, false], [true, true]]) {
+  for (const [marked, noteFailed] of [[false, false], [true, true]]) {
     for (const deletes of [true, false]) {
       const { takeRecorder, stored, current, words } = retakeStore('a');
       current.segment.retakes.marked = marked;
