@@ -30,7 +30,7 @@
   }
 
   /** The joined take from its segments ([{ id, ms, cut, cues: [[slide name, click, ms]] }]; cut: where the segment ends in the take, null for its whole length):
-      the pieces to play ({ id, to, start }, each from its own start), the slide visits ({ name, segment, at (ms into its segment), start, length }) and the total in ms. */
+      the pieces to play ({ id, to, start }, each from its own start), the slide visits ({ name, segment, at (ms into its segment), start, length, later }) and the total in ms. */
   function takeJoinPlan(segments) {
     const pieces = [], slides = [];
     let total = 0;
@@ -45,7 +45,10 @@
       });
       total += end;
     });
-    slides.forEach((slide, at) => { slide.length = (at + 1 < slides.length ? slides[at + 1].start : total) - slide.start; });
+    slides.forEach((slide, at) => {
+      slide.length = (at + 1 < slides.length ? slides[at + 1].start : total) - slide.start;
+      slide.later = slides.length - at - 1;
+    });
     return { pieces, slides, total };
   }
   /** Retake from a visit of takeJoinPlan: the segments kept (the one that holds the visit now ends where the visit began; it goes when that is its start)

@@ -91,3 +91,15 @@ test('B165: Esc reaches Settings and closes the key list even when the shared st
   esc();
   assert.deepEqual(calls, ['held', 'held', 'stop']);
 });
+
+test('B185: returning to the same slide in the same millisecond distinguishes the first and last visit', () => {
+  const calls = [];
+  const { takeRecorder, takeJoinPlan } = load(['takeJoinPlan', 'takeRetakeCut', 'takeRecorder'], {
+    scenes: [], ui: (key, values) => values?.count ?? key,
+  });
+  Object.assign(takeRecorder, { phase: 'list', segments: [{ id: 's', ms: 500, cues: [['a', 0, 0], ['b', 0, 0], ['a', 0, 0]] }],
+    begin: () => calls.push('record'), showCard: (title, count) => calls.push(count) });
+  const visits = takeJoinPlan(takeRecorder.segments).slides;
+  visits.forEach(visit => takeRecorder.retake(visit));
+  assert.deepEqual(calls, [2, 1, 'record']);
+});

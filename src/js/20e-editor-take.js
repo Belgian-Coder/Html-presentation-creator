@@ -283,7 +283,7 @@
     /** Retake from a slide: the recording goes on from that slide, and once it is there the take is cut where that slide began. */
     retake(visit) {
       if (this.phase !== 'list') return;
-      const slides = takeJoinPlan(this.segments).slides, later = slides.length - 1 - slides.findIndex(item => item.segment === visit.segment && item.at === visit.at && item.name === visit.name);
+      const later = visit.later;
       const record = () => this.begin(Math.max(0, scenes.findIndex(scene => scene.dataset.name === visit.name)), takeRetakeCut(this.segments, visit));
       if (!later) { record(); return; }
       const scene = scenes.find(item => item.dataset.name === visit.name);   // (a press on the card is a fresh click: the browser may still be asked to share)
