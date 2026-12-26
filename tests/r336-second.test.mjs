@@ -93,7 +93,7 @@ test('numbers pasted beside others come in the unit the chart has', () => {
 test('a second retake while the store holds an older take never writes its note there', async () => {
   const asked = [];
   const { journal } = load([['journal', '20e-editor-take-store.js']], { performance: { now: () => 5000 } });
-  const recorder = { ask: async () => { asked.push('ask'); return { value: 1 }; }, forget: async () => { asked.push('forget'); } };
+  const recorder = { ask: async () => { asked.push('ask'); return { value: 1 }; }, forget: async () => { asked.push('forget'); }, passed: () => 5000 };
   const current = { segment: { id: 'x', cues: [], retakes: { keep: [], drop: ['old'] } }, writes: Promise.resolve(), started: 0, unkept: true, forgotten: true };
   journal.call(recorder, current);
   await current.writes;

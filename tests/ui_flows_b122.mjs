@@ -48,6 +48,14 @@ export async function b122({ call, evaluate, waitFor, check, press, freshPage, s
     if (!check(await waitFor(`!!${start}`, 15000), 'b122: no Start card')) return;
     await evaluate(`${start}.click(); 1`);
     if (!check(await waitFor(`!!document.querySelector('.take-stop')?.getClientRects().length`, 10000), 'b122: the take did not start')) return;
+    // I28: 3, 2, 1 comes first; Esc cancels it, and the next start counts again
+    const COUNT = `document.querySelector('.take-bar.is-counting .take-count')?.textContent`;
+    check(await waitFor(`${COUNT} === '3'`, 3000), 'i28: no count before the recording');
+    await press('Escape');
+    if (!check(await waitFor(`!document.querySelector('.take-bar') && !!${start}`, 3000), 'i28: Esc did not cancel the count')) return;
+    await evaluate(`${start}.click(); 1`);
+    check(await waitFor(`${COUNT} === '1'`, 10000), 'i28: the second start does not count to 1');
+    check(await waitFor(`!!document.querySelector('.take-bar:not(.is-counting)')`, 5000), 'i28: the count stays in the bar');
     const TIME = `document.querySelector('.take-time')?.textContent`;   // (the recorder begins late here: no time counts before it, I25)
     check(await evaluate(`getComputedStyle(document.querySelector('.take-bar')).position === 'fixed'`), 'b122: the take bar shows without its styles');
     check(await evaluate(`/Starting/.test(${TIME})`), 'b122: the bar counts before anything records: ' + await evaluate(TIME));
@@ -59,6 +67,18 @@ export async function b122({ call, evaluate, waitFor, check, press, freshPage, s
     await press('z');
     await press('Escape');   // (B159: Esc ends the zoom, the take goes on)
     check(await evaluate(`${RECORDING} && !document.querySelector('.stage.is-zoomed')`), 'b159: Esc with the zoom on stopped the take or left the zoom');
+    // I27: Pause stops the clock and holds the clicker back; Space goes on at the same slide
+    const PLACE = `document.querySelector('.scene.is-active').dataset.name`, before = await evaluate(PLACE);
+    await evaluate(`document.querySelector('.take-pause').click(); 1`);
+    check(await waitFor(`!!document.querySelector('.take-bar.is-paused') && /Resume/.test(document.querySelector('.take-pause').textContent)`, 3000), 'i27: Pause does not show as paused');
+    const pausedAt = await evaluate(TIME);
+    await press('PageDown');
+    await new Promise(done => setTimeout(done, 2200));   // (fixed: the clock stands still)
+    check(await evaluate(TIME) === pausedAt, 'i27: the time runs on while paused');
+    check(await evaluate(PLACE) === before, 'i27: a clicker moved the slide while paused');
+    await press(' ');
+    check(await waitFor(`!document.querySelector('.take-bar.is-paused') && ${TIME} !== ${JSON.stringify(pausedAt)}`, 6000), 'i27: Space did not resume the take');
+    check(await evaluate(PLACE) === before, 'i27: the take resumed on another slide');
     await press('ArrowRight');
     await new Promise(done => setTimeout(done, 1200));   // (fixed: the second slide must be in the take)
     await evaluate(`document.querySelector('.take-stop').click(); 1`);
@@ -71,6 +91,10 @@ export async function b122({ call, evaluate, waitFor, check, press, freshPage, s
     for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, ...(type === 'keyDown' ? { text: '\r' } : {}) });
     check(await waitFor(`document.querySelectorAll('.take-slides li').length === 2`, 3000), 'b157: Enter on Keep the take did not bring the list back');
     check(await evaluate(`[...document.querySelectorAll('.take-slide-name')].every(name => name.textContent.trim())`), 'i26: a slide of the take has no name');
+    await evaluate(`[...document.querySelectorAll('.take-slides li button')].pop().click(); 1`);
+    check(await waitFor(`${COUNT} === '3'`, 5000), 'i28: no count before a retake');
+    await press('Escape');
+    check(await waitFor(`document.querySelectorAll('.take-slides li').length === 2`, 3000), 'i28: a cancelled retake changed the take');
     await evaluate(`document.querySelectorAll('.take-card .video-card-buttons button')[1].click(); 1`);
   } finally {
     if (added?.result?.identifier) await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: added.result.identifier });

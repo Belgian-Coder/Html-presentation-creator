@@ -37,7 +37,7 @@ test('Stop after the share ended waits for the last data; a recorder error still
   const run = (state, failed) => {
     const timers = [], ended = [], current = { segment: {}, started: 0, recorder: { state, stop() {} } };
     const { stop } = load([['stop', '20e-editor-take.js']], { performance: { now: () => 5 }, clearInterval() {}, setTimeout: (work, ms) => timers.push({ work, ms }), runSafely: (name, work) => work() });
-    stop.call({ phase: 'recording', current, mark() {}, finish: () => ended.push(1) }, failed);
+    stop.call({ phase: 'recording', current, mark() {}, passed: () => 5, finish: () => ended.push(1) }, failed);
     return { ended, timers };
   };
   const late = run('inactive', false);

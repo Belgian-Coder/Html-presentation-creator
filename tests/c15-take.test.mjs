@@ -59,8 +59,10 @@ test('review 24: two visits at one moment still ask; Enter on a button of the ca
   const button = {}, held = [];
   takeRecorder.card = null;
   takeRecorder.bar = { contains: target => target === button };
+  takeRecorder.phase = 'recording';
   for (const key of ['Enter', ' ']) takeRecorder.onKey({ key, target: button, stopImmediatePropagation: () => held.push(key), preventDefault: () => assert.fail('the button keeps the key') });
   takeRecorder.bar = null;
+  takeRecorder.phase = 'list';
   held.length = 0;
   takeRecorder.card = { contains: target => target === button };
   for (const key of ['Enter', ' ']) takeRecorder.onKey({ key, target: button, stopImmediatePropagation: () => held.push(key), preventDefault: () => assert.fail('the button keeps the key') });

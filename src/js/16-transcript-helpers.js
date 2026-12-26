@@ -121,21 +121,27 @@
     })).map(line => Object.assign(line, { end: Math.round(lengthMs > 0 ? Math.min(line.end, lengthMs) : line.end) })).filter(line => line.end > line.start);
   }
 
-  /** The lines of a transcript (times from `sessionAt`, a clock time) on the time line of a take made of segments [{ at (clock time), ms, cut }] played one after the other:
-      a line spoken while a segment recorded (in part) moves to that segment's place in the joined video; lines outside every kept part are left out. */
+  /** The lines of a transcript (times from `sessionAt`, a clock time) on the time line of a take made of segments [{ at (clock time), ms, cut, pauses: [[ms into it, length]] }] played one after the other:
+      a line spoken while a segment recorded (in part) moves to that segment's place in the joined video; lines outside every kept part, or in a pause, are left out. */
   function transcriptForTake(lines, sessionAt, segments) {
     const pieces = [];
     let total = 0;
     (segments || []).forEach(segment => {
       const ms = Math.max(0, Number(segment.ms) || 0), end = segment.cut == null ? ms : Math.max(0, Math.min(ms, segment.cut));
-      if (end) pieces.push({ from: Number(segment.at) || 0, to: (Number(segment.at) || 0) + end, start: total });
+      let at = 0, clock = Number(segment.at) || 0;
+      (segment.pauses || []).concat([[end, 0]]).forEach(([pause, length]) => {   // (what was recorded up to each pause, then up to the end)
+        const to = Math.min(pause, end);
+        if (to > at) pieces.push({ segment, from: clock, to: clock + to - at, start: total + at });
+        clock += Math.max(0, to - at) + length;
+        at = Math.max(at, to);
+      });
       total += end;
     });
     const out = [];
     (lines || []).forEach(line => {
-      const at = sessionAt + line.start, until = sessionAt + line.end, piece = pieces.find(item => at < item.to && until > item.from);   // (a line that began just before the recording counts from its start)
+      const at = sessionAt + line.start, until = sessionAt + line.end, heard = pieces.filter(item => at < item.to && until > item.from), piece = heard[0], last = heard.filter(item => item.segment === piece.segment).pop();   // (a line that began just before the recording counts from its start)
       if (!piece) return;
-      out.push(Object.assign({}, line, { start: piece.start + Math.max(at, piece.from) - piece.from, end: piece.start + Math.min(until, piece.to) - piece.from }));
+      out.push(Object.assign({}, line, { start: piece.start + Math.max(at, piece.from) - piece.from, end: last.start + Math.min(until, last.to) - last.from }));
     });
     return out;
   }

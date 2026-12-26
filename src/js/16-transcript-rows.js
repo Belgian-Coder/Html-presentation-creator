@@ -7,7 +7,7 @@
     async offerForTake(segments, stem) {
       await this.cut();   // (the words said last are in it too, translated)
       if (this.session) await this.session.writes;   // (and stored: the length of the transcript counts them)
-      const start = Math.min(...segments.map(segment => Number(segment.at) || 0)), stop = Math.max(...segments.map(segment => (Number(segment.at) || 0) + (Number(segment.ms) || 0)));
+      const start = Math.min(...segments.map(segment => Number(segment.at) || 0)), stop = Math.max(...segments.map(segment => (Number(segment.at) || 0) + (Number(segment.ms) || 0) + (segment.pauses || []).reduce((sum, pause) => sum + pause[1], 0)));
       const lines = [];
       let lang = '';
       for (const item of await this.stored()) {
