@@ -190,10 +190,7 @@
       const video = new Set(keys.result.map(([id]) => id));
       let notes = got.value.filter(note => note && typeof note.id === 'string' && note.ms > 0)
         .sort((first, second) => first.at - second.at).map(note => Object.assign(note, { cues: Array.isArray(note.cues) ? note.cues : [] }));
-      if (alone) {
-        await this.forget(notes.filter(note => note.retakes && !video.has(note.id)).map(note => note.id));
-        this.leftInStore.push(...notes.filter(note => video.has(note.id) && this.retakeFailed(note)).map(note => note.id));   // (never deleted for a lost mark alone: it goes with Discard)
-      }
+      if (alone) await this.forget(notes.filter(note => note.retakes && !video.has(note.id)).map(note => note.id));   // (video is never deleted for a lost mark alone)
       notes = notes.filter(note => video.has(note.id) && (alone || !note.retakes) && !this.retakeFailed(note));
       const newest = notes[notes.length - 1];
       if (newest) notes = notes.filter(note => note.session === newest.session);   // (two tabs record apart: the newest take; an older one shows after Discard)
