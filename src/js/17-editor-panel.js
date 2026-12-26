@@ -43,9 +43,14 @@
           else if (name === 'style') { const kept = foreignCss(value); if (kept !== value) node.setAttribute('style', kept); }
           else if ((/^(src|srcset|poster|background)$/.test(name) && outside(value)) || name === 'ping') node.removeAttribute(name);
           else if (/^(xlink:)?href$/.test(name) && !node.matches('a, area') && outside(value)) node.removeAttribute(name);
-          else if (name === 'data-carried-rules') { if (editorCode.isElementSheet(value, node.getAttribute('data-carried-css'))) node.setAttribute(name, foreignCss(value)); else node.removeAttribute(name); }
+          else if (name === 'data-carried-rules') { const kept = foreignCss(value); if (editorCode.isElementSheet(kept, node.getAttribute('data-carried-css'))) node.setAttribute(name, kept); else node.removeAttribute(name); }
         });
-        if (node.localName === 'style') { const kept = foreignCss(node.textContent); if (kept !== node.textContent) node.textContent = kept; }
+        if (node.localName === 'style') {   // (checked as it is kept: taking an @import away can free a brace that stood in a text)
+          const kept = foreignCss(node.textContent), own = node.getAttribute('data-element-css') ?? node.getAttribute('data-carried-css');
+          const inner = own === null && (kept.trim().match(/^@scope\s*\{([\s\S]*)\}$/) || [])[1];
+          if (own !== null ? !editorCode.isElementSheet(kept, own) : typeof inner !== 'string' || !editorCode.staysInSlide(inner)) node.remove();
+          else if (kept !== node.textContent) node.textContent = kept;
+        }
       });
       assetRefsOf(root).forEach(({ name, attribute, element }) => {   // (a file name that is an address: assetUrl would ask for it, from the preview on)
         if (element && !/^data:/i.test(name) && /^(?:[a-z][a-z0-9+.-]*:|[\\/]{2})/i.test(name.replace(/[\u0000-\u0020]/g, ''))) element.removeAttribute(attribute);
@@ -91,7 +96,9 @@
           withoutCss++;
         }
         result.node.querySelectorAll('script').forEach(node => node.remove());
+        const rules = result.node.querySelectorAll('style').length;
         this.cleanForeign(result.node);
+        if (result.node.querySelectorAll('style').length < rules) withoutCss++;
         [result.node, ...result.node.querySelectorAll('[data-asset], [data-asset-poster]')].forEach(node => {
           if (!node.matches('img, video, audio, source, track')) { node.removeAttribute('data-asset'); node.removeAttribute('data-asset-poster'); }
         });

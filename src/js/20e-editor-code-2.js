@@ -254,7 +254,7 @@
     /** True when `text` is the whole rules block of the element `id` and nothing else (a rule in front of it would reach every slide and the editor). */
     isElementSheet(text, id) {
       const rules = String(text).trim().match(/^@scope\s*\{\s*\[data-css="([^"]*)"\]\s*\{([\s\S]*)\}\s*\}$/);
-      return !!rules && rules[1] === id && this.staysOnElement(rules[2]);
+      return !!rules && rules[1] === id && !/[\\\n\r\f]/.test(id) && this.staysOnElement(rules[2]);   // (a \ at its end would take the closing quote)
     },
     /** A name for data-css that no element of the file has yet. */
     newCssId() {

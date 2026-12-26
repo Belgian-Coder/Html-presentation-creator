@@ -1,0 +1,52 @@
+// Round 357: rules of another file are checked as they are kept (after foreignCss), not only as they came.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { load } from './helpers.mjs';
+
+// (node has no CSS parser: braces outside quoted text must balance)
+const stays = text => {
+  let depth = 0;
+  for (const char of String(text).replace(/"(?:\\[^]|[^"\\\n])*"/g, '')) { depth += char === '{' ? 1 : char === '}' ? -1 : 0; if (depth < 0) return false; }
+  return depth === 0;
+};
+const { isElementSheet } = load([['isElementSheet', '20e-editor-code-2.js']]);
+const editorCode = { safeInStyle: text => text, staysOnElement: stays, staysInSlide: stays, isElementSheet };
+const { foreignCss } = load(['foreignCss'], { editorCode });
+const { cleanForeign } = load([['cleanForeign', '17-editor-panel.js']], { editorCode, foreignCss, editorLanguages: {}, assetRefsOf: () => [] });
+
+const element = (localName, attributes, textContent = '') => {
+  const node = {
+    localName, textContent, removed: false, matches: () => false, querySelectorAll: () => [], remove() { node.removed = true; },
+    get attributes() { return Object.entries(attributes).map(([name, value]) => ({ name, value })); },
+    getAttribute: name => attributes[name] ?? null, hasAttribute: name => name in attributes,
+    setAttribute: (name, value) => { attributes[name] = value; }, removeAttribute: name => { delete attributes[name]; },
+  };
+  return node;
+};
+// its braces are inside a text until the @import in front of them goes
+const BREAKS = '--a: "@import "; --b: "} } body { display: none } x { { "';
+
+test('rules that leave their element or slide once their @import is gone are dropped', () => {
+  const own = '@scope {[data-css="a"] {' + BREAKS + '\n}}';
+  assert.equal(editorCode.isElementSheet(own, 'a'), true);
+  for (const [name, mark] of [['data-element-css', 'a'], ['data-carried-css', 'a'], ['data-slide-css', '']]) {
+    const style = element('style', { [name]: mark }, name === 'data-slide-css' ? '@scope {' + BREAKS + '}' : own);
+    cleanForeign(style);
+    assert.equal(style.removed, true, name);
+  }
+  const holder = element('img', { 'data-carried-css': 'a', 'data-carried-rules': own });
+  cleanForeign(holder);
+  assert.equal(holder.getAttribute('data-carried-rules'), null);
+});
+
+test('rules that stay are kept', () => {
+  const own = '@scope {[data-css="a"] {background: url(https://a/b.png)\n}}';
+  const style = element('style', { 'data-element-css': 'a' }, own), slide = element('style', { 'data-slide-css': '' }, '@scope {p { color: red }}');
+  cleanForeign(style);
+  cleanForeign(slide);
+  assert.deepEqual([style.removed, style.textContent, slide.removed], [false, own.replace('url(https://a/b.png)', 'none'), false]);
+});
+
+test('an id that ends in a backslash would leave its scope: refused', () => {
+  assert.equal(editorCode.isElementSheet('@scope {[data-css="a\\"] {color: red\n}}', 'a\\'), false);
+});
