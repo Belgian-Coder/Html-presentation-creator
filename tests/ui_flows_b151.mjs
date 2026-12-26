@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 /** The part, with the helpers of ui_flows.mjs. */
 export async function b151({ call, evaluate, waitFor, check, startEditor, page, folder }) {
   const copy = join(folder, 'b151.html');   // (no Dutch for the race slide's eyebrow and caption)
-  writeFileSync(copy, readFileSync(page, 'utf8').replace(' data-tr-nl="Grafieken · één jaar per klik"', '').replace(' data-tr-nl="Voorbeeldcijfers: inschrijvingen per kanaal, in duizenden."', ''));
+  writeFileSync(copy, readFileSync(page, 'utf8').replace(' data-tr-nl="Grafieken · één jaar per klik"', '').replace(' data-tr-nl="Voorbeeldcijfers: inschrijvingen per kanaal, in duizenden."', '').replace(/per channel/, 'per <span data-sample>channel</span>'));   // (an example word inside a greyed text: the canvas marks it, which is not typing)
   try {
     if (!check(await startEditor(1366, 768, false, copy, 'race'), 'b151: the editor did not open')) return;
     await evaluate(`(b => b && b.click())(document.querySelector('[data-action="language-menu"]')); 1`);

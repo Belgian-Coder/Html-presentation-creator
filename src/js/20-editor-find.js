@@ -130,9 +130,11 @@
       const part = element.closest('[data-tr-orig]');
       if (!part || part.matches('td[data-note]')) return false;
       const original = part.getAttribute('data-tr-orig');
-      if (part.hasAttribute('data-tr-' + code) || original === '') return true;   // (empty: a point or notes made in this language, whose words are saved as its translation, B134)
+      if (part.getAttribute('data-tr-' + code) || original === '') return true;   // (empty: a point or notes made in this language, whose words are saved as its translation, B134)
       const shown = part.cloneNode(true);   // (typed just now: the canvas marks it untranslated until it is drawn again, B151)
-      shown.querySelectorAll('[contenteditable]').forEach(inner => { inner.removeAttribute('contenteditable'); inner.removeAttribute('spellcheck'); });   // (marks of the canvas, not typing)
+      shown.querySelectorAll('[data-editor-wrap]').forEach(wrap => wrap.replaceWith(...wrap.childNodes));   // (marks of the canvas, not typing: as in cleanCopy)
+      shown.querySelectorAll('[contenteditable]').forEach(inner => { inner.removeAttribute('contenteditable'); inner.removeAttribute('spellcheck'); });
+      editorCanvas.stripRuntime(shown);
       return !editorLanguages.sameShown(deckLanguages.readUnit(shown), original);
     },
     /** True when two text nodes of `block` do not read on: a line break, a block or a part that is never looked in (a counted number, a drawing) stands between them (round 319). */

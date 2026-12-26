@@ -49,3 +49,15 @@ test('B159: while recording, Esc goes to the talk when a tool is on; else it sto
   press();
   assert.deepEqual([stopped, held], [1, 1]);
 });
+
+test('review 24: two visits at one moment still ask; Enter on a button of the card goes to the button, not the talk', () => {
+  const calls = [];
+  const { takeRecorder, takeJoinPlan } = load(['takeJoinPlan', 'takeRetakeCut', 'takeRecorder'], { scenes: [], ui: key => key, KEYS: { editor: [] } });
+  Object.assign(takeRecorder, { phase: 'list', segments: [{ id: 's', ms: 9000, cut: null, cues: [['a', 0, 0], ['b', 0, 0]] }], begin: () => calls.push('begin'), showCard: () => calls.push('ask') });
+  takeRecorder.retake(takeJoinPlan(takeRecorder.segments).slides[0]);
+  assert.deepEqual(calls, ['ask']);
+  const button = {}, held = [];
+  takeRecorder.card = { contains: target => target === button };
+  for (const key of ['Enter', ' ']) takeRecorder.onKey({ key, target: button, stopImmediatePropagation: () => held.push(key), preventDefault: () => assert.fail('the button keeps the key') });
+  assert.deepEqual(held, ['Enter', ' ']);
+});

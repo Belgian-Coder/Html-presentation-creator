@@ -258,6 +258,7 @@
         else if (at.x !== under.x || at.y !== under.y || at.width !== under.width || at.height !== under.height) overlap = true;   // (one camera cannot wait under both: it moves with the slides)
       });
       const [box = null, ...more] = places;
+      if (box && scenes.some(scene => scene.querySelector('.fx-webcam'))) overlap = true;   // (a camera placed on a slide has no copy under it: the one on top goes there)
       if (way !== 'window' && box && this.clash()) {
         const from = this.color;
         if (!this.before || this.before.press !== press) this.before = { press, color: from };

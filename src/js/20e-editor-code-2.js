@@ -356,7 +356,7 @@
       written as its CSS escape; elsewhere a space follows it, so a range such as (400px<width) stays one. */
   function noTags(css) {
     const found = /(\\[^<])|\\?<(?=[a-z!\/?])/gi;   // (an escape already there is one "<", or stays as it is)
-    return String(css).replace(/(\/\*[^]*?(?:\*\/|$))|("(?:\\[^]|[^"\\\n\r\f])*"?|'(?:\\[^]|[^'\\\n\r\f])*'?|(?<![\w-])url\(\s*(?!["'\s])(?:\\[^]|[^\s"'()\\])*\s*\))|(\\[^<]|\\<(?=[a-z!\/?]))|<(?=[a-z!\/?])/gi,   // (a text left open and an escape are read as one piece: a long run of them stays quick)
+    return String(css).replace(/(\/\*[^]*?(?:\*\/|$))|("(?:\\(?:\r\n|[^])|[^"\\\n\r\f])*"?|'(?:\\(?:\r\n|[^])|[^'\\\n\r\f])*'?|(?<![\w-])url\(\s*(?!["'\s])(?:\\[^]|[^\s"'()\\])*\s*\))|(\\[^<]|\\<(?=[a-z!\/?]))|<(?=[a-z!\/?])/gi,   // (a text left open and an escape are read as one piece: a long run of them stays quick)
       (all, comment, text, sign) => (text ? text.replace(found, (one, escape) => escape || '\\3c ') : comment ? comment.replace(/<(?=[a-z!\/?])/gi, '< ') : sign ? (sign === '\\<' ? '\\3c ' : sign) : '< '));
   }
 

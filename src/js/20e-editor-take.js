@@ -148,8 +148,8 @@
       if (cut) segment.retakes = { keep: cut.keep.map(kept => [kept.id, kept.cut]), drop: cut.drop };   // (the old end goes once the new one is there)
       const current = this.current = { segment, recorder, cut, chunks: [], seq: 0, writes: Promise.resolve(), started: performance.now() };
       if (cut && this.storeIsOld) current.unkept = current.forgotten = true;   // (the store keeps the older, whole take)
-      recorder.addEventListener('start', () => { current.started = performance.now(); current.begun = true; segment.at = Date.now(); segment.cues = segment.cues.slice(-1).map(([name, step]) => [name, step, 0]); });   // (the video's first moment: a transcript is timed from it, its first slide is the one then shown)
-      recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) this.saveChunk(current, event.data); });
+      recorder.addEventListener('start', () => { current.started = performance.now(); segment.at = Date.now(); segment.cues = segment.cues.slice(-1).map(([name, step]) => [name, step, 0]); });   // (the video's first moment: a transcript is timed from it, its first slide is the one then shown)
+      recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) { current.begun = true; this.saveChunk(current, event.data); } });   // ("start" comes before any video: the first piece says it records, I25)
       recorder.addEventListener('stop', () => runSafely('take', () => this.finish(current)));
       recorder.addEventListener('error', () => { if (this.current === current) { current.failed = true; this.stop(true); } });
       goToSlide(index); if (state.step) goToStep(0);
@@ -261,7 +261,7 @@
     /** Retake from a slide: the recording goes on from that slide, and once it is there the take is cut where that slide began. */
     retake(visit) {
       if (this.phase !== 'list') return;
-      const later = takeJoinPlan(this.segments).slides.filter(item => item.segment > visit.segment || (item.segment === visit.segment && item.at > visit.at)).length;
+      const slides = takeJoinPlan(this.segments).slides, later = slides.length - 1 - slides.findIndex(item => item.segment === visit.segment && item.at === visit.at);
       const record = () => this.begin(Math.max(0, scenes.findIndex(scene => scene.dataset.name === visit.name)), takeRetakeCut(this.segments, visit));
       if (!later) { record(); return; }
       const scene = scenes.find(item => item.dataset.name === visit.name);   // (a press on the card is a fresh click: the browser may still be asked to share)
@@ -467,6 +467,7 @@
         While asking, stopping or joining every key is held back (Esc stops a join). */
     onKey(event) {
       const busy = this.phase === 'asking' || this.phase === 'stopping' || this.phase === 'joining';
+      if (!busy && (event.key === 'Enter' || event.key === ' ') && this.card?.contains(event.target)) { event.stopImmediatePropagation(); return; }   // (a focused button of the card takes the key, not the talk's Next)
       if (event.key !== 'Escape' && !busy && !(this.phase === 'recording' && KEYS.editor.includes(event.key))) return;
       if (event.key === 'Escape' && this.phase === 'recording' && !event.repeat && (ink.mode || pointerTools.isPinned() || picturePopout.layer || talkEnd.element)) return;   // (Esc first ends the tool that is on, as in the talk)
       event.preventDefault();

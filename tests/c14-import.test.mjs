@@ -89,3 +89,8 @@ test('a text or comment inside src( hides no later address, and an escaped < in 
   assert.equal(foreignCss('a { b: src("#g") }'), 'a { b: src("#g") }');
   assert.equal(foreignCss('.\\<md\\:hidden { a: b }'), '.\\3c md\\:hidden { a: b }');
 });
+
+test('a text continued over a Windows line end stays that text (review 24)', () => {
+  const css = 'a::before { content: "one\\\r\n<word" }';
+  assert.equal(foreignCss(css), 'a::before { content: "one\\\r\n\\3c word" }');
+});

@@ -67,8 +67,10 @@ export async function b122({ call, evaluate, waitFor, check, press, freshPage, s
     check(bytes > 0, 'b122: the take stored no video ' + bytes);
     await evaluate(`document.querySelector('.take-slides li button').click(); 1`);   // (B157: a slide came after it)
     check(await evaluate(`/Record over later slides/.test(document.querySelector('.take-card h2')?.textContent)`), 'b157: Retake from the first slide did not ask');
-    await evaluate(`document.querySelectorAll('.take-card .video-card-buttons button')[1].click(); 1`);
-    check(await evaluate(`document.querySelectorAll('.take-slides li').length === 2`), 'b157: Keep the take did not bring the list back');
+    await evaluate(`document.querySelectorAll('.take-card .video-card-buttons button')[1].focus(); 1`);   // (review 24: Enter is the button's, not the talk's Next)
+    for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, ...(type === 'keyDown' ? { text: '\r' } : {}) });
+    check(await waitFor(`document.querySelectorAll('.take-slides li').length === 2`, 3000), 'b157: Enter on Keep the take did not bring the list back');
+    check(await evaluate(`[...document.querySelectorAll('.take-slide-name')].every(name => name.textContent.trim())`), 'i26: a slide of the take has no name');
     await evaluate(`document.querySelectorAll('.take-card .video-card-buttons button')[1].click(); 1`);
   } finally {
     if (added?.result?.identifier) await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: added.result.identifier });

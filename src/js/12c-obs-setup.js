@@ -82,7 +82,7 @@
       if (at === target.at) return;
       this.moving = true;
       const { camera } = obsPlaces(target.canvas, target.crop, { box, width: target.width, height: target.height });
-      const done = await obsLink.request('SetSceneItemTransform', Object.assign({ sceneItemId: target.item, sceneItemTransform: camera }, target.scene));
+      const done = await obsLink.request('SetSceneItemTransform', Object.assign({ sceneItemId: target.item, sceneItemTransform: camera }, target.scene), () => {});   // (someone waits: a link that goes must answer too)
       this.moving = false;
       if (this.target !== target) return;   // (a new press meanwhile)
       if (!done) { if (obsLink.linked) this.keepTarget(null); return; }   // (OBS no longer has it)
@@ -279,10 +279,11 @@
           }
         }
         const canvas = { width: video.baseWidth, height: video.baseHeight };
-        this.keepTarget(camera ? { scene: made.ids[sceneName] ? { sceneUuid: made.ids[sceneName] } : { sceneName }, item: camera.id, canvas, crop, width: report.width, height: report.height, at: JSON.stringify(report.box) } : null);
         step = ui('obslink.setup.step.sound');
         const sound = await this.ask('GetSpecialInputs');
         if (win.closed) throw new Error(ui('obslink.setup.noWindow'));   // (no window, nothing to capture)
+        // (nothing fails from here: a failed press keeps the earlier one's camera. It follows the slides only where one camera must: openings that overlap, or one placed on a slide)
+        this.keepTarget(camera && report.overlap ? { scene: made.ids[sceneName] ? { sceneUuid: made.ids[sceneName] } : { sceneName }, item: camera.id, canvas, crop, width: report.width, height: report.height, at: JSON.stringify(report.box) } : null);
         const todo = [ui('obslink.setup.done', { scene: sceneName })];
         if (video.outputWidth < 1920 || video.outputHeight < 1080) todo.push(ui('obslink.setup.small', { size: video.outputWidth + ' × ' + video.outputHeight }));
         if (!['mic1', 'mic2', 'mic3', 'mic4'].some(key => sound[key])) todo.push(ui('obslink.setup.noMic'));
