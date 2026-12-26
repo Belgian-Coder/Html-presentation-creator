@@ -410,3 +410,20 @@ test('a cue scene renamed and made again is switched to', async () => {
   await obs.scenes('SceneCreated', { sceneName: 'Close' });   // (at once, without a step in the talk)
   assert.deepEqual(obs.state.sent, ['Close']);
 });
+
+test('B130: a link lost during Set up OBS still shows the line about it', () => {
+  const obsSetup = { busy: true, note: '', cameras: null, camera: () => '' };
+  const { obsLink } = load(['obsLink'], { obsSetup, navigator: { platform: 'Win32' }, DECK_ID: 'x' });
+  const found = {};
+  const part = { querySelector: selector => (found[selector] = found[selector] || { dataset: {} }) };
+  Object.assign(obsLink, { linked: false });
+  obsSetup.note = 'obslink.setup.lost';
+  obsLink.showSetUp(part);
+  assert.equal(part.hidden, false);
+  assert.equal(found['.obslink-setup-state'].textContent, 'obslink.setup.lost');
+  assert.equal(found['.obslink-setup-run'].disabled, true);
+  obsSetup.note = '';
+  obsSetup.busy = false;
+  obsLink.showSetUp(part);
+  assert.equal(part.hidden, true);
+});

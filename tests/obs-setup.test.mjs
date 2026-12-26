@@ -82,7 +82,8 @@ function standIn({ way = 'opening', hasCamera = true, cameras = ['Webcam'], sour
     GetVideoSettings: () => ({ baseWidth: 1920, baseHeight: 1080, outputWidth: video * 16 / 9, outputHeight: video }),
     GetSpecialInputs: () => ({ desktop1: null, mic1: mics ? 'Mic' : null }),
     SetCurrentProgramScene: data => { obs.current = data.sceneName; return {}; },
-    RemoveScene: data => { obs.scenes = obs.scenes.filter(name => name !== data.sceneName); return {}; },
+    GetCurrentProgramScene: () => ({ currentProgramSceneName: obs.current, ...(uuids && obs.current === 'Talk slides' ? { sceneUuid: 'scene-1' } : {}) }),
+    RemoveScene: data => { obs.scenes = obs.scenes.filter(name => name !== (data.sceneUuid === 'scene-1' ? 'Talk slides' : data.sceneName)); return {}; },
     RemoveInput: data => { obs.inputs = obs.inputs.filter(input => input.inputName !== data.inputName); return {}; },
     SetInputSettings: () => ({}), SetSceneItemTransform: () => ({}), SetSceneItemIndex: () => ({}), CreateSourceFilter: () => ({}),
   };
@@ -119,7 +120,7 @@ test('the opening way: scene, window, camera, crop, fit, key and camera under th
   await stand.run();
   assert.deepEqual(stand.types(), ['GetRecordStatus', 'GetStreamStatus', 'GetSceneList', 'GetInputList', 'GetGroupList', 'CreateScene', 'CreateInput',
     'GetInputPropertiesListPropertyItems', 'SetInputSettings', 'GetInputList', 'CreateInput', 'GetInputPropertiesListPropertyItems', 'SetInputSettings',
-    'GetRecordStatus', 'GetStreamStatus', 'SetCurrentProgramScene', 'GetSourceScreenshot', 'GetVideoSettings', 'SetSceneItemTransform', 'CreateSourceFilter', 'SetSceneItemTransform', 'SetSceneItemIndex', 'GetSpecialInputs']);
+    'GetRecordStatus', 'GetStreamStatus', 'GetCurrentProgramScene', 'SetCurrentProgramScene', 'GetSourceScreenshot', 'GetVideoSettings', 'SetSceneItemTransform', 'CreateSourceFilter', 'SetSceneItemTransform', 'SetSceneItemIndex', 'GetSpecialInputs']);
   assert.deepEqual(stand.data('CreateInput')[0], { sceneName: 'Talk slides', inputName: 'Talk slides window', inputKind: 'window_capture', inputSettings: { cursor: false, client_area: true } });
   assert.deepEqual(stand.data('SetInputSettings')[0].inputSettings, { window: '[chrome.exe]: ' + TITLE + ' - Google Chrome:value', priority: 1 });
   assert.deepEqual(stand.data('SetInputSettings')[1], { inputName: 'Talk slides camera', inputSettings: { video_device_id: 'Webcam:value' } });
@@ -139,7 +140,7 @@ test('camera in the window, Add me later and a talk with no camera: the slides w
     const stand = standIn(options);
     await stand.run();
     assert.deepEqual(stand.types(), ['GetRecordStatus', 'GetStreamStatus', 'GetSceneList', 'GetInputList', 'GetGroupList', 'CreateScene', 'CreateInput',
-      'GetInputPropertiesListPropertyItems', 'SetInputSettings', 'GetRecordStatus', 'GetStreamStatus', 'SetCurrentProgramScene', 'GetSourceScreenshot', 'GetVideoSettings', 'SetSceneItemTransform', 'GetSpecialInputs'], JSON.stringify(options));
+      'GetInputPropertiesListPropertyItems', 'SetInputSettings', 'GetRecordStatus', 'GetStreamStatus', 'GetCurrentProgramScene', 'SetCurrentProgramScene', 'GetSourceScreenshot', 'GetVideoSettings', 'SetSceneItemTransform', 'GetSpecialInputs'], JSON.stringify(options));
     assert.equal(stand.obs.current, 'Talk slides');
   }
 });
@@ -296,7 +297,7 @@ test('a scene OBS makes too late is still removed', async () => {
 // The OBS window's answer: the talk's camera place, and a key colour on the slides gives way to a free one.
 function obsWindowStand(way, clashing, hasBox = true) {
   const { obsWindow } = load(['OBS_KEYS', 'obsWindow'], { document: { title: TITLE }, window: { innerWidth: 640, innerHeight: 360, devicePixelRatio: 1.5 },
-    DECK_ID: 'x', deck: { getAttribute: () => 'bottom-right' }, cameraPlaceOf: value => value, obsBandLayout: () => ({ box: hasBox ? box : null }) });
+    DECK_ID: 'x', deck: { getAttribute: () => 'bottom-right' }, cameraPlaceOf: value => value, scenes: [], obsBandLayout: () => ({ box: hasBox ? box : null }) });
   Object.assign(obsWindow, { way, color: 0, clash() { return clashing.includes(this.color); }, keep() {}, update() {}, showEnd() {}, showCheck() {} });
   return obsWindow;
 }
@@ -357,4 +358,86 @@ test('a press that fails gives the OBS window its key colour back', async () => 
   assert.equal(obsWindow.color, 1);   // (another press's word: nothing)
   obsWindow.obey({ cmd: 'revert', press: 7 });
   assert.equal(obsWindow.color, 0);
+});
+
+// B130
+test('a scene picked while the press runs is the one a failed press shows again', async () => {
+  const stand = standIn({ way: 'window', fail: 'SetSceneItemTransform' });
+  stand.obs.scenes.push('Picked');
+  const pick = stand.obsSetup.pickWindow.bind(stand.obsSetup);
+  stand.obsSetup.pickWindow = (...args) => { stand.obs.current = 'Picked'; return pick(...args); };
+  await stand.run();
+  assert.equal(stand.obs.current, 'Picked');
+});
+
+test('a scene picked after the new one is shown stays when the press fails', async () => {
+  for (const uuids of [false, true]) {
+    const stand = standIn({ way: 'window', fail: 'SetSceneItemTransform', uuids });
+    stand.obs.scenes.push('Picked');
+    const measure = stand.obsSetup.measure.bind(stand.obsSetup);
+    stand.obsSetup.measure = async (...args) => { const found = await measure(...args); stand.obs.current = 'Picked'; return found; };
+    await stand.run();
+    assert.equal(stand.obs.current, 'Picked');
+    assert.deepEqual(stand.obs.scenes, ['Scene', 'Picked']);
+  }
+});
+
+test('slow screenshots: the corner marks are asked to stay before each one', async () => {
+  const stand = standIn({ way: 'window' });
+  let shots = 0;
+  const kept = [];
+  stand.obsSetup.pixels = async () => { kept.push(stand.told.filter(word => word.cmd === 'marks' && word.on).length); return picture({ inside: [640, 360], top: 70, skip: ++shots < 4 ? 0 : -1 }); };
+  await stand.run();
+  assert.deepEqual(kept, [1, 2, 3, 4]);
+  const obsWindow = obsWindowStand('window', []), asked = [];
+  obsWindow.marks = on => asked.push(on);
+  obsWindow.obey({ cmd: 'marks', on: true });
+  obsWindow.obey({ cmd: 'marks' });
+  assert.deepEqual(asked, [true, false]);
+});
+
+test('a screenshot OBS never answers, or a link lost there, is not reported as missing marks', async () => {
+  for (const lost of [false, true]) {
+    const stand = standIn({ way: 'window' });
+    const ask = stand.obsSetup.ask;
+    let shots = 0;
+    stand.obsSetup.ask = function (type, data) {
+      if (type !== 'GetSourceScreenshot') return ask.call(this, type, data);
+      shots++;
+      if (lost) stand.obsLink.unlink();
+      return Promise.reject(Object.assign(new Error('obslink.setup.noAnswer'), { late: !lost }));
+    };
+    await stand.run();
+    assert.equal(shots, 1);
+    assert.match(stand.note(), lost ? /^obslink\.setup\.lost / : /noAnswer/);
+  }
+});
+
+test('at 50 % browser zoom the marks are half as large and still found', () => {
+  assert.deepEqual(found(picture({ inside: [640, 360], top: 35, mark: 6 }), { width: 640, height: 360, ratio: .5 }),
+    { cropLeft: 0, cropTop: 35, cropRight: 0, cropBottom: 0, width: 640, height: 360 });
+});
+
+test('a talk with its camera off: the corners slides set are reported, each opening once', () => {
+  const slide = value => ({ getAttribute: () => value });
+  const { obsWindow } = load(['OBS_KEYS', 'cameraPlaceOf', 'cameraPlaceFor', 'CAMERA_CORNERS', 'CAMERA_LOOK', 'CAMERA_PLACES', 'CAMERA_SIZES', 'CAMERA_SHAPES', 'CAMERA_FRAMES', 'obsLayout', 'obsBandLayout', 'obsWindow'], {
+    document: { title: TITLE }, window: { innerWidth: 640, innerHeight: 360, devicePixelRatio: 1 }, DECK_ID: 'x', deck: { getAttribute: () => 'off' },
+    scenes: [slide(null), slide('bottom-left'), slide('bottom-left l'), slide('top-right'), slide('off')] });
+  Object.assign(obsWindow, { way: 'opening', color: 0, clash: () => false, keep() {}, update() {}, showEnd() {}, showCheck() {} });
+  const report = plain(obsWindow.setUpReport());
+  assert.ok(report.box.x < 320 && report.box.y > 180);   // (bottom left)
+  assert.equal(report.more.length, 1);
+  assert.ok(report.more[0].x > 320 && report.more[0].y < 180);
+});
+
+test('every further camera opening gets its own copy of the camera under the slides', async () => {
+  const stand = standIn();
+  const answer = stand.obsSetup.onReport.bind(stand.obsSetup);
+  stand.obsSetup.onReport = report => answer({ ...report, more: [{ x: 500, y: 20, width: 100, height: 100 }] });
+  await stand.run();
+  assert.deepEqual(stand.data('CreateSceneItem'), [{ sceneName: 'Talk slides', sourceName: 'Talk slides camera' }]);
+  const transforms = stand.data('SetSceneItemTransform');
+  assert.equal(transforms.length, 3);
+  assert.deepEqual([transforms[2].sceneItemId, transforms[2].sceneItemTransform.positionX], [77, 1500]);
+  assert.deepEqual(stand.data('SetSceneItemIndex').map(item => [item.sceneItemId, item.sceneItemIndex]).at(-1), [77, 0]);
 });

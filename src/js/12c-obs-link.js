@@ -289,8 +289,8 @@
     },
     /** Set up OBS: the button while linked, what the last press did, and the cameras to pick from. */
     showSetUp(part) {
-      part.hidden = !this.linked || !/^Win/.test(navigator.platform);   // (other systems have other capture and camera sources)
-      part.querySelector('.obslink-setup-run').disabled = obsSetup.busy;
+      part.hidden = !(this.linked || obsSetup.note) || !/^Win/.test(navigator.platform);   // (other systems have other capture and camera sources; a press that lost the link still says so)
+      part.querySelector('.obslink-setup-run').disabled = obsSetup.busy || !this.linked;
       part.querySelector('.obslink-setup-state').textContent = obsSetup.note;
       const row = part.querySelector('.obslink-camera-row'), select = part.querySelector('.obslink-camera'), cameras = obsSetup.cameras;
       row.hidden = !cameras;
