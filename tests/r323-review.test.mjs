@@ -216,3 +216,31 @@ test('B173: failed recovery leaves the retake instructions for the next open', a
   assert.ok(stored.get('new').retakes);
   assert.deepEqual(await view(), [['a', 5000], ['b', 4000]]);
 });
+
+test('B173: a retake that failed and could not be deleted never replaces the old end; one left while it recorded does', async () => {
+  for (const failed of [true, false]) {
+    const kept = new Map(), localStorage = { setItem: (key, value) => kept.set(key, value), removeItem: key => kept.delete(key), getItem: key => kept.get(key) ?? null };
+    const { takeRecorder, stored } = takeStub({ localStorage }), current = retake([new Blob(['video'])]);
+    takeRecorder.stores = true;
+    takeRecorder.segments.forEach((note, i) => stored.set(note.id, { ...note, at: i + 1 }));
+    current.segment.at = 3;
+    current.segment.retakes.marked = takeRecorder.markRetake('new');
+    stored.set('new', structuredClone(current.segment));
+    takeRecorder.forget = async () => false;   // (the store refuses every deletion)
+    if (failed) {
+      await takeRecorder.finish(Object.assign(current, { failed }));
+      assert.deepEqual([takeRecorder.leftInStore.join(), kept.size], ['new', 0]);
+    }
+    takeRecorder.blobOf = async () => ({ size: 5 });
+    assert.deepEqual((await takeRecorder.readStored(true)).map(note => [note.id, note.cut ?? note.ms]), failed ? [['a', 5000], ['b', 4000]] : [['a', 2000], ['new', 1000]]);
+  }
+});
+
+test('B173: a retake that is stored whole stays in the store when it cannot be put in the take, so the next open can', async () => {
+  const { takeRecorder, stored, current, words } = retakeStore('a');
+  await takeRecorder.finish(Object.assign(current, { kept: 1, noted: true }));
+  assert.deepEqual(words, ['take.notKept']);
+  assert.ok(stored.get('new').retakes);
+  assert.deepEqual([...stored.keys()], ['a', 'b', 'new']);
+  assert.equal(takeRecorder.blobs.get('new').size, 5);
+});

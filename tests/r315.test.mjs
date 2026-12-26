@@ -152,7 +152,7 @@ test('Retake: cancelling the question to share the tab leaves the take whole; th
 test('a stale retake warns without changing the open card', async () => {
   const words = [];
   const { takeRetakenElsewhere } = load(['takeRetakenElsewhere'], { showToast: key => words.push(key), ui: key => key });
-  const take = notes => ({ segments: [{ id: 's1', session: 's1' }], leftInStore: [], ask: async () => ({ value: notes }), stored: async () => assert.fail('the store is left alone'), showList: () => assert.fail('keep the card') });
+  const take = notes => ({ segments: [{ id: 's1', session: 's1' }], leftInStore: [], ask: async (mode, make) => ({ value: make({ getAll: () => notes }, { getAllKeys: () => ({ result: notes.map(note => [note.id, 0]) }) }) }), stored: async () => assert.fail('the store is left alone'), showList: () => assert.fail('keep the card') });
   assert.equal(await takeRetakenElsewhere(take([{ id: 's1', session: 's1', ms: 9 }, { id: 'x', session: 'x', ms: 9 }])), false, 'a take of its own is another take');
   assert.equal(await takeRetakenElsewhere(take([{ id: 's1', session: 's1', ms: 9 }, { id: 's2', session: 's1', ms: 9 }])), true);
   assert.deepEqual(words, ['take.changedElsewhere']);

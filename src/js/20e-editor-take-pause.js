@@ -21,21 +21,20 @@
       current.held = held.free();
       return true;
     },
-    /** Cancel (the button, Esc, the share or the tab ended) during the count: nothing was recorded, so the Start card comes back, or after a retake the list with the whole take. */
+    /** Cancel (the button, Esc, the share or the tab ended) during the count: nothing was recorded, so the Start card comes back, or after a retake the list with the whole take. The share, the microphone and the camera go off: a next try asks again. */
     cancelCount() {
       if (this.phase !== 'counting') return;
       const current = this.current;
       this.current = null;
       this.count = 0;
       this.phase = 'idle';
-      current.held = current.held.free(true);
+      current.held = current.held?.free(true);
       this.composer = this.composer?.stop();
       deck.classList.remove('is-take-recording');
       this.removeBar();
       current.letGo();
-      if (current.cut) { this.showList(); return; }
       this.release();
-      this.showStart();
+      if (current.cut) this.showList(); else this.showStart();
     },
     /** How long `current` has recorded, in ms: the time it was paused does not count. */
     passed(current) { return Math.max(0, (current.pausedAt ?? performance.now()) - current.started); },
@@ -45,12 +44,12 @@
       if (this.phase !== 'recording' || !current.begun || current.pausedAt != null) return;
       this.mark();
       try { current.recorder.pause(); } catch (error) { return; }   // (it has just stopped: finish follows)
-      current.pausedAt = performance.now();
+      current.pausedAt = current.flushAsked = performance.now();
       current.flushedAt = Math.round(this.passed(current));
       const target = current.flushedAt;
       current.pausing = true;
       current.held = takeHoldTalk();
-      this.hearAfresh();
+      this.holdSpeech();
       let timer = 0;
       const flushed = new Promise(resolve => {
         const finish = current.onFlush = () => { clearTimeout(timer); current.onFlush = null; resolve(); };
@@ -60,11 +59,11 @@
       this.tick();
       this.renderBar();
       return flushed.then(() => current.writes).then(() => {
-        if (this.current !== current || this.phase !== 'recording' || current.pausedAt == null || !current.pausing) return;
+        if (this.current !== current || this.phase !== 'recording' || current.pausedAt == null || !current.pausing || current.resuming) return;   // (Resume by key came first: the bar follows in goOn)
         current.pausing = false;
         this.tick();
         this.renderBar();
-        if (current.unkept || current.noteFailed || (current.keptMs || 0) < target) this.warnRecovery(current);
+        if (current.unkept || current.noteFailed || (current.keptMs || 0) < target - 100) this.warnRecovery(current);   // (a last piece made just before the pause leaves nothing worth a warning)
       });
     },
     /** Resume: the talk is at the slide and click where it paused, and the recorder goes on. A moment later when the picture must change first (the tucked bar goes, or the slide comes back). */
@@ -79,7 +78,16 @@
       this.renderBar();
       if (moved || this.options?.shape === 'shorts') setTimeout(() => runSafely('take', () => this.goOn(current)), this.SETTLE_MS); else this.goOn(current);
     },
-    /** The transcript's line ends here and the recognition starts again, so no line holds words from both sides of a pause's edge. */
+    /** True for a piece made (`made`: its event's time) before Pause asked for the last one: it waited in the queue, and the end is still to come. */
+    beforeFlush(current, made) { return current.flushedAt != null && made < current.flushAsked; },
+    /** Pause: the transcript's line ends, and nothing is listened to until Resume or the end of the take. */
+    holdSpeech() {
+      if (typeof liveCaptions === 'undefined') return;
+      runSafely('take', () => { if (transcriptKeeper.session) transcriptKeeper.cut(); liveCaptions.holdListening(); });
+    },
+    /** After a pause: the captions that are on listen again. */
+    freeSpeech() { if (typeof liveCaptions !== 'undefined') runSafely('take', () => liveCaptions.listenAgain()); },
+    /** The transcript's line ends here and the recognition starts again, so no line holds words of the count-in. */
     hearAfresh() {
       if (typeof transcriptKeeper === 'undefined' || !transcriptKeeper.session) return;
       runSafely('take', () => { transcriptKeeper.cut(); if (liveCaptions.on && liveCaptions.listening()) liveCaptions.listen(); });
@@ -89,7 +97,7 @@
       if (this.current !== current || this.phase !== 'recording') return;   // (stopped meanwhile)
       if (current.held.back()) this.composer?.snap?.();
       try { current.recorder.resume(); } catch (error) { return; }   // (it has just stopped: finish follows)
-      this.hearAfresh();   // (words said during the pause are dropped or make lines of their own)
+      this.freeSpeech();
       current.warned = false;
       const length = performance.now() - current.pausedAt;
       current.segment.pauses = [...(current.segment.pauses || []), [Math.round(this.passed(current)), Math.round(length)]];

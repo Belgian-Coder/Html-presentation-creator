@@ -26,7 +26,6 @@ function secondTab(recording, { note = true, storeIsOld = false, ms = 1000, vide
   Object.assign(takeRecorder, { phase: 'list', segments: [], blobs: new Map(), leftInStore: [], storeIsOld, options: {}, blobOf: async item => ({ size: item.id === 'new' ? video : 5 }),
     forget: async ids => { forgotten.push(...ids); ids.forEach(id => stored.delete(id)); }, showList() { this.phase = 'list'; }, release() {}, showStart() {},
     async ask(mode, make, name) {
-      if (name === 'chunks') return video === null ? null : { value: make({ count: () => video }) };
       const notes = { put: item => stored.set(item.id, item), delete: id => stored.delete(id), getAll: () => structuredClone([...stored.values()]) };
       const chunks = { delete: ([id]) => forgotten.push(id), getAllKeys: () => ({ result: [...stored.keys()].filter(id => id !== 'new' || video).map(id => [id, 0]) }) };
       return { value: make(notes, chunks) };
@@ -65,13 +64,6 @@ test('an open tab is not blocked by a retake left with a length but no video', a
   takeRecorder.segments = [{ id: 'a', session: 'a' }, { id: 'b', session: 'a' }];
   await takeRecorder.discard();
   assert.deepEqual([forgotten, words], [['a', 'b'], []]);
-});
-
-test('a failed read of another retake keeps the take', async () => {
-  const { takeRecorder, forgotten, words } = secondTab(false, { video: null });
-  takeRecorder.segments = [{ id: 'a', session: 'a' }, { id: 'b', session: 'a' }];
-  await takeRecorder.discard();
-  assert.deepEqual([forgotten, words], [[], ['take.changedElsewhere']]);
 });
 
 test('a failed read of the notes keeps the take', async () => {
@@ -127,4 +119,48 @@ test('B175: a positive length without any video cannot hide a real take or open 
     stored.delete('b');
     assert.deepEqual(await takeRecorder.stored(), []);
   }
+});
+
+test('B172: a take the browser cannot delete stays whole, and says so', async () => {
+  const { takeRecorder, words, stored } = secondTab(false, { note: false });
+  const { forget } = load([['forget', '20e-editor-take-store.js']], { IDBKeyRange: { bound: low => low } });
+  takeRecorder.segments = await takeRecorder.stored();
+  const ask = takeRecorder.ask, names = [];
+  Object.assign(takeRecorder, { stores: true, forget, leftInStore: ['old'], async ask(mode, make, name) { if (mode === 'readonly') return ask(mode, make, name); names.push(name); return null; } });
+  takeRecorder.blobs.set('a', 'video');
+  await takeRecorder.discard();
+  assert.deepEqual([takeRecorder.phase, takeRecorder.segments.length, takeRecorder.leftInStore.length, takeRecorder.blobs.size, stored.size], ['list', 2, 1, 1, 2]);
+  assert.equal(names.length, 1, 'the notes and the videos go in one transaction');
+  assert.equal(names[0].join(), 'segments,chunks');
+  assert.deepEqual(words, ['ai.localForgetFailed']);
+});
+
+test('B172: a stored note without its video blocks a retake that would keep it', async () => {
+  const { takeRecorder, takeRetakenElsewhere, stored, words } = secondTab(false, { note: false });
+  takeRecorder.segments = await takeRecorder.stored();
+  takeRecorder.ask = async (mode, make) => ({ value: make({ getAll: () => [...stored.values()] }, { getAllKeys: () => ({ result: [['b', 0]] }) }) });
+  assert.equal(await takeRetakenElsewhere(takeRecorder), true);
+  assert.deepEqual(words, ['take.changedElsewhere']);
+});
+
+test('B172: Save video from a list that another tab changed saves nothing; a take only this tab still has can be saved', async () => {
+  const { takeRecorder, takeRetakenElsewhere, stored, words } = secondTab(false, { note: false });
+  takeRecorder.segments = await takeRecorder.stored();
+  Object.assign(takeRecorder, { stores: true, blobOf: async () => assert.fail('the old take is read'), saved: async () => assert.fail('the old take is saved') });
+  stored.get('a').cut = 2000;
+  stored.delete('b');
+  stored.set('new', { id: 'new', session: 'a', at: 3, ms: 1000 });
+  await takeRecorder.save();
+  assert.deepEqual([takeRecorder.phase, words], ['list', ['take.changedElsewhere']]);
+  takeRecorder.segments.forEach(segment => takeRecorder.blobs.set(segment.id, 'video'));
+  stored.clear();
+  assert.equal(await takeRetakenElsewhere(takeRecorder, true), false);
+  assert.equal(words.length, 1);
+});
+
+test('B172: a retake that is still recorded elsewhere does not stop Save video', async () => {
+  const { takeRecorder, takeRetakenElsewhere, words } = secondTab(true);
+  takeRecorder.segments = await takeRecorder.stored();
+  assert.equal(await takeRetakenElsewhere(takeRecorder, true), false);
+  assert.deepEqual(words, []);
 });

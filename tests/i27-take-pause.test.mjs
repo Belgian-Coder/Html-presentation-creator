@@ -383,12 +383,17 @@ test('13: F5 and Shift+F5 while paused are prevented so they do not reload the t
   assert.ok(!calls.includes('resume'));
 });
 
-test('1: Pause and Resume end the transcript line and start the recognition again, so no line holds words from both sides', () => {
-  const { takeRecorder, at, calls, current } = pausedStand({}, { transcriptKeeper: { session: {}, cut() { calls.push('cut'); } }, liveCaptions: { on: true, listening: () => true, listen() { calls.push('listen'); } } });
+test('1: Pause ends the transcript line and listens to nothing; Resume, or Stop while paused, listens again', () => {
+  const { takeRecorder, at, calls, current } = pausedStand({}, { transcriptKeeper: { session: {}, cut() { calls.push('cut'); } }, liveCaptions: { on: true, holdListening() { calls.push('hold'); }, listenAgain() { calls.push('again'); } } });
+  const heard = () => calls.filter(item => ['cut', 'hold', 'again', 'resume'].includes(item));
   at.now = 4000; takeRecorder.pause();
-  assert.deepEqual(calls.filter(item => item === 'cut' || item === 'listen'), ['cut', 'listen']);
+  assert.deepEqual(heard(), ['cut', 'hold']);
   at.now = 9000; takeRecorder.resume();
-  assert.deepEqual(calls.filter(item => item === 'cut' || item === 'listen' || item === 'resume'), ['cut', 'listen', 'resume', 'cut', 'listen']);
+  assert.deepEqual(heard(), ['cut', 'hold', 'resume', 'again']);
+  at.now = 10000; takeRecorder.pause();
+  at.now = 11000; takeRecorder.stop();
+  takeRecorder.finish(current);
+  assert.deepEqual(heard().slice(4), ['cut', 'hold', 'again']);
 });
 
 test('3: a store that refuses a piece while recording warns at Stop, not in a message the recording hides', async () => {
@@ -518,4 +523,78 @@ test('Ctrl+K and Cmd+K cannot move focus to the browser during recording or paus
       assert.deepEqual(key(takeRecorder, 'k', modifier), { stopped: true, prevented: true });
     }
   }
+});
+
+test('I27: Resume by key before the last piece is stored: the button waits until the recorder really goes on', async () => {
+  const { takeRecorder, timers, current } = pausedStand({ shape: 'shorts' }), button = { disabled: false }, other = { textContent: '', innerHTML: '', hidden: false, setAttribute() {} };
+  takeRecorder.bar = { contains: () => false, classList: { add() {}, remove() {}, toggle() {} }, querySelector: name => (name === '.take-pause' ? button : other) };
+  const paused = takeRecorder.pause();
+  key(takeRecorder, ' ');
+  takeRecorder.saveChunk(current, new Blob(['end']));
+  await paused;
+  assert.deepEqual([current.resuming, button.disabled], [true, true]);
+  timers.find(timer => timer.ms === takeRecorder.SETTLE_MS).run();
+  assert.deepEqual([current.resuming, current.pausing, button.disabled], [false, false, false]);
+});
+
+test('I27: a piece that was made before Pause does not count as the last one', async () => {
+  const { takeRecorder, at, current } = pausedStand();
+  at.now = 1700;
+  let shown = false;
+  const paused = takeRecorder.pause().then(() => { shown = true; });
+  takeRecorder.saveChunk(current, new Blob(['queued']), 1000);
+  await current.writes;
+  await new Promise(done => setImmediate(done));
+  assert.deepEqual([shown, current.pausing, current.keptMs, current.flushedAt], [false, true, 1000, 1700]);
+  takeRecorder.saveChunk(current, new Blob(['end']), 1701);
+  await paused;
+  assert.deepEqual([current.pausing, current.keptMs], [false, 1700]);
+});
+
+test('I27: every frame of a running count-up leaves out the pause, also after a second one; a loop gets the real time', () => {
+  let now = 1000, id = 0;
+  const queue = [], seen = [], loop = [];
+  const window = { requestAnimationFrame: run => { queue.push(run); return ++id; }, cancelAnimationFrame() {} };
+  const { takeWatch } = load(['takeWatch'], { window, performance: { now: () => now } });
+  const tick = time => { seen.push(time); window.requestAnimationFrame(tick); };
+  const again = time => { loop.push(time); window.requestAnimationFrame(next => again(next)); };
+  const frame = time => { now = time; queue.splice(0).forEach(run => run(time)); };
+  takeWatch.pauseRaf();
+  window.requestAnimationFrame(tick);
+  window.requestAnimationFrame(again);
+  now = 6000; takeWatch.resumeRaf();
+  frame(6016); frame(6032);
+  assert.deepEqual(seen, [1016, 1032]);
+  assert.deepEqual(loop, [1016, 6032]);
+  takeWatch.pauseRaf();
+  frame(6048);   // (asked for before the hold)
+  now = 9048; takeWatch.resumeRaf();
+  frame(9064); frame(9080);
+  assert.deepEqual(seen, [1016, 1032, 1048, 1064, 1080]);
+});
+
+test('I28: the timers of the text effects wait during a hold and go on with the time they had left', () => {
+  let now = 0, id = 0;
+  const timers = new Map(), ran = [];
+  const { slideClock, takeHoldTalk } = load(['slideClock', 'takeHoldTalk', 'takeWatch'], {
+    performance: { now: () => now }, setTimeout: (run, ms) => { timers.set(++id, { run, at: now + ms }); return id; }, clearTimeout: key => timers.delete(key),
+    state: { currentIndex: 0, step: 0 }, selfRunning: { paused: false, schedule() {} }, currentScene: () => ({ contains: () => true, querySelectorAll: () => [] }), deck: { classList: { add() {}, remove() {} } },
+    stage: { querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, getAnimations: () => [] },
+  });
+  /** Moves the clock on in steps of 5 ms and runs the timers that are due. */
+  const pass = ms => { for (const end = now + ms; now < end;) { now += 5; for (const [key, timer] of [...timers]) if (timer.at <= now) { timers.delete(key); timer.run(); } } };
+  slideClock.after(() => ran.push('once ' + now), 100);
+  const every = slideClock.every(() => ran.push('every ' + now), 40);
+  pass(60);
+  assert.deepEqual(ran, ['every 40']);
+  const held = takeHoldTalk();
+  pass(3000);
+  assert.deepEqual([ran.length, slideClock.now()], [1, 60]);
+  held.free();
+  assert.equal(slideClock.now(), 60);
+  pass(20);
+  slideClock.clear(every);
+  pass(40);
+  assert.deepEqual(ran, ['every 40', 'every 3080', 'once 3100']);
+  assert.equal(slideClock.waits.size, 0);
 });

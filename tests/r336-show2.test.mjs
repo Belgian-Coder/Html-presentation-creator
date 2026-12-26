@@ -70,7 +70,7 @@ test('two values a hair apart draw an axis instead of looping for ever', () => {
 test('kinetic words take times in seconds', () => {
   const context = partOf('07-fx-text.js', {
     cssTimeMs: (el, name) => (name === '--split-stagger' ? 400 : 300), getComputedStyle: () => ({ getPropertyValue: name => (name === '--split-stagger' ? '0.4s' : '0.3s') }),
-    setTimeout: () => 0,
+    setTimeout: () => 0, performance: { now: () => 0 },
   }, { kineticStop() {}, kineticStep: gap => gap });
   let written;
   context.fxRuntimeVars = (element, vars) => { written = vars; };
