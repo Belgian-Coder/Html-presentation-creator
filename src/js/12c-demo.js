@@ -188,8 +188,9 @@
       const windows = screenLink.windows('demo');
       if (this.on && !windows.length) { this.set(false); return; }   // (the last window that showed it is gone)
       this.direct = !!this.stream && windows.length > 0 && windows.map(win => screenLink.has('demo', win)).every(Boolean);
-      this.toldCamera = this.on && this.cameraOn();
-      sendToPeer('demo', Object.assign({ on: this.on, ready: !!this.stream, direct: this.direct }, this.on ? { look: this.look, title: this.title, camera: this.toldCamera } : null));
+      const camera = this.on && this.cameraOn();
+      if (!sync.applyingRemoteMessage) this.toldCamera = camera;   // (while a message is handled nothing is sent: cameraNews still has to tell it)
+      sendToPeer('demo', Object.assign({ on: this.on, ready: !!this.stream, direct: this.direct }, this.on ? { look: this.look, title: this.title, camera } : null));
       const relay = this.on && !this.direct && !this.look.paused;
       if (relay && !this.relay) this.relay = setInterval(() => this.sendFrame(), LIVE_RELAY.everyMs);
       if (!relay && this.relay) { clearInterval(this.relay); this.relay = 0; }

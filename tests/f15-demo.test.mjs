@@ -6,7 +6,7 @@ import { load } from './helpers.mjs';
 function demo(stubs = {}) {
   const told = [], toasts = [];
   const { demoMode } = load([['demoMode', '12c-demo.js'], ['demoLook', '12c-demo.js'], ['demoZoomAt', '12c-demo.js']], {
-    window: { addEventListener() {} }, ui: key => key, showToast: text => toasts.push(text), talkEnd: { close() {}, pace() {} }, selfRunning: { schedule() {} }, updatePresenterView() {},
+    window: { addEventListener() {} }, sync: {}, ui: key => key, showToast: text => toasts.push(text), talkEnd: { close() {}, pace() {} }, selfRunning: { schedule() {} }, updatePresenterView() {},
     sendToPeer: (type, payload) => told.push([type, payload]), currentScene: () => null, screenLink: { windows: () => [{}], has: () => false, close() {}, pace() {} }, LIVE_RELAY: { everyMs: 100 },
     setInterval: () => 1, clearInterval() {}, presenter: { panel: null }, operatorDesk: {}, liveCamera: { remote: {} }, ...stubs,
   });
@@ -80,7 +80,7 @@ function looks(camera = true) {
   const told = [];
   let bubble = 0;
   const all = load(names, {
-    window: { addEventListener() {} }, ui: key => key, showToast() {}, talkEnd: { close() {}, pace() {} }, selfRunning: { schedule() {} }, updatePresenterView() {}, presenter: { panel: null },
+    window: { addEventListener() {} }, sync: {}, ui: key => key, showToast() {}, talkEnd: { close() {}, pace() {} }, selfRunning: { schedule() {} }, updatePresenterView() {}, presenter: { panel: null },
     sendToPeer: (type, payload) => told.push([type, payload]), currentScene: () => null, screenLink: { windows: () => [{}], has: () => true, close() {}, pace() {} }, LIVE_RELAY: { everyMs: 100 },
     setInterval: () => 1, clearInterval() {}, setTimeout: run => run(), deck: {}, operatorDesk: {}, liveCamera: { on: camera, remote: {}, inObs: false, look: () => ({ corner: 'bottom-right' }), toggle: () => bubble++ },
     CAMERA_CORNERS: ['bottom-right', 'bottom-left', 'top-left', 'top-right'], cameraNext: (list, value) => list[(list.indexOf(value) + 1) % list.length], clamp: (v, a, b) => Math.min(b, Math.max(a, v)),
