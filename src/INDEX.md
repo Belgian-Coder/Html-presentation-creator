@@ -77,7 +77,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/presenter-2.css [presenter], 208 lines: Section 9: presenter view, second part: cue sheet, hold screen, extra windows, teleprompter, the shared window dialog, Connect. Inside the PRESENTER-ONLY block (the START mark is in presenter.css, the END mark at the end of presenter-cues.css)
 - css/presenter-speakers.css [presenter], 159 lines: Section 9: presenter view: speakers, time recovery, the Tech check, the presenter's side of production cues (cue light, captions row); a big screen's Next and messages, a tablet's Set up row (round 301)
 - css/presenter-day.css [presenter], 43 lines: Section 9: presenter view on the day (round 307): Black and Hold keep their words in a narrow column, the tools grow on a 4K screen, LIVE says Black or White, the time of day under the countdown, the warnings in the Set up row, the hold message under its chip. Inside the PRESENTER-ONLY block
-- css/presenter-cues.css [presenter], 189 lines: Section 9: presenter view, last part: the operator and overlay windows, a phone held sideways, two screens, the sheet after a rehearsal. Ends the PRESENTER-ONLY block (the START mark is in presenter.css)
+- css/presenter-cues.css [presenter], 191 lines: Section 9: presenter view, last part: the operator and overlay windows, a phone held sideways, two screens, the sheet after a rehearsal. Ends the PRESENTER-ONLY block (the START mark is in presenter.css)
 - css/hid-devices.css [presenter], 21 lines: Section 9: Settings › Screens and devices › Stream Deck and Logitech Spotlight (over WebHID). Whole file is PRESENTER-ONLY
 - css/reading.css, 145 lines: Reading view and audience notebook styles
 - css/phone-view.css, 97 lines: Phone view: a phone held upright shows the slide full width at the top, its words below, a slim bar (continues in phone-view-actions.css)
@@ -248,7 +248,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/12b-hold-log.js [presenter], 295 lines: Section 12b: hold screen and event log
 - js/12c-extra-windows.js [presenter], 452 lines: Section 12c: extraWindows (open, follow and answer the extra windows) and splitHost
 - js/12c-confidence-prompter.js [presenter], 456 lines: Section 12c: confidence monitor and teleprompter windows
-- js/12c-operator-desk.js [presenter], 391 lines: Section 12c: operatorDesk, the production cues at the desk and the operator window
+- js/12c-operator-desk.js [presenter], 390 lines: Section 12c: operatorDesk, the production cues at the desk and the operator window
 - js/12c-screens.js [presenter], 403 lines: Section 12c: screenPlacement (two screens through the Window Management API, the Screens dialog, Identify, the window for screen sharing) and its pure helpers
 - js/12c-obs-window.js [presenter], 444 lines: Section 12c: obsWindow (?view=obs): a clean slide window for OBS with the camera drawn in it or a key-colour opening; data-cam places it
 - js/12c-obs-camera-record.js [presenter], 163 lines: Section 12c: obsRecorder, the camera and microphone as their own file beside OBS (Add me later): the OBS window records into this browser, the presenter view shows it and saves it
