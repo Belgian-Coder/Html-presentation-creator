@@ -267,7 +267,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/13-themes.js, 473 lines: Section 13: themes, colour maths, themeLibrary, duotone, colorSettings, printOnWhite, isDarkColor
 - js/13-files-import.js, 212 lines: Section 13: downloadFile, the export formats (time plan, run report, theme) and the importers
 - js/13-copy-texts.js, 113 lines: Section 13: COPY_UNUSED_TEXTS, the interface texts no code of a copy without the editor or without the presenter view can read (round 283)
-- js/13-copy-policy.js, 333 lines: Section 13: buildPresentationCopy, COPY_POLICY (what stays private), narrowToSlides, serializeDocument
+- js/13-copy-policy.js, 334 lines: Section 13: buildPresentationCopy, COPY_POLICY (what stays private), narrowToSlides, serializeDocument
 - js/13-settings-panel.js, 112 lines: Section 13: the settings panel, helpers: SETTINGS_GROUPS, SETTINGS_ICONS, SETTINGS_STATES, the quick tiles, foldSearchText, settingsMatch, settingsScore and the other search helpers (the object settingsPanel starts in 13-settings-panel-open)
 - js/13-settings-panel-open.js, 320 lines: Section 13: the settings panel, first part of the object: element, warm-up, show, close, open besides and build (the object continues in 13-settings-panel-nav, -search, -reset and -2)
 - js/13-settings-panel-nav.js, 233 lines: Section 13: the settings panel, middle part: the card heads, the section list, the state chips (the object continues in 13-settings-panel-search, then 13-settings-panel-reset with the reset buttons and Undo)
