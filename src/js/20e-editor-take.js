@@ -60,11 +60,11 @@
       if (this.segments.length) this.showList(); else this.showStart();
     },
 
-    /** A kept take records on as it began: its shape, size and word crops, whatever this tab was opened with. */
+    /** A kept take records on as it began: its shape and size, with fresh word positions wherever the editor measured them. */
     keptOptions(first) {
       this.options.shape = first.shape || '';
       if (first.height) this.options.height = first.height;
-      if (first.crops) this.options.crops = new Map([...(this.chosen.crops || []), ...first.crops]);
+      if (first.crops) this.options.crops = new Map([...first.crops, ...(this.chosen.crops || [])]);
     },
 
     /* ---- Cards ---- */

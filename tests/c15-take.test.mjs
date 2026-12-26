@@ -103,3 +103,13 @@ test('B185: returning to the same slide in the same millisecond distinguishes th
   visits.forEach(visit => takeRecorder.retake(visit));
   assert.deepEqual(calls, [2, 1, 'record']);
 });
+
+test('B174: a reopened vertical take frames the moved words in its new part', () => {
+  const { takeRecorder, SHORTS, shortsCrop } = load(['takeRecorder', 'SHORTS', 'shortsCrop', 'carouselCrop']);
+  const old = { x: 0, y: 0, width: 0.1, height: 0.1 }, moved = { ...old, x: 0.9, y: 0.9 };
+  takeRecorder.chosen = { crops: new Map([['title', moved]]) };
+  takeRecorder.options = {};
+  takeRecorder.keptOptions({ shape: 'shorts', crops: new Map([['title', old]]) });
+  const crop = shortsCrop(takeRecorder.options.crops.get('title'), SHORTS.slide);
+  assert.ok(crop.x + crop.width >= 1 && crop.y + crop.height >= 1);
+});
