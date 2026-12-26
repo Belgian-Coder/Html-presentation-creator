@@ -69,7 +69,8 @@
     return new Promise(resolve => { locks.request(name, { mode, ifAvailable: true }, lock => lock ? new Promise(release => resolve(release)) : resolve(null)).catch(() => resolve(none)); });
   }
   /** True, saying so, when another tab retook `take` (takeRecorder) meanwhile: a second retake from this list would mix the two. Nothing in the store is touched: that tab may still record.
-      `saving` (Save video): a retake that is not finished changes nothing yet, and a take that is whole in this tab and no longer in the store can still be saved. */
+      `saving` (Save video): a retake that is not finished changes nothing yet, and a take that is whole in this tab and no longer in the store can still be saved.
+      A store that cannot be read proves neither: the save waits for a next press, unless only this tab has the new end or the store does not open any more. */
   async function takeRetakenElsewhere(take, saving) {
     if (!take.segments.length) return false;   // (nothing kept)
     let keys;
@@ -80,7 +81,12 @@
     if (!take.stores && !got) return false;   // (no storage at all)
     const session = take.segments[0].session, known = new Set(take.segments.map(segment => segment.id).concat(take.leftInStore || []));
     const notes = got && Array.isArray(got.value) ? got.value.filter(Boolean) : null, video = new Set(notes ? keys.result.map(([id]) => id) : []);
-    if (saving && take.segments.every(segment => take.blobs.has(segment.id)) && !(notes || []).some(note => note.session === session)) return false;
+    if (saving && take.segments.every(segment => take.blobs.has(segment.id)) && (notes ? !notes.some(note => note.session === session) : take.storeIsOld || !await take.open())) return false;
+    if (saving && !notes) {
+      take.dbPromise = null;   // (the next press opens the store afresh)
+      showToast(ui('take.joinFailed', { error: ui('take.partUnread') }));
+      return true;
+    }
     const stored = new Map((notes || []).map(note => [note.id, note]));
     const changed = !notes || take.segments.some(segment => {
       const note = stored.get(segment.id);

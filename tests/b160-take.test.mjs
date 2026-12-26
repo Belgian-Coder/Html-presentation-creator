@@ -21,8 +21,8 @@ const fns = ['takeLetGo', 'takeForget', 'takeRetakenElsewhere', 'takeLockName', 
 function secondTab(recording, { note = true, storeIsOld = false, ms = 1000, video = 5 } = {}) {
   const forgotten = [], words = [], locks = lockStand();
   if (recording) locks.held.push({ name: 'deck-take-talk', mode: 'exclusive' });
-  const stored = new Map([{ id: 'a', session: 'a', at: 1, ms: 5000 }, { id: 'b', session: 'a', at: 2, ms: 4000 }].concat(note ? [{ id: 'new', session: 'a', at: 3, ms, retakes: { keep: [['a', 2000]], drop: ['b'] } }] : []).map(item => [item.id, item]));
-  const { takeRecorder, takeRetakenElsewhere } = load(['takeRecorder', ...fns], { DECK_ID: 'talk', navigator: { locks }, askToConfirm: () => true, showToast: text => words.push(text), ui: key => key, IDBKeyRange: { bound: low => low }, Blob });
+  const stored = new Map([{ id: 'a', session: 'a', at: 1, ms: 5000 }, { id: 'b', session: 'a', at: 2, ms: 4000 }].concat(note ? [{ id: 'new', session: 'a', at: 3, ms, retakes: { keep: [['a', 2000]], drop: ['b'], marked: true } }] : []).map(item => [item.id, item]));
+  const { takeRecorder, takeRetakenElsewhere } = load(['takeRecorder', ...fns], { DECK_ID: 'talk', localStorage: { getItem: () => '1', removeItem() {} }, navigator: { locks }, askToConfirm: () => true, showToast: text => words.push(text), ui: key => key, IDBKeyRange: { bound: low => low }, Blob });
   Object.assign(takeRecorder, { phase: 'list', segments: [], blobs: new Map(), leftInStore: [], storeIsOld, options: {}, blobOf: async item => ({ size: item.id === 'new' ? video : 5 }),
     forget: async ids => { forgotten.push(...ids); ids.forEach(id => stored.delete(id)); }, showList() { this.phase = 'list'; }, release() {}, showStart() {},
     async ask(mode, make, name) {
@@ -163,4 +163,20 @@ test('B172: a retake that is still recorded elsewhere does not stop Save video',
   takeRecorder.segments = await takeRecorder.stored();
   assert.equal(await takeRetakenElsewhere(takeRecorder, true), false);
   assert.deepEqual(words, []);
+});
+
+test('B172: a failed read of the store stops Save video from a cached list; the next press reads again', async () => {
+  const { takeRecorder, takeRetakenElsewhere, words } = secondTab(false, { note: false });
+  takeRecorder.segments = await takeRecorder.stored();
+  takeRecorder.segments.forEach(segment => takeRecorder.blobs.set(segment.id, 'video'));
+  let opens = true;
+  Object.assign(takeRecorder, { stores: true, dbPromise: 'old', ask: async () => null, open: async () => (opens ? {} : null), saved: async () => assert.fail('the old take is saved') });
+  await takeRecorder.save();
+  assert.deepEqual([takeRecorder.phase, takeRecorder.dbPromise, words], ['list', null, ['take.joinFailed']]);
+  takeRecorder.storeIsOld = true;   // (the new end is in this tab only)
+  assert.equal(await takeRetakenElsewhere(takeRecorder, true), false);
+  takeRecorder.storeIsOld = false;
+  opens = false;   // (the store is gone for good: this tab has the only copy within reach)
+  assert.equal(await takeRetakenElsewhere(takeRecorder, true), false);
+  assert.equal(words.length, 1);
 });
