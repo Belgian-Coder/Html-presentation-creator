@@ -2,7 +2,9 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
-## Next release
+## 1.0.21 (26 December 2026)
+
+*Record a take* is safer and clearer, and *Set up OBS* handles overlapping camera openings.
 
 - *Record a take*: a second take tab opened during a retake leaves the old ending in place until the retake is done.
 - *Record a take*: **Enter** and **Space** press the button you are on, instead of going to the next slide.
