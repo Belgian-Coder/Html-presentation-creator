@@ -1,5 +1,5 @@
-//@ Section 20e: takeExport, the editor's Record a take window (size, file type, camera corner), takeHoldTalk (the talk waits while a take is paused or counts in), and the pure helpers of a take: takeJoinPlan, takeRetakeCut, takeIsWhole, takeDeckOf. The recording itself: takeRecorder in 20e-editor-take.
-//@ uses: state, stage, currentScene, goToSlide, goToStep, selfRunning, outputScope, markInterface, uiIcon, escapeHtml, runSafely, editor, editorCanvas, videoMimeChoice, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, SHORTS, shortsRange, shortsChapters, shortsEncode, slidePictures, editorRoutes, formatMinutesSeconds, escapeHtml, DECK_ID, showToast, ui (from 08-navigation, 08-navigation-2, 20e-editor-take-shorts, 17-editor-outline-pictures-2, 17-editor-routes, 20e-editor-output-scope, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 02-state, 03-helpers, 04-texts)
+//@ Section 20e: takeExport, the editor's Record a take window (size, file type, camera corner), takeWatch and takeHoldTalk (the talk waits while a take is paused or counts in), and the pure helpers of a take: takeJoinPlan, takeRetakeCut, takeIsWhole, takeDeckOf. The recording itself: takeRecorder in 20e-editor-take.
+//@ uses: state, stage, deck, currentScene, goToSlide, goToStep, selfRunning, cinematicOpening, slideComponents, finishQuietly, forceReflow, playStepOf, resetVideo, MEDIA_PLAYED, clamp, CONFIG, outputScope, markInterface, uiIcon, escapeHtml, runSafely, editor, editorCanvas, videoMimeChoice, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, SHORTS, shortsRange, shortsChapters, shortsEncode, slidePictures, editorRoutes, formatMinutesSeconds, DECK_ID, showToast, ui (from 01-config, 08-navigation, 08-navigation-2, 07-components-media, 07-cover-title, 20e-editor-take-shorts, 17-editor-outline-pictures-2, 17-editor-routes, 20e-editor-output-scope, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 02-state, 03-helpers, 04-texts)
 //@ where: editor-only
   /** A sound mixer made after a wait may start asleep in some browsers, and the track would be silent: woken. */
   function wakeSound(context) { if (context.state === 'suspended') context.resume().catch(() => {}); }
@@ -92,29 +92,156 @@
     return () => document.removeEventListener('visibilitychange', job.hold);
   }
 
-  /** The talk waits: its videos and sounds stop, and a slide that moves on by itself stays. `back()` shows the slide and click of now again (true when the talk had moved);
-      `free()` lets the talk go on. */
+  /** Tracks selfRunning, cinematicOpening and requestAnimationFrame during a take so a pause or count holds them and preserves remaining time. */
+  const takeWatch = {
+    watched: false,
+    dueAt: 0,
+    openingDueAt: 0,
+    holds: 0,
+    nextRaf: 1,
+    currentOffset: 0,
+    pendingRaf: new Map(),   // id -> { fn, offset, pausedAt, realId }
+    rawRaf: null,
+    rawCancel: null,
+    watch() {
+      if (this.watched) return;
+      this.watched = true;
+      if (typeof selfRunning !== 'undefined' && selfRunning.schedule) {
+        const schedule = selfRunning.schedule.bind(selfRunning);
+        selfRunning.schedule = () => {
+          schedule();
+          const scene = currentScene(), seconds = scene ? Number(scene.getAttribute('data-advance')) : 0;
+          this.dueAt = selfRunning.timer && seconds > 0 ? performance.now() + clamp(seconds, 1, CONFIG.selfRunningMaxSeconds) * 1000 : 0;
+        };
+      }
+      if (typeof cinematicOpening !== 'undefined' && cinematicOpening.start) {
+        const openSlide = cinematicOpening.start.bind(cinematicOpening);
+        cinematicOpening.start = scene => {
+          openSlide(scene);
+          this.openingDueAt = cinematicOpening.scene ? performance.now() + cinematicOpening.durationMs : 0;
+        };
+      }
+      if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+        this.rawRaf = window.requestAnimationFrame.bind(window);
+        this.rawCancel = typeof window.cancelAnimationFrame === 'function' ? window.cancelAnimationFrame.bind(window) : () => {};
+        window.requestAnimationFrame = fn => {
+          const id = this.nextRaf++, entry = { fn, offset: this.currentOffset, pausedAt: 0, realId: 0 };
+          this.pendingRaf.set(id, entry);
+          if (this.holds > 0) entry.pausedAt = performance.now();
+          else this.scheduleRaf(id, entry);
+          return id;
+        };
+        window.cancelAnimationFrame = id => {
+          const entry = this.pendingRaf.get(id);
+          if (!entry) return;
+          this.pendingRaf.delete(id);
+          if (entry.realId) this.rawCancel(entry.realId);
+        };
+      }
+    },
+    scheduleRaf(id, entry) {
+      entry.realId = this.rawRaf(now => {
+        if (!this.pendingRaf.delete(id)) return;
+        const before = this.currentOffset;
+        this.currentOffset = entry.offset;
+        try { entry.fn(now - entry.offset); } finally { this.currentOffset = before; }
+      });
+    },
+    pauseRaf() {
+      if (!this.rawRaf) return;
+      const now = performance.now();
+      this.pendingRaf.forEach(entry => {
+        if (entry.realId) { this.rawCancel(entry.realId); entry.realId = 0; }
+        if (!entry.pausedAt) entry.pausedAt = now;
+      });
+    },
+    resumeRaf() {
+      if (!this.rawRaf) return;
+      const now = performance.now();
+      this.pendingRaf.forEach((entry, id) => {
+        if (entry.pausedAt) { entry.offset += Math.max(0, now - entry.pausedAt); entry.pausedAt = 0; }
+        if (!entry.realId) this.scheduleRaf(id, entry);
+      });
+    },
+  };
+
+  /** The talk waits: its videos, sounds, animations, opening timer and automatic advance stop. `back()` restores the slide, click and media without replaying transition or entrance (true when the talk had moved);
+      `free(cancel)` lets the talk go on, or resets waiting media without playing when `cancel` is true. */
   function takeHoldTalk() {
-    const { currentIndex: index, step } = state, paused = selfRunning.paused, waiting = new Set();
-    const hold = media => { if (!media.srcObject) { waiting.add(media); media.pause(); } };   // (never the camera)
+    const { currentIndex: index, step } = state, paused = selfRunning.paused, waiting = new Set(), origin = currentScene();
+    const media = origin && typeof slideComponents !== 'undefined' ? slideComponents.mediaPlaces(origin) : null;
+    const remaining = selfRunning.timer && takeWatch.dueAt > 0 ? Math.max(0, takeWatch.dueAt - performance.now()) : null;
+    const openingLeft = typeof cinematicOpening !== 'undefined' && cinematicOpening.scene && cinematicOpening.scene === origin && takeWatch.openingDueAt > 0
+      ? Math.max(0, takeWatch.openingDueAt - performance.now()) : null;
+    if (openingLeft != null) { clearTimeout(cinematicOpening.timer); cinematicOpening.timer = 0; }
+    const hold = item => { if (!item.srcObject) { waiting.add(item); item.pause(); } };   // (never the camera)
     const onPlay = event => hold(event.target);
-    stage.querySelectorAll('video, audio').forEach(media => { if (!media.paused) hold(media); });
+    stage.querySelectorAll('video, audio').forEach(item => { if (!item.paused) hold(item); });
     stage.addEventListener('play', onPlay, true);   // (one that starts late)
+    const pausedAnimations = [];
+    try {
+      stage.getAnimations({ subtree: true }).forEach(animation => {
+        try { if (animation.playState === 'running') { animation.pause(); pausedAnimations.push(animation); } } catch (error) { /* it plays on */ }
+      });
+    } catch (error) { /* no getAnimations */ }
+    if (++takeWatch.holds === 1) { deck.classList.add('is-take-held'); takeWatch.pauseRaf(); }
     selfRunning.paused = true;
     selfRunning.schedule();
+    let freed = false;
     return {
       back() {
         if (state.currentIndex === index && state.step === step) return false;
-        goToSlide(index);
-        if (state.step !== step) goToStep(step);
+        if (state.currentIndex !== index) {
+          const leaving = currentScene();
+          stage.classList?.add('is-take-instant');
+          goToSlide(index, false, { step, media });
+          state.pushBusyUntil = 0;
+          if (stage.dataset) stage.dataset.transition = 'none';
+          const shown = currentScene();
+          if (typeof finishQuietly === 'function') {
+            if (leaving && leaving !== shown) finishQuietly(leaving);
+            if (shown) finishQuietly(shown);
+          }
+          if (typeof forceReflow === 'function') forceReflow(stage);
+          stage.classList?.remove('is-take-instant');
+          if (shown && shown.querySelectorAll) shown.querySelectorAll('video, audio').forEach(item => { if (!item.paused) hold(item); });
+        } else {
+          const shown = currentScene();
+          stage.classList?.add('is-take-instant');
+          goToStep(step);
+          if (typeof finishQuietly === 'function' && shown) finishQuietly(shown);
+          if (typeof forceReflow === 'function') forceReflow(stage);
+          stage.classList?.remove('is-take-instant');
+          if (media && shown && shown.querySelectorAll) shown.querySelectorAll(MEDIA_PLAYED).forEach((item, at) => { if (media[at]) item.currentTime = media[at].time; });
+          if (shown && shown.querySelectorAll) shown.querySelectorAll('video, audio').forEach(item => { if (!item.paused) hold(item); });
+        }
         return true;
       },
-      free() {
+      free(cancel) {
+        if (freed) return null;
+        freed = true;
         stage.removeEventListener('play', onPlay, true);
-        selfRunning.paused = paused;
-        selfRunning.schedule();
+        pausedAnimations.forEach(animation => { try { if (animation.playState === 'paused') animation.play(); } catch (error) { /* it is gone */ } });
+        if (takeWatch.holds > 0 && --takeWatch.holds === 0) { deck.classList.remove('is-take-held'); takeWatch.resumeRaf(); }
         const scene = currentScene();
-        waiting.forEach(media => { if (scene && scene.contains(media)) media.play().catch(() => {}); });
+        if (openingLeft != null && typeof cinematicOpening !== 'undefined' && cinematicOpening.scene === origin && scene === origin) {
+          if (cancel) cinematicOpening.finish();
+          else { cinematicOpening.timer = setTimeout(() => cinematicOpening.finish(), openingLeft); takeWatch.openingDueAt = performance.now() + openingLeft; }
+        }
+        selfRunning.paused = paused;
+        if (!cancel && remaining != null && !paused && scene && scene.getAttribute && Number(scene.getAttribute('data-advance')) > 0) {
+          selfRunning.schedule();
+          if (selfRunning.timer) {
+            clearTimeout(selfRunning.timer);
+            selfRunning.timer = setTimeout(() => selfRunning.fire(), remaining);
+            takeWatch.dueAt = performance.now() + remaining;
+          }
+        } else selfRunning.schedule();
+        waiting.forEach(item => {
+          if (cancel) { if (typeof resetVideo === 'function') resetVideo(item); else { item.pause(); item.playRequested = false; } }
+          else if (scene && scene.contains(item) && (typeof playStepOf !== 'function' || playStepOf(item) <= state.step)) item.play().catch(() => {});
+        });
+        return null;
       },
     };
   }

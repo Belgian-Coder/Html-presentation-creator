@@ -68,6 +68,7 @@ async function fullStorageTake() {
   const context = load([['finish', '20e-editor-take.js'], ['saveChunk', '20e-editor-take-store.js'], ['journal', '20e-editor-take-store.js']], {
     Blob, performance, deck: { classList: { remove() {} } }, document: {}, clearInterval() {}, ui: key => key, showToast: text => toasts.push(text),
   });
+  let now = 0;
   const recorder = {
     stores: true, storeIsOld: false, segments: [], blobs: new Map(), leftInStore: [], saveChunk: context.saveChunk, journal: context.journal,
     async ask(mode, make, storeName) {
@@ -80,11 +81,11 @@ async function fullStorageTake() {
     async forget(ids) { forgotten.push(...ids); },
     showList() {},
     stopCaptions() {},
-    passed: () => 3000,
+    passed: () => now,
     removeBar() {},
   };
   const current = { segment: { id: 's', ms: 3000, cues: [], mime: 'video/webm', partial: true }, cut: null, chunks: [], seq: 0, writes: Promise.resolve(), started: performance.now() };
-  for (let n = 0; n < 3; n++) recorder.saveChunk(current, new Blob(['x']));
+  for (let n = 0; n < 3; n++) { now = (n + 1) * 1000; recorder.saveChunk(current, new Blob(['x'])); }
   await context.finish.call(recorder, current);
   return { recorder, notes, toasts, forgotten };
 }
