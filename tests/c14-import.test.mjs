@@ -94,3 +94,16 @@ test('a text continued over a Windows line end stays that text (review 24)', () 
   const css = 'a::before { content: "one\\\r\n<word" }';
   assert.equal(foreignCss(css), 'a::before { content: "one\\\r\n\\3c word" }');
 });
+
+test('a translation on a style element is dropped on import and never written', () => {
+  const node = element('style', { 'data-tr-fr': '<!--</style><script>alert(1)</script>-->' });
+  node.matches = selector => selector.split(', ').includes('style');
+  node.textContent = '@scope { p { color: red; } }';
+  load([['cleanForeign', '17-editor-panel.js']], { editorCode: { safeInStyle: text => text, isElementSheet: () => true, staysInSlide: () => true }, foreignCss, editorLanguages: {}, assetRefsOf: () => [] }).cleanForeign(node);
+  assert.equal(node.getAttribute('data-tr-fr'), null);
+  const { deckLanguages } = load(['deckLanguages'], { root: { getAttribute: () => 'en' } });
+  const style = { textContent: 'p {}', innerHTML: 'p {}', matches: selector => selector.split(', ').includes('style') };
+  deckLanguages.writeUnit(style, '</style><script>alert(1)</script>');
+  assert.equal(style.innerHTML, 'p {}');
+});
+

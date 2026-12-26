@@ -57,6 +57,11 @@ test('review 24: two visits at one moment still ask; Enter on a button of the ca
   takeRecorder.retake(takeJoinPlan(takeRecorder.segments).slides[0]);
   assert.deepEqual(calls, ['ask']);
   const button = {}, held = [];
+  takeRecorder.card = null;
+  takeRecorder.bar = { contains: target => target === button };
+  for (const key of ['Enter', ' ']) takeRecorder.onKey({ key, target: button, stopImmediatePropagation: () => held.push(key), preventDefault: () => assert.fail('the button keeps the key') });
+  takeRecorder.bar = null;
+  held.length = 0;
   takeRecorder.card = { contains: target => target === button };
   for (const key of ['Enter', ' ']) takeRecorder.onKey({ key, target: button, stopImmediatePropagation: () => held.push(key), preventDefault: () => assert.fail('the button keeps the key') });
   assert.deepEqual(held, ['Enter', ' ']);

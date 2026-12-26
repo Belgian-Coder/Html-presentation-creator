@@ -468,7 +468,7 @@
         While asking, stopping or joining every key is held back (Esc stops a join). */
     onKey(event) {
       const busy = this.phase === 'asking' || this.phase === 'stopping' || this.phase === 'joining';
-      if (!busy && (event.key === 'Enter' || event.key === ' ') && this.card?.contains(event.target)) { event.stopImmediatePropagation(); if (event.repeat) event.preventDefault(); return; }   // (a focused button of the card takes the key, not the talk's Next)
+      if (!busy && (event.key === 'Enter' || event.key === ' ') && (this.card?.contains(event.target) || this.bar?.contains(event.target))) { event.stopImmediatePropagation(); if (event.repeat) event.preventDefault(); return; }   // (a focused button of the card or the bar takes the key, not the talk's Next)
       if (event.key !== 'Escape' && !busy && !(this.phase === 'recording' && KEYS.editor.includes(event.key))) return;
       if (event.key === 'Escape' && this.phase === 'recording' && !event.repeat && (ink.mode || pointerTools.isPinned() || picturePopout.layer || talkEnd.element)) return;   // (Esc first ends the tool that is on, as in the talk)
       event.preventDefault();

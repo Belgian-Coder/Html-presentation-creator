@@ -86,6 +86,7 @@
     },
     /** Puts `value` where readUnit reads it. */
     writeUnit(element, value) {
+      if (element.matches('style, script, xmp, noembed, noframes, noscript, plaintext, iframe')) return;   // (their text is no words: a translation would become rules or a script)
       if (element.matches('section.scene')) { element.setAttribute('data-title', value); return; }
       if (element.localName === 'title') { element.textContent = value; return; }
       if (element.tagName === 'IMG') { element.setAttribute('alt', value); return; }
