@@ -63,7 +63,14 @@ test('the key colour as OBS writes it, free names, and no camera of OBS\'s own',
 // The request sequence, against a stand-in OBS that keeps its scenes and sources.
 const TITLE = 'My talk · OBS slides';
 function standIn({ way = 'opening', hasCamera = true, cameras = ['Webcam'], sources = [], windows = [TITLE], recording = false, streaming = false, fail = '', stored = '', video = 1080, mics = true, clash = false, uuids = false, changed = false, marks = true, groups = [], overlap = false, more = null } = {}) {
-  const obs = { scenes: ['Scene'], inputs: sources.map(source => ({ ...source })), current: 'Scene', sent: [], stored };
+  const obs = { scenes: ['Scene'], inputs: sources.map(source => ({ ...source })), current: 'Scene', sent: [], stored, items: new Map() };
+  const ids = new Map();
+  let nextId = 0;
+  const sceneOf = data => data.sceneName || obs.scenes.find(name => ids.get(name) === data.sceneUuid);
+  const addItem = (data, sceneItemId) => {
+    obs.items.get(data.sceneName).push({ sceneItemId, sourceName: data.sourceName || data.inputName });
+    return { sceneItemId };
+  };
   const report = { title: TITLE, way, box: hasCamera ? { x: 40, y: 250, width: 100, height: 100 } : null, width: 640, height: 360, ratio: 1, key: '#00b140', clash, ...(changed ? { changed } : {}), ...(overlap ? { overlap } : {}), ...(more ? { more } : {}) };
   const told = [];
   let refused = fail;
@@ -71,35 +78,47 @@ function standIn({ way = 'opening', hasCamera = true, cameras = ['Webcam'], sour
   const answers = {
     GetRecordStatus: () => ({ outputActive: recording }),
     GetStreamStatus: () => ({ outputActive: streaming }),
-    GetSceneList: () => ({ scenes: obs.scenes.map(sceneName => ({ sceneName })), currentProgramSceneName: obs.current }),
+    GetSceneList: () => ({ scenes: obs.scenes.map(sceneName => ({ sceneName, sceneUuid: ids.get(sceneName) })), currentProgramSceneName: obs.current }),
     GetInputList: data => ({ inputs: obs.inputs.filter(input => !data || !data.inputKind || input.inputKind === data.inputKind) }),
-    CreateScene: data => { obs.scenes.push(data.sceneName); return uuids ? { sceneUuid: 'scene-1' } : {}; },
-    CreateInput: data => { obs.inputs.push({ inputName: data.inputName, inputKind: data.inputKind, settings: data.inputSettings }); return { sceneItemId: obs.inputs.length, ...(uuids ? { inputUuid: 'input-' + obs.inputs.length } : {}) }; },
-    CreateSceneItem: () => ({ sceneItemId: 77 }),
+    CreateScene: data => {
+      obs.scenes.push(data.sceneName);
+      obs.items.set(data.sceneName, []);
+      if (uuids) ids.set(data.sceneName, 'scene-' + ++nextId);
+      return { sceneUuid: ids.get(data.sceneName) };
+    },
+    CreateInput: data => { obs.inputs.push({ inputName: data.inputName, inputKind: data.inputKind, settings: data.inputSettings }); return { ...addItem(data, obs.inputs.length), ...(uuids ? { inputUuid: 'input-' + obs.inputs.length } : {}) }; },
+    CreateSceneItem: data => addItem(data, 77),
     GetGroupList: () => ({ groups }),
-    GetSceneItemList: data => ({ sceneItems: obs.others ? [{ sceneItemId: 2, sourceName: 'Desktop' }] : [{ sceneItemId: 2, sourceName: (data.sceneName || 'Talk slides') + ' camera' }] }),
+    GetSceneItemList: data => ({ sceneItems: obs.items.get(sceneOf(data)) || [] }),
     GetInputSettings: data => ({ inputSettings: obs.inputs.find(input => input.inputName === data.inputName).settings }),
     GetInputPropertiesListPropertyItems: data => data.propertyName === 'window' ? items(windows.map(name => '[chrome.exe]: ' + name + ' - Google Chrome')) : items(cameras),
     GetSourceScreenshot: () => ({ imageData: 'data:' }),
     GetVideoSettings: () => ({ baseWidth: 1920, baseHeight: 1080, outputWidth: video * 16 / 9, outputHeight: video }),
     GetSpecialInputs: () => ({ desktop1: null, mic1: mics ? 'Mic' : null }),
     SetCurrentProgramScene: data => { obs.current = data.sceneName; return {}; },
-    GetCurrentProgramScene: () => ({ currentProgramSceneName: obs.current, ...(uuids && obs.current === 'Talk slides' ? { sceneUuid: 'scene-1' } : {}) }),
-    RemoveScene: data => { obs.scenes = obs.scenes.filter(name => name !== (data.sceneUuid === 'scene-1' ? 'Talk slides' : data.sceneName)); return {}; },
+    GetCurrentProgramScene: () => ({ currentProgramSceneName: obs.current, sceneUuid: ids.get(obs.current) }),
+    RemoveScene: data => { const name = sceneOf(data); obs.scenes = obs.scenes.filter(scene => scene !== name); obs.items.delete(name); return {}; },
     RemoveInput: data => { obs.inputs = obs.inputs.filter(input => input.inputName !== data.inputName); return {}; },
     SetInputSettings: () => ({}), SetSceneItemTransform: () => ({}), SetSceneItemIndex: () => ({}), CreateSourceFilter: () => ({}),
   };
   const context = load(['obsAuth', 'obsSceneAt', 'obsLink', 'OBS_MARK', 'obsFindMarks', 'obsPlaces', 'obsKeyValue', 'obsFreeName', 'obsCameras', 'obsSpot', 'obsShape', 'obsSetup'], {
     DECK_ID: 'x', ui: (key, values) => key + (values ? ' ' + JSON.stringify(values) : ''), presenter: {}, setTimeout, clearTimeout, clearInterval() {}, showToast() {},
     localStorage: { getItem: () => obs.stored, setItem: (key, value) => { obs.stored = value; } },
-    postToWindow: (win, type, payload) => { told.push(payload); if (payload.cmd === 'setup') context.obsSetup.onReport(report); },
+    postToWindow: (win, type, payload) => {
+      told.push(payload);
+      if (payload.cmd === 'setup') {
+        if (overlap && !obs.silent && !context.obsSetup.latest) context.obsSetup.follow(word(report.box));
+        context.obsSetup.onReport(report);
+      }
+    },
   });
   const { obsLink, obsSetup } = context;
   const socket = { send: text => {
     const { d } = JSON.parse(text);
     obs.sent.push([d.requestType, d.requestData || {}]);
-    const ok = d.requestType !== refused;
-    setImmediate(() => obsLink.receive(socket, { op: 7, d: { requestId: d.requestId, requestStatus: { result: ok, comment: ok ? undefined : 'no luck' }, responseData: ok ? answers[d.requestType](d.requestData) : undefined } }));
+    const ok = typeof refused === 'function' ? !refused(d.requestType, d.requestData) : d.requestType !== refused;
+    const sender = obsLink.socket;
+    setImmediate(() => obsLink.receive(sender, { op: 7, d: { requestId: d.requestId, requestStatus: { result: ok, comment: ok ? undefined : 'no luck' }, responseData: ok ? answers[d.requestType](d.requestData) : undefined } }));
   }, close() {} };
   Object.assign(obsLink, { socket, linked: true, known: new Set() });
   obsSetup.pause = () => Promise.resolve();
@@ -628,6 +647,10 @@ test('B170: B does not stop an opening with no camera, and is seen while the ear
   stand.obsSetup.latest = null;
   await stand.run();
   assert.match(stand.note(), /obslink\.setup\.changed/);
+  assert.equal(stand.obs.current, 'Talk slides');
+  assert.deepEqual(stand.obs.scenes, ['Scene', 'Talk slides']);
+  assert.equal(stand.data('SetSceneItemTransform').at(-1).sceneItemTransform.boundsWidth, 1920);
+  assert.equal(stand.obsSetup.target.at, JSON.stringify(whole));
 });
 
 test('B180: another display scale during the press stops it', async () => {
@@ -660,12 +683,165 @@ test('B177: the camera goes to the slide on show before setup says ready', async
   assert.equal(stand.data('SetSceneItemTransform').at(-1).sceneItemTransform.boundsWidth, 1920);
 });
 
-test('B184: on a link where that item is not the camera, nothing is moved', async () => {
+test('I29, B184: replacing the camera item on the same connection invalidates the previous check', async () => {
   const stand = standIn({ overlap: true });
   await stand.run();
   const before = moves(stand);
-  stand.obs.others = true;
-  stand.obsSetup.checked = null;   // (linked again)
+  stand.obs.items.get('Talk slides')[1].sourceName = 'Desktop';
   await stand.obsSetup.follow(word(whole));
   assert.equal(moves(stand), before);
+});
+
+test('I29: matching names and item numbers after reconnect need a matching scene UUID', async () => {
+  for (const uuids of [false, true]) {
+    const stand = standIn({ overlap: true, uuids });
+    await stand.run();
+    const before = moves(stand);
+    stand.obsLink.socket = { ...stand.obsLink.socket };
+    await stand.obsSetup.follow(word(whole));
+    assert.equal(moves(stand), before + Number(uuids));
+    if (uuids) assert.equal(stand.data('SetSceneItemTransform').at(-1).sceneUuid, 'scene-1');
+    else {
+      assert.match(stand.note(), /obslink\.setup\.still/);
+      await stand.run();
+      assert.match(stand.note(), /obslink\.setup\.stuck/);
+      assert.ok(stand.data('SetSceneItemTransform').slice(before).every(data => data.sceneName === 'Talk slides 2'));
+    }
+  }
+});
+
+test('I29: a different scene UUID with matching item details does not establish ownership', async () => {
+  const stand = standIn({ overlap: true, uuids: true });
+  await stand.run();
+  stand.obsLink.socket = { ...stand.obsLink.socket };
+  const tell = stand.obsSetup.tell.bind(stand.obsSetup), before = moves(stand);
+  stand.obsSetup.tell = async (type, data) => type === 'GetSceneList'
+    ? { scenes: [{ sceneName: 'Talk slides', sceneUuid: 'different' }] } : tell(type, data);
+  await stand.obsSetup.follow(word(whole));
+  assert.equal(moves(stand), before);
+});
+
+test('I29: a press cannot send a camera check or a move over a replacement link', async () => {
+  const stand = standIn({ overlap: true, uuids: true });
+  await stand.run();
+  await stand.obsSetup.follow(word(whole));
+  const ask = stand.obsSetup.ask.bind(stand.obsSetup);
+  let at;
+  stand.obsSetup.ask = async (...args) => {
+    const answer = await ask(...args);
+    if (args[0] === 'GetSpecialInputs') {
+      at = stand.types().length;
+      stand.obsLink.socket = { ...stand.obsLink.socket };
+    }
+    return answer;
+  };
+  await stand.run();
+  assert.ok(at);
+  assert.deepEqual(stand.types().slice(at), []);
+  assert.match(stand.note(), /obslink\.setup\.lost/);
+});
+
+test('I29: reconnecting at the final window check cannot place the new camera on another OBS', async () => {
+  const stand = standIn({ overlap: true });
+  const setup = stand.obsSetup, report = setup.windowReport.bind(setup);
+  await setup.follow(word(whole));
+  let at;
+  setup.windowReport = async (...args) => {
+    const answer = await report(...args);
+    if (stand.types().includes('GetSpecialInputs')) {
+      at = stand.types().length;
+      stand.obsLink.socket = { ...stand.obsLink.socket };
+    }
+    return answer;
+  };
+  await stand.run();
+  assert.ok(at);
+  assert.deepEqual(stand.types().slice(at), []);
+  assert.equal(setup.target, null);
+  assert.match(stand.note(), /obslink\.setup\.lost/);
+});
+
+test('B170: setup waits for the pending move, returns that camera home and follows the slide in the new scene', async () => {
+  const stand = standIn({ overlap: true });
+  await stand.run();
+  const setup = stand.obsSetup, move = setup.move.bind(setup);
+  let release;
+  const held = new Promise(done => { release = done; });
+  setup.move = async (...args) => { await held; return move(...args); };
+  const before = stand.types().length;
+  const following = setup.follow(word(whole)), pressing = stand.run();
+  const requests = stand.types().slice(before);
+  release();
+  await Promise.all([following, pressing]);
+  assert.deepEqual(requests, []);
+  const camera = stand.data('SetSceneItemTransform').filter(data => data.sceneItemId === 2 || data.sceneItemId === 77);
+  assert.deepEqual(camera.filter(data => data.sceneName === 'Talk slides').map(data => data.sceneItemTransform.boundsWidth), [300, 1920, 300]);
+  assert.equal(camera.filter(data => data.sceneName === 'Talk slides 2').at(-1).sceneItemTransform.boundsWidth, 1920);
+  assert.match(stand.note(), /obslink\.setup\.done/);
+});
+
+test('B177: refusal of the current opening fails setup and keeps the previous scene and position', async () => {
+  const stand = standIn({ overlap: true });
+  await stand.run();
+  const setup = stand.obsSetup, previous = setup.target;
+  await setup.follow(word(whole));
+  stand.refuse((type, data) => type === 'SetSceneItemTransform' && data.sceneName === 'Talk slides 2' && data.sceneItemId === 77 && data.sceneItemTransform.boundsWidth === 1920);
+  await stand.run();
+  assert.match(stand.note(), /obslink\.setup\.failed.*step\.camera.*no luck/);
+  assert.doesNotMatch(stand.note(), /obslink\.setup\.(done|moves)/);
+  assert.equal(setup.target, previous);
+  assert.equal(stand.obs.current, 'Talk slides');
+  assert.deepEqual(stand.obs.scenes, ['Scene', 'Talk slides']);
+  assert.equal(stand.data('SetSceneItemTransform').filter(data => data.sceneName === 'Talk slides').at(-1).sceneItemTransform.boundsWidth, 1920);
+});
+
+test('B177: setup waits for the last slide change during a move', async () => {
+  const stand = standIn({ overlap: true });
+  const setup = stand.obsSetup, move = setup.move.bind(setup);
+  await setup.follow(word(whole));
+  setup.move = async (...args) => {
+    const answer = await move(...args);
+    await setup.follow(word({ ...whole, width: 320 }));
+    return answer;
+  };
+  await stand.run();
+  assert.match(stand.note(), /obslink\.setup\.done/);
+  assert.equal(stand.data('SetSceneItemTransform').at(-1).sceneItemTransform.boundsWidth, 960);
+});
+
+test('B177: an unknown or mismatched opening cannot confirm an overlapping camera', async () => {
+  for (const latest of [null, { ...word(whole), width: 800 }]) {
+    const stand = standIn({ overlap: true });
+    stand.obs.silent = true;
+    stand.obsSetup.latest = latest;
+    await stand.run();
+    assert.match(stand.note(), /obslink\.setup\.failed/);
+    assert.equal(stand.obs.current, 'Scene');
+  }
+});
+
+test('B176: no earlier camera instructions for a deleted item or a scene whose name is reused', async () => {
+  for (const deleted of ['item', 'scene']) {
+    const stand = standIn({ overlap: true });
+    await stand.run();
+    await stand.obsSetup.follow(word(whole));
+    if (deleted === 'scene') stand.obs.scenes.pop();
+    else stand.obs.items.get('Talk slides').pop();
+    await stand.run();
+    assert.match(stand.note(), /obslink\.setup\.done/);
+    assert.doesNotMatch(stand.note(), /obslink\.setup\.(stuck|still)/);
+  }
+});
+
+test('B176: an older saved target has no source, name or moves flag', async () => {
+  const stand = standIn({ overlap: true });
+  await stand.run();
+  await stand.obsSetup.follow(word(whole));
+  const { source, name, moves: flag, ...saved } = stand.obsSetup.target;
+  stand.obsSetup.keepTarget(saved);
+  const before = moves(stand);
+  await stand.run();
+  assert.doesNotMatch(stand.note(), /undefined/);
+  assert.match(stand.note(), /obslink\.setup\.stuck/);
+  assert.ok(stand.data('SetSceneItemTransform').slice(before).every(data => data.sceneName !== 'Talk slides'));
 });

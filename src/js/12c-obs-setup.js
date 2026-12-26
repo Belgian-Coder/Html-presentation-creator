@@ -69,9 +69,9 @@
     note: '',          // what the last press did, in words
     chosen: '',        // the camera picked here (also when storage is blocked)
     target: null,      // the camera of the last press, on top of the others: { scene, name, item, source, moves, canvas, crop, width, height, at }
-    checked: null,     // the link and camera OBS has shown to be still that one
+    owners: new WeakMap(),   // only the creating link can identify a scene by name, never saved over a reload
     TARGET_KEY: DECK_ID + '-deck.obsCameraItem',
-    moving: false,
+    moving: false,     // the pending slide move, or false
     latest: null,      // the OBS window's last word about its camera
 
     /** Keeps the camera Set up OBS made (also over a reload of this window; null: forgets it). */
@@ -91,33 +91,58 @@
         obsLink.request(type, data, () => {}).then(answer => { clearTimeout(timer); done(answer); });   // (someone waits: a link that goes must answer too)
       });
     },
-    /** Moves the camera on top `target` to the place `at`: OBS's answer, or null. On a new link OBS may be another one, where that
-        scene and number are something else: the item must still be the camera's source. */
-    async move(target, at) {
-      const socket = obsLink.socket;
-      if (!this.checked || this.checked.socket !== socket || this.checked.target !== target) {
-        const list = await this.tell('GetSceneItemList', target.scene);
-        if (obsLink.socket !== socket || !list || !(list.sceneItems || []).some(item => item.sceneItemId === target.item && item.sourceName === target.source)) return null;
-        this.checked = { socket, target };
+    /** Checks the item afresh. A scene UUID addresses the same scene across links, a name alone cannot. */
+    async cameraState(target, socket) {
+      if (!socket || obsLink.socket !== socket || !obsLink.linked) return 'unknown';
+      const sameLink = this.owners.get(target) === socket;
+      if (!sameLink && target.scene.sceneUuid) {
+        const scenes = await this.tell('GetSceneList');
+        if (obsLink.socket !== socket || !scenes || !scenes.scenes) return 'unknown';
+        if (!scenes.scenes.some(scene => scene.sceneUuid === target.scene.sceneUuid)) return 'gone';
       }
-      const { camera } = obsPlaces(target.canvas, target.crop, { box: JSON.parse(at), width: target.width, height: target.height });
-      return this.tell('SetSceneItemTransform', Object.assign({ sceneItemId: target.item, sceneItemTransform: camera }, target.scene));
+      const list = await this.tell('GetSceneItemList', target.scene);
+      if (obsLink.socket !== socket || !list || !list.sceneItems) return 'unknown';
+      const item = list.sceneItems.find(item => item.sceneItemId === target.item);
+      if (!item || (target.source && item.sourceName !== target.source)) return 'gone';
+      if (!target.source || (!target.scene.sceneUuid && !sameLink)) return 'unverified';
+      return 'owned';
     },
-    /** Openings of different slides may lie over each other, so the camera on top follows the one on show. `word`: the OBS window's { way, box, width, height }. */
-    async follow(word, pressing) {   // (`pressing`: the press itself, while it is still busy)
+    /** Moves the camera on top to `at` only on the link that checked it, and during setup only on the press's link. */
+    async move(target, at, required = false) {
+      const socket = this.busy ? this.socket : obsLink.socket;
+      const state = await this.cameraState(target, socket);
+      if (obsLink.socket !== socket) return null;
+      if (state === 'unverified' && !this.busy && target.scene.sceneName) this.say(ui('obslink.setup.still', { scene: target.scene.sceneName }));
+      if (state !== 'owned') return null;
+      const { camera } = obsPlaces(target.canvas, target.crop, { box: JSON.parse(at), width: target.width, height: target.height });
+      const data = Object.assign({ sceneItemId: target.item, sceneItemTransform: camera }, target.scene);
+      const answer = required ? await this.ask('SetSceneItemTransform', data) : await this.tell('SetSceneItemTransform', data);
+      return obsLink.socket === socket ? answer : null;
+    },
+    /** Gives the earlier camera one retry, both on the way home and on rollback. */
+    async returnCamera(target, at) {
+      return await this.move(target, at) || this.move(target, at);
+    },
+    /** An opening with a copy needs the top camera out of its way, back at home. */
+    destination(target, word) {
+      if (!word || word.way !== 'opening' || word.width !== target.width || word.height !== target.height) return null;
+      if (!word.box) return target.at;   // (this slide has no opening)
+      const shown = obsSpot(word.box);
+      return (target.copies || []).includes(shown) ? target.home : shown;
+    },
+    /** Follows the latest slide. A press waits for the pending move and takes over any later words. */
+    async follow(word) {
       this.latest = word;
-      const target = this.kept(), box = word && word.box;
-      if (this.moving || (this.busy && !pressing) || !obsLink.linked || !target || !box || word.way !== 'opening' || word.width !== target.width || word.height !== target.height) return;
-      const shown = obsSpot(box), at = (target.copies || []).includes(shown) ? target.home : shown;
-      if (at === target.at) return;
-      this.moving = true;
+      if (this.moving || this.busy || !obsLink.linked) return;
+      const target = this.kept(), at = target && this.destination(target, word);
+      if (!at || at === target.at) return;
       this.keepTarget(Object.assign(target, { at: '' }));   // (until OBS answers, where it is stays unknown: the next word sends again)
-      const done = await this.move(target, at);
-      this.moving = false;
-      if (this.target !== target) { this.follow(this.latest); return; }   // (a new press meanwhile: its camera gets the word)
-      if (!done) return;
-      this.keepTarget(Object.assign(target, { at }));
-      if (this.latest !== word) this.follow(this.latest);
+      this.moving = this.move(target, at);
+      try {
+        if (!await this.moving) return;
+        this.keepTarget(Object.assign(target, { at }));
+      } finally { this.moving = false; }
+      if (!this.busy && this.latest !== word) return this.follow(this.latest);
     },
 
     pause(ms) { return new Promise(done => setTimeout(done, ms)); },
@@ -253,8 +278,9 @@
       this.say(ui('obslink.setup.working'));
       const made = { scene: '', inputs: [], back: '', ids: {} };
       this.press = Date.now();
-      let step = ui('obslink.setup.step.check');
+      let step = ui('obslink.setup.step.check'), restore = null;
       try {
+        if (this.moving) await this.moving;
         if (!await this.idle()) { this.say(ui('obslink.setup.recording')); return; }
         step = ui('obslink.setup.step.window');
         const first = await this.windowReport(win, false);
@@ -313,20 +339,42 @@
         const canvas = { width: video.baseWidth, height: video.baseHeight };
         step = ui('obslink.setup.step.sound');
         const sound = await this.ask('GetSpecialInputs');
-        const old = this.kept();   // (before the last check: a key pressed while it moves home is still seen)
+        const old = this.kept();
+        // Look in the list from before CreateScene: the new scene may have taken a deleted scene's name.
+        const previous = old && scenes.scenes.find(scene => old.scene.sceneUuid ? scene.sceneUuid === old.scene.sceneUuid : scene.sceneName === old.scene.sceneName);
         let stuck = false;
-        if (old && old.at !== old.home) {   // (the earlier press's camera does not stay over one of its copies)
-          stuck = !await this.move(old, old.home) && !await this.move(old, old.home);
-          if (!stuck && this.target === old) this.keepTarget(Object.assign(old, { at: old.home }));
+        if (previous && old.at !== old.home) {
+          // Keep the old position until the press succeeds. Never move a camera we could not put back.
+          stuck = !old.at || !await this.returnCamera(old, old.home);
+          if (!stuck) restore = old;
         }
         if (obsShape(await this.windowReport(win, false)) !== obsShape(report)) throw new Error(ui('obslink.setup.changed'));   // (C, B or Y pressed while OBS was asked; it also says when the window closed)
-        // (nothing fails from here: a failed press keeps the earlier one's camera. `home`: the first opening; `copies`: the others, each with its own camera under it. The one on top goes to the opening on show, or home when that has a copy, so it covers none)
-        this.keepTarget(camera ? { home: obsSpot(report.box), copies: (report.more || []).map(obsSpot), scene: made.ids[sceneName] ? { sceneUuid: made.ids[sceneName] } : { sceneName }, item: camera.id, source: camera.source, name: sceneName, moves: !!report.overlap, canvas, crop, width: report.width, height: report.height, at: obsSpot(report.box) } : null);
-        this.checked = this.target && { socket: this.socket, target: this.target };
-        await this.follow(this.latest, true);   // (the slide on show may have another opening than the first one)
+        const earlier = previous && (stuck || old.moves) && await this.cameraState(old, this.socket);
+        let target = null;
+        if (camera) {
+          step = ui('obslink.setup.step.camera');
+          const home = obsSpot(report.box);
+          target = { home, copies: (report.more || []).map(obsSpot), scene: made.ids[sceneName] ? { sceneUuid: made.ids[sceneName] } : { sceneName },
+            item: camera.id, source: camera.source, name: sceneName, moves: !!report.overlap, canvas, crop, width: report.width, height: report.height, at: home };
+          this.owners.set(target, this.socket);
+          // A slide can change while OBS answers. Do not publish the new target until the last move succeeds.
+          while (this.latest || target.moves) {
+            const at = this.destination(target, this.latest);
+            if (!at) throw new Error(ui(this.latest ? 'obslink.setup.changed' : 'obslink.setup.noWindow'));
+            if (at === target.at) break;
+            if (!await this.move(target, at, true)) throw new Error(ui('obslink.setup.noAnswer'));
+            target.at = at;
+          }
+        }
+        if (win.closed) throw new Error(ui('obslink.setup.noWindow'));
+        if (obsLink.socket !== this.socket || !obsLink.linked) throw new Error(ui('obslink.closed'));
+        this.keepTarget(target);
         const todo = [ui('obslink.setup.done', { scene: sceneName })];
-        if (stuck) todo.push(ui('obslink.setup.stuck', { scene: old.name }));
-        if (old && old.moves) todo.push(ui('obslink.setup.still', { scene: old.name }));
+        if (earlier === 'unknown') todo.push(ui('obslink.setup.noAnswer'));
+        if ((earlier === 'owned' || earlier === 'unverified') && previous.sceneName) {
+          if (stuck) todo.push(ui('obslink.setup.stuck', { scene: previous.sceneName }));
+          if (old.moves && (!stuck || earlier === 'owned')) todo.push(ui('obslink.setup.still', { scene: previous.sceneName }));
+        }
         if (video.outputWidth < 1920 || video.outputHeight < 1080) todo.push(ui('obslink.setup.small', { size: video.outputWidth + ' × ' + video.outputHeight }));
         if (!['mic1', 'mic2', 'mic3', 'mic4'].some(key => sound[key])) todo.push(ui('obslink.setup.noMic'));
         if (camera && report.clash) todo.push(ui('obslink.setup.clash'));
@@ -334,9 +382,11 @@
         todo.push(ui('obslink.setup.cue', { scene: sceneName }));
         this.say(todo.join('\n'));   // (one line each: the ready line, then what is left to do)
       } catch (error) {
-        const lost = !obsLink.linked || obsLink.socket !== this.socket;
+        // Put it back before showing the earlier scene. If OBS cannot confirm that, the next slide report must retry.
+        if (restore && !await this.returnCamera(restore, restore.at)) this.keepTarget(Object.assign(restore, { at: '' }));
         await this.undo(made);
         this.giveKeyBack(win);
+        const lost = !obsLink.linked || obsLink.socket !== this.socket;
         this.say(ui(lost ? 'obslink.setup.lost' : 'obslink.setup.failed', { step, why: error.message }));
       } finally {
         this.busy = false;
