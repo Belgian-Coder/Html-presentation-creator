@@ -147,7 +147,7 @@
       if (!choice) { this.notStarted('take.unsupported', '', cut); return; }
       const letGo = await takeHold(takeLockName(this.owner()), cut ? 'exclusive' : 'shared');   // (a retake records alone; nobody deletes while a tab records)
       if (!letGo) { this.notStarted('take.recordingElsewhere', '', cut); return; }
-      if (cut && await takeRetakenElsewhere(this)) { letGo(); this.release(); return; }
+      if (cut && await takeRetakenElsewhere(this)) { letGo(); this.release(); this.showList(); return; }
       let recorder;
       try {
         if (shorts) this.composer = shortsComposer.start(display, this.camera, this.options.crops, this.mode);
@@ -329,7 +329,7 @@
     async discard() {
       if (this.phase !== 'list' || !askToConfirm(ui('take.discardAsk'))) return;
       this.phase = 'saving';   // (no Save video or Retake while the take goes)
-      if (!await takeForget(this)) return;
+      if (!await takeForget(this)) { this.phase = 'list'; return; }
       this.release();   // (the shared tab, the microphone and the camera go off)
       this.phase = 'idle';
       this.showStart();

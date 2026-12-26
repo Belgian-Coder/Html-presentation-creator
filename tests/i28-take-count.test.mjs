@@ -244,7 +244,7 @@ test('B171: a busy or changed take turns off the retake share and microphone', a
     const { takeRecorder } = countStand({ cut: CUT, extra: {
       canRecordSound: () => true, microphone: { openLive: async () => ({}), close: () => stopped.push('mic') },
       takeHold: async () => busy ? null : () => stopped.push('lock'),
-      takeRetakenElsewhere: async take => { take.showList(); return true; },
+      takeRetakenElsewhere: async () => true,
     } });
     takeRecorder.mixed = () => null;
     const display = { getVideoTracks: () => [{ addEventListener() {} }], getTracks: () => [{ stop: () => stopped.push('share') }] };

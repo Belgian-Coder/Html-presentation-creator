@@ -7,14 +7,14 @@
   async function takeLetGo(recorder, then) {
     if (recorder.phase !== 'idle') return;
     recorder.phase = 'saving';
-    if (!await takeForget(recorder)) return;
-    recorder.phase = 'idle';
-    then();
+    let removed;
+    try { removed = await takeForget(recorder); } finally { recorder.phase = 'idle'; }
+    if (removed) then();
   }
   /** Takes the whole take out of the store. False, saying why, while another tab records or once another one changed it: its retake still needs the parts. */
   async function takeForget(take) {
     const letGo = await takeHold(takeLockName(take.owner()));
-    if (!letGo) { take.showList(); showToast(ui('take.recordingElsewhere')); return false; }
+    if (!letGo) { showToast(ui('take.recordingElsewhere')); return false; }
     try {
       if (await takeRetakenElsewhere(take)) return false;
       await take.forget(take.segments.map(segment => segment.id).concat(take.leftInStore.splice(0)));
@@ -79,7 +79,6 @@
       if (!pieces || pieces.value) changed = true;   // (a retake left with no video changed nothing; a failed read blocks)
     }
     if (!changed) return false;
-    take.showList();
     showToast(ui('take.changedElsewhere'));
     return true;
   }

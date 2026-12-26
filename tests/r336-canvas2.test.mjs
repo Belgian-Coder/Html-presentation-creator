@@ -116,3 +116,27 @@ test('a trim set with the keys is written before Save or Undo, and captions go o
   takeRecorder.stopCaptions();
   assert.equal(stopped.length, 1);
 });
+
+test('B182: blocked New take and Close keep the Saved card and its download usable', async () => {
+  for (const busy of [true, false]) {
+    const downloads = [], words = [], blob = { type: 'video/webm', size: 10 };
+    const { takeRecorder } = load(['takeRecorder', 'takeLetGo', 'takeForget', 'takeRetakenElsewhere', 'takeLockName', 'takeJoinPlan'], {
+      takeHold: async () => busy ? null : () => {}, DECK_ID: 'd', ui: key => key, showToast: key => words.push(key),
+      exportFileName: () => 'take.webm', exportStem: () => '', formatMinutesSeconds: () => '1:00',
+      downloadFile: (name, data) => downloads.push(data), transcriptKeeper: { offerForTake() {} },
+    });
+    Object.assign(takeRecorder, { segments: [{ id: 'a', ms: 500 }], release() {}, showList() { this.card = 'list'; },
+      showCard(title, words, part, buttons) { this.card = new Map(buttons.map(([name, press]) => [name, press])); },
+      ask: async () => ({ value: [{ id: 'a', ms: 1000 }] }) });
+    await takeRecorder.saved(blob, blob.type);
+    const saved = takeRecorder.card;
+    for (const key of ['take.newTake', 'take.closeTab']) {
+      await saved.get(key)();
+      assert.equal(takeRecorder.card, saved);
+      assert.equal(takeRecorder.phase, 'idle');
+      saved.get('take.again')();
+    }
+    assert.deepEqual(words, Array(2).fill(busy ? 'take.recordingElsewhere' : 'take.changedElsewhere'));
+    assert.deepEqual(downloads, [blob, blob, blob]);
+  }
+});
