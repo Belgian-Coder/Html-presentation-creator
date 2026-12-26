@@ -156,10 +156,6 @@
       if (!note.retakes.marked) return true;
       try { return localStorage.getItem(this.markKey(note.id)) === null; } catch (error) { return true; }
     },
-    /** True only when a retake is known to have failed: its mark was set and is gone. One that is merely unproven stays in the store. */
-    retakeProvenFailed(note) {
-      try { return !!note.retakes.marked && localStorage.getItem(this.markKey(note.id)) === null; } catch (error) { return false; }
-    },
     /** Publish the new ending, the cut and all deletions together, including when recovering a retake. */
     replaceEnd({ keep, drop }, segment) {
       const replacement = { ...segment };
@@ -194,7 +190,10 @@
       const video = new Set(keys.result.map(([id]) => id));
       let notes = got.value.filter(note => note && typeof note.id === 'string' && note.ms > 0)
         .sort((first, second) => first.at - second.at).map(note => Object.assign(note, { cues: Array.isArray(note.cues) ? note.cues : [] }));
-      if (alone) await this.forget(notes.filter(note => note.retakes && (!video.has(note.id) || this.retakeProvenFailed(note))).map(note => note.id));
+      if (alone) {
+        await this.forget(notes.filter(note => note.retakes && !video.has(note.id)).map(note => note.id));
+        this.leftInStore.push(...notes.filter(note => video.has(note.id) && this.retakeFailed(note)).map(note => note.id));   // (never deleted for a lost mark alone: it goes with Discard)
+      }
       notes = notes.filter(note => video.has(note.id) && (alone || !note.retakes) && !this.retakeFailed(note));
       const newest = notes[notes.length - 1];
       if (newest) notes = notes.filter(note => note.session === newest.session);   // (two tabs record apart: the newest take; an older one shows after Discard)

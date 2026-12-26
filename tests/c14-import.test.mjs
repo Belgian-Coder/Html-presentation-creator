@@ -194,7 +194,7 @@ test('B181: a translation field and CSV keep literal tags and exact whitespace',
   assert.equal(shown(), literal + '\n');
   languages.importText('id,kind,nl\ns#1,text,"\t  \n"', 'old.csv');
   assert.equal(shown(), '\t  \n');
-  languages.commit(row, 'bad </XmP', false);
+  languages.commit(row, 'bad </XmP>', false);
   assert.equal(shown(), '\t  \n');
   assert.ok(messages.some(text => text.includes('</xmp')));
   languages.importText('id,kind,nl\ns#1,xmp,"bad </XMP>"', 'bad.csv');

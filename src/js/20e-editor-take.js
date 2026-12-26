@@ -262,7 +262,7 @@
       try {
         clearInterval(this.timer);
         this.composer = this.composer?.stop();
-        current.held = current.held?.free();   // (stopped while paused)
+        current.held = current.held?.free(true);   // (stopped while paused: the clips stay still)
         deck.classList.remove('is-take-recording');
         this.removeBar();
         document.title = this.title;
