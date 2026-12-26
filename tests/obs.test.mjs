@@ -52,7 +52,7 @@ test('the OBS window: the camera goes out on a slide without one, is claimed onl
   const { obsWindow } = load(['OBS_KEYS', 'obsWindow'], {
     sendToPeer: (type, payload) => sent.push(payload.own), cameraBubble: { stop: stream => stopped.push(stream), supported: () => false },
     isBlank: () => false, audienceHold: { on: false }, sync: {}, fitStageToWindow() {}, ui: key => key,
-    deck: { classList: { toggle() {} } }, currentScene: () => null, DECK_ID: 'x', cameraPlaceFor: () => ({ frame: 'noframe' }),
+    deck: { classList: { toggle() {} } }, currentScene: () => null, DECK_ID: 'x', cameraPlaceFor: () => ({ frame: 'noframe' }), window: { innerWidth: 1600, innerHeight: 900 },
   });
   obsWindow.place = () => ({ pane: null, box });
   obsWindow.pane = { style: {} };
