@@ -362,10 +362,27 @@
 
   /** CSS from another file without what it asks the internet for: url(…), src(…) and image-set(…) of an address elsewhere become none, @import goes; files written in it (data:) and #ids stay. */
   function foreignCss(text) {
-    // a browser closes what the text leaves open, so url( and image-set( count to the end of it too; image-set takes addresses as plain texts
-    const imageSet = /image-set\((?:"(?:\\[^]|[^"\\])*"?|'(?:\\[^]|[^'\\])*'?|\((?:"[^"]*"|'[^']*'|[^()"'])*\)|[^()"';{}])*(?:\)|$)/gi;
-    const elsewhere = set => (set.replace(/(?:url|type)\((?:"[^"]*"|'[^']*'|[^)"'])*\)/gi, '').match(/"(?:\\[^]|[^"\\])*"?|'(?:\\[^]|[^'\\])*'?/g) || []).some(plain => !/^["']\s*(?:data:|#)/i.test(plain));
-    const strip = css => css.replace(/@import[^;]*;?/gi, '').replace(/(?<![\w-])(?:url|src)\(\s*(?!\s*["']?\s*(?:data:|#))(?:"[^"]*"|'[^']*'|[^)]*)\s*(?:\)|$)/gi, 'none').replace(imageSet, set => (elsewhere(set) ? 'none' : set));
+    /** `css` with every image-set(…) that may ask the internet replaced by none. image-set takes addresses as plain texts, so one that holds a text other than data: or #id, or a function that could hand it one (var(), env(), attr() and any not listed), goes whole. Comments, texts and brackets are read as a browser reads them; what is left open counts to the end. */
+    function stripImageSets(css) {
+      const token = /(\/\*[^]*?(?:\*\/|$))|((?<![\w-])url\(\s*(?!["'\s])(?:\\[^]|[^)\\])*\)?)|("(?:\\[^]|[^"\\\n\r\f])*"?|'(?:\\[^]|[^'\\\n\r\f])*'?)|([-\w]*)\(|(\))|[-\w]+|\\[^]|[^]/gi;
+      const harmless = /^(?:url|src|type|(?:-webkit-)?image-set|(?:-webkit-|-moz-)?(?:repeating-)?(?:linear|radial|conic)-gradient|rgba?|hsla?|hwb|(?:ok)?(?:lab|lch)|color|color-mix|light-dark|calc|min|max|clamp)?$/i;
+      let kept = '', from = 0, start = -1, depth = 0, asks = false, found;
+      while ((found = token.exec(css))) {
+        const [all, comment, address, text, name, close] = found;
+        if (comment) continue;
+        if (start < 0) {
+          if (name && /image-set$/i.test(name)) { start = found.index + name.length - 'image-set'.length; depth = 1; asks = false; }
+          continue;
+        }
+        if (address) asks = asks || !/^url\(\s*(?:data:|#)/i.test(address);
+        else if (text) asks = asks || (!/^["']\s*(?:data:|#)/i.test(text) && !/type\(\s*$/i.test(css.slice(Math.max(0, found.index - 20), found.index)));
+        else if (name !== undefined) { depth++; asks = asks || !harmless.test(name); }
+        else if (close && !--depth) { if (asks) { kept += css.slice(from, start) + 'none'; from = token.lastIndex; } start = -1; }
+      }
+      return start >= 0 && asks ? kept + css.slice(from, start) + 'none' : kept + css.slice(from);
+    }
+    // a browser closes what the text leaves open, so url( counts to the end of it too
+    const strip = css => stripImageSets(css.replace(/@import[^;]*;?/gi, '').replace(/(?<![\w-])(?:url|src)\(\s*(?!\s*["']?\s*(?:data:|#))(?:"[^"]*"|'[^']*'|[^)]*)\s*(?:\)|$)/gi, 'none'));
 // an escaped letter reads as the letter to a browser: "u\72l(" and "u\rl(" are url(. Only letters are written out in what stays: "\:", "\}" and "<\/style>" keep their backslash.
     const read = (css, lettersOnly) => css.replace(/\\(?:([0-9a-f]{1,6})\s?|\r?\n|([^]))/gi, (all, code, sign) => {
       const at = code ? parseInt(code, 16) : 0, letter = code ? (at >= 32 && at < 127 ? String.fromCharCode(at) : '') : sign || '';

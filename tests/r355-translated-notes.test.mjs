@@ -47,5 +47,5 @@ test('a tag written in a comment of a translation keeps no private comment after
   heading.setAttribute('data-tr-nl', '<!-- <a href=" --><b data-editor-note="secret">x</b>');
   const { applyCopyPolicy } = load(['applyCopyPolicy'], { COPY_POLICY: [['view', 'attr', 'data-editor-note']] });
   applyCopyPolicy(copy, new Set(['view']));
-  assert.equal(heading.getAttribute('data-tr-nl'), '<!-- <a href=" --><b>x</b>');
+  assert.equal(heading.getAttribute('data-tr-nl'), '<!----><b>x</b>');
 });
