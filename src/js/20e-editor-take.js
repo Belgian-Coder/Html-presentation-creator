@@ -195,9 +195,9 @@
       segment.at = Date.now();
       try { recorder.start(1000); } catch (error) { if (cut) this.dropMark(segment.id); this.removeBar(); deck.classList.remove('is-take-recording'); this.current = null; this.composer = this.composer?.stop(); letGo(); this.notStarted('take.failed', error && error.message, cut); return; }   // (the share ended just now)
       this.phase = 'recording';
-      const heard = liveCaptions.on, asked = liveCaptions.startToken;
+      const heard = liveCaptions.on, token = liveCaptions.startToken;
       transcriptKeeper.talkStarted();
-      if (!heard && (liveCaptions.on || liveCaptions.startToken !== asked)) this.startedCaptions = true;   // (Keep a transcript: captions listen, or will once their language is checked)
+      if (!heard && (liveCaptions.on || liveCaptions.startToken !== token)) this.startedCaptions = true;   // (Keep a transcript: captions listen, or will once their language is checked)
       this.mark();
       this.renderBar();
       this.timer = setInterval(() => runSafely('take', () => this.tick()), this.TICK_MS);
