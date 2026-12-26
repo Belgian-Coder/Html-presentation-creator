@@ -73,7 +73,7 @@
       places.forEach(place => {
         const from = carried[place.data.slice(mark.length)], id = from && from.getAttribute('data-carried-css');
         // (rules go back only into the same kind of parent: an HTML style's text inside a drawing would be read as markup)
-        if (!from || from.namespaceURI !== place.parentNode.namespaceURI || !editorCode.isElementSheet(from.textContent, id)) { place.remove(); return; }
+        if (!from || from.namespaceURI !== childKind(place.parentNode) || !editorCode.isElementSheet(from.textContent, id)) { place.remove(); return; }
         const style = node.ownerDocument.createElementNS(from.namespaceURI, 'style');   // (a new element: no on… handler or child of the other file comes along)
         style.setAttribute('data-carried-css', id);
         style.textContent = from.textContent;

@@ -194,7 +194,7 @@
         const block = id && scene.querySelector(':scope > style[data-element-css="' + CSS.escape(id) + '"]');
         if (!block || copy.querySelector('style[data-carried-css="' + CSS.escape(id) + '"]')) return;
         if (/^(img|hr|br|input|table|thead|tbody|tfoot|tr|colgroup|col)$/i.test(copy.localName)) { copy.setAttribute('data-carried-css', id); copy.setAttribute('data-carried-rules', block.textContent); return; }
-        const carried = document.createElementNS(copy.namespaceURI, 'style');   // (in a drawing it must be the drawing's own style: an HTML one is written unescaped and read back as markup)
+        const carried = document.createElementNS(childKind(copy), 'style');   // (in a drawing it must be the drawing's own style: an HTML one is written unescaped and read back as markup)
         carried.setAttribute('data-carried-css', id);
         carried.textContent = block.textContent;
         copy.appendChild(carried);
@@ -205,7 +205,7 @@
     unpackCarried(node) {
       [node].concat(Array.from(node.querySelectorAll('[data-carried-rules]'))).forEach(holder => {
         if (!holder.hasAttribute('data-carried-rules')) return;
-        const id = holder.getAttribute('data-carried-css'), carried = document.createElementNS(node.namespaceURI, 'style');   // (the root's kind, as in carryRules)
+        const id = holder.getAttribute('data-carried-css'), carried = document.createElementNS(childKind(node), 'style');   // (the kind the root's children are read as, as in carryRules)
         carried.setAttribute('data-carried-css', id);
         carried.textContent = editorCode.safeInStyle(holder.getAttribute('data-carried-rules'));
         holder.removeAttribute('data-carried-css');
@@ -223,7 +223,7 @@
         const block = document.createElement('style');
         block.setAttribute('data-element-css', fresh);
         // carried rules may come from another file, their entities decoded by a later parse: in a slide they open no tag, so no copy of them can become markup
-        block.textContent = this.safeInStyle(carried.textContent.split('[data-css="' + id + '"]').join('[data-css="' + fresh + '"]')).replace(/<(?=[a-z!\/?])/gi, '\\3c ');
+        block.textContent = noTags(this.safeInStyle(carried.textContent.split('[data-css="' + id + '"]').join('[data-css="' + fresh + '"]')));
         carried.remove();
         scene.appendChild(block);
       });
@@ -344,6 +344,19 @@
     afterRestore() { if (this.liveBefore !== null) this.live().textContent = '\n' + this.deckCss() + '\n'; },
   };
 
+  /** The kind a <style> written directly in `parent` is read as: a drawing's or formula's own, but HTML in the places that hold HTML. */
+  function childKind(parent) {
+    return /^(foreignObject|desc|title|mi|mo|mn|ms|mtext)$/.test(parent.localName) && /svg|Math/.test(parent.namespaceURI) ? 'http://www.w3.org/1999/xhtml' : parent.namespaceURI;
+  }
+
+  /** CSS that opens no tag: a block's HTML is read again, maybe inside a drawing or formula where a style's text is markup. In a text or an address "<" is
+      written as its CSS escape; elsewhere a space follows it, so a range such as (400px<width) stays one. */
+  function noTags(css) {
+    const found = /<(?=[a-z!\/?])/gi;
+    return String(css).replace(/(\/\*[^]*?\*\/)|("(?:\\[^]|[^"\\\n])*"|'(?:\\[^]|[^'\\\n])*'|(?<![\w-])url\(\s*(?!["'\s])(?:\\[^]|[^)\\])*\))|<(?=[a-z!\/?])/gi,
+      (all, comment, text) => (text ? text.replace(found, '\\3c ') : comment ? comment.replace(found, '< ') : '< '));
+  }
+
   /** CSS from another file without what it asks the internet for: url(…), src(…) and image-set(…) of an address elsewhere become none, @import goes; files written in it (data:) and #ids stay. */
   function foreignCss(text) {
     const strip = css => css.replace(/@import[^;]*;?/gi, '').replace(/(?<![\w-])(?:url|src)\(\s*(?!\s*["']?\s*(?:data:|#))(?:"[^"]*"|'[^']*'|[^)]*)\s*\)/gi, 'none').replace(/image-set\((?=[^;{}]*["']\s*(?:https?:)?\/\/)[^;{}]*\)/gi, 'none');
@@ -353,9 +366,6 @@
       return lettersOnly ? (/^[a-z]$/i.test(letter) ? letter : all) : letter || (code ? all : '');
     });
     const clean = css => strip(read(css)) === read(css);
-    // and it opens no tag: a block's HTML is read again, maybe inside a drawing or formula where a style's text is markup. In a text "<" is written as
-    // its CSS escape; outside one a space follows it, so a range such as (400px<width) stays one.
-    const noTags = css => css.replace(/("(?:\\[^]|[^"\\\n])*"|'(?:\\[^]|[^'\\\n])*')|<(?=[a-z!\/?])/gi, (found, quoted) => (quoted ? quoted.replace(/<(?=[a-z!\/?])/gi, '\\3c ') : '< '));
     if (clean(String(text))) return noTags(editorCode.safeInStyle(strip(String(text))));
     const kept = editorCode.safeInStyle(strip(read(String(text), true)));
     return clean(kept) ? noTags(kept) : '';   // (an address hidden another way: none of it)

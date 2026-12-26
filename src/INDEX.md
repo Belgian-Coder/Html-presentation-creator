@@ -510,7 +510,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20d-editor-timeline-2.js [editor], 499 lines: Section 20d: editorTimeline methods for right-click easing, zoom, snapping, drags (bar, keyframe, box, dot) and writing, second half of 20d-editor-timeline
 - js/20e-editor-code.js [editor], 191 lines: Section 20e: the Code tab helpers (snippets, value hints); editorCode continues in 20e-editor-code-tab
 - js/20e-editor-code-tab.js [editor], 275 lines: Section 20e: editorCode, the Code tab (CSS and JS of an element, slide, presentation); continues in 20e-editor-code-2
-- js/20e-editor-code-2.js [editor], 362 lines: Section 20e: editorCode continued: HTML fields (parse, check, preview), change handlers, rules kept on elements and slides, deck CSS, open and close
+- js/20e-editor-code-2.js [editor], 372 lines: Section 20e: editorCode continued: HTML fields (parse, check, preview), change handlers, rules kept on elements and slides, deck CSS, open and close
 - js/20e-editor-help.js [editor], 191 lines: Section 20e: editorHelp, the keyboard shortcuts sheet, the What's new card and the "what is this" pop-ups of the panel
 - js/20e-editor-skill.js [editor], 123 lines: Section 20e: editorSkill, Help › Use with an AI assistant…: how to add the animated-presentation skill to Claude, Codex, Gemini CLI and Antigravity, and the skill itself as a .zip (from the deckAiSkill block)
 - js/20e-editor-welcome.js [editor], 208 lines: Section 20e: editorWelcome, the first minute: a start screen (an animated hero and four tiles), then up to three coach marks

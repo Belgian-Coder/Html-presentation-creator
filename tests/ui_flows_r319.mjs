@@ -102,17 +102,17 @@ export async function r319({ call, evaluate, waitFor, check, startEditor, page, 
     } else check(false, 'r319 P1: the show pack window did not open');
 
     // ---- a block's HTML keeps the rules it carries (review 16) ----
-    const methods = [sourceOf('parseHtml', '20e-editor-code-2.js'), sourceOf('cleanForeignMaster', '17-editor-panel.js')];   // (the program's own two, in the real browser)
-    const master = await evaluate(`(() => { const ui = key => key, editorCode = { ${methods[0]} isElementSheet: () => true };
+    const methods = [sourceOf('parseHtml', '20e-editor-code-2.js'), sourceOf('cleanForeignMaster', '17-editor-panel.js')], childKind = sourceOf('childKind');   // (the program's own two, in the real browser)
+    const master = await evaluate(`(() => { ${childKind} const ui = key => key, editorCode = { ${methods[0]} isElementSheet: () => true };
       const editor = { ${methods[1]} model: document.implementation.createHTMLDocument(''), cleanForeign: node => node };
       return editor.cleanForeignMaster('<div data-css="r319m"><style data-carried-css="r319m">@scope {[data-css="r319m"] {letter-spacing: 3px;}}</style>Own</div>'); })()`);
     check(/<style data-carried-css="r319m">[^]*letter-spacing/.test(master), 'r319: a block lost the rules it carries: ' + master);
-    const hostile = await evaluate(`(() => { const ui = key => key, editorCode = { ${methods[0]} isElementSheet: () => true };
+    const hostile = await evaluate(`(() => { ${childKind} const ui = key => key, editorCode = { ${methods[0]} isElementSheet: () => true };
       const editor = { ${methods[1]} model: document.implementation.createHTMLDocument(''), cleanForeign: node => node };
       return editor.cleanForeignMaster('<div><style data-carried-css="r319h" onload="void 0">p {}</style><svg><style data-carried-css="r319s" onload="void 0"><a onclick="void 0">q {}</a></style></svg></div>'); })()`);
     check(hostile.includes('r319h') && hostile.includes('r319s') && !/ on[a-z]+=|<a[ >]/i.test(hostile), 'r319: a block of another file kept a handler or an element in its rules: ' + hostile);
     // a comment like the program's own mark must not move rules into a drawing, where they are read as markup at the next parse
-    const forged = await evaluate(`(() => { const ui = key => key, editorCode = { ${methods[0]} isElementSheet: () => true };
+    const forged = await evaluate(`(() => { ${childKind} const ui = key => key, editorCode = { ${methods[0]} isElementSheet: () => true };
       const editor = { ${methods[1]} model: document.implementation.createHTMLDocument(''), cleanForeign: node => node };
       const made = editor.cleanForeignMaster('<div><svg><!--carried-place--><!--carried-place 0--></svg><style data-carried-css="r319f">p { --a: "<img src=x onerror=void(0)>" }</style></div>');
       const again = document.createElement('template'); again.innerHTML = made;
@@ -120,7 +120,7 @@ export async function r319({ call, evaluate, waitFor, check, startEditor, page, 
     check(forged.images === 0 && forged.kept === 1, 'r319: a forged place moved the rules of a block: ' + JSON.stringify(forged));
     // rules carried for a drawing stay text when the block is written and read again
     const drawing = await evaluate(`(() => { const editorCanvas = { scene: document.createElement('section') }, editorCode = { safeInStyle: text => text };
-      const code = { ${sourceOf('carryRules', '20e-editor-code-2.js')} ${sourceOf('unpackCarried', '20e-editor-code-2.js')} };
+      ${sourceOf('childKind')} const code = { ${sourceOf('carryRules', '20e-editor-code-2.js')} ${sourceOf('unpackCarried', '20e-editor-code-2.js')} };
       const rules = 'p { --a: "<foreignObject><img src=x onerror=void(0)></foreignObject>" }';
       const read = node => { const again = document.createElement('template'); again.innerHTML = node.outerHTML; return again.content.querySelectorAll('img').length; };
       const block = document.createElement('style'); block.setAttribute('data-element-css', 'c1'); block.textContent = rules; editorCanvas.scene.appendChild(block);

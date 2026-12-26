@@ -76,6 +76,16 @@ class CleanSaved(unittest.TestCase):
         self.assertNotIn('data-built-from', build.clean_saved(saved))
 
 
+class CleanSavedCustomCode(unittest.TestCase):
+    """The deck tag written as text in custom code is not the deck."""
+
+    def test_deck_tag_in_a_script(self):
+        saved = '<script>const x = \'<div id="deck">\';</script><div class="deck" id="deck" data-saved-at="2026"></div>'
+        cleaned = build.clean_saved(saved)
+        self.assertNotIn('data-saved-at', cleaned)
+        self.assertIn("'<div id=\"deck\">'", cleaned)
+
+
 class FindPart(unittest.TestCase):
     """find_part: a part is found by its first two lines, or by its banner."""
 

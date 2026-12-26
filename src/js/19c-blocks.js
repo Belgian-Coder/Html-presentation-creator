@@ -149,7 +149,7 @@
         carried.remove();
         let block = Array.from(scene.querySelectorAll(':scope > style[data-element-css]')).find(item => item.getAttribute('data-element-css') === name);
         if (!block) { block = scene.ownerDocument.createElement('style'); block.setAttribute('data-element-css', name); scene.appendChild(block); }
-        block.textContent = editorCode.safeInStyle(text).replace(/<(?=[a-z!\/?])/gi, '\\3c ');   // (in a slide carried rules open no tag, so no copy of them can become markup)
+        block.textContent = noTags(editorCode.safeInStyle(text));   // (in a slide carried rules open no tag, so no copy of them can become markup)
       });
     },
     /** The rules blocks of a slide whose element is gone (the use was written again under a new name) go too. */

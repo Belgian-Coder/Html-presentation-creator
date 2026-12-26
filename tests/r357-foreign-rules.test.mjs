@@ -11,7 +11,7 @@ const stays = text => {
 };
 const { isElementSheet } = load([['isElementSheet', '20e-editor-code-2.js']]);
 const editorCode = { safeInStyle: text => text, staysOnElement: stays, staysInSlide: stays, isElementSheet };
-const { foreignCss } = load(['foreignCss'], { editorCode });
+const { foreignCss } = load(['noTags', 'foreignCss'], { editorCode });
 const { cleanForeign } = load([['cleanForeign', '17-editor-panel.js']], { editorCode, foreignCss, editorLanguages: {}, assetRefsOf: () => [] });
 
 const element = (localName, attributes, textContent = '') => {
@@ -49,4 +49,12 @@ test('rules that stay are kept', () => {
 
 test('an id that ends in a backslash would leave its scope: refused', () => {
   assert.equal(editorCode.isElementSheet('@scope {[data-css="a\\"] {color: red\n}}', 'a\\'), false);
+});
+
+test('rules directly inside a foreignObject or a formula text are read as HTML', () => {
+  const { childKind } = load(['childKind']), svg = 'http://www.w3.org/2000/svg', html = 'http://www.w3.org/1999/xhtml';
+  assert.equal(childKind({ localName: 'foreignObject', namespaceURI: svg }), html);
+  assert.equal(childKind({ localName: 'mtext', namespaceURI: 'http://www.w3.org/1998/Math/MathML' }), html);
+  assert.equal(childKind({ localName: 'g', namespaceURI: svg }), svg);
+  assert.equal(childKind({ localName: 'title', namespaceURI: html }), html);
 });

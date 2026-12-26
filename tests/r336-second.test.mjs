@@ -33,7 +33,7 @@ test('a video paused before it began is not taken for a blocked one', async () =
 });
 
 test('an address elsewhere written with an escaped letter goes from imported CSS', () => {
-  const { foreignCss } = load(['foreignCss'], { editorCode: { safeInStyle: text => text.replace(/<\/(style)/gi, '<\\/$1') } });
+  const { foreignCss } = load(['noTags', 'foreignCss'], { editorCode: { safeInStyle: text => text.replace(/<\/(style)/gi, '<\\/$1') } });
   assert.equal(foreignCss('background: u\\rl(https://a/b.png)'), 'background: none');
   assert.equal(foreignCss('@\\import "https://a/b.css"; color: red').trim(), 'color: red');
   assert.equal(foreignCss('content: "a\\"b"'), 'content: "a\\"b"');

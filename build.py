@@ -789,15 +789,25 @@ def canon(text, markup=True):
     return re.sub(r'</?tbody>', '', text)
 
 
+def first_tag(text, pattern):
+    """The first tag of the page that matches `pattern`: the same words in a comment, a script or a style are text."""
+    for found in re.finditer(r'<!--.*?-->|<(script|style)\b.*?</\1\s*>|(%s)' % pattern, text, flags=re.S):
+        if found.group(2):
+            return found
+    return None
+
+
 def clean_saved(text):
     """The saved text without the editor's formatting of the file and the settings it bakes in."""
     text = text.replace('<!doctype html>\n<html', '<!doctype html><html', 1)
     text = text.replace('</script></body></html>', '</script>\n</body></html>')
     # (only in the #deck tag: a slide may hold the same words as text of its own)
-    text = re.sub(r'''<div\b[^>]*?\sid="deck"(?:[^>"']|"[^"]*"|'[^']*')*>''',
-                  lambda tag: re.sub(r' data-(?:saved-at|spotlight|built-from)="[^"]*"', '', tag.group(0)), text, count=1)
-    if ' data-sample-deck' not in text:   # (every file the page writes drops the sample's mark; the source is the sample: it keeps it)
-        text = text.replace('<div class="deck" id="deck"', '<div class="deck" id="deck" data-sample-deck', 1)
+    deck = first_tag(text, r'''<div\b[^>]*?\sid="deck"(?:[^>"']|"[^"]*"|'[^']*')*>''')
+    if deck:
+        tag = re.sub(r' data-(?:saved-at|spotlight|built-from)="[^"]*"', '', deck.group(0))
+        if ' data-sample-deck' not in text:   # (every file the page writes drops the sample's mark; the source is the sample: it keeps it)
+            tag = tag.replace('<div class="deck" id="deck"', '<div class="deck" id="deck" data-sample-deck', 1)
+        text = text[:deck.start()] + tag + text[deck.end():]
     return text
 
 
