@@ -1,6 +1,6 @@
 //@ Section 17: editorNarration, second half: recording, keeping and removing a narration, captions, the preview player, transcripts; then editorLesson (branching lessons).
 //@ inside: const editorNarration = { ... } (from 17-editor-narration; the object ends here)
-//@ uses: outputScope, editor, showToast, lessonPaths, state, dataBlocks, escapeHtml, editorCanvas, mediaCaptions, microphone, listenToLevel, titleOf, narratedPlay, deckLanguages, editorLanguages, canRecordSound, makeRecorder, stopRecorder, ui, blobToDataUrl, editorTalkView (from 17-editor-core-editor, 03c-interface, 16-lesson-paths, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 16-microphone, 04b-languages, 17-editor-languages, 04-texts, 03-helpers-data, 16-narrated-play, 17-editor-routes-view, 01b-data-blocks)
+//@ uses: countDown, outputScope, editor, showToast, lessonPaths, state, dataBlocks, escapeHtml, editorCanvas, mediaCaptions, microphone, listenToLevel, titleOf, narratedPlay, deckLanguages, editorLanguages, canRecordSound, makeRecorder, stopRecorder, ui, blobToDataUrl, editorTalkView (from 17-editor-narration, 17-editor-core-editor, 03c-interface, 16-lesson-paths, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 16-microphone, 04b-languages, 17-editor-languages, 04-texts, 03-helpers-data, 16-narrated-play, 17-editor-routes-view, 01b-data-blocks)
 //@ where: editor-only
     /* ---- Recording ---- */
     /** Starts recording: the browser asks for the microphone now, not before; then the 3-2-1 count-in (it can be switched off). */
@@ -23,11 +23,8 @@
       this.state = 'counting';
       this.keyHandler = event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.discard(); this.draw(); } };   // (Esc in the count-in: as while recording, the take stops and the window stays)
       document.addEventListener('keydown', this.keyHandler, true);
-      for (this.count = this.countIn ? 3 : 0; this.count > 0; this.count--) {
-        this.draw();
-        await new Promise(done => setTimeout(done, 1000));
-        if (this.recorder !== recorder) return;   // (cancelled, or the window closed: discard has freed the microphone)
-      }
+      if (this.countIn && !await countDown(left => { this.count = left; this.draw(); }, () => this.recorder === recorder)) return;   // (cancelled, or the window closed: discard has freed the microphone)
+      this.count = 0;
       this.startRecording(recorder);
     },
     /** The count-in is over: the recorder starts, the Next click key works. */

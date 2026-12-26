@@ -1,5 +1,5 @@
 //@ Section 20e: takeRecorder, continued: the take in this browser's store (IndexedDB: a note per segment, its video in pieces of a second) and the start from the address.
-//@ inside: const takeRecorder = { ... } (from 20e-editor-take; the object ends here)
+//@ inside: const takeRecorder = { ... } (from 20e-editor-take-pause; the object ends here)
 //@ uses: openIdb, idbRun, DECK_ID, takeDeckOf, takeHold, takeLockName, videoAddressOptions, shortsOptions, CAMERA_CORNERS, TAKE_STORES (from 03-helpers-data, 02-state, 20e-editor-take-window, 20e-editor-video-export, 20e-editor-take-shorts, 07-fx-live-camera, 20e-editor-take)
 //@ where: editor-only
     /* ---- This browser's store (IndexedDB): a note per segment, its video in pieces of a second ---- */

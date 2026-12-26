@@ -31,7 +31,9 @@
 .take-paint.is-on { opacity: 0.02; }
 .take-bar button[hidden] { display: none; }
 .take-bar.is-tucked { opacity: 0; transition: opacity .15s; }
-.take-bar.is-tucked.is-paused { opacity: 1; }   /* (nothing records) */
+.take-bar.is-counting :is(.take-dot, .take-time, .take-camera-toggle, .take-camera-move, .take-pause), .take-bar .take-count:empty { display: none; }
+.take-bar .take-count { display: grid; place-items: center; min-width: 44px; line-height: 1; }   /* (the number: .narr-count of css/editor-dialogs-2.css) */
+.take-bar.is-tucked:is(.is-paused, .is-counting) { opacity: 1; }   /* (nothing records) */
 .take-bar.is-tucked:hover, .take-bar.is-tucked:focus-within { opacity: 1; }
 .take-bar.is-tucked.is-away { opacity: 0; transition: none; }
 .take-bar.is-long .take-label { color: #e5484d; font-weight: 700; }

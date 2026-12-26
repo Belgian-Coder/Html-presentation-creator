@@ -1274,7 +1274,7 @@ Limits:
 *File › Share and export… › Record a take…* records you presenting: your voice, your clicks and a round camera picture, as one video file. Use it for a course, an absent colleague or a pitch sent by mail.
 
 1. Choose the size, the file type and the corner of the camera bubble (or no camera). Press *Open the recording tab*.
-2. In the new tab, pick your microphone and press *Start recording*. Choose *This tab* when the browser asks, then allow the microphone and the camera.
+2. In the new tab, pick your microphone and press *Start recording*. Choose *This tab* when the browser asks, then allow the microphone and the camera. The bar counts 3, 2, 1 before each recording, also before a retake; Esc cancels. The count is not in the video.
 3. Present as usual: Next, Back, your clicker, your voice. The bar at the top shows a red dot and the time. *Camera* turns the bubble on or off; *Move camera* puts it in the next corner.
 4. *Pause* stops the recording for a moment and *Resume* (or Space) goes on at the same slide; the pause is not in the video.
 5. *Stop* (or Esc) ends the take, also while it is paused. You see every slide with its time.

@@ -33,7 +33,7 @@ test('Record a take: a slide change before the recorder really runs is no moment
   const names = ['a', 'b', 'c'], state = { step: 0 }; let at = 0;
   const { takeRecorder } = load([['takeRecorder', '20e-editor-take.js']], { liveCaptions: { on: false }, MediaRecorder, MediaStream: class {}, VIDEO_AUDIO_BITS: 1, videoBitrate: () => 1, videoIsTab: () => true, videoMimeChoice: () => ({ type: 'video/webm' }), canRecordSound: () => false,
     deck: { classList: { add() {}, remove() {} } }, performance: { now: () => now }, goToSlide() {}, transcriptKeeper: { talkStarted() {} }, setInterval: () => 1, state, currentScene: () => ({ dataset: { name: names[at] } }), videoRecorder: { narrow: async () => 'tab' }, takeHold: async () => () => {}, takeLockName: () => '' });
-  Object.assign(takeRecorder, { options: { format: 'auto' }, owner: () => 'x', mixed: () => null, journal() {}, showBar() {} });
+  Object.assign(takeRecorder, { options: { format: 'auto' }, owner: () => 'x', mixed: () => null, journal() {}, countIn: async () => true });
   await takeRecorder.record({ getVideoTracks: () => [{ addEventListener() {} }] }, 0, 1080, null);
   now = 2600; at = 1; takeRecorder.mark();   // (the PC is busy: the recorder starts only after this)
   now = 3000; recorder.on.start();

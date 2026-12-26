@@ -1,6 +1,16 @@
-//@ Section 17: editorNarration, first half: the Narration window, its drawing, languages and the words spoken by the computer (the rest is in 17-editor-narration-record).
+//@ Section 17: countDown (the 3-2-1 before a narration or a take), and editorNarration, first half: the Narration window, its drawing, languages and the words spoken by the computer (the rest is in 17-editor-narration-record).
 //@ uses: canRecordSound, editor, showToast, state, escapeHtml, editorCanvas, mediaCaptions, microphone, soundPeaks, uiIcon, titleOf, speech, speechScript, narrationFromNotes, ownNoteText, narratedPlay, deckLanguages, editorLanguages, onDeviceAI, aiFailedText, setInternetBadge, stopRecorder, ui (from 17-editor-core-editor, 03c-interface, 02-state, 03-helpers, 18-editor-canvas, 07-components-media, 03b-icons, 16-microphone, 04b-languages, 17-editor-languages, 17-editor-ai, 04-texts, 03-helpers-data, 16c-read-aloud, 03-helpers-slide-refs, 16-narrated-play)
 //@ where: editor-only
+  /** Counts 3, 2, 1, a second each: `show` draws the number. True when it ran out; false as soon as `goesOn()` says no after a second (cancelled). */
+  async function countDown(show, goesOn) {
+    for (let left = 3; left > 0; left--) {
+      show(left);
+      await new Promise(done => setTimeout(done, 1000));
+      if (!goesOn()) return false;
+    }
+    return true;
+  }
+
   /* ---- Narration (the player is narratedPlay, section 16) ----
      Slide › Narration…: a window to record your voice for the slide on screen (the microphone is asked for only when you press
      Record), play it, delete it, or use an audio file instead. The sound is kept in the ASSETS block like a sound on a slide; the
