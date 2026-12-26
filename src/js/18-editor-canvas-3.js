@@ -22,9 +22,10 @@
       copy.querySelectorAll('[data-split]').forEach(element => unsplitText(element));   // text by word: the plain text (section 7)
       copy.querySelectorAll('[data-draw] [style*="--draw-length"]').forEach(part => { part.style.removeProperty('--draw-length'); if (part.getAttribute('style') === '') part.removeAttribute('style'); });   // (a shape that draws itself: its measured line lengths are run-time only, section 7)
     },
-    /** The canvas copy without the editor's own marks and the drawings the script makes when it runs. */
-    cleanCopy() {
+    /** The clean copy. On write-back, remember which canvas texts have a translation in the model until the next redraw. */
+    cleanCopy(written) {
       const copy = this.scene.cloneNode(true);
+      const units = written && copy.querySelectorAll('[data-tr-orig]');   // (pair with the canvas before cleaning can remove or unwrap elements)
       copy.classList.remove('is-active');
       copy.removeAttribute('inert');
       cueAccess.strip(copy);   // (click items out of the accessibility tree while presenting: not part of the slide)
@@ -58,6 +59,13 @@
       // a title read out as one word ("IDEA", "Thank you") follows its edited letters
       copy.querySelectorAll('.drop-in-words').forEach(title => this.wordsAsSpans(title));
       editorLanguages.restoreFromCanvas(copy);   // another language shown: what was typed is its translation, the words as written come back
+      if (written) {
+        const attribute = 'data-tr-' + editorLanguages.code();
+        this.scene.querySelectorAll('[data-tr-orig]').forEach((part, index) => {
+          const unit = units[index];
+          written.set(part, copy.contains(unit) && !!unit.getAttribute(attribute));
+        });
+      }
       copy.querySelectorAll('h1[aria-label], h2[aria-label]').forEach(title => {   // (after that: the name is never a translation's)
         if (!title.hasAttribute('data-edit-attr') && title.textContent.trim()) title.setAttribute('aria-label', title.textContent.replace(/\s+/g, ' ').trim());
       });
@@ -80,7 +88,9 @@
       if (!this.scene || !editor.selected) return;
       if (editorCode.running) { editorTools.stopPlaying(); return; }   // the canvas holds what scripts made (▶ in the Code tab): never written
       runSafely('connectors', () => editorTools.updateConnectors(this.scene));   // connected arrows follow their elements (section 19)
-      const fresh = editor.model.importNode(this.cleanCopy(), true);
+      const written = editorLanguages.code() ? new WeakMap() : null;
+      const fresh = editor.model.importNode(this.cleanCopy(written), true);
+      this.writtenTranslations = written;
       const was = editor.selected;
       was.replaceWith(fresh);
       editor.selected = fresh;

@@ -107,12 +107,32 @@ test('a translation on a style element is dropped on import and never written', 
   assert.equal(style.innerHTML, 'p {}');
 });
 
+test('B181: a literal closing tag cannot end an xmp block when the slide is saved', () => {
+  const document = { createElement: () => ({ content: { textContent: '</XmP ><b>outside' } }) };
+  const { writeUnit } = load([['writeUnit', '04b-languages.js']], { document });
+  const block = element('xmp', {});
+  block.matches = selector => selector.split(', ').includes('xmp');
+  block.textContent = 'Original';
+  writeUnit(block, '&lt;/XmP &gt;&lt;b&gt;outside');
+  assert.equal(block.textContent, 'Original');
+});
+
 test('a translation keeps no element whose text is written out unescaped', () => {
   let removed = '';
   const content = { querySelectorAll: selector => { if (selector !== '*') removed = selector; return []; } };
   const { editorLanguages } = load([['editorLanguages', '17-editor-languages.js']], { document: { createElement: () => ({ content, innerHTML: '' }) } });
   editorLanguages.cleanHtml('<xmp><img src=x onerror=alert(1)></xmp>');
   for (const tag of ['script', 'style', 'noscript', 'iframe', 'xmp', 'noembed', 'noframes', 'plaintext']) assert.ok(removed.split(', ').includes(tag), tag);
+});
+
+test('B186: importing slides and block masters drops both canvas marks and keeps the author’s language', () => {
+  const root = element('section', { 'data-tr-marked': '', lang: 'de' });
+  const child = element('p', { 'data-tr-marked': '', 'data-tr-orig': 'Old', lang: 'fr', 'data-tr-nl': 'Nieuw' });
+  root.querySelectorAll = selector => selector === '*' ? [child] : [];
+  const app = load([['cleanForeign', '17-editor-panel.js']], { editorLanguages: { cleanHtml: html => html }, assetRefsOf: () => [] });
+  app.cleanForeign(root);
+  assert.deepEqual(root.attributes, [{ name: 'lang', value: 'de' }]);
+  assert.deepEqual(child.attributes, [{ name: 'lang', value: 'fr' }, { name: 'data-tr-nl', value: 'Nieuw' }]);
 });
 
 test('a translation carries no translation mark inside it, and an imported slide no canvas mark', () => {
