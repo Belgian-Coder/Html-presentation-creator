@@ -34,14 +34,24 @@
     /** What parseHtml leaves in an element of another file and must not come along: HTML inside a translation (data-tr-…: it is written into the page when that
         language shows) and addresses of files elsewhere (a picture or a style that asks the internet for something). Links to press stay. */
     cleanForeign(root) {
-      const outside = value => !/^\s*(?:data:|#|$)/i.test(value);
+      const outside = value => !/^[\u0000-\u0020]*(?:data:|#|$)/i.test(value);
+      const listOutside = value => {   // (a srcset read as a browser splits it: every picture in it must be written in)
+        for (let rest = value; ;) {
+          const found = /^[ \t\n\r\f,]*([^ \t\n\r\f]*)/.exec(rest), url = found[1];
+          if (!url) return false;
+          rest = rest.slice(found[0].length);
+          const size = url.endsWith(',') ? '' : /^[^,]*/.exec(rest)[0];
+          if (!/^data:/i.test(url) || size.includes('(')) return true;
+          rest = rest.slice(size.length);
+        }
+      };
       root.querySelectorAll('animate, set, animateTransform, animateMotion').forEach(node => { if (/href/i.test(node.getAttribute('attributeName') || '')) node.remove(); });   // (a drawing that changes where its link goes)
       [root, ...root.querySelectorAll('*')].forEach(node => {
         const plain = node.matches('section.scene, title, img, td[data-note]');   // (their translation is a title, an alt text or a note: never read as HTML)
         Array.from(node.attributes).forEach(({ name, value }) => {
           if (/^data-tr-/.test(name)) { if (!plain) node.setAttribute(name, editorLanguages.cleanHtml(value)); }
           else if (/^(style|filter|mask|clip-path|fill|stroke|cursor|marker(-start|-mid|-end)?)$/.test(name)) { const kept = foreignCss(value); if (kept !== value) node.setAttribute(name, kept); }   // (a drawing's own attributes take url() too)
-          else if ((/^(src|poster|background)$/.test(name) && outside(value)) || (name === 'srcset' && !/^\s*data:\S*(\s+[\d.]+[wx])?\s*$/i.test(value)) || name === 'ping') node.removeAttribute(name);   // (a srcset holds a list: only one written-in picture stays)
+          else if ((/^(src|poster|background)$/.test(name) && outside(value)) || (name === 'srcset' && listOutside(value)) || name === 'ping') node.removeAttribute(name);
           else if (/^(xlink:)?href$/.test(name) && !node.matches('a, area') && outside(value)) node.removeAttribute(name);
           else if (name === 'data-carried-rules') { const kept = foreignCss(value); if (editorCode.isElementSheet(kept, node.getAttribute('data-carried-css'))) node.setAttribute(name, kept); else node.removeAttribute(name); }
         });

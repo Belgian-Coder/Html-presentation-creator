@@ -60,8 +60,13 @@ test('rules directly inside a foreignObject or a formula text are read as HTML',
 });
 
 test('a picture list keeps no later address elsewhere', () => {
-  const list = element('source', { srcset: 'data:image/png;base64,AA 1x, https://evil/t.png 2x' }), own = element('source', { srcset: 'data:image/png;base64,AA 2x' });
+  const list = element('source', { srcset: 'data:image/png;base64,AA 1x, https://evil/t.png 2x' }), own = element('source', { srcset: 'data:image/png;base64,AA 1x, data:image/png;base64,BB 2x' });
   cleanForeign(list);
   cleanForeign(own);
-  assert.deepEqual([list.getAttribute('srcset'), own.getAttribute('srcset')], [null, 'data:image/png;base64,AA 2x']);
+  assert.deepEqual([list.getAttribute('srcset'), own.getAttribute('srcset')], [null, 'data:image/png;base64,AA 1x, data:image/png;base64,BB 2x']);
+  for (const srcset of ['data:, 1x', 'data:image/png;base64,AA, 2x', '\u00a0data:x', 'data:x 1x,https://evil/t.png']) {
+    const node = element('img', { srcset });
+    cleanForeign(node);
+    assert.equal(node.getAttribute('srcset'), null, srcset);
+  }
 });

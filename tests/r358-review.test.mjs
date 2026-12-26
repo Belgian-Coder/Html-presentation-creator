@@ -38,3 +38,11 @@ test('only SVG and MathML places of their own hold HTML', () => {
   assert.deepEqual([kind('mi', svg), kind('title', math), kind('annotation-xml', math)], [svg, math, math]);
   assert.equal(kind('annotation-xml', math, 'Text/HTML'), html);
 });
+
+test('long escapes stay quick, a removed image-set joins nothing, and an escape before CRLF is read', () => {
+  const at = Date.now();
+  foreignCss('a:' + '\\aaaaaa'.repeat(40) + '\\61'.repeat(40));
+  assert.ok(Date.now() - at < 1000);
+  assert.doesNotMatch(foreignCss('a:image-set("//a")url(data:");x:");b:image-set(\'//evil.example/x.png\' 1x);y:"'), /noneurl/);   // (the word stays apart, so url( is read as an address and what follows stays one text)
+  assert.equal(asks('b: u\\72\r\nl(https://evil/t.png)'), false);
+});
