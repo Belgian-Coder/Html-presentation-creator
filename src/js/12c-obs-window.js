@@ -229,15 +229,15 @@
       if (text) downloadFile(outputStem(pageFileStem() || fileStem(shownTitle()), 'cutout') + '.csv', text, 'text/csv');
       else showToast(ui('obs.noMark'));
     },
-    /** A word from the presenter view: the sync mark, or the list to save there. */
-    command(payload) {
-      if (!payload) return;
+    /** A word from the presenter view: the sync mark, or the list to save there. Obeyed after the message that asked has been handled (B126): until then this window says nothing, so an answer would be dropped. */
+    command(payload) { if (payload) setTimeout(() => this.obey(payload), 0); },
+    obey(payload) {
       if (payload.cmd === 'mark') this.startMark(false);
       if (payload.cmd === 'youtube' && !obsRecorder.current) this.onKey({ key: 'y' });
       if (payload.cmd === 'rec') obsRecorder.toggle();
       if (payload.cmd === 'end') this.onKey({ key: 'e' });
       if (payload.cmd === 'list' && this.wayNow() === 'later') sendToPeer('obs-log', { text: this.list() });
-      if (payload.cmd === 'setup') { this.marks(!!payload.marks); setTimeout(() => sendToPeer('obs-setup', this.setUpReport()), 0); }   // (after the message that asked: a window says nothing while it handles one)
+      if (payload.cmd === 'setup') { this.marks(!!payload.marks); sendToPeer('obs-setup', this.setUpReport()); }
       if (payload.cmd === 'marks') this.marks(false);
     },
     /** What Set up OBS needs: the camera way, the talk's camera place (CSS px, null: none), the key colour and the size. A key colour that is

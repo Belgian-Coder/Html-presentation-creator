@@ -2,6 +2,10 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
+## Next release
+
+- **Present with OBS:** *Save the list* (Add me later) in the presenter view saves the list again.
+
 ## 1.0.19 (25 December 2026)
 
 *Link with OBS* gets **Set up OBS** on Windows, and several privacy, OBS, demo and editor faults are fixed.
