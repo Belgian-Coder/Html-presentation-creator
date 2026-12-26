@@ -164,6 +164,35 @@ test('a take: lines move to their segment\'s place in the joined video; cut-off 
   assert.deepEqual(plain(early.map(line => [line.start, line.end])), [[0, 500]]);
 });
 
+test('a take with no overlapping lines returns no subtitles, including at the exact boundaries', () => {
+  const lines = [{ start: 0, end: 1000, text: 'before' }, { start: 3000, end: 4000, text: 'after' }];
+  assert.deepEqual(plain(t.transcriptForTake(lines, 10000, [{ at: 11000, ms: 2000 }])), []);
+});
+
+test('a take looks up transcripts through the cut, counting only pauses before it', async () => {
+  const reads = [], downloads = [];
+  const { offerForTake } = load([...names, 'offerForTake'], {
+    ui: key => key, showToast: (message, duration, action) => action.run(),
+    downloadFile: (name, text) => downloads.push({ name, text }),
+  });
+  const keeper = {
+    async cut() {},
+    async stored() {
+      return [19500, 20000, 21000, 26000, 35000].map(at => ({ at, ms: 1000, lang: 'en' }));
+    },
+    async linesOf(item) {
+      reads.push(item.at);
+      return [{ start: 0, end: 1000, text: 'last words' }];
+    },
+  };
+  // Recording starts at 10 s. The first 4 s of video include a 6 s pause, so the cut falls at 20 s.
+  await offerForTake.call(keeper, [{ at: 10000, ms: 8000, cut: 4000, pauses: [[2000, 6000], [4000, 5000], [6000, 12000]] }], 'talk');
+  assert.deepEqual(reads, [19500]);
+  assert.equal(downloads.length, 1);
+  assert.equal(downloads[0].name, 'talk.en.vtt');
+  assert.match(downloads[0].text, /00:00:03\.500 --> .*\nlast words/);
+});
+
 test('languages: the spoken one first, then each translated one', () => {
   assert.deepEqual(plain(t.transcriptLanguages([{ tr: { nl: 'x' } }, { tr: { fr: 'y', nl: 'z', de: '' } }], 'en')), ['en', 'nl', 'fr']);
 });
