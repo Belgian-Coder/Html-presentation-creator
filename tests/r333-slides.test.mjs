@@ -205,6 +205,23 @@ test('Points that go to the notes keep the translated notes, also when one point
   assert.equal(get('plain').getAttribute('data-tr-nl'), '<p>Old</p><p>Een</p><p>Two</p>', 'the translated point is not lost in notes nobody translated');
 });
 
+test('B181: Change layout keeps literal tags as words in original and translated notes', () => {
+  const deckLanguages = load(['escapeHtml', 'translationOf', 'closesXmp', 'xmpText', 'readUnit']);
+  const { addToNotes } = load(['addToNotes'], { deckLanguages });
+  const notes = parseDocument('<aside id="notes" data-tr-fr="<p>Avant</p>"></aside>').getElementById('notes');
+  let html;
+  notes.insertAdjacentHTML = (_, value) => { html = value; };
+  const original = '<i>Example</i>', translation = '<b>Voorbeeld</b>';
+  addToNotes(notes, [{
+    localName: 'xmp', innerHTML: original, textContent: original, matches: () => false,
+    attributes: [{ name: 'data-tr-nl', value: translation }],
+    getAttribute: name => name === 'data-tr-nl' ? translation : null,
+  }]);
+  assert.equal(html, '<p>&lt;i&gt;Example&lt;/i&gt;</p>');
+  assert.equal(notes.getAttribute('data-tr-nl'), '<p>&lt;b&gt;Voorbeeld&lt;/b&gt;</p>');
+  assert.equal(notes.getAttribute('data-tr-fr'), '<p>Avant</p>' + html);
+});
+
 test('Right after a click on a slide: Ctrl+A, Shift+arrows, Alt+Shift+arrows and the menu key are the slide list\'s', () => {
   const keys = [], line = { getClientRects: () => [1], focus() {} };
   const { listKeyAfterClick } = load([['listKeyAfterClick', '17-editor-keys.js']], { editorCanvas: { selected: null } });

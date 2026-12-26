@@ -20,8 +20,11 @@
       let lang = '';
       for (const item of await this.stored()) {
         if (!ranges.some(({ start, stop }) => item.at < stop && item.at + item.ms > start)) continue;
-        lang = lang || item.lang;
-        if (item.lang === lang) lines.push(...transcriptForTake(await this.linesOf(item), item.at, segments));
+        if (lang && item.lang !== lang) continue;
+        const recorded = transcriptForTake(await this.linesOf(item), item.at, segments);
+        if (!recorded.length) continue;   // (the transcript may fall entirely inside a pause)
+        lang = item.lang;
+        lines.push(...recorded);
       }
       if (!lines.length) return;
       const codes = transcriptLanguages(lines, lang), files = codes.map(code => ({ name: stem + '.' + code + '.vtt', text: subtitleVtt(subtitleCues(lines, code, lang), code) }));

@@ -163,15 +163,21 @@
     },
     /** Change layout…: words with no place in the new layout join the speaker notes, each as a paragraph, in every language they are written in. */
     addToNotes(notes, sources) {
-      const paragraph = (words) => '<p>' + words.trim() + '</p>';
+      // Literal blocks use escaped text in both languages, including older translations stored as raw tags.
+      const paragraph = (source, code) => {
+        const literal = source.localName === 'xmp';
+        const translated = code && (literal ? deckLanguages.translationOf(source, code) : source.getAttribute('data-tr-' + code));
+        const words = translated || (literal ? deckLanguages.readUnit(source) : source.innerHTML);
+        return '<p>' + words.trim() + '</p>';
+      };
       const codes = new Set();
       [notes, ...sources].forEach(node => Array.from(node.attributes).forEach(attribute => { const found = /^data-tr-(?!orig$)(.+)$/.exec(attribute.name); if (found && attribute.value) codes.add(found[1]); }));
       const hasWords = /\S/.test(notes.textContent);
       codes.forEach(code => {   // (words without a translation join as they are: nothing that was translated is lost)
         const before = notes.getAttribute('data-tr-' + code) || (hasWords ? notes.innerHTML : '');
-        notes.setAttribute('data-tr-' + code, before + sources.map(source => paragraph(source.getAttribute('data-tr-' + code) || source.innerHTML)).join(''));
+        notes.setAttribute('data-tr-' + code, before + sources.map(source => paragraph(source, code)).join(''));
       });
-      notes.insertAdjacentHTML('beforeend', sources.map(source => paragraph(source.innerHTML)).join(''));
+      notes.insertAdjacentHTML('beforeend', sources.map(source => paragraph(source)).join(''));
     },
     /** True when an element has a translation in any language (it stays in the list even if its words changed). */
     hasTranslations(element) { return Array.from(element.attributes).some(attribute => /^data-tr-(?!orig$)/.test(attribute.name) && attribute.value); },

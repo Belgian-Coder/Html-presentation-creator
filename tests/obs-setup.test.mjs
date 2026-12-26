@@ -99,7 +99,12 @@ function standIn({ way = 'opening', hasCamera = true, cameras = ['Webcam'], sour
     GetCurrentProgramScene: () => ({ currentProgramSceneName: obs.current, sceneUuid: ids.get(obs.current) }),
     RemoveScene: data => { const name = sceneOf(data); obs.scenes = obs.scenes.filter(scene => scene !== name); obs.items.delete(name); return {}; },
     RemoveInput: data => { obs.inputs = obs.inputs.filter(input => input.inputName !== data.inputName); return {}; },
-    SetInputSettings: () => ({}), SetSceneItemTransform: () => ({}), SetSceneItemIndex: () => ({}), CreateSourceFilter: () => ({}),
+    SetInputSettings: data => {
+      const input = obs.inputs.find(input => input.inputName === data.inputName);
+      input.settings = { ...input.settings, ...data.inputSettings };
+      return {};
+    },
+    SetSceneItemTransform: () => ({}), SetSceneItemIndex: () => ({}), CreateSourceFilter: () => ({}),
   };
   const context = load(['obsAuth', 'obsSceneAt', 'obsLink', 'OBS_MARK', 'obsFindMarks', 'obsPlaces', 'obsKeyValue', 'obsFreeName', 'obsCameras', 'obsSpot', 'obsShape', 'obsSetup'], {
     DECK_ID: 'x', ui: (key, values) => key + (values ? ' ' + JSON.stringify(values) : ''), presenter: {}, setTimeout, clearTimeout, clearInterval() {}, showToast() {},
@@ -141,7 +146,7 @@ test('the opening way: scene, window, camera, crop, fit, key and camera under th
   await stand.run();
   assert.deepEqual(stand.types(), ['GetRecordStatus', 'GetStreamStatus', 'GetSceneList', 'GetInputList', 'GetGroupList', 'CreateScene', 'CreateInput',
     'GetInputPropertiesListPropertyItems', 'SetInputSettings', 'GetInputList', 'CreateInput', 'GetInputPropertiesListPropertyItems', 'SetInputSettings',
-    'GetRecordStatus', 'GetStreamStatus', 'GetCurrentProgramScene', 'SetCurrentProgramScene', 'GetSourceScreenshot', 'GetVideoSettings', 'SetSceneItemTransform', 'CreateSourceFilter', 'SetSceneItemTransform', 'SetSceneItemIndex', 'GetSpecialInputs']);
+    'GetRecordStatus', 'GetStreamStatus', 'GetCurrentProgramScene', 'SetCurrentProgramScene', 'GetSourceScreenshot', 'GetVideoSettings', 'SetSceneItemTransform', 'CreateSourceFilter', 'SetSceneItemTransform', 'SetSceneItemIndex', 'GetSpecialInputs', 'GetSceneItemList', 'GetCurrentProgramScene']);
   assert.deepEqual(stand.data('CreateInput')[0], { sceneName: 'Talk slides', inputName: 'Talk slides window', inputKind: 'window_capture', inputSettings: { cursor: false, client_area: true } });
   assert.deepEqual(stand.data('SetInputSettings')[0].inputSettings, { window: '[chrome.exe]: ' + TITLE + ' - Google Chrome:value', priority: 1 });
   assert.deepEqual(stand.data('SetInputSettings')[1], { inputName: 'Talk slides camera', inputSettings: { video_device_id: 'Webcam:value' } });
@@ -161,7 +166,7 @@ test('camera in the window, Add me later and a talk with no camera: the slides w
     const stand = standIn(options);
     await stand.run();
     assert.deepEqual(stand.types(), ['GetRecordStatus', 'GetStreamStatus', 'GetSceneList', 'GetInputList', 'GetGroupList', 'CreateScene', 'CreateInput',
-      'GetInputPropertiesListPropertyItems', 'SetInputSettings', 'GetRecordStatus', 'GetStreamStatus', 'GetCurrentProgramScene', 'SetCurrentProgramScene', 'GetSourceScreenshot', 'GetVideoSettings', 'SetSceneItemTransform', 'GetSpecialInputs'], JSON.stringify(options));
+      'GetInputPropertiesListPropertyItems', 'SetInputSettings', 'GetRecordStatus', 'GetStreamStatus', 'GetCurrentProgramScene', 'SetCurrentProgramScene', 'GetSourceScreenshot', 'GetVideoSettings', 'SetSceneItemTransform', 'GetSpecialInputs', 'GetCurrentProgramScene'], JSON.stringify(options));
     assert.equal(stand.obs.current, 'Talk slides');
   }
 });
@@ -515,7 +520,7 @@ const moves = stand => stand.data('SetSceneItemTransform').length;
 const word = box => ({ way: 'opening', box, width: 640, height: 360 });
 
 test('the camera moves to the opening of the slide on show, and back', async () => {
-  const stand = standIn({ overlap: true });
+  const stand = standIn({ overlap: true, uuids: true });
   await stand.run();
   const before = moves(stand), whole = { x: 0, y: 0, width: 640, height: 360, radius: '0' }, small = { x: 40, y: 250, width: 100, height: 100 };
   stand.obsSetup.follow(word(small));
@@ -526,14 +531,14 @@ test('the camera moves to the opening of the slide on show, and back', async () 
   await settle();
   assert.equal(moves(stand), before + 1);
   const moved = stand.data('SetSceneItemTransform').at(-1);
-  assert.deepEqual([moved.sceneName, moved.sceneItemTransform.boundsWidth, moved.sceneItemTransform.boundsHeight], ['Talk slides', 1920, 1080]);
+  assert.deepEqual([moved.sceneUuid, moved.sceneItemTransform.boundsWidth, moved.sceneItemTransform.boundsHeight], ['scene-1', 1920, 1080]);
   stand.obsSetup.follow(word(small));
   await settle();
   assert.equal(moves(stand), before + 2);
 });
 
 test('the camera stays where it is without an opening, at another window size and after OBS lost its item', async () => {
-  const stand = standIn({ overlap: true });
+  const stand = standIn({ overlap: true, uuids: true });
   await stand.run();
   const before = moves(stand), box = { x: 0, y: 0, width: 640, height: 360 };
   for (const said of [word(null), { ...word(box), way: 'window' }, { ...word(box), width: 800 }]) stand.obsSetup.follow(said);
@@ -551,7 +556,7 @@ test('the camera stays where it is without an opening, at another window size an
 
 test('an opening with its own camera leaves the one on top; a place no camera has, as in a demo, takes it (review 24)', async () => {
   const other = { x: 500, y: 20, width: 100, height: 100 };
-  const stand = standIn({ more: [other] });
+  const stand = standIn({ more: [other], uuids: true });
   await stand.run();
   const before = moves(stand);
   stand.obsSetup.follow(word(other));
@@ -571,7 +576,7 @@ test('an opening with its own camera leaves the one on top; a place no camera ha
 });
 
 test('a link lost during a move does not stop the camera following for good; a failed second press keeps the first one\'s camera (review 24)', { timeout: 10000 }, async () => {
-  const stand = standIn({ overlap: true });
+  const stand = standIn({ overlap: true, uuids: true });
   await stand.run();
   const { obsSetup, obsLink } = stand, socket = obsLink.socket, send = socket.send;
   socket.send = () => obsLink.unlink();
@@ -587,7 +592,7 @@ test('a link lost during a move does not stop the camera following for good; a f
 
 test('another shape in the same place needs no move; a second press first takes the earlier camera home', async () => {
   const other = { x: 500, y: 20, width: 100, height: 100, radius: '4%' };
-  const stand = standIn({ more: [other] });
+  const stand = standIn({ more: [other], uuids: true });
   await stand.run();
   const before = moves(stand);
   await stand.obsSetup.follow(word({ ...other, radius: '50%' }));
@@ -595,7 +600,7 @@ test('another shape in the same place needs no move; a second press first takes 
   await stand.obsSetup.follow(word({ x: 0, y: 0, width: 640, height: 360 }));
   const sent = moves(stand);
   await stand.run();
-  const home = stand.data('SetSceneItemTransform').slice(sent).filter(data => data.sceneName === 'Talk slides');
+  const home = stand.data('SetSceneItemTransform').slice(sent).filter(data => data.sceneUuid === 'scene-1');
   assert.ok(home.length && home.at(-1).sceneItemTransform.boundsWidth < 1920 / 2, 'the first scene\'s camera is home again');
 });
 
@@ -629,6 +634,46 @@ test('B pressed during a setup that makes no key does not stop it', async () => 
 
 const whole = { x: 0, y: 0, width: 640, height: 360 };
 
+test('B176: a replacement with the same name, camera and item number on the same link cannot move', async () => {
+  const stand = standIn({ overlap: true, uuids: false });
+  await stand.run();
+  assert.match(stand.note(), /obslink\.setup\.still/);
+  assert.doesNotMatch(stand.note(), /obslink\.setup\.moves/);
+  const before = moves(stand);
+  stand.obs.items.set('Talk slides', stand.obs.items.get('Talk slides').map(item => ({ ...item })));
+  stand.obsSetup.note = '';
+  await stand.obsSetup.follow(word(whole));
+  assert.equal(moves(stand), before);
+  assert.match(stand.note(), /obslink\.setup\.still/);
+});
+
+test('B176: setup cannot promise a required camera move without a scene UUID', async () => {
+  const stand = standIn({ overlap: true, uuids: false });
+  await stand.obsSetup.follow(word(whole));
+  await stand.run();
+  assert.match(stand.note(), /^obslink\.setup\.failed.*setup\.still/);
+  assert.equal(moves(stand), 2, 'only the initial slides and camera placement');
+  assert.equal(stand.obsSetup.target, null);
+});
+
+test('B176: switching the program scene before readiness leaves the operator’s selection showing', async () => {
+  const stand = standIn({ way: 'window', uuids: true });
+  stand.obs.scenes.push('Picked');
+  stand.refuse(type => { if (type === 'GetSpecialInputs') stand.obs.current = 'Picked'; });
+  await stand.run();
+  assert.match(stand.note(), /^obslink\.setup\.failed.*step\.show/);
+  assert.equal(stand.obs.current, 'Picked');
+});
+
+test('B176: setup checks the camera even when it needs no move', async () => {
+  const stand = standIn();
+  stand.refuse(type => { if (type === 'GetSpecialInputs') stand.obs.items.get('Talk slides').pop(); });
+  await stand.run();
+  assert.match(stand.note(), /^obslink\.setup\.failed.*step\.camera/);
+  assert.equal(stand.obsSetup.target, null);
+  assert.equal(stand.obs.current, 'Scene');
+});
+
 test('B170: B does not stop an opening with no camera, and is seen while the earlier camera moves home', async () => {
   const none = standIn({ hasCamera: false });
   const report = none.obsSetup.windowReport.bind(none.obsSetup);
@@ -637,7 +682,7 @@ test('B170: B does not stop an opening with no camera, and is seen while the ear
   await none.run();
   assert.match(none.note(), /obslink\.setup\.done/);
 
-  const stand = standIn({ overlap: true });
+  const stand = standIn({ overlap: true, uuids: true });
   await stand.run();
   await stand.obsSetup.follow(word(whole));
   const ask = stand.obsSetup.windowReport.bind(stand.obsSetup), move = stand.obsSetup.move.bind(stand.obsSetup);
@@ -663,7 +708,7 @@ test('B180: another display scale during the press stops it', async () => {
 });
 
 test('B167, B176: a second press names the earlier scene whose camera stays away or no longer moves', async () => {
-  const stand = standIn({ overlap: true });
+  const stand = standIn({ overlap: true, uuids: true });
   await stand.run();
   await stand.obsSetup.follow(word(whole));
   stand.obsSetup.latest = null;
@@ -677,14 +722,14 @@ test('B167, B176: a second press names the earlier scene whose camera stays away
 });
 
 test('B177: the camera goes to the slide on show before setup says ready', async () => {
-  const stand = standIn({ overlap: true });
+  const stand = standIn({ overlap: true, uuids: true });
   await stand.obsSetup.follow(word(whole));
   await stand.run();
   assert.equal(stand.data('SetSceneItemTransform').at(-1).sceneItemTransform.boundsWidth, 1920);
 });
 
 test('I29, B184: replacing the camera item on the same connection invalidates the previous check', async () => {
-  const stand = standIn({ overlap: true });
+  const stand = standIn({ overlap: true, uuids: true });
   await stand.run();
   const before = moves(stand);
   stand.obs.items.get('Talk slides')[1].sourceName = 'Desktop';
@@ -703,6 +748,7 @@ test('I29: matching names and item numbers after reconnect need a matching scene
     if (uuids) assert.equal(stand.data('SetSceneItemTransform').at(-1).sceneUuid, 'scene-1');
     else {
       assert.match(stand.note(), /obslink\.setup\.still/);
+      stand.obsSetup.latest = null;
       await stand.run();
       assert.match(stand.note(), /obslink\.setup\.stuck/);
       assert.ok(stand.data('SetSceneItemTransform').slice(before).every(data => data.sceneName === 'Talk slides 2'));
@@ -742,7 +788,7 @@ test('I29: a press cannot send a camera check or a move over a replacement link'
 });
 
 test('I29: reconnecting at the final window check cannot place the new camera on another OBS', async () => {
-  const stand = standIn({ overlap: true });
+  const stand = standIn({ overlap: true, uuids: true });
   const setup = stand.obsSetup, report = setup.windowReport.bind(setup);
   await setup.follow(word(whole));
   let at;
@@ -762,7 +808,7 @@ test('I29: reconnecting at the final window check cannot place the new camera on
 });
 
 test('B170: setup waits for the pending move, returns that camera home and follows the slide in the new scene', async () => {
-  const stand = standIn({ overlap: true });
+  const stand = standIn({ overlap: true, uuids: true });
   await stand.run();
   const setup = stand.obsSetup, move = setup.move.bind(setup);
   let release;
@@ -775,28 +821,28 @@ test('B170: setup waits for the pending move, returns that camera home and follo
   await Promise.all([following, pressing]);
   assert.deepEqual(requests, []);
   const camera = stand.data('SetSceneItemTransform').filter(data => data.sceneItemId === 2 || data.sceneItemId === 77);
-  assert.deepEqual(camera.filter(data => data.sceneName === 'Talk slides').map(data => data.sceneItemTransform.boundsWidth), [300, 1920, 300]);
-  assert.equal(camera.filter(data => data.sceneName === 'Talk slides 2').at(-1).sceneItemTransform.boundsWidth, 1920);
+  assert.deepEqual(camera.filter(data => data.sceneName === 'Talk slides' || data.sceneUuid === 'scene-1').map(data => data.sceneItemTransform.boundsWidth), [300, 1920, 300]);
+  assert.equal(camera.filter(data => data.sceneUuid === 'scene-2').at(-1).sceneItemTransform.boundsWidth, 1920);
   assert.match(stand.note(), /obslink\.setup\.done/);
 });
 
 test('B177: refusal of the current opening fails setup and keeps the previous scene and position', async () => {
-  const stand = standIn({ overlap: true });
+  const stand = standIn({ overlap: true, uuids: true });
   await stand.run();
   const setup = stand.obsSetup, previous = setup.target;
   await setup.follow(word(whole));
-  stand.refuse((type, data) => type === 'SetSceneItemTransform' && data.sceneName === 'Talk slides 2' && data.sceneItemId === 77 && data.sceneItemTransform.boundsWidth === 1920);
+  stand.refuse((type, data) => type === 'SetSceneItemTransform' && data.sceneUuid === 'scene-2' && data.sceneItemId === 77 && data.sceneItemTransform.boundsWidth === 1920);
   await stand.run();
   assert.match(stand.note(), /obslink\.setup\.failed.*step\.camera.*no luck/);
   assert.doesNotMatch(stand.note(), /obslink\.setup\.(done|moves)/);
   assert.equal(setup.target, previous);
   assert.equal(stand.obs.current, 'Talk slides');
   assert.deepEqual(stand.obs.scenes, ['Scene', 'Talk slides']);
-  assert.equal(stand.data('SetSceneItemTransform').filter(data => data.sceneName === 'Talk slides').at(-1).sceneItemTransform.boundsWidth, 1920);
+  assert.equal(stand.data('SetSceneItemTransform').filter(data => data.sceneUuid === 'scene-1').at(-1).sceneItemTransform.boundsWidth, 1920);
 });
 
 test('B177: setup waits for the last slide change during a move', async () => {
-  const stand = standIn({ overlap: true });
+  const stand = standIn({ overlap: true, uuids: true });
   const setup = stand.obsSetup, move = setup.move.bind(setup);
   await setup.follow(word(whole));
   setup.move = async (...args) => {
@@ -811,7 +857,7 @@ test('B177: setup waits for the last slide change during a move', async () => {
 
 test('B177: an unknown or mismatched opening cannot confirm an overlapping camera', async () => {
   for (const latest of [null, { ...word(whole), width: 800 }]) {
-    const stand = standIn({ overlap: true });
+    const stand = standIn({ overlap: true, uuids: true });
     stand.obs.silent = true;
     stand.obsSetup.latest = latest;
     await stand.run();
@@ -822,7 +868,7 @@ test('B177: an unknown or mismatched opening cannot confirm an overlapping camer
 
 test('B176: no earlier camera instructions for a deleted item or a scene whose name is reused', async () => {
   for (const deleted of ['item', 'scene']) {
-    const stand = standIn({ overlap: true });
+    const stand = standIn({ overlap: true, uuids: true });
     await stand.run();
     await stand.obsSetup.follow(word(whole));
     if (deleted === 'scene') stand.obs.scenes.pop();
@@ -834,7 +880,7 @@ test('B176: no earlier camera instructions for a deleted item or a scene whose n
 });
 
 test('B176: an older saved target has no source, name or moves flag', async () => {
-  const stand = standIn({ overlap: true });
+  const stand = standIn({ overlap: true, uuids: true });
   await stand.run();
   await stand.obsSetup.follow(word(whole));
   const { source, name, moves: flag, ...saved } = stand.obsSetup.target;
@@ -843,5 +889,5 @@ test('B176: an older saved target has no source, name or moves flag', async () =
   await stand.run();
   assert.doesNotMatch(stand.note(), /undefined/);
   assert.match(stand.note(), /obslink\.setup\.stuck/);
-  assert.ok(stand.data('SetSceneItemTransform').slice(before).every(data => data.sceneName !== 'Talk slides'));
+  assert.ok(stand.data('SetSceneItemTransform').slice(before).every(data => data.sceneUuid !== 'scene-1'));
 });

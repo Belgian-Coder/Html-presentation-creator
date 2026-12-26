@@ -193,6 +193,22 @@ test('a take looks up transcripts through the cut, counting only pauses before i
   assert.match(downloads[0].text, /00:00:03\.500 --> .*\nlast words/);
 });
 
+test('B174: a transcript entirely inside a pause cannot choose the take’s subtitle language', async () => {
+  const downloads = [];
+  const { offerForTake } = load([...names, 'offerForTake'], {
+    ui: key => key, showToast: (message, duration, action) => action.run(),
+    downloadFile: (name, text) => downloads.push({ name, text }),
+  });
+  await offerForTake.call({
+    async cut() {},
+    async stored() { return [{ at: 13000, ms: 1000, lang: 'nl' }, { at: 18000, ms: 1000, lang: 'en' }]; },
+    async linesOf(item) { return [{ start: 0, end: 1000, text: item.lang === 'nl' ? 'Pauze' : 'Back' }]; },
+  }, [{ at: 10000, ms: 4000, pauses: [[2000, 6000]] }], 'talk');
+  assert.deepEqual(downloads.map(file => file.name), ['talk.en.vtt']);
+  assert.match(downloads[0].text, /00:00:02\.000 --> .*\nBack/);
+  assert.doesNotMatch(downloads[0].text, /Pauze/);
+});
+
 test('languages: the spoken one first, then each translated one', () => {
   assert.deepEqual(plain(t.transcriptLanguages([{ tr: { nl: 'x' } }, { tr: { fr: 'y', nl: 'z', de: '' } }], 'en')), ['en', 'nl', 'fr']);
 });
