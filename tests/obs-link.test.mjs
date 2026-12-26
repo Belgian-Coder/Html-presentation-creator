@@ -61,6 +61,21 @@ test('a demo shows the demo scene and gives the scene before back', async () => 
   assert.deepEqual(obs.state.sent, ['Demo app', 'Slides']);
 });
 
+test('a cue switch still waiting when Hold starts is not sent; the release asks for it', async () => {
+  const obs = linkedObs();
+  obs.desk.cues = ['Demo app'];
+  obs.desk.check();
+  obs.desk.cues = ['Close'];
+  obs.desk.check();   // (queued: OBS has not answered the first)
+  obs.audienceHold.on = true;
+  obs.obsLink.hurry();
+  await obs.answer();
+  assert.deepEqual(obs.state.sent, ['Demo app']);
+  obs.audienceHold.on = false;
+  obs.desk.check();
+  assert.deepEqual(obs.state.sent, ['Demo app', 'Close']);
+});
+
 test('pause, Hold and black take the demo scene off, and the demo brings it back', async () => {
   for (const [start, end] of [[o => { o.demoMode.look.paused = true; }, o => { o.demoMode.look.paused = false; }], [o => { o.audienceHold.on = true; }, o => { o.audienceHold.on = false; }], [o => { o.state.blank = true; }, o => { o.state.blank = false; }]]) {
     const obs = linkedObs();
