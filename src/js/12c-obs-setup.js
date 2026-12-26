@@ -58,7 +58,7 @@
   function obsSpot(box) { return JSON.stringify({ x: box.x, y: box.y, width: box.width, height: box.height }); }
 
   /** What of the OBS window's answer a set up stands on: C, Y, a new size or, for an opening, B changes it. */
-  function obsShape(report) { return JSON.stringify([report.way, report.box, report.more, report.width, report.height, report.placedCamera, report.way === 'opening' && report.key]); }
+  function obsShape(report) { return JSON.stringify([report.way, report.box, report.more, report.width, report.height, report.ratio, report.placedCamera, report.way === 'opening' && !!report.box && report.key]); }
 
   const obsSetup = {
     CAMERA_KEY: DECK_ID + '-deck.obsCamera',
@@ -68,7 +68,8 @@
     cameras: null,     // several cameras to pick from, after a press that found them
     note: '',          // what the last press did, in words
     chosen: '',        // the camera picked here (also when storage is blocked)
-    target: null,      // the camera of the last press, on top of the others: { scene, item, canvas, crop, width, height, at }
+    target: null,      // the camera of the last press, on top of the others: { scene, name, item, source, moves, canvas, crop, width, height, at }
+    checked: null,     // the link and camera OBS has shown to be still that one
     TARGET_KEY: DECK_ID + '-deck.obsCameraItem',
     moving: false,
     latest: null,      // the OBS window's last word about its camera
@@ -83,27 +84,38 @@
       if (!this.target) try { this.target = JSON.parse(sessionStorage.getItem(this.TARGET_KEY)); } catch (error) { /* none */ }
       return this.target;
     },
-    /** Moves the camera on top `target` to the place `at`: OBS's answer, or null when it refused, did not answer in time or the link went. */
-    move(target, at) {
-      const { camera } = obsPlaces(target.canvas, target.crop, { box: JSON.parse(at), width: target.width, height: target.height });
+    /** A request nobody may wait on for good: OBS's answer, or null when it refused, did not answer in time or the link went. */
+    tell(type, data) {
       return new Promise(done => {
         const timer = setTimeout(() => done(null), 10000);
-        obsLink.request('SetSceneItemTransform', Object.assign({ sceneItemId: target.item, sceneItemTransform: camera }, target.scene), () => {})   // (someone waits: a link that goes must answer too)
-          .then(answer => { clearTimeout(timer); done(answer); });
+        obsLink.request(type, data, () => {}).then(answer => { clearTimeout(timer); done(answer); });   // (someone waits: a link that goes must answer too)
       });
     },
+    /** Moves the camera on top `target` to the place `at`: OBS's answer, or null. On a new link OBS may be another one, where that
+        scene and number are something else: the item must still be the camera's source. */
+    async move(target, at) {
+      const socket = obsLink.socket;
+      if (!this.checked || this.checked.socket !== socket || this.checked.target !== target) {
+        const list = await this.tell('GetSceneItemList', target.scene);
+        if (obsLink.socket !== socket || !list || !(list.sceneItems || []).some(item => item.sceneItemId === target.item && item.sourceName === target.source)) return null;
+        this.checked = { socket, target };
+      }
+      const { camera } = obsPlaces(target.canvas, target.crop, { box: JSON.parse(at), width: target.width, height: target.height });
+      return this.tell('SetSceneItemTransform', Object.assign({ sceneItemId: target.item, sceneItemTransform: camera }, target.scene));
+    },
     /** Openings of different slides may lie over each other, so the camera on top follows the one on show. `word`: the OBS window's { way, box, width, height }. */
-    async follow(word) {
+    async follow(word, pressing) {   // (`pressing`: the press itself, while it is still busy)
       this.latest = word;
       const target = this.kept(), box = word && word.box;
-      if (this.moving || this.busy || !obsLink.linked || !target || !box || word.way !== 'opening' || word.width !== target.width || word.height !== target.height) return;
+      if (this.moving || (this.busy && !pressing) || !obsLink.linked || !target || !box || word.way !== 'opening' || word.width !== target.width || word.height !== target.height) return;
       const shown = obsSpot(box), at = (target.copies || []).includes(shown) ? target.home : shown;
       if (at === target.at) return;
       this.moving = true;
       this.keepTarget(Object.assign(target, { at: '' }));   // (until OBS answers, where it is stays unknown: the next word sends again)
       const done = await this.move(target, at);
       this.moving = false;
-      if (this.target !== target || !done) return;   // (a new press meanwhile, or not moved)
+      if (this.target !== target) { this.follow(this.latest); return; }   // (a new press meanwhile: its camera gets the word)
+      if (!done) return;
       this.keepTarget(Object.assign(target, { at }));
       if (this.latest !== word) this.follow(this.latest);
     },
@@ -301,12 +313,20 @@
         const canvas = { width: video.baseWidth, height: video.baseHeight };
         step = ui('obslink.setup.step.sound');
         const sound = await this.ask('GetSpecialInputs');
+        const old = this.kept();   // (before the last check: a key pressed while it moves home is still seen)
+        let stuck = false;
+        if (old && old.at !== old.home) {   // (the earlier press's camera does not stay over one of its copies)
+          stuck = !await this.move(old, old.home) && !await this.move(old, old.home);
+          if (!stuck && this.target === old) this.keepTarget(Object.assign(old, { at: old.home }));
+        }
         if (obsShape(await this.windowReport(win, false)) !== obsShape(report)) throw new Error(ui('obslink.setup.changed'));   // (C, B or Y pressed while OBS was asked; it also says when the window closed)
-        const old = this.kept();
-        if (old && old.at !== old.home) await this.move(old, old.home);   // (the earlier press's camera does not stay over one of its copies)
         // (nothing fails from here: a failed press keeps the earlier one's camera. `home`: the first opening; `copies`: the others, each with its own camera under it. The one on top goes to the opening on show, or home when that has a copy, so it covers none)
-        this.keepTarget(camera ? { home: obsSpot(report.box), copies: (report.more || []).map(obsSpot), scene: made.ids[sceneName] ? { sceneUuid: made.ids[sceneName] } : { sceneName }, item: camera.id, canvas, crop, width: report.width, height: report.height, at: obsSpot(report.box) } : null);
+        this.keepTarget(camera ? { home: obsSpot(report.box), copies: (report.more || []).map(obsSpot), scene: made.ids[sceneName] ? { sceneUuid: made.ids[sceneName] } : { sceneName }, item: camera.id, source: camera.source, name: sceneName, moves: !!report.overlap, canvas, crop, width: report.width, height: report.height, at: obsSpot(report.box) } : null);
+        this.checked = this.target && { socket: this.socket, target: this.target };
+        await this.follow(this.latest, true);   // (the slide on show may have another opening than the first one)
         const todo = [ui('obslink.setup.done', { scene: sceneName })];
+        if (stuck) todo.push(ui('obslink.setup.stuck', { scene: old.name }));
+        if (old && old.moves) todo.push(ui('obslink.setup.still', { scene: old.name }));
         if (video.outputWidth < 1920 || video.outputHeight < 1080) todo.push(ui('obslink.setup.small', { size: video.outputWidth + ' × ' + video.outputHeight }));
         if (!['mic1', 'mic2', 'mic3', 'mic4'].some(key => sound[key])) todo.push(ui('obslink.setup.noMic'));
         if (camera && report.clash) todo.push(ui('obslink.setup.clash'));
