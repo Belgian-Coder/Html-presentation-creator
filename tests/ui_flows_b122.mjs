@@ -38,7 +38,8 @@ export async function b122({ call, evaluate, waitFor, check, press, freshPage, s
     const paint = canvas.getContext('2d'); setInterval(() => { paint.fillStyle = '#' + Math.floor(Math.random() * 0xfff).toString(16).padStart(3, '0'); paint.fillRect(0, 0, 320, 180); }, 40);
     if (!navigator.mediaDevices) return;
     navigator.mediaDevices.getDisplayMedia = async () => canvas.captureStream(30);
-    navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', 'NotFoundError'); }; })()` });
+    navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', 'NotFoundError'); };
+    const begin = MediaRecorder.prototype.start; MediaRecorder.prototype.start = function (slice) { setTimeout(() => { if (this.state === 'inactive') begin.call(this, slice); }, 1500); }; })()` });
   const copy = join(folder, 'b122-take.html');   // (Record a take opens a preview copy: the mark it reads)
   writeFileSync(copy, text.replace('<div class="deck" id="deck"', '<div class="deck" id="deck" data-preview-copy'));
   try {
@@ -47,6 +48,9 @@ export async function b122({ call, evaluate, waitFor, check, press, freshPage, s
     if (!check(await waitFor(`!!${start}`, 15000), 'b122: no Start card')) return;
     await evaluate(`${start}.click(); 1`);
     if (!check(await waitFor(`!!document.querySelector('.take-stop')?.getClientRects().length`, 10000), 'b122: the take did not start')) return;
+    const TIME = `document.querySelector('.take-time')?.textContent`;   // (the recorder begins late here: no time counts before it, I25)
+    check(await evaluate(`/Starting/.test(${TIME})`), 'b122: the bar counts before anything records: ' + await evaluate(TIME));
+    check(await waitFor(`/^[0-9]+:[0-9]+$/.test(${TIME})`, 20000), 'b122: the bar never counted');
     const STORED = `indexedDB.databases().then(list => Promise.all(list.filter(item => item.name.endsWith('-deck-takes')).map(item => new Promise((done, fail) => { const open = indexedDB.open(item.name); open.onerror = () => fail(open.error);
       open.onsuccess = () => { const all = open.result.transaction('chunks').objectStore('chunks').getAll(); all.onsuccess = () => { open.result.close(); done(all.result.reduce((sum, piece) => sum + piece.blob.size, 0)); }; }; })))).then(sizes => sizes.reduce((sum, size) => sum + size, 0))`;
     if (!check(await waitFor(`${STORED}.then(bytes => bytes > 1000)`, 20000), 'b122: the take records no video')) return;   // (a first recording takes some seconds to start on a slow machine, B142)

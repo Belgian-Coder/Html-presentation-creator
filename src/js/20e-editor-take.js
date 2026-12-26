@@ -139,7 +139,7 @@
       if (cut) segment.retakes = { keep: cut.keep.map(kept => [kept.id, kept.cut]), drop: cut.drop };   // (the old end goes once the new one is there)
       const current = this.current = { segment, recorder, cut, chunks: [], seq: 0, writes: Promise.resolve(), started: performance.now() };
       if (cut && this.storeIsOld) current.unkept = current.forgotten = true;   // (the store keeps the older, whole take)
-      recorder.addEventListener('start', () => { current.started = performance.now(); segment.at = Date.now(); segment.cues = segment.cues.slice(-1).map(([name, step]) => [name, step, 0]); });   // (the video's first moment: a kept transcript is timed from it, and the slide then shown is its first one)
+      recorder.addEventListener('start', () => { current.started = performance.now(); current.begun = true; segment.at = Date.now(); segment.cues = segment.cues.slice(-1).map(([name, step]) => [name, step, 0]); });   // (the video's first moment: a kept transcript is timed from it, and the slide then shown is its first one)
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) this.saveChunk(current, event.data); });
       recorder.addEventListener('stop', () => runSafely('take', () => this.finish(current)));
       recorder.addEventListener('error', () => { if (this.current === current) { current.failed = true; this.stop(true); } });
@@ -152,6 +152,7 @@
       if (!heard && liveCaptions.on) this.startedCaptions = true;   // (Keep a transcript: the captions listen while the take records)
       this.mark();
       this.showBar();
+      this.tick();
       this.timer = setInterval(() => runSafely('take', () => this.tick()), this.TICK_MS);
     },
     /** The tab's sound and the voice as one track (a Web Audio mix); null when there is neither. */
@@ -171,7 +172,8 @@
     tick() {
       if (this.phase !== 'recording') return;
       this.mark();
-      const ms = takeJoinPlan(this.current.cut ? this.current.cut.keep : this.segments).total + performance.now() - this.current.started, time = formatMinutesSeconds(ms / 1000);
+      const ms = takeJoinPlan(this.current.cut ? this.current.cut.keep : this.segments).total + performance.now() - this.current.started;
+      const time = this.current.begun ? formatMinutesSeconds(ms / 1000) : ui('take.starting');   // (no video yet: the speaker waits)
       document.title = ui('take.titleRecording', { time });
       if (this.bar) this.bar.querySelector('.take-time').textContent = time;
       shortsBar(this.options, this.bar, ms);

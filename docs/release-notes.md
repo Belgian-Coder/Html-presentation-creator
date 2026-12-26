@@ -8,6 +8,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - An imported drawing's animations ask the internet for nothing.
 - **Set up OBS** fills every camera opening: when openings overlap, the camera on top follows the slide on show.
 - *Find* with a translation shown also marks words you just typed over an untranslated text.
+- *Record a take* says *Starting…* until video really records, so you do not speak too early.
 
 ## 1.0.20 (26 December 2026)
 
