@@ -2,6 +2,13 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
+## Next release
+
+- Importing a style that has url( inside a text keeps its rules, and a very long run of spaces no longer hangs the editor.
+- An imported drawing's animations ask the internet for nothing.
+- **Set up OBS** fills every camera opening: when openings overlap, the camera on top follows the slide on show.
+- *Find* with a translation shown also marks words you just typed over an untranslated text.
+
 ## 1.0.20 (26 December 2026)
 
 Imported files are cleaned more strictly, and *Set up OBS*, *Add me later* and *Find* work better.

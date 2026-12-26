@@ -120,15 +120,20 @@
     /** Whether a text node of a slide (the file's copy or the canvas's) is looked in. */
     isLookedIn(node) {
       const parent = node.parentElement;
-      return !!parent && !parent.closest(this.SKIP + ', .is-untranslated') && (this.notes || !parent.closest('.speaker-notes')) && !editorTables.writtenBy(parent)
+      return !!parent && !parent.closest(this.SKIP) && (this.notes || !parent.closest('.speaker-notes')) && !editorTables.writtenBy(parent)
         && this.isShownWords(parent);
     },
-    /** With a translation shown, the canvas lights only the words the count finds: a part that has this translation, and not a noted chart number (its translation is its note). */
+    /** With a translation shown, the canvas lights only the words the count finds: a part that has this translation or words typed over the original, and not a noted chart number (its translation is its note). */
     isShownWords(element) {
       const code = editorLanguages.code();
       if (!code || !element.closest('.editor-canvas')) return true;
       const part = element.closest('[data-tr-orig]');
-      return !!part && !part.matches('td[data-note]') && (part.hasAttribute('data-tr-' + code) || part.getAttribute('data-tr-orig') === '');   // (empty: a point or notes made in this language, whose words are saved as its translation, B134)
+      if (!part || part.matches('td[data-note]')) return false;
+      const original = part.getAttribute('data-tr-orig');
+      if (part.hasAttribute('data-tr-' + code) || original === '') return true;   // (empty: a point or notes made in this language, whose words are saved as its translation, B134)
+      const shown = part.cloneNode(true);   // (typed just now: the canvas marks it untranslated until it is drawn again, B151)
+      shown.querySelectorAll('[contenteditable]').forEach(inner => { inner.removeAttribute('contenteditable'); inner.removeAttribute('spellcheck'); });   // (marks of the canvas, not typing)
+      return !editorLanguages.sameShown(deckLanguages.readUnit(shown), original);
     },
     /** True when two text nodes of `block` do not read on: a line break, a block or a part that is never looked in (a counted number, a drawing) stands between them (round 319). */
     isApart(block, before, after) {

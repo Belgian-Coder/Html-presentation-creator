@@ -227,6 +227,7 @@ import { r337 } from './ui_flows_r337.mjs';
 import { r338 } from './ui_flows_r338.mjs';
 import { r346 } from './ui_flows_r346.mjs';
 import { b122 } from './ui_flows_b122.mjs';
+import { b151 } from './ui_flows_b151.mjs';
 import { b134 } from './ui_flows_b134.mjs';
 import { r287a } from './ui_flows_r287a.mjs';
 import { r287b } from './ui_flows_r287b.mjs';
@@ -569,6 +570,7 @@ try {
     await part('r338', 20, () => r338({ call, evaluate, waitFor, check, startEditor, leavePage, press, page, folder }));   // (round 338, what a browser extension adds to the page: tests/ui_flows_r338.mjs)
     await part('r346', 20, () => r346({ evaluate, waitFor, check, press, freshPage, startEditor, page }));   // (round 346, the OBS window: tests/ui_flows_r346.mjs)
     await part('b122', 3, () => b122(ctx));
+    await part('b151', 3, () => b151(ctx));
     await part('b134', 3, () => b134(ctx));
     await part('r287a', 8, () => r287a({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 287, fixer A: Share and export opens with three cards and More formats..., Ctrl+K finds it for the folded copies; tests/ui_flows_r287a.mjs)
     await part('r287b', 2, () => r287b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 287, fixer B: the Simple menus for a new browser, View › Show all menus, the All menus chip in Ctrl+K, a used feature's row, no tip toast over the AI assistant; tests/ui_flows_r287b.mjs)
