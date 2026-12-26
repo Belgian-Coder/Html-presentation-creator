@@ -49,6 +49,7 @@ export async function b122({ call, evaluate, waitFor, check, press, freshPage, s
     await evaluate(`${start}.click(); 1`);
     if (!check(await waitFor(`!!document.querySelector('.take-stop')?.getClientRects().length`, 10000), 'b122: the take did not start')) return;
     const TIME = `document.querySelector('.take-time')?.textContent`;   // (the recorder begins late here: no time counts before it, I25)
+    check(await evaluate(`getComputedStyle(document.querySelector('.take-bar')).position === 'fixed'`), 'b122: the take bar shows without its styles');
     check(await evaluate(`/Starting/.test(${TIME})`), 'b122: the bar counts before anything records: ' + await evaluate(TIME));
     check(await waitFor(`/^[0-9]+:[0-9]+$/.test(${TIME})`, 20000), 'b122: the bar never counted');
     const STORED = `indexedDB.databases().then(list => Promise.all(list.filter(item => item.name.endsWith('-deck-takes')).map(item => new Promise((done, fail) => { const open = indexedDB.open(item.name); open.onerror = () => fail(open.error);
