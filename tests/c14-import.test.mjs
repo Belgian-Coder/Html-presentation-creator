@@ -94,3 +94,36 @@ test('a text continued over a Windows line end stays that text (review 24)', () 
   const css = 'a::before { content: "one\\\r\n<word" }';
   assert.equal(foreignCss(css), 'a::before { content: "one\\\r\n\\3c word" }');
 });
+
+test('a translation on a style element is dropped on import and never written', () => {
+  const node = element('style', { 'data-tr-fr': '<!--</style><script>alert(1)</script>-->' });
+  node.matches = selector => selector.split(', ').includes('style');
+  node.textContent = '@scope { p { color: red; } }';
+  load([['cleanForeign', '17-editor-panel.js']], { editorCode: { safeInStyle: text => text, isElementSheet: () => true, staysInSlide: () => true }, foreignCss, editorLanguages: {}, assetRefsOf: () => [] }).cleanForeign(node);
+  assert.equal(node.getAttribute('data-tr-fr'), null);
+  const { deckLanguages } = load(['deckLanguages'], { root: { getAttribute: () => 'en' } });
+  const style = { textContent: 'p {}', innerHTML: 'p {}', matches: selector => selector.split(', ').includes('style') };
+  deckLanguages.writeUnit(style, '</style><script>alert(1)</script>');
+  assert.equal(style.innerHTML, 'p {}');
+});
+
+test('a translation keeps no element whose text is written out unescaped', () => {
+  let removed = '';
+  const content = { querySelectorAll: selector => { if (selector !== '*') removed = selector; return []; } };
+  const { editorLanguages } = load([['editorLanguages', '17-editor-languages.js']], { document: { createElement: () => ({ content, innerHTML: '' }) } });
+  editorLanguages.cleanHtml('<xmp><img src=x onerror=alert(1)></xmp>');
+  for (const tag of ['script', 'style', 'noscript', 'iframe', 'xmp', 'noembed', 'noframes', 'plaintext']) assert.ok(removed.split(', ').includes(tag), tag);
+});
+
+test('a translation carries no translation mark inside it, and an imported slide no canvas mark', () => {
+  const dropped = [];
+  const inner = { attributes: ['data-tr-orig', 'data-tr-nl', 'class'].map(name => ({ name, value: '<img src=x onerror=alert(1)>' })), removeAttribute: name => dropped.push(name) };
+  const content = { querySelectorAll: selector => selector === '*' ? [inner] : [] };
+  const { editorLanguages } = load([['editorLanguages', '17-editor-languages.js']], { document: { createElement: () => ({ content, innerHTML: '' }) } });
+  editorLanguages.cleanHtml('x');
+  assert.deepEqual(dropped, ['data-tr-orig', 'data-tr-nl']);
+  const node = element('p', { 'data-tr-orig': '<img src=x onerror=alert(1)>' });
+  cleanForeign(node);
+  assert.equal(node.getAttribute('data-tr-orig'), null);
+});
+

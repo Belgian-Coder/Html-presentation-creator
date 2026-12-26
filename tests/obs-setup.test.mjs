@@ -589,10 +589,20 @@ test('a key pressed while OBS is asked for its picture size stops the press', as
 });
 
 test('B pressed while OBS is asked for its picture size stops the press', async () => {
-  const stand = standIn({ way: 'window' });
+  const stand = standIn();
   const report = stand.obsSetup.windowReport.bind(stand.obsSetup);
   let asked = 0;
   stand.obsSetup.windowReport = async (...args) => { const answer = await report(...args); return ++asked > 2 ? { ...answer, key: '#0000ff' } : answer; };
   await stand.run();
   assert.match(stand.note(), /obslink\.setup\.changed/);
 });
+
+test('B pressed during a setup that makes no key does not stop it', async () => {
+  const stand = standIn({ way: 'window' });
+  const report = stand.obsSetup.windowReport.bind(stand.obsSetup);
+  let asked = 0;
+  stand.obsSetup.windowReport = async (...args) => { const answer = await report(...args); return ++asked > 2 ? { ...answer, key: '#0000ff' } : answer; };
+  await stand.run();
+  assert.match(stand.note(), /obslink\.setup\.done/);
+});
+

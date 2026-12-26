@@ -6,6 +6,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 *Record a take* is safer and clearer, and *Set up OBS* handles overlapping camera openings.
 
+- An imported slide can no longer hide a script or outside styling in a translation.
 - *Record a take*: a second take tab opened during a retake leaves the old ending in place until the retake is done.
 - *Record a take*: **Enter** and **Space** press the button you are on, instead of going to the next slide.
 - *Record a take*'s list names each slide by its own heading, not its chapter.
