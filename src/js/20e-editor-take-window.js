@@ -71,7 +71,8 @@
     const known = new Set(take.segments.map(segment => segment.id).concat(take.leftInStore || []));
     let changed = false;
     for (const note of got.value.filter(note => note && note.ms > 0 && note.session === take.segments[0].session && !known.has(note.id))) {
-      if (!note.retakes || (await take.blobOf(note)).size) changed = true;   // (a retake left with no video changed nothing)
+      const pieces = note.retakes && await take.ask('readonly', store => store.count(IDBKeyRange.bound([note.id, 0], [note.id, Number.MAX_SAFE_INTEGER])), 'chunks');
+      if (!pieces || pieces.value) changed = true;   // (a retake left with no video changed nothing; a failed read blocks)
     }
     if (!changed) return false;
     take.showList();
