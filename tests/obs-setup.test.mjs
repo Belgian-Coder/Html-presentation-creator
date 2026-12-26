@@ -587,3 +587,12 @@ test('a key pressed while OBS is asked for its picture size stops the press', as
   assert.match(stand.note(), /obslink\.setup\.changed/);
   assert.deepEqual(stand.obs.scenes, ['Scene']);
 });
+
+test('B pressed while OBS is asked for its picture size stops the press', async () => {
+  const stand = standIn({ way: 'window' });
+  const report = stand.obsSetup.windowReport.bind(stand.obsSetup);
+  let asked = 0;
+  stand.obsSetup.windowReport = async (...args) => { const answer = await report(...args); return ++asked > 2 ? { ...answer, key: '#0000ff' } : answer; };
+  await stand.run();
+  assert.match(stand.note(), /obslink\.setup\.changed/);
+});

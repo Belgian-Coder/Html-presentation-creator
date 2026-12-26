@@ -57,8 +57,8 @@
   /** Where a camera box is, without its shape: one camera in one place needs no move. */
   function obsSpot(box) { return JSON.stringify({ x: box.x, y: box.y, width: box.width, height: box.height }); }
 
-  /** What of the OBS window's answer a set up stands on: C, Y or a new size changes it. */
-  function obsShape(report) { return JSON.stringify([report.way, report.box, report.more, report.width, report.height, report.placedCamera]); }
+  /** What of the OBS window's answer a set up stands on: C, B, Y or a new size changes it. */
+  function obsShape(report) { return JSON.stringify([report.way, report.box, report.more, report.width, report.height, report.placedCamera, report.key]); }
 
   const obsSetup = {
     CAMERA_KEY: DECK_ID + '-deck.obsCamera',
@@ -301,7 +301,7 @@
         const canvas = { width: video.baseWidth, height: video.baseHeight };
         step = ui('obslink.setup.step.sound');
         const sound = await this.ask('GetSpecialInputs');
-        if (obsShape(await this.windowReport(win, false)) !== obsShape(report)) throw new Error(ui('obslink.setup.changed'));   // (C or Y pressed while OBS was asked; it also says when the window closed)
+        if (obsShape(await this.windowReport(win, false)) !== obsShape(report)) throw new Error(ui('obslink.setup.changed'));   // (C, B or Y pressed while OBS was asked; it also says when the window closed)
         const old = this.kept();
         if (old && old.at !== old.home) await this.move(old, old.home);   // (the earlier press's camera does not stay over one of its copies)
         // (nothing fails from here: a failed press keeps the earlier one's camera. `home`: the first opening; `copies`: the others, each with its own camera under it. The one on top goes to the opening on show, or home when that has a copy, so it covers none)

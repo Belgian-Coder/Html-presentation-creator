@@ -18,12 +18,12 @@ function lockStand() {
 const fns = ['takeLetGo', 'takeForget', 'takeRetakenElsewhere', 'takeLockName', 'takeHold'].map(name => [name, '20e-editor-take-window.js']);
 
 /** Another tab's view of the store while a retake records: the old take (a, b) and, unless it did not fit, the new part with its `retakes`. `recording`: that tab still runs. */
-function secondTab(recording, { note = true, storeIsOld = false, ms = 1000 } = {}) {
+function secondTab(recording, { note = true, storeIsOld = false, ms = 1000, video = 5 } = {}) {
   const forgotten = [], words = [], locks = lockStand();
   if (recording) locks.held.push({ name: 'deck-take-talk', mode: 'exclusive' });
   const stored = new Map([{ id: 'a', session: 'a', at: 1, ms: 5000 }, { id: 'b', session: 'a', at: 2, ms: 4000 }].concat(note ? [{ id: 'new', session: 'a', at: 3, ms, retakes: { keep: [['a', 2000]], drop: ['b'] } }] : []).map(item => [item.id, item]));
   const { takeRecorder } = load(['takeRecorder', ...fns], { DECK_ID: 'talk', navigator: { locks }, askToConfirm: () => true, showToast: text => words.push(text), ui: key => key, IDBKeyRange: { bound: low => low }, Blob });
-  Object.assign(takeRecorder, { phase: 'list', segments: [], blobs: new Map(), leftInStore: [], storeIsOld, options: {}, blobOf: async () => ({ size: 5 }),
+  Object.assign(takeRecorder, { phase: 'list', segments: [], blobs: new Map(), leftInStore: [], storeIsOld, options: {}, blobOf: async item => ({ size: item.id === 'new' ? video : 5 }),
     forget: async ids => { forgotten.push(...ids); ids.forEach(id => stored.delete(id)); }, showList() { this.phase = 'list'; }, release() {}, showStart() {},
     ask: async (mode, make) => ({ value: make({ put: item => { stored.set(item.id, item); }, getAll: () => [...stored.values()].map(item => ({ ...item })) }) }) });
   return { takeRecorder, forgotten, words, locks, stored };
@@ -53,6 +53,13 @@ test('a retake left before its first video does not block the take', async () =>
   takeRecorder.segments = await takeRecorder.stored();
   await takeRecorder.discard();
   assert.deepEqual(forgotten, ['a', 'b']);
+});
+
+test('an open tab is not blocked by a retake left with a length but no video', async () => {
+  const { takeRecorder, forgotten, words } = secondTab(false, { ms: 3, video: 0 });
+  takeRecorder.segments = [{ id: 'a', session: 'a' }, { id: 'b', session: 'a' }];
+  await takeRecorder.discard();
+  assert.deepEqual([forgotten, words], [['a', 'b'], []]);
 });
 
 test('a retake whose tab is gone replaces the old end, as before, and lets the lock go', async () => {

@@ -69,7 +69,11 @@
     const got = take.segments.length && await take.ask('readonly', store => store.getAll());
     if (!got || !Array.isArray(got.value)) return false;
     const known = new Set(take.segments.map(segment => segment.id).concat(take.leftInStore || []));
-    if (!got.value.some(note => note && note.ms > 0 && note.session === take.segments[0].session && !known.has(note.id))) return false;
+    let changed = false;
+    for (const note of got.value.filter(note => note && note.ms > 0 && note.session === take.segments[0].session && !known.has(note.id))) {
+      if (!note.retakes || (await take.blobOf(note)).size) changed = true;   // (a retake left with no video changed nothing)
+    }
+    if (!changed) return false;
     take.showList();
     showToast(ui('take.changedElsewhere'));
     return true;
