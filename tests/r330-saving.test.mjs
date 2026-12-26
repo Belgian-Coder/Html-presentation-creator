@@ -107,6 +107,7 @@ async function recording(full, stop = true, retakes) {
     stores: true, storeIsOld: false, segments: [], blobs: new Map(), leftInStore: [], saveChunk: context.saveChunk, journal: context.journal, forget: context.forget,
     async ask(mode, make, storeName) {
       let answer = { value: 1 };
+      if (Array.isArray(storeName)) { make({ delete: key => notes.delete(key) }, { delete: () => { pieces.length = 0; } }); return answer; }   // (forget: notes and video in one transaction)
       make({
         put: row => { if (storeName !== 'chunks') notes.set(row.id, row); else if (full(row.seq)) answer = null; else pieces.push(row.seq); },
         delete: key => { if (storeName === 'chunks') pieces.length = 0; else notes.delete(key); },

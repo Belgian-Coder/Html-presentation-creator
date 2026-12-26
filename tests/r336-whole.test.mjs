@@ -82,7 +82,7 @@ test('agy 10, 15: sleeping sound contexts are woken, and a failing meter does no
   wakeSound({ state: 'suspended', resume: async () => { woken++; } });
   wakeSound({ state: 'running', resume: async () => { woken++; } });
   assert.equal(woken, 1);
-  assert.equal(source('20e-editor-take.js').match(/wakeSound\((?:this\.mixer\.)?context\)/g).length, 2, 'the recording and the joining');
+  assert.equal((source('20e-editor-take.js') + source('20e-editor-take-store.js')).match(/wakeSound\((?:this\.mixer\.)?context\)/g).length, 2, 'the recording and the joining');
   const { listenToLevel } = load(['listenToLevel'], { audioContextClass: () => function () { throw new Error('no'); } });
   assert.equal(typeof listenToLevel({}, () => {}), 'function');
 });

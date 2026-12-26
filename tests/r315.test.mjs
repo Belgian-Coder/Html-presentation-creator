@@ -78,7 +78,7 @@ test('importText: a file for nl-BE goes to nl-BE, also when nl-NL stands first; 
   const asked = [];
   const make = (target, code) => {
     const { importText } = load([['importText', '17-editor-languages-3.js']], { ui: (key, values) => key + (values && values.file ? ' ' + values.file : ''), showToast() {}, askToConfirm: words => { asked.push(words); return false; } });
-    const self = { target, list: () => [{ code: 'nl-nl', name: 'NL' }, { code: 'nl-be', name: 'BE' }], nameOf: code => code, readFile: () => ({ code, entries: [] }), rows: () => [], say(words) { self.said = words; } };
+    const self = { target, list: () => [{ code: 'nl-nl', name: 'NL' }, { code: 'nl-be', name: 'BE' }], nameOf: code => code, readFile: () => ({ code, entries: [] }), markLiterals: data => data, rows: () => [], say(words) { self.said = words; } };
     importText.call(self, 'x', 'file.csv');
     return self;
   };
