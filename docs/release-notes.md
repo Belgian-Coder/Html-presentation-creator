@@ -4,6 +4,9 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+- *Record a take*: *Retake from here* asks first when slides recorded after it would be replaced.
+- A take you open again records on at its size, and a vertical one with its word close-ups.
+- While recording, **Esc** first ends zoom, the pen or the spotlight; the next **Esc** stops.
 - Importing a style that has url( inside a text keeps its rules, and a very long run of spaces no longer hangs the editor.
 - An imported drawing's animations ask the internet for nothing.
 - **Set up OBS** fills every camera opening: when openings overlap, the camera on top follows the slide on show.

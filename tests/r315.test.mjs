@@ -137,7 +137,7 @@ test('sameAsLoaded finds the data blocks by their tag, not by words on a slide',
 
 test('Retake: cancelling the question to share the tab leaves the take whole; the end goes only when the recording can start', async () => {
   const calls = [];
-  const { takeRecorder } = load(['takeRetakeCut', 'takeRecorder'], { scenes: [{ dataset: { name: 'a' } }, { dataset: { name: 'b' } }], VIDEO_SIZES: { 1080: [1920, 1080] }, videoCanRecord: () => true, ui: key => key, showToast: words => calls.push(words),
+  const { takeRecorder } = load(['takeJoinPlan', 'takeRetakeCut', 'takeRecorder'], { scenes: [{ dataset: { name: 'a' } }, { dataset: { name: 'b' } }], VIDEO_SIZES: { 1080: [1920, 1080] }, videoCanRecord: () => true, ui: key => key, showToast: words => calls.push(words),
     videoShareThisTab: () => { calls.push('asked'); return Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' })); } });
   const segments = [{ id: 's1', ms: 5000 }, { id: 's2', ms: 4000 }];
   Object.assign(takeRecorder, { phase: 'list', segments, options: { height: 1080 }, display: null, closeCard() {}, showList() { calls.push('list'); this.phase = 'list'; }, forget: async ids => { calls.push(['forget', ...ids]); }, ask: async () => null });

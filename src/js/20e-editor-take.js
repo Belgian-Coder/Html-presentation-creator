@@ -1,5 +1,5 @@
 //@ Section 20e: takeRecorder, Record a take (its window and its pure helpers: 20e-editor-take-window): you present the talk yourself in a new tab (keys, clicker, voice, a round camera bubble) and it becomes a video; Retake from a slide records on from there and the runs are joined.
-//@ uses: addEditorStyles, takeRetakenElsewhere, takeBarElement, takeDeckOf, wakeSound, takeLetGo, takeJoinPlan, takeRetakeCut, takeIsWhole, outputScope, cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, SHORTS, shortsComposer, shortsOptions, shortsBar, shortsCamera, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, titleOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui (from 20e-editor-take-shorts, 20e-editor-take-window, 20e-editor-output-scope, 07-fx-live-camera, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts, 03-helpers-data)
+//@ uses: addEditorStyles, takeRetakenElsewhere, takeBarElement, takeDeckOf, wakeSound, takeLetGo, takeJoinPlan, takeRetakeCut, takeIsWhole, outputScope, cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, SHORTS, shortsComposer, shortsOptions, shortsBar, shortsCamera, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, titleOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui, ink, pointerTools, picturePopout, talkEnd (from 20e-editor-take-shorts, 20e-editor-take-window, 20e-editor-output-scope, 07-fx-live-camera, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts, 03-helpers-data, 09-controls-ink, 09-controls-pointer, 08-picture-popout, 08-talk-end)
 //@ where: editor-only
   /* ---- Record a take ----
      The editor's window (takeExport.open) picks size, type and corner, then opens a preview copy at
@@ -38,7 +38,7 @@
     /** At start-up of a tab opened by Record a take: the kept take (from an earlier visit) or the Start card. */
     async setUp(options) {
       this.options = options;
-      this.chosenShape = options.shape;
+      this.chosen = { shape: options.shape, height: options.height, crops: options.crops };   // (what the address asked for: a new take)
       this.corner = options.camera;
       this.title = document.title;
       deck.classList.add('is-take');
@@ -46,8 +46,15 @@
       window.addEventListener('keydown', event => this.onKey(event), true);
       window.addEventListener('pagehide', () => this.release());
       this.segments = await this.stored();
-      if (this.segments.length) this.options.shape = this.segments[0].shape || '';
+      if (this.segments.length) this.keptOptions(this.segments[0]);
       if (this.segments.length) this.showList(); else this.showStart();
+    },
+
+    /** A kept take records on as it began: its shape, size and word crops, whatever this tab was opened with. */
+    keptOptions(first) {
+      this.options.shape = first.shape || '';
+      if (first.height) this.options.height = first.height;
+      if (first.crops) this.options.crops = new Map([...(this.chosen.crops || []), ...first.crops]);
     },
 
     /* ---- Cards ---- */
@@ -60,7 +67,7 @@
     closeCard() { if (this.card) { this.card.remove(); this.card = null; } },
     /** The Start card (`problem`: a ui key that says why the last try did not start). */
     showStart(problem, detail) {
-      this.options.shape = this.chosenShape;
+      Object.assign(this.options, this.chosen);
       const picker = document.createElement('div');
       picker.className = 'take-mic';
       if (canRecordSound()) picker.appendChild(microphone.picker(true));
@@ -134,7 +141,8 @@
         recorder = new MediaRecorder(new MediaStream([shorts ? this.composer.track : track].concat(sound ? [sound] : [])), { mimeType: choice.type, videoBitsPerSecond: videoBitrate(height), audioBitsPerSecond: VIDEO_AUDIO_BITS });
       } catch (error) { this.composer = this.composer?.stop(); this.notStarted('take.failed', error && error.message, cut); return; }
       const segment = { id: 'take-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), ms: 0, cut: null, cues: [], mime: choice.type, partial: true };
-      if (shorts) segment.shape = 'shorts';
+      if (this.options?.height) segment.height = this.options.height;
+      if (shorts) { segment.shape = 'shorts'; segment.crops = this.options.crops; }
       const session = this.segments.length ? this.segments[0].session : segment.id;   // (a retake stays in its take; another tab records another)
       if (session) segment.session = session;
       if (cut) segment.retakes = { keep: cut.keep.map(kept => [kept.id, kept.cut]), drop: cut.drop };   // (the old end goes once the new one is there)
@@ -253,7 +261,12 @@
     /** Retake from a slide: the recording goes on from that slide, and once it is there the take is cut where that slide began. */
     retake(visit) {
       if (this.phase !== 'list') return;
-      this.begin(Math.max(0, scenes.findIndex(scene => scene.dataset.name === visit.name)), takeRetakeCut(this.segments, visit));
+      const later = takeJoinPlan(this.segments).slides.filter(item => item.segment > visit.segment || (item.segment === visit.segment && item.at > visit.at)).length;
+      const record = () => this.begin(Math.max(0, scenes.findIndex(scene => scene.dataset.name === visit.name)), takeRetakeCut(this.segments, visit));
+      if (!later) { record(); return; }
+      const scene = scenes.find(item => item.dataset.name === visit.name);   // (a press on the card is a fresh click: the browser may still be asked to share)
+      this.showCard(ui('take.retakeTitle'), ui('take.retakeAsk', { name: scene ? titleOf(scene) : visit.name, count: later }), null,
+        [['take.retake', record, false, 'video'], ['take.retakeKeep', () => this.showList(), true]]);
     },
     /** The end of the take goes, in this tab and in the store (a retake took its place). */
     async drop({ keep, drop }) {
@@ -450,11 +463,12 @@
       toggle.hidden = tall;
     },
 
-    /** Keys: Esc never closes the tab; while recording it stops and E is held back.
+    /** Keys: Esc never closes the tab; while recording it first ends the pen, zoom, spotlight, laser, an open picture or the closing grid, else it stops; E is held back.
         While asking, stopping or joining every key is held back (Esc stops a join). */
     onKey(event) {
       const busy = this.phase === 'asking' || this.phase === 'stopping' || this.phase === 'joining';
       if (event.key !== 'Escape' && !busy && !(this.phase === 'recording' && KEYS.editor.includes(event.key))) return;
+      if (event.key === 'Escape' && this.phase === 'recording' && !event.repeat && (ink.mode || pointerTools.isPinned() || picturePopout.layer || talkEnd.element)) return;   // (Esc first ends the tool that is on, as in the talk)
       event.preventDefault();
       event.stopImmediatePropagation();
       if (event.key !== 'Escape' || event.repeat) return;

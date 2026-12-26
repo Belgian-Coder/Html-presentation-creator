@@ -55,10 +55,20 @@ export async function b122({ call, evaluate, waitFor, check, press, freshPage, s
     const STORED = `indexedDB.databases().then(list => Promise.all(list.filter(item => item.name.endsWith('-deck-takes')).map(item => new Promise((done, fail) => { const open = indexedDB.open(item.name); open.onerror = () => fail(open.error);
       open.onsuccess = () => { const all = open.result.transaction('chunks').objectStore('chunks').getAll(); all.onsuccess = () => { open.result.close(); done(all.result.reduce((sum, piece) => sum + piece.blob.size, 0)); }; }; })))).then(sizes => sizes.reduce((sum, size) => sum + size, 0))`;
     if (!check(await waitFor(`${STORED}.then(bytes => bytes > 1000)`, 20000), 'b122: the take records no video')) return;   // (a first recording takes some seconds to start on a slow machine, B142)
+    const RECORDING = `!!document.querySelector('.take-stop')?.getClientRects().length`;
+    await press('z');
+    await press('Escape');   // (B159: Esc ends the zoom, the take goes on)
+    check(await evaluate(`${RECORDING} && !document.querySelector('.stage.is-zoomed')`), 'b159: Esc with the zoom on stopped the take or left the zoom');
+    await press('ArrowRight');
+    await new Promise(done => setTimeout(done, 1200));   // (fixed: the second slide must be in the take)
     await evaluate(`document.querySelector('.take-stop').click(); 1`);
     check(await waitFor(`!!document.querySelector('.take-slides li')`, 10000), 'b122: the stopped take lists no slide');
     const bytes = await evaluate(STORED);
     check(bytes > 0, 'b122: the take stored no video ' + bytes);
+    await evaluate(`document.querySelector('.take-slides li button').click(); 1`);   // (B157: a slide came after it)
+    check(await evaluate(`/Record over later slides/.test(document.querySelector('.take-card h2')?.textContent)`), 'b157: Retake from the first slide did not ask');
+    await evaluate(`document.querySelectorAll('.take-card .video-card-buttons button')[1].click(); 1`);
+    check(await evaluate(`document.querySelectorAll('.take-slides li').length === 2`), 'b157: Keep the take did not bring the list back');
     await evaluate(`document.querySelectorAll('.take-card .video-card-buttons button')[1].click(); 1`);
   } finally {
     if (added?.result?.identifier) await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: added.result.identifier });

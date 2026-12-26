@@ -1277,7 +1277,7 @@ Limits:
 2. In the new tab, pick your microphone and press *Start recording*. Choose *This tab* when the browser asks, then allow the microphone and the camera.
 3. Present as usual: Next, Back, your clicker, your voice. The bar at the top shows a red dot and the time. *Camera* turns the bubble on or off; *Move camera* puts it in the next corner.
 4. *Stop* (or Esc) ends the take. You see every slide with its time.
-5. *Retake from here* records again from that slide on; the part before it stays. *Save video* joins the parts into one file and downloads it.
+5. *Retake from here* records again from that slide on; the part before it stays, and it asks first when later slides would be replaced. *Save video* joins the parts into one file and downloads it.
 
 **Subtitles for the take.** With **Keep a transcript** on (*Settings › Voice and captions › Transcript*), the captions listen while you record, also when they are hidden. After *Save video* a message offers **Save subtitles**: one `.vtt` file per language, named after the video and timed to it (a zip when there are several languages).
 
