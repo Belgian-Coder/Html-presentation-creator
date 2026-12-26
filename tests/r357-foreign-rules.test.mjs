@@ -58,3 +58,10 @@ test('rules directly inside a foreignObject or a formula text are read as HTML',
   assert.equal(childKind({ localName: 'g', namespaceURI: svg }), svg);
   assert.equal(childKind({ localName: 'title', namespaceURI: html }), html);
 });
+
+test('a picture list keeps no later address elsewhere', () => {
+  const list = element('source', { srcset: 'data:image/png;base64,AA 1x, https://evil/t.png 2x' }), own = element('source', { srcset: 'data:image/png;base64,AA 2x' });
+  cleanForeign(list);
+  cleanForeign(own);
+  assert.deepEqual([list.getAttribute('srcset'), own.getAttribute('srcset')], [null, 'data:image/png;base64,AA 2x']);
+});

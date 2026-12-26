@@ -41,7 +41,7 @@
         Array.from(node.attributes).forEach(({ name, value }) => {
           if (/^data-tr-/.test(name)) { if (!plain) node.setAttribute(name, editorLanguages.cleanHtml(value)); }
           else if (/^(style|filter|mask|clip-path|fill|stroke|cursor|marker(-start|-mid|-end)?)$/.test(name)) { const kept = foreignCss(value); if (kept !== value) node.setAttribute(name, kept); }   // (a drawing's own attributes take url() too)
-          else if ((/^(src|srcset|poster|background)$/.test(name) && outside(value)) || name === 'ping') node.removeAttribute(name);
+          else if ((/^(src|poster|background)$/.test(name) && outside(value)) || (name === 'srcset' && !/^\s*data:\S*(\s+[\d.]+[wx])?\s*$/i.test(value)) || name === 'ping') node.removeAttribute(name);   // (a srcset holds a list: only one written-in picture stays)
           else if (/^(xlink:)?href$/.test(name) && !node.matches('a, area') && outside(value)) node.removeAttribute(name);
           else if (name === 'data-carried-rules') { const kept = foreignCss(value); if (editorCode.isElementSheet(kept, node.getAttribute('data-carried-css'))) node.setAttribute(name, kept); else node.removeAttribute(name); }
         });
