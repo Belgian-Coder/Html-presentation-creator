@@ -500,6 +500,11 @@
         While paused, Space or Enter resumes and the other keys wait: a clicker does not move the slide. A focused button of the bar takes Space and Enter itself.
         While asking, counting, stopping or joining every key is held back (Esc cancels the count and stops a join). */
     onKey(event) {
+      if (this.phase === 'recording' && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.stopImmediatePropagation();
+        event.preventDefault();
+        return;
+      }
       const busy = this.phase === 'asking' || this.phase === 'counting' || this.phase === 'stopping' || this.phase === 'joining';
       if (!busy && (event.key === 'Enter' || event.key === ' ') && this.card?.contains(event.target)) { event.stopImmediatePropagation(); if (event.repeat) event.preventDefault(); return; }   // (a focused button of the card takes the key, not the talk's Next)
       const press = event.key === 'Enter' || event.key === ' ';
