@@ -241,7 +241,7 @@
       if (payload.cmd === 'revert' && this.before && this.before.press === payload.press) { this.color = this.before.color; this.before = null; this.keep(); this.last = ''; this.update(); }
       if (payload.cmd === 'marks') this.marks(!!payload.on);
     },
-    /** What Set up OBS needs: the camera way, the talk's camera place (CSS px, null: none; `more`: other places slides set, none overlapping),
+    /** What Set up OBS needs: the camera way, placed cameras it cannot key when the talk has none, the talk's camera place (CSS px, null: none; `more`: other places slides set, none overlapping),
         the key colour and the size. A key colour that is on the slides too gives way to a free one first; the test picture and the cards go. */
     setUpReport(press) {
       if (this.test || this.ending) { this.test = false; this.showEnd(false); this.last = ''; this.update(); }
@@ -258,6 +258,7 @@
         else if (at.x !== under.x || at.y !== under.y || at.width !== under.width || at.height !== under.height) overlap = true;   // (one camera cannot wait under both: it moves with the slides)
       });
       const [box = null, ...more] = places;
+      const placedCamera = way === 'opening' && !box && scenes.some(scene => scene.querySelector('.fx-webcam'));   // (the talk's own camera is off)
       if (way !== 'window' && box && this.clash()) {
         const from = this.color;
         if (!this.before || this.before.press !== press) this.before = { press, color: from };
@@ -268,6 +269,7 @@
       }
       return { title: document.title, way, box, ...(more.length ? { more } : {}), ...(overlap ? { overlap } : {}), width: window.innerWidth, height: window.innerHeight, ratio: window.devicePixelRatio,
         key: OBS_KEYS[this.color], clash: way !== 'window' && !!box && this.clash(),
+        ...(placedCamera ? { placedCamera } : {}),
         ...(press && this.before && this.before.press === press ? { changed: true } : {}) };
     },
     /** The four cyan corner marks Set up OBS finds its crop by; they go by themselves when no word comes. */
