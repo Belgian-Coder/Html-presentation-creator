@@ -107,6 +107,16 @@ test('a translation on a style element is dropped on import and never written', 
   assert.equal(style.innerHTML, 'p {}');
 });
 
+test('B181: a literal closing tag cannot end an xmp block when the slide is saved', () => {
+  const document = { createElement: () => ({ content: { textContent: '</XmP ><b>outside' } }) };
+  const { writeUnit } = load([['writeUnit', '04b-languages.js']], { document });
+  const block = element('xmp', {});
+  block.matches = selector => selector.split(', ').includes('xmp');
+  block.textContent = 'Original';
+  writeUnit(block, '&lt;/XmP &gt;&lt;b&gt;outside');
+  assert.equal(block.textContent, 'Original');
+});
+
 test('a translation keeps no element whose text is written out unescaped', () => {
   let removed = '';
   const content = { querySelectorAll: selector => { if (selector !== '*') removed = selector; return []; } };

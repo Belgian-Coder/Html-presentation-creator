@@ -80,13 +80,21 @@
     readUnit(element) {
       if (element.matches('section.scene')) return element.getAttribute('data-title') || '';
       if (element.localName === 'title') return element.textContent;   // (also a drawing's <svg><title>: never read as HTML)
+      if (element.localName === 'xmp') return escapeHtml(element.textContent);   // (literal angle brackets are words, not formatting)
       if (element.tagName === 'IMG') return element.getAttribute('alt') || '';
       if (element.matches('td[data-note]')) return element.getAttribute('data-note');
       return element.innerHTML;
     },
     /** Puts `value` where readUnit reads it. */
     writeUnit(element, value) {
-      if (element.matches('style, script, xmp, noembed, noframes, noscript, plaintext, iframe')) return;   // (their text is no words: a translation would become rules or a script)
+      if (element.matches('style, script, noembed, noframes, noscript, plaintext, iframe')) return;   // (their text is no words: a translation would become rules or a script)
+      if (element.localName === 'xmp') {
+        const box = document.createElement('template');
+        box.innerHTML = value;
+        const words = box.content.textContent;
+        if (!/<\/xmp[\t\n\f\r />]/i.test(words)) element.textContent = words;   // (saved unescaped: a closing tag would let the rest out of the block)
+        return;
+      }
       if (element.matches('section.scene')) { element.setAttribute('data-title', value); return; }
       if (element.localName === 'title') { element.textContent = value; return; }
       if (element.tagName === 'IMG') { element.setAttribute('alt', value); return; }
