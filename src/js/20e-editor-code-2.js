@@ -356,8 +356,8 @@
       written as its CSS escape; elsewhere a space follows it, so a range such as (400px<width) stays one. */
   function noTags(css) {
     const found = /(\\[^<])|\\?<(?=[a-z!\/?])/gi;   // (an escape already there is one "<", or stays as it is)
-    return String(css).replace(/(\/\*[^]*?(?:\*\/|$))|("(?:\\[^]|[^"\\\n\r\f])*"?|'(?:\\[^]|[^'\\\n\r\f])*'?|(?<![\w-])url\(\s*(?!["'\s])(?:\\[^]|[^\s"'()\\])*\s*\))|(\\[^<])|<(?=[a-z!\/?])/gi,   // (a text left open and an escape are read as one piece: a long run of them stays quick)
-      (all, comment, text, sign) => (text ? text.replace(found, (one, escape) => escape || '\\3c ') : comment ? comment.replace(/<(?=[a-z!\/?])/gi, '< ') : sign || '< '));
+    return String(css).replace(/(\/\*[^]*?(?:\*\/|$))|("(?:\\[^]|[^"\\\n\r\f])*"?|'(?:\\[^]|[^'\\\n\r\f])*'?|(?<![\w-])url\(\s*(?!["'\s])(?:\\[^]|[^\s"'()\\])*\s*\))|(\\[^<]|\\<(?=[a-z!\/?]))|<(?=[a-z!\/?])/gi,   // (a text left open and an escape are read as one piece: a long run of them stays quick)
+      (all, comment, text, sign) => (text ? text.replace(found, (one, escape) => escape || '\\3c ') : comment ? comment.replace(/<(?=[a-z!\/?])/gi, '< ') : sign ? (sign === '\\<' ? '\\3c ' : sign) : '< '));
   }
 
   /** CSS from another file without what it asks the internet for: url(…), src(…) and image-set(…) of an address elsewhere become none, @import goes; files written in it (data:) and #ids stay. */
@@ -369,7 +369,7 @@
     const unquoted = /[ \t\n\r\f]*(?!["' \t\n\r\f])(?:\\[^]|[^)\\])*\)?/y;
     const plain = name => name.replace(/\\(?:([0-9a-f]{1,6})(?:\r\n|[ \t\n\r\f])?|([^]))/gi, (all, code, sign) => (code ? String.fromCodePoint(Math.min(parseInt(code, 16), 0x10ffff)) : sign)).toLowerCase();
     const harmless = /^(?:url|src|type|(?:-webkit-)?image-set|(?:-webkit-|-moz-)?(?:repeating-)?(?:linear|radial|conic)-gradient|rgba?|hsla?|hwb|(?:ok)?(?:lab|lch)|color|color-mix|light-dark|calc|min|max|clamp)?$/;
-    let kept = '', from = 0, start = -1, depth = 0, asks = false, imported = -1, braces = 0, found;
+    let kept = '', from = 0, start = -1, depth = 0, asks = false, bare = 0, imported = -1, braces = 0, found;   // (bare: the depth of an open src(, which takes a text only)
     const swap = (before, after) => { kept += before + (/(?:^|[\s:;,({}])$/.test(before) ? '' : ' ') + 'none' + (/^(?:$|[\s;,)}!])/.test(after) ? '' : ' '); };   // (the word never joins what stands beside it into another name)
     const drop = to => { kept += css.slice(from, imported); if (kept) kept += '/**/'; from = to; imported = -1; };   // (an @import goes whole; a comment keeps what stands beside it apart, also after an escape)
     while ((found = token.exec(css))) {
@@ -377,7 +377,7 @@
       if (comment) continue;
       const name = open ? plain(raw) : null;
       let address = null;
-      if (name === 'url' || name === 'src') { unquoted.lastIndex = token.lastIndex; address = unquoted.exec(css); if (address) token.lastIndex = unquoted.lastIndex; }
+      if (name === 'url') { unquoted.lastIndex = token.lastIndex; address = unquoted.exec(css); if (address) token.lastIndex = unquoted.lastIndex; }
       const outside = !!address && !/^[\u0000-\u0020]*(?:data:|#)/i.test(address[0]);
       if (imported >= 0) {   // to the ; that ends it, or the end of its block; never past the } of the rule around it
         if ((open && !address) || sign === '{') braces++;
@@ -385,13 +385,14 @@
         else if (sign === '}') { if (!braces) drop(found.index); else if (!--braces) drop(token.lastIndex); }
         else if (sign === ';' && !braces) drop(token.lastIndex);
       } else if (start >= 0) {
+        if (bare && !string && sign !== ')' && !/^[ \t\n\r\f]+$/.test(sign)) asks = true;
         if (address) asks = asks || outside;
-        else if (open) { depth++; asks = asks || !harmless.test(name); }
+        else if (open) { depth++; asks = asks || !harmless.test(name); if (name === 'src' && !bare) bare = depth; }
         else if (string) asks = asks || (!/^["'][\u0000-\u0020]*(?:data:|#)/i.test(string) && !/type\(\s*$/i.test(css.slice(Math.max(0, found.index - 20), found.index)));
-        else if (sign === ')' && !--depth) { if (asks) { swap(css.slice(from, start), css.charAt(token.lastIndex)); from = token.lastIndex; } start = -1; }
+        else if (sign === ')' && (--depth < bare ? (bare = 0, !depth) : !depth)) { if (asks) { swap(css.slice(from, start), css.charAt(token.lastIndex)); from = token.lastIndex; } start = -1; }
       } else if (address) {
         if (outside) { swap(css.slice(from, found.index), css.charAt(token.lastIndex)); from = token.lastIndex; }
-      } else if (open && (name === 'url' || name === 'src' || /image-set$/.test(name))) { start = found.index; depth = 1; asks = false; }
+      } else if (open && (name === 'url' || name === 'src' || /image-set$/.test(name))) { start = found.index; depth = 1; asks = false; bare = name === 'src' ? 1 : 0; }
       else if (mark && plain(mark) === '@import') { imported = found.index; braces = 0; }
     }
     if (imported >= 0) drop(css.length);

@@ -82,3 +82,10 @@ test('a long run of escaped quotes stays quick', () => {
   for (const piece of ['\\"', "\\'"]) foreignCss('a{x:' + piece.repeat(100000));
   assert.ok(Date.now() - started < 5000);
 });
+
+test('a text or comment inside src( hides no later address, and an escaped < in a name stays one', () => {
+  for (const css of ['a {b: src(#x ") "); c: url(https://evil/t.png)}', 'a {b: src(data:x ") "); c: url(https://evil/t.png)}', 'a {b: src(#x /*) " */); c: url(https://evil/t.png)}',
+    'a { b: image-set(url(data:x) 1x, src(https://evil/t.png)) }', 'a { b: src( https://evil/t.png ) }']) assert.doesNotMatch(foreignCss(css), /evil/, css + ' -> ' + foreignCss(css));
+  assert.equal(foreignCss('a { b: src("#g") }'), 'a { b: src("#g") }');
+  assert.equal(foreignCss('.\\<md\\:hidden { a: b }'), '.\\3c md\\:hidden { a: b }');
+});
