@@ -37,30 +37,42 @@
       current.warned = true;
       showToast(ui(current.unkept && this.stores ? 'take.notKept' : 'take.recoveryIncomplete'));
     },
-    /** Writes one piece of video (in order with the other writes of its segment) and the segment's note. */
-    saveChunk(current, blob) {
+    /** Writes one piece of video (in order with the other writes of its segment) and the segment's note. `made`: when the recorder made it (its event's time). */
+    saveChunk(current, blob, made) {
       if (current.finished) return;   // (data after the segment was closed: its note stays as finish left it)
       current.chunks.push(blob);
-      const seq = current.seq++, upTo = current.flushedAt != null ? current.flushedAt : Math.round(this.passed(current));
-      current.flushedAt = null;
+      const early = this.beforeFlush(current, made), seq = current.seq++;
+      const upTo = early ? Math.round(made - current.started) : current.flushedAt != null ? current.flushedAt : Math.round(this.passed(current));
+      if (!early) current.flushedAt = null;
       current.writes = current.writes.then(() => current.unkept ? null : this.ask('readwrite', store => store.put({ id: current.segment.id, seq, blob }), 'chunks')).then(written => {
         if (!written) current.unkept = true;
-        else if (!current.unkept) { current.kept = (current.kept || 0) + 1; current.keptMs = upTo; }
+        else if (!current.unkept) { current.kept = (current.kept || 0) + 1; current.keptMs = Math.max(current.keptMs || 0, upTo); }
       });   // (no piece after a gap)
       this.journal(current);
-      if (current.onFlush) current.onFlush();
+      if (!early && current.onFlush) current.onFlush();
     },
     /** Writes the note of the segment being recorded (its length and cues so far). */
     journal(current) {
       const note = Object.assign({}, current.segment, { cues: current.segment.cues.slice(), ms: current.segment.ms || Math.round(this.passed(current)) });
       current.writes = current.writes.then(async () => {
-        if (current.unkept && current.segment.retakes) { if (!current.forgotten) { current.forgotten = true; await this.forget([note.id]); } return; }   // (a retake that does not fit: the old take stays whole, also when the tab closes now)
+        if (current.unkept && current.segment.retakes) { this.dropMark(note.id); if (!current.forgotten) current.forgotten = await this.forget([note.id]) !== false; return; }   // (a retake that does not fit: the old take stays whole, also when the tab closes now)
         if (current.unkept && !current.kept) { await this.ask('readwrite', store => store.delete(note.id)); return; }   // (no video stored: no note)
         note.ms = Math.min(note.ms, current.keptMs || 0);
         note.cues = note.cues.filter((cue, at) => !at || cue[2] < note.ms);
         current.noteFailed = !await this.ask('readwrite', store => store.put(note));
         if (!current.noteFailed) current.noted = true;
       });
+    },
+    /** The key of a retake's mark in localStorage. */
+    markKey(id) { return 'deck-take-retake.' + id; },
+    /** Marks a retake as good while it records (false where the browser keeps no mark). It is kept outside the database: taking it away also works when the database refuses every write. */
+    markRetake(id) { try { localStorage.setItem(this.markKey(id), '1'); return true; } catch (error) { return false; } },
+    /** Takes the mark away: the retake failed, or it is in the take. */
+    dropMark(id) { try { localStorage.removeItem(this.markKey(id)); } catch (error) { /* no storage: no mark */ } },
+    /** True for a stored retake that lost its mark: it failed and could not be deleted, so it never replaces the old end. */
+    retakeFailed(note) {
+      if (!note.retakes || !note.retakes.marked) return false;
+      try { return localStorage.getItem(this.markKey(note.id)) === null; } catch (error) { return false; }
     },
     /** Publish the new ending, the cut and all deletions together, including when recovering a retake. */
     replaceEnd({ keep, drop }, segment) {
@@ -96,8 +108,8 @@
       const video = new Set(keys.result.map(([id]) => id));
       let notes = got.value.filter(note => note && typeof note.id === 'string' && note.ms > 0)
         .sort((first, second) => first.at - second.at).map(note => Object.assign(note, { cues: Array.isArray(note.cues) ? note.cues : [] }));
-      if (alone) await this.forget(notes.filter(note => note.retakes && !video.has(note.id)).map(note => note.id));
-      notes = notes.filter(note => video.has(note.id) && (alone || !note.retakes));
+      if (alone) await this.forget(notes.filter(note => note.retakes && (!video.has(note.id) || this.retakeFailed(note))).map(note => note.id));
+      notes = notes.filter(note => video.has(note.id) && (alone || !note.retakes) && !this.retakeFailed(note));
       const newest = notes[notes.length - 1];
       if (newest) notes = notes.filter(note => note.session === newest.session);   // (two tabs record apart: the newest take; an older one shows after Discard)
       for (const note of notes.filter(note => note.retakes)) {   // (closed during a retake: it replaces the old end if it holds video)
@@ -110,7 +122,7 @@
           this.leftInStore.push(...drop);
           this.storeIsOld = true;
           showToast(ui('take.notKept'));
-        }
+        } else this.dropMark(note.id);
         delete note.retakes;
       }
       return notes;
@@ -123,13 +135,18 @@
       if (blob.size) this.blobs.set(segment.id, blob);   // (a read that failed is tried again)
       return blob;
     },
-    /** Deletes segments: their notes, their pieces and this tab's copies. */
+    /** Deletes segments: their notes and pieces in one transaction, then this tab's copies. False when the store refused: then everything is still there. */
     async forget(ids) {
-      for (const id of ids) {
-        this.blobs.delete(id);
-        await this.ask('readwrite', store => store.delete(id));
-        await this.ask('readwrite', store => store.delete(IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER])), 'chunks');
-      }
+      if (!ids.length) return true;
+      const gone = await this.ask('readwrite', (notes, chunks) => {
+        ids.forEach(id => {
+          notes.delete(id);
+          chunks.delete(IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER]));
+        });
+      }, ['segments', 'chunks']);
+      if (!gone && this.stores) return false;   // (without a store there is only this tab's copy)
+      ids.forEach(id => { this.blobs.delete(id); this.dropMark(id); });
+      return true;
     },
 
     /** A preview copy opened by Record a take (#?take=1080&format=auto&camera=bottom-right) starts its Start card once the page has started. */

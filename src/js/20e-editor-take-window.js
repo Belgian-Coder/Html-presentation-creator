@@ -1,5 +1,5 @@
 //@ Section 20e: takeExport, the editor's Record a take window (size, file type, camera corner), takeWatch and takeHoldTalk (the talk waits while a take is paused or counts in), and the pure helpers of a take: takeJoinPlan, takeRetakeCut, takeIsWhole, takeDeckOf. The recording itself: takeRecorder in 20e-editor-take.
-//@ uses: state, stage, deck, currentScene, goToSlide, goToStep, selfRunning, cinematicOpening, slideComponents, finishQuietly, forceReflow, playStepOf, resetVideo, MEDIA_PLAYED, clamp, CONFIG, outputScope, markInterface, uiIcon, escapeHtml, runSafely, editor, editorCanvas, videoMimeChoice, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, SHORTS, shortsRange, shortsChapters, shortsEncode, slidePictures, editorRoutes, formatMinutesSeconds, DECK_ID, showToast, ui (from 01-config, 08-navigation, 08-navigation-2, 07-components-media, 07-cover-title, 20e-editor-take-shorts, 17-editor-outline-pictures-2, 17-editor-routes, 20e-editor-output-scope, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 02-state, 03-helpers, 04-texts)
+//@ uses: slideClock, state, stage, deck, currentScene, goToSlide, goToStep, selfRunning, cinematicOpening, slideComponents, finishQuietly, forceReflow, playStepOf, resetVideo, MEDIA_PLAYED, clamp, CONFIG, outputScope, markInterface, uiIcon, escapeHtml, runSafely, editor, editorCanvas, videoMimeChoice, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, SHORTS, shortsRange, shortsChapters, shortsEncode, slidePictures, editorRoutes, formatMinutesSeconds, DECK_ID, showToast, ui (from 07-fx-text, 01-config, 08-navigation, 08-navigation-2, 07-components-media, 07-cover-title, 20e-editor-take-shorts, 17-editor-outline-pictures-2, 17-editor-routes, 20e-editor-output-scope, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 02-state, 03-helpers, 04-texts)
 //@ where: editor-only
   /** A sound mixer made after a wait may start asleep in some browsers, and the track would be silent: woken. */
   function wakeSound(context) { if (context.state === 'suspended') context.resume().catch(() => {}); }
@@ -11,13 +11,14 @@
     try { removed = await takeForget(recorder); } finally { recorder.phase = 'idle'; }
     if (removed) then();
   }
-  /** Takes the whole take out of the store. False, saying why, while another tab records or once another one changed it: its retake still needs the parts. */
+  /** Takes the whole take out of the store. False, saying why, while another tab records, once another one changed it (its retake still needs the parts), or when the browser could not delete it: then the take is still whole. */
   async function takeForget(take) {
     const letGo = await takeHold(takeLockName(take.owner()));
     if (!letGo) { showToast(ui('take.recordingElsewhere')); return false; }
     try {
       if (await takeRetakenElsewhere(take)) return false;
-      await take.forget(take.segments.map(segment => segment.id).concat(take.leftInStore.splice(0)));
+      if (await take.forget(take.segments.map(segment => segment.id).concat(take.leftInStore)) === false) { showToast(ui('ai.localForgetFailed')); return false; }
+      take.leftInStore = [];
       take.storeIsOld = false;
       take.segments = [];
       return true;
@@ -67,22 +68,26 @@
     if (!locks) return Promise.resolve(none);
     return new Promise(resolve => { locks.request(name, { mode, ifAvailable: true }, lock => lock ? new Promise(release => resolve(release)) : resolve(null)).catch(() => resolve(none)); });
   }
-  /** True, saying so, when another tab retook `take` (takeRecorder) meanwhile: a second retake from this list would mix the two. Nothing in the store is touched: that tab may still record. */
-  async function takeRetakenElsewhere(take) {
-    const got = take.segments.length && await take.ask('readonly', store => store.getAll());
-    if (!take.segments.length || (!take.stores && !got)) return false;   // (nothing kept, or no storage at all)
-    const known = new Set(take.segments.map(segment => segment.id).concat(take.leftInStore || []));
-    const notes = got && Array.isArray(got.value) ? got.value : null;
-    const stored = new Map((notes || []).filter(Boolean).map(note => [note.id, note]));
-    let changed = !notes || take.segments.some(segment => {
+  /** True, saying so, when another tab retook `take` (takeRecorder) meanwhile: a second retake from this list would mix the two. Nothing in the store is touched: that tab may still record.
+      `saving` (Save video): a retake that is not finished changes nothing yet, and a take that is whole in this tab and no longer in the store can still be saved. */
+  async function takeRetakenElsewhere(take, saving) {
+    if (!take.segments.length) return false;   // (nothing kept)
+    let keys;
+    const got = await take.ask('readonly', (all, chunks) => {
+      keys = chunks.getAllKeys();   // (the same snapshot as the notes, without loading the videos)
+      return all.getAll();
+    }, ['segments', 'chunks']);
+    if (!take.stores && !got) return false;   // (no storage at all)
+    const session = take.segments[0].session, known = new Set(take.segments.map(segment => segment.id).concat(take.leftInStore || []));
+    const notes = got && Array.isArray(got.value) ? got.value.filter(Boolean) : null, video = new Set(notes ? keys.result.map(([id]) => id) : []);
+    if (saving && take.segments.every(segment => take.blobs.has(segment.id)) && !(notes || []).some(note => note.session === session)) return false;
+    const stored = new Map((notes || []).map(note => [note.id, note]));
+    const changed = !notes || take.segments.some(segment => {
       const note = stored.get(segment.id);
-      if (note) return note.ms > segment.ms;
-      return !(take.storeIsOld && take.blobs.has(segment.id));   // (a part kept only in this tab never had a stored note)
-    });
-    for (const note of (notes || []).filter(note => note && note.ms > 0 && note.session === take.segments[0].session && !known.has(note.id))) {
-      const pieces = note.retakes && await take.ask('readonly', store => store.count(IDBKeyRange.bound([note.id, 0], [note.id, Number.MAX_SAFE_INTEGER])), 'chunks');
-      if (!pieces || pieces.value) changed = true;   // (a retake left with no video changed nothing; a failed read blocks)
-    }
+      if (note && video.has(segment.id)) return note.ms > segment.ms;
+      return !(take.storeIsOld && take.blobs.has(segment.id));   // (a part kept only in this tab was never stored whole)
+    }) || notes.some(note => note.ms > 0 && note.session === session && !known.has(note.id) &&
+      (!note.retakes || (!saving && video.has(note.id) && !take.retakeFailed(note))));   // (a retake that failed or holds no video changed nothing)
     if (!changed) return false;
     showToast(ui('take.changedElsewhere'));
     return true;
@@ -140,6 +145,16 @@
         if (!this.pendingRaf.delete(id)) this.rawCancel?.call(window, id);
       };
     },
+    /** `fn` with frame times that leave out the `lost` ms of a hold, for as long as it asks for itself again (a count-up, a sweep). Another callback it asks for gets the browser's time:
+        a loop without an end takes new work by the real clock. */
+    shifted(fn, lost) {
+      const run = time => {
+        const request = window.requestAnimationFrame;
+        window.requestAnimationFrame = next => request.call(window, next === fn ? run : next);
+        try { fn(time - lost); } finally { window.requestAnimationFrame = request; }
+      };
+      return run;
+    },
     /** Restore the browser functions before releasing the waiting callbacks. */
     resumeRaf() {
       if (!this.rawRaf) return;
@@ -147,12 +162,12 @@
       window.cancelAnimationFrame = this.rawCancel;
       this.rawRaf = this.rawCancel = null;
       const now = performance.now();
-      this.pendingRaf.forEach(({ fn, at }) => window.requestAnimationFrame(time => fn(time - (now - at))));
+      this.pendingRaf.forEach(({ fn, at }) => window.requestAnimationFrame(this.shifted(fn, now - at)));
       this.pendingRaf.clear();
     },
   };
 
-  /** The talk waits: its videos, sounds, animations, opening timer and automatic advance stop. `back()` restores the slide, click and media without replaying transition or entrance (true when the talk had moved);
+  /** The talk waits: its videos, sounds, animations, text effects, opening timer and automatic advance stop. `back()` restores the slide, click and media without replaying transition or entrance (true when the talk had moved);
       `free(cancel)` lets the talk go on, or resets waiting media without playing when `cancel` is true. */
   function takeHoldTalk() {
     const { currentIndex: index, step } = state, paused = selfRunning.paused, waiting = new Set(), origin = currentScene();
@@ -171,7 +186,7 @@
         try { if (animation.playState === 'running') { animation.pause(); pausedAnimations.push(animation); } } catch (error) { /* it plays on */ }
       });
     } catch (error) { /* no getAnimations */ }
-    if (++takeWatch.holds === 1) { deck.classList.add('is-take-held'); takeWatch.pauseRaf(); }
+    if (++takeWatch.holds === 1) { deck.classList.add('is-take-held'); takeWatch.pauseRaf(); if (typeof slideClock !== 'undefined') slideClock.hold(); }
     selfRunning.paused = true;
     selfRunning.schedule();
     let freed = false;
@@ -215,7 +230,7 @@
         freed = true;
         stage.removeEventListener('play', onPlay, true);
         pausedAnimations.forEach(animation => { try { if (animation.playState === 'paused') animation.play(); } catch (error) { /* it is gone */ } });
-        if (takeWatch.holds > 0 && --takeWatch.holds === 0) { deck.classList.remove('is-take-held'); takeWatch.resumeRaf(); }
+        if (takeWatch.holds > 0 && --takeWatch.holds === 0) { deck.classList.remove('is-take-held'); takeWatch.resumeRaf(); if (typeof slideClock !== 'undefined') slideClock.goOn(); }
         const scene = currentScene();
         if (openingLeft != null && typeof cinematicOpening !== 'undefined' && cinematicOpening.scene === origin && scene === origin) {
           if (cancel) cinematicOpening.finish();

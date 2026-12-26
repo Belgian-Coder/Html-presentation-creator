@@ -56,7 +56,7 @@ test('Esc in the count: the card or the whole take comes back, the lock goes, an
     await tick(1000);
     key(takeRecorder, 'Escape');
     key(takeRecorder, 'Escape');
-    assert.deepEqual(calls.slice(2), ['composer off', 'unlock', ...(cut ? ['list'] : ['share off', 'card'])]);
+    assert.deepEqual(calls.slice(2), ['composer off', 'unlock', 'share off', cut ? 'list' : 'card']);
     assert.equal(takeRecorder.current, null);
     await tick(1000);
     assert.ok(!calls.includes('start'));
@@ -83,7 +83,7 @@ test('Stop sharing or closing the tab in the count cancels it', async () => {
     takeRecorder.begin(0, CUT);
     await tick(1000);
     if (how === 'ended') ended[0](); else takeRecorder.release();
-    assert.ok(calls.includes('unlock') && calls.includes('list'));
+    assert.ok(calls.includes('unlock') && calls.includes('share off') && calls.includes('list'));
     await tick(1000);
     assert.ok(!calls.includes('start'));
   }
@@ -252,4 +252,52 @@ test('B171: a busy or changed take turns off the retake share and microphone', a
     assert.deepEqual(stopped.sort(), busy ? ['mic', 'share'] : ['lock', 'mic', 'share']);
     assert.equal(takeRecorder.phase, 'list');
   }
+});
+
+test('I28: Stop sharing while the microphone is asked for: nothing is recorded and every device goes off', async () => {
+  for (const cut of [null, CUT]) {
+    const stopped = [], track = { readyState: 'live', addEventListener() {} };
+    const { takeRecorder, calls } = countStand({ cut, extra: { canRecordSound: () => true, microphone: { openLive: async () => { track.readyState = 'ended'; return {}; }, close: () => stopped.push('mic') } } });
+    takeRecorder.mixed = () => null;
+    takeRecorder.phase = 'asking';
+    await takeRecorder.record({ getVideoTracks: () => [track], getTracks: () => [{ stop: () => stopped.push('share') }] }, 0, 1080, cut);
+    assert.deepEqual(stopped.sort(), ['mic', 'share']);
+    assert.ok(calls.includes('unlock') && !calls.includes('start'));
+    assert.deepEqual([takeRecorder.phase, takeRecorder.current], [cut ? 'list' : 'idle', null]);
+  }
+});
+
+test('I28: Stop sharing beside the list turns the microphone and the camera off', () => {
+  const { takeRecorder } = countStand({ cut: CUT }), done = [];
+  Object.assign(takeRecorder, { release: () => done.push('off'), stop: () => done.push('stop') });
+  for (const phase of ['list', 'recording', 'asking', 'stopping']) { takeRecorder.phase = phase; takeRecorder.shareEnded(); }
+  assert.deepEqual(done, ['off', 'stop']);
+});
+
+test('I28: captions whose language is still being checked at the start go off with the take', async () => {
+  const stopped = [], liveCaptions = { on: false, startToken: 4, stop() { stopped.push(this.on); } };
+  const { takeRecorder, tick } = countStand({ extra: { liveCaptions, transcriptKeeper: { talkStarted() { liveCaptions.startToken++; } } } });
+  takeRecorder.begin(0);
+  await tick(1000); await tick(1000); await tick(1000); await tick(250);
+  assert.equal(takeRecorder.phase, 'recording');
+  takeRecorder.stopCaptions();
+  assert.deepEqual(stopped, [false]);
+});
+
+test('I27: held captions stop the recognition and its microphone, and a restart waits for the end of the hold', async () => {
+  const calls = [];
+  class Recognition { start() { calls.push('start'); } abort() { calls.push('abort'); } }
+  const { liveCaptions } = load(['liveCaptions'], { clearTimeout() {}, performance: { now: () => 0 }, microphone: { forSpeech: () => false }, releaseMicrophone: stream => { if (stream) calls.push('mic off'); } });
+  Object.assign(liveCaptions, { on: true, machine: { mode: 'server' }, trackStream: {}, Recognition: () => Recognition, speechApi: () => null, language: () => 'en' });
+  liveCaptions.listen();
+  liveCaptions.holdListening();
+  liveCaptions.listen();   // (a retry that comes meanwhile)
+  assert.deepEqual(calls, ['start', 'abort', 'mic off']);
+  await liveCaptions.listenAgain();
+  await liveCaptions.listenAgain();
+  assert.deepEqual(calls, ['start', 'abort', 'mic off', 'start']);
+  liveCaptions.holdListening();
+  liveCaptions.on = false;   // (turned off meanwhile)
+  await liveCaptions.listenAgain();
+  assert.equal(calls.filter(call => call === 'start').length, 2);
 });

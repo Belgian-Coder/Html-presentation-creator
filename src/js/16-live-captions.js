@@ -106,6 +106,7 @@
     trackStream: null,
     startToken: 0,        // changes at every start and stop (a start that waits ends when it changed)
     starting: false,
+    hushed: false,        // a take is paused: nothing is listened to until it goes on (holdListening)
     lineNo: 0,            // counts the caption lines (a new line may take a new place: display)
     rolls: {},            // per language, the first word the box shows of the line ({ start, anchor }: captionRoll)
 
@@ -259,10 +260,10 @@
         a stream that comes after a stop (the start's `token` changed) is let go at once. */
     async takeMicrophone(token = this.startToken) {
       this.dropMicrophone();
-      if (!microphone.forSpeech()) return;
+      if (this.hushed || !microphone.forSpeech()) return;
       const stream = await microphone.open();
       if (!stream) return;
-      if (!this.on || token !== this.startToken) { releaseMicrophone(stream); return; }
+      if (!this.on || this.hushed || token !== this.startToken) { releaseMicrophone(stream); return; }
       this.dropMicrophone();   // (another call's stream that came in meanwhile)
       this.trackStream = stream;
       this.track = stream.getAudioTracks()[0] || null;
@@ -271,10 +272,25 @@
     dropMicrophone() { releaseMicrophone(this.trackStream); this.trackStream = null; this.track = null; },
     /** The microphone choice changed, or the chosen one went or came back: the recognition listens to the one to use now. */
     async useMicrophone() {
-      if (!this.on) return;
+      if (!this.on || this.hushed) return;
       const token = this.startToken;
       await this.takeMicrophone(token);
       if (this.on && token === this.startToken && this.recognition) this.listen();
+    },
+    /** A take is paused: the recognition stops and its microphone goes off; a start or a retry that comes meanwhile waits too. */
+    holdListening() {
+      this.hushed = true;
+      this.quiet();
+      this.dropMicrophone();
+    },
+    /** The paused take goes on or ended: the captions that are on listen again. */
+    async listenAgain() {
+      if (!this.hushed) return;
+      this.hushed = false;
+      if (!this.on) return;
+      const token = this.startToken;
+      await this.takeMicrophone(token);
+      if (this.on && !this.hushed && token === this.startToken && this.listening()) this.listen();
     },
     /** The browser says the connection went or came back. */
     watchConnection() {
@@ -323,6 +339,7 @@
     /** (Re)starts the recognition in the mode captionMode chose; the words on show stay. */
     listen() {
       this.quiet();
+      if (this.hushed) return;   // (listenAgain starts it)
       const Recognition = this.Recognition();
       const recognition = this.recognition = new Recognition();
       const local = this.machine.mode === 'on-device';

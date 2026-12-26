@@ -1,11 +1,53 @@
-//@ Effects: kinetic, decode, split flap, word cloud, terminal (text effects).
+//@ Effects: kinetic, decode, split flap, word cloud, terminal (text effects), and slideClock, the timers of these effects (a take that is paused or counts in holds them).
 //@ uses: chartPart, effects, isKey, seededRandom, setPlainText, clamp, isCalmMotion, CONFIG, effectSend, fxRuntimeVars, longestWordLength (from 07-effects-registry, 09-controls-input, 03-helpers, 05-sync, 01-config, 07-chart-helpers)
 //@ where: shared
+  /* ---- slideClock: the timers of the text effects. While it is held (a take that is paused or counts in: takeHoldTalk) they wait, and afterwards they go on with the time they had left ---- */
+  const slideClock = {
+    holds: 0,
+    heldAt: 0,          // when the hold began
+    lost: 0,            // how long it was held in all (ms)
+    waits: new Set(),   // the timers that run: { action, every (0: once), left, due, timer }
+    /** The time in ms, without the time it was held. */
+    now() { return (this.holds ? this.heldAt : performance.now()) - this.lost; },
+    /** Runs `action` once after `ms`; gives the timer for clear(). */
+    after(action, ms) { return this.add({ action, every: 0, left: ms }); },
+    /** Runs `action` every `ms`; gives the timer for clear(). */
+    every(action, ms) { return this.add({ action, every: ms, left: ms }); },
+    /** Keeps a timer and starts it, unless the clock is held. */
+    add(wait) {
+      this.waits.add(wait);
+      if (!this.holds) this.start(wait);
+      return wait;
+    },
+    /** Starts the browser's timer for the time `wait` has left. */
+    start(wait) {
+      wait.due = performance.now() + wait.left;
+      wait.timer = setTimeout(() => {
+        if (wait.every) { wait.left = Math.max(0, wait.every - Math.max(0, performance.now() - wait.due) % wait.every); this.start(wait); } else this.waits.delete(wait);   // (a late turn does not move the next ones)
+        wait.action();
+      }, wait.left);
+    },
+    /** Ends a timer. */
+    clear(wait) { clearTimeout(wait.timer); this.waits.delete(wait); },
+    /** Holds the clock and every timer; each hold() needs its own goOn(). */
+    hold() {
+      if (this.holds++) return;
+      this.heldAt = performance.now();
+      this.waits.forEach(wait => { clearTimeout(wait.timer); wait.left = Math.max(0, wait.due - this.heldAt); });
+    },
+    /** The last hold ends: every timer goes on with the time it had left. */
+    goOn() {
+      if (!this.holds || --this.holds) return;
+      this.lost += performance.now() - this.heldAt;
+      this.waits.forEach(wait => this.start(wait));
+    },
+  };
+
   /* ---- fx-kinetic: the words rise one at a time out of a mask (css); Back shows the finished sentence ---- */
   /** Stops the timer that ends the rise. */
   function kineticStop(el) {
     if (!el._fx) return;
-    el._fx.timers.forEach(timer => clearTimeout(timer));
+    el._fx.timers.forEach(timer => slideClock.clear(timer));
     el._fx.timers = [];
     el.classList.remove('fx-kinetic-playing', 'fx-kinetic-landed');
   }
@@ -34,9 +76,9 @@
       const step = kineticStep(gap > 0 ? gap : 420, last);
       if (state.step !== step && el.parentElement) { state.step = step; fxRuntimeVars(el.parentElement, { '--kin-step': step + 'ms' }); }   // (css: the words rise this far apart; on the column, as build's sizes)
       el.classList.add('fx-kinetic-playing');   // (the words get layers of their own while they rise; css)
-      state.timers.push(setTimeout(() => el.classList.remove('fx-kinetic-playing'), base + last * step + 800));
+      state.timers.push(slideClock.after(() => el.classList.remove('fx-kinetic-playing'), base + last * step + 800));
       const key = el.querySelector('.key .split-part');
-      if (key) state.timers.push(setTimeout(() => el.classList.add('fx-kinetic-landed'), base + numberOf(key) * step + 380));   // (the key word is up: one soft glow, css)
+      if (key) state.timers.push(slideClock.after(() => el.classList.add('fx-kinetic-landed'), base + numberOf(key) * step + 380));   // (the key word is up: one soft glow, css)
     },
     /** The slide goes: stop everything and go back to the start state. */
     leave(el) {
@@ -51,7 +93,7 @@
   /** Stops the decode timer. */
   function decodeStop(el) {
     if (!el._fx) return;
-    el._fx.timers.forEach(timer => clearInterval(timer));
+    el._fx.timers.forEach(timer => slideClock.clear(timer));
     el._fx.timers = [];
   }
   /** Draws one frame: the first `done` letters are the real text, the others are glyphs picked from the seed. */
@@ -109,11 +151,11 @@
       const total = state.letters.length;
       const startDelay = 800;
       const perLetter = clamp(1600 / Math.max(total, 1), 35, 110);
-      const started = performance.now();
+      const started = slideClock.now();
       let frame = 0;
-      state.timers.push(setInterval(() => {
+      state.timers.push(slideClock.every(() => {
         frame++;
-        const done = Math.floor((performance.now() - started - startDelay) / perLetter);
+        const done = Math.floor((slideClock.now() - started - startDelay) / perLetter);
         if (done >= total) { decodeFinish(el); return; }
         decodeDraw(el, Math.max(0, done), frame);
       }, 45));
@@ -154,7 +196,7 @@
   function flapStop(el) {
     const state = el._fx;
     if (!state) return;
-    state.timers.forEach(timer => clearInterval(timer));
+    state.timers.forEach(timer => slideClock.clear(timer));
     state.timers = [];
     state.cells.forEach(cell => { cell.anims.forEach(animation => animation.cancel()); cell.anims = []; });
   }
@@ -258,7 +300,7 @@
         lastTick = Math.max(lastTick, start + count);
       });
       let tick = 0;
-      state.timers.push(setInterval(() => {
+      state.timers.push(slideClock.every(() => {
         tick++;
         plans.forEach(plan => {
           const flip = tick - plan.start + 1;   // 1 … count while this cell is flipping
@@ -360,7 +402,7 @@
   /** Stops every timer of the terminal. */
   function terminalStop(el) {
     if (!el._fx) return;
-    el._fx.timers.forEach(timer => clearTimeout(timer));
+    el._fx.timers.forEach(timer => slideClock.clear(timer));
     el._fx.timers = [];
   }
   /** Shows the first `count` commands with all their output at once; the empty prompt waits below. */
@@ -382,7 +424,7 @@
     const state = el._fx;
     const group = state.rows[index];
     const characters = Array.from(group.command.text);
-    const later = (action, milliseconds) => state.timers.push(setTimeout(action, milliseconds));
+    const later = (action, milliseconds) => state.timers.push(slideClock.after(action, milliseconds));
     state.idle.row.hidden = true;
     group.command.row.hidden = false;
     group.command.row.classList.add('is-active');

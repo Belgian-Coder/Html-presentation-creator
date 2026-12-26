@@ -127,7 +127,7 @@ test('B182: blocked New take and Close keep the Saved card and its download usab
     });
     Object.assign(takeRecorder, { segments: [{ id: 'a', ms: 500 }], release() {}, showList() { this.card = 'list'; },
       showCard(title, words, part, buttons) { this.card = new Map(buttons.map(([name, press]) => [name, press])); },
-      ask: async () => ({ value: [{ id: 'a', ms: 1000 }] }) });
+      ask: async (mode, make) => ({ value: make({ getAll: () => [{ id: 'a', ms: 1000 }] }, { getAllKeys: () => ({ result: [['a', 0]] }) }) }) });
     await takeRecorder.saved(blob, blob.type);
     const saved = takeRecorder.card;
     for (const key of ['take.newTake', 'take.closeTab']) {
