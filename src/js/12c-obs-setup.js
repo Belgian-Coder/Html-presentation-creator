@@ -62,6 +62,33 @@
     cameras: null,     // several cameras to pick from, after a press that found them
     note: '',          // what the last press did, in words
     chosen: '',        // the camera picked here (also when storage is blocked)
+    target: null,      // the camera of the last press, on top of the others: { scene, item, canvas, crop, width, height, at }
+    TARGET_KEY: DECK_ID + '-deck.obsCameraItem',
+    moving: false,
+    latest: null,      // the OBS window's last word about its camera
+
+    /** Keeps the camera Set up OBS made (also over a reload of this window; null: forgets it). */
+    keepTarget(target) {
+      this.target = target;
+      try { if (target) sessionStorage.setItem(this.TARGET_KEY, JSON.stringify(target)); else sessionStorage.removeItem(this.TARGET_KEY); } catch (error) { /* storage blocked: kept until a reload */ }
+    },
+    /** Openings of different slides may lie over each other, so the camera on top follows the one on show. `word`: the OBS window's { way, box, width, height }. */
+    async follow(word) {
+      this.latest = word;
+      if (!this.target) try { this.target = JSON.parse(sessionStorage.getItem(this.TARGET_KEY)); } catch (error) { /* none */ }
+      const target = this.target, box = word && word.box;
+      if (this.moving || this.busy || !obsLink.linked || !target || !box || word.way !== 'opening' || word.width !== target.width || word.height !== target.height) return;
+      const at = JSON.stringify(box);
+      if (at === target.at) return;
+      this.moving = true;
+      const { camera } = obsPlaces(target.canvas, target.crop, { box, width: target.width, height: target.height });
+      const done = await obsLink.request('SetSceneItemTransform', Object.assign({ sceneItemId: target.item, sceneItemTransform: camera }, target.scene));
+      this.moving = false;
+      if (this.target !== target) return;   // (a new press meanwhile)
+      if (!done) { if (obsLink.linked) this.keepTarget(null); return; }   // (OBS no longer has it)
+      this.keepTarget(Object.assign(target, { at }));
+      if (this.latest !== word) this.follow(this.latest);
+    },
 
     pause(ms) { return new Promise(done => setTimeout(done, ms)); },
     /** The OBS window answered. */
@@ -251,6 +278,8 @@
             await this.ask('SetSceneItemIndex', { sceneName, sceneItemId, sceneItemIndex: 0 });
           }
         }
+        const canvas = { width: video.baseWidth, height: video.baseHeight };
+        this.keepTarget(camera ? { scene: made.ids[sceneName] ? { sceneUuid: made.ids[sceneName] } : { sceneName }, item: camera.id, canvas, crop, width: report.width, height: report.height, at: JSON.stringify(report.box) } : null);
         step = ui('obslink.setup.step.sound');
         const sound = await this.ask('GetSpecialInputs');
         if (win.closed) throw new Error(ui('obslink.setup.noWindow'));   // (no window, nothing to capture)
@@ -258,6 +287,7 @@
         if (video.outputWidth < 1920 || video.outputHeight < 1080) todo.push(ui('obslink.setup.small', { size: video.outputWidth + ' × ' + video.outputHeight }));
         if (!['mic1', 'mic2', 'mic3', 'mic4'].some(key => sound[key])) todo.push(ui('obslink.setup.noMic'));
         if (camera && report.clash) todo.push(ui('obslink.setup.clash'));
+        if (camera && report.overlap) todo.push(ui('obslink.setup.moves'));
         todo.push(ui('obslink.setup.cue', { scene: sceneName }));
         this.say(todo.join(' '));
       } catch (error) {

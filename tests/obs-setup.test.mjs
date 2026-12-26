@@ -66,6 +66,7 @@ function standIn({ way = 'opening', hasCamera = true, cameras = ['Webcam'], sour
   const obs = { scenes: ['Scene'], inputs: sources.map(source => ({ ...source })), current: 'Scene', sent: [], stored };
   const report = { title: TITLE, way, box: hasCamera ? { x: 40, y: 250, width: 100, height: 100 } : null, width: 640, height: 360, ratio: 1, key: '#00b140', clash, ...(changed ? { changed } : {}) };
   const told = [];
+  let refused = fail;
   const items = names => ({ propertyItems: names.map(name => ({ itemName: name, itemValue: name + ':value', itemEnabled: true })) });
   const answers = {
     GetRecordStatus: () => ({ outputActive: recording }),
@@ -96,7 +97,7 @@ function standIn({ way = 'opening', hasCamera = true, cameras = ['Webcam'], sour
   const socket = { send: text => {
     const { d } = JSON.parse(text);
     obs.sent.push([d.requestType, d.requestData || {}]);
-    const ok = d.requestType !== fail;
+    const ok = d.requestType !== refused;
     setImmediate(() => obsLink.receive(socket, { op: 7, d: { requestId: d.requestId, requestStatus: { result: ok, comment: ok ? undefined : 'no luck' }, responseData: ok ? answers[d.requestType](d.requestData) : undefined } }));
   }, close() {} };
   Object.assign(obsLink, { socket, linked: true, known: new Set() });
@@ -104,7 +105,7 @@ function standIn({ way = 'opening', hasCamera = true, cameras = ['Webcam'], sour
   obsSetup.pixels = async () => picture({ inside: [640, 360], top: 70, skip: marks ? -1 : 0 });
   const types = () => obs.sent.map(([type]) => type);
   const data = type => obs.sent.filter(([name]) => name === type).map(([, value]) => value);
-  return { obs, obsSetup, obsLink, told, types, data, run: () => obsSetup.run({}), note: () => obsSetup.note };
+  return { obs, obsSetup, obsLink, told, types, data, run: () => obsSetup.run({}), refuse: type => { refused = type; }, note: () => obsSetup.note };
 }
 
 /** No request that changes or removes names a scene or source that was there before. */
@@ -456,4 +457,42 @@ test('a failed press asks for the key colour back, also when no answer with a ch
   const stand = standIn({ fail: 'SetSceneItemTransform' });
   await stand.run();
   assert.equal(stand.told.at(-1).cmd, 'revert');
+});
+
+// B150: openings that overlap cannot each hold their own camera: the one camera on top follows the slide on show
+const settle = () => new Promise(done => setTimeout(done, 20));
+const moves = stand => stand.data('SetSceneItemTransform').length;
+const word = box => ({ way: 'opening', box, width: 640, height: 360 });
+
+test('the camera moves to the opening of the slide on show, and back', async () => {
+  const stand = standIn();
+  await stand.run();
+  const before = moves(stand), whole = { x: 0, y: 0, width: 640, height: 360, radius: '0' }, small = { x: 40, y: 250, width: 100, height: 100 };
+  stand.obsSetup.follow(word(small));
+  await settle();
+  assert.equal(moves(stand), before, 'the place it has: nothing sent, hand adjustments stay');
+  stand.obsSetup.follow(word(whole));
+  stand.obsSetup.follow(word(whole));
+  await settle();
+  assert.equal(moves(stand), before + 1);
+  const moved = stand.data('SetSceneItemTransform').at(-1);
+  assert.deepEqual([moved.sceneName, moved.sceneItemTransform.boundsWidth, moved.sceneItemTransform.boundsHeight], ['Talk slides', 1920, 1080]);
+  stand.obsSetup.follow(word(small));
+  await settle();
+  assert.equal(moves(stand), before + 2);
+});
+
+test('the camera stays where it is without an opening, at another window size and after OBS lost its item', async () => {
+  const stand = standIn({ fail: '' });
+  await stand.run();
+  const before = moves(stand), box = { x: 0, y: 0, width: 640, height: 360 };
+  for (const said of [word(null), { ...word(box), way: 'window' }, { ...word(box), width: 800 }]) stand.obsSetup.follow(said);
+  await settle();
+  assert.equal(moves(stand), before);
+  stand.refuse('SetSceneItemTransform');
+  stand.obsSetup.follow(word(box));
+  await settle();
+  stand.obsSetup.follow(word({ ...box, width: 320 }));
+  await settle();
+  assert.equal(moves(stand), before + 1, 'refused once: forgotten');
 });

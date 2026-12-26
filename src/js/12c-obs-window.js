@@ -248,10 +248,14 @@
       this.showCheck(false);
       const way = this.wayNow(), band = this.youtube ? Math.round(window.innerHeight * .14) : 0;
       const places = [];
+      let overlap = false;
       const own = !scenes.length || scenes.some(scene => !scene.getAttribute('data-cam'));   // (the talk's own place, when a slide uses it)
       (own ? [cameraPlaceOf(deck.getAttribute('data-cam'))] : []).concat(scenes.map(scene => cameraPlaceFor(deck, scene))).forEach(cam => {
         const at = obsBandLayout(cam, window.innerWidth, window.innerHeight, band).box;
-        if (at && !places.some(other => at.x < other.x + other.width && other.x < at.x + at.width && at.y < other.y + other.height && other.y < at.y + at.height)) places.push(at);
+        if (!at) return;
+        const under = places.find(other => at.x < other.x + other.width && other.x < at.x + at.width && at.y < other.y + other.height && other.y < at.y + at.height);
+        if (!under) places.push(at);
+        else if (at.x !== under.x || at.y !== under.y || at.width !== under.width || at.height !== under.height) overlap = true;   // (one camera cannot wait under both: it moves with the slides)
       });
       const [box = null, ...more] = places;
       if (way !== 'window' && box && this.clash()) {
@@ -262,7 +266,7 @@
         this.last = '';
         this.update();
       }
-      return { title: document.title, way, box, ...(more.length ? { more } : {}), width: window.innerWidth, height: window.innerHeight, ratio: window.devicePixelRatio,
+      return { title: document.title, way, box, ...(more.length ? { more } : {}), ...(overlap ? { overlap } : {}), width: window.innerWidth, height: window.innerHeight, ratio: window.devicePixelRatio,
         key: OBS_KEYS[this.color], clash: way !== 'window' && !!box && this.clash(),
         ...(press && this.before && this.before.press === press ? { changed: true } : {}) };
     },
@@ -343,6 +347,7 @@
     /** Draws the pane and the camera box when anything changed, asks for or lets go of the camera. */
     update() {
       const way = this.wayNow(), layout = this.place(), frame = cameraPlaceFor(deck, currentScene()).frame, covered = this.covered(), box = covered || layout.hidden ? null : layout.box;
+      this.shownBox = layout.hidden ? null : layout.box;   // (also while covered: OBS's camera waits where the slide wants it)
       const want = way === 'window' && !!layout.box;
       if (want && !this.stream && !this.asking && !this.failed) this.acquire();
       if (!want && this.stream) this.release();   // (no camera on this slide: its light goes out)
@@ -384,7 +389,8 @@
     /** Tells the presenting window whether the camera is in use here (then it opens no second one). */
     tellOwner() {
       const way = this.wayNow();
-      sendToPeer('obs-camera', { own: way === 'later' || (way === 'window' && !!(this.stream || this.asking)), later: way === 'later', youtube: this.youtube });
+      sendToPeer('obs-camera', { own: way === 'later' || (way === 'window' && !!(this.stream || this.asking)), later: way === 'later', youtube: this.youtube,
+        way, box: this.shownBox || null, width: window.innerWidth, height: window.innerHeight });
       if (this.log) sendToPeer('obs-rows', { take: this.log.take, start: this.log.start, rows: this.log.rows });   // (the presenter view keeps them: Copy works after this window closed)
     },
     /** Asks the browser for the camera, large enough for half a screen. */
