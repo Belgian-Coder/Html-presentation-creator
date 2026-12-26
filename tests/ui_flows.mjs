@@ -229,6 +229,7 @@ import { r346 } from './ui_flows_r346.mjs';
 import { b122 } from './ui_flows_b122.mjs';
 import { b151 } from './ui_flows_b151.mjs';
 import { b181 } from './ui_flows_b181.mjs';
+import { b164 } from './ui_flows_b164.mjs';
 import { b134 } from './ui_flows_b134.mjs';
 import { r287a } from './ui_flows_r287a.mjs';
 import { r287b } from './ui_flows_r287b.mjs';
@@ -573,6 +574,7 @@ try {
     await part('b122', 3, () => b122(ctx));
     await part('b151', 3, () => b151(ctx));
     await part('b181', 3, () => b181(ctx));
+    await part('b164', 3, () => b164(ctx));
     await part('b134', 3, () => b134(ctx));
     await part('r287a', 8, () => r287a({ call, evaluate, waitFor, sleep, check, problems, startEditor }));   // (round 287, fixer A: Share and export opens with three cards and More formats..., Ctrl+K finds it for the folded copies; tests/ui_flows_r287a.mjs)
     await part('r287b', 2, () => r287b({ call, evaluate, waitFor, sleep, check, problems, startEditor, openPanel, page }));   // (round 287, fixer B: the Simple menus for a new browser, View › Show all menus, the All menus chip in Ctrl+K, a used feature's row, no tip toast over the AI assistant; tests/ui_flows_r287b.mjs)
