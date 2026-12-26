@@ -80,6 +80,7 @@ async function fullStorageTake() {
     async forget(ids) { forgotten.push(...ids); },
     showList() {},
     stopCaptions() {},
+    passed: () => 3000,
   };
   const current = { segment: { id: 's', ms: 3000, cues: [], mime: 'video/webm', partial: true }, cut: null, chunks: [], seq: 0, writes: Promise.resolve(), started: performance.now() };
   for (let n = 0; n < 3; n++) recorder.saveChunk(current, new Blob(['x']));

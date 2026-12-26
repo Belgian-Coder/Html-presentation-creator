@@ -35,17 +35,17 @@
     saveChunk(current, blob) {
       if (current.finished) return;   // (data after the segment was closed: its note stays as finish left it)
       current.chunks.push(blob);
-      const seq = current.seq++;
-      current.writes = current.writes.then(() => current.unkept ? null : this.ask('readwrite', store => store.put({ id: current.segment.id, seq, blob }), 'chunks')).then(written => { if (!written) current.unkept = true; else if (!current.unkept) current.kept = (current.kept || 0) + 1; });   // (no piece after a gap)
+      const seq = current.seq++, upTo = Math.round(this.passed(current));
+      current.writes = current.writes.then(() => current.unkept ? null : this.ask('readwrite', store => store.put({ id: current.segment.id, seq, blob }), 'chunks')).then(written => { if (!written) current.unkept = true; else if (!current.unkept) { current.kept = (current.kept || 0) + 1; current.keptMs = upTo; } });   // (no piece after a gap)
       this.journal(current);
     },
     /** Writes the note of the segment being recorded (its length and cues so far). */
     journal(current) {
-      const note = Object.assign({}, current.segment, { cues: current.segment.cues.slice(), ms: current.segment.ms || Math.round(performance.now() - current.started) });
+      const note = Object.assign({}, current.segment, { cues: current.segment.cues.slice(), ms: current.segment.ms || Math.round(this.passed(current)) });
       current.writes = current.writes.then(async () => {
         if (current.unkept && current.segment.retakes) { if (!current.forgotten) { current.forgotten = true; await this.forget([note.id]); } return; }   // (a retake that does not fit: the old take stays whole, also when the tab closes now)
         if (current.unkept && !current.kept) { await this.ask('readwrite', store => store.delete(note.id)); return; }   // (no video stored: no note)
-        if (current.unkept) note.ms = Math.min(note.ms, current.kept * 1000);
+        if (current.unkept) note.ms = Math.min(note.ms, current.kept * 1000, current.keptMs);   // (a pause makes a piece shorter than a second)
         if (await this.ask('readwrite', store => store.put(note))) current.noted = true;
       });
     },

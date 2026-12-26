@@ -13,22 +13,27 @@
 .take-slides .take-slide-time { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .narrated-start .take-slides button.is-secondary { font-size: var(--fs-md); padding: 4px 14px; }
 /* the round camera bubble: .cam-bubble, shared with the live camera (css/effects-live-camera.css) */
-/* the status bar: the red dot, the time, Camera, Move camera, Stop */
+/* the status bar: the red dot, the time, Camera, Move camera, Pause, Stop */
 .take-bar { position: fixed; left: 50%; top: 6px; transform: translateX(-50%); z-index: 95; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-surface) 92%, transparent); color: var(--color-text); font-size: var(--fs-md); box-shadow: var(--shadow-pop); }
 .take-bar .take-dot { width: 10px; height: 10px; border-radius: 50%; background: #e5484d; animation: take-pulse 1.6s ease-in-out infinite; }
 .take-bar .take-time { font-variant-numeric: tabular-nums; font-weight: 700; }
 .take-bar button { display: inline-flex; align-items: center; gap: 6px; font: inherit; padding: 4px 12px; border-radius: var(--r-pill); border: 1px solid color-mix(in srgb, var(--color-text) 20%, transparent); background: transparent; color: inherit; cursor: pointer; }
 .take-bar button[aria-pressed="true"] { background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
 .take-bar .take-stop { background: #e5484d; border-color: #e5484d; color: #fff; font-weight: 700; }
-.take-bar .take-stop .ic { width: 1em; height: 1em; fill: currentColor; }
+.take-bar .take-pause { min-width: 104px; justify-content: center; }
+.take-bar button:disabled { opacity: .5; cursor: default; }
+.take-bar :is(.take-stop, .take-pause) .ic { width: 1em; height: 1em; fill: currentColor; }
 .take-bar button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.take-bar.is-paused .take-dot { animation: none; background: currentColor; opacity: .5; }
 @keyframes take-pulse { 50% { opacity: .35; } }
 .take-source { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: 0.01; pointer-events: none; }
 .take-paint { position: absolute; left: 0; top: 0; width: 1px; height: 1px; background: #000; opacity: 0.01; pointer-events: none; }
 .take-paint.is-on { opacity: 0.02; }
 .take-bar button[hidden] { display: none; }
 .take-bar.is-tucked { opacity: 0; transition: opacity .15s; }
+.take-bar.is-tucked.is-paused { opacity: 1; }   /* (nothing records) */
 .take-bar.is-tucked:hover, .take-bar.is-tucked:focus-within { opacity: 1; }
+.take-bar.is-tucked.is-away { opacity: 0; transition: none; }
 .take-bar.is-long .take-label { color: #e5484d; font-weight: 700; }
 .editor-field.take-shorts[hidden], .editor-note.take-shorts[hidden] { display: none; }
 @media print { .take-bar { display: none !important; } }

@@ -59,6 +59,18 @@ export async function b122({ call, evaluate, waitFor, check, press, freshPage, s
     await press('z');
     await press('Escape');   // (B159: Esc ends the zoom, the take goes on)
     check(await evaluate(`${RECORDING} && !document.querySelector('.stage.is-zoomed')`), 'b159: Esc with the zoom on stopped the take or left the zoom');
+    // I27: Pause stops the clock and holds the clicker back; Space goes on at the same slide
+    const PLACE = `document.querySelector('.scene.is-active').dataset.name`, before = await evaluate(PLACE);
+    await evaluate(`document.querySelector('.take-pause').click(); 1`);
+    check(await waitFor(`!!document.querySelector('.take-bar.is-paused') && /Resume/.test(document.querySelector('.take-pause').textContent)`, 3000), 'i27: Pause does not show as paused');
+    const pausedAt = await evaluate(TIME);
+    await press('PageDown');
+    await new Promise(done => setTimeout(done, 2200));   // (fixed: the clock stands still)
+    check(await evaluate(TIME) === pausedAt, 'i27: the time runs on while paused');
+    check(await evaluate(PLACE) === before, 'i27: a clicker moved the slide while paused');
+    await press(' ');
+    check(await waitFor(`!document.querySelector('.take-bar.is-paused') && ${TIME} !== ${JSON.stringify(pausedAt)}`, 6000), 'i27: Space did not resume the take');
+    check(await evaluate(PLACE) === before, 'i27: the take resumed on another slide');
     await press('ArrowRight');
     await new Promise(done => setTimeout(done, 1200));   // (fixed: the second slide must be in the take)
     await evaluate(`document.querySelector('.take-stop').click(); 1`);
