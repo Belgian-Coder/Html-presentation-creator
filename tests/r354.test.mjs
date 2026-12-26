@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 const source = name => readFileSync(new URL('../src/js/' + name, import.meta.url), 'utf8');
 
 test('a private comment with > inside a translation is removed whole', () => {
-  const pattern = /<(?:[^<>"'=]|=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>][^\s<>]*(?![^\s<>]))|=(?!\s*[^\s<>])|"[^"]*"|'[^']*')*>/g;
+  const pattern = /<\/?[a-z][^\t\n\f\r />]*(?![^\t\n\f\r />])(?:[\t\n\f\r /]*[^\t\n\f\r />][^\t\n\f\r />=]*(?![^\t\n\f\r />=])(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*"|'[^']*'|[^\t\n\f\r >"'][^\t\n\f\r >]*(?![^\t\n\f\r >])|(?=>))|(?![\t\n\f\r ]*=)))*[\t\n\f\r /]*>/gi;
   assert.ok(source('13-copy-policy.js').includes(String(pattern)));
   assert.deepEqual('<b data-editor-note="A -> B">w</b>'.match(pattern), ['<b data-editor-note="A -> B">', '</b>']);
 });
