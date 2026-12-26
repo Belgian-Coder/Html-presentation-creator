@@ -326,6 +326,12 @@ test('with the talk camera off and a camera on another slide, setup explains why
   }
 });
 
+test('a talk camera beside a placed camera is still set up', () => {
+  const slides = [{ getAttribute: () => null, querySelector: () => ({}) }];
+  const obsWindow = obsWindowStand('opening', [], true, slides);
+  assert.equal(obsWindow.setUpReport().placedCamera, undefined);
+});
+
 test('the OBS window reports way, place, size and a key colour free of the slides', () => {
   const report = plain(obsWindowStand('opening', [0, 1]).setUpReport());
   assert.deepEqual(report, { title: TITLE, way: 'opening', box, width: 640, height: 360, ratio: 1.5, key: '#ff00ff', clash: false });
