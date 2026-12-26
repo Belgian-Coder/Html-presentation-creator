@@ -1,6 +1,6 @@
 //@ Section 20e: takeRecorder, continued: the take in this browser's store (IndexedDB: a note per segment, its video in pieces of a second) and the start from the address.
 //@ inside: const takeRecorder = { ... } (from 20e-editor-take; the object ends here)
-//@ uses: openIdb, idbRun, DECK_ID, takeDeckOf, videoAddressOptions, shortsOptions, CAMERA_CORNERS, TAKE_STORES (from 03-helpers-data, 02-state, 20e-editor-take-window, 20e-editor-video-export, 20e-editor-take-shorts, 07-fx-live-camera, 20e-editor-take)
+//@ uses: openIdb, idbRun, DECK_ID, takeDeckOf, takeHeld, takeRetakeLock, videoAddressOptions, shortsOptions, CAMERA_CORNERS, TAKE_STORES (from 03-helpers-data, 02-state, 20e-editor-take-window, 20e-editor-video-export, 20e-editor-take-shorts, 07-fx-live-camera, 20e-editor-take)
 //@ where: editor-only
     /* ---- This browser's store (IndexedDB): a note per segment, its video in pieces of a second ---- */
     stores: false,     // true once the store answered (else the take lives in this tab only)
@@ -58,6 +58,7 @@
       if (newest) notes = notes.filter(note => note.session === newest.session);   // (two tabs record apart: the newest take; an older one shows after Discard)
       for (const note of notes.filter(note => note.retakes)) {   // (closed during a retake: it replaces the old end if it holds video)
         const { keep, drop } = note.retakes;
+        if (await takeHeld(takeRetakeLock(note.id))) { notes = notes.filter(other => other !== note); continue; }   // (another tab still records it: the old take stays whole)
         if (!(await this.blobOf(note)).size) {
           notes = notes.filter(other => other !== note);
           const pieces = await this.ask('readonly', store => store.count(IDBKeyRange.bound([note.id, 0], [note.id, Number.MAX_SAFE_INTEGER])), 'chunks');

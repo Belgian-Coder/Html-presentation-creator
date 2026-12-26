@@ -4,6 +4,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+- *Record a take*: a second take tab opened during a retake leaves the old ending in place until the retake is done.
 - *Record a take*: **Enter** and **Space** press the button you are on, instead of going to the next slide.
 - *Record a take*'s list names each slide by its own heading, not its chapter.
 - *Record a take*: *Retake from here* asks first when slides recorded after it would be replaced.
