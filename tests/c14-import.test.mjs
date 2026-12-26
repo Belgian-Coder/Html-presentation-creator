@@ -107,3 +107,11 @@ test('a translation on a style element is dropped on import and never written', 
   assert.equal(style.innerHTML, 'p {}');
 });
 
+test('a translation keeps no element whose text is written out unescaped', () => {
+  let removed = '';
+  const content = { querySelectorAll: selector => { if (selector !== '*') removed = selector; return []; } };
+  const { editorLanguages } = load([['editorLanguages', '17-editor-languages.js']], { document: { createElement: () => ({ content, innerHTML: '' }) } });
+  editorLanguages.cleanHtml('<xmp><img src=x onerror=alert(1)></xmp>');
+  for (const tag of ['script', 'style', 'noscript', 'iframe', 'xmp', 'noembed', 'noframes', 'plaintext']) assert.ok(removed.split(', ').includes(tag), tag);
+});
+

@@ -250,7 +250,7 @@
     cleanHtml(html) {
       const box = document.createElement('template');
       box.innerHTML = html;
-      box.content.querySelectorAll('script, style, noscript, iframe, frame, frameset, object, embed, applet, link, meta, base, form, input, button, textarea, select, svg, math, img, picture, video, audio, source, track, canvas, template').forEach(element => element.remove());
+      box.content.querySelectorAll('script, style, noscript, xmp, noembed, noframes, plaintext, iframe, frame, frameset, object, embed, applet, link, meta, base, form, input, button, textarea, select, svg, math, img, picture, video, audio, source, track, canvas, template').forEach(element => element.remove());
       box.content.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => {
         const name = attribute.name.toLowerCase();
         const value = attribute.value.replace(/[\u0000-\u0020\u007f-\u009f\u00ad\u200b-\u200f\u2028\u2029\ufeff]/g, '');   // (the parser decoded &#9; and the like: what is left is what the browser reads)
