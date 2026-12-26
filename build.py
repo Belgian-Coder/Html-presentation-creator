@@ -718,7 +718,9 @@ def refresh_skill_part():
 def build():
     """The whole file as bytes (the PACKED_IDS blocks, the style sheet and the main script packed)."""
     page = join_parts().decode('utf-8')
-    page = DECK_TAG.sub(lambda tag: '%s data-built-from="%s">' % (tag.group(0)[:-1], source_stamp()), page, 1)   # (last in the tag: tools and tests find the deck by how it starts)
+    deck = deck_tag(page)
+    if deck:
+        page = '%s data-built-from="%s">%s' % (page[:deck.end(2) - 1], source_stamp(), page[deck.end(2):])   # (last in the tag: tools and tests find the deck by how it starts)
     return pack_code(pack_blocks(page)).encode('utf-8')
 
 
@@ -791,10 +793,16 @@ def canon(text, markup=True):
 
 def first_tag(text, pattern):
     """The first tag of the page that matches `pattern`: the same words in a comment, a script or a style are text."""
-    for found in re.finditer(r'<!--.*?-->|<(script|style)\b.*?</\1\s*>|(%s)' % pattern, text, flags=re.S):
+    other = r'''<[a-zA-Z](?:[^>"']|"[^"]*"|'[^']*')*>'''   # (any other tag, whole: a value may hold "<script>")
+    for found in re.finditer(r'<!--.*?-->|(?i:<(script|style|title|template)\b.*?</\1\s*>)|(%s)|%s' % (pattern, other), text, flags=re.S):
         if found.group(2):
             return found
     return None
+
+
+def deck_tag(text):
+    """The page's own deck tag (as the build writes it), or None."""
+    return first_tag(text, DECK_TAG.pattern)
 
 
 def clean_saved(text):
@@ -802,12 +810,12 @@ def clean_saved(text):
     text = text.replace('<!doctype html>\n<html', '<!doctype html><html', 1)
     text = text.replace('</script></body></html>', '</script>\n</body></html>')
     # (only in the #deck tag: a slide may hold the same words as text of its own)
-    deck = first_tag(text, r'''<div\b[^>]*?\sid="deck"(?:[^>"']|"[^"]*"|'[^']*')*>''')
+    deck = first_tag(text, r'''<div\b(?:[^>"']|"[^"]*"|'[^']*')*?\sid="deck"(?:[^>"']|"[^"]*"|'[^']*')*>''')
     if deck:
         tag = re.sub(r' data-(?:saved-at|spotlight|built-from)="[^"]*"', '', deck.group(0))
-        if ' data-sample-deck' not in text:   # (every file the page writes drops the sample's mark; the source is the sample: it keeps it)
+        if ' data-sample-deck' not in tag:   # (every file the page writes drops the sample's mark; the source is the sample: it keeps it)
             tag = tag.replace('<div class="deck" id="deck"', '<div class="deck" id="deck" data-sample-deck', 1)
-        text = text[:deck.start()] + tag + text[deck.end():]
+        text = text[:deck.start(2)] + tag + text[deck.end(2):]
     return text
 
 
@@ -828,7 +836,7 @@ def find_part(lines, first, at):
 
 def saved_by_editor(kept, fresh):
     """True when the file `kept` was written by the editor (its save stamp, or the sample's mark gone), so that building `fresh` over it loses work."""
-    old, new = DECK_TAG.search(kept), DECK_TAG.search(fresh)
+    old, new = deck_tag(kept), deck_tag(fresh)
     if not old:
         return False
     return ' data-saved-at=' in old.group(0) or bool(new and ' data-sample-deck' in new.group(0) and ' data-sample-deck' not in old.group(0))
@@ -865,7 +873,7 @@ def extract(saved_path, prefixes, force=False):
     """Write what a file saved by the editor changed back into src/ (only the folders in prefixes, when given).
     It stops when a part it would write changed in src/ after the file was built; `force` writes over it."""
     text = read(saved_path).decode('utf-8').replace('\r\n', '\n')   # (a file that went through a tool with Windows line ends)
-    tag = DECK_TAG.search(text)
+    tag = deck_tag(text)
     found = tag and BUILT_FROM.search(tag.group(0))
     stamp = found.group(1) if found else ''
     saved = clean_saved(text)
@@ -942,13 +950,13 @@ def extract(saved_path, prefixes, force=False):
         changed.append('slides/' + gone + ' (removed)')
     if not prefixes and os.path.isfile(OUTPUT) and os.path.samefile(saved_path, OUTPUT):   # (all of it is in src/ now: the next build may write over it)
         data = read(OUTPUT).decode('utf-8')
-        tag = DECK_TAG.search(data)
+        tag = deck_tag(data)
         if tag:
-            plain = re.sub(r' data-saved-at="[^"]*"', '', tag.group(0))
+            plain = re.sub(r' data-saved-at="[^"]*"', '', tag.group(2))
             if ' data-sample-deck' not in plain:
                 plain = plain.replace('id="deck"', 'id="deck" data-sample-deck', 1)
             plain = BUILT_FROM.sub(lambda _: ' data-built-from="%s"' % source_stamp(), plain)   # (src/ is what the file holds now)
-            write(OUTPUT, (data[:tag.start()] + plain + data[tag.end():]).encode('utf-8'))
+            write(OUTPUT, (data[:tag.start(2)] + plain + data[tag.end(2):]).encode('utf-8'))
     print('extract: %d part(s) changed%s' % (len(changed), ''.join('\n  ' + path for path in changed)))
 
 

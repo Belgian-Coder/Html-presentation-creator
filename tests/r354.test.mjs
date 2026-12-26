@@ -7,7 +7,7 @@ const source = name => readFileSync(new URL('../src/js/' + name, import.meta.url
 
 test('a private comment with > inside a translation is removed whole', () => {
   const pattern = /<\/?[a-z][^\t\n\f\r />]*(?![^\t\n\f\r />])(?:[\t\n\f\r /]*[^\t\n\f\r />][^\t\n\f\r />=]*(?![^\t\n\f\r />=])(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*"|'[^']*'|[^\t\n\f\r >"'][^\t\n\f\r >]*(?![^\t\n\f\r >])|(?=>))|(?![\t\n\f\r ]*=)))*[\t\n\f\r /]*>/gi;
-  assert.ok(source('13-copy-policy.js').includes(String(pattern)));
+  assert.ok(source('13-copy-policy.js').includes(pattern.source + '/gi'));   // (after the comments, which are stepped over)
   assert.deepEqual('<b data-editor-note="A -> B">w</b>'.match(pattern), ['<b data-editor-note="A -> B">', '</b>']);
 });
 

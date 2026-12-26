@@ -231,8 +231,8 @@
     if (hidden.size) scopes().flatMap(scope => Array.from(scope.querySelectorAll('*'))).forEach(element => Array.from(element.attributes).forEach(({ name, value }) => {
       if (!/^data-tr-/.test(name) || !/data-/i.test(value)) return;
       // (tags are read as the browser reads them: only \t\n\f\r and space split, an unquoted value may hold < quotes and =, a stray quote or bare = is a name of its own; every name and value is taken whole)
-      const cleaned = value.replace(/<\/?[a-z][^\t\n\f\r />]*(?![^\t\n\f\r />])(?:[\t\n\f\r /]*[^\t\n\f\r />][^\t\n\f\r />=]*(?![^\t\n\f\r />=])(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*"|'[^']*'|[^\t\n\f\r >"'][^\t\n\f\r >]*(?![^\t\n\f\r >])|(?=>))|(?![\t\n\f\r ]*=)))*[\t\n\f\r /]*>/gi,
-        tag => tag.replace(/(^<\/?[^\t\n\f\r />]*)|[\t\n\f\r /]*([^\t\n\f\r />][^\t\n\f\r />=]*)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*"|'[^']*'|[^\t\n\f\r >"'][^\t\n\f\r >]*)?)?/g,
+      const cleaned = value.replace(/(<!--(?:-?>|[^]*?(?:--!?>|$))|<[!?][^>]*>?)|<\/?[a-z][^\t\n\f\r />]*(?![^\t\n\f\r />])(?:[\t\n\f\r /]*[^\t\n\f\r />][^\t\n\f\r />=]*(?![^\t\n\f\r />=])(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*"|'[^']*'|[^\t\n\f\r >"'][^\t\n\f\r >]*(?![^\t\n\f\r >])|(?=>))|(?![\t\n\f\r ]*=)))*[\t\n\f\r /]*>/gi,
+        (tag, comment) => comment || tag.replace(/(^<\/?[^\t\n\f\r />]*)|[\t\n\f\r /]*([^\t\n\f\r />][^\t\n\f\r />=]*)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*"|'[^']*'|[^\t\n\f\r >"'][^\t\n\f\r >]*)?)?/g,
           (all, name, attribute, at) => (name || !hidden.has(attribute.toLowerCase()) ? all : /^(?:[\t\n\f\r />]|$)/.test(tag.slice(at + all.length)) ? '' : ' ')));
       if (cleaned !== value) element.setAttribute(name, cleaned);
     }));

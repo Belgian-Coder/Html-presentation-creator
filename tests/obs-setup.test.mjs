@@ -223,7 +223,7 @@ test('marks OBS cannot see: the step says so, the marks go and nothing stays', a
   const stand = standIn({ way: 'window', marks: false });
   await stand.run();
   assert.equal(stand.note(), 'obslink.setup.failed {"step":"obslink.setup.step.crop","why":"obslink.setup.noMarks"}');
-  assert.deepEqual(plain(stand.told.at(-1)), { cmd: 'marks' });
+  assert.deepEqual(plain(stand.told.filter(word => word.cmd !== 'revert').at(-1)), { cmd: 'marks' });
   assert.deepEqual([stand.obs.scenes, stand.obs.current], [['Scene'], 'Scene']);
 });
 
@@ -440,4 +440,20 @@ test('every further camera opening gets its own copy of the camera under the sli
   assert.equal(transforms.length, 3);
   assert.deepEqual([transforms[2].sceneItemId, transforms[2].sceneItemTransform.positionX], [77, 1500]);
   assert.deepEqual(stand.data('SetSceneItemIndex').map(item => [item.sceneItemId, item.sceneItemIndex]).at(-1), [77, 0]);
+});
+
+test('the OBS window closed while the marks are looked for: it says so, and nothing stays', async () => {
+  const stand = standIn({ way: 'window', marks: false });
+  const win = {};
+  const pixels = stand.obsSetup.pixels;
+  stand.obsSetup.pixels = async url => { win.closed = true; return pixels(url); };
+  await stand.obsSetup.run(win);
+  assert.match(stand.note(), /noWindow/);
+  assert.deepEqual(stand.obs.scenes, ['Scene']);
+});
+
+test('a failed press asks for the key colour back, also when no answer with a change was heard', async () => {
+  const stand = standIn({ fail: 'SetSceneItemTransform' });
+  await stand.run();
+  assert.equal(stand.told.at(-1).cmd, 'revert');
 });

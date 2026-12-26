@@ -25,8 +25,9 @@ test('the last OBS cue gone by wins; a backup slide\'s own cue shows while it do
 function linkedObs({ choice = 'Demo app', current = 'Slides', hold = { on: false } } = {}) {
   const demoMode = { on: false, look: { paused: false } }, audienceHold = hold, state = { blank: false, toasts: [], sent: [], pending: [] };
   const socket = { send: text => { if (socket.readyState === 3) return; const { d } = JSON.parse(text); state.sent.push(d.requestData ? d.requestData.sceneName : d.requestType); state.pending.push(d); }, close() {} };
+  const setup = {};
   const desk = { spot: '', cues: [], plan: () => ({ items: [] }), check() { obsLink.follow(desk.cues, 0, 0, 0); } };
-  const { obsLink } = load(['obsLink'], { obsSetup: {}, demoMode, operatorDesk: desk, WebSocket: function () { return socket; }, audienceHold, isBlank: () => state.blank, DECK_ID: 'x', ui: key => key, presenter: {}, obsSceneAt: (items, pos) => items[pos],
+  const { obsLink } = load(['obsLink'], { obsSetup: setup, demoMode, operatorDesk: desk, WebSocket: function () { return socket; }, audienceHold, isBlank: () => state.blank, DECK_ID: 'x', ui: key => key, presenter: {}, obsSceneAt: (items, pos) => items[pos],
     showToast: text => state.toasts.push(text), localStorage: { getItem: () => (state.chosen !== undefined ? state.chosen : typeof choice === 'function' ? choice() : choice), setItem: (key, value) => { state.chosen = value; } }, clearInterval() {} });
   obsLink.link(4455, '');   // (sets the socket's handlers)
   Object.assign(obsLink, { linked: true, known: new Set(['Slides', 'Demo app', 'Close']), current });
@@ -50,7 +51,7 @@ function linkedObs({ choice = 'Demo app', current = 'Slides', hold = { on: false
     while (state.pending.length) await answer();
     return state.sent.filter(name => !name.startsWith('Get'));
   };
-  return { obsLink, demoMode, audienceHold, state, desk, demo, answer, event, scenes, lose, relink };
+  return { setup, obsLink, demoMode, audienceHold, state, desk, demo, answer, event, scenes, lose, relink };
 }
 
 test('a demo shows the demo scene and gives the scene before back', async () => {
@@ -84,6 +85,17 @@ test('a cue scene made in OBS after the cue asked for it is switched to at once'
   while (obs.state.pending.length) await obs.answer(true, { currentProgramSceneName: 'Slides' });
   obs.scenes('SceneCreated', { sceneName: 'New' });
   assert.equal(obs.state.sent.filter(name => name === 'New').length, 2);
+});
+
+test('a scene a press of Set up OBS is making is not switched to for the cue', async () => {
+  const obs = linkedObs();
+  obs.desk.cues = ['New'];
+  obs.desk.check();
+  await obs.answer(false);
+  while (obs.state.pending.length) await obs.answer(true, { currentProgramSceneName: 'Slides' });
+  obs.setup.busy = true;
+  obs.scenes('SceneCreated', { sceneName: 'New' });
+  assert.equal(obs.state.sent.filter(name => name === 'New').length, 1);
 });
 
 test('pause, Hold and black take the demo scene off, and the demo brings it back', async () => {

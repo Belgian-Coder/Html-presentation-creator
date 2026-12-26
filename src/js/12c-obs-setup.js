@@ -99,7 +99,6 @@
         await this.pause(300);
         const report = this.heard;
         if (!report) continue;
-        if (report.changed) this.changed = true;   // (the window gave its key colour up: a press that fails gives it back)
         const now = JSON.stringify([report.width, report.height, report.ratio, report.way, report.box, report.more, report.key]);
         if (now === last) return report;
         last = now;
@@ -161,6 +160,7 @@
         const want = { width: Math.round(report.width * report.ratio), height: Math.round(report.height * report.ratio), ratio: report.ratio };
         for (let tries = 0; tries < 20; tries++) {
           await this.pause(250);
+          if (win.closed) throw new Error(ui('obslink.setup.noWindow'));
           postToWindow(win, 'obs', { cmd: 'marks', on: true });   // (slow screenshots outlast the marks' own 15 s)
           const shot = await this.ask('GetSourceScreenshot', { sourceName, imageFormat: 'png' }).catch(error => {
             if (error.late || obsLink.socket !== this.socket || !obsLink.linked) throw error;   // (no answer or no link is not a mark that is missing)
@@ -185,7 +185,7 @@
       if (made.scene) await quietly('RemoveScene', made.ids[made.scene] ? { sceneUuid: made.ids[made.scene] } : { sceneName: made.scene });
     },
     /** A press that made nothing: the OBS window takes its key colour from before again. */
-    giveKeyBack(win) { if (this.changed) postToWindow(win, 'obs', { cmd: 'revert', press: this.press }); },
+    giveKeyBack(win) { if (!win.closed) postToWindow(win, 'obs', { cmd: 'revert', press: this.press }); },   // (always: its answer may not have come; only its own press counts)
     /** Set up OBS. `win`: the OBS window, opened by the press (null: the browser blocked it). */
     async run(win) {
       if (this.busy || !obsLink.linked) return;
@@ -196,7 +196,6 @@
       this.say(ui('obslink.setup.working'));
       const made = { scene: '', inputs: [], back: '', ids: {} };
       this.press = Date.now();
-      this.changed = false;
       let step = ui('obslink.setup.step.check');
       try {
         if (!await this.idle()) { this.say(ui('obslink.setup.recording')); return; }
@@ -254,6 +253,7 @@
         }
         step = ui('obslink.setup.step.sound');
         const sound = await this.ask('GetSpecialInputs');
+        if (win.closed) throw new Error(ui('obslink.setup.noWindow'));   // (no window, nothing to capture)
         const todo = [ui('obslink.setup.done', { scene: sceneName })];
         if (video.outputWidth < 1920 || video.outputHeight < 1080) todo.push(ui('obslink.setup.small', { size: video.outputWidth + ' × ' + video.outputHeight }));
         if (!['mic1', 'mic2', 'mic3', 'mic4'].some(key => sound[key])) todo.push(ui('obslink.setup.noMic'));

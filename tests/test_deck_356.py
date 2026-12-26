@@ -26,6 +26,8 @@ class Review16(unittest.TestCase):
         self.assertEqual(clean('<b " data-editor-note="secret">a</b>'), '<b ">a</b>')   # (a stray quote)
         self.assertEqual(clean('<b title="x"" data-editor-note="secret">a</b>'), '<b title="x"">a</b>')
         self.assertEqual(clean('<b = data-editor-note="secret">a</b>'), '<b =>a</b>')   # (a bare =)
+        hidden = '<!-- <a href=" --><b data-editor-note="secret">x</b>'   # (a tag written in a comment takes nothing with it)
+        self.assertEqual(clean(hidden), '<!-- <a href=" --><b>x</b>')
         unclosed = '<b ' + 'a= ' * 5000 + 'data-x'   # (a tag that never closes is given up quickly)
         self.assertEqual(clean(unclosed), unclosed)
 

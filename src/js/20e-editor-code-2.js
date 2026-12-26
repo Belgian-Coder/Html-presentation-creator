@@ -346,20 +346,26 @@
 
   /** The kind a <style> written directly in `parent` is read as: a drawing's or formula's own, but HTML in the places that hold HTML. */
   function childKind(parent) {
-    return /^(foreignObject|desc|title|mi|mo|mn|ms|mtext)$/.test(parent.localName) && /svg|Math/.test(parent.namespaceURI) ? 'http://www.w3.org/1999/xhtml' : parent.namespaceURI;
+    const name = parent.localName, kind = parent.namespaceURI;
+    const holdsHtml = (/svg/.test(kind) && /^(foreignObject|desc|title)$/.test(name)) || (/Math/.test(kind)
+      && (/^(mi|mo|mn|ms|mtext)$/.test(name) || (name === 'annotation-xml' && /^(text\/html|application\/xhtml\+xml)$/i.test(parent.getAttribute('encoding') || ''))));
+    return holdsHtml ? 'http://www.w3.org/1999/xhtml' : kind;
   }
 
   /** CSS that opens no tag: a block's HTML is read again, maybe inside a drawing or formula where a style's text is markup. In a text or an address "<" is
       written as its CSS escape; elsewhere a space follows it, so a range such as (400px<width) stays one. */
   function noTags(css) {
-    const found = /<(?=[a-z!\/?])/gi;
-    return String(css).replace(/(\/\*[^]*?\*\/)|("(?:\\[^]|[^"\\\n])*"|'(?:\\[^]|[^'\\\n])*'|(?<![\w-])url\(\s*(?!["'\s])(?:\\[^]|[^)\\])*\))|<(?=[a-z!\/?])/gi,
-      (all, comment, text) => (text ? text.replace(found, '\\3c ') : comment ? comment.replace(found, '< ') : '< '));
+    const found = /(\\[^<])|\\?<(?=[a-z!\/?])/gi;   // (an escape already there is one "<", or stays as it is)
+    return String(css).replace(/(\/\*[^]*?(?:\*\/|$))|("(?:\\[^]|[^"\\\n\r\f])*"|'(?:\\[^]|[^'\\\n\r\f])*'|(?<![\w-])url\(\s*(?!["'\s])(?:\\[^]|[^\s"'()\\])*\s*\))|<(?=[a-z!\/?])/gi,
+      (all, comment, text) => (text ? text.replace(found, (one, escape) => escape || '\\3c ') : comment ? comment.replace(/<(?=[a-z!\/?])/gi, '< ') : '< '));
   }
 
   /** CSS from another file without what it asks the internet for: url(…), src(…) and image-set(…) of an address elsewhere become none, @import goes; files written in it (data:) and #ids stay. */
   function foreignCss(text) {
-    const strip = css => css.replace(/@import[^;]*;?/gi, '').replace(/(?<![\w-])(?:url|src)\(\s*(?!\s*["']?\s*(?:data:|#))(?:"[^"]*"|'[^']*'|[^)]*)\s*\)/gi, 'none').replace(/image-set\((?=[^;{}]*["']\s*(?:https?:)?\/\/)[^;{}]*\)/gi, 'none');
+    // a browser closes what the text leaves open, so url( and image-set( count to the end of it too; image-set takes addresses as plain texts
+    const imageSet = /image-set\((?:"(?:\\[^]|[^"\\])*"?|'(?:\\[^]|[^'\\])*'?|\((?:"[^"]*"|'[^']*'|[^()"'])*\)|[^()"';{}])*(?:\)|$)/gi;
+    const elsewhere = set => (set.replace(/(?:url|type)\((?:"[^"]*"|'[^']*'|[^)"'])*\)/gi, '').match(/"(?:\\[^]|[^"\\])*"?|'(?:\\[^]|[^'\\])*'?/g) || []).some(plain => !/^["']\s*(?:data:|#)/i.test(plain));
+    const strip = css => css.replace(/@import[^;]*;?/gi, '').replace(/(?<![\w-])(?:url|src)\(\s*(?!\s*["']?\s*(?:data:|#))(?:"[^"]*"|'[^']*'|[^)]*)\s*(?:\)|$)/gi, 'none').replace(imageSet, set => (elsewhere(set) ? 'none' : set));
 // an escaped letter reads as the letter to a browser: "u\72l(" and "u\rl(" are url(. Only letters are written out in what stays: "\:", "\}" and "<\/style>" keep their backslash.
     const read = (css, lettersOnly) => css.replace(/\\(?:([0-9a-f]{1,6})\s?|\r?\n|([^]))/gi, (all, code, sign) => {
       const at = code ? parseInt(code, 16) : 0, letter = code ? (at >= 32 && at < 127 ? String.fromCharCode(at) : '') : sign || '';

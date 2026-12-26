@@ -86,6 +86,19 @@ class CleanSavedCustomCode(unittest.TestCase):
         self.assertIn("'<div id=\"deck\">'", cleaned)
 
 
+class RealDeckTag(unittest.TestCase):
+    """Text that looks like the deck tag, in a comment, a template or a value, is not the deck."""
+
+    def test_look_alikes_are_skipped(self):
+        fake = '<div class="deck" id="deck">'
+        for before in ('<!-- %s -->' % fake, '<template>%s</template>' % fake, '<STYLE>a::after{content:\'%s\'}</STYLE>' % fake, '<meta content="<script>">'):
+            page = before + '<div class="deck" id="deck" data-saved-at="2026"><p>data-sample-deck</p></div><script></script>'
+            self.assertEqual(build.deck_tag(page).start(2), len(before), before)
+            cleaned = build.clean_saved(page)
+            self.assertIn('<div class="deck" id="deck" data-sample-deck>', cleaned, before)
+            self.assertTrue(cleaned.startswith(before), before)
+
+
 class FindPart(unittest.TestCase):
     """find_part: a part is found by its first two lines, or by its banner."""
 

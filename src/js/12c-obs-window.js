@@ -248,7 +248,8 @@
       this.showCheck(false);
       const way = this.wayNow(), band = this.youtube ? Math.round(window.innerHeight * .14) : 0;
       const places = [];
-      [cameraPlaceOf(deck.getAttribute('data-cam'))].concat(scenes.map(scene => cameraPlaceFor(deck, scene))).forEach(cam => {
+      const own = !scenes.length || scenes.some(scene => !scene.getAttribute('data-cam'));   // (the talk's own place, when a slide uses it)
+      (own ? [cameraPlaceOf(deck.getAttribute('data-cam'))] : []).concat(scenes.map(scene => cameraPlaceFor(deck, scene))).forEach(cam => {
         const at = obsBandLayout(cam, window.innerWidth, window.innerHeight, band).box;
         if (at && !places.some(other => at.x < other.x + other.width && other.x < at.x + at.width && at.y < other.y + other.height && other.y < at.y + at.height)) places.push(at);
       });

@@ -40,3 +40,12 @@ test('capitals only, a / or a quote before the comment: it goes, and words in an
   const open = '<b ' + 'a= '.repeat(5000);   // (a tag that never closes is given up quickly)
   assert.equal(clean(open + 'data-x'), open + 'data-x');
 });
+
+test('a tag written in a comment of a translation keeps no private comment after it', () => {
+  const copy = parseDocument('<html><body><section class="scene"><h2>Hi</h2></section></body></html>');
+  const heading = copy.querySelector('h2');
+  heading.setAttribute('data-tr-nl', '<!-- <a href=" --><b data-editor-note="secret">x</b>');
+  const { applyCopyPolicy } = load(['applyCopyPolicy'], { COPY_POLICY: [['view', 'attr', 'data-editor-note']] });
+  applyCopyPolicy(copy, new Set(['view']));
+  assert.equal(heading.getAttribute('data-tr-nl'), '<!-- <a href=" --><b>x</b>');
+});

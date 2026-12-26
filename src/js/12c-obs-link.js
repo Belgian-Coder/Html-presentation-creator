@@ -152,7 +152,7 @@
       }
       this.warned.delete(data.sceneName);
       this.checkScenes();
-      if (again) { operatorDesk.spot = ''; operatorDesk.check(); }
+      if (again && !obsSetup.busy) { operatorDesk.spot = ''; operatorDesk.check(); }   // (a press's own half-made scene is not the cue's yet)
     },
     /** A request to OBS; resolves with its answer, or null when OBS refused it (`refused` then gets OBS's words). */
     request(requestType, requestData, refused) {

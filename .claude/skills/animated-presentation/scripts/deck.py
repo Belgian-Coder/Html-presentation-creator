@@ -2719,7 +2719,7 @@ def selector_match(node, selector):
 def translation_without(markup, hidden):
     """HTML written as text (a translation) without the attributes named in `hidden`."""
     # tags are read as the browser reads them (as in the app): only \t\n\f\r and space split, an unquoted value may hold < quotes and =, a stray quote or bare = is a name of its own
-    tags = r"""</?[a-z][^\t\n\f\r />]*(?![^\t\n\f\r />])(?:[\t\n\f\r /]*[^\t\n\f\r />][^\t\n\f\r />=]*(?![^\t\n\f\r />=])(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*"|'[^']*'|[^\t\n\f\r >"'][^\t\n\f\r >]*(?![^\t\n\f\r >])|(?=>))|(?![\t\n\f\r ]*=)))*[\t\n\f\r /]*>"""
+    tags = r"""(<!--(?:-?>|[\s\S]*?(?:--!?>|$))|<[!?][^>]*>?)|</?[a-z][^\t\n\f\r />]*(?![^\t\n\f\r />])(?:[\t\n\f\r /]*[^\t\n\f\r />][^\t\n\f\r />=]*(?![^\t\n\f\r />=])(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*"|'[^']*'|[^\t\n\f\r >"'][^\t\n\f\r >]*(?![^\t\n\f\r >])|(?=>))|(?![\t\n\f\r ]*=)))*[\t\n\f\r /]*>"""
     attribute = r"""(^</?[^\t\n\f\r />]*)|[\t\n\f\r /]*([^\t\n\f\r />][^\t\n\f\r />=]*)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*"|'[^']*'|[^\t\n\f\r >"'][^\t\n\f\r >]*)?)?"""
 
     def drop(found):
@@ -2727,7 +2727,7 @@ def translation_without(markup, hidden):
             return found.group(0)
         return '' if re.match(r'[\t\n\f\r />]|$', found.string[found.end():]) else ' '
 
-    return re.sub(tags, lambda tag: re.sub(attribute, drop, tag.group(0)), markup, flags=re.I)
+    return re.sub(tags, lambda tag: tag.group(1) or re.sub(attribute, drop, tag.group(0)), markup, flags=re.I)
 
 
 def export_text(deck, kind, stamp):
