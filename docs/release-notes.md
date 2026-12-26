@@ -2,8 +2,16 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
-## Next release
+## 1.0.20 (26 December 2026)
 
+Imported files are cleaned more strictly, and *Set up OBS*, *Add me later* and *Find* work better.
+
+- An imported or pasted style or drawing can no longer ask the internet through more spellings of a picture address, and its style rules stay inside their own element.
+- A copy for the audience no longer keeps private words that sit in unusual hand-written translations (also with `deck.py export`).
+- **Set up OBS** copes better with a lost link, a closed window, a renamed scene or source and a zoomed window, and keeps your picked scene and corner marks. It was still tested only with stand-ins.
+- On a slide with the camera in a corner, the camera now appears in the scene **Set up OBS** makes.
+- During a demo, the audience window no longer misses a camera change, and a queued scene switch is not sent during **Hold**.
+- *First steps*: **Write the title** puts the cursor in the title with its words selected.
 - **Present with OBS:** *Save the list* (Add me later) in the presenter view saves the list again.
 - *Find* with a translation shown marks the word that *Replace* changes, also in a list point you just added.
 
