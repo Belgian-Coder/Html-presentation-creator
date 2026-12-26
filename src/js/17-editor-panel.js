@@ -51,11 +51,12 @@
         Array.from(node.attributes).forEach(({ name, value }) => {
           if (/^data-tr-/.test(name)) { if (!plain) node.setAttribute(name, editorLanguages.cleanHtml(value)); }
           else if (/^(style|filter|mask|clip-path|fill|stroke|cursor|marker(-start|-mid|-end)?)$/.test(name)) { const kept = foreignCss(value); if (kept !== value) node.setAttribute(name, kept); }   // (a drawing's own attributes take url() too)
+          else if (/^(to|from|by|values)$/.test(name) && /^(set|animate|animateTransform|animateMotion)$/.test(node.localName)) { const kept = foreignCss(value); if (kept !== value) node.setAttribute(name, kept); }   // (an animation hands these to filter, mask or cursor)
           else if ((/^(src|poster|background)$/.test(name) && outside(value)) || (name === 'srcset' && listOutside(value)) || name === 'ping') node.removeAttribute(name);
           else if (/^(xlink:)?href$/.test(name) && !node.matches('a, area') && outside(value)) node.removeAttribute(name);
           else if (name === 'data-carried-rules') { const kept = foreignCss(value); if (editorCode.isElementSheet(kept, node.getAttribute('data-carried-css'))) node.setAttribute(name, kept); else node.removeAttribute(name); }
         });
-        if (node.localName === 'style') {   // (checked as it is kept: taking an @import away can free a brace that stood in a text)
+        if (node.localName === 'style') {   // (checked as it is kept)
           const kept = foreignCss(node.textContent), own = node.getAttribute('data-element-css') ?? node.getAttribute('data-carried-css');
           const inner = own === null && (kept.trim().match(/^@scope\s*\{([\s\S]*)\}$/) || [])[1];
           if (own !== null ? !editorCode.isElementSheet(kept, own) : typeof inner !== 'string' || !editorCode.staysInSlide(inner)) node.remove();

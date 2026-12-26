@@ -23,18 +23,20 @@ const element = (localName, attributes, textContent = '') => {
   };
   return node;
 };
-// its braces are inside a text until the @import in front of them goes
-const BREAKS = '--a: "@import "; --b: "} } body { display: none } x { { "';
+// braces and @import inside a text are only words: the text stays, and the rules with it (B155)
+const WORDS = '--a: "@import "; --b: "} } body { display: none } x { { "';
+const LEAVES = '} } body { display: none } x { {';
 
-test('rules that leave their element or slide once their @import is gone are dropped', () => {
-  const own = '@scope {[data-css="a"] {' + BREAKS + '\n}}';
-  assert.equal(editorCode.isElementSheet(own, 'a'), true);
+test('rules that leave their element or slide are dropped, words about it stay', () => {
+  const scoped = rules => '@scope {[data-css="a"] {' + rules + '\n}}';
   for (const [name, mark] of [['data-element-css', 'a'], ['data-carried-css', 'a'], ['data-slide-css', '']]) {
-    const style = element('style', { [name]: mark }, name === 'data-slide-css' ? '@scope {' + BREAKS + '}' : own);
-    cleanForeign(style);
-    assert.equal(style.removed, true, name);
+    const sheet = rules => (name === 'data-slide-css' ? '@scope {' + rules + '}' : scoped(rules));
+    const out = element('style', { [name]: mark }, sheet(LEAVES)), words = element('style', { [name]: mark }, sheet(WORDS));
+    cleanForeign(out);
+    cleanForeign(words);
+    assert.deepEqual([out.removed, words.removed, words.textContent], [true, false, sheet(WORDS)], name);
   }
-  const holder = element('img', { 'data-carried-css': 'a', 'data-carried-rules': own });
+  const holder = element('img', { 'data-carried-css': 'a', 'data-carried-rules': scoped(LEAVES) });
   cleanForeign(holder);
   assert.equal(holder.getAttribute('data-carried-rules'), null);
 });
