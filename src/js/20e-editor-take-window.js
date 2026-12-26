@@ -7,12 +7,21 @@
   async function takeLetGo(recorder, then) {
     if (recorder.phase !== 'idle') return;
     recorder.phase = 'saving';
-    if (await takeRetakenElsewhere(recorder)) return;   // (another tab's retake still needs these parts)
-    await recorder.forget(recorder.segments.map(segment => segment.id).concat(recorder.leftInStore.splice(0)));
-    recorder.storeIsOld = false;
-    recorder.segments = [];
+    if (!await takeForget(recorder)) return;
     recorder.phase = 'idle';
     then();
+  }
+  /** Takes the whole take out of the store. False, saying why, while another tab records or once another one changed it: its retake still needs the parts. */
+  async function takeForget(take) {
+    const letGo = await takeHold(takeLockName(take.owner()));
+    if (!letGo) { take.showList(); showToast(ui('take.recordingElsewhere')); return false; }
+    try {
+      if (await takeRetakenElsewhere(take)) return false;
+      await take.forget(take.segments.map(segment => segment.id).concat(take.leftInStore.splice(0)));
+      take.storeIsOld = false;
+      take.segments = [];
+      return true;
+    } finally { letGo(); }
   }
   /** The deck id a take is kept under: the `deck=` of the take tab's address (the deck it was opened from), else `own`. */
   function takeDeckOf(hash, own) {
@@ -46,31 +55,25 @@
     return { keep, drop: segments.slice(keep.length).map(segment => segment.id) };
   }
   /** True when the take is one segment kept whole: its own file is the video (nothing to join). */
-  /** The lock a recording tab holds while it records the retake `id`. */
-  function takeRetakeLock(id) { return 'deck-take-retake-' + id; }
-  /** Holds the lock `name` until the returned function is called (a closed tab lets go by itself); null where the browser has no locks. */
-  function takeHold(name) {
-    const locks = typeof navigator !== 'undefined' && navigator.locks;
-    if (!locks) return Promise.resolve(null);
-    return new Promise(resolve => { locks.request(name, () => new Promise(release => resolve(release))).catch(() => resolve(null)); });
-  }
-  /** True while a tab holds the lock `name`. */
-  async function takeHeld(name) {
-    const locks = typeof navigator !== 'undefined' && navigator.locks;
-    if (!locks) return false;
-    try { return (await locks.query()).held.some(lock => lock.name === name); } catch (error) { return false; }
+  function takeIsWhole(segments) { return segments.length === 1 && (segments[0].cut == null || segments[0].cut >= segments[0].ms); }
+  /** The lock on the take of deck `owner`: a recording tab holds it (alone for a retake); a delete, or finishing a retake that was left, holds it alone. */
+  function takeLockName(owner) { return 'deck-take-' + owner; }
+  /** Takes the lock `name` now or not at all: the function that lets it go (a closed tab lets go by itself), or null while another tab holds it. Browsers without locks always get it. */
+  function takeHold(name, mode = 'exclusive') {
+    const locks = typeof navigator !== 'undefined' && navigator.locks, none = () => {};
+    if (!locks) return Promise.resolve(none);
+    return new Promise(resolve => { locks.request(name, { mode, ifAvailable: true }, lock => lock ? new Promise(release => resolve(release)) : resolve(null)).catch(() => resolve(none)); });
   }
   /** True, saying so, when another tab retook `take` (takeRecorder) meanwhile: a second retake from this list would mix the two. Nothing in the store is touched: that tab may still record. */
   async function takeRetakenElsewhere(take) {
-    const got = !take.storeIsOld && take.segments.length && await take.ask('readonly', store => store.getAll());
+    const got = take.segments.length && await take.ask('readonly', store => store.getAll());
     if (!got || !Array.isArray(got.value)) return false;
     const known = new Set(take.segments.map(segment => segment.id).concat(take.leftInStore || []));
-    if (!got.value.some(note => note && (note.ms > 0 || note.retakes) && note.session === take.segments[0].session && !known.has(note.id))) return false;
+    if (!got.value.some(note => note && note.ms > 0 && note.session === take.segments[0].session && !known.has(note.id))) return false;
     take.showList();
     showToast(ui('take.changedElsewhere'));
     return true;
   }
-  function takeIsWhole(segments) { return segments.length === 1 && (segments[0].cut == null || segments[0].cut >= segments[0].ms); }
 
   /** Joining the parts of a take waits while its tab is hidden (a hidden tab draws nothing: the picture would stand still) and goes on when it shows again. `job.hold()`
       looks now; gives back the function that ends it. */

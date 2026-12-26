@@ -6,7 +6,7 @@ import { load, plain } from './helpers.mjs';
 /** A take of two segments with a store of notes that can be read back; `size` is what each recording holds. */
 function takeStub(more = {}) {
   const forgotten = [], stored = new Map(), words = [];
-  const { takeRecorder } = load(['takeRecorder', ['takeRetakeCut', '20e-editor-take-window.js'], ['takeRetakenElsewhere', '20e-editor-take-window.js'], ['takeHeld', '20e-editor-take-window.js'], ['takeRetakeLock', '20e-editor-take-window.js']], { deck: { classList: { remove() {}, add() {} } }, document: { title: '' }, Blob, performance: { now: () => 9000 }, clearInterval() {}, clearTimeout, setTimeout, showToast: text => words.push(text),
+  const { takeRecorder } = load(['takeRecorder', ['takeRetakeCut', '20e-editor-take-window.js'], ['takeRetakenElsewhere', '20e-editor-take-window.js'], ['takeForget', '20e-editor-take-window.js'], ['takeLockName', '20e-editor-take-window.js'], ['takeHold', '20e-editor-take-window.js']], { DECK_ID: 'x', deck: { classList: { remove() {}, add() {} } }, document: { title: '' }, Blob, performance: { now: () => 9000 }, clearInterval() {}, clearTimeout, setTimeout, showToast: text => words.push(text),
     ui: (key, values) => key + (values && values.error ? ' ' + values.error : ''), ...more });
   Object.assign(takeRecorder, { phase: 'recording', options: { height: 1080 }, blobs: new Map(), showList() { this.phase = 'list'; }, card: { querySelector: () => ({}) }, showCard() {}, bar: null,
     segments: [{ id: 'a', ms: 5000, cues: [] }, { id: 'b', ms: 4000, cues: [] }], forget: async ids => { forgotten.push(...ids); ids.forEach(id => stored.delete(id)); },

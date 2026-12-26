@@ -14,8 +14,8 @@ test('Cut copies what Delete takes away', () => {
 
 test('a saved take stays stored until New take or Close tab', async () => {
   const forgotten = [], cards = [];
-  const context = load([['saved', '20e-editor-take.js'], 'takeLetGo', 'takeRetakenElsewhere'], { exportFileName: () => 'take.webm', exportStem: () => '', formatMinutesSeconds: () => '1:00', takeJoinPlan: () => ({ total: 1000 }), downloadFile() {}, transcriptKeeper: { offerForTake() {} }, ui: key => key, window: { close() {} } });
-  const recorder = { segments: [{ id: 'a' }], leftInStore: [], release() {}, ask: async () => null, forget: async ids => forgotten.push(...ids), showStart: () => cards.push('start'), showCard: (title, words, part, buttons) => cards.push(buttons) };
+  const context = load([['saved', '20e-editor-take.js'], 'takeLetGo', 'takeForget', 'takeRetakenElsewhere', 'takeLockName', 'takeHold'], { exportFileName: () => 'take.webm', exportStem: () => '', formatMinutesSeconds: () => '1:00', takeJoinPlan: () => ({ total: 1000 }), downloadFile() {}, transcriptKeeper: { offerForTake() {} }, ui: key => key, window: { close() {} } });
+  const recorder = { segments: [{ id: 'a' }], leftInStore: [], owner: () => 'x', release() {}, ask: async () => null, forget: async ids => forgotten.push(...ids), showStart: () => cards.push('start'), showCard: (title, words, part, buttons) => cards.push(buttons) };
   await context.saved.call(recorder, { type: 'video/webm', size: 10 }, 'video/webm');
   assert.deepEqual(forgotten, []);
   cards[0].find(button => button[0] === 'take.newTake')[1]();

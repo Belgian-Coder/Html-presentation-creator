@@ -1,5 +1,5 @@
 //@ Section 20: editorFind, the floating Find and replace bar (Ctrl+H / Ctrl+F): a match count, the matches lit on the slide, previous and next, Replace and Replace all.
-//@ uses: editor, editorCanvas, editorForm, editorHelp, escapeHtml, ui, uiIcon, showToast, playAgain, applyInterfaceTexts, translationMarks, deckLanguages (from 17-editor-core-editor, 18-editor-canvas, 20g-editor-form, 03-helpers, 04-texts, 03b-icons, 03c-interface, 17-editor-translate-run)
+//@ uses: cueAccess, editor, editorCanvas, editorForm, editorHelp, escapeHtml, ui, uiIcon, showToast, playAgain, applyInterfaceTexts, translationMarks, deckLanguages (from 17-editor-core-editor, 18-editor-canvas, 20g-editor-form, 03-helpers, 04-texts, 03b-icons, 03c-interface, 17-editor-translate-run)
 //@ where: editor-only
   /* ===========================================================================
      FIND AND REPLACE (editorFind; css/13 "Find and replace bar")
@@ -135,6 +135,8 @@
       shown.querySelectorAll('[data-editor-wrap]').forEach(wrap => wrap.replaceWith(...wrap.childNodes));   // (marks of the canvas, not typing: as in cleanCopy)
       shown.querySelectorAll('[contenteditable]').forEach(inner => { inner.removeAttribute('contenteditable'); inner.removeAttribute('spellcheck'); });
       editorCanvas.stripRuntime(shown);
+      cueAccess.strip(shown);
+      shown.querySelectorAll('[class=""]').forEach(inner => inner.removeAttribute('class'));
       return !editorLanguages.sameShown(deckLanguages.readUnit(shown), original);
     },
     /** True when two text nodes of `block` do not read on: a line break, a block or a part that is never looked in (a counted number, a drawing) stands between them (round 319). */

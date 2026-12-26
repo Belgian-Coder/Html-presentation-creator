@@ -88,7 +88,7 @@ function standIn({ way = 'opening', hasCamera = true, cameras = ['Webcam'], sour
     RemoveInput: data => { obs.inputs = obs.inputs.filter(input => input.inputName !== data.inputName); return {}; },
     SetInputSettings: () => ({}), SetSceneItemTransform: () => ({}), SetSceneItemIndex: () => ({}), CreateSourceFilter: () => ({}),
   };
-  const context = load(['obsAuth', 'obsSceneAt', 'obsLink', 'OBS_MARK', 'obsFindMarks', 'obsPlaces', 'obsKeyValue', 'obsFreeName', 'obsCameras', 'obsSetup'], {
+  const context = load(['obsAuth', 'obsSceneAt', 'obsLink', 'OBS_MARK', 'obsFindMarks', 'obsPlaces', 'obsKeyValue', 'obsFreeName', 'obsCameras', 'obsSpot', 'obsShape', 'obsSetup'], {
     DECK_ID: 'x', ui: (key, values) => key + (values ? ' ' + JSON.stringify(values) : ''), presenter: {}, setTimeout, clearTimeout, clearInterval() {}, showToast() {},
     localStorage: { getItem: () => obs.stored, setItem: (key, value) => { obs.stored = value; } },
     postToWindow: (win, type, payload) => { told.push(payload); if (payload.cmd === 'setup') context.obsSetup.onReport(report); },
@@ -131,7 +131,7 @@ test('the opening way: scene, window, camera, crop, fit, key and camera under th
   assert.deepEqual(stand.data('CreateSourceFilter')[0].filterSettings, { key_color_type: 'custom', key_color: 0x40B100, similarity: 230, smoothness: 60 });
   assert.equal(stand.data('SetSceneItemIndex')[0].sceneItemIndex, 0);
   assert.equal(stand.obs.current, 'Talk slides');
-  assert.deepEqual(plain(stand.told.at(-1)), { cmd: 'marks' });
+  assert.deepEqual(plain(stand.told.filter(said => said.cmd === 'marks').at(-1)), { cmd: 'marks' });
   assert.equal(stand.note(), 'obslink.setup.done {"scene":"Talk slides"} obslink.setup.cue {"scene":"Talk slides"}');
   leavesAlone(stand, ['Scene']);
 });
@@ -521,9 +521,11 @@ test('the camera stays where it is without an opening, at another window size an
   stand.refuse('SetSceneItemTransform');
   stand.obsSetup.follow(word(box));
   await settle();
-  stand.obsSetup.follow(word({ ...box, width: 320 }));
+  assert.equal(moves(stand), before + 1);
+  stand.refuse('');
+  stand.obsSetup.follow(word({ x: 40, y: 250, width: 100, height: 100, radius: '50%' }));
   await settle();
-  assert.equal(moves(stand), before + 1, 'refused once: forgotten');
+  assert.equal(moves(stand), before + 2, 'refused once: where the camera is stays unknown, so the next word sends again');
 });
 
 test('an opening with its own camera leaves the one on top; a place no camera has, as in a demo, takes it (review 24)', async () => {
@@ -560,4 +562,28 @@ test('a link lost during a move does not stop the camera following for good; a f
   stand.refuse('GetSpecialInputs');
   await stand.run();
   assert.equal(obsSetup.target, target);
+});
+
+test('another shape in the same place needs no move; a second press first takes the earlier camera home', async () => {
+  const other = { x: 500, y: 20, width: 100, height: 100, radius: '4%' };
+  const stand = standIn({ more: [other] });
+  await stand.run();
+  const before = moves(stand);
+  await stand.obsSetup.follow(word({ ...other, radius: '50%' }));
+  assert.equal(moves(stand), before, 'its copy shows, whatever its shape');
+  await stand.obsSetup.follow(word({ x: 0, y: 0, width: 640, height: 360 }));
+  const sent = moves(stand);
+  await stand.run();
+  const home = stand.data('SetSceneItemTransform').slice(sent).filter(data => data.sceneName === 'Talk slides');
+  assert.ok(home.length && home.at(-1).sceneItemTransform.boundsWidth < 1920 / 2, 'the first scene\'s camera is home again');
+});
+
+test('a key pressed while OBS is asked for its picture size stops the press', async () => {
+  const stand = standIn({ way: 'window' });
+  const report = stand.obsSetup.windowReport.bind(stand.obsSetup);
+  let asked = 0;
+  stand.obsSetup.windowReport = async (...args) => { const answer = await report(...args); return ++asked > 2 ? { ...answer, way: 'opening' } : answer; };
+  await stand.run();
+  assert.match(stand.note(), /obslink\.setup\.changed/);
+  assert.deepEqual(stand.obs.scenes, ['Scene']);
 });
