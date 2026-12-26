@@ -107,14 +107,104 @@ test('a translation on a style element is dropped on import and never written', 
   assert.equal(style.innerHTML, 'p {}');
 });
 
+/** Run the actual literal reader and writer, decoding the references used in these examples. */
+function literalEditor() {
+  const messages = [];
+  const document = { createElement: () => ({
+    content: { querySelectorAll: () => [] },
+    get innerHTML() { return this.html; },
+    set innerHTML(html) { this.html = html; this.value = html.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'); },
+  }) };
+  const app = load(['escapeHtml', 'deckLanguages', 'editorLanguages', ['cleanForeign', '17-editor-panel.js']], {
+    root: { getAttribute: () => 'en' }, document, queueMicrotask, assetRefsOf: () => [], ui: key => key, showToast: text => messages.push(text),
+    editor: { edit: work => work(), changedNodes: new Set() }, translationMarks: { ATTRIBUTE: 'data-trans-state', note() {} }, unmarkTranslated() {},
+  });
+  app.editorLanguages.useLiteralFields();
+  return { ...app, messages };
+}
+
 test('B181: a literal closing tag cannot end an xmp block when the slide is saved', () => {
-  const document = { createElement: () => ({ content: { textContent: '</XmP ><b>outside' } }) };
-  const { writeUnit } = load([['writeUnit', '04b-languages.js']], { document });
+  const { deckLanguages } = literalEditor();
   const block = element('xmp', {});
   block.matches = selector => selector.split(', ').includes('xmp');
   block.textContent = 'Original';
-  writeUnit(block, '&lt;/XmP &gt;&lt;b&gt;outside');
+  deckLanguages.writeUnit(block, '&lt;/XmP &gt;&lt;b&gt;outside');
   assert.equal(block.textContent, 'Original');
+});
+
+test('B181: project import preserves literal translations and refuses a closing tag', () => {
+  const { cleanForeign, deckLanguages, messages } = literalEditor();
+  const block = element('xmp', { lang: 'de', 'data-tr-nl': 'Voorbeeld', 'data-tr-fr': '  <b>mot</b>\n', 'data-tr-es': '&lt;/XMP&gt;' });
+  block.matches = selector => selector.split(', ').includes('xmp');
+  cleanForeign(block);
+  assert.equal(block.getAttribute('lang'), 'de');
+  assert.equal(block.getAttribute('data-tr-nl'), 'Voorbeeld');
+  assert.equal(block.getAttribute('data-tr-es'), null);
+  assert.ok(messages.some(text => text.includes('</xmp')));
+  deckLanguages.writeUnit(block, block.getAttribute('data-tr-fr'));
+  assert.equal(block.textContent, '  <b>mot</b>\n');
+});
+
+test('B181: writing back a different edit never replaces or checks a rejected translation', () => {
+  const { editorLanguages: languages, translationMarks } = literalEditor();
+  languages.code = () => 'nl';
+  translationMarks.note = () => assert.fail('marked the fallback checked');
+  const bad = '&lt;/xmp&gt;old';
+  const block = element('xmp', { 'data-tr-nl': bad, 'data-tr-orig': 'Original', 'data-editor-xmp': 'Original' });
+  block.matches = selector => ['xmp', '[data-tr-orig]'].includes(selector);
+  block.children = [];
+  block.textContent = 'Original';
+  languages.restoreFromCanvas(block);
+  assert.equal(block.getAttribute('data-tr-nl'), bad);
+  assert.equal(block.getAttribute('data-editor-xmp'), null);
+  assert.equal(block.textContent, 'Original');
+});
+
+test('B164: Find sees literal tags and refuses replacements that assemble an end tag in either language', () => {
+  const { deckLanguages, editorLanguages, messages } = literalEditor();
+  const { editorFind } = load(['escapeHtml', 'editorFind'], {
+    deckLanguages, editorLanguages, editorTools: { unmarkSample() {} }, editorLayers: { isLocked: () => false },
+  });
+  const block = element('xmp', { 'data-tr-nl': '  <b>woord</b>\n' });
+  block.textContent = 'Text </b>';
+  for (const code of ['', 'nl']) {
+    const spot = editorFind.literalSpot({}, block, code);
+    const before = spot.get();
+    assert.ok(before.includes('</b>'));
+    spot.replace(/b>/g, () => 'XmP>');
+    assert.equal(spot.get(), before);
+  }
+  assert.equal(messages.length, 2);
+  const translated = editorFind.literalSpot({}, block, 'nl');
+  translated.replace(/b>/g, () => 'i>');
+  assert.equal(translated.get(), '  <i>woord</i>\n');
+  assert.equal(block.textContent, 'Text </b>');
+});
+
+test('B181: a translation field and CSV keep literal tags and exact whitespace', async () => {
+  const { editorLanguages: languages, deckLanguages, messages } = literalEditor();
+  const block = element('xmp', {});
+  block.isConnected = true;
+  const row = { element: block, kind: 'xmp', id: 's#1', scene: element('section', { 'data-name': 's' }) };
+  Object.assign(languages, { rows: () => [row], target: 'nl', list: () => [{ code: 'nl' }] });
+  const literal = '  Nieuw <b>vet</b>\n\t&amp;  ';
+  const shown = () => languages.toText(row.kind, deckLanguages.translationOf(block, 'nl'));
+  languages.commit(row, literal, false);
+  assert.equal(shown(), literal);
+  languages.importText('id,kind,nl\ns#1,xmp,"' + literal + '\n"', 'words.csv');
+  assert.equal(shown(), literal + '\n');
+  languages.importText('id,kind,nl\ns#1,text,"\t  \n"', 'old.csv');
+  assert.equal(shown(), '\t  \n');
+  languages.commit(row, 'bad </XmP', false);
+  assert.equal(shown(), '\t  \n');
+  assert.ok(messages.some(text => text.includes('</xmp')));
+  languages.importText('id,kind,nl\ns#1,xmp,"bad </XMP>"', 'bad.csv');
+  await Promise.resolve();
+  assert.equal(shown(), '\t  \n');
+  assert.match(messages.at(-1), /<\/xmp/);
+  languages.target = 'fr';
+  languages.commit(row, '  Test :  oui !\n', false);
+  assert.equal(block.getAttribute('data-tr-fr'), '  Test :  oui !\n');
 });
 
 test('a translation keeps no element whose text is written out unescaped', () => {

@@ -1,5 +1,5 @@
 //@ Section 17: editorLanguages (translations, the Slide tab's fields): the stored form, units, rows, progress and text conversion (the object continues in 17-editor-languages-canvas).
-//@ uses: editor, deckLanguages, aiDeck, LANGUAGE_NAMES, deck, scenes, translationMarks, notesHtmlLines, noteLinesOf, notesHtmlMerged (from 17-editor-core-editor, 17-editor-core, 17-editor-ai-deck, 04b-languages, 03c-interface, 18-editor-canvas, 02-state, 17-editor-translate-run)
+//@ uses: editor, deckLanguages, aiDeck, LANGUAGE_NAMES, deck, scenes, translationMarks, notesHtmlLines, noteLinesOf, notesHtmlMerged, escapeHtml, ui, showToast (from 17-editor-core-editor, 17-editor-core, 17-editor-ai-deck, 04b-languages, 03c-interface, 18-editor-canvas, 02-state, 17-editor-translate-run, 03-helpers, 04-texts)
 //@ where: editor-only
   /* ---- Languages of the slides (the page's side is deckLanguages, section 4b) ----
      The editor's model always holds every language in its stored form: the text as written, and each translation on its
@@ -175,7 +175,7 @@
     },
     /** True when an element has a translation in any language (it stays in the list even if its words changed). */
     hasTranslations(element) { return Array.from(element.attributes).some(attribute => /^data-tr-(?!orig$)/.test(attribute.name) && attribute.value); },
-    /** The translatable parts of a slide in document order: [{ element, kind: 'title' | 'text' | 'alt' | 'note' (a chart callout) | 'notes', label }]. */
+    /** The translatable parts of a slide in document order, including literal text and chart callouts. */
     unitsOf(scene) {
       const units = [];
       if ((scene.getAttribute('data-title') || '').trim() || this.hasTranslations(scene)) units.push({ element: scene, kind: 'title', label: 'title' });
@@ -188,6 +188,10 @@
           return;
         }
         if (element.matches(this.SKIP)) return;
+        if (element.localName === 'xmp') {
+          units.push({ element, kind: 'xmp', label: 'text' });
+          return;
+        }
         if (element.matches('aside.speaker-notes')) {
           if (/\p{L}/u.test(element.textContent) || this.hasTranslations(element)) units.push({ element, kind: 'notes', label: 'notes' });
           return;
@@ -219,6 +223,7 @@
     /** Round 298: true when a row's translation in `code` is the original's words unchanged (a copy, or a name that stays the same): marked, so it is checked. */
     same(row, code) {
       const value = row.wordless ? null : deckLanguages.translationOf(row.element, code);
+      if (row.kind === 'xmp') return value === deckLanguages.readUnit(row.element);
       return value !== null && this.toText(row.kind, value).replace(/\s+/g, ' ').trim() === this.toText(row.kind, deckLanguages.readUnit(row.element)).replace(/\s+/g, ' ').trim();
     },
     /** How many parts are done in `code` (translated, or without words): { done, total }. */
@@ -228,8 +233,50 @@
     },
 
     /* ---- Words as the table and the files show them ---- */
+    /** Keep literal fields out of automatic typography and the importer's blank-cell and prose comparisons. */
+    useLiteralFields() {
+      const { commit, readFile } = this;
+      this.commit = (row, text, copied) => {
+        if (row.kind !== 'xmp' || copied) return commit.call(this, row, text, copied);
+        if (!row.element.isConnected || !this.target) return;
+        if (!this.acceptXmp(text)) {
+          const field = this.box && this.box.querySelector('.trans-row[data-row="' + this.rowList.indexOf(row) + '"] textarea');
+          if (field) field.dataset.shown = field.value = this.shownTranslation(row) ?? '';
+          return;
+        }
+        const value = this.fromText(row.kind, text);
+        if (value === (deckLanguages.translationOf(row.element, this.target) || '')) return;
+        editor.nextLabel = ui('editor.historyTranslation');
+        try { editor.edit(() => this.store(row.element, this.target, value), { node: row.element }); }
+        finally { editor.nextLabel = null; }
+      };
+      this.readFile = text => {
+        const data = readFile.call(this, text);
+        if (!data) return data;
+        const rows = this.box ? this.rowList : this.rows(), literals = rows.filter(row => row.kind === 'xmp');
+        if (!literals.length) return data;
+        const byId = new Map(rows.map(row => [row.id, row]));
+        let refused;
+        data.entries.forEach(entry => {
+          if (entry.kind && entry.kind !== 'text' && entry.kind !== 'xmp') return;
+          const direct = byId.get(entry.id);
+          const matches = row => entry.original === undefined || this.sameWords(this.toText(row.kind, deckLanguages.readUnit(row.element)), entry.original);
+          const row = direct && (entry.kind !== 'xmp' || direct.kind === 'xmp') && matches(direct) ? direct :
+            entry.original !== undefined && literals.find(item => (!entry.slide || item.scene.getAttribute('data-name') === entry.slide) && matches(item));
+          if (!row || row.kind !== 'xmp') return;
+          entry.kind = 'xmp';   // (older exports listed these fields as ordinary text)
+          if (!entry.text) return;
+          if (deckLanguages.closesXmp(entry.text)) { refused = entry.text; entry.text = ''; return; }
+          // A prepared cell is distinct from an empty string, even when it contains only indentation.
+          entry.text = { literal: this.fromText('xmp', entry.text) };
+        });
+        if (refused) queueMicrotask(() => this.acceptXmp(refused));   // (after the import summary)
+        return data;
+      };
+    },
     /** The words of a part for a person: plain text when it has no formatting, HTML when it has, a line per note for notes. */
     toText(kind, html) {
+      if (kind === 'xmp') return deckLanguages.xmpText(html);
       if (kind === 'notes') return this.noteLines(html).join('\n');
       if (kind !== 'text') return html;
       if (this.TAG_TEST.test(html)) return html;
@@ -239,7 +286,9 @@
     },
     /** What is stored for the words a person wrote (the other way round). */
     fromText(kind, text) {
+      if (kind === 'xmp' && text?.literal !== undefined) return text;
       const value = String(text).replace(/\r\n?/g, '\n');
+      if (kind === 'xmp') return escapeHtml(value);
       if (kind === 'title' || kind === 'alt' || kind === 'note') return value.replace(/\s+/g, ' ').trim();
       if (kind === 'notes') return this.notesHtml(value);
       const line = value.replace(/\s*\n\s*/g, ' ').trim();
@@ -286,12 +335,26 @@
     /** True when two pieces of HTML read the same: non-breaking and normal spaces, runs of spaces and spaces between tags do not count
         (cleanCopy writes normal spaces where a text had &nbsp;). */
     sameShown(a, b) {
+      if (b?.literal !== undefined) return a === b.literal;
       const box = document.createElement('template');
       const normal = html => { box.innerHTML = html; return box.innerHTML.replace(/&nbsp;|\u00a0/g, ' ').replace(/>\s+</g, '><').replace(/\s+/g, ' ').trim(); };
       return normal(a) === normal(b);
     },
+    /** Refuse an end tag before it can reach the model, including one assembled by a replacement. */
+    acceptXmp(words) {
+      if (!deckLanguages.closesXmp(words)) return true;
+      const message = ui('editor.statusShortUnsaved') + '. ' + ui('editor.checkFixRemove') + ' “</xmp”.';
+      showToast(message);
+      this.say(message);
+      return false;
+    },
     /** Writes (or, for no words, removes) a translation on a model element, and its state (translationMarks: the original it belongs to; how 'machine': not checked yet). True when it changed. */
     store(element, code, value, how) {
+      if (element.localName === 'xmp' && value) {
+        const words = deckLanguages.xmpText(value.literal ?? value);
+        if (!this.acceptXmp(words)) return false;
+        value = escapeHtml(words);
+      }
       const attribute = 'data-tr-' + code, before = element.getAttribute(attribute), state = element.getAttribute(translationMarks.ATTRIBUTE);
       if (!value) { if (before === null) return false; element.removeAttribute(attribute); translationMarks.note(element, code); return true; }
       if (before !== value) element.setAttribute(attribute, value);

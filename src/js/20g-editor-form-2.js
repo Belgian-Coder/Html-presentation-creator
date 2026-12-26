@@ -68,6 +68,15 @@
         if (!target) return;
         if (key[0] === 'n') { const value = target.getAttribute('data-to') || '0'; if (input.value !== value) input.value = value; input.removeAttribute('aria-invalid'); return; }
         if (key[0] === 'a') { const value = target.getAttribute(target.getAttribute('data-edit-attr')) || ''; if (input.value !== value) input.value = value; return; }
+        if (target.localName === 'xmp') {
+          input.sampleHtml = null;
+          input.setAttribute('data-placeholder', ui('editor.typeHere'));
+          input.style.whiteSpace = 'pre-wrap';
+          editorCanvas.literalKeys(input);
+          if (input.children.length || input.textContent !== target.textContent) input.textContent = target.textContent;
+          return;
+        }
+        if (input.onpaste) { input.onpaste = input.onkeydown = null; input.style.removeProperty('white-space'); }
         const words = target.textContent.replace(/\s+/g, ' ').trim();
         const sample = !!words && editorTools.isSampleElement(target);
         input.setAttribute('data-placeholder', sample ? words : ui('editor.typeHere'));
@@ -138,6 +147,8 @@
         writeTextItem({ kind: 'number', element: target }, value);
       } else if (key[0] === 'a') {
         writeTextItem({ kind: 'attribute', attribute: target.getAttribute('data-edit-attr'), element: target }, input.value.trim());
+      } else if (target.localName === 'xmp') {
+        if (!editorCanvas.literalInput(input, target)) return;
       } else {
         const html = this.fieldHtmlOf(input);
         target.innerHTML = html || input.sampleHtml || '';   // (emptied: an example text comes back, a real text is gone)
@@ -146,7 +157,7 @@
         if (!html && input.innerHTML) input.innerHTML = '';   // (only a line break left: the hint shows again)
       }
       editorCanvas.noteTyping(target);
-      if (key[0] === 't' && !this.fieldHtmlOf(input) && input.sampleHtml) target.setAttribute('data-sample', '');   // (the example came back: an example again)
+      if (key[0] === 't' && input.sampleHtml && !this.fieldHtmlOf(input)) target.setAttribute('data-sample', '');   // (the example came back: an example again)
       this.thumbLater();
     },
     /** A field gave up the keyboard: its typing is one undo step, written into the file now. */
@@ -413,4 +424,6 @@
       else if (row.bottom > bottom) this.element.scrollTop += row.bottom - bottom;
     },
   };
+  // All editor fields are defined now, including the Translations window and its file readers.
+  editorLanguages.useLiteralFields();
 /* EDITOR-ONLY-END */
