@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { load, plain, until } from './helpers.mjs';
 
 /** A recording tab with a share, a recorder and timers that run when the test says so (`tick`). */
-function countStand({ cut = null, shape = '' } = {}) {
+function countStand({ cut = null, shape = '', extra = {} } = {}) {
   const at = { now: 0 }, calls = [], timers = [], shown = [], ended = [], state = { currentIndex: 0, step: 0 }, names = ['a', 'b', 'c'];
   let recorder = null;
   class MediaRecorder {
@@ -19,7 +19,7 @@ function countStand({ cut = null, shape = '' } = {}) {
     state, currentScene: () => ({ dataset: { name: names[state.currentIndex] }, contains: () => true, querySelectorAll: () => [], getAttribute: () => null }), slideComponents: { mediaPlaces: () => [], resumeMedia() {} }, finishQuietly() {}, forceReflow() {}, playStepOf: () => 0, resetVideo() {},
     goToSlide: (index, end, restore) => { state.currentIndex = index; state.step = restore?.step ?? 0; }, restartCurrentSlide: () => { state.step = 0; }, goToStep: step => { state.step = step; },
     stage: { dataset: {}, classList: { add() {}, remove() {} }, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, getAnimations: () => [] }, selfRunning: { paused: false, schedule() {} }, deck: { classList: { add() {}, remove() {} } }, document: { title: '' }, performance: { now: () => at.now },
-    setTimeout: (run, ms) => { timers.push({ run, ms }); return timers.length; }, clearTimeout() {}, setInterval: () => 1, clearInterval() {}, audioContextClass: () => null, microphone: { close() {} }, cameraBubble: { stop() {} }, KEYS: { editor: ['e'] }, showToast() {}, ui: key => key });
+    setTimeout: (run, ms) => { timers.push({ run, ms }); return timers.length; }, clearTimeout() {}, setInterval: () => 1, clearInterval() {}, audioContextClass: () => null, microphone: { close() {} }, cameraBubble: { stop() {} }, KEYS: { editor: ['e'] }, showToast() {}, ui: key => key, ...extra });
   const display = { getVideoTracks: () => [{ readyState: 'live', addEventListener: (type, run) => ended.push(run) }], getAudioTracks: () => [], getTracks: () => [{ stop() { calls.push('share off'); } }] };
   Object.assign(takeRecorder, { phase: cut ? 'list' : 'idle', options: { height: 1080, format: 'auto', shape, crops: new Map() }, owner: () => 'x', segments: cut ? [{ id: 'old', ms: 5000, cues: [] }] : [], journal() { calls.push('note'); }, closeCard() {},
     showBar() { shown.push('bar'); }, renderBar() { shown.push(this.count); }, removeBar() { shown.push('gone'); }, showStart: problem => calls.push('card' + (problem ? ' ' + problem : '')), showList() { this.phase = 'list'; calls.push('list'); } });
@@ -174,7 +174,7 @@ test('8, 11 and 12 (count-in): animations and opening wait during count, moved s
   const windowStub = { addEventListener() {}, requestAnimationFrame: fn => { const id = ++rid; rafQueue.push({ id, fn }); return id; }, cancelAnimationFrame: id => { const at = rafQueue.findIndex(r => r.id === id); if (at >= 0) rafQueue.splice(at, 1); } };
   const goToBox = { opened: false, available: () => true, behindWindow: () => false, isOpen() { return this.opened; }, open() { this.opened = true; bar.inert = true; },
     onGlobalKey(event) { if (event.ctrlKey && event.key.toLowerCase() === 'k' && this.available() && !this.behindWindow()) { this.open(); return true; } return false; } };
-  const { takeRecorder, takeWatch } = load(['takeRecorder', 'takeHoldTalk', 'takeWatch', 'countDown'], {
+  const { takeRecorder, takeWatch } = load(['takeRecorder', 'takeHoldTalk', 'takeWatch', 'countDown', 'MEDIA_PLAYED'], {
     MediaRecorder: class { static isTypeSupported() { return true; } constructor() { this.state = 'inactive'; } addEventListener() {} start() { this.state = 'recording'; } },
     MediaStream: class {}, VIDEO_SIZES: { 1080: [1920, 1080] }, VIDEO_AUDIO_BITS: 1, videoBitrate: () => 1, videoIsTab: () => true, videoCanRecord: () => true, videoMimeChoice: () => ({ type: 'video/webm' }),
     videoShareThisTab: async () => ({ getVideoTracks: () => [{ readyState: 'live', addEventListener() {} }], getAudioTracks: () => [], getTracks: () => [{ stop() {} }] }),
@@ -209,4 +209,31 @@ test('8, 11 and 12 (count-in): animations and opening wait during count, moved s
   assert.deepEqual(goCalls, [{ index: 0, restore: { step: 0, media: [{ time: 0, playing: false }] }, instant: true }]);
   assert.equal(stage.dataset.transition, 'none');
   assert.deepEqual(finished, ['b', 'a']);
+});
+
+test('a retake cuts recognition and excludes countdown words padded past the start', async () => {
+  const heard = [];
+  const { takeRecorder, tick } = countStand({ cut: CUT, extra: {
+    transcriptKeeper: { session: {}, cut: () => heard.push('cut'), talkStarted() {} },
+    liveCaptions: { on: true, listening: () => true, listen: () => heard.push('listen') },
+  } });
+  takeRecorder.begin(1, CUT);
+  await tick(1000); await tick(1000); await tick(1000); await tick(250);
+  const { segment } = takeRecorder.current;
+  assert.deepEqual(heard, ['cut', 'listen']);
+  assert.ok(segment.countAt <= segment.at);
+  const { transcriptForTake } = load(['transcriptForTake']);
+  const lines = [{ text: 'one', start: 2800, end: 3400 }, { text: 'hello', start: 3250, end: 4000 }];
+  const out = transcriptForTake(lines, 0, [{ countAt: 0, at: 3250, ms: 1000 }]);
+  assert.deepEqual(plain(out.map(line => line.text)), ['hello']);
+});
+
+test('the first cue uses the intended slide even after navigation in the last 250 ms', async () => {
+  const { takeRecorder, state, tick } = countStand();
+  takeRecorder.begin(1);
+  await tick(1000); await tick(1000); await tick(1000);
+  state.currentIndex = 2;
+  state.step = 1;
+  await tick(250);
+  assert.deepEqual(plain(takeRecorder.current.segment.cues), [['b', 0, 0]]);
 });

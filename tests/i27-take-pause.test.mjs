@@ -7,7 +7,7 @@ import { load, plain, until } from './helpers.mjs';
 function pausedStand(options = {}, extra = {}) {
   const at = { now: 0 }, calls = [], timers = [], notes = [], state = { currentIndex: 0, step: 0 }, names = ['a', 'b', 'c'];
   const stage = { dataset: {}, classList: { add() {}, remove() {} }, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, getAnimations: () => [] }, selfRunning = { paused: false, schedule() { calls.push('advance ' + (this.paused ? 'off' : 'on')); } };
-  const { takeRecorder } = load(['takeRecorder', 'takeJoinPlan', 'takeHoldTalk', 'takeWatch'], { performance: { now: () => at.now }, state, stage, selfRunning, currentScene: () => ({ dataset: { name: names[state.currentIndex] }, contains: () => true, querySelectorAll: () => [] }),
+  const { takeRecorder, takeWatch } = load(['takeRecorder', 'takeJoinPlan', 'takeHoldTalk', 'takeWatch'], { performance: { now: () => at.now }, state, stage, selfRunning, currentScene: () => ({ dataset: { name: names[state.currentIndex] }, contains: () => true, querySelectorAll: () => [] }),
     slideComponents: { mediaPlaces: () => [], resumeMedia() {} }, finishQuietly() {}, forceReflow() {}, playStepOf: () => 0, resetVideo() {},
     goToSlide: (index, end, restore) => { state.currentIndex = index; state.step = restore?.step ?? 0; }, goToStep: step => { state.step = step; }, setTimeout: (run, ms) => timers.push({ run, ms }), clearTimeout() {}, clearInterval() {}, document: { title: '' }, Blob,
     deck: { classList: { remove() {}, add() {} } }, ui: key => key, uiIcon: () => '', escapeHtml: text => text, formatMinutesSeconds: seconds => String(seconds), shortsBar() {}, runSafely: (name, run) => run(), showToast() {}, KEYS: { editor: ['e'] }, ink: {}, pointerTools: { isPinned: () => false }, picturePopout: {}, talkEnd: {}, ...extra });
@@ -15,7 +15,7 @@ function pausedStand(options = {}, extra = {}) {
   const current = { segment: { id: 's', mime: 'video/webm', ms: 0, cues: [] }, recorder, chunks: [], seq: 0, writes: Promise.resolve(), started: 0, begun: true };
   Object.assign(takeRecorder, { phase: 'recording', options, current, stores: true, blobs: new Map(), showList() { this.phase = 'list'; }, showStart() {}, release() {}, forget: async () => {}, ask: async (mode, make, store) => ({ value: store ? 1 : make({ delete() {}, put: note => { notes.push(JSON.parse(JSON.stringify(note))); } }) }) });
   takeRecorder.mark();
-  return { takeRecorder, at, calls, timers, notes, state, current };
+  return { takeRecorder, takeWatch, at, calls, timers, notes, state, current };
 }
 /** A key press on the take; returns what became of it. */
 function key(takeRecorder, name, more = {}) {
@@ -37,7 +37,7 @@ test('two pauses: the cues, the stored notes and the length hold only recorded t
   assert.deepEqual(plain(current.segment.cues), [['a', 0, 0], ['b', 0, 5000], ['b', 1, 7000]]);
   assert.equal(current.segment.ms, 8000);
   assert.deepEqual(plain(current.segment.pauses), [[4000, 60000], [6000, 30000]]);
-  assert.deepEqual(notes.map(note => note.ms), [0, 4000, 5000, 7000], 'a tab closed while paused keeps the length up to the pause');
+  assert.deepEqual(notes.map(note => note.ms), [0, 4000, 4000, 4000], 'a tab closed while paused keeps the length up to the pause');
 });
 
 test('a talk that moved while paused comes back to its slide and click before the recorder goes on', () => {
@@ -260,7 +260,7 @@ test('8: leaving a slide while paused restores it without transition or entrance
   const clip = { paused: false, currentTime: 4.2, pause() { this.paused = true; }, play() { this.paused = false; return Promise.resolve(); }, getAttribute: () => null };
   const stage = { dataset: { transition: 'push' }, classList: { add: c => stageClasses.add(c), remove: c => stageClasses.delete(c) }, querySelectorAll: () => [clip], addEventListener() {}, removeEventListener() {}, getAnimations: () => [] };
   const { takeHoldTalk } = load(['takeHoldTalk', 'takeWatch'], {
-    state, stage, deck: { classList: { add() {}, remove() {} } }, selfRunning: { paused: false, schedule() {} },
+    MEDIA_PLAYED: 'video, audio', state, stage, deck: { classList: { add() {}, remove() {} } }, selfRunning: { paused: false, schedule() {} },
     currentScene: () => state.currentIndex === 1 ? origin : other,
     slideComponents: { mediaPlaces: s => [{ time: clip.currentTime, playing: !clip.paused }], resumeMedia() {} },
     goToSlide: (index, end, restore) => { calls.push({ index, end, restore: plain(restore), instant: stageClasses.has('is-take-instant') }); state.currentIndex = index; state.step = restore?.step ?? 0; clip.currentTime = restore?.media?.[0]?.time ?? 0; },
@@ -337,9 +337,9 @@ test('11: slide animations, cinematic opening timer and rAF count-ups pause duri
   takeWatch.watch();
   cinematicOpening.start(scene);
   const seen = [];
-  windowStub.requestAnimationFrame(t => seen.push(t));
   now = 1000;
   const held = takeHoldTalk();
+  windowStub.requestAnimationFrame(t => seen.push(t));
   assert.equal(deckClasses.has('is-take-held'), true);
   assert.equal(anim.playState, 'paused');
   assert.equal(timers.length, 0, 'cinematic opening timer waits during pause');
@@ -421,4 +421,101 @@ test('8: the same slide moved by a click comes back without transition, its clip
   assert.deepEqual(seen, [true, 'finished']);
   assert.equal(clip.currentTime, 3.5);
   assert.equal(classes.size, 0);
+});
+
+test('a pause without a flush warns before the tab can lose the last 700 ms', async () => {
+  const warnings = [];
+  const { takeRecorder, at, current, timers } = pausedStand({}, { showToast: text => warnings.push(text) });
+  at.now = 1000;
+  takeRecorder.saveChunk(current, new Blob(['first']));
+  await current.writes;
+  at.now = 1700;
+  const paused = takeRecorder.pause();
+  timers.find(timer => timer.ms === 1000).run();
+  await paused;
+  assert.equal(current.keptMs, 1000);
+  assert.deepEqual(warnings, ['take.recoveryIncomplete']);
+});
+
+test('Shorts resume rechecks the slide and click after the bar settles', () => {
+  const { takeRecorder, state, timers, current } = pausedStand({ shape: 'shorts' });
+  takeRecorder.pause();
+  takeRecorder.resume();
+  state.currentIndex = 2;
+  state.step = 1;
+  timers.find(timer => timer.ms === takeRecorder.SETTLE_MS).run();
+  assert.equal(current.recorder.state, 'recording');
+  assert.deepEqual([state.currentIndex, state.step], [0, 0]);
+  assert.deepEqual(plain(current.segment.cues), [['a', 0, 0]]);
+});
+
+test('an empty pause flush reports an earlier failed write once', async () => {
+  const warnings = [];
+  const { takeRecorder, current } = pausedStand({}, { showToast: text => warnings.push(text) });
+  takeRecorder.ask = async () => null;
+  takeRecorder.saveChunk(current, new Blob(['lost']));
+  await current.writes;
+  assert.deepEqual(warnings, []);
+  const paused = takeRecorder.pause();
+  current.onFlush();
+  await paused;
+  assert.deepEqual(warnings, ['take.notKept']);
+});
+
+test('a late successful flush journals only the recorded part and its cues', async () => {
+  const { takeRecorder, at, current, notes, state } = pausedStand();
+  at.now = 1700;
+  takeRecorder.pause();
+  at.now = 2700;
+  takeRecorder.resume();
+  at.now = 3000;
+  state.currentIndex = 1;
+  takeRecorder.mark();
+  at.now = 3300;
+  takeRecorder.saveChunk(current, new Blob(['late']));
+  await current.writes;
+  assert.deepEqual(notes.map(note => note.ms), [0, 0, 1700]);
+  assert.deepEqual(notes.at(-1).cues, [['a', 0, 0]]);
+});
+
+test('only a hold intercepts frames and native ids still cancel during it', () => {
+  const cancelled = [], request = () => 1, cancel = id => cancelled.push(id);
+  const window = { requestAnimationFrame: request, cancelAnimationFrame: cancel };
+  const { takeRecorder, current, takeWatch } = pausedStand({}, { window, currentScene: () => ({ dataset: { name: 'a' }, getAttribute: () => null }) });
+  takeWatch.watch();
+  assert.equal(window.requestAnimationFrame, request);
+  assert.equal(window.cancelAnimationFrame, cancel);
+  for (const stop of [false, true]) {
+    const id = window.requestAnimationFrame(() => {});
+    takeRecorder.pause();
+    assert.notEqual(window.requestAnimationFrame, request);
+    const queued = window.requestAnimationFrame(() => {});
+    window.cancelAnimationFrame(id);
+    window.cancelAnimationFrame(queued);
+    if (stop) current.held.free(true); else takeRecorder.resume();
+    assert.equal(window.requestAnimationFrame, request);
+    assert.equal(window.cancelAnimationFrame, cancel);
+  }
+  assert.deepEqual(cancelled, [1, 1]);
+});
+
+test('resume restores a seek even on the same slide and click', () => {
+  const clip = { currentTime: 4, paused: true };
+  const scene = { dataset: { name: 'a' }, querySelectorAll: () => [clip] };
+  const { takeRecorder } = pausedStand({}, { MEDIA_PLAYED: 'video', currentScene: () => scene,
+    slideComponents: { mediaPlaces: () => [{ time: clip.currentTime, playing: false }] } });
+  takeRecorder.pause();
+  clip.currentTime = 1;
+  takeRecorder.resume();
+  assert.equal(clip.currentTime, 4);
+});
+
+test('Ctrl+K and Cmd+K cannot move focus to the browser during recording or pause', () => {
+  const { takeRecorder } = pausedStand();
+  for (const paused of [false, true]) {
+    if (paused) takeRecorder.pause();
+    for (const modifier of [{ ctrlKey: true }, { metaKey: true }]) {
+      assert.deepEqual(key(takeRecorder, 'k', modifier), { stopped: true, prevented: true });
+    }
+  }
 });

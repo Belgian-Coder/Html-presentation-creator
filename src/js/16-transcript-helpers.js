@@ -129,6 +129,7 @@
     (segments || []).forEach(segment => {
       const ms = Math.max(0, Number(segment.ms) || 0), end = segment.cut == null ? ms : Math.max(0, Math.min(ms, segment.cut));
       let at = 0, clock = Number(segment.at) || 0;
+      if (segment.countAt != null) pauses.push([segment.countAt, clock]);
       (segment.pauses || []).concat([[end, 0]]).forEach(([pause, length]) => {   // (what was recorded up to each pause, then up to the end)
         const to = Math.min(pause, end);
         if (to > at) pieces.push({ segment, from: clock, to: clock + to - at, start: total + at });

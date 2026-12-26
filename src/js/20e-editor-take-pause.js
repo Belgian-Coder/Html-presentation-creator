@@ -6,6 +6,7 @@
     /** 3, 2, 1 in the bar while the talk waits at the slide; then the count goes and has left the shared picture before this ends. False when it was cancelled. */
     async countIn(current) {
       this.phase = 'counting';
+      current.segment.countAt = Date.now();
       const held = current.held = takeHoldTalk(), goesOn = () => this.current === current;
       this.showBar();
       if (!await countDown(left => { this.count = left; this.renderBar(); }, goesOn)) return false;
@@ -15,6 +16,8 @@
       if (held.back()) this.composer?.snap?.();
       await new Promise(done => setTimeout(done, this.SETTLE_MS));
       if (!goesOn()) return false;
+      if (held.back()) this.composer?.snap?.();
+      this.hearAfresh();
       current.held = held.free();
       return true;
     },
@@ -44,15 +47,16 @@
       try { current.recorder.pause(); } catch (error) { return; }   // (it has just stopped: finish follows)
       current.pausedAt = performance.now();
       current.flushedAt = Math.round(this.passed(current));
+      const target = current.flushedAt;
       current.pausing = true;
       current.held = takeHoldTalk();
       this.hearAfresh();
       let timer = 0;
       const flushed = new Promise(resolve => {
-        current.onFlush = () => { clearTimeout(timer); current.onFlush = null; resolve(); };
-        timer = setTimeout(() => { if (current.onFlush) current.onFlush(); }, 1000);
+        const finish = current.onFlush = () => { clearTimeout(timer); current.onFlush = null; resolve(); };
+        timer = setTimeout(() => { if (current.onFlush === finish) finish(); }, 1000);
       });
-      try { current.recorder.requestData(); } catch (error) { current.flushedAt = null; if (current.onFlush) current.onFlush(); }   // (a tab closed while paused loses nothing)
+      try { current.recorder.requestData(); } catch (error) { current.flushedAt = null; if (current.onFlush) current.onFlush(); }
       this.tick();
       this.renderBar();
       return flushed.then(() => current.writes).then(() => {
@@ -60,6 +64,7 @@
         current.pausing = false;
         this.tick();
         this.renderBar();
+        if (current.unkept || current.noteFailed || (current.keptMs || 0) < target) this.warnRecovery(current);
       });
     },
     /** Resume: the talk is at the slide and click where it paused, and the recorder goes on. A moment later when the picture must change first (the tucked bar goes, or the slide comes back). */
@@ -82,6 +87,7 @@
     /** The recorder goes on after a pause; the pause is left out of the clock and noted for the subtitles. */
     goOn(current) {
       if (this.current !== current || this.phase !== 'recording') return;   // (stopped meanwhile)
+      if (current.held.back()) this.composer?.snap?.();
       try { current.recorder.resume(); } catch (error) { return; }   // (it has just stopped: finish follows)
       this.hearAfresh();   // (words said during the pause are dropped or make lines of their own)
       current.warned = false;

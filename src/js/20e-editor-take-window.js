@@ -98,11 +98,8 @@
     dueAt: 0,
     openingDueAt: 0,
     holds: 0,
-    nextRaf: 1,
-    currentOffset: 0,
-    pendingRaf: new Map(),   // id -> { fn, offset, pausedAt, realId }
-    rawRaf: null,
-    rawCancel: null,
+    nextRaf: -1,   // native frame ids are unsigned
+    pendingRaf: new Map(),
     watch() {
       if (this.watched) return;
       this.watched = true;
@@ -121,47 +118,30 @@
           this.openingDueAt = cinematicOpening.scene ? performance.now() + cinematicOpening.durationMs : 0;
         };
       }
-      if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
-        this.rawRaf = window.requestAnimationFrame.bind(window);
-        this.rawCancel = typeof window.cancelAnimationFrame === 'function' ? window.cancelAnimationFrame.bind(window) : () => {};
-        window.requestAnimationFrame = fn => {
-          const id = this.nextRaf++, entry = { fn, offset: this.currentOffset, pausedAt: 0, realId: 0 };
-          this.pendingRaf.set(id, entry);
-          if (this.holds > 0) entry.pausedAt = performance.now();
-          else this.scheduleRaf(id, entry);
-          return id;
-        };
-        window.cancelAnimationFrame = id => {
-          const entry = this.pendingRaf.get(id);
-          if (!entry) return;
-          this.pendingRaf.delete(id);
-          if (entry.realId) this.rawCancel(entry.realId);
-        };
-      }
     },
-    scheduleRaf(id, entry) {
-      entry.realId = this.rawRaf(now => {
-        if (!this.pendingRaf.delete(id)) return;
-        const before = this.currentOffset;
-        this.currentOffset = entry.offset;
-        try { entry.fn(now - entry.offset); } finally { this.currentOffset = before; }
-      });
-    },
+    /** Queue only frames requested during this hold. Earlier native requests remain cancellable. */
     pauseRaf() {
-      if (!this.rawRaf) return;
-      const now = performance.now();
-      this.pendingRaf.forEach(entry => {
-        if (entry.realId) { this.rawCancel(entry.realId); entry.realId = 0; }
-        if (!entry.pausedAt) entry.pausedAt = now;
-      });
+      if (typeof window === 'undefined' || !window.requestAnimationFrame) return;
+      this.rawRaf = window.requestAnimationFrame;
+      this.rawCancel = window.cancelAnimationFrame;
+      window.requestAnimationFrame = fn => {
+        const id = this.nextRaf--;
+        this.pendingRaf.set(id, { fn, at: performance.now() });
+        return id;
+      };
+      window.cancelAnimationFrame = id => {
+        if (!this.pendingRaf.delete(id)) this.rawCancel?.call(window, id);
+      };
     },
+    /** Restore the browser functions before releasing the waiting callbacks. */
     resumeRaf() {
       if (!this.rawRaf) return;
+      window.requestAnimationFrame = this.rawRaf;
+      window.cancelAnimationFrame = this.rawCancel;
+      this.rawRaf = this.rawCancel = null;
       const now = performance.now();
-      this.pendingRaf.forEach((entry, id) => {
-        if (entry.pausedAt) { entry.offset += Math.max(0, now - entry.pausedAt); entry.pausedAt = 0; }
-        if (!entry.realId) this.scheduleRaf(id, entry);
-      });
+      this.pendingRaf.forEach(({ fn, at }) => window.requestAnimationFrame(time => fn(time - (now - at))));
+      this.pendingRaf.clear();
     },
   };
 
@@ -190,7 +170,7 @@
     let freed = false;
     return {
       back() {
-        if (state.currentIndex === index && state.step === step) return false;
+        const moved = state.currentIndex !== index || state.step !== step;
         if (state.currentIndex !== index) {
           const leaving = currentScene();
           stage.classList?.add('is-take-instant');
@@ -205,17 +185,23 @@
           if (typeof forceReflow === 'function') forceReflow(stage);
           stage.classList?.remove('is-take-instant');
           if (shown && shown.querySelectorAll) shown.querySelectorAll('video, audio').forEach(item => { if (!item.paused) hold(item); });
-        } else {
+        } else if (state.step !== step) {
           const shown = currentScene();
           stage.classList?.add('is-take-instant');
           goToStep(step);
           if (typeof finishQuietly === 'function' && shown) finishQuietly(shown);
           if (typeof forceReflow === 'function') forceReflow(stage);
           stage.classList?.remove('is-take-instant');
-          if (media && shown && shown.querySelectorAll) shown.querySelectorAll(MEDIA_PLAYED).forEach((item, at) => { if (media[at]) item.currentTime = media[at].time; });
           if (shown && shown.querySelectorAll) shown.querySelectorAll('video, audio').forEach(item => { if (!item.paused) hold(item); });
         }
-        return true;
+        let sought = false;
+        if (media?.length) origin.querySelectorAll(MEDIA_PLAYED).forEach((item, at) => {
+          const saved = media[at];
+          if (!saved) return;
+          if (item.currentTime !== saved.time) { item.currentTime = saved.time; sought = true; }
+          if (saved.playing) waiting.add(item); else waiting.delete(item);
+        });
+        return moved || sought;
       },
       free(cancel) {
         if (freed) return null;
