@@ -1,5 +1,5 @@
 //@ Section 20e: takeRecorder, Record a take (its window and its pure helpers: 20e-editor-take-window): you present the talk yourself in a new tab (keys, clicker, voice, a round camera bubble) and it becomes a video; Retake from a slide records on from there and the runs are joined.
-//@ uses: addEditorStyles, takeRetakenElsewhere, takeBarElement, takeDeckOf, wakeSound, takeLetGo, takeJoinPlan, takeRetakeCut, takeIsWhole, outputScope, cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, SHORTS, shortsComposer, shortsOptions, shortsBar, shortsCamera, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, slideHeadingOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui, ink, pointerTools, picturePopout, talkEnd (from 20e-editor-take-shorts, 20e-editor-take-window, 20e-editor-output-scope, 07-fx-live-camera, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts, 03-helpers-data, 09-controls-ink, 09-controls-pointer, 08-picture-popout, 08-talk-end)
+//@ uses: addEditorStyles, takeRetakenElsewhere, takeRetakeLock, takeHold, takeBarElement, takeDeckOf, wakeSound, takeLetGo, takeJoinPlan, takeRetakeCut, takeIsWhole, outputScope, cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, SHORTS, shortsComposer, shortsOptions, shortsBar, shortsCamera, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, slideHeadingOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui, ink, pointerTools, picturePopout, talkEnd (from 20e-editor-take-shorts, 20e-editor-take-window, 20e-editor-output-scope, 07-fx-live-camera, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts, 03-helpers-data, 09-controls-ink, 09-controls-pointer, 08-picture-popout, 08-talk-end)
 //@ where: editor-only
   /* ---- Record a take ----
      The editor's window (takeExport.open) picks size, type and corner, then opens a preview copy at
@@ -155,6 +155,7 @@
       goToSlide(index); if (state.step) goToStep(0);
       deck.classList.add('is-take-recording');
       try { recorder.start(1000); } catch (error) { deck.classList.remove('is-take-recording'); this.current = null; this.composer = this.composer?.stop(); this.notStarted('take.failed', error && error.message, cut); return; }   // (the share ended just now)
+      if (cut) current.writes = takeHold(takeRetakeLock(segment.id)).then(release => { current.letGo = release; });   // (before the note is written: another tab leaves it alone)
       this.phase = 'recording';
       const heard = liveCaptions.on;
       transcriptKeeper.talkStarted();
@@ -250,6 +251,7 @@
         await this.forget([segment.id]);
         if (current.cut) showToast(ui('take.retakeEmpty'));
       }
+      if (current.letGo) current.letGo();
       this.current = null;
       if (this.segments.length) { this.showList(); return; }
       this.release();   // (the shared tab, the microphone and the camera go off)
@@ -303,6 +305,7 @@
     async discard() {
       if (this.phase !== 'list' || !askToConfirm(ui('take.discardAsk'))) return;
       this.phase = 'saving';   // (no Save video or Retake while the take goes)
+      if (await takeRetakenElsewhere(this)) return;
       await this.forget(this.segments.map(segment => segment.id).concat(this.leftInStore.splice(0)));
       this.storeIsOld = false;
       this.segments = [];

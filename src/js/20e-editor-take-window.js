@@ -7,6 +7,7 @@
   async function takeLetGo(recorder, then) {
     if (recorder.phase !== 'idle') return;
     recorder.phase = 'saving';
+    if (await takeRetakenElsewhere(recorder)) return;   // (another tab's retake still needs these parts)
     await recorder.forget(recorder.segments.map(segment => segment.id).concat(recorder.leftInStore.splice(0)));
     recorder.storeIsOld = false;
     recorder.segments = [];
@@ -45,12 +46,26 @@
     return { keep, drop: segments.slice(keep.length).map(segment => segment.id) };
   }
   /** True when the take is one segment kept whole: its own file is the video (nothing to join). */
+  /** The lock a recording tab holds while it records the retake `id`. */
+  function takeRetakeLock(id) { return 'deck-take-retake-' + id; }
+  /** Holds the lock `name` until the returned function is called (a closed tab lets go by itself); null where the browser has no locks. */
+  function takeHold(name) {
+    const locks = typeof navigator !== 'undefined' && navigator.locks;
+    if (!locks) return Promise.resolve(null);
+    return new Promise(resolve => { locks.request(name, () => new Promise(release => resolve(release))).catch(() => resolve(null)); });
+  }
+  /** True while a tab holds the lock `name`. */
+  async function takeHeld(name) {
+    const locks = typeof navigator !== 'undefined' && navigator.locks;
+    if (!locks) return false;
+    try { return (await locks.query()).held.some(lock => lock.name === name); } catch (error) { return false; }
+  }
   /** True, saying so, when another tab retook `take` (takeRecorder) meanwhile: a second retake from this list would mix the two. Nothing in the store is touched: that tab may still record. */
   async function takeRetakenElsewhere(take) {
     const got = !take.storeIsOld && take.segments.length && await take.ask('readonly', store => store.getAll());
     if (!got || !Array.isArray(got.value)) return false;
     const known = new Set(take.segments.map(segment => segment.id).concat(take.leftInStore || []));
-    if (!got.value.some(note => note && note.ms > 0 && note.session === take.segments[0].session && !known.has(note.id))) return false;
+    if (!got.value.some(note => note && (note.ms > 0 || note.retakes) && note.session === take.segments[0].session && !known.has(note.id))) return false;
     take.showList();
     showToast(ui('take.changedElsewhere'));
     return true;
