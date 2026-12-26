@@ -25,7 +25,7 @@ function secondTab(recording, { note = true, storeIsOld = false, ms = 1000, vide
   const { takeRecorder, takeRetakenElsewhere } = load(['takeRecorder', ...fns], { DECK_ID: 'talk', navigator: { locks }, askToConfirm: () => true, showToast: text => words.push(text), ui: key => key, IDBKeyRange: { bound: low => low }, Blob });
   Object.assign(takeRecorder, { phase: 'list', segments: [], blobs: new Map(), leftInStore: [], storeIsOld, options: {}, blobOf: async item => ({ size: item.id === 'new' ? video : 5 }),
     forget: async ids => { forgotten.push(...ids); ids.forEach(id => stored.delete(id)); }, showList() { this.phase = 'list'; }, release() {}, showStart() {},
-    ask: async (mode, make, name) => name === 'chunks' ? (video === null ? null : { value: make({ count: () => video }) }) : ({ value: make({ put: item => { stored.set(item.id, item); }, getAll: () => [...stored.values()].map(item => ({ ...item })) }) }) });
+    ask: async (mode, make, name) => name === 'chunks' ? (video === null ? null : { value: make({ count: () => video }) }) : ({ value: make({ put: item => { stored.set(item.id, item); }, delete: id => stored.delete(id), getAll: () => [...stored.values()].map(item => ({ ...item })) }, { delete: ([id]) => forgotten.push(id) }) }) });
   return { takeRecorder, takeRetakenElsewhere, forgotten, words, locks, stored };
 }
 

@@ -62,6 +62,24 @@
         if (!current.noteFailed) current.noted = true;
       });
     },
+    /** Publish the new ending, the cut and all deletions together, including when recovering a retake. */
+    replaceEnd({ keep, drop }, segment) {
+      const replacement = { ...segment };
+      delete replacement.retakes;
+      return this.ask('readwrite', (notes, chunks) => {
+        try {
+          if (keep.length) notes.put(keep[keep.length - 1]);
+          notes.put(replacement);
+          for (const id of drop) {
+            notes.delete(id);
+            chunks.delete(IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER]));
+          }
+        } catch (error) {
+          notes.transaction.abort();   // (a synchronous exception can leave earlier requests queued)
+          throw error;
+        }
+      }, ['segments', 'chunks']);
+    },
     /** The take kept in this browser: its segments in order (one the tab left while recording counts up to its last stored second). */
     async stored() {
       const letGo = await takeHold(takeLockName(this.owner()));   // (before the read: a recording tab cannot finish in between)
@@ -85,9 +103,13 @@
         }
         notes = notes.filter(other => !drop.includes(other.id));
         keep.forEach(([id, cut]) => { const kept = notes.find(other => other.id === id); if (kept) kept.cut = cut; });
-        await this.drop({ keep: notes.filter(other => keep.some(([id]) => id === other.id)), drop });
+        const cut = { keep: notes.filter(other => keep.some(([id]) => id === other.id)), drop };
+        if (!await this.replaceEnd(cut, note)) {
+          this.leftInStore.push(...drop);
+          this.storeIsOld = true;
+          showToast(ui('take.notKept'));
+        }
         delete note.retakes;
-        await this.ask('readwrite', store => store.put(note));
       }
       return notes;
     },

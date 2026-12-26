@@ -244,20 +244,20 @@
         if (blob.size && segment.ms > 0 && !(current.cut && current.failed)) {   // (failed: old end)
           this.blobs.set(segment.id, blob);
           await current.writes;
-          const noted = current.unkept ? null : await this.ask('readwrite', store => store.put(segment));   // (pieces are missing: never a note of the whole length)
-          if (current.cut && this.stores && (current.unkept || !noted || this.storeIsOld)) {   // (storage full, now or earlier: the store keeps the old take, this tab the new end)
-            const pieces = current.cut.drop;
-            this.leftInStore.push(...pieces);
-            this.storeIsOld = true;
+          const noted = current.unkept || this.storeIsOld ? null : current.cut
+            ? await this.replaceEnd(current.cut, segment)
+            : await this.ask('readwrite', store => store.put(segment));
+          if (current.cut) {
             this.segments = current.cut.keep;
-            if (!current.forgotten) await this.forget([segment.id]);
-            this.blobs.set(segment.id, blob);
-            showToast(ui('take.notKept'));
-          } else if (current.cut) {
-            await this.drop(current.cut);
             delete segment.retakes;
-            await this.ask('readwrite', store => store.put(segment));
-          } else if (this.stores && (current.unkept || !noted)) {   // (storage full at a first recording: the pieces that fit stay)
+            if (this.stores && !noted) {   // (the store keeps the old take, this tab the new end)
+              this.leftInStore.push(...current.cut.drop);
+              this.storeIsOld = true;
+              if (!current.forgotten) await this.forget([segment.id]);
+              this.blobs.set(segment.id, blob);
+              showToast(ui('take.notKept'));
+            } else current.cut.drop.forEach(id => this.blobs.delete(id));
+          } else if (this.stores && !noted) {   // (storage full at a first recording: the pieces that fit stay)
             this.storeIsOld = true;
             const partMs = Math.min(segment.ms, current.keptMs || 0);
             const part = Object.assign({}, segment, { partial: true, ms: partMs, cues: segment.cues.filter((cue, at) => !at || (Number(cue[2]) || 0) < partMs) });
@@ -293,12 +293,6 @@
       const scene = scenes.find(item => item.dataset.name === visit.name);   // (a press on the card is a fresh click: the browser may still be asked to share)
       this.showCard(ui('take.retakeTitle'), ui('take.retakeAsk', { name: scene ? slideHeadingOf(scene) : visit.name, count: later }), null,
         [['take.retake', record, false, 'video'], ['take.retakeKeep', () => this.showList(), true]]);
-    },
-    /** The end of the take goes, in this tab and in the store (a retake took its place). */
-    async drop({ keep, drop }) {
-      this.segments = keep;
-      await this.forget(drop);
-      if (keep.length) await this.ask('readwrite', store => store.put(keep[keep.length - 1]));   // (its new end)
     },
     /** Save video: the take as one file (joined in real time when it has several parts), downloaded (the store stays until New take or Close tab). */
     async save() {

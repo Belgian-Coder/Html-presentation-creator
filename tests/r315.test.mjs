@@ -146,9 +146,7 @@ test('Retake: cancelling the question to share the tab leaves the take whole; th
   await new Promise(done => setImmediate(done));
   assert.deepEqual(calls, ['asked', 'list', 'take.denied']);
   assert.equal(takeRecorder.segments, segments);
-  await takeRecorder.drop(plain({ keep: [{ id: 's1', ms: 5000, cut: 2000 }], drop: ['s2'] }));
-  assert.deepEqual(calls.pop(), ['forget', 's2']);
-  assert.equal(takeRecorder.segments.length, 1);
+  assert.deepEqual(plain(takeRecorder.segments), [{ id: 's1', ms: 5000 }, { id: 's2', ms: 4000 }]);
 });
 
 test('a stale retake warns without changing the open card', async () => {
