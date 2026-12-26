@@ -1,7 +1,7 @@
 // B160: a second recording tab leaves a retake alone while the first tab still records it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load } from './helpers.mjs';
+import { load, uiText } from './helpers.mjs';
 
 /** Web Locks as far as a take uses them: shared or exclusive, only ever `ifAvailable`. */
 function lockStand() {
@@ -91,4 +91,10 @@ test('a retake whose tab is gone replaces the old end, as before, and lets the l
   assert.deepEqual(forgotten, ['b']);
   await new Promise(done => setImmediate(done));
   assert.deepEqual(locks.held, []);
+});
+
+test('B179: the changed-take message points back to Record a take in the editor', () => {
+  const advice = uiText('take.changedElsewhere');
+  assert.ok(advice.includes(uiText('take.title')));
+  assert.doesNotMatch(advice, /reload/i);
 });
