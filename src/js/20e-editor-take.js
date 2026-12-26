@@ -1,5 +1,5 @@
 //@ Section 20e: takeRecorder, Record a take (its window and its pure helpers: 20e-editor-take-window): you present the talk yourself in a new tab (keys, clicker, voice, a round camera bubble) and it becomes a video; Retake from a slide records on from there and the runs are joined. The count-in and Pause: 20e-editor-take-pause.
-//@ uses: addEditorStyles, takeRetakenElsewhere, takeForget, takeLockName, takeHold, takeWatch, takeBarElement, takeDeckOf, wakeSound, takeLetGo, takeJoinPlan, takeRetakeCut, takeIsWhole, outputScope, cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, SHORTS, shortsComposer, shortsOptions, shortsBar, shortsCamera, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, restartCurrentSlide, firstSlideOfTalk, currentScene, slideHeadingOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui, ink, pointerTools, picturePopout, talkEnd, goToBox (from 20e-editor-take-shorts, 20e-editor-take-window, 20e-editor-output-scope, 07-fx-live-camera, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 08-navigation-2, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts, 03-helpers-data, 09-controls-ink, 09-controls-pointer, 08-picture-popout, 08-talk-end, 21c-goto)
+//@ uses: addEditorStyles, takeRetakenElsewhere, takeForget, takeLockName, takeHold, takeWatch, takeBarElement, takeDeckOf, wakeSound, takeLetGo, takeJoinPlan, takeRetakeCut, takeIsWhole, outputScope, cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, SHORTS, shortsComposer, shortsOptions, shortsBar, shortsCamera, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, restartCurrentSlide, firstSlideOfTalk, currentScene, slideHeadingOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui, ink, pointerTools, picturePopout, talkEnd, goToBox, settingsPanel, viewerKeys (from 13-settings-panel, 21b-viewer-keys, 20e-editor-take-shorts, 20e-editor-take-window, 20e-editor-output-scope, 07-fx-live-camera, 17-editor-core-editor, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 08-navigation-2, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts, 03-helpers-data, 09-controls-ink, 09-controls-pointer, 08-picture-popout, 08-talk-end, 21c-goto)
 //@ where: editor-only
   /* ---- Record a take ----
      The editor's window (takeExport.open) picks size, type and corner, then opens a preview copy at
@@ -496,7 +496,7 @@
       toggle.hidden = tall;
     },
 
-    /** Keys: Esc never closes the tab; while recording it first ends the pen, zoom, spotlight, laser, an open picture or the closing grid, else it stops; E is held back.
+    /** Keys: Esc never closes the tab; while recording it first closes Settings or the key list, ends the pen, zoom, spotlight, laser, an open picture or the closing grid, else it stops; E is held back.
         While paused, Space or Enter resumes and the other keys wait: a clicker does not move the slide. A focused button of the bar takes Space and Enter itself.
         While asking, counting, stopping or joining every key is held back (Esc cancels the count and stops a join). */
     onKey(event) {
@@ -517,11 +517,12 @@
         return;
       }
       if (event.key !== 'Escape' && !busy && !(this.phase === 'recording' && KEYS.editor.includes(event.key))) return;
-      if (event.key === 'Escape' && this.phase === 'recording' && !event.repeat && (ink.mode || pointerTools.isPinned() || picturePopout.layer || talkEnd.element)) return;   // (Esc first ends the tool that is on, as in the talk)
+      if (event.key === 'Escape' && this.phase === 'recording' && !event.repeat && (settingsPanel.isOpen() || ink.mode || pointerTools.isPinned() || picturePopout.layer || talkEnd.element)) return;   // (Esc first ends the tool that is on, as in the talk)
       event.preventDefault();
       event.stopImmediatePropagation();
       if (event.key !== 'Escape' || event.repeat) return;
-      if (this.phase === 'recording') this.stop();
+      if (this.phase === 'recording' && viewerKeys.isOpen()) viewerKeys.close();   // (the hidden list cannot take focus during a recording)
+      else if (this.phase === 'recording') this.stop();
       else if (this.phase === 'counting') this.cancelCount();
       else if (this.joining) this.joining.cancelled = true;
     },

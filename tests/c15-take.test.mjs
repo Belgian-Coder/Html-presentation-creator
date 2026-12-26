@@ -38,7 +38,7 @@ test('B158: a kept take brings back its shape, size and word crops over what the
 
 test('B159: while recording, Esc goes to the talk when a tool is on; else it stops the take', () => {
   const ink = { mode: '' }, pointer = { on: false, isPinned() { return this.on; } }, popout = { layer: null }, end = { element: null };
-  const { takeRecorder } = load(['takeRecorder'], { ink, pointerTools: pointer, picturePopout: popout, talkEnd: end, KEYS: { editor: ['e'] } });
+  const { takeRecorder } = load(['takeRecorder'], { settingsPanel: { isOpen: () => false }, viewerKeys: { isOpen: () => false }, ink, pointerTools: pointer, picturePopout: popout, talkEnd: end, KEYS: { editor: ['e'] } });
   let stopped = 0, held = 0;
   Object.assign(takeRecorder, { phase: 'recording', stop: () => stopped++ });
   const press = () => takeRecorder.onKey({ key: 'Escape', preventDefault: () => held++, stopImmediatePropagation() {} });
@@ -73,4 +73,21 @@ test('review 24: two visits at one moment still ask; Enter on a button of the ca
   calls.length = 0;
   takeRecorder.retake(takeJoinPlan(takeRecorder.segments).slides[1]);
   assert.deepEqual(calls, ['begin'], 'the second of two visits at one moment is the last');
+});
+test('B165: Esc reaches Settings and closes the key list even when the shared stage keeps focus', () => {
+  let panel = 'settings';
+  const { takeRecorder } = load(['takeRecorder'], {
+    settingsPanel: { isOpen: () => panel === 'settings' }, viewerKeys: { isOpen: () => panel === 'keys', close: () => { panel = ''; } },
+    ink: {}, pointerTools: { isPinned: () => false }, picturePopout: {}, talkEnd: {},
+  });
+  const calls = [];
+  Object.assign(takeRecorder, { phase: 'recording', stop: () => calls.push('stop') });
+  const esc = () => takeRecorder.onKey({ key: 'Escape', preventDefault() {}, stopImmediatePropagation: () => calls.push('held') });
+  esc();
+  panel = 'keys';
+  esc();
+  assert.equal(panel, '');
+  assert.deepEqual(calls, ['held']);
+  esc();
+  assert.deepEqual(calls, ['held', 'held', 'stop']);
 });
