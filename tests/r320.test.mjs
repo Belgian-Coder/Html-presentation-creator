@@ -66,7 +66,7 @@ test('Outline view: moving to another slide writes what was typed first, and doe
 });
 
 test('Record a take: when the parts cannot be joined the take stays and can be saved again', async () => {
-  const words = [], tidied = [], { join } = load([['join', '20e-editor-take.js']], { document: {}, showToast: text => words.push(text), ui: (key, values) => key + ' ' + values.error });
+  const words = [], tidied = [], { join } = load([['join', '20e-editor-take-store.js']], { document: {}, showToast: text => words.push(text), ui: (key, values) => key + ' ' + values.error });
   const recorder = { phase: 'list', joinPieces: async (plan, mime, tidy) => { tidy.push(() => tidied.push('tracks')); throw new Error('not supported'); } };
   assert.equal(await join.call(recorder, {}, ''), null);
   assert.equal(recorder.phase, 'list');

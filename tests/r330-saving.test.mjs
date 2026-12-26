@@ -115,6 +115,8 @@ async function recording(full, stop = true, retakes) {
     },
     showList() {},
     stopCaptions() {},
+    beforeFlush: () => false,
+    dropMark() {},
     passed: () => now,
     removeBar() {},
   };

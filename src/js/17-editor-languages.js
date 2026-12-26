@@ -239,46 +239,42 @@
     },
 
     /* ---- Words as the table and the files show them ---- */
-    /** Keep literal fields out of automatic typography and the importer's blank-cell and prose comparisons. */
-    useLiteralFields() {
-      const { commit, readFile } = this;
-      this.commit = (row, text, copied) => {
-        if (row.kind !== 'xmp' || copied) return commit.call(this, row, text, copied);
-        if (!row.element.isConnected || !this.target) return;
-        if (!this.acceptXmp(text)) {
-          const field = this.box && this.box.querySelector('.trans-row[data-row="' + this.rowList.indexOf(row) + '"] textarea');
-          if (field) field.dataset.shown = field.value = this.shownTranslation(row) ?? '';
-          return;
-        }
-        const value = this.fromText(row.kind, text);
-        if (value === (deckLanguages.translationOf(row.element, this.target) || '')) return;
-        editor.nextLabel = ui('editor.historyTranslation');
-        try { editor.edit(() => this.store(row.element, this.target, value), { node: row.element }); }
-        finally { editor.nextLabel = null; }
-      };
-      this.readFile = text => {
-        const data = readFile.call(this, text);
-        if (!data) return data;
-        const rows = this.box ? this.rowList : this.rows(), literals = rows.filter(row => row.kind === 'xmp');
-        if (!literals.length) return data;
-        const byId = new Map(rows.map(row => [row.id, row]));
-        let refused;
-        data.entries.forEach(entry => {
-          if (entry.kind && entry.kind !== 'text' && entry.kind !== 'xmp') return;
-          const direct = byId.get(entry.id);
-          const matches = row => entry.original === undefined || this.sameWords(this.toText(row.kind, deckLanguages.readUnit(row.element)), entry.original);
-          const row = direct && (entry.kind !== 'xmp' || direct.kind === 'xmp') && matches(direct) ? direct :
-            entry.original !== undefined && literals.find(item => (!entry.slide || item.scene.getAttribute('data-name') === entry.slide) && matches(item));
-          if (!row || row.kind !== 'xmp') return;
-          entry.kind = 'xmp';   // (older exports listed these fields as ordinary text)
-          if (!entry.text) return;
-          if (deckLanguages.closesXmp(entry.text)) { refused = entry.text; entry.text = ''; return; }
-          // A prepared cell is distinct from an empty string, even when it contains only indentation.
-          entry.text = { literal: this.fromText('xmp', entry.text) };
-        });
-        if (refused) queueMicrotask(() => this.acceptXmp(refused));   // (after the import summary)
-        return data;
-      };
+    /** A literal (xmp) field a person wrote: stored as typed, without typography or blank-cell and prose comparisons. */
+    commitXmp(row, text) {
+      if (!row.element.isConnected || !this.target) return;
+      if (!this.acceptXmp(text)) {
+        const field = this.box && this.box.querySelector('.trans-row[data-row="' + this.rowList.indexOf(row) + '"] textarea');
+        if (field) field.dataset.shown = field.value = this.shownTranslation(row) ?? '';
+        return;
+      }
+      const value = this.fromText(row.kind, text);
+      if (value === (deckLanguages.translationOf(row.element, this.target) || '')) return;
+      editor.nextLabel = ui('editor.historyTranslation');
+      try { editor.edit(() => this.store(row.element, this.target, value), { node: row.element }); }
+      finally { editor.nextLabel = null; }
+    },
+    /** The entries of a file read that name a literal (xmp) field, prepared so their text stays as written. */
+    markLiterals(data) {
+      if (!data) return data;
+      const rows = this.box ? this.rowList : this.rows(), literals = rows.filter(row => row.kind === 'xmp');
+      if (!literals.length) return data;
+      const byId = new Map(rows.map(row => [row.id, row]));
+      let refused;
+      data.entries.forEach(entry => {
+        if (entry.kind && entry.kind !== 'text' && entry.kind !== 'xmp') return;
+        const direct = byId.get(entry.id);
+        const matches = row => entry.original === undefined || this.sameWords(this.toText(row.kind, deckLanguages.readUnit(row.element)), entry.original);
+        const row = direct && (entry.kind !== 'xmp' || direct.kind === 'xmp') && matches(direct) ? direct :
+          entry.original !== undefined && literals.find(item => (!entry.slide || item.scene.getAttribute('data-name') === entry.slide) && matches(item));
+        if (!row || row.kind !== 'xmp') return;
+        entry.kind = 'xmp';   // (older exports listed these fields as ordinary text)
+        if (!entry.text) return;
+        if (deckLanguages.closesXmp(entry.text)) { refused = entry.text; entry.text = ''; return; }
+        // A prepared cell is distinct from an empty string, even when it contains only indentation.
+        entry.text = { literal: this.fromText('xmp', entry.text) };
+      });
+      if (refused) queueMicrotask(() => this.acceptXmp(refused));   // (after the import summary)
+      return data;
     },
     /** The words of a part for a person: plain text when it has no formatting, HTML when it has, a line per note for notes. */
     toText(kind, html) {

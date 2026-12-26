@@ -81,6 +81,8 @@ async function fullStorageTake() {
     async forget(ids) { forgotten.push(...ids); },
     showList() {},
     stopCaptions() {},
+    beforeFlush: () => false,
+    dropMark() {},
     passed: () => now,
     removeBar() {},
   };

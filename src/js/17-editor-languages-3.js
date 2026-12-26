@@ -112,6 +112,7 @@
     },
     /** A translation typed (or copied) in a row: one undo step. */
     commit(row, text, copied) {
+      if (row.kind === 'xmp' && !copied) return this.commitXmp(row, text);
       if (!row.element.isConnected || !this.target) return;
       const notes = row.kind === 'notes', before = deckLanguages.translationOf(row.element, this.target) || '';
       if (notes && !copied && before && this.sameNotes(before, text)) return;   // (Ctrl+Enter with no word changed: the notes stay as they are)
@@ -227,7 +228,7 @@
     },
     /** A file read: each entry goes to the text it names (its id, when the original is still the same, else the same original on that slide). One undo step. */
     importText(text, fileName) {
-      const data = this.readFile(text);
+      const data = this.markLiterals(this.readFile(text));
       if (!data) { showToast(ui('editor.transImportBad')); return; }
       let code = this.target;
       const near = data.code ? this.list().filter(entry => entry.code.split('-')[0] === data.code.split('-')[0]) : [];   // (nl-BE and nl-NL side by side: the exact one first, then the one shown)

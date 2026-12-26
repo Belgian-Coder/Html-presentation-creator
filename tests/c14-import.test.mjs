@@ -119,7 +119,6 @@ function literalEditor() {
     root: { getAttribute: () => 'en' }, document, queueMicrotask, assetRefsOf: () => [], ui: key => key, showToast: text => messages.push(text),
     editor: { edit: work => work(), changedNodes: new Set() }, translationMarks: { ATTRIBUTE: 'data-trans-state', note() {} }, unmarkTranslated() {},
   });
-  app.editorLanguages.useLiteralFields();
   return { ...app, messages };
 }
 

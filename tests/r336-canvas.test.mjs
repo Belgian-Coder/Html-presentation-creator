@@ -61,7 +61,7 @@ test('a saved take can be downloaded again, and the joining waits while the tab 
   assert.deepEqual([calls.join(), recorder.state], ['pause,play', 'recording']);
   end();
   assert.equal(heard.visibilitychange, undefined);
-  assert.match(sourceOf('joinPieces', '20e-editor-take.js'), /holdJoinWhileHidden\(job, video, recorder\)/);
+  assert.match(sourceOf('joinPieces', '20e-editor-take-store.js'), /holdJoinWhileHidden\(job, video, recorder\)/);
 });
 
 test('what comes from another file: no HTML with handlers in a translation, no address elsewhere, no rule that reaches past its element', () => {

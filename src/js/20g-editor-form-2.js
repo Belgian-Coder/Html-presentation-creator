@@ -425,5 +425,4 @@
     },
   };
   // All editor fields are defined now, including the Translations window and its file readers.
-  editorLanguages.useLiteralFields();
 /* EDITOR-ONLY-END */
