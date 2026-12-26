@@ -504,10 +504,18 @@ test('an opening with its own camera leaves the one on top; a place no camera ha
   const before = moves(stand);
   stand.obsSetup.follow(word(other));
   await settle();
-  assert.equal(moves(stand), before);
-  stand.obsSetup.follow(word({ x: 40, y: 20, width: 100, height: 100 }));
+  assert.equal(moves(stand), before, 'at home, a copy shows: nothing to move');
+  stand.obsSetup.follow(word({ x: 0, y: 0, width: 640, height: 360 }));
   await settle();
-  assert.equal(moves(stand), before + 1);
+  assert.equal(moves(stand), before + 1, 'a place no camera has');
+  const home = () => stand.data('SetSceneItemTransform').at(-1).sceneItemTransform;
+  stand.obsSetup.follow(word(other));
+  await settle();
+  assert.equal(moves(stand), before + 2, 'then a copy shows: the one on top goes home, off the copy');
+  assert.ok(home().boundsWidth < 1920 / 2, 'home is the small first opening');
+  stand.obsSetup.follow(word({ x: 40, y: 250, width: 100, height: 100 }));
+  await settle();
+  assert.equal(moves(stand), before + 2, 'home shows and the camera is there');
 });
 
 test('a link lost during a move does not stop the camera following for good; a failed second press keeps the first one\'s camera (review 24)', async () => {

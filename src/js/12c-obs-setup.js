@@ -78,10 +78,10 @@
       if (!this.target) try { this.target = JSON.parse(sessionStorage.getItem(this.TARGET_KEY)); } catch (error) { /* none */ }
       const target = this.target, box = word && word.box;
       if (this.moving || this.busy || !obsLink.linked || !target || !box || word.way !== 'opening' || word.width !== target.width || word.height !== target.height) return;
-      const at = JSON.stringify(box);
-      if (at === target.at || (target.copies || []).includes(at)) return;
+      const shown = JSON.stringify(box), at = (target.copies || []).includes(shown) ? target.home : shown;
+      if (at === target.at) return;
       this.moving = true;
-      const { camera } = obsPlaces(target.canvas, target.crop, { box, width: target.width, height: target.height });
+      const { camera } = obsPlaces(target.canvas, target.crop, { box: JSON.parse(at), width: target.width, height: target.height });
       const done = await obsLink.request('SetSceneItemTransform', Object.assign({ sceneItemId: target.item, sceneItemTransform: camera }, target.scene), () => {});   // (someone waits: a link that goes must answer too)
       this.moving = false;
       if (this.target !== target) return;   // (a new press meanwhile)
@@ -282,8 +282,8 @@
         step = ui('obslink.setup.step.sound');
         const sound = await this.ask('GetSpecialInputs');
         if (win.closed) throw new Error(ui('obslink.setup.noWindow'));   // (no window, nothing to capture)
-        // (nothing fails from here: a failed press keeps the earlier one's camera. `copies`: the openings with their own camera under them, the one on top stays where it is there)
-        this.keepTarget(camera ? { copies: (report.more || []).map(box => JSON.stringify(box)), scene: made.ids[sceneName] ? { sceneUuid: made.ids[sceneName] } : { sceneName }, item: camera.id, canvas, crop, width: report.width, height: report.height, at: JSON.stringify(report.box) } : null);
+        // (nothing fails from here: a failed press keeps the earlier one's camera. `home`: the first opening; `copies`: the others, each with its own camera under it. The one on top goes to the opening on show, or home when that has a copy, so it covers none)
+        this.keepTarget(camera ? { home: JSON.stringify(report.box), copies: (report.more || []).map(box => JSON.stringify(box)), scene: made.ids[sceneName] ? { sceneUuid: made.ids[sceneName] } : { sceneName }, item: camera.id, canvas, crop, width: report.width, height: report.height, at: JSON.stringify(report.box) } : null);
         const todo = [ui('obslink.setup.done', { scene: sceneName })];
         if (video.outputWidth < 1920 || video.outputHeight < 1080) todo.push(ui('obslink.setup.small', { size: video.outputWidth + ' × ' + video.outputHeight }));
         if (!['mic1', 'mic2', 'mic3', 'mic4'].some(key => sound[key])) todo.push(ui('obslink.setup.noMic'));
