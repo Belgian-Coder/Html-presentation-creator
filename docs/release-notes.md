@@ -11,7 +11,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 - While recording, **Esc** first ends zoom, the pen or the spotlight; the next **Esc** stops.
 - Importing a style that has url( inside a text keeps its rules, and a very long run of spaces no longer hangs the editor.
 - An imported drawing's animations ask the internet for nothing.
-- **Set up OBS** fills every camera opening: when openings overlap, or a camera is placed on a slide, the camera on top follows the slide on show.
+- **Set up OBS** fills every camera opening: when openings overlap, the camera on top follows the slide on show.
 - *Find* with a translation shown also marks words you just typed over an untranslated text.
 - *Record a take* says *Starting…* until video really records, so you do not speak too early.
 - The *Record a take* tab looks right from the start; its card and bar showed without styling for some seconds.

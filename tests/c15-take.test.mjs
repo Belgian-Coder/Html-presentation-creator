@@ -60,4 +60,10 @@ test('review 24: two visits at one moment still ask; Enter on a button of the ca
   takeRecorder.card = { contains: target => target === button };
   for (const key of ['Enter', ' ']) takeRecorder.onKey({ key, target: button, stopImmediatePropagation: () => held.push(key), preventDefault: () => assert.fail('the button keeps the key') });
   assert.deepEqual(held, ['Enter', ' ']);
+  let stopped = 0;
+  takeRecorder.onKey({ key: 'Enter', repeat: true, target: button, stopImmediatePropagation() {}, preventDefault: () => stopped++ });
+  assert.equal(stopped, 1, 'a held Enter presses nothing on the card that just opened');
+  calls.length = 0;
+  takeRecorder.retake(takeJoinPlan(takeRecorder.segments).slides[1]);
+  assert.deepEqual(calls, ['begin'], 'the second of two visits at one moment is the last');
 });

@@ -261,7 +261,7 @@
     /** Retake from a slide: the recording goes on from that slide, and once it is there the take is cut where that slide began. */
     retake(visit) {
       if (this.phase !== 'list') return;
-      const slides = takeJoinPlan(this.segments).slides, later = slides.length - 1 - slides.findIndex(item => item.segment === visit.segment && item.at === visit.at);
+      const slides = takeJoinPlan(this.segments).slides, later = slides.length - 1 - slides.findIndex(item => item.segment === visit.segment && item.at === visit.at && item.name === visit.name);
       const record = () => this.begin(Math.max(0, scenes.findIndex(scene => scene.dataset.name === visit.name)), takeRetakeCut(this.segments, visit));
       if (!later) { record(); return; }
       const scene = scenes.find(item => item.dataset.name === visit.name);   // (a press on the card is a fresh click: the browser may still be asked to share)
@@ -467,7 +467,7 @@
         While asking, stopping or joining every key is held back (Esc stops a join). */
     onKey(event) {
       const busy = this.phase === 'asking' || this.phase === 'stopping' || this.phase === 'joining';
-      if (!busy && (event.key === 'Enter' || event.key === ' ') && this.card?.contains(event.target)) { event.stopImmediatePropagation(); return; }   // (a focused button of the card takes the key, not the talk's Next)
+      if (!busy && (event.key === 'Enter' || event.key === ' ') && this.card?.contains(event.target)) { event.stopImmediatePropagation(); if (event.repeat) event.preventDefault(); return; }   // (a focused button of the card takes the key, not the talk's Next)
       if (event.key !== 'Escape' && !busy && !(this.phase === 'recording' && KEYS.editor.includes(event.key))) return;
       if (event.key === 'Escape' && this.phase === 'recording' && !event.repeat && (ink.mode || pointerTools.isPinned() || picturePopout.layer || talkEnd.element)) return;   // (Esc first ends the tool that is on, as in the talk)
       event.preventDefault();

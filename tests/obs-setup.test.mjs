@@ -62,9 +62,9 @@ test('the key colour as OBS writes it, free names, and no camera of OBS\'s own',
 
 // The request sequence, against a stand-in OBS that keeps its scenes and sources.
 const TITLE = 'My talk · OBS slides';
-function standIn({ way = 'opening', hasCamera = true, cameras = ['Webcam'], sources = [], windows = [TITLE], recording = false, streaming = false, fail = '', stored = '', video = 1080, mics = true, clash = false, uuids = false, changed = false, marks = true, groups = [], overlap = false } = {}) {
+function standIn({ way = 'opening', hasCamera = true, cameras = ['Webcam'], sources = [], windows = [TITLE], recording = false, streaming = false, fail = '', stored = '', video = 1080, mics = true, clash = false, uuids = false, changed = false, marks = true, groups = [], overlap = false, more = null } = {}) {
   const obs = { scenes: ['Scene'], inputs: sources.map(source => ({ ...source })), current: 'Scene', sent: [], stored };
-  const report = { title: TITLE, way, box: hasCamera ? { x: 40, y: 250, width: 100, height: 100 } : null, width: 640, height: 360, ratio: 1, key: '#00b140', clash, ...(changed ? { changed } : {}), ...(overlap ? { overlap } : {}) };
+  const report = { title: TITLE, way, box: hasCamera ? { x: 40, y: 250, width: 100, height: 100 } : null, width: 640, height: 360, ratio: 1, key: '#00b140', clash, ...(changed ? { changed } : {}), ...(overlap ? { overlap } : {}), ...(more ? { more } : {}) };
   const told = [];
   let refused = fail;
   const items = names => ({ propertyItems: names.map(name => ({ itemName: name, itemValue: name + ':value', itemEnabled: true })) });
@@ -497,13 +497,17 @@ test('the camera stays where it is without an opening, at another window size an
   assert.equal(moves(stand), before + 1, 'refused once: forgotten');
 });
 
-test('openings that do not overlap each keep their camera: nothing moves (review 24)', async () => {
-  const stand = standIn();
+test('an opening with its own camera leaves the one on top; a place no camera has, as in a demo, takes it (review 24)', async () => {
+  const other = { x: 500, y: 20, width: 100, height: 100 };
+  const stand = standIn({ more: [other] });
   await stand.run();
   const before = moves(stand);
-  stand.obsSetup.follow(word({ x: 0, y: 0, width: 640, height: 360 }));
+  stand.obsSetup.follow(word(other));
   await settle();
   assert.equal(moves(stand), before);
+  stand.obsSetup.follow(word({ x: 40, y: 20, width: 100, height: 100 }));
+  await settle();
+  assert.equal(moves(stand), before + 1);
 });
 
 test('a link lost during a move does not stop the camera following for good; a failed second press keeps the first one\'s camera (review 24)', async () => {
@@ -519,11 +523,4 @@ test('a link lost during a move does not stop the camera following for good; a f
   stand.refuse('GetSpecialInputs');
   await stand.run();
   assert.equal(obsSetup.target, target);
-});
-test('a camera placed on a slide has no opening of its own: the camera on top must follow (review 24)', () => {
-  const slide = placed => ({ getAttribute: () => null, querySelector: () => placed });
-  const { obsWindow } = load(['OBS_KEYS', 'cameraPlaceOf', 'cameraPlaceFor', 'CAMERA_CORNERS', 'CAMERA_LOOK', 'CAMERA_PLACES', 'CAMERA_SIZES', 'CAMERA_SHAPES', 'CAMERA_FRAMES', 'obsLayout', 'obsBandLayout', 'obsWindow'], {
-    document: { title: TITLE }, window: { innerWidth: 640, innerHeight: 360, devicePixelRatio: 1 }, DECK_ID: 'x', deck: { getAttribute: () => 'bottom-left' }, scenes: [slide(null), slide({})] });
-  Object.assign(obsWindow, { way: 'opening', color: 0, clash: () => false, keep() {}, update() {}, showEnd() {}, showCheck() {} });
-  assert.equal(plain(obsWindow.setUpReport()).overlap, true);
 });
