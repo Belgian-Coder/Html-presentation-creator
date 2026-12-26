@@ -65,14 +65,15 @@
     },
     /** The key of a retake's mark in localStorage. */
     markKey(id) { return 'deck-take-retake.' + id; },
-    /** Marks a retake as good while it records (false where the browser keeps no mark). It is kept outside the database: taking it away also works when the database refuses every write. */
+    /** Marks a retake as good while it records (false where the browser keeps no mark: then only a retake finished in its own tab replaces the old end). It is kept outside the database: taking it away also works when the database refuses every write. */
     markRetake(id) { try { localStorage.setItem(this.markKey(id), '1'); return true; } catch (error) { return false; } },
     /** Takes the mark away: the retake failed, or it is in the take. */
     dropMark(id) { try { localStorage.removeItem(this.markKey(id)); } catch (error) { /* no storage: no mark */ } },
-    /** True for a stored retake that lost its mark: it failed and could not be deleted, so it never replaces the old end. */
+    /** True for a stored retake without its mark: it failed and could not be deleted, or nothing proves that it is good, so it never replaces the old end. */
     retakeFailed(note) {
-      if (!note.retakes || !note.retakes.marked) return false;
-      try { return localStorage.getItem(this.markKey(note.id)) === null; } catch (error) { return false; }
+      if (!note.retakes) return false;
+      if (!note.retakes.marked) return true;
+      try { return localStorage.getItem(this.markKey(note.id)) === null; } catch (error) { return true; }
     },
     /** Publish the new ending, the cut and all deletions together, including when recovering a retake. */
     replaceEnd({ keep, drop }, segment) {

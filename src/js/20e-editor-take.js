@@ -23,6 +23,7 @@
     segments: [],      // the take: [{ id, at, ms, cut, cues, mime, partial }] in order
     storeIsOld: false,   // true once a retake was not written there: the store holds the take as it was before it, so later retakes stay out of it too
     blobs: new Map(),  // segment id -> its video (this tab's copy of what the store holds)
+    asked: null,       // the start that still waits for the microphone, the camera or the lock: { cut }; another start, or a share that ended, replaces it
     current: null,     // the segment being recorded: { segment, recorder, chunks, seq, writes, started (moves on by every pause), pausedAt (while paused), resuming, held (takeHoldTalk) }
     display: null,     // the share of this tab (kept between the runs of one take: a retake asks nothing again)
     mic: null,         // the microphone (microphone.openLive)
@@ -110,6 +111,7 @@
     /** The recording did not start: the Start card says why; after a retake (`cut`) the take is still whole, so its list comes back with the reason. */
     notStarted(problem, detail, cut) {
       this.phase = 'idle';
+      this.asked = null;   // (a prompt still open: its answer starts nothing)
       this.release();   // (nothing records: the share, microphone and camera go off)
       if (!cut) { this.showStart(problem, detail); return; }
       this.showList();
@@ -129,26 +131,42 @@
     async record(display, index, height, cut) {
       const track = display.getVideoTracks()[0];
       if (!videoIsTab(track)) { display.getTracks().forEach(item => item.stop()); this.notStarted('take.wrongSurface', '', cut); return; }
+      const asked = this.asked = { cut };
+      const gone = () => {   // (after every wait: true when the share was let go meanwhile, so this start is over)
+        if (this.asked === asked && this.display !== display) this.notStarted('take.denied', '', cut);
+        return this.asked !== asked || this.display !== display;
+      };
       if (this.display !== display) {
         if (this.mixer) { this.mixer.context.close().catch(() => {}); this.mixer = null; }   // (the old mix hears the old share)
         if (this.display && this.display.getTracks) this.display.getTracks().forEach(item => item.stop());
         this.display = display;
-        this.mode = await videoRecorder.narrow(track, this.options?.shape !== 'shorts');
-        if (this.mode === 'other') { this.display = null; display.getTracks().forEach(item => item.stop()); return this.notStarted('take.wrongSurface', '', cut); }
         track.addEventListener('ended', () => this.shareEnded());
+        const mode = await videoRecorder.narrow(track, this.options?.shape !== 'shorts');
+        if (gone()) return;
+        this.mode = mode;
+        if (this.mode === 'other') { this.display = null; display.getTracks().forEach(item => item.stop()); return this.notStarted('take.wrongSurface', '', cut); }
       }
       if (!this.mic && canRecordSound()) {
-        this.mic = await microphone.openLive();
+        const mic = await microphone.openLive();
+        if (gone()) { microphone.close(mic); return; }
+        this.mic = mic;
         if (!this.mic) showToast(ui('take.noMic'));
       }
-      if (this.corner && !await this.cameraOn()) this.corner = '';
+      if (this.corner) {
+        const shown = await this.cameraOn();
+        if (gone()) return;   // (the corner stays for the next start)
+        if (!shown) this.corner = '';
+      }
       const shorts = this.options?.shape === 'shorts';
       const sound = this.mixed();
       const choice = videoMimeChoice(type => MediaRecorder.isTypeSupported(type), this.options.format, !!sound);
       if (!choice) { this.notStarted('take.unsupported', '', cut); return; }
       const letGo = await takeHold(takeLockName(this.owner()), cut ? 'exclusive' : 'shared');   // (a retake records alone; nobody deletes while a tab records)
+      if (gone()) { if (letGo) letGo(); return; }
       if (!letGo) { this.notStarted('take.recordingElsewhere', '', cut); return; }
-      if (cut && await takeRetakenElsewhere(this)) { letGo(); this.release(); this.showList(); return; }
+      const changed = cut && await takeRetakenElsewhere(this);
+      if (gone()) { letGo(); return; }
+      if (changed) { letGo(); this.release(); this.showList(); return; }
       if (track.readyState === 'ended') { letGo(); this.notStarted('take.denied', '', cut); return; }   // (Stop sharing while the microphone or the camera was asked for)
       let recorder;
       try {
@@ -184,11 +202,12 @@
       this.renderBar();
       this.timer = setInterval(() => runSafely('take', () => this.tick()), this.TICK_MS);
     },
-    /** The browser's Stop sharing: a recording stops and is kept, a count is cancelled, and beside the list or a save the microphone and the camera go off. (While asking, record sees it; while stopping, showList.) */
+    /** The browser's Stop sharing: a recording stops and is kept, a count is cancelled, a start that still asks for the microphone or the camera ends at once, and beside the list or a save the microphone and the camera go off. (While stopping, showList sees it.) */
     shareEnded() {
       if (this.phase === 'recording') this.stop();
       else if (this.phase === 'counting') this.cancelCount();
-      else if (this.phase !== 'asking' && this.phase !== 'stopping') this.release();
+      else if (this.phase === 'asking') this.notStarted('take.denied', '', this.asked?.cut);
+      else if (this.phase !== 'stopping') this.release();
     },
     /** The tab's sound and the voice as one track (a Web Audio mix); null when there is neither. */
     mixed() {
@@ -258,7 +277,7 @@
           const noted = current.unkept || this.storeIsOld ? null : current.cut
             ? await this.replaceEnd(current.cut, segment)
             : await this.ask('readwrite', store => store.put(segment));
-          const waits = current.cut && this.stores && !noted && !current.unkept && !!current.kept && !!current.noted;   // (its video and its note are stored whole: the next open puts it in the take)
+          const waits = current.cut && this.stores && !noted && !current.unkept && !!current.kept && !!current.noted && !current.noteFailed && !!segment.retakes?.marked;   // (its video and its last note are stored whole, and its mark says so: the next open puts it in the take)
           if (current.cut && !waits) this.dropMark(segment.id);
           if (current.cut) {
             this.segments = current.cut.keep;

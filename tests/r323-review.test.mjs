@@ -5,8 +5,9 @@ import { load, plain } from './helpers.mjs';
 
 /** A take of two segments with a store of notes that can be read back; `size` is what each recording holds. */
 function takeStub(more = {}, size = 5) {
-  const forgotten = [], stored = new Map(), words = [];
-  const { takeRecorder } = load(['takeRecorder', ['takeRetakeCut', '20e-editor-take-window.js'], ['takeRetakenElsewhere', '20e-editor-take-window.js'], ['takeForget', '20e-editor-take-window.js'], ['takeLockName', '20e-editor-take-window.js'], ['takeHold', '20e-editor-take-window.js']], { DECK_ID: 'x', IDBKeyRange: { bound: low => low }, deck: { classList: { remove() {}, add() {} } }, document: { title: '' }, Blob, performance: { now: () => 9000 }, clearInterval() {}, clearTimeout, setTimeout, showToast: text => words.push(text),
+  const forgotten = [], stored = new Map(), words = [], unmarked = new Set();
+  const localStorage = { getItem: key => (unmarked.has(key) ? null : '1'), removeItem: key => unmarked.add(key) };   // (every retake was marked)
+  const { takeRecorder } = load(['takeRecorder', ['takeRetakeCut', '20e-editor-take-window.js'], ['takeRetakenElsewhere', '20e-editor-take-window.js'], ['takeForget', '20e-editor-take-window.js'], ['takeLockName', '20e-editor-take-window.js'], ['takeHold', '20e-editor-take-window.js']], { DECK_ID: 'x', localStorage, IDBKeyRange: { bound: low => low }, deck: { classList: { remove() {}, add() {} } }, document: { title: '' }, Blob, performance: { now: () => 9000 }, clearInterval() {}, clearTimeout, setTimeout, showToast: text => words.push(text),
     ui: (key, values) => key + (values && values.error ? ' ' + values.error : ''), ...more });
   Object.assign(takeRecorder, { phase: 'recording', options: { height: 1080 }, blobs: new Map(), showList() { this.phase = 'list'; }, card: { querySelector: () => ({}) }, showCard() {}, bar: null,
     segments: [{ id: 'a', ms: 5000, cues: [] }, { id: 'b', ms: 4000, cues: [] }], forget: async ids => { forgotten.push(...ids); ids.forEach(id => stored.delete(id)); },
@@ -17,7 +18,7 @@ function takeStub(more = {}, size = 5) {
     } });
   return { takeRecorder, forgotten, stored, words };
 }
-const retake = chunks => ({ segment: { id: 'new', mime: 'video/webm', ms: 1000, cues: [], retakes: { keep: [['a', 2000]], drop: ['b'] } }, chunks, writes: Promise.resolve(), started: 0, cut: { keep: [{ id: 'a', ms: 5000, cut: 2000, cues: [] }], drop: ['b'] } });
+const retake = chunks => ({ segment: { id: 'new', mime: 'video/webm', ms: 1000, cues: [], retakes: { keep: [['a', 2000]], drop: ['b'], marked: true } }, chunks, writes: Promise.resolve(), started: 0, cut: { keep: [{ id: 'a', ms: 5000, cut: 2000, cues: [] }], drop: ['b'] } });
 
 test('Retake: the old end goes only once the new recording holds something', async () => {
   const failed = takeStub();
@@ -243,4 +244,36 @@ test('B173: a retake that is stored whole stays in the store when it cannot be p
   assert.ok(stored.get('new').retakes);
   assert.deepEqual([...stored.keys()], ['a', 'b', 'new']);
   assert.equal(takeRecorder.blobs.get('new').size, 5);
+});
+
+test('B173: a retake without a mark, or whose last note was not stored, never replaces the old end when it cannot be put in the take', async () => {
+  for (const [marked, noteFailed] of [[false, false], [undefined, false], [true, true]]) {
+    for (const deletes of [true, false]) {
+      const { takeRecorder, stored, current, words } = retakeStore('a');
+      current.segment.retakes.marked = marked;
+      current.segment.ms = 4000;
+      stored.set('new', { ...structuredClone(current.segment), ms: 3000 });   // (the last note that was stored)
+      if (!deletes) takeRecorder.forget = async () => false;
+      await takeRecorder.finish(Object.assign(current, { kept: 4, noted: true, noteFailed }));
+      assert.deepEqual([words, stored.has('new')], [['take.notKept'], !deletes]);
+      assert.deepEqual(takeRecorder.segments.map(note => [note.id, note.cut ?? note.ms]), [['a', 2000], ['new', 4000]], 'this tab has the whole retake');
+      takeRecorder.blobOf = async () => ({ size: 5 });
+      assert.deepEqual((await takeRecorder.readStored(true)).map(note => [note.id, note.cut ?? note.ms]), [['a', 5000], ['b', 4000]]);
+    }
+  }
+});
+
+test('B173: a failed retake never replaces the old end where the browser kept no mark and refused to delete it', async () => {
+  const localStorage = { setItem() { throw new Error('full'); }, removeItem() {}, getItem: () => null };
+  const { takeRecorder, stored } = takeStub({ localStorage }), current = retake([new Blob(['video'])]);
+  takeRecorder.stores = true;
+  takeRecorder.segments.forEach((note, i) => stored.set(note.id, { ...note, at: i + 1 }));
+  current.segment.at = 3;
+  current.segment.retakes.marked = takeRecorder.markRetake('new');
+  assert.equal(current.segment.retakes.marked, false);
+  stored.set('new', structuredClone(current.segment));
+  takeRecorder.forget = async () => false;
+  await takeRecorder.finish(Object.assign(current, { failed: true }));
+  takeRecorder.blobOf = async () => ({ size: 5 });
+  assert.deepEqual((await takeRecorder.readStored(true)).map(note => [note.id, note.cut ?? note.ms]), [['a', 5000], ['b', 4000]]);
 });

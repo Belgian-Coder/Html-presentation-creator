@@ -271,7 +271,39 @@ test('I28: Stop sharing beside the list turns the microphone and the camera off'
   const { takeRecorder } = countStand({ cut: CUT }), done = [];
   Object.assign(takeRecorder, { release: () => done.push('off'), stop: () => done.push('stop') });
   for (const phase of ['list', 'recording', 'asking', 'stopping']) { takeRecorder.phase = phase; takeRecorder.shareEnded(); }
-  assert.deepEqual(done, ['off', 'stop']);
+  assert.deepEqual(done, ['off', 'stop', 'off']);
+});
+
+test('I28: Stop sharing while the camera prompt waits turns the microphone off at once, and its answer starts nothing', async () => {
+  for (const cut of [null, CUT]) {
+    const stopped = [], ended = [], answers = [];
+    const { takeRecorder, calls } = countStand({ cut, extra: { canRecordSound: () => true, microphone: { openLive: async () => 'voice', close: stream => stopped.push(stream) },
+      cameraBubble: { open: () => new Promise(done => answers.push(done)), stop: stream => { if (stream) stopped.push(stream); } } } });
+    const track = { readyState: 'live', addEventListener: (type, run) => ended.push(run) };
+    Object.assign(takeRecorder, { phase: 'asking', corner: 'top-left' });
+    const start = takeRecorder.record({ getVideoTracks: () => [track], getAudioTracks: () => [], getTracks: () => [{ stop: () => stopped.push('share') }] }, 0, 1080, cut);
+    await until(() => answers.length);
+    track.readyState = 'ended';
+    ended[0]();
+    assert.deepEqual(stopped.slice().sort(), ['share', 'voice']);
+    assert.deepEqual([takeRecorder.phase, takeRecorder.mic, calls], [cut ? 'list' : 'idle', null, [cut ? 'list' : 'card take.denied']]);
+    answers[0]('camera');
+    await start;
+    assert.ok(stopped.includes('camera'), 'a late yes does not leave the camera on');
+    assert.deepEqual([takeRecorder.camera, takeRecorder.corner, calls.length], [null, 'top-left', 1]);
+  }
+});
+
+test('I28: a microphone allowed after Stop sharing goes off again', async () => {
+  const stopped = [], ended = [], answers = [];
+  const { takeRecorder, calls } = countStand({ extra: { canRecordSound: () => true, microphone: { openLive: () => new Promise(done => answers.push(done)), close: stream => stopped.push(stream) } } });
+  takeRecorder.phase = 'asking';
+  const start = takeRecorder.record({ getVideoTracks: () => [{ readyState: 'live', addEventListener: (type, run) => ended.push(run) }], getAudioTracks: () => [], getTracks: () => [] }, 0, 1080, null);
+  await until(() => answers.length);
+  ended[0]();
+  answers[0]('voice');
+  await start;
+  assert.deepEqual([stopped, takeRecorder.mic, calls], [['voice'], null, ['card take.denied']]);
 });
 
 test('I28: captions whose language is still being checked at the start go off with the take', async () => {
