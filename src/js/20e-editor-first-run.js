@@ -10,7 +10,7 @@
   /** The steps: [id, interface text key, whether it is done now, what a press on it does]. */
   const FIRST_RUN_STEPS = [
     ['title', 'editor.firstTitle', () => { const heading = editor.modelScenes()[0] && editor.modelScenes()[0].querySelector('h1, h2'); return !!heading && !editor.isSampleHeading(heading); },
-      () => { const first = editor.modelScenes()[0]; if (first) editor.select(first); const heading = editorCanvas.scene && editorCanvas.scene.querySelector('h1, h2'); if (heading) editorCanvas.selectElement(heading); }],
+      () => { const first = editor.modelScenes()[0]; if (first) editor.select(first); const heading = editorCanvas.scene && editorCanvas.scene.querySelector('h1, h2'); if (heading) editorCanvas.selectElement(heading); if (first) editor.welcomeNewSlide(first); }],   // (the cursor goes into the title, its words selected: typing replaces them)
     ['picture', 'editor.firstPicture', () => editor.modelScenes().some(scene => scene.querySelector('img[data-asset], img[src]:not([src^="data:image/svg"])')), () => editorCommands.runCommand('insert-image')],
     ['slides', 'editor.firstSlides', () => editor.modelScenes().length >= FIRST_RUN_SLIDES, () => editorCommands.runCommand('add-slide')],
     ['saved', 'editor.firstSaved', () => editorFirstRun.savedSince(), () => editorCommands.runCommand('save')],
