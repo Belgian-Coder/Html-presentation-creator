@@ -9,7 +9,7 @@
   const OBS_MARK = [0, 254, 254];   // (the corner marks' colour, .obs-mark)
 
   /** The crop that leaves the window's inside only, from the corner marks in OBS's screenshot of it (RGBA `data`, `width` x `height`);
-      `want`: the inside's size in real pixels. null: the four marks are not there. */
+      `want`: the inside's size in real pixels and `ratio`, the window's pixels per CSS px. null: the four marks are not there. */
   function obsFindMarks(data, width, height, want) {
     const rows = new Int32Array(height), columns = new Int32Array(width);
     const marked = (x, y) => { const at = (y * width + x) * 4; return Math.abs(data[at] - OBS_MARK[0]) < 17 && Math.abs(data[at + 1] - OBS_MARK[1]) < 17 && Math.abs(data[at + 2] - OBS_MARK[2]) < 17; };
@@ -20,7 +20,8 @@
     while (right >= 0 && !full(columns[right])) right--;
     while (bottom >= 0 && !full(rows[bottom])) bottom--;
     if (left < 0 || top < 0 || Math.abs(right - left + 1 - want.width) > 4 || Math.abs(bottom - top + 1 - want.height) > 4) return null;
-    if (![[left + 6, top + 6], [right - 6, top + 6], [left + 6, bottom - 6], [right - 6, bottom - 6]].every(([x, y]) => marked(x, y))) return null;
+    const at = want.ratio < 1 ? Math.max(1, Math.floor(6 * want.ratio)) : 6;   // (zoomed out, a mark is smaller)
+    if (![[left + at, top + at], [right - at, top + at], [left + at, bottom - at], [right - at, bottom - at]].every(([x, y]) => marked(x, y))) return null;
     return { cropLeft: left, cropTop: top, cropRight: width - 1 - right, cropBottom: height - 1 - bottom, width: right - left + 1, height: bottom - top + 1 };
   }
 
@@ -99,7 +100,7 @@
         const report = this.heard;
         if (!report) continue;
         if (report.changed) this.changed = true;   // (the window gave its key colour up: a press that fails gives it back)
-        const now = JSON.stringify([report.width, report.height, report.ratio, report.way, report.box, report.key]);
+        const now = JSON.stringify([report.width, report.height, report.ratio, report.way, report.box, report.more, report.key]);
         if (now === last) return report;
         last = now;
       }
@@ -135,11 +136,11 @@
       const settings = { video_device_id: chosen.itemValue };
       for (const sourceName of own) {   // (a source of that camera is used again: two on one camera can leave one black)
         const has = await this.ask('GetInputSettings', { inputName: sourceName });
-        if (has.inputSettings.video_device_id === chosen.itemValue) return { id: (await this.ask('CreateSceneItem', { sceneName, sourceName })).sceneItemId };
+        if (has.inputSettings.video_device_id === chosen.itemValue) return { id: (await this.ask('CreateSceneItem', { sceneName, sourceName })).sceneItemId, source: sourceName };
       }
       if (item) await this.ask('SetInputSettings', { inputName, inputSettings: settings });
       else await create(settings);
-      return { id: item.sceneItemId };
+      return { id: item.sceneItemId, source: inputName };
     },
     /** The pixels of OBS's screenshot (a data: address). */
     async pixels(url) {
@@ -157,10 +158,14 @@
     async measure(win, sourceName) {
       try {
         const report = await this.windowReport(win, true);
-        const want = { width: Math.round(report.width * report.ratio), height: Math.round(report.height * report.ratio) };
+        const want = { width: Math.round(report.width * report.ratio), height: Math.round(report.height * report.ratio), ratio: report.ratio };
         for (let tries = 0; tries < 20; tries++) {
           await this.pause(250);
-          const shot = await this.ask('GetSourceScreenshot', { sourceName, imageFormat: 'png' }).catch(() => null);   // (no frame yet: OBS cannot draw it)
+          postToWindow(win, 'obs', { cmd: 'marks', on: true });   // (slow screenshots outlast the marks' own 15 s)
+          const shot = await this.ask('GetSourceScreenshot', { sourceName, imageFormat: 'png' }).catch(error => {
+            if (error.late || obsLink.socket !== this.socket || !obsLink.linked) throw error;   // (no answer or no link is not a mark that is missing)
+            return null;   // (no frame yet: OBS cannot draw it)
+          });
           if (!shot) continue;
           const image = await this.pixels(shot.imageData).catch(() => null);   // (an empty picture: not drawn yet)
           if (!image) continue;
@@ -170,10 +175,11 @@
         throw new Error(ui('obslink.setup.noMarks'));
       } finally { postToWindow(win, 'obs', { cmd: 'marks' }); }
     },
-    /** Takes out what this press made, after showing the scene from before again. */
+    /** Takes out what this press made; OBS shows the scene from before again, unless another one was picked meanwhile. */
     async undo(made) {
       const quietly = (type, data) => this.ask(type, data).catch(() => {});
-      if (made.back) await quietly('SetCurrentProgramScene', { sceneName: made.back });
+      const now = made.back ? await quietly('GetCurrentProgramScene') : null;
+      if (now && (now.sceneUuid && made.ids[made.scene] ? now.sceneUuid === made.ids[made.scene] : now.currentProgramSceneName === made.scene)) await quietly('SetCurrentProgramScene', { sceneName: made.back });
       // (by its id where OBS gives one: a name may belong to another scene by now)
       for (const inputName of made.inputs) await quietly('RemoveInput', made.ids[inputName] ? { inputUuid: made.ids[inputName] } : { inputName });
       if (made.scene) await quietly('RemoveScene', made.ids[made.scene] ? { sceneUuid: made.ids[made.scene] } : { sceneName: made.scene });
@@ -224,7 +230,7 @@
         }
         step = ui('obslink.setup.step.show');   // (OBS captures a window only while its scene shows: the crop comes after)
         if (!await this.idle()) throw new Error(ui('obslink.setup.recording'));   // (started while this press ran)
-        made.back = scenes.currentProgramSceneName;   // (before asking: a switch that answers too late is undone too)
+        made.back = (await this.ask('GetCurrentProgramScene')).currentProgramSceneName;   // (read now; set before the switch, so one that answers too late is undone too)
         await this.ask('SetCurrentProgramScene', { sceneName });
         step = ui('obslink.setup.step.crop');
         const { report, crop } = await this.measure(win, inputName);
@@ -240,6 +246,11 @@
             filterSettings: { key_color_type: 'custom', key_color: obsKeyValue(report.key), similarity: 230, smoothness: 60 } });
           await this.ask('SetSceneItemTransform', { sceneName, sceneItemId: camera.id, sceneItemTransform: places.camera });
           await this.ask('SetSceneItemIndex', { sceneName, sceneItemId: camera.id, sceneItemIndex: 0 });
+          for (const box of report.more || []) {   // (slides with the camera elsewhere: the same camera under each such opening)
+            const sceneItemId = (await this.ask('CreateSceneItem', { sceneName, sourceName: camera.source })).sceneItemId;
+            await this.ask('SetSceneItemTransform', { sceneName, sceneItemId, sceneItemTransform: obsPlaces({ width: video.baseWidth, height: video.baseHeight }, crop, Object.assign({}, report, { box })).camera });
+            await this.ask('SetSceneItemIndex', { sceneName, sceneItemId, sceneItemIndex: 0 });
+          }
         }
         step = ui('obslink.setup.step.sound');
         const sound = await this.ask('GetSpecialInputs');

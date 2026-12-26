@@ -239,15 +239,20 @@
       if (payload.cmd === 'list' && this.wayNow() === 'later') sendToPeer('obs-log', { text: this.list() });
       if (payload.cmd === 'setup') { this.marks(!!payload.marks); sendToPeer('obs-setup', this.setUpReport(payload.press)); }
       if (payload.cmd === 'revert' && this.before && this.before.press === payload.press) { this.color = this.before.color; this.before = null; this.keep(); this.last = ''; this.update(); }
-      if (payload.cmd === 'marks') this.marks(false);
+      if (payload.cmd === 'marks') this.marks(!!payload.on);
     },
-    /** What Set up OBS needs: the camera way, the talk's camera place (CSS px, null: none), the key colour and the size. A key colour that is
-        on the slides too gives way to a free one first; the test picture and the cards go. */
+    /** What Set up OBS needs: the camera way, the talk's camera place (CSS px, null: none; `more`: other places slides set, none overlapping),
+        the key colour and the size. A key colour that is on the slides too gives way to a free one first; the test picture and the cards go. */
     setUpReport(press) {
       if (this.test || this.ending) { this.test = false; this.showEnd(false); this.last = ''; this.update(); }
       this.showCheck(false);
       const way = this.wayNow(), band = this.youtube ? Math.round(window.innerHeight * .14) : 0;
-      const box = obsBandLayout(cameraPlaceOf(deck.getAttribute('data-cam')), window.innerWidth, window.innerHeight, band).box;
+      const places = [];
+      [cameraPlaceOf(deck.getAttribute('data-cam'))].concat(scenes.map(scene => cameraPlaceFor(deck, scene))).forEach(cam => {
+        const at = obsBandLayout(cam, window.innerWidth, window.innerHeight, band).box;
+        if (at && !places.some(other => at.x < other.x + other.width && other.x < at.x + at.width && at.y < other.y + other.height && other.y < at.y + at.height)) places.push(at);
+      });
+      const [box = null, ...more] = places;
       if (way !== 'window' && box && this.clash()) {
         const from = this.color;
         if (!this.before || this.before.press !== press) this.before = { press, color: from };
@@ -256,7 +261,7 @@
         this.last = '';
         this.update();
       }
-      return { title: document.title, way, box, width: window.innerWidth, height: window.innerHeight, ratio: window.devicePixelRatio,
+      return { title: document.title, way, box, ...(more.length ? { more } : {}), width: window.innerWidth, height: window.innerHeight, ratio: window.devicePixelRatio,
         key: OBS_KEYS[this.color], clash: way !== 'window' && !!box && this.clash(),
         ...(press && this.before && this.before.press === press ? { changed: true } : {}) };
     },
