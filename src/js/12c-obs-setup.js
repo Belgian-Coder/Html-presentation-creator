@@ -332,7 +332,7 @@
         if (camera && report.clash) todo.push(ui('obslink.setup.clash'));
         if (camera && report.overlap) todo.push(ui('obslink.setup.moves'));
         todo.push(ui('obslink.setup.cue', { scene: sceneName }));
-        this.say(todo.join(' '));
+        this.say(todo.join('\n'));   // (one line each: the ready line, then what is left to do)
       } catch (error) {
         const lost = !obsLink.linked || obsLink.socket !== this.socket;
         await this.undo(made);

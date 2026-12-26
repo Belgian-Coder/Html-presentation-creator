@@ -133,7 +133,7 @@ test('the opening way: scene, window, camera, crop, fit, key and camera under th
   assert.equal(stand.data('SetSceneItemIndex')[0].sceneItemIndex, 0);
   assert.equal(stand.obs.current, 'Talk slides');
   assert.deepEqual(plain(stand.told.filter(said => said.cmd === 'marks').at(-1)), { cmd: 'marks' });
-  assert.equal(stand.note(), 'obslink.setup.done {"scene":"Talk slides"} obslink.setup.cue {"scene":"Talk slides"}');
+  assert.equal(stand.note(), 'obslink.setup.done {"scene":"Talk slides"}\nobslink.setup.cue {"scene":"Talk slides"}');
   leavesAlone(stand, ['Scene']);
 });
 
@@ -232,7 +232,7 @@ test('marks OBS cannot see: the step says so, the marks go and nothing stays', a
 test('what is left to do is named: a small output, no microphone, a key colour on the slides', async () => {
   const stand = standIn({ video: 720, mics: false, clash: true });
   await stand.run();
-  assert.equal(stand.note(), 'obslink.setup.done {"scene":"Talk slides"} obslink.setup.small {"size":"1280 × 720"} obslink.setup.noMic obslink.setup.clash obslink.setup.cue {"scene":"Talk slides"}');
+  assert.equal(stand.note(), 'obslink.setup.done {"scene":"Talk slides"}\nobslink.setup.small {"size":"1280 × 720"}\nobslink.setup.noMic\nobslink.setup.clash\nobslink.setup.cue {"scene":"Talk slides"}');
 });
 
 test('a blocked OBS window makes nothing; a link that closes midway does not leave the press hanging', async () => {
@@ -650,7 +650,7 @@ test('B167, B176: a second press names the earlier scene whose camera stays away
   await stand.run();
   stand.obsSetup.move = move;
   assert.equal(tries, 2);
-  assert.match(stand.note(), /obslink\.setup\.stuck \{"scene":"Talk slides"\} obslink\.setup\.still \{"scene":"Talk slides"\}/);
+  assert.match(stand.note(), /obslink\.setup\.stuck \{"scene":"Talk slides"\}\nobslink\.setup\.still \{"scene":"Talk slides"\}/);
 });
 
 test('B177: the camera goes to the slide on show before setup says ready', async () => {
