@@ -362,34 +362,40 @@
 
   /** CSS from another file without what it asks the internet for: url(…), src(…) and image-set(…) of an address elsewhere become none, @import goes; files written in it (data:) and #ids stay. */
   function foreignCss(text) {
-    /** `css` with every image-set(…) that may ask the internet replaced by none. image-set takes addresses as plain texts, so one that holds a text other than data: or #id, or a function that could hand it one (var(), env(), attr() and any not listed), goes whole. Comments, texts and brackets are read as a browser reads them; what is left open counts to the end. */
+    /** `css` with every image-set(…) that may ask the internet replaced by none. image-set takes addresses as plain texts, so one that holds a text other than data: or #id, or a function that could hand it one (var(), env(), attr() and any not listed), goes whole. The raw text is read as a browser reads it: an escape is part of a name (\" opens no text, \/* no comment, im\61ge-set is image-set), a letter beyond ASCII belongs to the name, and what is left open counts to the end. */
     function stripImageSets(css) {
-      const token = /(\/\*[^]*?(?:\*\/|$))|((?<![\w-])url\(\s*(?!["'\s])(?:\\[^]|[^)\\])*\)?)|("(?:\\[^]|[^"\\\n\r\f])*"?|'(?:\\[^]|[^'\\\n\r\f])*'?)|([-\w]*)\(|(\))|[-\w]+|\\[^]|[^]/gi;
-      const harmless = /^(?:url|src|type|(?:-webkit-)?image-set|(?:-webkit-|-moz-)?(?:repeating-)?(?:linear|radial|conic)-gradient|rgba?|hsla?|hwb|(?:ok)?(?:lab|lch)|color|color-mix|light-dark|calc|min|max|clamp)?$/i;
+      const token = /(\/\*[^]*?(?:\*\/|$))|("(?:[^"\\\n\r\f]+|\\(?:\r\n|[^]))*"?|'(?:[^'\\\n\r\f]+|\\(?:\r\n|[^]))*'?)|[#@][-\w\u0080-\uffff]*(?:\\(?:[0-9a-f]{1,6}(?:\r\n|[ \t\n\r\f])?|[^0-9a-f\n\r\f])[-\w\u0080-\uffff]*)*|([-\w\u0080-\uffff]*(?:\\(?:[0-9a-f]{1,6}(?:\r\n|[ \t\n\r\f])?|[^0-9a-f\n\r\f])[-\w\u0080-\uffff]*)*)(\()|(?:[-\w\u0080-\uffff]|\\(?:[0-9a-f]{1,6}(?:\r\n|[ \t\n\r\f])?|[^0-9a-f\n\r\f]))[-\w\u0080-\uffff]*(?:\\(?:[0-9a-f]{1,6}(?:\r\n|[ \t\n\r\f])?|[^0-9a-f\n\r\f])[-\w\u0080-\uffff]*)*|(\))|[^]/gi;
+      const unquoted = /[ \t\n\r\f]*(?!["' \t\n\r\f])(?:\\[^]|[^)\\])*\)?/y;
+      const plain = name => name.replace(/\\(?:([0-9a-f]{1,6})(?:\r\n|[ \t\n\r\f])?|([^]))/gi, (all, code, sign) => (code ? String.fromCodePoint(Math.min(parseInt(code, 16), 0x10ffff)) : sign)).toLowerCase();
+      const harmless = /^(?:url|src|type|(?:-webkit-)?image-set|(?:-webkit-|-moz-)?(?:repeating-)?(?:linear|radial|conic)-gradient|rgba?|hsla?|hwb|(?:ok)?(?:lab|lch)|color|color-mix|light-dark|calc|min|max|clamp)?$/;
       let kept = '', from = 0, start = -1, depth = 0, asks = false, found;
       while ((found = token.exec(css))) {
-        const [all, comment, address, text, name, close] = found;
+        const [, comment, text, raw, open, close] = found;
         if (comment) continue;
-        if (start < 0) {
-          if (name && /image-set$/i.test(name)) { start = found.index + name.length - 'image-set'.length; depth = 1; asks = false; }
-          continue;
-        }
-        if (address) asks = asks || !/^url\(\s*(?:data:|#)/i.test(address);
+        if (open) {
+          const name = plain(raw);
+          let address = null;
+          if (name === 'url') { unquoted.lastIndex = token.lastIndex; address = unquoted.exec(css); if (address) token.lastIndex = unquoted.lastIndex; }
+          if (start < 0) {
+            if (!address && /image-set$/.test(name)) { start = found.index; depth = 1; asks = false; }
+          } else if (address) asks = asks || !/^[ \t\n\r\f]*(?:data:|#)/i.test(address[0]);
+          else { depth++; asks = asks || !harmless.test(name); }
+        } else if (start < 0) continue;
         else if (text) asks = asks || (!/^["']\s*(?:data:|#)/i.test(text) && !/type\(\s*$/i.test(css.slice(Math.max(0, found.index - 20), found.index)));
-        else if (name !== undefined) { depth++; asks = asks || !harmless.test(name); }
         else if (close && !--depth) { if (asks) { kept += css.slice(from, start) + 'none'; from = token.lastIndex; } start = -1; }
       }
       return start >= 0 && asks ? kept + css.slice(from, start) + 'none' : kept + css.slice(from);
     }
     // a browser closes what the text leaves open, so url( counts to the end of it too
-    const strip = css => stripImageSets(css.replace(/@import[^;]*;?/gi, '').replace(/(?<![\w-])(?:url|src)\(\s*(?!\s*["']?\s*(?:data:|#))(?:"[^"]*"|'[^']*'|[^)]*)\s*(?:\)|$)/gi, 'none'));
+    const strip = css => css.replace(/@import[^;]*;?/gi, '').replace(/(?<![\w-])(?:url|src)\(\s*(?!\s*["']?\s*(?:data:|#))(?:"[^"]*"|'[^']*'|[^)]*)\s*(?:\)|$)/gi, 'none');
 // an escaped letter reads as the letter to a browser: "u\72l(" and "u\rl(" are url(. Only letters are written out in what stays: "\:", "\}" and "<\/style>" keep their backslash.
     const read = (css, lettersOnly) => css.replace(/\\(?:([0-9a-f]{1,6})\s?|\r?\n|([^]))/gi, (all, code, sign) => {
       const at = code ? parseInt(code, 16) : 0, letter = code ? (at >= 32 && at < 127 ? String.fromCharCode(at) : '') : sign || '';
       return lettersOnly ? (/^[a-z]$/i.test(letter) ? letter : all) : letter || (code ? all : '');
     });
     const clean = css => strip(read(css)) === read(css);
-    if (clean(String(text))) return noTags(editorCode.safeInStyle(strip(String(text))));
+    const done = css => stripImageSets(noTags(editorCode.safeInStyle(css)));   // (on the text as it is kept, escapes and all)
+    if (clean(String(text))) return done(strip(String(text)));
     const kept = editorCode.safeInStyle(strip(read(String(text), true)));
-    return clean(kept) ? noTags(kept) : '';   // (an address hidden another way: none of it)
+    return clean(kept) ? done(kept) : '';   // (an address hidden another way: none of it)
   }

@@ -11,6 +11,10 @@ test('no spelling of image-set or url asks the internet for something', () => {
     'a: -webkit-image-set("track.png" 1x)', 'a: image-set("https://evil/t.png" 1x', 'a: url("https://evil/t.png"', 'a: url(https://evil/t.png']) assert.equal(asks(css), false, css + ' -> ' + foreignCss(css));
   for (const css of ['a: image-set(linear-gradient(rgb(0 0 0), red) 9x, "https://evil/t.png" 1x)', 'a: image-set(/*)*/"https://evil/t.png" 1x)', 'a: image-set(/*\'data:*/"https://evil/t.png" 1x)',
     '--x: "https://evil/t.png"; b: image-set(var(--x) 1x)']) assert.doesNotMatch(foreignCss(css), /image-set/, css);
+  for (const css of ['--x: éurl(#a")"); b: image-set("https://evil/t.png" 1x)', '--a: \\"; b: im\\61ge-set("https://evil/x.png" 1x)',
+    '--a: \\/*; b: im\\61ge-set("https://evil/x.png" 1x)', 'b: image\\-set("https://evil/x.png" 1x)']) {
+    assert.doesNotMatch(foreignCss(css), /set\("https/, css + ' -> ' + foreignCss(css));
+  }
   const plain = 'a: image-set(linear-gradient(rgb(0 0 0), red) 1x); b: red';
   assert.equal(foreignCss(plain), plain);
   const own = 'a: image-set("data:image/png;base64,AA" type("image/png") 1x, url(data:image/png;base64,BB) 2x)';
