@@ -1,5 +1,5 @@
 //@ Section 20: editorFind, the floating Find and replace bar (Ctrl+H / Ctrl+F): a match count, the matches lit on the slide, previous and next, Replace and Replace all.
-//@ uses: editor, editorCanvas, editorForm, editorHelp, editorLanguages, ui, uiIcon, showToast, playAgain, applyInterfaceTexts, translationMarks, deckLanguages (from 17-editor-core-editor, 18-editor-canvas, 20g-editor-form, 17-editor-languages, 04-texts, 03b-icons, 03c-interface, 17-editor-translate-run, 04b-languages)
+//@ uses: editor, editorCanvas, editorForm, editorHelp, editorLanguages, ui, uiIcon, showToast, playAgain, applyInterfaceTexts, translationMarks, deckLanguages, escapeHtml (from 17-editor-core-editor, 18-editor-canvas, 20g-editor-form, 17-editor-languages, 04-texts, 03b-icons, 03c-interface, 17-editor-translate-run, 04b-languages, 03-helpers)
 //@ where: editor-only
   /* ===========================================================================
      FIND AND REPLACE (editorFind; css/13 "Find and replace bar")
@@ -127,6 +127,9 @@
     isShownWords(element, code) {
       const part = element && element.closest('[data-tr-orig]');
       if (!part || part.matches('td[data-note]')) return false;
+      // Older files may hold a refused translation. A write-back tracks attribute presence even for that fallback.
+      if (part.localName === 'xmp' && part.hasAttribute('data-tr-' + code) && !deckLanguages.translationOf(part, code)
+          && deckLanguages.readUnit(part) === part.getAttribute('data-tr-orig')) return false;
       return editorCanvas.writtenTranslations?.get(part) ?? !!deckLanguages.translationOf(part, code);
     },
     /** The form's fields show copies of the slide texts. Check the translation on the part each field edits. */
@@ -146,7 +149,7 @@
         const node = walker.currentNode;
         if (!this.isLookedIn(node, canvasCode)) continue;
         let block = node.parentElement;
-        while (block.parentElement && /^(SPAN|B|I|U|S|EM|STRONG|A|MARK|SUB|SUP|CODE|SMALL|ABBR|BDI|BDO|CITE|DEL|DFN|INS|KBD|Q|SAMP|VAR)$/.test(block.tagName)) block = block.parentElement;
+        while (block.parentElement && !(canvasCode && block.hasAttribute('data-tr-orig')) && /^(SPAN|B|I|U|S|EM|STRONG|A|MARK|SUB|SUP|CODE|SMALL|ABBR|BDI|BDO|CITE|DEL|DFN|INS|KBD|Q|SAMP|VAR)$/.test(block.tagName)) block = block.parentElement;
         const runs = blocks.get(block), last = runs && runs[runs.length - 1];
         if (!runs) blocks.set(block, [[node]]);
         else if (this.isApart(block, last[last.length - 1], node)) runs.push([node]);
@@ -183,11 +186,26 @@
       };
       return { scene, get, replace, locked: nodes.some(node => editorLayers.isLocked(node.parentElement)) };
     },
+    /** A literal block is a single string in either language, including any apparent HTML tags. */
+    literalSpot(scene, element, code) {
+      const get = () => code ? deckLanguages.xmpText(deckLanguages.translationOf(element, code) ?? '') : element.textContent;
+      const replace = (pattern, change) => {
+        const before = get(), words = before.replace(pattern, change);
+        if (words === before || !editorLanguages.acceptXmp(words)) return;
+        if (code) editorLanguages.store(element, code, escapeHtml(words));
+        else element.textContent = words;
+        editorTools.unmarkSample(element);
+      };
+      return { scene, get, replace, literal: true, locked: editorLayers.isLocked(element) };
+    },
     /** The texts of one slide in the file: its words, its chapter title, its picture descriptions, its chart callouts. Each: { scene, get, set }. */
     spotsOf(scene) {
       const code = editorLanguages.code();
       if (code) return this.translatedSpotsOf(scene, code);
-      const spots = this.blocksOf(editor.model.createTreeWalker(scene, NodeFilter.SHOW_TEXT)).map(block => this.blockSpot(scene, block.nodes));
+      const spots = this.blocksOf(editor.model.createTreeWalker(scene, NodeFilter.SHOW_TEXT)).map(block => {
+        const element = block.nodes[0].parentElement;
+        return element.localName === 'xmp' ? this.literalSpot(scene, element) : this.blockSpot(scene, block.nodes);
+      });
       const describes = element => element.getAttribute('role') === 'img';   // a picture's description
       [scene].concat(Array.from(scene.querySelectorAll('[alt], [role="img"][aria-label], td[data-note]'))).forEach(element => ['data-title', 'alt', 'aria-label', 'data-note'].forEach(name => {
         const text = element.getAttribute(name);
@@ -202,6 +220,7 @@
       editorLanguages.unitsOf(scene).forEach(({ element, kind }) => {
         const value = deckLanguages.translationOf(element, code);
         if (value === null || (kind === 'notes' && !this.notes)) return;
+        if (element.localName === 'xmp') { texts.push(this.literalSpot(scene, element, code)); return; }
         if (kind === 'title' || kind === 'alt' || kind === 'note') { attributes.push({ scene, locked: editorLayers.isLocked(element), get: () => element.getAttribute('data-tr-' + code), replace: (pattern, change) => editorLanguages.store(element, code, element.getAttribute('data-tr-' + code).replace(pattern, change)) }); return; }
         const box = editor.model.createElement('div');   // (the translation as markup: its words are looked in, its tags never)
         box.innerHTML = value;
@@ -302,6 +321,10 @@
       if (!this.shown) { this.show(); return; }   // (a match not seen yet: the first press shows it; the next one replaces it)
       if (match.spot.locked) { showToast(ui('editor.lockedNote')); return; }
       const pattern = this.pattern(), keep = this.current;
+      if (match.spot.literal) {
+        let at = 0;
+        if (!editorLanguages.acceptXmp(match.spot.get().replace(pattern, found => at++ === match.index ? this.replaceText : found))) return;
+      }
       let seen = -1;
       editor.nextLabel = ui('editor.findHistory');
       try {
@@ -331,13 +354,14 @@
       const open = this.matches.filter(match => !match.spot.locked), locked = this.matches.length - open.length;
       if (!open.length) { showToast(ui('editor.lockedNote')); return; }
       const pattern = this.pattern(), scenes = new Set(open.map(match => match.spot.scene)), found = { count: open.length, slides: scenes.size };
+      const spots = new Set(open.map(match => match.spot));
+      for (const spot of spots) if (spot.literal && !editorLanguages.acceptXmp(spot.get().replace(pattern, () => this.replaceText))) return;
       editor.nextLabel = ui('editor.findHistory');
       const only = editor.modelScenes().indexOf([...scenes][0]) + 1;
       editor.nextWhere = found.slides > 1 ? ui('editor.historySlides', { count: found.slides }) : only ? ui('editor.historySlide', { number: only }) : undefined;   // (Undo says "Replace text (4 slides)", or the slide that changed, never the one that is selected)
       const before = this.translatedOriginals(scenes);
       try {
         editor.edit(() => {
-          const spots = new Set(open.map(match => match.spot));
           spots.forEach(spot => spot.replace(pattern, () => this.replaceText));
           scenes.forEach(scene => {
             this.readTitles(scene);

@@ -7,7 +7,10 @@ export async function b164({ evaluate, waitFor, check, startEditor, page, folder
   const copy = join(folder, 'b164.html');
   const body = '<p>Grey <span data-editor-sample="Example">qzxmark</span></p>' +
     '<p>Grey <span class="">qzxempty</span></p>' +
-    '<p data-tr-nl="Echt qzxmark qzxempty qzxnotes">Translated line</p>';
+    '<p data-tr-nl="Echt qzxmark qzxempty qzxnotes">Translated line</p>' +
+    '<xmp data-tr-nl="qzxrejected &amp;lt;/XmP&amp;gt;">qzxfallback</xmp>' +
+    '<p><b data-tr-nl="qzxleft">Left</b><span data-tr-nl="qzxright">Right</span>' +
+    '<i>Middle</i><span data-tr-nl="qzxlast">Last</span></p>';
   const notes = '<aside class="speaker-notes"><p>Grey qzxnotes<img data-asset="img/demo-local-ai.svg"></p>' +
     '<p>Untranslated paragraph</p>'.repeat(1999) + '</aside>';
   writeFileSync(copy, readFileSync(page, 'utf8').replace(/(<section class="scene" data-name="race"[^>]*>)[\s\S]*?<\/section>/,
@@ -41,6 +44,23 @@ export async function b164({ evaluate, waitFor, check, startEditor, page, folder
     await look('b164', 'qzxmark');
     await look('b183', 'qzxnotes', true);
     await evaluate(`document.querySelector('[data-find="notes"]').click(); 1`);
+    await look('b183', 'qzxempty');
+    const expectMarks = async (word, expected) => {
+      const actual = await evaluate(`(() => {
+        ${field('find', word)};
+        return { count: document.querySelector('.editor-find-count').textContent,
+          marks: [...(CSS.highlights.get('editor-find') || [])].map(range => range.toString()) };
+      })()`);
+      check((expected ? /^1\D+1$/.test(actual.count) : !/\d/.test(actual.count)) &&
+        JSON.stringify(actual.marks) === JSON.stringify(expected ? [word] : []), 'b164/b183 ' + word + ' ' + JSON.stringify(actual));
+    };
+    await expectMarks('qzxrejected', false);
+    await expectMarks('qzxfallback', false);
+    await expectMarks('qzxleftqzxright', false);
+    await expectMarks('qzxrightqzxlast', false);
+    await evaluate(`document.querySelector('[data-find="word"]').click(); 1`);
+    await expectMarks('qzxleft', true);
+    await evaluate(`document.querySelector('[data-find="word"]').click(); 1`);
     await look('b183', 'qzxempty');
     await evaluate(`${field('replace', 'gewijzigd')}; document.querySelector('[data-find="replace"]').click(); 1`);
     check(await waitFor(`document.querySelector('.editor-canvas .content').textContent.includes('Echt qzxmark gewijzigd') && document.querySelector('.editor-canvas .is-untranslated span[class=""]')?.textContent === 'qzxempty'`, 3000), 'b183: Replace missed the translated occurrence or changed the original');

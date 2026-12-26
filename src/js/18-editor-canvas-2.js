@@ -298,6 +298,35 @@
         mark.setAttribute('data-editor-sample', ui('editor.sampleTextTooltip'));
       });
     },
+    /** Paste and Enter in a literal field keep their lines, bypassing the editor's prose and list handling. */
+    literalKeys(field) {
+      const insert = (event, text) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!field.isContentEditable || editorLayers.refuses([field])) return;
+        const selection = window.getSelection();
+        if (!selection.rangeCount || !field.contains(selection.anchorNode) || !field.contains(selection.focusNode)) return;
+        const range = selection.getRangeAt(0), node = document.createTextNode(text);
+        range.deleteContents();
+        range.insertNode(node);
+        selection.collapse(node, text.length);
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      field.onpaste = event => insert(event, event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n'));
+      field.onkeydown = event => { if (event.key === 'Enter' && !event.isComposing && !event.ctrlKey && !event.metaKey) insert(event, '\n'); };
+    },
+    /** Keep one plain text node on the slide and undo a refused input before it can be written back. */
+    literalInput(field, block) {
+      const words = field.children.length ? field.innerText : field.textContent;
+      if (!editorLanguages.acceptXmp(words)) {
+        field.textContent = block.getAttribute('data-editor-xmp') ?? block.textContent;
+        return false;
+      }
+      if (field.children.length) field.textContent = words;
+      if (field !== block) block.textContent = words;
+      block.setAttribute('data-editor-xmp', words);
+      return true;
+    },
     /** Makes every text of the drawn slide editable in place (not charts, effects drawn at run time or code). */
     makeTextsEditable(scene) {
       const editable = element => { element.setAttribute('contenteditable', 'true'); element.setAttribute('spellcheck', 'true'); };
@@ -305,6 +334,16 @@
         // (a slide's own CSS is no text; a chart is drawn from its rows, but its caption is a text)
         if (element.closest('svg, style, script, noembed, noframes, noscript, plaintext, iframe, .speaker-notes, [hidden], [data-no-edit], .image-placeholder, .chart, .count-up, [data-edit-attr], .break-timer time, .qr-code') && !element.matches('.chart > figcaption')) return;
         if (element.parentElement && element.parentElement.closest('[contenteditable="true"]')) return;   // already inside an editable text
+        if (element.localName === 'xmp') {
+          editable(element);
+          element.setAttribute('data-editor-xmp', element.textContent);
+          this.literalKeys(element);
+          element.oninput = event => {
+            event.stopPropagation();   // (no automatic typography or number formatting in literal text)
+            if (this.literalInput(element, element)) this.noteTyping(element);
+          };
+          return;
+        }
         const textNodes = Array.from(element.childNodes).filter(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
         const onlyInline = Array.from(element.children).every(child => INLINE_TAGS.has(child.tagName) && !child.matches('.count-up, [data-edit-attr], [data-no-edit]'));
         // an emptied text stays editable: one marked as emptied (data-empty-text: by typing, or by Check my slides), a table's

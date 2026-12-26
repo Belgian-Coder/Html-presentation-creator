@@ -69,9 +69,22 @@
       const near = list.filter(entry => entry.code.split('-')[0] === text.split('-')[0]);
       return near.length === 1 ? near[0].code : '';
     },
-    /** The translation of an element in a language (HTML, or text for an alt or a title), or null when it has none. */
+    /** Decode character references once, keeping even unescaped tags from older translations as literal words. */
+    xmpText(value) {
+      if (!value.includes('&')) return value;
+      const box = document.createElement('textarea');
+      box.innerHTML = value.replace(/</g, '&lt;');
+      return box.value;
+    },
+    /** A raw text block is saved without escaping, so an end tag would let the following words out. */
+    closesXmp(words) { return /<\/xmp/i.test(words); },
+    /** The translation of an element in a language, or null when it has no usable translation. */
     translationOf(element, code) {
       const value = element.getAttribute('data-tr-' + code);
+      if (value && element.localName === 'xmp') {
+        const words = this.xmpText(value);
+        return this.closesXmp(words) ? null : escapeHtml(words);
+      }
       return value ? value : null;
     },
     /** The language code a slide's title is in when that is not the written one: its heading's mark, else the translated slide title's; '' else. */
@@ -89,10 +102,8 @@
     writeUnit(element, value) {
       if (element.matches('style, script, noembed, noframes, noscript, plaintext, iframe')) return;   // (their text is no words: a translation would become rules or a script)
       if (element.localName === 'xmp') {
-        const box = document.createElement('template');
-        box.innerHTML = value;
-        const words = box.content.textContent;
-        if (!/<\/xmp[\t\n\f\r />]/i.test(words)) element.textContent = words;   // (saved unescaped: a closing tag would let the rest out of the block)
+        const words = this.xmpText(value);
+        if (!this.closesXmp(words)) element.textContent = words;
         return;
       }
       if (element.matches('section.scene')) { element.setAttribute('data-title', value); return; }

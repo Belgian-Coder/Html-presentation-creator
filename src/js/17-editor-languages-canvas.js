@@ -21,6 +21,19 @@
     restoreFromCanvas(copy) {
       const code = this.code();
       const within = selector => (copy.matches && copy.matches(selector) ? [copy] : []).concat(Array.from(copy.querySelectorAll(selector)));   // (a copied element itself too)
+      within('xmp').forEach(element => {
+        const last = element.getAttribute('data-editor-xmp');
+        element.removeAttribute('data-editor-xmp');
+        let words = element.textContent;
+        // cleanCopy normalises non-breaking spaces in prose. Restore those of the last literal input.
+        if (last !== null && last.replace(/\u00a0/g, ' ') === words.replace(/\u00a0/g, ' ')) words = last;
+        if (!this.acceptXmp(words)) {
+          const previous = code && element.hasAttribute('data-tr-orig') ? deckLanguages.translationOf(element, code) ?? element.getAttribute('data-tr-orig') : '';
+          words = last !== null && !deckLanguages.closesXmp(last) ? last : deckLanguages.xmpText(previous);
+          if (deckLanguages.closesXmp(words)) words = '';
+        }
+        if (element.children.length || element.textContent !== words) element.textContent = words;
+      });
       within('.is-untranslated, .is-machine-translated').forEach(element => { element.classList.remove('is-untranslated', 'is-machine-translated'); if (!element.getAttribute('class')) element.removeAttribute('class'); });
       within('[data-tr-orig]').forEach(element => {
         const original = element.getAttribute('data-tr-orig');
@@ -28,9 +41,10 @@
         if (element.hasAttribute('data-tr-marked')) { element.removeAttribute('data-tr-marked'); element.removeAttribute('lang'); }   // (the canvas-only language mark)
         if (!code) return;
         const shown = deckLanguages.readUnit(element), before = deckLanguages.translationOf(element, code);
-        const plain = element.matches('img, td[data-note]'), asBefore = plain ? shown.replace(/[\s\u00a0]+/g, ' ').trim() === (before !== null ? before : original).replace(/[\s\u00a0]+/g, ' ').trim() : this.sameShown(shown, before !== null ? before : original);
+        const literal = element.localName === 'xmp', plain = element.matches('img, td[data-note]'), previous = before ?? original;
+        const asBefore = literal ? shown === previous : plain ? shown.replace(/[\s\u00a0]+/g, ' ').trim() === previous.replace(/[\s\u00a0]+/g, ' ').trim() : this.sameShown(shown, previous);
         if (!asBefore) {
-          const words = plain ? shown.trim() : this.textOnly(shown) ? shown.trim() : '';
+          const words = literal ? shown : plain || this.textOnly(shown) ? shown.trim() : '';
           if (words) element.setAttribute('data-tr-' + code, words); else element.removeAttribute('data-tr-' + code);
         }
         deckLanguages.writeUnit(element, original);
