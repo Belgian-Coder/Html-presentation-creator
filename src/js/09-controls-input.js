@@ -17,7 +17,7 @@
     last: ['End'],
     fullscreen: ['f', 'F'],
     spotlight: ['l', 'L'],
-    laser: ['Ctrl', 'Ctrl+L'],           // the laser dot: while Ctrl is held and the mouse moves, or kept on with Ctrl+L (checked by hand: pointerTools.onMouseMove, handleKeyDown)
+    laser: ['Ctrl', 'Control+L'],        // the laser dot: while Ctrl is held and the mouse moves, or kept on with Ctrl+L (not Cmd+L on a Mac; checked by hand: pointerTools.onMouseMove, handleKeyDown)
     stop: ['Escape'],                    // the viewer's list: Esc ends drawing, spotlight, zoom and laser (the presenter's list says it as exitPresenter)
     pen: ['d', 'D'],                     // draw on the slide (pen); again: off
     highlighter: ['Shift+D'],            // draw with a highlighter (round 307: H is Hold; checked by hand in toolKey, before the pen's D)
