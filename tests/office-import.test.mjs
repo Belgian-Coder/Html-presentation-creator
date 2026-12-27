@@ -24,6 +24,18 @@ test('the zip reader finds the entries and unpacks stored and deflated ones', as
   assert.deepEqual(Array.from(picture.slice(1, 4)), [80, 78, 71]);
   assert.equal(await read('ppt/missing.xml'), null);
 });
+test('Office XML and relationships have a per-part limit that leaves raw pictures alone', async () => {
+  const reader = { ...ctx.zipReader, MAX_XML: 16 };
+  const read = reader.open(bytesOf('office-sample.pptx'));
+  assert.ok((await read('ppt/media/image1.png', true)).length > reader.MAX_XML);
+  await assert.rejects(read('ppt/presentation.xml'), /zip-too-big/);
+  await assert.rejects(read('ppt/_rels/presentation.xml.rels'), /zip-too-big/);
+  assert.equal(ctx.zipReader.MAX_XML, 16 * 1048576);
+});
+test('a stored entry cannot return more bytes than its declared size', async () => {
+  const bytes = bytesOf('office-sample.pptx'), entry = ctx.zipReader.entries(bytes).get('ppt/media/image1.png');
+  await assert.rejects(ctx.zipReader.bytesOf(bytes, { ...entry, size: 1 }), /zip-too-big/);
+});
 test('an old or password-protected Office file and a broken zip are told apart', () => {
   const ole = new Uint8Array(600);
   ole.set([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]);
@@ -63,6 +75,16 @@ test('a PowerPoint file: slide order, titles, levels, pictures with alt text, no
   assert.deepEqual(body.notes, ['Mention the team']);
   assert.equal(backup.hidden, true);
 });
+test('PowerPoint counts missing slide parts and unresolved references, ignoring section metadata', async () => {
+  const read = ctx.zipReader.open(bytesOf('office-sample.pptx'));
+  const result = await ctx.officeOutline.pptx(async path => {
+    if (path === 'ppt/slides/slide2.xml') return null;
+    if (path !== 'ppt/presentation.xml') return read(path);
+    return (await read(path)).replace('rId3', 'missing').replace('</p:presentation>', '<p14:sldIdLst><p14:sldId id="256"/></p14:sldIdLst></p:presentation>');
+  });
+  assert.equal(result.skipped, 2);
+  assert.deepEqual(plain(result.slides.map(slide => slide.title)), ['Quarterly review', 'Backup']);
+});
 test('PowerPoint slides become a title slide, a chapter, a picture slide with points and points', async () => {
   const result = await ctx.officeOutline.pptx(ctx.zipReader.open(bytesOf('office-sample.pptx')));
   const slides = plain(ctx.officeOutline.plan(result.slides, decide));
@@ -101,6 +123,22 @@ test('a Word or PowerPoint table keeps its cells and header row; a merged cell l
   const one = ctx.xmlTree.first(ctx.xmlTree.parse('<a:tbl xmlns:a="a"><a:tr><a:tc><a:txBody><a:p><a:r><a:t>Key</a:t></a:r></a:p></a:txBody></a:tc><a:tc hMerge="1"/><a:tc><a:txBody><a:p><a:r><a:t>Value</a:t></a:r></a:p></a:txBody></a:tc></a:tr></a:tbl>'), 'tbl');
   assert.equal(ctx.officeOutline.tableOf(one), null);
   assert.deepEqual(plain(ctx.officeOutline.tableRows(one)), ['Key · Value']);
+});
+test('Word table values stay under their headers when the row omits its first grid cell', () => {
+  const cells = values => values.map(value => '<w:tc><w:p><w:r><w:t>' + value + '</w:t></w:r></w:p></w:tc>').join('');
+  const xml = '<w:tbl><w:tr>' + cells(['Region', 'Q1', 'Q2']) + '</w:tr>' +
+    '<w:tr><w:trPr><w:gridBefore w:val="1"/></w:trPr>' + cells(['12', '20']) + '</w:tr></w:tbl>';
+  const table = ctx.xmlTree.first(ctx.xmlTree.parse(xml), 'tbl');
+  assert.deepEqual(plain(ctx.officeOutline.tableOf(table)), { rows: [['Region', 'Q1', 'Q2'], ['', '12', '20']] });
+});
+test('Word table rows reserve skipped columns at both ends and the full width of a merged cell', () => {
+  const xml = '<w:tbl><w:tr><w:trPr><w:gridBefore w:val="2"/><w:gridAfter w:val="1"/></w:trPr>' +
+    '<w:tc><w:tcPr><w:gridSpan w:val="21"/></w:tcPr><w:p><w:r><w:t>Start</w:t></w:r></w:p></w:tc>' +
+    '<w:tc><w:p><w:r><w:t>End</w:t></w:r></w:p></w:tc></w:tr></w:tbl>';
+  const [row] = ctx.officeOutline.tableCells(ctx.xmlTree.first(ctx.xmlTree.parse(xml), 'tbl'));
+  assert.equal(row[2], 'Start');
+  assert.equal(row[23], 'End');
+  assert.equal(row.length, 25);
 });
 test('a table becomes table slides: the header on each, rows cut at TABLE_ROWS, numbers told, the cut reported', () => {
   const rows = [['Region', 'Q1', 'Q2']].concat(Array.from({ length: 13 }, (row, k) => ['R' + k, String(k * 3), '1,2' + k + '%']));
@@ -147,6 +185,25 @@ test('a Word picture that cannot be taken is counted, so the import window can s
   assert.equal(blocks.lost, 3);   // (two pictures of one group and one in a table)
 });
 
+test('Word tracked changes keep the destination of a move and omit deleted pictures and table text', () => {
+  const run = text => '<w:r><w:t>' + text + '</w:t></w:r>';
+  const picture = '<w:r><w:drawing><wp:inline><a:blip r:embed="pic"/></wp:inline></w:drawing></w:r>';
+  const xml = '<w:document><w:body><w:p><w:moveFrom>' + run('Moved') + '</w:moveFrom><w:del>' + picture + '</w:del></w:p>' +
+    '<w:p><w:ins>' + run('Kept') + '</w:ins></w:p><w:p><w:moveTo>' + run('Moved') + picture + '</w:moveTo></w:p>' +
+    '<w:tbl><w:tr><w:tc><w:p><w:moveFrom>' + run('Old') + picture + '</w:moveFrom>' + run('New') + '</w:p></w:tc></w:tr></w:tbl></w:body></w:document>';
+  const blocks = ctx.officeOutline.docxBlocks(xml, {}, { pic: { target: 'word/media/team.png' } });
+  assert.deepEqual(plain(blocks.map(block => block.text).filter(Boolean)), ['Kept', 'Moved']);
+  assert.deepEqual(plain(blocks.filter(block => block.pictures?.length).map(block => block.text)), ['Moved']);
+  assert.deepEqual(plain(blocks.at(-1).rows), ['New']);
+  assert.equal(blocks.lost, 0);
+});
+test('Word omits a tracked deletion of an entire table row, including its pictures', () => {
+  const xml = '<w:body><w:tbl><w:tr><w:trPr><w:del/></w:trPr><w:tc><w:p><w:r><w:t>Old</w:t><w:drawing><a:blip/></w:drawing></w:r></w:p></w:tc></w:tr>' +
+    '<w:tr><w:tc><w:p><w:r><w:t>New</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body>';
+  const blocks = ctx.officeOutline.docxBlocks(xml, {}, {});
+  assert.deepEqual(plain(blocks[0].rows), ['New']);
+  assert.equal(blocks.lost, 0);
+});
 test('pictures in a Word text box are taken once and none is counted as lost', () => {
   const frame = id => '<wp:inline><a:blip r:embed="' + id + '"/></wp:inline>';
   const rels = new Map([['one', 'word/media/1.png'], ['two', 'word/media/2.png']]);

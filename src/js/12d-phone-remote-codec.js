@@ -10,28 +10,42 @@
     PREFIX: 'R1',
     B32: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',
     SETUPS: ['actpass', 'active', 'passive'],
+    MAX_SDP: 64 * 1024,   // bytes after inflation
     UUID: /^([0-9a-f]{8})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{12})\.local$/i,
-    /** The parts a data-channel connection needs ({ ufrag, pwd, setup, fingerprint (32 bytes), candidates [{ address, port }] }), or null when the description has another shape. */
-    parseSdp(sdp) {
+    /** ICE credentials and setup must each fit one token, including when read from a packed code. */
+    validIce(ufrag, pwd, setup) {
+      return /^[A-Za-z0-9+/]{4,255}$/.test(ufrag) && /^[A-Za-z0-9+/]{22,255}$/.test(pwd) && this.SETUPS.includes(setup);
+    },
+    /** A host address and its UDP port, safe to put on a candidate line. */
+    validCandidate({ address, port }) {
+      return Number.isInteger(port) && port > 0 && port < 65536 && /^[\w.:-]{1,255}$/.test(address);
+    },
+    /** The parts of one data channel, or null. A whole description keeps its own media id and SCTP port. */
+    parseSdp(sdp, whole = false) {
       const lines = String(sdp || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
       const media = lines.filter(line => line.startsWith('m='));
       if (media.length !== 1 || !/^m=application \d+ UDP\/DTLS\/SCTP webrtc-datachannel$/.test(media[0])) return null;
       const value = name => { const line = lines.find(item => item.startsWith('a=' + name + ':')); return line ? line.slice(name.length + 3).trim() : ''; };
       const ufrag = value('ice-ufrag'), pwd = value('ice-pwd'), setup = value('setup'), mid = value('mid'), port = value('sctp-port');
       const print = /^sha-256 ((?:[0-9A-F]{2}:){31}[0-9A-F]{2})$/i.exec(value('fingerprint'));
-      if (!/^[A-Za-z0-9+/]{4,255}$/.test(ufrag) || !/^[A-Za-z0-9+/]{22,255}$/.test(pwd) || !this.SETUPS.includes(setup) || mid !== '0' || (port && port !== '5000') || !print) return null;
+      if (!this.validIce(ufrag, pwd, setup) || !print) return null;
+      if (whole) {
+        if (lines[0] !== 'v=0' || !/^\S+$/.test(mid) || (port && (!/^\d{1,5}$/.test(port) || Number(port) > 65535))) return null;
+      } else if (mid !== '0' || (port && port !== '5000')) return null;
       const candidates = [];
       lines.filter(line => line.startsWith('a=candidate:')).forEach(line => {
         const field = line.slice(12).split(/\s+/);   // foundation component protocol priority address port typ type ...
-        if (field[1] !== '1' || field[2].toLowerCase() !== 'udp' || field[6] !== 'typ' || field[7] !== 'host') return;
+        if (field.length < 8 || field[1] !== '1' || field[2].toLowerCase() !== 'udp' || field[6] !== 'typ' || field[7] !== 'host') return;
         const candidate = { address: field[4], port: Number(field[5]) };
-        if (!(candidate.port > 0 && candidate.port < 65536) || !/^[\w.:-]{1,255}$/.test(candidate.address)) return;
+        if (!this.validCandidate(candidate)) return;
         if (!candidates.some(known => known.address === candidate.address && known.port === candidate.port)) candidates.push(candidate);
       });
       return { ufrag, pwd, setup, fingerprint: print[1].split(':').map(byte => parseInt(byte, 16)), candidates };
     },
     /** A full data-channel description from the parts of parseSdp. */
     buildSdp(info) {
+      if (!this.validIce(info.ufrag, info.pwd, info.setup)) throw new Error('bad sdp');
+      if (!info.candidates.every(candidate => this.validCandidate(candidate))) throw new Error('bad candidate');
       const hex = info.fingerprint.map(byte => byte.toString(16).toUpperCase().padStart(2, '0')).join(':');
       return ['v=0', 'o=- 4611731400430051336 2 IN IP4 127.0.0.1', 's=-', 't=0 0', 'a=group:BUNDLE 0', 'a=msid-semantic: WMS',
         'm=application 9 UDP/DTLS/SCTP webrtc-datachannel', 'c=IN IP4 0.0.0.0',
@@ -110,8 +124,21 @@
     },
     /** Text deflated (CompressionStream, raw deflate). */
     async deflate(text) { return new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); },
-    /** Deflated bytes back to text. */
-    async inflate(bytes) { return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); },
+    /** Stop oversized descriptions while inflating, before collecting all their text. */
+    async inflate(bytes) {
+      const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+      const decoder = new TextDecoder('utf-8', { fatal: true });
+      let total = 0, text = '';
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) return text + decoder.decode();
+          total += value.byteLength;
+          if (total > this.MAX_SDP) throw new Error('code too large');
+          text += decoder.decode(value, { stream: true });
+        }
+      } finally { reader.cancel().catch(() => {}); }
+    },
     /** A description (its sdp) as a body: "c" + packed parts, else "z" + the whole description deflated. */
     async encode(sdp) {
       const info = this.parseSdp(sdp);
@@ -119,9 +146,15 @@
     },
     /** A body back to a description (throws on a broken body). */
     async decode(body) {
-      const kind = String(body).charAt(0), bytes = this.fromBase64url(String(body).slice(1));
+      const code = String(body);
+      if (code.length > 96 * 1024) throw new Error('code too large');   // (room for base64 and deflate overhead)
+      const kind = code.charAt(0), bytes = this.fromBase64url(code.slice(1));
       if (kind === 'c') return this.buildSdp(this.unpack(bytes));
-      if (kind === 'z') return this.inflate(bytes);
+      if (kind === 'z') {
+        const sdp = await this.inflate(bytes);
+        if (!this.parseSdp(sdp, true)) throw new Error('bad sdp');
+        return sdp;
+      }
       throw new Error('unknown code');
     },
     /** A body as the code to type: base32 of its kind letter and its bytes; a packed version 2 body leaves the letter out (its first byte tells it). */
