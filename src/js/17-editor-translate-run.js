@@ -165,6 +165,7 @@
           if (report) report({ at, total: rows.length, row });
           if ((!at || rows[at - 1].scene !== row.scene) && !translator.local) await this.primeSlide(rows.filter(item => item.scene === row.scene), translator, signal, known, job.code).catch(() => {});
           try {
+            if (deckLanguages.readUnit(row.element) !== original) continue;
             const value = await this.part(row, translate, job.code);
             if (value) { done.push([row, value, original]); if (finished) finished(row, value, original); }
           } catch (error) {

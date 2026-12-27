@@ -32,6 +32,16 @@ test('Office XML and relationships have a per-part limit that leaves raw picture
   await assert.rejects(read('ppt/_rels/presentation.xml.rels'), /zip-too-big/);
   assert.equal(ctx.zipReader.MAX_XML, 16 * 1048576);
 });
+for (const raw of [false, true]) test('concurrent reads share the unpacking budget, raw ' + raw, async () => {
+  const bytes = bytesOf('office-sample.pptx'), path = 'ppt/presentation.xml';
+  const entries = ctx.zipReader.entries(bytes), size = entries.get(path).size;
+  const reader = { ...ctx.zipReader, entries: () => entries, [raw ? 'MAX_TOTAL' : 'MAX_XML_TOTAL']: size * 2 };
+  const read = reader.open(bytes);
+  const pending = [read(path, raw), read(path, raw)];
+  await assert.rejects(read(path, raw), /zip-too-big/);
+  await Promise.all(pending);
+});
+
 test('a stored entry cannot return more bytes than its declared size', async () => {
   const bytes = bytesOf('office-sample.pptx'), entry = ctx.zipReader.entries(bytes).get('ppt/media/image1.png');
   await assert.rejects(ctx.zipReader.bytesOf(bytes, { ...entry, size: 1 }), /zip-too-big/);
@@ -85,6 +95,21 @@ test('PowerPoint counts missing slide parts and unresolved references, ignoring 
   assert.equal(result.skipped, 2);
   assert.deepEqual(plain(result.slides.map(slide => slide.title)), ['Quarterly review', 'Backup']);
 });
+test('PowerPoint reads duplicate slides and shared layout and notes only once', async () => {
+  const read = ctx.zipReader.open(bytesOf('office-sample.pptx')), counts = new Map();
+  const result = await ctx.officeOutline.pptx(async path => {
+    counts.set(path, (counts.get(path) || 0) + 1);
+    if (path === 'ppt/presentation.xml') return (await read(path)).replace('</p:sldIdLst>', '<p:sldId r:id="rId1"/></p:sldIdLst>');
+    if (path === 'ppt/slides/_rels/slide2.xml.rels') return read('ppt/slides/_rels/slide1.xml.rels');
+    return read(path);
+  });
+  assert.equal(result.skipped, 1);
+  assert.equal(result.slides.length, 4);
+  assert.equal(result.slides[1].layout, 'title');
+  assert.deepEqual(plain(result.slides[1].notes), ['Welcome everyone']);
+  for (const [path, count] of counts) assert.equal(count, 1, path);
+});
+
 test('PowerPoint slides become a title slide, a chapter, a picture slide with points and points', async () => {
   const result = await ctx.officeOutline.pptx(ctx.zipReader.open(bytesOf('office-sample.pptx')));
   const slides = plain(ctx.officeOutline.plan(result.slides, decide));
@@ -204,6 +229,23 @@ test('Word omits a tracked deletion of an entire table row, including its pictur
   assert.deepEqual(plain(blocks[0].rows), ['New']);
   assert.equal(blocks.lost, 0);
 });
+test('Word removes tracked cell deletions and pictures but keeps historical property changes', () => {
+  const cell = (text, props = '', drawing = '') => '<w:tc><w:tcPr>' + props + '</w:tcPr><w:p><w:r><w:t>' + text + '</w:t>' + drawing + '</w:r></w:p></w:tc>';
+  const deleted = '<w:cellDel w:id="7"/>';
+  const row = value => '<w:tr>' + cell('Keep', '<w:tcPrChange><w:tcPr>' + deleted + '</w:tcPr></w:tcPrChange>') +
+    cell('Private', deleted, '<w:drawing><a:blip/></w:drawing>') + cell(value) + '</w:tr>';
+  const blocks = ctx.officeOutline.docxBlocks('<w:body><w:tbl>' + row('Total') + row('12') + '</w:tbl></w:body>', {}, {});
+  assert.deepEqual(plain(blocks[0].table.rows), [['Keep', 'Total'], ['Keep', '12']]);
+  assert.equal(blocks.lost, 0);
+});
+
+for (const flag of ['1', 'true', '0', 'false']) test('PowerPoint keeps column positions with hMerge=' + flag, () => {
+  const merged = flag === '1' || flag === 'true';
+  const cell = (value, attr = '') => '<a:tc ' + attr + '><a:p><a:t>' + value + '</a:t></a:p></a:tc>';
+  const xml = '<a:tbl><a:tr>' + cell('First', merged ? 'gridSpan="2"' : '') + cell('', 'hMerge="' + flag + '"') + cell('12') + '</a:tr></a:tbl>';
+  assert.deepEqual(plain(ctx.officeOutline.tableCells(ctx.xmlTree.parse(xml))), [['First', '', '12']]);
+});
+
 test('pictures in a Word text box are taken once and none is counted as lost', () => {
   const frame = id => '<wp:inline><a:blip r:embed="' + id + '"/></wp:inline>';
   const rels = new Map([['one', 'word/media/1.png'], ['two', 'word/media/2.png']]);

@@ -10,6 +10,7 @@
   const zipReader = {
     MAX_TOTAL: 600 * 1048576,   // a package that unpacks to more than this is refused (a zip bomb, or far too big to import)
     MAX_XML: 16 * 1048576,      // each text part, including relationships, before decoding and building its tree
+    MAX_XML_TOTAL: 64 * 1048576,
 
     /** What kind of file the bytes are: 'zip', 'ole' (an old .ppt/.doc, or an Office file with a password), or 'unknown'. */
     kindOf(bytes) {
@@ -75,10 +76,16 @@
     /** A reader of the package: read(path) gives the text of a part (null when it is missing), read(path, true) its bytes. */
     open(bytes) {
       const list = this.entries(bytes), text = new TextDecoder();
-      const find = path => list.get(path) || list.get(Array.from(list.keys()).find(name => name.toLowerCase() === path.toLowerCase()));
+      const folded = new Map(Array.from(list, ([name, entry]) => [name.toLowerCase(), entry]));
+      const find = path => list.get(path) || folded.get(path.toLowerCase());
+      let total = 0, xml = 0;
       const read = async (path, raw) => {
         const entry = find(path);
         if (!entry) return null;
+        // Reserve before awaiting. bytesOf never returns more than the declared size.
+        if (total + entry.size > this.MAX_TOTAL || (!raw && xml + entry.size > this.MAX_XML_TOTAL)) throw new Error('zip-too-big');
+        total += entry.size;
+        if (!raw) xml += entry.size;
         const data = await this.bytesOf(bytes, entry, raw ? this.MAX_TOTAL : this.MAX_XML);
         return raw ? data : text.decode(data);
       };
@@ -196,7 +203,7 @@
         const skipped = name => Math.max(0, Math.min(63, parseInt(xmlTree.attr(xmlTree.kids(props, name)[0], 'w:val'), 10) || 0));   // (Word allows 63 columns)
         const cells = Array(skipped('gridBefore')).fill('');
         xmlTree.all(row, 'tc').forEach(cell => {
-          if (xmlTree.attr(cell, 'hMerge') === '1') return;   // (PowerPoint: the place a merged cell covers)
+          if (/^(1|true)$/.test(xmlTree.attr(cell, 'hMerge'))) return;   // PowerPoint already reserved this column.
           cells.push(xmlTree.all(cell, 'p').map(paragraph => this.words(paragraph)).filter(Boolean).join(' '));
           const span = xmlTree.kids(xmlTree.kids(cell, 'tcPr')[0], 'gridSpan')[0], wide = parseInt(xmlTree.attr(cell, 'gridSpan') || xmlTree.attr(span, 'w:val'), 10) || 1;
           for (let n = 1; n < Math.min(wide, span ? 63 : 20); n++) cells.push('');
@@ -226,18 +233,26 @@
       const mainRels = this.rels(await read(this.relsPath('ppt/presentation.xml')) || '', 'ppt/presentation.xml');
       const presentation = xmlTree.first(xmlTree.parse(main), 'presentation');
       const order = xmlTree.kids(xmlTree.kids(presentation, 'sldIdLst')[0], 'sldId');   // (section lists also name slides)
-      const slides = [];
+      const slides = [], seen = new Set(), layouts = new Map(), notes = new Map();
+      // Cache the small result of each shared part, including a missing one.
+      const shared = async (rels, type, cache, parse) => {
+        const rel = Object.values(rels).find(item => item.type === type && !item.external);
+        if (!rel) return;
+        const key = rel.target.toLowerCase();
+        if (!cache.has(key)) cache.set(key, parse(await read(rel.target) || ''));
+        return cache.get(key);
+      };
       let skipped = 0;
       for (const node of order) {
         const rel = mainRels[xmlTree.attr(node, 'r:id')];
-        const xml = rel && rel.type === 'slide' && !rel.external && await read(rel.target);
+        if (!rel || rel.type !== 'slide' || rel.external || seen.has(rel.target.toLowerCase())) { skipped++; continue; }
+        seen.add(rel.target.toLowerCase());
+        const xml = await read(rel.target);
         if (!xml) { skipped++; continue; }
         const rels = this.rels(await read(this.relsPath(rel.target)) || '', rel.target);
-        const layoutRel = Object.values(rels).find(item => item.type === 'slideLayout'), notesRel = Object.values(rels).find(item => item.type === 'notesSlide');
-        const layoutXml = layoutRel ? await read(layoutRel.target) : '', notesXml = notesRel ? await read(notesRel.target) : '';
         const slide = this.pptxSlide(xml, rels);
-        slide.layout = layoutXml ? xmlTree.attr(xmlTree.first(xmlTree.parse(layoutXml), 'sldLayout'), 'type') || '' : '';
-        slide.notes = notesXml ? this.pptxNotes(notesXml) : [];
+        slide.layout = await shared(rels, 'slideLayout', layouts, text => xmlTree.attr(xmlTree.first(xmlTree.parse(text), 'sldLayout'), 'type')) || '';
+        slide.notes = await shared(rels, 'notesSlide', notes, text => this.pptxNotes(text)) || [];
         slides.push(slide);
       }
       return { kind: 'pptx', slides, skipped };
@@ -340,6 +355,7 @@
         const name = xmlTree.local(node);
         if (name === 'del' || name === 'moveFrom') return false;
         if (name === 'tr' && xmlTree.kids(xmlTree.kids(node, 'trPr')[0], 'del').length) return false;
+        if (name === 'tc' && xmlTree.kids(xmlTree.kids(node, 'tcPr')[0], 'cellDel').length) return false;
         if (node.children.length) node.children = node.children.filter(keepCurrent);
         return true;
       };

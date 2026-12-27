@@ -79,6 +79,13 @@ export async function r319({ call, evaluate, waitFor, check, startEditor, page, 
         '<svg><animate values="#here;data:text/xml,x"/></svg><img src="data:image/png;base64,AA"></div>';
       return editorCode.parseHtml(html, 'element').node.outerHTML;`);
     check(!/href=|values=/.test(links) && links.includes('data:image/png'), 'r319: unsafe data links or missing embedded picture ' + links);
+    const pictures = await exercise(`
+      const source = 'data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22/%3E';
+      const img = '<img src="' + source + '">';
+      const slide = editorCode.parseHtml('<section class="scene">' + img + '<svg><animate to="' + source + '"/></svg></section>', 'slide').node;
+      return [editorCode.parseHtml(img, 'element').node, slide.querySelector('img')].every(node => node.getAttribute('src') === source)
+        && !slide.querySelector('animate').hasAttribute('to');`);
+    check(pictures, 'r319: SVG data belongs only in the HTML image source');
 
     // ---- F1 ----
     await evaluate(`document.querySelector('.editor-menubar [data-menu-id="edit"]').click(); 1`);

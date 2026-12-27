@@ -1,5 +1,5 @@
 //@ Section 12c: obsRecorder, the camera and microphone as their own file beside OBS (Add me later): the OBS window records into this browser, the presenter view shows it and saves it.
-//@ uses: obsWindow, openIdb, idbRun, askToConfirm, connectHub, videoMimeChoice, microphone, microphoneConstraints, sendToPeer, downloadFile, outputStem, pageFileStem, fileStem, shownTitle, showToast, ui, presenter, formatMinutesSeconds
+//@ uses: CONFIG, obsWindow, openIdb, idbRun, askToConfirm, connectHub, videoMimeChoice, microphone, microphoneConstraints, sendToPeer, downloadFile, outputStem, pageFileStem, fileStem, shownTitle, showToast, ui, presenter, formatMinutesSeconds
 //@ where: presenter-only
   const CAMERA_STORES = { takes: { keyPath: 'id' }, chunks: { keyPath: ['id', 'seq'] } };
   /** The sync marks beside a camera recording: `marks` are seconds into the camera file. */
@@ -15,30 +15,56 @@
 
     /** One store for this browser (not per deck: a preview copy has a new deck each time, and a crash copy must be found again). */
     database() { return this.opened || (this.opened = openIdb('camera', 1, CAMERA_STORES, 'deck-tools').catch(error => { this.opened = null; throw error; })); },
-    async takes() { try { return await idbRun(await this.database(), 'takes', 'readonly', store => store.getAll()) || []; } catch (error) { return []; } },
+    /** A full disk can leave the first chunk on disk before its byte count reaches the take. */
+    async takes() {
+      try {
+        const db = await this.database(), list = await idbRun(db, 'takes', 'readonly', store => store.getAll());
+        for (const take of list) {
+          if (!take.recording || take.bytes) continue;
+          const first = await idbRun(db, 'chunks', 'readonly', store => store.get([take.id, 0]));
+          if (first) take.bytes = first.blob.size;
+        }
+        return list;
+      } catch (error) { return []; }
+    },
 
     /** Keep a lock until the last write. A crashed window releases it even though the stored take still says recording. */
     async hold(take) {
-      take.recording = true;
-      if (!navigator.locks) return;
-      return new Promise(resolve => {
-        navigator.locks.request('deck-tools-' + take.id, () => new Promise(release => {
+      if (navigator.locks) {
+        try {
+          const release = await new Promise((resolve, reject) => {
+            navigator.locks.request('deck-tools-' + take.id, () => new Promise(done => resolve(done))).catch(reject);
+          });
           take.recording = 'locked';
-          resolve(release);
-        })).catch(() => resolve());
+          return release;
+        } catch (error) { /* Web Locks may be denied for a local file. */ }
+      }
+      // Only the owner opens this empty database. A crash closes its connection.
+      const owner = await openIdb('owner-' + take.id, 1, {}, 'deck-tools');
+      take.recording = 'owner';
+      return () => { owner.close(); this.ownerGone(take.id).catch(() => {}); };
+    },
+    /** Only successful removal proves that the recording window released its connection. */
+    ownerGone(id) {
+      return new Promise(resolve => {
+        const request = indexedDB.deleteDatabase('deck-tools-owner-' + id);
+        const timer = setTimeout(() => resolve(false), CONFIG.cameraOwnerWaitMs);
+        request.onblocked = request.onerror = () => { clearTimeout(timer); resolve(false); };
+        request.onsuccess = () => { clearTimeout(timer); resolve(true); };
       });
     },
     /** A presenter can reload or miss messages. Check unfinished recordings against their owning windows. */
     async checkedTakes() {
       const takes = await this.takes();
       for (const take of takes) {
-        if (take.recording !== 'locked' || !navigator.locks) continue;
+        if (!take.recording) continue;
         try {
-          await navigator.locks.request('deck-tools-' + take.id, { ifAvailable: true }, async lock => {
-            if (!lock) return;
-            const latest = await idbRun(await this.database(), 'takes', 'readonly', store => store.get(take.id));
-            if (latest) Object.assign(take, latest, { recording: false });   // (finished during the read, or left after a crash)
-          });
+          // Take ids are never reused. Read the last write after proving the owner has gone.
+          const free = take.recording === 'owner' ? await this.ownerGone(take.id)
+            : take.recording === 'locked' && navigator.locks && await navigator.locks.request('deck-tools-' + take.id, { ifAvailable: true }, lock => !!lock);
+          if (!free) continue;
+          const latest = await idbRun(await this.database(), 'takes', 'readonly', store => store.get(take.id));
+          if (latest) Object.assign(take, latest, { bytes: latest.bytes || take.bytes, recording: false, incomplete: !!(latest.recording || latest.incomplete) });
         } catch (error) { /* cannot prove it stopped */ }
       }
       const word = this.heard;
@@ -51,7 +77,7 @@
     },
 
     /* ---- The OBS window ---- */
-    toggle() { if (this.current) this.stop(); else this.start(); },
+    toggle() { if (this.current || this.starting) this.stop(); else this.start(); },
     say(state, more) { sendToPeer('obs-rec', Object.assign({ state }, more)); },
     async start() {
       if (this.current || this.starting) return;
@@ -65,14 +91,16 @@
         if (cancelled()) return;
         const choice = videoMimeChoice(type => MediaRecorder.isTypeSupported(type), 'auto', true);
         const database = await this.database();
-        await this.dropSaved(database);
+        if (cancelled()) return;
         if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
         const room = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate().catch(() => null) : null;
+        if (cancelled()) return;
         const recorder = new MediaRecorder(stream, { mimeType: choice.type, videoBitsPerSecond: 8000000, audioBitsPerSecond: 192000 });
         const size = stream.getVideoTracks()[0].getSettings();
         take = { id: 'camera-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), mime: choice.type, kind: choice.extension, seconds: 0, bytes: 0, marks: [], downloaded: false,
           width: size.width || 0, height: size.height || 0, low: !!room && room.quota - room.usage < 5e9 };
         release = await this.hold(take);
+        if (cancelled()) return;
         await idbRun(database, 'takes', 'readwrite', store => store.put(take));
         if (cancelled()) return;
         const current = this.current = { take, recorder, stream, release, seq: 0, writes: Promise.resolve(), started: 0, why: '' };
@@ -90,10 +118,9 @@
       } finally {
         if (!this.current) {
           if (stream) stream.getTracks().forEach(track => track.stop());
-          if (release) release();
-          else if (take?.recording) {
-            take.recording = false;   // (a failed start without a lock must not block Delete)
-            try { await idbRun(await this.database(), 'takes', 'readwrite', store => store.put(take)); } catch (error) { /* storage unavailable */ }
+          if (release) {
+            try { await idbRun(await this.database(), 'takes', 'readwrite', store => store.delete(take.id)); } catch (error) { /* storage unavailable */ }
+            release();
           }
         }
         this.starting = null;
@@ -131,17 +158,11 @@
       await current.writes;
       current.stream.getTracks().forEach(track => track.stop());
       current.take.recording = false;
+      current.take.incomplete = !!(current.broken || current.why);
       try { await idbRun(database, 'takes', 'readwrite', store => store.put(current.take)); } catch (error) { /* the pieces are there */ }
       if (current.release) current.release();
       this.current = null;
       this.say('done', { why: current.why });
-    },
-    /** Older downloaded takes make room. The newest of them stays: a download the browser blocked can only be noticed by the person. */
-    async dropSaved(database, keep = 1) {
-      const saved = (await this.checkedTakes()).filter(item => item.downloaded && !item.recording).sort((a, b) => a.at - b.at);
-      for (const take of saved.slice(0, Math.max(0, saved.length - keep))) {
-        await idbRun(database, ['takes', 'chunks'], 'readwrite', (takes, chunks) => { chunks.delete(IDBKeyRange.bound([take.id, 0], [take.id, Infinity])); return takes.delete(take.id); });
-      }
     },
 
     /* ---- The presenting window ---- */
@@ -173,29 +194,39 @@
         { time: formatMinutesSeconds(word.seconds), mb: Math.round(word.bytes / 1e6), size: word.width + '×' + word.height });
       if (this.chip.textContent !== text) this.chip.textContent = text;
     },
-    /** Downloads recordings, each with its sync marks: those not downloaded yet after a take (`fresh`), every kept one from Connect. */
+    /** Request downloads for new complete takes automatically, or all kept takes from Connect. */
     async save(fresh) {
       const takes = (await this.checkedTakes()).filter(take => !take.recording && take.bytes).sort((a, b) => a.at - b.at);
-      const list = fresh ? takes.filter(take => !take.downloaded) : takes;
+      const list = fresh ? takes.filter(take => !take.downloaded && !take.incomplete) : takes;
       if (!list.length) { if (!fresh) showToast(ui('obs.rec.none')); return; }   // (after a failed start the reason stays on screen)
       try {
         const database = await this.database();
-        for (const take of list) {
+        for (const [index, take] of list.entries()) {
           const pieces = await idbRun(database, 'chunks', 'readonly', store => store.getAll(IDBKeyRange.bound([take.id, 0], [take.id, Infinity])));
-          const stem = outputStem(pageFileStem() || fileStem(shownTitle()), 'camera') + (list.length > 1 ? '-' + (list.indexOf(take) + 1) : ''), type = take.mime.split(';')[0];
+          const number = list.length > 1 ? '-' + (index + 1) : '';
+          const stem = outputStem(pageFileStem() || fileStem(shownTitle()), 'camera') + number + (take.incomplete ? '-partial' : '');
+          const type = take.mime.split(';')[0];
           downloadFile(stem + '.' + take.kind, new Blob(pieces.map(piece => piece.blob), { type }), type);
           if (take.marks.length) downloadFile(stem + '.csv', cameraMarksCsv(take.marks), 'text/csv');
-          await idbRun(database, 'takes', 'readwrite', store => store.put(Object.assign(take, { downloaded: true })));
+          try { await idbRun(database, 'takes', 'readwrite', store => store.put({ ...take, downloaded: true })); }
+          catch (error) { /* A full disk must not prevent the remaining downloads. */ }
         }
-        showToast(ui('obs.rec.saved'));
+        showToast(ui(list.some(take => take.incomplete) ? 'obs.rec.partialSaved' : 'obs.rec.saved'));
       } catch (error) { showToast(ui('obs.rec.failed')); }
     },
     /** Frees the room of the downloaded recordings, once the person says their files are there; one not downloaded stays. */
     async deleteSaved() {
-      if (this.current || (await this.checkedTakes()).some(take => take.recording) || this.heard?.state === 'recording') return;
+      const list = await this.checkedTakes();
+      if (this.current || list.some(take => take.recording) || this.heard?.state === 'recording') return;
       if (!askToConfirm(ui('obs.rec.deleteAsk'))) return;
       try {
-        await this.dropSaved(await this.database(), 0);
+        const database = await this.database();
+        for (const take of list.filter(item => item.downloaded)) {
+          await idbRun(database, ['takes', 'chunks'], 'readwrite', (takes, chunks) => {
+            chunks.delete(IDBKeyRange.bound([take.id, 0], [take.id, Infinity]));
+            return takes.delete(take.id);
+          });
+        }
         showToast(ui('obs.rec.deleted'));
       } catch (error) { showToast(ui('obs.rec.failed')); }
       this.look();

@@ -207,6 +207,7 @@
       notes = notes.filter(note => video.has(note.id) && (alone || !note.retakes) && !this.retakeFailed(note));
       const newest = notes[notes.length - 1];
       if (newest) notes = notes.filter(note => note.session === newest.session);   // (two tabs record apart: the newest take; an older one shows after Discard)
+      if (!alone && notes.some(note => note.partial)) return [];   // A paused original is still being recorded.
       for (const note of notes.filter(note => note.retakes)) {   // (closed during a retake: it replaces the old end if it holds video)
         const { keep, drop } = note.retakes;
         if (!(await this.blobOf(note)).size) { notes = notes.filter(other => other !== note); continue; }   // (try an unreadable video again next time)

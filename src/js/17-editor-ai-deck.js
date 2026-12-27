@@ -395,7 +395,10 @@
         for (let at = 0; at < work.batches.length; at++) {
           const batch = work.batches[at];
           view.say(ui('editor.aiTranslating', { slide: at + 1, slides: work.batches.length, title: editorLanguages.titleOf(batch.slide) || batch.slide.getAttribute('data-name') }), at / work.batches.length);
-          const part = await aiEachPart(batch.rows, index => this.translatePart(rows[index], translate, target));
+          const part = await aiEachPart(batch.rows, index => {
+            if (deckLanguages.readUnit(rows[index].element) !== before[index].text) { work.skipped++; return; }
+            return this.translatePart(rows[index], translate, target);
+          });
           results.push(...part.done);
           failed += part.failed;
           if (part.stopped || signal.aborted) throw new DOMException('Stopped', 'AbortError');
