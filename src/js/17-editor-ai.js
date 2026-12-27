@@ -35,6 +35,8 @@
     const key = aiErrorKey(error);
     return key ? ui(key) : ui('ai.failed', { reason: (error && error.message) || String(error) });
   }
+  /** A single slide may exceed its limits while the model can still answer the next one. */
+  function aiSlideLimit(error) { return !!error && ['TimeoutError', 'QuotaExceededError', 'AbortError'].includes(error.name); }
   /** True for an error of a model download or of the browser's availability answer (the only ones being offline explains). */
   function aiIsDownloadError(error) { return !!error && (error.name === 'NetworkError' || error.message === ui('ai.offline') || /download|network|availab|fetch/i.test(String(error.message || ''))); }
   /** The Needs internet mark of an API in this state: 'first' while its model must still be downloaded (once), else none. The AI menu and the On-device AI window both use it. */

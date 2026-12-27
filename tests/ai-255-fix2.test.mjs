@@ -49,6 +49,38 @@ test('fetchModel: answers that bring no byte end the download after a few tries,
   assert.ok(uiText('ai.dlEmpty') && /\{verb\}/.test(uiText('ai.dlEmpty')), 'the reason names the button to press');
 });
 
+test('a full response on Resume keeps the same ETag with the replacement chunks', async () => {
+  const m = memoryStores();
+  m.jobs.set('g', { etag: 'p', size: 4 });
+  m.chunks.set('g 000000', new Blob(['ab']));
+  const { modelDownload: dl } = load(['AI_DL', 'AI_DL_EMPTY_TRIES', 'aiDlChunks', 'aiDlKey', 'aiDlKept', 'aiDlEtag', 'aiDlVerdict', 'aiDlError', 'modelDownload'], {
+    IDBKeyRange: { bound: (low, high) => ({ low, high }) }, idbRun: m.idbRun, Blob,
+    fetchOnline: async () => new Response('abcd', { headers: { ETag: 'p' } }),
+  });
+  dl.db = async () => ({});
+  dl.tick = () => {};
+  await dl.fetchModel({ id: 'g', size: 4, etag: 'p' }, { stop: new AbortController() }, 0);
+  assert.equal(await m.chunks.get('g 000000').text(), 'abcd');
+  assert.deepEqual(plain(m.jobs.get('g')), { etag: 'p', size: 4 });
+});
+
+test('Forget during runtime assembly prevents the late file from being saved', async () => {
+  let saved = false;
+  const localAI = { init() {}, files: {}, choose() { saved = true; return { unsaved: [] }; } };
+  const { modelDownload: dl } = load(['AI_DL', 'aiDlModel', 'modelDownload'], {
+    localAI, AbortController, DOMException, document: { querySelector: () => null }, ui: String, isOffline: () => false,
+  });
+  const ready = Promise.withResolvers(), pack = Promise.withResolvers();
+  Object.assign(dl, { init() {}, redraw() {}, checkSpace() {}, say() {}, discard: async () => true,
+    runtimePack() { ready.resolve(); return pack.promise; } });
+  const download = dl.start('runtime');
+  await ready.promise;
+  const forget = dl.discardAll();
+  pack.resolve({});
+  await Promise.all([download, forget]);
+  assert.equal(saved, false);
+});
+
 test('the download: a file the browser could not keep is let go from memory (Neon: "In this browser" for a file not kept)', () => {
   const source = readRepo('src/js/17-editor-ai-download.js');
   assert.match(source, /if \(result\.unsaved\.length\) \{ localAI\.dropUnsaved\('model'\); throw aiDlError\('unsaved'\); \}/);
@@ -91,7 +123,7 @@ test('localAI.clearWarm: a warm-up of the same guide is waited for; one of anoth
 });
 
 test('aiNotesDeck.askOne: a slide that fails alone gives null; a model that cannot go on throws; the browser\'s model gets 90 s a slide (Neon)', async () => {
-  const r = load(['askOne'], { AbortSignal, runSafely: (name, work) => work() });
+  const r = load(['askOne', 'aiSlideLimit'], { AbortSignal, runSafely: (name, work) => work() });
   const host = { notesIn: answer => (answer ? { type: 'setNotes', text: answer } : null) };
   const signal = new AbortController().signal;
   const base = error => ({ session: { prompt: async () => { throw error; }, destroy() {} } });

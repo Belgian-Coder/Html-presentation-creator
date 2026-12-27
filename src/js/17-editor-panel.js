@@ -1,6 +1,6 @@
 //@ Section 17: editor methods to add a slide and to import slides from another presentation.
 //@ inside: const editor = { ... } (from 17-editor-slide-list)
-//@ uses: editor, escapeHtml, editorCanvas, deck, showToast, scenes, officeImport, notesStart, outlineSlides, deckLanguages, editorLanguages (from 17-editor-core-editor, 03-helpers, 18-editor-canvas, 02-state, 03c-interface, 17-editor-office-import, 17-editor-outline-notes, 17-editor-outline-pictures, 04b-languages, 17-editor-languages)
+//@ uses: editor, escapeHtml, editorCanvas, deck, showToast, scenes, officeImport, notesStart, outlineSlides, deckLanguages, editorLanguages, cleanCssAttribute, foreignCss (from 17-editor-core-editor, 03-helpers, 18-editor-canvas, 02-state, 03c-interface, 17-editor-office-import, 17-editor-outline-notes, 17-editor-outline-pictures, 04b-languages, 17-editor-languages, 20e-editor-code-2)
 //@ where: editor-only
     /* ---- Add a slide: a template, or an empty slide ---- */
     /** An empty slide (a small label and a title), its words in the deck's language (the SAMPLE WORDS block). */
@@ -58,11 +58,9 @@
             } else if (node.matches('style, script, noembed, noframes, noscript, plaintext, iframe')) node.removeAttribute(name);
             else if (!plain) node.setAttribute(name, editorLanguages.cleanHtml(value));
           }
-          else if (/^(style|filter|mask|clip-path|fill|stroke|cursor|marker(-start|-mid|-end)?)$/.test(name)) { const kept = foreignCss(value); if (kept !== value) node.setAttribute(name, kept); }   // (a drawing's own attributes take url() too)
-          else if (/^(to|from|by|values)$/.test(name) && /^(set|animate|animateTransform|animateMotion)$/.test(node.localName)) { const kept = (name === 'values' ? value.split(';') : [value]).map(foreignCss).join(';'); if (kept !== value) node.setAttribute(name, kept); }   // (an animation hands these to filter, mask or cursor; `values` is a list the browser splits at every ";")
           else if ((/^(src|poster|background)$/.test(name) && outside(value)) || (name === 'srcset' && listOutside(value)) || name === 'ping') node.removeAttribute(name);
           else if (/^(xlink:)?href$/.test(name) && !node.matches('a, area') && outside(value)) node.removeAttribute(name);
-          else if (name === 'data-carried-rules') { const kept = foreignCss(value); if (editorCode.isElementSheet(kept, node.getAttribute('data-carried-css'))) node.setAttribute(name, kept); else node.removeAttribute(name); }
+          else cleanCssAttribute(node, name, value);
         });
         if (node.localName === 'style') {   // (checked as it is kept)
           const kept = foreignCss(node.textContent), own = node.getAttribute('data-element-css') ?? node.getAttribute('data-carried-css');

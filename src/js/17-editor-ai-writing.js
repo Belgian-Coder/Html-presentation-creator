@@ -1,5 +1,5 @@
 //@ Section 17: aiWriting, the on-device AI writing tools: rewrite, write, summarize, proofread (also every slide in Check my slides), speaker notes and alt text (the prompts and text helpers are in 17-editor-ai-text).
-//@ uses: AI_LANGUAGE_ENGLISH, aiParseJson, onDeviceAI, aiFailedText, aiPreview, aiChunks, aiShrinkToFit, aiNetKind, editor, editorCanvas, editorCommands, editorTools, outlineSlides, escapeHtml, ui, showToast, downloadFile, currentFileName, countText, LANGUAGE_NAMES, AI_TEXT_TAGS, AI_TEXT_SKIP, aiCleanResult, aiBulletsOf, aiPromptFor, AI_PROOF_SCHEMA, aiProofItems, aiChangesToCorrections, aiApplyCorrections, aiSplitCorrections, aiRangeAt, aiFixRanges, aiOffsetIn, aiProofUnit, aiProofNarrow, aiProofInParts, aiProofSafe, aiProofSpelling, AI_PROOF_SKIP, aiBaseLanguage, editorLanguages (from 17-editor-ai, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 20c-commands-menus, 19-tools-animations-2, 17-editor-outline-pictures, 03-helpers, 04-texts, 03c-interface, 13-files-import, 04b-languages, 17-editor-ai-text, 17-editor-ai-preview)
+//@ uses: notesOf, aiSlideLimit, AI_LANGUAGE_ENGLISH, aiParseJson, onDeviceAI, aiFailedText, aiPreview, aiChunks, aiShrinkToFit, aiNetKind, editor, editorCanvas, editorCommands, editorTools, outlineSlides, escapeHtml, ui, showToast, downloadFile, currentFileName, countText, LANGUAGE_NAMES, AI_TEXT_TAGS, AI_TEXT_SKIP, aiCleanResult, aiBulletsOf, aiPromptFor, AI_PROOF_SCHEMA, aiProofItems, aiChangesToCorrections, aiApplyCorrections, aiSplitCorrections, aiRangeAt, aiFixRanges, aiOffsetIn, aiProofUnit, aiProofNarrow, aiProofInParts, aiProofSafe, aiProofSpelling, AI_PROOF_SKIP, aiBaseLanguage, editorLanguages (from 10-stills-print, 17-editor-ai, 17-editor-core-editor, 17-editor-core, 18-editor-canvas, 20c-commands-menus, 19-tools-animations-2, 17-editor-outline-pictures, 03-helpers, 04-texts, 03c-interface, 13-files-import, 04b-languages, 17-editor-ai-text, 17-editor-ai-preview)
 //@ where: editor-only
   const aiWriting = {
     /** The tools: id -> { label (interface text), apis (the first that works is used), needs ('text', 'image', 'slide', 'deck') }. */
@@ -203,6 +203,11 @@
       editor.nextLabel = ui('ai.history', { tool: label });
       try {
         editorCanvas.change(() => {
+          if (!start && end === host.textContent.length && host.matches('h1, h2, h3, h4, h5, h6')) {
+            this.writeHeading(host, words);
+            editorTools.unmarkSample(host);
+            return;
+          }
           const range = aiRangeAt(host, start, end);
           range.deleteContents();
           const lines = words.split(/\n+/);
@@ -227,7 +232,12 @@
         title: name, original: image.getAttribute('alt') || '',
         make: async hooks => {
           const prompt = aiPromptFor('alt', { language, slide: editor.selected ? this.slideText(editor.selected).slice(0, 600) : '' });
-          const picture = await (await fetch(image.currentSrc || image.src)).blob();
+          const src = image.currentSrc || image.src;
+          if (!/^(?:blob:|data:)/i.test(src)) throw new Error(ui('ai.localPictureOnly'));
+          const response = await fetch(src, { signal: hooks.signal });
+          if (!response.ok) throw new Error(ui('toast.notAnImage'));
+          const picture = await response.blob();
+          if (!/^image\//i.test(picture.type)) throw new Error(ui('toast.notAnImage'));
           const text = await onDeviceAI.prompt(prompt.system, [{ role: 'user', content: [{ type: 'text', value: prompt.user }, { type: 'image', value: picture }] }], Object.assign({ image: true }, hooks));
           return aiCleanResult(text, 'line').slice(0, 250);
         },
@@ -257,21 +267,39 @@
       else { task.accept = text => this.insertText(text, name); task.acceptLabel = ui('ai.acceptTextbox'); }
       aiPreview.open(task);
     },
+    /** Replace a heading's words without deleting line breaks, formatting or drawings between them. */
+    writeHeading(heading, text) {
+      const walker = heading.ownerDocument.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+      let placed = false;
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (heading.contains(node.parentElement.closest(AI_TEXT_SKIP + ', [aria-hidden="true"]'))) continue;
+        if (!placed && node.data.trim()) { node.data = text; placed = true; }
+        else node.data = '';
+      }
+      if (!placed) heading.append(text);
+    },
     /** The slide's title (data-title) and its first heading get `text` (one undo step). */
     setTitle(scene, text, label) {
       if (!scene.isConnected) { showToast(ui('ai.textGone')); return false; }
       const code = editorLanguages.code();   // (a translation on show: the words are that translation, the original stays)
-      const locked = Array.from(scene.querySelectorAll('h1, h2')).find(element => !element.closest(AI_TEXT_SKIP));
-      if (locked && editorLayers.refuses([locked])) return false;
+      const heading = Array.from(scene.querySelectorAll('h1, h2')).find(element => !element.closest(AI_TEXT_SKIP));
+      if (heading && editorLayers.refuses([heading])) return false;
       editor.nextLabel = ui('ai.history', { tool: label });
       try {
         editor.edit(() => {
           editorLanguages.writeTitle(scene, text);
-          const heading = Array.from(scene.querySelectorAll('h1, h2')).find(element => !element.closest(AI_TEXT_SKIP));
-          if (code) { if (heading) editorLanguages.store(heading, code, escapeHtml(text)); return; }
-          if (heading && !heading.querySelector('*')) heading.textContent = text;
-          else if (heading) { const range = aiRangeAt(heading, 0, heading.textContent.length); range.deleteContents(); range.insertNode(scene.ownerDocument.createTextNode(text)); }
-          if (heading && heading.hasAttribute('aria-label')) heading.setAttribute('aria-label', text);
+          if (!heading) return;
+          if (code) {
+            if (!heading.querySelector('*')) { editorLanguages.store(heading, code, escapeHtml(text)); return; }
+            const copy = heading.cloneNode(true);
+            this.writeHeading(copy, text);
+            editorTools.unmarkSample(copy);
+            editorLanguages.store(heading, code, copy.innerHTML);
+            return;
+          }
+          this.writeHeading(heading, text);
+          editorTools.unmarkSample(heading);
+          if (heading.hasAttribute('aria-label')) heading.setAttribute('aria-label', text);
         }, { node: scene });
       } finally { editor.nextLabel = null; }
       return true;
@@ -286,7 +314,7 @@
           const lines = text.split(/\n{2,}|\n/).map(line => line.trim()).filter(Boolean);
           if (code) {   // (a translation on show: added to that language's notes, which start as the original's when it has none)
             const before = deckLanguages.translationOf(notes, code);
-            editorLanguages.store(notes, code, (before !== null ? before : notes.textContent.trim() ? notes.innerHTML : '') + lines.map(line => '<p>' + escapeHtml(line) + '</p>').join(''));
+            editorLanguages.store(notes, code, (before ?? notesOf(scene)) + lines.map(line => '<p>' + escapeHtml(line) + '</p>').join(''));
             return;
           }
           if (!notes.textContent.trim()) notes.textContent = '';
@@ -385,13 +413,20 @@
       const scenes = editor.modelScenes(), language = aiBaseLanguage(editorLanguages.originalCode());   // (round 252: the model holds the original texts, whatever language the canvas shows)
       const proof = this.proof = { running: true, done: 0, total: scenes.length, items: [], controller: new AbortController() };
       const redraw = () => { if (this.proof === proof && editor.panelTab === 'deck') editor.renderPanel(); };
+      let unanswered = 0;
       editor.renderPanel();
       try {
         for (const scene of scenes) {
           if (proof.controller.signal.aborted || this.proof !== proof) break;
           const units = this.proofUnits(scene).map(element => Object.assign({ element }, aiProofUnit(element))), texts = units.map(unit => unit.text);
           if (texts.join('').trim()) {
-            const found = await this.proofread(texts.join('\n'), api, { signal: proof.controller.signal, onProgress: share => { proof.progress = ui('ai.downloadingShare', { percent: Math.round(share * 100) }); redraw(); } }, language);
+            let found = [];
+            try {
+              found = await this.proofread(texts.join('\n'), api, { signal: proof.controller.signal, onProgress: share => { proof.progress = ui('ai.downloadingShare', { percent: Math.round(share * 100) }); redraw(); } }, language);
+            } catch (error) {
+              if (proof.controller.signal.aborted || !aiSlideLimit(error)) throw error;
+              proof.error = ui('ai.proofNoAnswer', { count: ++unanswered });
+            }
             proof.progress = '';
             aiSplitCorrections(texts.map(text => text.length), found).forEach((list, at) => {
               const unit = units[at];

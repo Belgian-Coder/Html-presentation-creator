@@ -176,7 +176,7 @@
     /** The end of a question: its session goes, and Ask and Stop come back unless a newer question owns them. */
     endAsk(run) {
       const box = this.panel, stop = box.querySelector('[data-ai="stop"]');
-      if (run.session && this.base && run.session !== this.base.session) runSafely('ai session', () => run.session.destroy());
+      if (run.ownsSession) runSafely('ai session', () => run.session.destroy());
       if (this.controller === run.controller) this.controller = null;
       if (this.askId === run.mine) {
         clearInterval(this.ticker); this.ticker = 0;

@@ -108,8 +108,8 @@
       run.began = Date.now();
       this.ticker = setInterval(() => this.tick(run), 1000);
     },
-    /** The guide session (a download only when the person says yes) and this question's copy of it in `run.session`; null when the person said no. */
-    async readySession(language, run) {
+    /** Prepare the guide and, unless each slide gets its own copy, the question's session. */
+    async readySession(language, run, { perSlide = false } = {}) {
       const { signal, say } = run;
       const word = this.base ? '' : await onDeviceAI.check('prompt', language.ask);
       if (signal.aborted) { say(ui('ai.stopped')); return null; }   // (Stop during the check: no download card opens afterwards)
@@ -127,6 +127,9 @@
       if (signal.aborted) { say(ui('ai.stopped')); return null; }
       const base = await this.baseSession(language, { signal, onProgress: share => say(ui('ai.downloadingShare', { percent: Math.round(share * 100) })) });
       if (signal.aborted) { say(ui('ai.stopped')); return null; }   // (Stop while the model loads: it is not asked)
-      run.session = typeof base.session.clone === 'function' ? await base.session.clone({ signal }) : base.session;
+      if (!perSlide) {
+        run.session = typeof base.session.clone === 'function' ? await base.session.clone({ signal }) : base.session;
+        run.ownsSession = run.session !== base.session;
+      }
       return base;
     },

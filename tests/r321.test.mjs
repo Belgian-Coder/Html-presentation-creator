@@ -8,7 +8,7 @@ import { parseDocument } from './minidom.mjs';
 test('Code tab: a rule in front of the own rules of an element is refused; the block as the editor writes it is kept', () => {
   const page = parseDocument('');
   const document = { createElement: () => { const root = page.createElement('div'); return { set innerHTML(html) { root.innerHTML = html; }, content: root }; } };
-  const { editorCode } = load(['editorCode'], { document, ui: key => key, editor: {}, editorCanvas: {}, Node: { ELEMENT_NODE: 1, TEXT_NODE: 3 } });
+  const { editorCode } = load(['editorCode', 'foreignCss', 'noTags'], { document, ui: key => key, editor: {}, editorCanvas: {}, Node: { ELEMENT_NODE: 1, TEXT_NODE: 3 } });
   editorCode.staysOnElement = () => true;
   const read = css => editorCode.parseHtml('<section class="scene"><p data-css="c1">x</p><style data-element-css="c1">' + css + '</style></section>', 'slide');
   const own = '@scope {\n  [data-css="c1"] {\n    color: red;\n  }\n}';

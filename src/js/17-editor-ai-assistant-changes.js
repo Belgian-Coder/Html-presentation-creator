@@ -88,7 +88,7 @@
           holder.innerHTML = shown === null ? element.innerHTML : shown;
           aiRewriteIn(holder, action.text);
           Object.assign(extra, { language: ctx.code, before: element.getAttribute(attribute), stateBefore: element.getAttribute(translationMarks.ATTRIBUTE) });
-          editorLanguages.store(element, ctx.code, holder.innerHTML, 'machine');
+          if (!editorLanguages.store(element, ctx.code, holder.innerHTML, 'machine')) { run.skipped++; return; }
           extra.after = element.getAttribute(attribute);
         } else {
           extra.before = element.innerHTML;
@@ -121,8 +121,10 @@
         const seen = ctx.notesAt && ctx.notesAt.get(scene.getAttribute('data-name'));
         if (seen !== undefined && seen !== (old ? this.wordsOf(old, ctx.code) : '')) { run.skipped++; return; }   // (notes edited after the question: left as they are)
         const notes = ensureSpeakerNotes(scene);
-        if (ctx.code) editorLanguages.store(notes, ctx.code, editorLanguages.notesHtml(action.text.split(/\n+/).map(line => line.trim()).filter(Boolean).join('\n')), 'machine');   // (the canvas shows a translation: the notes in that language)
-        else aiFillNotes(notes, action.text);
+        if (ctx.code) {
+          const html = editorLanguages.notesHtml(action.text.split(/\n+/).map(line => line.trim()).filter(Boolean).join('\n'));
+          if (!editorLanguages.store(notes, ctx.code, html, 'machine')) { run.skipped++; return; }
+        } else aiFillNotes(notes, action.text);
         run.record('notes', action, scene, { node: notes, before, after: notes.outerHTML });
       },
       undo(change, scene, label) {
@@ -204,12 +206,16 @@
         run.skipped += action.items.length - fresh.length;
         if (!fresh.length) return;
         editor.edit(() => {
-          if (!editorLanguages.list().some(entry => entry.code === action.language) && action.language !== editorLanguages.originalCode()) { editorLanguages.writeList(editorLanguages.list().concat([{ code: action.language, name: aiDeck.nameOf(action.language) }])); run.addedNow.add(action.language); }   // (the language joins data-languages on #deck)
           fresh.forEach(item => {
             const element = aiAtPath(target, item.path);
-            items.push({ path: item.path, before: element.getAttribute('data-tr-' + action.language), stateBefore: element.getAttribute(translationMarks.ATTRIBUTE), after: item.value });
-            editorLanguages.store(element, action.language, item.value, 'machine');   // (never the original: only data-tr-<code>)
+            const attribute = 'data-tr-' + action.language, before = element.getAttribute(attribute), stateBefore = element.getAttribute(translationMarks.ATTRIBUTE);
+            if (!editorLanguages.store(element, action.language, item.value, 'machine')) { run.skipped++; return; }
+            items.push({ path: item.path, before, stateBefore, after: element.getAttribute(attribute) });
           });
+          if (items.length && action.language !== editorLanguages.originalCode() && !editorLanguages.list().some(entry => entry.code === action.language)) {
+            editorLanguages.writeList(editorLanguages.list().concat([{ code: action.language, name: aiDeck.nameOf(action.language) }]));
+            run.addedNow.add(action.language);
+          }
         }, { node: target, render: false });
         if (items.length) run.record('translate', Object.assign({}, action, { items }), target, { slide: action.slide, path: items[0].path, language: action.language, items, addedLanguage: run.addedNow.has(action.language) });
       },

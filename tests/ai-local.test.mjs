@@ -87,6 +87,45 @@ function engine({ ms = 20 } = {}) {
   return { ai, log, context };
 }
 
+test('Stop returns immediately but the next completion waits for the single slot to drain', async () => {
+  const { ai } = engine(), stop = new AbortController(), order = [];
+  const gate = Promise.withResolvers(), started = Promise.withResolvers();
+  ai.ensure = async () => ({});
+  ai.answer = async (_, { id }) => {
+    order.push(id);
+    if (id === 1) { started.resolve(); await gate.promise; order.push('drained'); throw new DOMException('Stopped', 'AbortError'); }
+    return 'ok';
+  };
+  const first = ai.complete({ id: 1, messages: [], signal: stop.signal });
+  await started.promise;
+  stop.abort();
+  await assert.rejects(first, { name: 'AbortError' });
+  const second = ai.complete({ id: 2, messages: [] });
+  await new Promise(resolve => setImmediate(resolve));
+  gate.resolve();
+  assert.equal(await second, 'ok');
+  assert.deepEqual(order, [1, 'drained', 2]);
+});
+
+test('changing guides waits until the previous warm-up leaves the same slot', async () => {
+  const { ai } = engine(), order = [], gate = Promise.withResolvers(), started = Promise.withResolvers();
+  ai.ensure = async () => ({});
+  ai.restoreGuide = async () => false;
+  ai.keepGuide = async () => {};
+  ai.answer = async (_, { messages }) => {
+    const guide = messages[0].content;
+    order.push(guide);
+    if (guide === 'first') { started.resolve(); await gate.promise; order.push('drained'); }
+  };
+  ai.warm('first');
+  await started.promise;
+  ai.warm('next');
+  await new Promise(resolve => setImmediate(resolve));
+  gate.resolve();
+  await ai.warmJob;
+  assert.deepEqual(order, ['first', 'drained', 'next']);
+});
+
 test('Forget during a load lets that load\'s model go and shows no false error', async () => {
   const { ai, log } = engine();
   const loading = ai.ensure();

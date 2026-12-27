@@ -25,6 +25,14 @@ function folderFiles() {
   return found;
 }
 
+test('skillZipFiles keeps a real root folder even when the supplied name is only dots', () => {
+  for (const name of ['..', '.', '...', []]) {
+    const files = ctx.skillZipFiles({ name, files: [['SKILL.md', 'text']] });
+    assert.equal(files[0].name, 'animated-presentation/SKILL.md');
+  }
+  assert.equal(ctx.skillZipFiles({ name: 'my.skill', files: [['a', '']] })[0].name, 'my.skill/a');
+});
+
 test('CRC-32: the check values of the standard', () => {
   assert.equal(crcOf('123456789'), 0xCBF43926);
   assert.equal(crcOf(''), 0);

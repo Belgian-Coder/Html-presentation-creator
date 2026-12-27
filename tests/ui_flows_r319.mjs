@@ -25,6 +25,61 @@ export async function r319({ call, evaluate, waitFor, check, startEditor, page, 
   try {
     if (!await startEditor(1366, 768, false, file, 'r319')) { check(false, 'r319: the editor did not open'); return; }
 
+    // Code tab round trips need the browser's real HTML, SVG and CSS parsers.
+    const helpers = ['childKind', 'cleanCssAttribute', 'foreignCss', 'noTags'].map(name => sourceOf(name)).join('\n');
+    const code = sourceOf('editorCode') + '\n' + helpers;
+    const exercise = body => evaluate(`(() => { ${code}
+      const ui = key => key, editor = { model: document }, editorLayers = { refusesRemoval: () => false };
+      const scene = document.createElement('section'), editorCanvas = { scene, change: fn => fn() };
+      ${body} })()`);
+    const table = await exercise(`
+      scene.innerHTML = '<table data-css="a"><tbody><tr data-css="b"><td data-css="c">1</td><td data-css="c">2</td></tr></tbody></table>';
+      for (const id of ['a', 'b', 'c']) {
+        const style = document.createElement('style');
+        style.dataset.elementCss = id;
+        style.textContent = editorCode.rulesSheet(id, '--label: "' + id + '";');
+        scene.append(style);
+      }
+      const copy = scene.firstElementChild.cloneNode(true);
+      editorCode.carryRules(copy);
+      const template = document.createElement('template');
+      template.innerHTML = copy.outerHTML;
+      const pasted = template.content.firstElementChild, target = document.createElement('section');
+      editorCode.adoptRules(pasted, target);
+      const ids = [pasted, ...pasted.querySelectorAll('[data-css]')].map(e => e.dataset.css);
+      return { ids, rules: ids.map(id => [...target.children].find(s => s.dataset.elementCss === id)?.textContent),
+        count: target.children.length, left: pasted.outerHTML.includes('data-carried-') };`);
+    check(table.count === 3 && !table.left && table.ids[2] === table.ids[3] && table.ids.every((id, i) =>
+      !['a', 'b', 'c'].includes(id) && table.rules[i]?.includes('[data-css="' + id + '"]') && table.rules[i].includes('--label: "' + 'abcc'[i] + '"')),
+      'r319: table paste lost or shared element rules ' + JSON.stringify(table));
+
+    const drawingEdit = await exercise(`
+      const INLINE_TAGS = new Set(), canvas = { scene, ${sourceOf('blockOf', '18-canvas-select.js')} };
+      scene.innerHTML = '<svg><g><svg><rect width="8" height="8"/></svg></g></svg>';
+      editorCanvas.selected = canvas.blockOf(scene.querySelector('rect'));
+      editorCode.currentHtml = () => editorCanvas.selected.outerHTML;
+      editorCode.htmlBase.element = editorCode.currentHtml();
+      editorCode.onHtmlChange({ dataset: { html: 'element' }, value: '<g><rect width="12" height="8"/></g>' });
+      return scene.querySelector('g') instanceof SVGGElement && scene.querySelector('rect') instanceof SVGRectElement;`);
+    check(drawingEdit, 'r319: editing a selected group in a nested SVG turned it into HTML');
+
+    const cleaned = await exercise(`
+      const html = '<section class="scene"><p data-css="c1" style="background:url(https://outside.invalid/inline)">text</p>' +
+        '<svg><rect fill="url(https://outside.invalid/paint)"/></svg>' +
+        '<img data-carried-css="c2" data-carried-rules="@scope {[data-css=&quot;c2&quot;] {background:url(https://outside.invalid/carried)}}">' +
+        '<style data-slide-css>@scope { @import url(https://outside.invalid/a); p {color:red; background:url(https://outside.invalid/b)} }</style>' +
+        '<style data-element-css="c1">' + editorCode.rulesSheet('c1', 'background:url(https://outside.invalid/c); filter:url(#local)') + '</style>' +
+        '</section>';
+      return editorCode.parseHtml(html, 'slide').node?.outerHTML;`);
+    check(cleaned && !cleaned.includes('outside.invalid') && cleaned.includes('color:red') && cleaned.includes('filter:url(#local)'),
+      'r319: pasted HTML kept outside CSS or lost local rules ' + cleaned);
+    const links = await exercise(`
+      const types = ['image/svg+xml', 'text/xml', 'application/xml', 'text/javascript'];
+      const html = '<div>' + types.map(type => '<a href="Da&#9;ta:' + type + ';charset=utf-8,x">link</a>').join('') +
+        '<svg><animate values="#here;data:text/xml,x"/></svg><img src="data:image/png;base64,AA"></div>';
+      return editorCode.parseHtml(html, 'element').node.outerHTML;`);
+    check(!/href=|values=/.test(links) && links.includes('data:image/png'), 'r319: unsafe data links or missing embedded picture ' + links);
+
     // ---- F1 ----
     await evaluate(`document.querySelector('.editor-menubar [data-menu-id="edit"]').click(); 1`);
     await waitFor(`!!document.querySelector('[data-command="find-replace"]')`, 3000);
@@ -102,17 +157,17 @@ export async function r319({ call, evaluate, waitFor, check, startEditor, page, 
     } else check(false, 'r319 P1: the show pack window did not open');
 
     // ---- a block's HTML keeps the rules it carries (review 16) ----
-    const methods = [sourceOf('parseHtml', '20e-editor-code-2.js'), sourceOf('cleanForeignMaster', '17-editor-panel.js')], childKind = sourceOf('childKind');   // (the program's own two, in the real browser)
-    const master = await evaluate(`(() => { ${childKind} const ui = key => key, editorCode = { ${methods[0]} isElementSheet: () => true };
+    const methods = [sourceOf('parseHtml', '20e-editor-code-2.js'), sourceOf('cleanForeignMaster', '17-editor-panel.js')];
+    const master = await evaluate(`(() => { ${helpers} const ui = key => key, editorCode = { ${methods[0]} isElementSheet: () => true };
       const editor = { ${methods[1]} model: document.implementation.createHTMLDocument(''), cleanForeign: node => node };
       return editor.cleanForeignMaster('<div data-css="r319m"><style data-carried-css="r319m">@scope {[data-css="r319m"] {letter-spacing: 3px;}}</style>Own</div>'); })()`);
     check(/<style data-carried-css="r319m">[^]*letter-spacing/.test(master), 'r319: a block lost the rules it carries: ' + master);
-    const hostile = await evaluate(`(() => { ${childKind} const ui = key => key, editorCode = { ${methods[0]} isElementSheet: () => true };
+    const hostile = await evaluate(`(() => { ${helpers} const ui = key => key, editorCode = { ${methods[0]} isElementSheet: () => true };
       const editor = { ${methods[1]} model: document.implementation.createHTMLDocument(''), cleanForeign: node => node };
       return editor.cleanForeignMaster('<div><style data-carried-css="r319h" onload="void 0">p {}</style><svg><style data-carried-css="r319s" onload="void 0"><a onclick="void 0">q {}</a></style></svg></div>'); })()`);
     check(hostile.includes('r319h') && hostile.includes('r319s') && !/ on[a-z]+=|<a[ >]/i.test(hostile), 'r319: a block of another file kept a handler or an element in its rules: ' + hostile);
     // a comment like the program's own mark must not move rules into a drawing, where they are read as markup at the next parse
-    const forged = await evaluate(`(() => { ${childKind} const ui = key => key, editorCode = { ${methods[0]} isElementSheet: () => true };
+    const forged = await evaluate(`(() => { ${helpers} const ui = key => key, editorCode = { ${methods[0]} isElementSheet: () => true };
       const editor = { ${methods[1]} model: document.implementation.createHTMLDocument(''), cleanForeign: node => node };
       const made = editor.cleanForeignMaster('<div><svg><!--carried-place--><!--carried-place 0--></svg><style data-carried-css="r319f">p { --a: "<img src=x onerror=void(0)>" }</style></div>');
       const again = document.createElement('template'); again.innerHTML = made;
