@@ -44,9 +44,10 @@
   }
   function shortsDecode(value) {
     const crops = new Map();
-    decodeURIComponent(String(value || '')).split(';').forEach(entry => {
-      const [name, ...numbers] = entry.split(',');
-      if (name && numbers.length === 4 && numbers.every(number => /^\d+$/.test(number))) crops.set(decodeURIComponent(name), { x: numbers[0] / 1000, y: numbers[1] / 1000, width: numbers[2] / 1000, height: numbers[3] / 1000 });
+    const decode = text => { try { return decodeURIComponent(text); } catch (error) { return ''; } };
+    decode(String(value || '')).split(';').forEach(entry => {
+      const [encoded, ...numbers] = entry.split(','), name = decode(encoded);
+      if (name && numbers.length === 4 && numbers.every(number => /^\d+$/.test(number))) crops.set(name, { x: numbers[0] / 1000, y: numbers[1] / 1000, width: numbers[2] / 1000, height: numbers[3] / 1000 });
     });
     return crops;
   }
@@ -79,8 +80,15 @@
     return video;
   }
 
-  /** The newest picture of a video track: { read() (a VideoFrame or null), stop() }. Frames are read from the track itself: a video element gets none of a shared tab in some browsers. */
+  /** The newest picture of a video track: { read() (a VideoFrame, video or null), stop() }. Frames are read from the track itself: a video element gets none of a shared tab in some browsers. */
   function shortsFrames(track) {
+    if (typeof window.MediaStreamTrackProcessor !== 'function') {
+      const video = shortsVideo(new MediaStream([track]));
+      return {
+        read: () => video.readyState >= 2 ? video : null,
+        stop() { video.pause(); video.srcObject = null; video.remove(); },
+      };
+    }
     const reader = new window.MediaStreamTrackProcessor({ track }).readable.getReader();
     let newest = null, stopped = false;
     const next = () => reader.read().then(({ value, done }) => {
@@ -129,7 +137,7 @@
         if (scene && scene.dataset.name !== name) { name = scene.dataset.name; since = now; target = cropFor(name); }
         if (!crop) crop = target;
         else if (now - since > 200 && target) crop = { x: crop.x + (target.x - crop.x) * 0.25, y: crop.y + (target.y - crop.y) * 0.25, width: crop.width + (target.width - crop.width) * 0.25, height: crop.height + (target.height - crop.height) * 0.25 };   // (the old slide is still on screen at first)
-        const slide = frames.read(), wide = slide ? slide.displayWidth : 0, high = slide ? slide.displayHeight : 0;
+        const slide = frames.read(), wide = slide ? slide.displayWidth || slide.videoWidth : 0, high = slide ? slide.displayHeight || slide.videoHeight : 0;
         let source = { x: 0, y: 0, width: wide, height: high };
         if (mode === 'tab') {   // (the whole tab: the stage is a part of it)
           const rect = stage.getBoundingClientRect(), sx = wide / window.innerWidth, sy = high / window.innerHeight;

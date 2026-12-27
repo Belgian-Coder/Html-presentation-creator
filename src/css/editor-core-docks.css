@@ -85,11 +85,11 @@
 .editor .editor-bar-group.is-history > button + button { border-left-width: 0; }
 .editor .editor-bar-group.is-history > :first-child { border-radius: var(--r-sm) 0 0 var(--r-sm); }
 .editor .editor-bar-group.is-history > :last-child { border-radius: 0 var(--r-sm) var(--r-sm) 0; }
-.editor .editor-history-button .ic.is-down { width: 16px; height: 16px; rotate: 90deg; }
+.editor .editor-history-button .ic { width: 16px; height: 16px; }
 .editor .editor-present-more { padding-left: 4px; padding-right: 4px; margin-left: -4px; }   /* (round 250: ▾ beside Present from this slide, one control to the eye) */
 .editor .editor-present-more .ic.is-down { width: 14px; height: 14px; rotate: 90deg; }
 /* the top bar's buttons: an icon (js/03 UI_ICONS) before the name; where the room is short the name goes and only the icon stays (still read by a screen reader) */
-.editor-bar :is([data-action="undo"], [data-action="redo"], .editor-insert-button, .editor-find-button, [data-action="play"], [data-action="save"], [data-action="close"]) { display: inline-flex; align-items: center; gap: 6px; }
+.editor-bar :is([data-action="undo"], [data-action="redo"], .editor-history-button, .editor-insert-button, .editor-find-button, [data-action="play"], [data-action="save"], [data-action="close"]) { display: inline-flex; align-items: center; gap: 6px; }
 .editor .editor-bar .editor-bar-group .editor-bar-slide { display: none; }   /* round 318: New slide in the bar, only while the slide list is folded to its tab (a tall or narrow window): its own button is out of sight then */
 .editor.left-unpinned:not(.is-compact) .editor-bar .editor-bar-slide { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .editor.left-unpinned:not(.is-compact) .editor-bar .editor-bar-slide .ic { color: var(--color-accent-text, var(--color-accent)); }

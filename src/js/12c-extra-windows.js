@@ -1,5 +1,5 @@
 //@ Section 12c: extraWindows (open, follow and answer the extra windows) and splitHost.
-//@ uses: deckLanguages, sync, SYNC_ORIGIN, audienceHold, hasOwn, WINDOW_KINDS, isOwnAudienceWindow, postToWindow, state, isBlank, sendSnapshot, CONFIG, ui (from 04b-languages, 05-sync, 02-state, 09-controls-bar, 01-config, 04-texts)
+//@ uses: obsMarkers, deckLanguages, sync, SYNC_ORIGIN, audienceHold, hasOwn, WINDOW_KINDS, isOwnAudienceWindow, postToWindow, state, isBlank, sendSnapshot, CONFIG, ui (from 04b-languages, 05-sync, 02-state, 09-controls-bar, 01-config, 04-texts)
 //@ where: presenter-only
   /* ===========================================================================
      12c. EXTRA WINDOWS: SECOND LANGUAGE, SIDE BY SIDE, CONFIDENCE MONITOR
@@ -178,7 +178,10 @@
     startTimer() {
       if (this.timer) return;
       this.timer = setInterval(() => {
-        if (liveCamera.inObs && !this.of('obs').length) liveCamera.inObs = false;   // (the OBS window closed: the camera is free again)
+        if ((liveCamera.inObs || obsMarkers.listening) && !this.of('obs').length) {
+          liveCamera.inObs = false;
+          obsMarkers.stop();   // (a suspended audio context gets no callbacks to notice the window closing)
+        }
         if (!this.alive().length) { clearInterval(this.timer); this.timer = 0; this.renderRow(); return; }
         this.pingAll();
         this.sendState();

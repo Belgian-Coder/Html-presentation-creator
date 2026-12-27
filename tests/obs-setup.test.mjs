@@ -118,7 +118,7 @@ function standIn({ way = 'opening', hasCamera = true, cameras = ['Webcam'], sour
     },
   });
   const { obsLink, obsSetup } = context;
-  const socket = { send: text => {
+  const socket = { OPEN: 1, readyState: 1, send: text => {
     const { d } = JSON.parse(text);
     obs.sent.push([d.requestType, d.requestData || {}]);
     const ok = typeof refused === 'function' ? !refused(d.requestType, d.requestData) : d.requestType !== refused;

@@ -75,6 +75,7 @@
       prepareAfterMs: 0,                              // the editor's copy of the file is made in the first free moment after the Edit button was approached (prepareEditorOnApproach), so E opens it at once
       listPicturesFirst: 4,                           // the slide list builds the pictures of this many lines before and after the open slide at once, the rest as they come into view or in free moments (a new list lays out every line once: few pictures keep the editor's opening short)
       saveLockGiveUpMs: 60000,                        // a cancelled save whose close() and abort() both hang: the file lock is let go after this long (and an error shown)
+      takeLoadMs: 15000,                              // give up joining if a stored part never supplies its first frame
       saveStallMs: 15000,                             // a save write that has not finished after this long shows "Still saving… Cancel"
       draftKeepDays: 30,                              // drafts of older versions of the file are removed after this many days
       writeBackAfterMs: 400,                          // typed text goes into the model this long after the last key

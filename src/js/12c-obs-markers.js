@@ -93,6 +93,7 @@
       try {
         const chosen = microphone.saved(), audio = Object.assign(microphoneConstraints(chosen && chosen.id, false).audio, { noiseSuppression: false, autoGainControl: false });
         stream = await navigator.mediaDevices.getUserMedia({ audio });
+        if (!this.findsSilences() || !extraWindows.of('obs').length) { releaseMicrophone(stream); return; }
         const context = new (audioContextClass())(), source = context.createMediaStreamSource(stream);
         const node = context.createScriptProcessor(4096, 1, 1);   // (runs with the sound, so a covered window is not slowed down)
         let track = silenceTracker(), of = this.start;
@@ -109,7 +110,6 @@
         node.connect(context.destination);
         context.resume().catch(() => {});
         this.listening = { stream, context, node };
-        if (!this.findsSilences()) this.stop();
       } catch (e) {
         if (stream) releaseMicrophone(stream);
         showToast(ui('obs.silenceNoMic'));
