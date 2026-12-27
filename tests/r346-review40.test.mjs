@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain, readRepo, sourceOf } from './helpers.mjs';
+import { parseDocument } from './minidom.mjs';
 
 test('Share adds the private note only when the viewer says yes', () => {
   assert.match(sourceOf('shareSlide'), /const note = kept && window\.confirm\(ui\('phone\.shareAddNote'\)\) \? kept : '';/);
@@ -74,12 +75,32 @@ test('a recording taken up again is not removed by another tab', async () => {
   assert.deepEqual(forgotten, []);
 });
 
-test('a swapped picture that was never read survives the save', async () => {
-  const deleted = [];
-  const { imageSwaps } = load(['imageSwaps']);
-  Object.assign(imageSwaps, { items: [{ key: 'a' }, { key: 'b' }], unread: new Set(['b']), swapped: new Map(), useStore: async (mode, action) => action({ delete: key => deleted.push(key), clear: () => deleted.push('all') }) });
+test('a save removes only replacements in the reloaded file, even when another tab wrote after loading', async () => {
+  const originalTree = parseDocument('<div id="stage"><section class="scene" data-name="a"><img data-asset="p"><img src="unread"><img data-asset="q"><img src="inline"></section></div>');
+  const { imageSwaps } = load(['imageSwaps', 'collectImageItems', 'pictureFileOf', 'imageIdentityOf', 'assetUrl', 'hasOwn'], { originalTree, deckAssets: { p: 'saved', q: 'older' } });
+  const stored = new Map(['saved', 'unread', 'older', 'inline', 'absent'].map((dataUrl, i) => ['a#image' + (i + 1), { dataUrl }]));
+  imageSwaps.items = [...stored.keys()].slice(0, 4).map(key => ({ key }));
+  imageSwaps.unread.add('a#image2');
+  imageSwaps.swapped = new Map(stored);
+  imageSwaps.swapped.set('a#image1', { dataUrl: 'newer in memory' });
+  imageSwaps.useStore = async (mode, action) => {
+    assert.equal(mode, 'readwrite');
+    if (stored.get('a#image3')?.dataUrl === 'older') stored.set('a#image3', { dataUrl: 'newer in storage' });
+    const queue = [];
+    action({
+      clear: () => stored.clear(), delete: key => stored.delete(key),
+      get(key) {
+        const request = {};
+        queue.push(() => { request.result = stored.get(key); request.onsuccess(); });
+        return request;
+      },
+    });
+    queue.forEach(run => run());
+  };
   await imageSwaps.clearStore();
-  assert.deepEqual(deleted, ['a']);
+  assert.deepEqual([...stored.keys()], ['a#image2', 'a#image3', 'a#image5']);
+  assert.equal(imageSwaps.swapped.get('a#image1').dataUrl, 'newer in memory');
+  assert.ok(!imageSwaps.swapped.has('a#image4'));
   assert.match(sourceOf('open', '17-editor-core-editor.js'), /await imageSwaps\.loading;[^\n]*\n\s*this\.takeBrowserSettings/);
 });
 

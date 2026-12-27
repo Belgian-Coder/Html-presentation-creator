@@ -9,7 +9,7 @@
      browser settings stay as they are); Download saves one as a separate .html file. Nothing here may stop a Save:
      every failure is swallowed. */
   const PACK_PART = 1 << 19;   // (characters a part: about 512 kB, some milliseconds to encode and compress)
-  /** Where a part of `text` from `at` of at most `size` characters ends: never between the two halves of a character outside the BMP (an emoji). */
+  /** End of a part of `text` from `at`, at most `size` long: never inside a surrogate pair (an emoji). */
   function textPartEnd(text, at, size) {
     const end = Math.min(text.length, at + size), last = text.charCodeAt(end - 1);
     return end < text.length && last >= 0xD800 && last <= 0xDBFF ? end - 1 : end;
@@ -64,18 +64,22 @@
         const line = kind === 'save' && savedAt ? { self: savedAt, parent } : { self: fileLineage(), parent: null };
         const meta = { id: kind === 'opened' ? 'opened:' + line.self : now, kind, at: now, self: line.self, parent: line.parent, file: as ? as.file : currentFileName(), slides: scenes.length, title: scenes[0] ? (scenes[0].getAttribute('data-title') || scenes[0].getAttribute('data-name') || '') : '', gzip: packed.gzip,
           marks: scenes.map(scene => [scene.getAttribute('data-name') || '', scene.getAttribute('data-title') || '', this.hashOf(scene.outerHTML)]) };   // (what changed since the version before: changeText)
-        if (kind === 'opened') {   // (a kept copy is never written over: what was kept stays what it was)
-          meta.print = this.hashOf(html);
-          const same = ((await idbRun(database, ['meta', 'data'], 'readonly', metaStore => metaStore.getAll())) || []).filter(old => old.kind === 'opened' && old.self === line.self);
-          if (same.some(old => old.pin && old.print === meta.print)) return true;
-          if (same.some(old => old.pin && old.id === meta.id)) meta.id = (same.find(old => !old.pin) || { id: meta.id + ':' + now }).id;
-        }
+        if (kind === 'opened') meta.print = this.hashOf(html);
         const write = drop => idbRun(database, ['meta', 'data'], 'readwrite', (metaStore, dataStore) => {
-          drop.forEach(old => this.forget(old, metaStore, dataStore));
-          dataStore.put(packed.bytes, meta.id);
-          if (kind !== 'opened') { metaStore.put(meta); return; }
-          const held = metaStore.get(meta.id);   // (the same file opened again: a kept copy of it stays kept)
-          held.onsuccess = () => { if (held.result && held.result.pin) meta.pin = held.result.pin; metaStore.put(meta); };
+          const request = metaStore.getAll();
+          request.onsuccess = () => {
+            const current = new Map(request.result.map(old => [old.id, old]));
+            if (kind === 'opened') {   // (check the pin in the transaction that would replace the bytes)
+              const same = request.result.filter(old => old.kind === 'opened' && old.self === line.self);
+              if (same.some(old => old.pin && old.print === meta.print)) return;
+              const reusable = same.find(old => !old.pin);
+              meta.id = reusable ? reusable.id : 'opened:' + line.self;
+              while (!reusable && current.has(meta.id)) meta.id += ':' + now;
+            } else while (current.has(meta.id)) meta.id++;   // (two tabs saved in the same millisecond)
+            this.forgetUnpinned(drop, current, metaStore, dataStore);
+            dataStore.put(packed.bytes, meta.id);
+            metaStore.put(meta);
+          };
         });
         await this.writeWithRoom(database, meta, packed.bytes.byteLength, write);
         await this.dropOldest(database).catch(() => {});   // keeps only the newest fifteen saves
@@ -96,7 +100,7 @@
       const gaveUp = new Promise(resolve => { timer = setTimeout(resolve, 4000); }).then(() => { this.leaving = true; return this.swapping; });
       return Promise.race([copy, gaveUp]).finally(() => clearTimeout(timer));
     },
-    /** Writes a copy in a free moment (`copy` calls keep). A save that comes first writes it then (idle): its reload would drop it. */
+    /** Writes a copy when idle (`copy` calls keep); a save first writes it then, as its reload would drop it. */
     keepLater(copy) {
       const run = () => { if (this.due !== run) return; this.due = null; copy(); };
       this.due = run;
@@ -137,11 +141,28 @@
         if (await fits(older)) return;
         if (!(await this.roomAfter(freed, size)) || this.leaving) throw new Error('full');   // (a disk filled by something else: nothing goes for nothing)
         let kept = false, swapped;
+        const removed = new Set();
         this.swapping = new Promise(resolve => { swapped = resolve; });
         try {
-          await run('readwrite', (metaStore, dataStore) => older.forEach(old => this.forget(old, metaStore, dataStore)));
+          await run('readwrite', (metaStore, dataStore) => {
+            const request = metaStore.getAll();
+            request.onsuccess = () => {
+              const current = new Map(request.result.map(old => [old.id, old]));
+              this.forgetUnpinned(older, current, metaStore, dataStore, removed);
+            };
+          });
           try { kept = await fits([]); } finally {
-            if (!kept) for (const [old, bytes] of out.slice().reverse()) await run('readwrite', (metaStore, dataStore) => { metaStore.put(old); dataStore.put(bytes, old.id); }).catch(() => {});   // (one by one, the newest first)
+            if (!kept) for (const [old, bytes] of out.slice().reverse()) {
+              if (!removed.has(old.id)) continue;
+              await run('readwrite', (metaStore, dataStore) => {
+                const held = metaStore.get(old.id);
+                held.onsuccess = () => {
+                  if (held.result && held.result.kind !== 'gone') return;   // (another tab filled this place)
+                  metaStore.put(old);
+                  dataStore.put(bytes, old.id);
+                };
+              }).catch(() => {});
+            }
           }
         } finally { this.swapping = null; swapped(); }
         if (kept) return;
@@ -155,10 +176,19 @@
       this.told = true;
       showToast(ui('versions.notKept'));
     },
-    /** Removes one copy. A save leaves a small mark of its place in the line ('gone': no text), so a kept version further back still belongs to it. */
+    /** Removes one copy. A save leaves a textless 'gone' mark, so older kept versions stay in its line. */
     forget(meta, metaStore, dataStore) {
       if (meta.kind === 'save' && meta.self) metaStore.put({ id: meta.id, kind: 'gone', at: meta.at, self: meta.self, parent: meta.parent }); else metaStore.delete(meta.id);
       dataStore.delete(meta.id);
+    },
+    /** Only evict candidates still unpinned and unchanged in this write transaction. */
+    forgetUnpinned(candidates, current, metaStore, dataStore, removed) {
+      candidates.forEach(old => {
+        const held = current.get(old.id);
+        if (!held || held.pin || held.kind !== old.kind || held.at !== old.at || held.self !== old.self || held.print !== old.print) return;
+        this.forget(held, metaStore, dataStore);
+        if (removed) removed.add(old.id);
+      });
     },
     /** A short fingerprint of a text (FNV-1a), to see which slides changed between two versions. */
     hashOf(text) {
@@ -185,12 +215,14 @@
     },
     /** Removes the oldest saves so that at most keepSaves stay. */
     async dropOldest(database) {
-      const all = await idbRun(database, ['meta', 'data'], 'readonly', metaStore => metaStore.getAll());
-      const saves = (all || []).filter(meta => meta.kind === 'save' && !meta.pin).sort((a, b) => a.at - b.at);   // (a kept version, Keep this version, never goes)
-      const opened = (all || []).filter(meta => meta.kind === 'opened' && !meta.pin).sort((a, b) => a.at - b.at);   // (one per copy opened: the newest five stay)
-      const surplus = saves.slice(0, Math.max(0, saves.length - this.keepSaves)).concat(opened.slice(0, Math.max(0, opened.length - 5)));
-      if (!surplus.length) return;
-      await idbRun(database, ['meta', 'data'], 'readwrite', (metaStore, dataStore) => surplus.forEach(meta => this.forget(meta, metaStore, dataStore)));
+      await idbRun(database, ['meta', 'data'], 'readwrite', (metaStore, dataStore) => {
+        const request = metaStore.getAll();
+        request.onsuccess = () => {
+          const unpinned = request.result.filter(meta => !meta.pin).sort((a, b) => a.at - b.at);
+          const surplus = (kind, limit) => unpinned.filter(meta => meta.kind === kind).slice(0, -limit);
+          surplus('save', this.keepSaves).concat(surplus('opened', 5)).forEach(meta => this.forget(meta, metaStore, dataStore));
+        };
+      });
     },
     /** After a Save: keeps the saved file, but gives up after a few seconds (the page reloads right after). */
     keepSaved(html, savedAt, as) {
@@ -212,7 +244,7 @@
       const line = this.lineOf(entries);
       return entries.filter(meta => meta.kind !== 'gone' && (!meta.self || line.has(meta.self) || line.has(meta.parent)));
     },
-    /** The kept versions of other copies (not in this file's line): shown apart, with where they come from, never lost from view. */
+    /** Kept versions of other copies (not in this file's line): shown apart, with their origin. */
     otherCopyPins(entries) {
       const line = this.lineOf(entries);
       return entries.filter(meta => meta.pin && meta.kind !== 'gone' && meta.self && !line.has(meta.self) && !line.has(meta.parent));   // (one made from a save of this line is in ofThisFile)

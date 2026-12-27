@@ -10,7 +10,8 @@ function memoryDatabase(room = Infinity) {
   const held = { meta: new Map(), data: new Map() };
   const db = { held, room, broken: null, closed: false, close() { this.closed = true; } };
   db.transaction = () => {
-    const copy = { meta: new Map(held.meta), data: new Map(held.data) }, queue = [], transaction = {};
+    let copy;
+    const queue = [], transaction = {};
     const request = run => { const made = {}; queue.push(() => { made.result = run(); if (made.onsuccess) made.onsuccess(); }); return made; };
     transaction.objectStore = name => ({
       getAll: () => request(() => [...copy[name].values()].map(value => ({ ...value }))),
@@ -20,6 +21,8 @@ function memoryDatabase(room = Infinity) {
       delete: key => request(() => copy[name].delete(key)),
     });
     setImmediate(() => {
+      // A queued transaction sees the previous one's commit when it starts.
+      copy = { meta: new Map(held.meta), data: new Map(held.data) };
       for (let at = 0; at < queue.length; at++) queue[at]();
       const size = [...copy.data.values()].reduce((sum, bytes) => sum + bytes.byteLength, 0);
       const grew = [...copy.data].some(([key, bytes]) => held.data.get(key) !== bytes);
@@ -66,6 +69,33 @@ test('a full store with few saves: the oldest unpinned ones go until the new sav
   assert.ok(db.held.data.has('b'), 'no more goes than needed');
   assert.equal(liveIds(db).length, 3);
   assert.deepEqual(toasts, []);
+});
+
+test('rotation cannot delete a version after confirming its pin', async () => {
+  const db = memoryDatabase();
+  filled(db, [['a', 'save'], ['b', 'save']]);
+  const { editorVersions } = versions(db), other = versions(db);
+  editorVersions.keepSaves = 1;
+  await Promise.all([editorVersions.dropOldest(db), other.editorVersions.setPin(db.held.meta.get('a'), { name: 'Keep A' })]);
+  assert.ok(db.held.data.has('b'));
+  assert.deepEqual(other.toasts, [db.held.data.has('a') ? 'versions.pinDone' : 'versions.pinGone']);
+  if (db.held.data.has('a')) assert.equal(db.held.meta.get('a').pin.name, 'Keep A');
+});
+
+for (const separate of [false, true]) test('quota recovery respects a pin made before ' + (separate ? 'separate deletion' : 'the replacement write'), async () => {
+  const db = memoryDatabase(30);
+  filled(db, [['p', 'save', 'Approved'], ['a', 'save'], ['b', 'save']]);
+  const { editorVersions } = versions(db), other = versions(db), bytes = db.held.data.get('a');
+  const pin = () => other.editorVersions.setPin(db.held.meta.get('a'), { name: 'Keep A' });
+  if (separate) {
+    db.refused = key => typeof key === 'number';
+    editorVersions.roomAfter = async () => { await pin(); return true; };
+  } else editorVersions.needFor = async size => { await pin(); return size; };
+  const kept = await editorVersions.keep(page(['x']), 'save', 'stamp');
+  assert.deepEqual(other.toasts, ['versions.pinDone']);
+  assert.equal(db.held.meta.get('a').pin?.name, 'Keep A');
+  assert.equal(db.held.data.get('a'), bytes);
+  assert.equal(kept, !separate);
 });
 
 test('a write that fails for another reason removes nothing and is said once', async () => {
@@ -136,6 +166,30 @@ test('a save waits for the copy that is still being written', async () => {
   ready();
   await waited;
   assert.deepEqual(order, ['kept', 'reload']);
+});
+
+test('two saves in the same millisecond keep separate copies', async () => {
+  const db = memoryDatabase();
+  const { editorVersions } = versions(db, { Date: { now: () => 100 } });
+  assert.equal(await editorVersions.keep(page(['one']), 'save', 'first'), true);
+  assert.equal(await editorVersions.keep(page(['two']), 'save', 'second'), true);
+  assert.deepEqual([...db.held.meta.values()].map(meta => meta.self), ['first', 'second']);
+  assert.equal(db.held.data.size, 2);
+});
+
+test('opening another copy cannot overwrite the bytes just pinned by another tab', async () => {
+  const db = memoryDatabase();
+  filled(db, [['opened:line', 'opened']]);
+  const { editorVersions } = versions(db), other = versions(db), bytes = db.held.data.get('opened:line');
+  const writeWithRoom = editorVersions.writeWithRoom.bind(editorVersions);
+  editorVersions.writeWithRoom = async (...args) => {
+    await other.editorVersions.setPin(db.held.meta.get('opened:line'), { name: 'Keep it' });
+    return writeWithRoom(...args);
+  };
+  assert.equal(await editorVersions.keep(page(['different']), 'opened'), true);
+  assert.deepEqual(other.toasts, ['versions.pinDone']);
+  assert.equal(db.held.data.get('opened:line'), bytes);
+  assert.equal(db.held.data.size, 2);
 });
 
 test('the same file opened again keeps the pin of its copy', async () => {

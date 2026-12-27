@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for saving (buildCopy, serialize, locks; choosing where to save and Save as are in 17-editor-save-pick).
 //@ inside: const editor = { ... } (from 17-editor-undo)
-//@ uses: cloneWithEmptied, dropUnusedEffectCss, dataBlocks, deckLanguages, copyThemeOnly, keepActiveThemeOnly, packedTextsOf, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore, markInterface, editorShare, freshFileName, saveFileName, editorForm, editorNarration, fileLineage (from 01b-data-blocks, 17-editor-file-shrink, 17-editor-core-editor, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2, 20e-editor-share, 04-texts, 01-config, 17-editor-storage, 20g-editor-form)
+//@ uses: cloneWithEmptied, dropUnusedEffectCss, dropLeftOutData, fileBlockAt, dataBlocks, deckLanguages, copyThemeOnly, keepActiveThemeOnly, packedTextsOf, editor, showToast, ui, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore, markInterface, editorShare, freshFileName, saveFileName, editorForm, editorNarration, fileLineage (from 01b-data-blocks, 13-copy-policy, 17-editor-file-shrink, 17-editor-core-editor, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2, 20e-editor-share, 04-texts, 01-config, 17-editor-storage, 20g-editor-form)
 //@ where: editor-only
     /* ---- Saving ---- */
     /** A copy of the model made for the destination `options` name (see COPY_POLICY), up to the point where unused files are dropped:
@@ -14,7 +14,7 @@
       const held = [], parts = [], nonce = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);   // (a marker no slide can hold: a text or an attribute writes "&" as "&amp;", and the nonce is new on every copy)
       this.model.querySelectorAll('script, style').forEach(element => {
         const text = element.firstChild;
-        if (!text || element.childNodes.length !== 1 || text.nodeType !== Node.TEXT_NODE || text.data.length < 100000 || /^(deckThemes|deckUiTexts|deckBlocks)$/.test(element.id)) return;
+        if (!text || element.childNodes.length !== 1 || text.nodeType !== Node.TEXT_NODE || text.data.length < 100000 || /^(deckThemes|deckUiTexts|deckBlocks)$/.test(element.id) || (scope && element.id === 'deckTables')) return;
         held.push({ element, text, data: text.data, marker: '@@deck-part&' + nonce + '-' + held.length + '@@' });
       });
       held.forEach(item => { item.text.data = item.marker; });
@@ -30,10 +30,11 @@
       const destinations = copyDestinations(options);
       if (!destinations.has('new')) dataBlocks.restore(copy, broken, held.map(item => item.element.id));   // (a new presentation keeps the blocks just written for it; before the policy: a private block still leaves a shared copy; a block held out as a marker comes back with its own text)
       const removed = applyCopyPolicy(copy, destinations);   // (what left, row by row: the receipt of a Save a copy window shows it, editorCopyReceipt)
+      const dropped = scope && dropLeftOutData(copy, this.model, scope.names);   // (before pruning the masters' pictures)
       if (options && options.talkMinutes) this.setTalkAttribute(options.talkMinutes, copy);   // (New presentation's own talk length: the policy took the old one)
       editorRoutes.writeIds(copy.getElementById('deck'));   // talk versions from before ids get theirs
       renumberSlideBanners(copy);
-      return { copy, held, parts, destinations, broken, removed, files };
+      return { copy, held, parts, destinations, broken, removed, files, dropped };
     },
     /** The one language a copy for `options` is written in ('' = every language stays): Save one language…, and a preview, a PDF or a cue sheet in the language shown. */
     bakedLanguageOf(options) { return options && options.language !== undefined ? options.language : options && options.previewCopy ? editorLanguages.code() : ''; },
@@ -95,21 +96,34 @@
       if (view) { const effects = dropUnusedEffectCss(copy, held.filter(item => !/gzip/.test(item.element.getAttribute('type') || '')).map(item => item.data)); left.effects = effects.count; left.effectBytes = effects.bytes; }   // (round 256, lean copies: the looks of the effects no slide uses go, as the editor's code does)
       const had = this.model.getElementById('deck'), has = copy.getElementById('deck');
       left.said = ['data-transcripts', 'data-rehearsal-audio', 'data-optional-chapters'].filter(name => had && has && had.hasAttribute(name) && !has.hasAttribute(name));   // (narrowToSlides takes them out too, before COPY_POLICY counts)
+      if (built.dropped) left.said.push('deckTables');   // (the receipt groups tables and block masters)
       return Object.assign(built, { assets: assets || null, left });
     },
     /** The model as an HTML file for a destination (finishCopy), unused files dropped. */
     serialize(options) {
       const { copy, parts, destinations } = this.finishCopy(options);
-      let html = serializeDocument(copy);
-      if (parts.length) {   // the big texts go back in (one pass, joined as they are used)
+      // Put back the held texts in one pass, without interpreting replacement patterns in them.
+      const restore = (html, list) => {
+        if (!list.length) return html;
         let joined = '', from = 0;
-        parts.map(([marker, text]) => [html.indexOf(marker), marker, text]).filter(item => item[0] >= 0).sort((a, b) => a[0] - b[0]).forEach(([at, marker, text]) => { joined += html.slice(from, at) + text; from = at + marker.length; });
-        html = joined + html.slice(from);
-      }
-      // a copy to share without the editor and/or the presenter view: the code between their marks goes (EDITOR-ONLY, PRESENTER-ONLY; build.py --without does the same)
+        list.map(([marker, text]) => [html.indexOf(marker), marker, text]).filter(item => item[0] >= 0).sort((a, b) => a[0] - b[0]).forEach(([at, marker, text]) => { joined += html.slice(from, at) + text; from = at + marker.length; });
+        return joined + html.slice(from);
+      };
+      if (!destinations.has('view') && !destinations.has('noPresenter')) return restore(serializeDocument(copy), parts);
+      // Slides and data can quote the program's delimiters. Keep them out of both cuts, including any big texts inside them.
+      const kept = [], nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
+      const hold = node => {
+        const marker = '@@deck-keep-' + nonce + '-' + kept.length + '@@';
+        kept.push([marker, restore(node.outerHTML, parts)]);
+        node.replaceWith(marker);
+      };
+      const savedStage = copy.getElementById('stage');
+      if (savedStage) hold(savedStage);
+      copy.querySelectorAll('head title, script[id], style[id]').forEach(node => { if (node.localName === 'title' || node.id.startsWith('deck')) hold(node); });
+      let html = restore(serializeDocument(copy), parts);   // (an unpacked main script or style sheet has its marks inside the big text)
       if (destinations.has('view')) html = html.replace(markedPart('EDITOR'), '');
       if (destinations.has('noPresenter')) html = html.replace(markedPart('PRESENTER'), '');
-      return html;
+      return restore(html, kept);
     },
     /** True when this browser can write into a file on disk (and the page is not in a frame). */
     canWriteFiles() { return window.top === window && typeof window.showSaveFilePicker === 'function'; },
@@ -191,7 +205,7 @@
       if (text.includes('\r')) text = text.replace(/\r\n?/g, '\n');   // (the parser reads line ends this way)
       const clone = originalTree.cloneNode(true);
       for (const id of ['deckAssets', 'deckFonts']) {
-        const mine = clone.querySelector('#' + id), at = text.search(new RegExp('<(script|style)\\b[^>]*\\sid="' + id + '"'));   // (the tag itself: a slide may show these words)
+        const mine = clone.querySelector('#' + id), at = fileBlockAt(text, id);
         const from = at < 0 ? -1 : text.indexOf('>', at) + 1, to = from > 0 && mine ? text.indexOf('</' + mine.localName + '>', from) : -1;   // (a script or a style)
         if (!mine || to < 0) { if (mine || at >= 0) return false; continue; }
         if (text.slice(from, to) !== mine.textContent) return false;

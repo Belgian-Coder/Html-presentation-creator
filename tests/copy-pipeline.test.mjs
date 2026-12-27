@@ -8,15 +8,16 @@ import { parseDocument } from './minidom.mjs';
 
 const base = load(['parseJsonOr', 'hasOwn']);
 const context = load(
-  ['COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'isEmptyData', 'applyCopyPolicy', 'giveNewDeckId', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'escapeHtml', 'assetRefsOf', 'pruneAssetsOf',
+  ['markedPart', 'slideBannerOf', 'placeSlide', 'narrowToSlides', 'dropLeftOutData', 'COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'isEmptyData', 'applyCopyPolicy', 'giveNewDeckId', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'escapeHtml', 'assetRefsOf', 'pruneAssetsOf',
     'fontNamesIn', 'usedFontFaces', 'effectNamesIn', 'dropUnusedEffectCss',
     ...DATA_BLOCK_PIECES, 'readAssetsOf', 'assetLines', 'assetsBlockText', 'writeAssetsOf', 'salvageJsonLines', 'keepNewFilesOf', 'buildCopy', 'bakedLanguageOf', 'openLanguageOf', 'finishCopy', 'serialize'],
   {
-    parseJsonOr: base.parseJsonOr, hasOwn: base.hasOwn, document: parseDocument(''), Node: { TEXT_NODE: 3 }, DECK_ID: 'deck-1', Date, Math,
+    parseJsonOr: base.parseJsonOr, hasOwn: base.hasOwn, document: parseDocument(''), Node: { TEXT_NODE: 3, COMMENT_NODE: 8 }, DECK_ID: 'deck-1', Date, Math,
     root: {}, getComputedStyle: () => ({ getPropertyValue: () => '' }), copyThemeOnly: { on: () => false },
     rehearsalAudio: { keptNamesOf: () => [] },
     applyGlobalSettingsTo() {}, renumberSlideBanners() {}, editorRoutes: { writeIds() {} }, editorLanguages: { code: () => '', bake() {} },
-    runSafely: (what, run) => run(), cloneWithEmptied: source => source.cloneNode(true), serializeDocument: copy => copy.outerHTML, markedPart: () => /(?!)/,
+    runSafely: (what, run) => run(), cloneWithEmptied: source => source.cloneNode(true), serializeDocument: copy => copy.outerHTML,
+    speakers: { namesOf: list => list.map(() => '') }, keepSpeakers() {}, remapSlideRefs: () => [],
   });
 
 const BIG = 'x'.repeat(100001);   // (a block master text over the size that buildCopy keeps out of the copy as a marker)
@@ -30,6 +31,43 @@ const FIXTURE = `
 </div>`;
 
 const written = options => context.serialize.call({ model: parseDocument(FIXTURE), browserSettingsInto: () => null, buildCopy: context.buildCopy, finishCopy: context.finishCopy, bakedLanguageOf: context.bakedLanguageOf, openLanguageOf: context.openLanguageOf }, options);
+
+test('export cuts the real optional code without treating slide examples or custom code as delimiters', () => {
+  const doc = parseDocument('<div id="deck"><style id="deckCustomCss"></style><script id="deckCustomJs"></script><div id="stage"><section class="scene" data-name="a"><xmp></xmp></section><section class="scene" data-name="b">Second</section></div><script id="deckThemes">{ "example": "/* PRESENTER-ONLY-START" }</script><script id="program"></script></div>');
+  const css = '/* EDITOR-ONLY-START example */ .scene { color: red }', js = '/* PRESENTER-ONLY-START */' + BIG;
+  const example = '<!-- EDITOR-ONLY-START -->';
+  doc.querySelector('xmp').textContent = example;
+  doc.getElementById('deckCustomCss').textContent = css;
+  doc.getElementById('deckCustomJs').textContent = js;
+  doc.getElementById('program').textContent = BIG + '<!-- EDITOR-ONLY-START -->real editor<!-- EDITOR-ONLY-END -->/* EDITOR-ONLY-START */real code/* EDITOR-ONLY-END *//* PRESENTER-ONLY-START */real presenter/* PRESENTER-ONLY-END */';
+  const self = { ...context, model: doc, browserSettingsInto: () => null };
+  const out = self.serialize({ withoutEditor: true, withoutPresenter: true, withoutNotes: true });
+  assert.ok(out.includes('<xmp>' + example + '</xmp>') && out.includes('Second'));
+  assert.ok(out.includes(css) && out.includes(js));
+  assert.ok(out.includes('"example": "/* PRESENTER-ONLY-START"'));
+  assert.doesNotMatch(out, /real editor|real code|real presenter/);
+});
+
+test('editable copies omit only the tables, masters and files exclusive to excluded slides', () => {
+  const doc = parseDocument(`<div id="deck"><div id="stage">
+    <section class="scene" data-name="a"><p data-from-table="Shared" data-block="Both">First</p></section>
+    <section class="scene" data-name="b"><p data-from-table="Shared" data-block="Both">Second</p><p data-from-table="Pay" data-block="Offer">Private</p><p data-from-table="InMaster">3</p></section>
+    </div><script id="deckTables">{"tables":[{"name":"Shared"},{"name":"Pay","pad":"${BIG}"},{"name":"Unused"},{"name":"InMaster"}]}</script>
+    <script id="deckBlocks">{"blocks":[{"name":"Both","html":"hello"},{"name":"Offer","html":"<img data-asset='secret.png'>"},{"name":"Spare","html":"<img data-asset='spare.png' data-from-table='InMaster'>"}]}</script>
+    <script id="deckAssets">{"secret.png":"secret","spare.png":"spare"}</script></div>`);
+  const self = { ...context, model: doc, browserSettingsInto: () => null };
+  for (const withoutPresenter of [false, true]) {
+    const options = { scope: { names: ['a'], version: true }, newFile: true, withoutPresenter };
+    const out = self.serialize(options);
+    assert.ok(!out.includes('Pay') && !out.includes('Offer') && !out.includes('secret.png'));
+    assert.ok(out.includes('Shared') && out.includes('Both') && out.includes('Unused') && out.includes('Spare') && out.includes('"spare.png"'));
+    const receipt = self.finishCopy(options);
+    assert.ok(receipt.left.said.includes('deckTables'));
+    assert.deepEqual(JSON.parse(receipt.copy.getElementById('deckTables').textContent).tables.map(table => table.name), ['Shared', 'Unused', 'InMaster']);
+  }
+  assert.ok(self.serialize({ newFile: true }).includes('secret.png'));
+  assert.ok(self.serialize({ newFile: true }).includes('Pay'));
+});
 
 test('save keeps the picture only a big reusable master uses, and drops the unused one', () => {
   const html = written({});
