@@ -12,7 +12,7 @@ test('translate the whole deck with Keep off: a locked element keeps the transla
     ui: key => key, countText: () => '', draftStrip: { show() {} }, AbortController,
     editorLayers: { isLocked: element => element.locked },
     translationMarks: { status: element => element.status },
-    deckLanguages: { readUnit: element => element.name + ' words' },
+    deckLanguages: { readUnit: element => element.name + ' words', translationOf: element => element.status === 'missing' ? null : 'existing' },
     onDeviceAI: { usingLocal: () => true, translatorFor: async () => ({ translate: async text => text }) },
     editorLanguages: { nearCode: code => code, originalCode: () => 'en', list: () => [{ code: 'nl' }], nameOf: () => 'Nederlands', titleOf: () => 'One',
       rows: () => [reviewed, empty, free].map(element => ({ element, scene })), store: element => { stored.push(element.name); return true; } },

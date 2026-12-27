@@ -107,11 +107,11 @@
       };
       const slides = new Map();
       let done = 0, failed = 0, firstError = null;
-      for (const row of rows) {
+      const before = rows.map(row => ({ row, words: deckLanguages.readUnit(row.element), path: aiPathIn(row.scene, row.element), old: deckLanguages.translationOf(row.element, listed) }));
+      for (const { row, words, path, old } of before) {
         if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
         say(ui('ai.translating', { number: done + failed + 1, count: rows.length, language: name }));
         try {
-          const words = deckLanguages.readUnit(row.element), path = aiPathIn(row.scene, row.element), old = deckLanguages.translationOf(row.element, listed);   // (the words as they are when the translation starts: Apply checks they are still these; round 243: the translation it replaces, shown struck through)
           const value = await machineTranslation.part(row, translateText, listed);
           if (!value) continue;
           if (!slides.has(row.scene)) slides.set(row.scene, []);

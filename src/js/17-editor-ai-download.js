@@ -237,7 +237,9 @@
         this.say(ui('ai.dlStarted'));
         if (runtime) {
           job.phase = 'runtime'; this.redraw();
-          const result = await localAI.choose([await this.runtimePack(job)]);
+          const pack = await this.runtimePack(job);
+          this.stopIfForgotten(job);
+          const result = await localAI.choose([pack]);
           if (result.unsaved.length) { localAI.dropUnsaved('runtime'); throw aiDlError('unsaved'); }
           job.from = job.done; job.began = Date.now();
         }
@@ -321,7 +323,9 @@
         if (verdict === 'server') throw aiDlError('server', { status: response.status });
         if (verdict === 'changed' || !response.body) throw aiDlError('changed');
         if (verdict === 'restart') {
-          await this.discard(model.id); done = 0; next = 0; job.done = job.from = before;
+          if (await this.discard(model.id) === false) throw aiDlError('unsaved');
+          done = 0; next = 0; job.done = job.from = before;
+          etag = '';   // discard also removed the job record, even when the server sent the same file
           if (response.status === 206) {   // (another version of the file, sent from the old offset: those bytes are not its start; ask again from byte 0)
             etag = answer.etag;
             await idbRun(db, 'jobs', 'readwrite', store => store.put({ etag, size: model.size }, model.id));

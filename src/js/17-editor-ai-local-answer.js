@@ -45,11 +45,16 @@
       let onStop;
       const stopped = new Promise((resolve, reject) => { onStop = () => reject(aiStopped()); signal.addEventListener('abort', onStop, { once: true }); });   // (Stop answers at once; a request behind the warm-up in the worker is cancelled as it comes up)
       const work = this.completeNow(request);
-      work.catch(() => {});
       return Promise.race([work, stopped]).finally(() => signal.removeEventListener('abort', onStop));
     },
-    /** The work of `complete`. */
-    async completeNow(request) {
+    /** Queue the actual work on the single slot, even when Stop has already answered the caller. */
+    completeNow(request) {
+      const work = (this.completions || Promise.resolve()).then(() => this.runComplete(request));
+      this.completions = work.then(() => {}, () => {});
+      return work;
+    },
+    /** Run one request, including any CPU retry, before releasing the slot. */
+    async runComplete(request) {
       if (request.signal && request.signal.aborted) throw aiStopped();
       if (aiLocalTooLong(request.messages, AI_LOCAL.context - AI_LOCAL.answerTokens)) throw new DOMException(ui('ai.tooMuch'), 'QuotaExceededError');
       this.lastError = '';   // (a new request: a load that failed before is tried again)
@@ -90,7 +95,9 @@
       const own = this.generation, stop = this.warmStop = new AbortController(), mine = () => this.generation === own && this.warmStop === stop;   // (unload, Forget or CPU only meanwhile: this warm-up says nothing more)
       this.warmKey = system;
       this.warmingNow = true; this.progress = 0; this.settle();
-      const job = this.warmJob = this.ensure().then(async wllama => {
+      const job = this.warmJob = Promise.resolve(this.warmJob).then(async () => {
+        if (!mine()) throw aiStopped();
+        const wllama = await this.ensure();
         if (!mine()) throw aiStopped();
         if (await this.restoreGuide(wllama, system)) return;   // (read on an earlier load: put back, not read again)
         if (!mine()) throw aiStopped();

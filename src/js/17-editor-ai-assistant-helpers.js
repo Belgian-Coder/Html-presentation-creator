@@ -1,5 +1,5 @@
 //@ Section 17: the AI assistant panel's pure helpers: the language a request names, placeholders kept in a translation, the model line, change groups, paths from a slide to an element, the undo steps a change list follows, word-level rewrites that keep formatting.
-//@ uses: escapeHtml, ui, slideWordsHtml, aiRangeAt, aiIsQuestion, aiModelInfoOf (from 03-helpers, 04-texts, 04b-languages, 17-editor-ai-text, 17-editor-ai-requests, 17-editor-ai-local)
+//@ uses: aiWriting, escapeHtml, ui, slideWordsHtml, aiRangeAt, aiIsQuestion, aiModelInfoOf (from 17-editor-ai-writing, 03-helpers, 04-texts, 04b-languages, 17-editor-ai-text, 17-editor-ai-requests, 17-editor-ai-local)
 //@ where: editor-only
   /* ---- The panel's pure helpers (unit-tested in tests/ai-assistant-panel.test.mjs) ---- */
   /** The words that name a language in a request, by code (English, Dutch and French; the model never decides the language). */
@@ -170,6 +170,10 @@
   function aiRewriteIn(element, text) {
     const change = aiChangedRange(element.textContent, text);
     if (!change) return;
+    if (element.matches('h1, h2, h3, h4, h5, h6') && element.querySelector('svg, img, br, [aria-hidden="true"], [data-no-edit]')) {
+      aiWriting.writeHeading(element, text);
+      return;
+    }
     const doc = element.ownerDocument, words = value => (String(value).match(/\S+/g) || []).length;
     const offsetOf = node => { const range = doc.createRange(); range.setStart(element, 0); range.setEndBefore(node); return range.toString().length; };
     const covered = [];
