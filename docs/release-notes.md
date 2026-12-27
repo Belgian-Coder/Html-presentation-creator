@@ -2,6 +2,15 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
+## 1.0.23 (27 December 2026)
+
+The presenter view, *Share and export* and *Go to* are easier for a first-time user.
+
+- Presenter view: the cue card with **GO** comes first, so it shows without scrolling.
+- *Share and export*: PowerPoint is named in the card title, and the slide choice and cards come first.
+- **Translate everything** is hidden when nothing is left to translate.
+- *Go to* on a touch screen no longer shows keyboard keys beside settings.
+
 ## 1.0.22 (26 December 2026)
 
 *Record a take* can pause and counts down, and takes, *Set up OBS* and *Find* lose a set of faults.
