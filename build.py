@@ -7,7 +7,7 @@
                                   take a Presentation.html saved by the editor back into src/
                                   (only the parts whose path starts with a PREFIX, e.g. slides data)
   python build.py --index         write src/INDEX.md (reading notes and task map), src/PARTS.md (one line per part) and src/NAMES.md; a plain build writes them too
-  python build.py --index --check exit 1 when src/INDEX.md is out of date, a part's header says another "where:" or "inside:" than the code,
+  python build.py --index --check exit 1 when src/INDEX.md, PARTS.md or NAMES.md is missing or out of date, a part's header says another "where:" or "inside:" than the code,
                                   a name is declared in two parts, or src/tasks.md (the task map, copied into INDEX.md) names something that does not exist
 
 src/manifest.txt lists the parts in order, one path per line (# starts a comment). The line @slides stands for
@@ -1200,11 +1200,11 @@ def main(args):
         extract(args[1], [arg for arg in args[2:] if arg != '--force'], '--force' in args[2:])
     elif args == ['--index', '--check']:
         problems = index_problems(part_info())
-        print('\n'.join(problems) or 'src/INDEX.md and the headers are current')
+        print('\n'.join(problems) or 'src/INDEX.md, PARTS.md, NAMES.md and the headers are current')
         return 1 if problems else 0
     elif args == ['--index']:
         write_index(part_info())
-        print('wrote %s' % INDEX)
+        print('wrote %s, %s and %s' % (INDEX, PARTS, NAMES))
     elif args == ['--check']:
         if not skill_part_current():
             print('src/%s does not hold the skill as it is now. Run: python %s' % (SKILL_PART, os.path.join(ROOT, 'build.py')))
