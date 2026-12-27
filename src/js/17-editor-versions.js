@@ -9,7 +9,7 @@
      browser settings stay as they are); Download saves one as a separate .html file. Nothing here may stop a Save:
      every failure is swallowed. */
   const PACK_PART = 1 << 19;   // (characters a part: about 512 kB, some milliseconds to encode and compress)
-  /** Where a part of `text` from `at` of at most `size` characters ends: never between the two halves of a character outside the BMP (an emoji). */
+  /** End of a part of `text` from `at`, at most `size` long: never inside a surrogate pair (an emoji). */
   function textPartEnd(text, at, size) {
     const end = Math.min(text.length, at + size), last = text.charCodeAt(end - 1);
     return end < text.length && last >= 0xD800 && last <= 0xDBFF ? end - 1 : end;
@@ -100,7 +100,7 @@
       const gaveUp = new Promise(resolve => { timer = setTimeout(resolve, 4000); }).then(() => { this.leaving = true; return this.swapping; });
       return Promise.race([copy, gaveUp]).finally(() => clearTimeout(timer));
     },
-    /** Writes a copy in a free moment (`copy` calls keep). A save that comes first writes it then (idle): its reload would drop it. */
+    /** Writes a copy when idle (`copy` calls keep); a save first writes it then, as its reload would drop it. */
     keepLater(copy) {
       const run = () => { if (this.due !== run) return; this.due = null; copy(); };
       this.due = run;
@@ -176,7 +176,7 @@
       this.told = true;
       showToast(ui('versions.notKept'));
     },
-    /** Removes one copy. A save leaves a small mark of its place in the line ('gone': no text), so a kept version further back still belongs to it. */
+    /** Removes one copy. A save leaves a textless 'gone' mark, so older kept versions stay in its line. */
     forget(meta, metaStore, dataStore) {
       if (meta.kind === 'save' && meta.self) metaStore.put({ id: meta.id, kind: 'gone', at: meta.at, self: meta.self, parent: meta.parent }); else metaStore.delete(meta.id);
       dataStore.delete(meta.id);
@@ -244,7 +244,7 @@
       const line = this.lineOf(entries);
       return entries.filter(meta => meta.kind !== 'gone' && (!meta.self || line.has(meta.self) || line.has(meta.parent)));
     },
-    /** The kept versions of other copies (not in this file's line): shown apart, with where they come from, never lost from view. */
+    /** Kept versions of other copies (not in this file's line): shown apart, with their origin. */
     otherCopyPins(entries) {
       const line = this.lineOf(entries);
       return entries.filter(meta => meta.pin && meta.kind !== 'gone' && meta.self && !line.has(meta.self) && !line.has(meta.parent));   // (one made from a save of this line is in ofThisFile)
