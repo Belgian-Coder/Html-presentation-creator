@@ -68,7 +68,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a word; do not read 
 - css/settings-rehearsals.css, 239 lines: Section 10: rehearsals, rehearsal voice, projector check
 - css/settings-transcripts.css, 46 lines: Section 10: Keep a transcript (js 16-transcript-keeper): the Transcripts window, its lines, and the presenter view's microphone mark
 - css/settings-theme-editor.css, 67 lines: Section 10: the theme editor (Settings › Look): swatches, colour picker, palette and font tiles, live mini slide; touch sizes of the settings panel
-- css/settings-goto.css, 31 lines: Section 10b: Go to… (js 21c-goto, Ctrl+K): the box that finds slides and settings together
+- css/settings-goto.css, 32 lines: Section 10b: Go to… (js 21c-goto, Ctrl+K): the box that finds slides and settings together
 - css/phone-remote.css, 109 lines: Section 10: Phone as remote (js 12d): the laptop's pairing window and the phone's remote page (?view=remote)
 - css/print.css, 105 lines: Sections 11-12: reduced motion, accessibility baseline, print
 - css/editor-core.css [editor], 108 lines: Section 13, editor start: opens the EDITOR-ONLY block; chrome scale and colours, top bar, menus (the docks and status bar are in editor-core-docks.css)
@@ -523,7 +523,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a word; do not read 
 - js/21-audience-window.js, 198 lines: Section 21: the audience window (?audience=1)
 - js/21-audience-settle.js, 39 lines: Section 21: slideSettle, the audience window's side of the ready light (round 256): when its slide or click has finished building it tells the presenting window, whose presenter view lights it (through presenterSlideBuilding)
 - js/21b-viewer-keys.js, 218 lines: Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys
-- js/21c-goto.js, 215 lines: Section 21c: goToBox, Ctrl+K "Go to…" for a viewer: one box that finds slides (by heading or words) and settings together, each with its key
+- js/21c-goto.js, 216 lines: Section 21c: goToBox, Ctrl+K "Go to…" for a viewer: one box that finds slides (by heading or words) and settings together, each with its key
 - js/22b-review.js, 235 lines: Section 22b: reviewMode, the comment bar of a review copy: its state, how a comment names its place, start-up, the bar, the panel, the tip and the pins' layer, show and hide; continues in 22b-review-place
 - js/22b-review-place.js, 233 lines: Section 22b: reviewMode continued: placing a comment by keyboard (the element picker) or by a click on the slide, the panel's keys and clicks, adding, removing and restoring comments, the pins and the panel's list, Download my comments
 - js/23-startup.js, 222 lines: Section 23: init() and start-up

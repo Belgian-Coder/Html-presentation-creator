@@ -166,6 +166,7 @@
           const option = addNode(holder, 'div', 'goto-option');
           option.setAttribute('role', 'option'); option.setAttribute('aria-selected', 'false');
           option.id = 'gotoOption' + this.options.length;
+          if (group.kind !== 'slide') option.classList.add('is-setting');
           const main = addNode(option, 'span', 'goto-main'), name = addNode(main, 'span', 'goto-name', item.name), sub = addNode(main, 'span', 'goto-sub', group.kind === 'slide' ? item.chapter : item.page);
           if (group.kind === 'slide') { name.lang = code; sub.lang = code; if (item.index === state.currentIndex) option.classList.add('is-current'); }
           const shown = foldSearchText(item.name + ' ' + (group.kind === 'slide' ? item.chapter : '')), why = settingsSearchWords(query).every(word => shown.includes(word)) ? null : goToWhy(query, item.text);
