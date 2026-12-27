@@ -66,6 +66,29 @@ test('outputScope: Share and export\'s bar wins while the editor stays in the sa
   assert.equal(scopeWith(undefined, { routes: [] }).barHtml(), '', 'no versions: no bar');
 });
 
+test('B196: outputScope.fieldPicked keeps the backup checkbox choice while the version matches, and uses the default when switched', () => {
+  const box = value => ({ querySelector: query => (query === '.output-version' ? { value } : null) });
+  const scope = scopeWith('');
+
+  scope.bar = { choice: '', backups: false, active: '' };
+  const allNoBackups = scope.fieldPicked(box(''));
+  assert.equal(allNoBackups.backups, false);
+  assert.deepEqual(plain(allNoBackups.names), ['a', 'b', 'c']);
+  assert.equal(allNoBackups.whole, false);
+  assert.equal(scope.fieldPicked(box('0')).backups, false, 'switching from All slides to a version drops backups');
+  assert.deepEqual(plain(scope.fieldPicked(box('0')).names), ['c', 'a']);
+
+  scope.bar = { choice: 'v-short', backups: true, active: '' };
+  const versionWithBackups = scope.fieldPicked(box('0'));
+  assert.equal(versionWithBackups.backups, true);
+  assert.deepEqual(plain(versionWithBackups.names), ['c', 'a', 'x']);
+  assert.equal(scope.fieldPicked(box('')).backups, true, 'switching from a version to All slides includes backups');
+  assert.deepEqual(plain(scope.fieldPicked(box('')).names), ['a', 'b', 'c', 'x']);
+
+  scope.bar = { choice: '', backups: false, active: '' };
+  assert.deepEqual(plain(scope.fieldPicked({ querySelector: () => null }).names), ['a', 'b', 'c'], 'no version field: uses current()');
+});
+
 test('output names: exportStem adds the version\'s name, and nothing for All slides', () => {
   const context = load(['fileSlug', 'fileStem', 'outputStem', 'exportStem'], { deckStem: () => 'Talk' });
   assert.equal(context.exportStem(null), 'Talk');

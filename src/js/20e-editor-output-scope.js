@@ -142,10 +142,12 @@
       if (!this.hasVersions()) return '';
       return '<label class="editor-field"><span>' + escapeHtml(ui('output.label')) + '</span><select class="output-version">' + this.optionsHtml(this.choice().choice) + '</select></label>';
     },
-    /** The slides the version field in `box` chooses (the outputs' choice when it has none): a version without its backup slides, All slides with them. */
+    /** The slides the version field in `box` chooses (the outputs' choice when it has none): keeps the outputs' backup choice while the version matches, else without them for a version and with them for All slides. */
     fieldPicked(box) {
       const field = box && box.querySelector('.output-version');
-      return field ? this.picked({ choice: field.value, backups: field.value === '' }) : this.current();
+      if (!field) return this.current();
+      const now = this.choice();
+      return this.picked({ choice: field.value, backups: field.value === now.choice ? now.backups : field.value === '' });
     },
 
     /** Round 304: the slides a narrated copy of `names` must keep as well so its quizzes still work: each answer's extra help that is left out (lessonPaths: a backup or hidden slide, with the rest of its run), found again from the slides added. In file order. */
