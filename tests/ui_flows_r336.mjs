@@ -48,10 +48,14 @@ export async function r336({ evaluate, waitFor, check, startEditor, page }) {
 
   // ---- P1 ----
   const slides = await evaluate(count);
-  await give('office-sample.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', readFileSync(new URL('./fixtures/office-sample.pptx', import.meta.url)));
+  const pptx = readFileSync(new URL('./fixtures/office-sample.pptx', import.meta.url));
+  // Rename one part in the zip directory so its slide reference no longer resolves.
+  pptx.write('ppt/slides/slide9.xml', pptx.lastIndexOf('ppt/slides/slide2.xml'));
+  await give('office-sample.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', pptx);
   check(await command('file', 'import-office'), 'r336 P1: File has no PowerPoint import');
   const go = `document.querySelector('.office-import-go:not(:disabled)')`;
   if (await waitFor(`!!${go}`, 10000)) {
+    check(await evaluate(`document.querySelector('.office-import-warn').innerText.includes('1 PowerPoint slide could not be read')`), 'r336 P1: no warning about the missing slide');
     await evaluate(`${go}.click(); 1`);
     check(await waitFor(`${count} > ${slides}`, 10000), 'r336 P1: no slide was added from the PowerPoint file (' + slides + ')');
   } else check(false, 'r336 P1: the import window did not open');

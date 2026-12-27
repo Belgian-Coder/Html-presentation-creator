@@ -74,6 +74,30 @@ test('remoteCodec.encode and decode: packed ("c") for a data channel, deflated (
   await assert.rejects(() => remoteCodec.decode('xAAAA'));
 });
 
+test('packed phone codes reject line breaks and spaces in ICE fields and invalid ports', async () => {
+  const info = remoteCodec.parseSdp(OFFER);
+  for (const change of [
+    { ufrag: 'abcd\r\na=extra' }, { pwd: info.pwd + ' more' },
+    { candidates: [{ address: 'host.local\r\na=extra', port: 1234 }] },
+    { candidates: [{ address: 'two words', port: 1234 }] },
+    { candidates: [{ address: 'host.local', port: 0 }] },
+  ]) {
+    const body = 'c' + remoteCodec.toBase64url(remoteCodec.pack({ ...info, ...change }));
+    await assert.rejects(remoteCodec.decode(body), /bad sdp|bad candidate/);
+  }
+});
+test('deflated phone descriptions stop at 64 KiB of decoded bytes', async () => {
+  const odd = OFFER.replace('a=mid:0', 'a=mid:data') + 'a=extra:';
+  const limit = odd + 'x'.repeat(65536 - odd.length - 2) + '\r\n';
+  assert.equal(await remoteCodec.decode(await remoteCodec.encode(limit)), limit);
+  await assert.rejects(remoteCodec.decode(await remoteCodec.encode(limit.replace('xx', '€x'))), /code too large/);
+});
+test('deflated phone codes must describe a data channel', async () => {
+  for (const text of ['garbage', OFFER + 'm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n', OFFER.replace('Wz7q', 'two words')]) {
+    await assert.rejects(remoteCodec.decode(await remoteCodec.encode(text)), /bad sdp/);
+  }
+});
+
 test('remoteCodec.split and join: chunks of one code in any order, another code left out', async () => {
   const body = 'c' + 'A'.repeat(250);
   const chunks = remoteCodec.split('O', 'k3', body, 100);
