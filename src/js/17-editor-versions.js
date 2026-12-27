@@ -1,13 +1,8 @@
 //@ Section 17: editorVersions (File > Earlier versions: keep, pin, restore, download).
 //@ uses: currentFileStem, editor, stage, showToast, deck, scenes, idbRun, runSafely, editorCanvas, formatDay, fileFingerprintSoon, pauseTask, boundFreshFile, DECK_ID (from 17-editor-core-editor, 17-editor-core, 02-state, 03c-interface, 03-helpers, 18-editor-canvas, 03-helpers-data)
 //@ where: editor-only
-  /* ---- Earlier versions: every Save also keeps a copy of the saved file in this browser (IndexedDB, per deck id) ----
-     The last 15 saves, plus one copy of the file as it was when the editor first opened in this browser session
-     (kept in sessionStorage: a Save reloads the page, and the first copy must survive that). Copies are gzip-compressed
-     where the browser can (CompressionStream). File > Earlier versions lists them; Restore loads one into the editor
-     as an unsaved change (one undo step: the same snapshot mechanism as Undo, so the file's deck id, the draft and the
-     browser settings stay as they are); Download saves one as a separate .html file. Nothing here may stop a Save:
-     every failure is swallowed. */
+  /* Earlier versions keeps 15 saves, opening copies and pins per deck in IndexedDB.
+     Restore is one undo step. Storage failures never block Save. */
   const PACK_PART = 1 << 19;   // (characters a part: about 512 kB, some milliseconds to encode and compress)
   /** End of a part of `text` from `at`, at most `size` long: never inside a surrogate pair (an emoji). */
   function textPartEnd(text, at, size) {
@@ -132,9 +127,10 @@
       let freed = 0;
       for (const old of saves.concat(unpinned('opened'))) {
         if (freed >= need) break;
-        const bytes = await run('readonly', (metaStore, dataStore) => dataStore.get(old.id));
+        const bytes = await this.bytesOf(database, old);
+        if (!bytes) continue;
         out.push([old, bytes]);
-        freed += (bytes && bytes.byteLength) || 0;
+        freed += bytes.byteLength;
       }
       const older = out.map(([old]) => old);
       if (freed >= need) {
@@ -181,11 +177,19 @@
       if (meta.kind === 'save' && meta.self) metaStore.put({ id: meta.id, kind: 'gone', at: meta.at, self: meta.self, parent: meta.parent }); else metaStore.delete(meta.id);
       dataStore.delete(meta.id);
     },
-    /** Only evict candidates still unpinned and unchanged in this write transaction. */
+    /** Opening copies can reuse an id, even within the same millisecond. */
+    sameVersion(a, b) { return b && a.kind === b.kind && a.at === b.at && a.self === b.self && a.print === b.print; },
+    /** Read the bytes and their identity in one transaction. */
+    async bytesOf(database, meta) {
+      let held;
+      const bytes = await idbRun(database, ['meta', 'data'], 'readonly', (m, d) => { held = m.get(meta.id); return d.get(meta.id); });
+      return this.sameVersion(meta, held.result) ? bytes : null;
+    },
+    /** Only evict unchanged, unpinned versions. */
     forgetUnpinned(candidates, current, metaStore, dataStore, removed) {
       candidates.forEach(old => {
         const held = current.get(old.id);
-        if (!held || held.pin || held.kind !== old.kind || held.at !== old.at || held.self !== old.self || held.print !== old.print) return;
+        if (!this.sameVersion(old, held) || held.pin) return;
         this.forget(held, metaStore, dataStore);
         if (removed) removed.add(old.id);
       });
@@ -276,7 +280,7 @@
       let database = null;
       try {
         database = await this.openDatabase();
-        const bytes = await idbRun(database, ['meta', 'data'], 'readonly', (metaStore, dataStore) => dataStore.get(meta.id));
+        const bytes = await this.bytesOf(database, meta);
         return bytes ? await this.unpack(meta, bytes) : null;
       } catch (error) {
         return null;
@@ -420,7 +424,7 @@
           const held = metaStore.get(meta.id), bytes = dataStore.getKey(meta.id);
           bytes.onsuccess = () => {   // (requests answer in order: held is read by now)
             const now = held.result;
-            if (!now || now.kind === 'gone' || bytes.result === undefined) { gone = true; return; }   // (newer saves pushed it out meanwhile: not written back)
+            if (!this.sameVersion(meta, now) || now.kind === 'gone' || bytes.result === undefined) { gone = true; return; }
             if (pin) now.pin = pin; else delete now.pin;
             metaStore.put(now);
           };
@@ -438,16 +442,16 @@
     async fillThumbnails(list, entries) {
       const rows = Array.from(list.querySelectorAll('.editor-version'));   // (a heading between the groups is no row)
       scaleThumbnails(list);   // (each picture is scaled to its box as the box changes size)
-      const cache = this.thumbCache || (this.thumbCache = new Map());   // (a kept version never changes: its picture is made once, and copied at every later opening; each parse of a big file took 50 ms)
+      const cache = this.thumbCache || (this.thumbCache = new Map());
       for (let index = 0; index < entries.length; index++) {
-        const box = rows[index].querySelector('.editor-thumb'), stage = box.querySelector('.editor-thumb-stage'), key = entries[index].id + '@' + entries[index].at, made = cache.get(key);   // (an "opened" copy keeps its id and is written again, with a new time)
-        if (made) {
+        const box = rows[index].querySelector('.editor-thumb'), stage = box.querySelector('.editor-thumb-stage'), meta = entries[index], made = cache.get(meta.id);
+        if (made && this.sameVersion(meta, made.meta)) {
           stage.appendChild(made.picture.cloneNode(true));
           this.paintTheme(box, made.theme);
           fitHeroTitles(stage);   // (a cover title fits its slide as in the slide list: not cut at the right)
           continue;
         }
-        const html = await this.load(entries[index]);
+        const html = await this.load(meta);
         if (!list.isConnected) return;   // the window was closed or opened again
         runSafely('version picture', () => {
           const other = html && new DOMParser().parseFromString(html, 'text/html');   // (an inert document)
@@ -458,7 +462,7 @@
           this.paintTheme(box, theme);   // (in that version's own theme)
           fitHeroTitles(stage);
           if (cache.size >= 40) cache.delete(cache.keys().next().value);
-          cache.set(key, { picture: picture.cloneNode(true), theme });
+          cache.set(meta.id, { meta, picture: picture.cloneNode(true), theme });
         });
       }
     },

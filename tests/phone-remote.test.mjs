@@ -92,6 +92,53 @@ test('deflated phone descriptions stop at 64 KiB of decoded bytes', async () => 
   assert.equal(await remoteCodec.decode(await remoteCodec.encode(limit)), limit);
   await assert.rejects(remoteCodec.decode(await remoteCodec.encode(limit.replace('xx', '€x'))), /code too large/);
 });
+test('packed descriptions stop at 64 KiB after rebuilding candidate lines', async () => {
+  const info = remoteCodec.parseSdp(OFFER), address = ('a'.repeat(55) + '.').repeat(4) + 'local';
+  info.candidates = Array.from({ length: 255 }, (_, index) => ({ address, port: 4000 + index }));
+  const body = 'c' + remoteCodec.toBase64url(remoteCodec.pack(info));
+  assert.ok(body.length < 96 * 1024 && remoteCodec.buildSdp(info).length > 64 * 1024);
+  await assert.rejects(remoteCodec.decode(body), /code too large/);
+});
+
+test('256 candidates round trip without wrapping the packed count', async () => {
+  const info = remoteCodec.parseSdp(OFFER);
+  info.candidates = Array.from({ length: 256 }, (_, index) => ({ address: '192.168.1.1', port: 4000 + index }));
+  const sdp = remoteCodec.buildSdp(info);
+  assert.equal(await remoteCodec.decode(await remoteCodec.encode(sdp)), sdp);
+});
+
+test('a bare carriage return cannot hide another media line in a whole description', async () => {
+  const bytes = await remoteCodec.deflate(OFFER + 'a=note:x\rm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n');
+  await assert.rejects(remoteCodec.decode('z' + remoteCodec.toBase64url(bytes)), /bad sdp/);
+});
+
+test('typed codes bound raw paste and decoded body independently', async () => {
+  const typed = remoteCodec.typedCode(await remoteCodec.encode(OFFER));
+  assert.ok(remoteCodec.bodyOfTyped(typed.padEnd(256 * 1024, ' ')) === null);
+  for (const prefix of [2, 122]) {
+    const bytes = new Uint8Array(72 * 1024 + (prefix === 122 ? 1 : 0));
+    bytes[0] = prefix;
+    assert.ok(remoteCodec.bodyOfTyped(remoteCodec.toBase32(bytes)) === null);
+  }
+});
+
+test('QR codes reject oversized links and combinations before saving to the phone', () => {
+  const half = 'A'.repeat(48 * 1024), first = 'R1Oab12' + half, second = 'R1Oab22' + half + 'A';
+  const writes = [], errors = [];
+  const { phoneRemotePad: pad } = load(['phoneRemotePad'], {
+    remoteCodec, DECK_ID: 'test', storage: { read() {}, write: (key, value) => writes.push(value) },
+    remoteScanner: { stop() {} },
+  });
+  pad.say = key => errors.push(key);
+  pad.answer = () => assert.fail('oversized offer');
+  pad.takeOffer(first);
+  pad.takeOffer(second);
+  assert.equal(writes.length, 1);
+  assert.equal(errors.at(-1), 'remote.badCode');
+  assert.ok(!remoteCodec.parseChunk('#R1Oab11' + half + half + 'A'));
+  assert.ok(!remoteCodec.join([first, second].map(text => remoteCodec.parseChunk(text)), 'O', 'ab'));
+});
+
 test('deflated phone codes must describe a data channel', async () => {
   for (const text of ['garbage', OFFER + 'm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n', OFFER.replace('Wz7q', 'two words')]) {
     await assert.rejects(remoteCodec.decode(await remoteCodec.encode(text)), /bad sdp/);

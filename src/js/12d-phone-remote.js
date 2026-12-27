@@ -251,7 +251,9 @@
       let body;
       if (chunk) {
         if (chunk.kind !== 'A' || chunk.id !== this.id) { this.say('error', chunk.kind === 'O' ? 'remote.ownCode' : 'remote.otherCode'); return; }
-        this.scanned = this.scanned.filter(known => known.index !== chunk.index).concat(chunk);   // (read again: the new one replaces a misread one)
+        const chunks = remoteCodec.collect([chunk, ...this.scanned], 'A', this.id);
+        if (!chunks) { this.say('error', 'remote.badCode'); return; }
+        this.scanned = chunks;
         body = remoteCodec.join(this.scanned, 'A', this.id);
         if (!body) { this.say('wait', 'remote.scanMore', { number: this.scanned.length, count: chunk.count }); return; }
       } else body = remoteCodec.bodyOfTyped(text);

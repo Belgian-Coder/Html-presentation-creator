@@ -7,6 +7,7 @@ import { load } from './helpers.mjs';
 function cameraTabs(withLocks) {
   const saved = new Map(), downloads = [], held = new Set(), asked = [];
   const locks = { async request(name, options, run) {
+    if (withLocks === 'denied') throw new DOMException('Unavailable', 'SecurityError');
     if (!run) run = options;
     if (held.has(name)) return run(null);
     held.add(name);
@@ -16,12 +17,28 @@ function cameraTabs(withLocks) {
   const tracks = [{ getSettings: () => ({}), addEventListener() {}, stop: () => stopped.push(true) }];
   const stream = { getTracks: () => tracks, getVideoTracks: () => tracks };
   const takes = { getAll: () => structuredClone([...saved.values()]), get: id => structuredClone(saved.get(id)),
-    put: take => saved.set(take.id, structuredClone(take)), delete: id => saved.delete(id) };
-  const chunks = { getAll: () => [{ blob: 'data' }], put() {}, delete() {} };
-  const tab = () => load(['obsRecorder'], {
+    put(take) {
+      if (mode.full) throw new DOMException('Full', 'QuotaExceededError');
+      saved.set(take.id, structuredClone(take));
+    }, delete: id => saved.delete(id) };
+  const first = new Map();
+  const chunks = { getAll: () => [{ blob: 'data' }], get: ([id]) => first.get(id),
+    put(piece) { if (!piece.seq) first.set(piece.id, piece); }, delete() {} };
+  const tab = () => load(['obsRecorder', 'cameraMarksCsv'], {
+    openIdb: async (name, version, stores, prefix) => {
+      const key = prefix + '-' + name;
+      held.add(key);
+      return { close: () => held.delete(key) };
+    },
+    indexedDB: { deleteDatabase(key) {
+      const request = {};
+      queueMicrotask(() => held.has(key) ? request.onblocked() : request.onsuccess());
+      return request;
+    } },
+    setTimeout, clearTimeout, CONFIG: { cameraOwnerWaitMs: 1500 },
     navigator: { locks: withLocks ? locks : undefined, mediaDevices: { getUserMedia: async () => stream } },
     microphone: { saved() {} }, microphoneConstraints: () => ({ audio: {} }), obsWindow: { wayNow: () => mode.way },
-    MediaRecorder: class { addEventListener() {} start() {} }, videoMimeChoice: () => ({ type: 'video/webm', extension: 'webm' }),
+    MediaRecorder: class { addEventListener() {} start() { if (mode.fail) throw new Error('busy'); } }, videoMimeChoice: () => ({ type: 'video/webm', extension: 'webm' }),
     performance, Blob, sendToPeer() {}, clearInterval() {}, presenter: {}, connectHub: { render() {} },
     idbRun: async (db, name, mode, run) => run(name === 'chunks' ? chunks : takes, chunks), IDBKeyRange: { bound() {} },
     askToConfirm: () => asked.push(true), showToast() {}, ui: key => key, pageFileStem: () => 'x', outputStem: () => 'camera',
@@ -51,13 +68,25 @@ for (const withLocks of [true, false]) test('11: after reload Save and Delete le
   assert.equal(saved.size, 0);
 });
 
-test('11: automatic cleanup skips a live camera even if it was marked downloaded', async () => {
+for (const fail of [false, true]) test('starting a camera never removes unconfirmed downloads, failed start ' + fail, async () => {
+  const { open, saved, downloads, mode } = cameraTabs(true);
+  for (const id of ['one', 'two']) saved.set(id, { id, bytes: 4, mime: 'video/webm', kind: 'webm', marks: [] });
+  await open().save(true);
+  assert.equal(downloads.length, 2);
+  mode.fail = fail;
+  const obs = open();
+  await obs.start();
+  assert.ok(saved.has('one') && saved.has('two'));
+  if (obs.current) await obs.finish({}, obs.current);
+});
+
+test('11: confirmed deletion skips a live camera even if it was marked downloaded', async () => {
   const { open, saved } = cameraTabs(true), obs = open();
   await obs.start();
   const take = saved.get(obs.current.take.id);
   take.downloaded = true;
   saved.set('other', { id: 'other', at: take.at + 1, downloaded: true });
-  await open().dropSaved({});
+  await open().deleteSaved();
   assert.equal(saved.size, 2);
   await obs.finish({}, obs.current);
 });
@@ -83,15 +112,43 @@ test('11: silence alone never ends recording, even after saving a different take
   assert.equal(saved.get('old').downloaded, true);
 });
 
-test('11: a crashed camera window releases its lock and its stored pieces can be saved', async () => {
-  const { open, downloads, held } = cameraTabs(true), obs = open(), presenter = open();
+for (const locks of [true, false, 'denied']) test('recover interrupted video and marks only on request, Web Locks ' + locks, async () => {
+  const { open, downloads, held, saved } = cameraTabs(locks), obs = open(), presenter = open();
   await obs.start();
+  obs.mark();
   obs.keep({}, obs.current, new Blob(['frame']));
   await obs.current.writes;
   presenter.heard = { state: 'recording', id: obs.current.take.id, at: Date.now() - 60000 };
   held.clear();
+  await presenter.save(true);
+  assert.deepEqual(downloads, []);
+  assert.equal(saved.get(obs.current.take.id).downloaded, false);
   await presenter.save();
-  assert.deepEqual(downloads, ['camera.webm']);
+  assert.deepEqual(downloads, ['camera-partial.webm', 'camera-partial.csv']);
+  await open().save();
+  assert.equal(downloads[2], 'camera-partial.webm');
+});
+
+for (const first of [true, false]) test('full storage still allows recovery and deletion, first metadata write fails ' + first, async () => {
+  const { open, mode, downloads, saved, asked } = cameraTabs('denied'), obs = open();
+  saved.set('older', { at: 1, id: 'older', bytes: 4, mime: 'video/webm', kind: 'webm', marks: [], downloaded: true });
+  await obs.start();
+  const current = obs.current;
+  if (!first) {
+    obs.keep({}, current, new Blob(['frame']));
+    await current.writes;
+  }
+  mode.full = true;
+  obs.keep({}, current, new Blob(['end']));
+  await obs.finish({}, current);
+  const presenter = open();
+  await presenter.save(true);
+  assert.deepEqual(downloads, []);
+  await presenter.save();
+  assert.deepEqual(downloads, ['camera-1.webm', 'camera-2-partial.webm']);
+  await presenter.deleteSaved();
+  assert.equal(asked.length, 1);
+  assert.deepEqual([...saved.keys()], [current.take.id]);
 });
 
 /** The browser normalizes cssText. A second write of the same pane is still a layout change. */
@@ -146,12 +203,25 @@ test('18: steady webcam frames skip layout and full logs, movement and the regul
   assert.equal(sent.length, 4);
 });
 
-for (const exit of ['mode', 'pagehide']) test('19: pending camera permission releases the stream on ' + exit, async () => {
+for (const exit of ['mode', 'pagehide', 'toggle']) test('19: pending camera permission releases the stream on ' + exit, async () => {
   const { open, mode, stopped, saved } = cameraTabs(true), obs = open();
   const start = obs.start();
-  if (exit === 'mode') mode.way = 'opening'; else obs.stop();
+  if (exit === 'mode') mode.way = 'opening';
+  else if (exit === 'toggle') obs.toggle();
+  else obs.stop();
   await start;
   assert.deepEqual([stopped.length, saved.size, !!obs.current], [1, 0, false]);
+});
+
+test('cancelling while acquiring ownership leaves no empty recording', async () => {
+  const { open, saved, stopped, held } = cameraTabs(true), obs = open(), hold = obs.hold.bind(obs);
+  obs.hold = async take => {
+    const release = await hold(take);
+    obs.stop();
+    return release;
+  };
+  await obs.start();
+  assert.deepEqual([saved.size, stopped.length, held.size, !!obs.current], [0, 1, 0, false]);
 });
 
 test('19: permission granted after OBS closes releases the mic without waiting for audio callbacks', async () => {

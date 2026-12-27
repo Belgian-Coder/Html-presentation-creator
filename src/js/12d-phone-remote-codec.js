@@ -10,7 +10,9 @@
     PREFIX: 'R1',
     B32: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',
     SETUPS: ['actpass', 'active', 'passive'],
-    MAX_SDP: 64 * 1024,   // bytes after inflation
+    MAX_SDP: 64 * 1024,   // description bytes after decoding
+    MAX_BODY: 96 * 1024,  // base64url including the kind letter
+    MAX_PASTE: 192 * 1024,   // grouped base32 or QR links with separators
     UUID: /^([0-9a-f]{8})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{12})\.local$/i,
     /** ICE credentials and setup must each fit one token, including when read from a packed code. */
     validIce(ufrag, pwd, setup) {
@@ -22,7 +24,9 @@
     },
     /** The parts of one data channel, or null. A whole description keeps its own media id and SCTP port. */
     parseSdp(sdp, whole = false) {
-      const lines = String(sdp || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      const raw = String(sdp || '');
+      if (/\r(?!\n)/.test(raw)) return null;
+      const lines = raw.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
       const media = lines.filter(line => line.startsWith('m='));
       if (media.length !== 1 || !/^m=application \d+ UDP\/DTLS\/SCTP webrtc-datachannel$/.test(media[0])) return null;
       const value = name => { const line = lines.find(item => item.startsWith('a=' + name + ':')); return line ? line.slice(name.length + 3).trim() : ''; };
@@ -115,7 +119,10 @@
     },
     /** A typed base32 code back to bytes (spaces, dashes and lower case allowed; 0, 1 and 8 read as O, I and B); null when it holds other letters. */
     fromBase32(text) {
-      const clean = String(text).toUpperCase().replace(/[\s-]/g, '').replace(/0/g, 'O').replace(/1/g, 'I').replace(/8/g, 'B');
+      const input = String(text);
+      if (input.length > this.MAX_PASTE) return null;
+      const clean = input.toUpperCase().replace(/[\s-]/g, '').replace(/0/g, 'O').replace(/1/g, 'I').replace(/8/g, 'B');
+      if (Math.floor(clean.length * 5 / 8) > Math.floor((this.MAX_BODY - 1) * 3 / 4) + 1) return null;
       if (!clean || /[^A-Z2-7]/.test(clean)) return null;
       const out = [];
       let bits = 0, value = 0;
@@ -142,14 +149,18 @@
     /** A description (its sdp) as a body: "c" + packed parts, else "z" + the whole description deflated. */
     async encode(sdp) {
       const info = this.parseSdp(sdp);
-      return info ? 'c' + this.toBase64url(this.pack(info)) : 'z' + this.toBase64url(await this.deflate(sdp));
+      return info && info.candidates.length <= 255 ? 'c' + this.toBase64url(this.pack(info)) : 'z' + this.toBase64url(await this.deflate(sdp));
     },
     /** A body back to a description (throws on a broken body). */
     async decode(body) {
       const code = String(body);
-      if (code.length > 96 * 1024) throw new Error('code too large');   // (room for base64 and deflate overhead)
+      if (code.length > this.MAX_BODY) throw new Error('code too large');
       const kind = code.charAt(0), bytes = this.fromBase64url(code.slice(1));
-      if (kind === 'c') return this.buildSdp(this.unpack(bytes));
+      if (kind === 'c') {
+        const sdp = this.buildSdp(this.unpack(bytes));
+        if (sdp.length > this.MAX_SDP) throw new Error('code too large');   // Packed fields are ASCII.
+        return sdp;
+      }
       if (kind === 'z') {
         const sdp = await this.inflate(bytes);
         if (!this.parseSdp(sdp, true)) throw new Error('bad sdp');
@@ -175,9 +186,11 @@
     bodyOfTyped(text) {
       const bytes = this.fromBase32(text);
       if (!bytes || bytes.length < 2) return null;
-      if (this.isCompactStart(bytes[0])) return 'c' + this.toBase64url(bytes);   // (a version 2 pack, typed without its "c")
-      if (bytes[0] !== 99 && bytes[0] !== 122) return null;   // ("c" or "z")
-      return String.fromCharCode(bytes[0]) + this.toBase64url(bytes.slice(1));
+      const compact = this.isCompactStart(bytes[0]);
+      if (!compact && bytes[0] !== 99 && bytes[0] !== 122) return null;   // ("c" or "z")
+      const data = compact ? bytes : bytes.subarray(1);
+      if (data.length > Math.floor((this.MAX_BODY - 1) * 3 / 4)) return null;
+      return (compact ? 'c' : String.fromCharCode(bytes[0])) + this.toBase64url(data);
     },
     /** The body cut into QR chunks of at most `size` letters of body each (at most 9 chunks; null when it needs more). */
     split(kind, id, body, size) {
@@ -187,18 +200,28 @@
     },
     /** One chunk read from a QR or an address (#R1…): { kind, id, index, count, data }, or null. */
     parseChunk(text) {
-      const found = /(?:^|#)R1([OA])([A-Za-z0-9]{2})([1-9])([1-9])([A-Za-z0-9_-]+)\s*$/.exec(String(text || '').trim());
-      if (!found || Number(found[3]) > Number(found[4])) return null;
+      const input = String(text || '');
+      if (input.length > this.MAX_PASTE) return null;
+      const found = /(?:^|#)R1([OA])([A-Za-z0-9]{2})([1-9])([1-9])([A-Za-z0-9_-]+)$/.exec(input.trim());
+      if (!found || found[5].length > this.MAX_BODY || Number(found[3]) > Number(found[4])) return null;
       return { kind: found[1], id: found[2], index: Number(found[3]), count: Number(found[4]), data: found[5] };
     },
-    /** The whole body once every chunk of one code is there (chunks of another id are left out), else null. */
+    /** Keep one bounded set in index order. The newest scan comes first. */
+    collect(chunks, kind, id) {
+      const count = chunks.find(item => item && item.kind === kind && item.id === id)?.count;
+      if (!Number.isInteger(count) || count < 1 || count > 9) return null;
+      const parts = [];
+      for (const item of chunks) {
+        if (!item || item.kind !== kind || item.id !== id || item.count !== count) continue;
+        const { index, data } = item;
+        if (Number.isInteger(index) && index >= 1 && index <= count && typeof data === 'string' && !parts[index - 1]) parts[index - 1] = { kind, id, index, count, data };
+      }
+      return parts.reduce((size, item) => size + item.data.length, 0) <= this.MAX_BODY ? parts.filter(Boolean) : null;
+    },
+    /** The whole body once every chunk of one code is there, else null. */
     join(chunks, kind, id) {
-      const mine = chunks.filter(chunk => chunk && chunk.kind === kind && chunk.id === id);
-      if (!mine.length) return null;
-      const count = mine[0].count, parts = [];
-      mine.forEach(chunk => { if (chunk.count === count) parts[chunk.index - 1] = chunk.data; });
-      for (let index = 0; index < count; index++) if (typeof parts[index] !== 'string') return null;
-      return parts.join('');
+      const parts = this.collect(chunks, kind, id);
+      return parts && parts.length === parts[0]?.count ? parts.map(item => item.data).join('') : null;
     },
     /** What a phone's message asks the presenting page to do ({ kind: next | back | go | blank | demo | pointer, ... }), or null for anything else.
         go: a slide number within 0..slideCount-1; pointer: x and y from 0..1 to stage pixels. */

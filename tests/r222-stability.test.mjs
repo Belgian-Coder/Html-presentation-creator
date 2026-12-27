@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { readRepo as read } from './helpers.mjs';
+import { load, readRepo as read } from './helpers.mjs';
 
 const texts = read('src/data/ui-texts.html');
 
@@ -45,8 +45,19 @@ test('the presenter view fits the slide once and fills its chapter list in slice
   assert.match(read('src/js/10b-presenter-view.js'), /if \(row\) \{/);
 });
 
-test('Earlier versions makes each version picture once', () => {
-  const js = read('src/js/17-editor-versions.js');
-  assert.match(js, /thumbCache/);
-  assert.match(js, /entries\[index\]\.id \+ '@' \+ entries\[index\]\.at/);
+test('Earlier versions makes each picture once and refreshes it when an opening row is reused', async () => {
+  const reads = [], shown = [];
+  const { editorVersions } = load(['editorVersions'], {
+    scaleThumbnails() {}, fitHeroTitles() {}, readAssetsOf() {},
+    DOMParser: class { parseFromString(text) { return { querySelector: () => text }; } },
+    editorCanvas: { stillCopyOf: text => ({ text, cloneNode() { return this; } }) },
+  });
+  Object.assign(editorVersions, { load: async meta => { reads.push(meta.print); return meta.print; }, themeOf() {}, paintTheme() {} });
+  const stage = { appendChild: picture => shown.push(picture.text) };
+  const list = { isConnected: true, querySelectorAll: () => [{ querySelector: () => ({ querySelector: () => stage }) }] };
+  for (const print of ['one', 'one', 'two']) {
+    await editorVersions.fillThumbnails(list, [{ id: 'opened:line', kind: 'opened', at: 1, self: 'line', print }]);
+  }
+  assert.deepEqual(reads, ['one', 'two']);
+  assert.deepEqual(shown, ['one', 'one', 'two']);
 });

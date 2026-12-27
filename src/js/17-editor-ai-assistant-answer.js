@@ -112,6 +112,7 @@
         if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
         say(ui('ai.translating', { number: done + failed + 1, count: rows.length, language: name }));
         try {
+          if (deckLanguages.readUnit(row.element) !== words) continue;
           const value = await machineTranslation.part(row, translateText, listed);
           if (!value) continue;
           if (!slides.has(row.scene)) slides.set(row.scene, []);

@@ -2,6 +2,75 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './helpers.mjs';
 
+/** Revisit a scripted slide with a real event target and a count of pending timers. */
+function scriptedSlide(script, deck = '') {
+  const timers = new Set();
+  const { customCode } = load(['customCode'], {
+    location: { search: '' }, ui: String, byId: () => ({ textContent: deck }),
+    setInterval(fn) { timers.add(fn); return fn; }, clearInterval: id => timers.delete(id),
+  });
+  const scene = Object.assign(new EventTarget(), {
+    dataset: { name: 'one' }, hits: 0, leaves: 0, querySelector: () => ({ textContent: script }),
+  });
+  customCode.start();
+  return { scene, customCode, timers };
+}
+
+for (const source of ['slide', 'deck', 'listener']) test(source + ' hooks registered during a visit expire on leave', () => {
+  const register = 'show.onStep(() => scene.hits++); show.onLeave(() => scene.leaves++);';
+  const script = source === 'listener' ? "const scene = show.slide; show.on(scene, 'arm', () => {" + register + '});'
+    : 'show.onEnter(scene => {' + register + '});';
+  const { scene, customCode } = source === 'deck' ? scriptedSlide('', script) : scriptedSlide(script);
+  for (let visit = 1; visit <= 3; visit++) {
+    customCode.enter(scene);
+    scene.dispatchEvent(new Event('arm'));
+    customCode.step(scene, 1);
+    customCode.leave();
+    assert.deepEqual([scene.hits, scene.leaves], [visit, visit]);
+  }
+});
+
+test('a hook registered during dispatch starts at the next click', () => {
+  const { scene, customCode } = scriptedSlide('show.onStep(() => show.onStep(() => show.slide.hits++));');
+  customCode.enter(scene);
+  customCode.step(scene, 1);
+  assert.equal(scene.hits, 0);
+  customCode.step(scene, 2);
+  assert.equal(scene.hits, 1);
+});
+
+test('cleanup uses the capture flag from each installation', () => {
+  const { scene, customCode } = scriptedSlide(`
+    const options = { capture: true };
+    show.on(show.slide, 'ping', () => show.slide.hits++, options);
+    show.onLeave(() => { options.capture = !options.capture; });
+  `);
+  for (let visit = 1; visit <= 3; visit++) {
+    customCode.enter(scene);
+    scene.dispatchEvent(new Event('ping'));
+    customCode.leave();
+    scene.dispatchEvent(new Event('ping'));
+    assert.equal(scene.hits, visit);
+  }
+});
+
+test('navigation from top-level code ends its registrations without attaching any to the next slide', () => {
+  const { scene, customCode, timers } = scriptedSlide(`
+    show.every(100, () => {});
+    show.onLeave(() => show.slide.leaves++);
+    show.onEnter(() => show.slide.hits++);
+    show.slide.redirect();
+    show.on(show.slide, 'ping', () => show.slide.hits++);
+    show.every(100, () => {});
+  `);
+  const next = { dataset: { name: 'next' }, querySelector: () => null };
+  scene.redirect = () => customCode.enter(next);
+  customCode.enter(scene);
+  scene.dispatchEvent(new Event('ping'));
+  assert.equal(customCode.current?.scene, next);
+  assert.deepEqual([scene.hits, scene.leaves, timers.size, customCode.errors.length], [0, 1, 0, 0]);
+});
+
 test('slide registrations return on every visit and stop on leave, with script state kept', () => {
   const timers = new Set();
   const schedule = fn => { timers.add(fn); return fn; };

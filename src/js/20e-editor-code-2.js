@@ -42,6 +42,7 @@
       const unsafe = /^(javascript|vbscript):|^data:(text\/html|application\/xhtml|image\/svg\+xml|text\/xml|application\/xml|text\/javascript)/;
       [root, ...root.querySelectorAll('*')].forEach(node => Array.from(node.attributes).forEach(({ name, value }) => {
         const plain = hidden(value);
+        if (name === 'src' && node.localName === 'img' && node.namespaceURI === template.namespaceURI && /^data:image\/svg\+xml[;,]/.test(plain)) return;
         const animation = /^(values|to|from|by)$/i.test(name);
         if (/^on/i.test(name) || /^(srcdoc|formaction|action)$/i.test(name) || unsafe.test(plain)
           || (animation && (/(javascript|vbscript):/.test(plain) || plain.split(';').some(part => unsafe.test(part))))) {

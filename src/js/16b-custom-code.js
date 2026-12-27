@@ -34,7 +34,7 @@
   const customCode = {
     safe: /[?&]safe=1\b/.test(location.search),
     ready: false,
-    deckHooks: { enter: [], step: [], leave: [] },
+    deckHooks: null,
     slideHooks: new WeakMap(),   // slide → its compiled hooks (made the first time it comes on)
     current: null,               // { scene, cleanups, deckHooks, slideHooks } of the slide on screen
     errors: [],                  // the last errors: { where, message }
@@ -55,34 +55,54 @@
       const block = root.getElementById ? root.getElementById('deckCustomJs') : null;
       return !!(block && block.textContent.trim()) || Array.from(root.querySelectorAll('script[data-slide-js]')).some(script => script.textContent.trim());
     },
-    /** A script's text, run once with show; its hooks. */
-    compile(text, where, slide) {
-      const hooks = { enter: [], step: [], leave: [], restart: [] };
-      if (!String(text).trim()) return hooks;
-      try { const api = this.api(hooks, slide); new Function('show', String(text))(api); } catch (error) { this.report(where, error); }
+    /** Compile into the active visit so navigation can leave it even during the script. */
+    compile(text, where, slide, run) {
+      const hooks = { enter: [], step: [], leave: [], restart: [], compiling: true };
+      if (run) run[slide ? 'slideHooks' : 'deckHooks'] = hooks;
+      try { if (String(text).trim()) new Function('show', String(text))(this.api(hooks, slide)); }
+      catch (error) { this.report(where, error); }
+      finally { hooks.compiling = false; }
       return hooks;
     },
     /** The `show` object the custom code gets: hooks, the slide, and clean-ups run when the slide is left. */
     api(hooks, slide) {
       const self = this;
+      const key = slide ? 'slideHooks' : 'deckHooks';
+      // Only top-level hooks survive. Each visit owns its additional callbacks.
+      const register = (kind, fn) => {
+        const run = self.current;
+        if (typeof fn !== 'function' || (run && run[key] !== hooks)) return;
+        if (hooks.compiling) hooks[kind].push(fn);
+        else if (run) run.extra[key][kind].push(fn);
+      };
       // Only registrations made while compiling the slide need replay. The hooks run again themselves.
       const track = (start, stop) => {
-        const run = self.current, value = start();
+        const run = self.current;
+        if (run ? run[key] !== hooks : slide || !hooks.compiling) return;
+        const value = start();
         if (run) {
+          if (self.current !== run) { stop(value); return; }
           run.cleanups.push(() => stop(value));
-          if (slide && run.slideHooks === null) hooks.restart.push(() => track(start, stop));
+          if (slide && hooks.compiling) hooks.restart.push(() => track(start, stop));
         }
         return value;
       };
       return {
         slide,
         get window() { return self.windowKind(); },
-        onEnter(fn) { if (typeof fn === 'function') hooks.enter.push(fn); },
-        onStep(fn) { if (typeof fn === 'function') hooks.step.push(fn); },
-        onLeave(fn) { if (typeof fn === 'function') hooks.leave.push(fn); },
+        onEnter(fn) { register('enter', fn); },
+        onStep(fn) { register('step', fn); },
+        onLeave(fn) { register('leave', fn); },
         after(ms, fn) { return track(() => setTimeout(() => self.safely(fn, [], 'after'), ms), id => clearTimeout(id)); },
         every(ms, fn) { return track(() => setInterval(() => self.safely(fn, [], 'every'), Math.max(16, Number(ms) || 0)), id => clearInterval(id)); },
-        on(target, type, fn, options) { if (target && target.addEventListener) track(() => target.addEventListener(type, fn, options), () => target.removeEventListener(type, fn, options)); },
+        on(target, type, fn, options) {
+          if (!target || !target.addEventListener) return;
+          track(() => {
+            const capture = typeof options === 'boolean' ? options : !!options?.capture;
+            target.addEventListener(type, fn, options);
+            return capture;
+          }, capture => target.removeEventListener(type, fn, { capture }));
+        },
         add(element, parent) { const host = parent || (self.current && self.current.scene) || slide; if (host && element) track(() => host.appendChild(element), () => element.remove()); return element; },
         find(selector) { const root = (self.current && self.current.scene) || slide; return root ? root.querySelector(selector) : null; },
         findAll(selector) { const root = (self.current && self.current.scene) || slide; return root ? Array.from(root.querySelectorAll(selector)) : []; },
@@ -103,39 +123,50 @@
       console.warn('[show] ' + where + ': ' + message);
     },
     /* ---- Called by navigation (section 8) ---- */
-    /** Compile a slide once, restarting its top-level registrations on later visits before the enter hooks. */
-    enter(scene, hooks, restored) {
-      if (!this.ready && !hooks) return;
+    /** Snapshot both sets before dispatch. A navigation ends the old slide's turn. */
+    dispatch(run, kind, args) {
+      const list = key => (run[key]?.[kind] || []).concat(run.extra[key][kind]);
+      const deck = list('deckHooks'), slide = list('slideHooks');
+      for (const [callbacks, where] of [[deck, ui('code.wherePresentation')], [slide, ui('code.whereSlide', { name: run.scene.dataset.name })]]) {
+        for (const fn of callbacks) {
+          if (kind !== 'leave' && this.current !== run) return;
+          this.safely(fn, args, where);
+        }
+      }
+    },
+    /** Compile a slide once, restarting its top-level registrations on later visits. Canvas previews compile both scripts anew. */
+    enter(scene, preview, restored) {
+      if (!this.ready && !preview) return;
       this.leave();
       const where = ui('code.whereSlide', { name: scene.dataset.name });
-      const run = this.current = { scene, cleanups: [], deckHooks: hooks ? hooks.deck : this.deckHooks, slideHooks: null };
-      if (hooks) run.slideHooks = hooks.slide;
-      else if (this.slideHooks.has(scene)) {
+      const empty = () => ({ enter: [], step: [], leave: [] });
+      const run = this.current = { scene, cleanups: [], extra: { deckHooks: empty(), slideHooks: empty() }, deckHooks: this.deckHooks };
+      if (preview) {
+        this.compile(preview.deck, ui('code.wherePresentation'), null, run);
+        if (this.current === run) this.compile(preview.slide, where, scene, run);
+      } else if (this.slideHooks.has(scene)) {
         run.slideHooks = this.slideHooks.get(scene);
         for (const fn of run.slideHooks.restart) { if (this.current !== run) return; this.safely(fn, [], where); }
       } else {
         const script = scene.querySelector(':scope > script[data-slide-js]');
-        run.slideHooks = this.compile(script ? script.textContent : '', where, scene);
+        this.compile(script ? script.textContent : '', where, scene, run);
+        if (this.current !== run) return;
         this.slideHooks.set(scene, run.slideHooks);
       }
-      // a hook that goes to another slide ends this slide's turn: the hooks after it are not run for it
-      for (const fn of run.deckHooks.enter) { if (this.current !== run) return; this.safely(fn, [scene, { name: scene.dataset.name, restored: !!restored }], ui('code.wherePresentation')); }
-      for (const fn of run.slideHooks.enter) { if (this.current !== run) return; this.safely(fn, [scene, { name: scene.dataset.name, restored: !!restored }], where); }
+      if (this.current === run) this.dispatch(run, 'enter', [scene, { name: scene.dataset.name, restored: !!restored }]);
     },
     /** Runs the custom code's step hooks of the slide on screen. */
     step(scene, step, restored) {
       const run = this.current;
       if (!run || run.scene !== scene) return;
-      for (const fn of run.deckHooks.step) { if (this.current !== run) return; this.safely(fn, [step, scene, { restored: !!restored }], ui('code.wherePresentation')); }
-      for (const fn of run.slideHooks.step) { if (this.current !== run) return; this.safely(fn, [step, scene, { restored: !!restored }], ui('code.whereSlide', { name: scene.dataset.name })); }
+      this.dispatch(run, 'step', [step, scene, { restored: !!restored }]);
     },
     /** Runs the leave hooks and the clean-ups of the slide that is left. */
     leave() {
       const run = this.current;
       if (!run) return;
       this.current = null;
-      run.deckHooks.leave.forEach(fn => this.safely(fn, [run.scene], ui('code.wherePresentation')));
-      run.slideHooks.leave.forEach(fn => this.safely(fn, [run.scene], ui('code.whereSlide', { name: run.scene.dataset.name })));
+      this.dispatch(run, 'leave', [run.scene]);
       run.cleanups.reverse().forEach(cleanup => { try { cleanup(); } catch (e) { /* already gone */ } });
     },
   };

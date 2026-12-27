@@ -154,6 +154,7 @@
       maxPlanSeconds: 36000,                          // an imported time plan entry must be shorter than this (10 hours)
     },
     lesson: { skipPressMs: 4000 },                    // a narrated lesson: a second Next within this time skips an unanswered quiz
+    cameraOwnerWaitMs: 1500,                          // a second ownership check can queue behind a blocked IndexedDB request
     speakers: { warnSlides: 3, openingLetters: 140 },   // the presenter view names the next speaker this many slides before a handoff; their opening line is cut at this many letters
     recovery: { askAgainMs: 60000, minLateMs: 60000, minShare: 0.05, upNextLineMin: 46 },                 // after "Not now" the time-recovery suggestion comes back when the talk is this much later
     phoneRemote: { gatherMs: 4000, connectMs: 20000, cycleMs: 1600, chunkSize: 200, stateMs: 400, clockEveryMs: 5000, scanMs: 250, closeAfterMs: 1500, keepChunksMs: 600000 },   // Phone as remote: wait for candidates, for the connection after the answer; QR turns; letters per QR; state checks and clock resend; camera reads; the pairing window closes after connecting; a code's chunks kept between tabs

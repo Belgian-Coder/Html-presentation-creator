@@ -68,30 +68,27 @@ test('operator window: a go that is not the last new log line still beeps as a g
   assert.deepEqual(tones, [880, 880]);
 });
 
-/** Chunk texts "index/count:data" stand for QR chunks; the joined data "goodgood" is the only one that decodes. */
+/** Exercise real QR parsing and assembly. Only the corrected body decodes. */
 function codec() {
   return {
-    parseChunk: text => { const [, index, count, data] = /^(\d)\/(\d):(\w+)$/.exec(text); return { kind: text.kind, id: 'ab', index: Number(index), count: Number(count), data }; },
-    join: chunks => (chunks.length === chunks[0].count ? [...chunks].sort((a, b) => a.index - b.index).map(chunk => chunk.data).join('') : null),
+    ...load(['remoteCodec']).remoteCodec,
     decode: async body => { if (body !== 'goodgood') throw new Error('code'); return body; },
   };
 }
 
 test('phone as remote, laptop: a misread chunk of the answer is replaced when it is read again', async () => {
-  const remoteCodec = codec(), parse = remoteCodec.parseChunk, said = [];
-  remoteCodec.parseChunk = text => Object.assign(parse(text), { kind: 'A' });
+  const remoteCodec = codec(), said = [];
   const { phoneRemoteHost } = load(['phoneRemoteHost'], { remoteCodec, remoteScanner: { stop() {} }, CONFIG: { phoneRemote: { connectMs: 1 } }, setTimeout: () => 0, clearTimeout() {} });
   Object.assign(phoneRemoteHost, { id: 'ab', say: (kind, key) => said.push(key), connection: { signalingState: 'have-local-offer', async setRemoteDescription() {} } });
-  for (const text of ['1/2:bad', '2/2:good', '1/2:good']) await phoneRemoteHost.takeAnswer(text);
+  for (const text of ['R1Aab12bad', 'R1Aab22good', 'R1Aab12good']) await phoneRemoteHost.takeAnswer(text);
   assert.equal(said.at(-1), 'remote.connecting');
 });
 
 test('phone as remote, phone: a misread chunk of the offer is replaced when it is read again', () => {
-  const remoteCodec = codec(), parse = remoteCodec.parseChunk, answered = [];
-  remoteCodec.parseChunk = text => Object.assign(parse(text), { kind: 'O' });
+  const remoteCodec = codec(), answered = [];
   const { phoneRemotePad } = load(['phoneRemotePad'], { remoteCodec, remoteScanner: { stop() {} }, storage: { read: () => null, write() {} }, DECK_ID: 'test', CONFIG: { phoneRemote: {} } });
   Object.assign(phoneRemotePad, { say() {}, answer: body => answered.push(body) });
-  for (const text of ['1/2:bad', '2/2:good', '1/2:good']) phoneRemotePad.takeOffer(text);
+  for (const text of ['R1Oab12bad', 'R1Oab22good', 'R1Oab12good']) phoneRemotePad.takeOffer(text);
   assert.equal(answered.at(-1), 'goodgood');
 });
 

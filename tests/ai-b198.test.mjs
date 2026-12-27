@@ -79,6 +79,27 @@ test('whole-deck translation keeps concurrent source and translation edits, even
   assert.equal(rows[2].translated, 'manual');
 });
 
+test('whole-deck translation skips a temporary edit undone before Apply', async () => {
+  const rows = ['one', 'two', 'three'].map(words => ({ words }));
+  const result = await translate(rows, ({ element }) => {
+    if (element === rows[0]) rows[1].words = 'temporary';
+    if (element === rows[2]) rows[1].words = 'two';
+    return element.words;
+  });
+  assert.deepEqual(result.stored, ['one', 'three']);
+});
+
+test('Translations skips an edit during the slide context request', async () => {
+  const { machineTranslation } = load(['machineTranslation'], {
+    deckLanguages: { readUnit: e => e.words, translationOf: () => null },
+  });
+  const element = { words: 'one' }, job = { before: new Map(), controller: new AbortController(), translator: {} };
+  machineTranslation.primeSlide = () => Promise.resolve(element.words = 'temporary');
+  machineTranslation.part = row => row.element.words;
+  const { done } = await machineTranslation.run(job, [{ element }]);
+  assert.equal(done.length, 0);
+});
+
 test('failed or empty translation creates no undo step, language or Show button', async () => {
   for (const work of [() => { throw new Error('failed'); }, () => '']) {
     assert.deepEqual(await translate([{ words: 'one' }], work), { edits: 0, stored: [], languages: [], hidden: true });
@@ -86,18 +107,24 @@ test('failed or empty translation creates no undo step, language or Show button'
 });
 
 test('assistant translation remembers later rows as they were when the run started', async () => {
-  const scene = { getAttribute: () => 'slide' }, rows = ['one', 'two'].map(words => ({ scene, element: { words } }));
+  const scene = { getAttribute: () => 'slide' }, rows = ['one', 'two', 'three', 'four'].map(words => ({ scene, element: { words } }));
   const host = { readModel: () => ({}), context: () => ({}), drawActions() {} };
   const { translate } = load([['translate', '17-editor-ai-assistant-answer.js']], {
     ui, AI_LANGUAGE_ENGLISH: { fr: 'French' }, countText: String, aiPickRows: all => all, aiPathIn: () => [0],
     editorLanguages: { originalCode: () => 'en', nearCode: String, rows: () => rows, headingOf: () => 'Slide' },
     deckLanguages: { readUnit: e => e.words, translationOf: e => e.translated ?? null }, translationMarks: { status: () => 'missing' },
     onDeviceAI: { usingLocal: () => false, has: () => true },
-    machineTranslation: { part: row => { rows[1].element.translated = 'manual'; return row.element.words; } },
+    machineTranslation: { part: row => {
+      rows[1].element.translated = 'manual';
+      if (row === rows[0]) rows[2].element.words = 'temporary';
+      if (row === rows[3]) rows[2].element.words = 'three';
+      return row.element.words;
+    } },
   });
   await translate.call(host, 'fr', 'deck', { say() {}, signal: new AbortController().signal });
   const later = host.result.actions[0].items.find(item => item.words === 'two');
   assert.ok(!later || !later.old, 'Apply must not treat a later manual edit as the original translation');
+  assert.ok(!host.result.actions[0].items.some(item => item.words === 'three'));
 });
 
 test('assistant translation records only stored values and can undo the normalized value', () => {

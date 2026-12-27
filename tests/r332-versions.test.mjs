@@ -192,6 +192,27 @@ test('opening another copy cannot overwrite the bytes just pinned by another tab
   assert.equal(db.held.data.size, 2);
 });
 
+for (const action of ['pin', 'load']) test('a stale row cannot ' + action + ' a replacement opened in the same millisecond', async () => {
+  const db = memoryDatabase(), clock = { Date: { now: () => 100 } };
+  const { editorVersions: first, toasts } = versions(db, clock), other = versions(db, clock).editorVersions;
+  await first.keep(page(['one']), 'opened');
+  const row = { ...db.held.meta.get('opened:line') };
+  await other.keep(page(['two']), 'opened');
+  const current = db.held.meta.get(row.id);
+  assert.notEqual(current.print, row.print);
+  if (action === 'pin') {
+    await first.setPin(row, { name: 'One' });
+    assert.deepEqual(toasts, ['versions.pinGone']);
+    assert.equal(db.held.meta.get(row.id).pin, undefined);
+    await first.setPin(current, { name: 'Two' });
+    assert.equal(db.held.meta.get(row.id).pin.name, 'Two');
+  } else {
+    first.unpack = async () => 'two';
+    assert.equal(await first.load(row), null);
+    assert.equal(await first.load(current), 'two');
+  }
+});
+
 test('the same file opened again keeps the pin of its copy', async () => {
   const db = memoryDatabase();
   filled(db, [['opened:line', 'opened', 'Approved']]);

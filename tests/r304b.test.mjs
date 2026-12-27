@@ -105,9 +105,25 @@ const FIXTURE = `
     <section class="scene" data-name="c" data-estimate="30"><h1>C</h1></section>
   </div>
 </div>`;
-const copyPieces = load(['parseJsonOr', 'slideBannerOf', 'placeSlide', 'narrowToSlides'], { Node: { TEXT_NODE: 3, COMMENT_NODE: 8 }, speakers: { namesOf: list => list.map(() => '') }, keepSpeakers: () => {}, remapSlideRefs: () => [] });
+const copyPieces = load(['parseJsonOr', 'slideBannerOf', 'placeSlide', 'speakers', 'keepSpeakers', 'narrowToSlides'], { Node: { TEXT_NODE: 3, COMMENT_NODE: 8 }, remapSlideRefs: () => [] });
 const policy = load([...DATA_BLOCK_PIECES, 'COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'isEmptyData', 'applyCopyPolicy'], { parseJsonOr: copyPieces.parseJsonOr, rehearsalAudio: { keptNamesOf: () => [] } });
 const estimates = doc => Object.fromEntries(doc.querySelectorAll('section.scene').map(item => [item.getAttribute('data-name'), item.getAttribute('data-estimate')]));
+
+test('a scoped editable copy keeps inherited roles and omits other speakers', () => {
+  const { narrowToSlides } = copyPieces;
+  const doc = parseDocument(FIXTURE), deck = doc.getElementById('deck');
+  deck.setAttribute('data-speaker-roles', JSON.stringify({ Alex: 'Host', Pat: 'Private adviser' }));
+  doc.querySelector('[data-name="a"]').setAttribute('data-speaker', 'Alex');
+  doc.querySelector('[data-name="c"]').setAttribute('data-speaker', 'Pat');
+  const backup = doc.cloneNode(true);
+  backup.querySelector('[data-name="b"]').setAttribute('data-backup', '');
+  narrowToSlides(backup, ['b'], false);
+  assert.equal(backup.getElementById('deck').hasAttribute('data-speaker-roles'), false);
+  narrowToSlides(doc, ['b'], true);
+  assert.equal(doc.querySelector('[data-name="b"]').getAttribute('data-speaker'), 'Alex');
+  assert.deepEqual(JSON.parse(deck.getAttribute('data-speaker-roles')), { Alex: 'Host' });
+  assert.doesNotMatch(doc.outerHTML, /Pat|Private adviser/);
+});
 
 test('narrowToSlides: a version\'s own times go into its slides\' data-estimate, in its order, and its list of versions goes', () => {
   const doc = parseDocument(FIXTURE);

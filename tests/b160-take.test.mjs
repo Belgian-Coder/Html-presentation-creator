@@ -33,6 +33,16 @@ function secondTab(recording, { note = true, storeIsOld = false, ms = 1000, vide
   return { takeRecorder, takeRetakenElsewhere, forgotten, words, locks, stored };
 }
 
+test('a paused original stays private until its recording tab closes', async () => {
+  const { takeRecorder, stored, locks, forgotten } = secondTab(false, { note: false });
+  stored.get('b').partial = true;
+  locks.held.push({ name: 'deck-take-talk', mode: 'shared' });
+  assert.equal((await takeRecorder.stored()).length, 0);
+  assert.deepEqual(forgotten, []);
+  locks.held.length = 0;
+  assert.deepEqual((await takeRecorder.stored()).map(note => note.id), ['a', 'b']);
+});
+
 test('a retake that still records: a second tab shows the old take whole and drops nothing', async () => {
   for (const options of [{}, { note: false }, { note: false, storeIsOld: true }]) {   // (storage full: no note of the retake)
     const { takeRecorder, forgotten, words } = secondTab(true, options);

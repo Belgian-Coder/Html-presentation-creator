@@ -37,6 +37,25 @@ test('a save that went into another copy forgets that copy, so the next Save ask
   assert.deepEqual(removed, [], 'the file saved before stays remembered');
 });
 
+test('the confirmed save retires only the swaps known at serialization before the editor takes browser settings', async () => {
+  const events = [], session = new Map(), handle = { name: 'talk.html' };
+  const sessionStorage = { setItem: (key, value) => session.set(key, value), removeItem: key => session.delete(key) };
+  const editor = { applied: { swaps: { 'a#image1': 'first' } }, wroteDraft: true, model: { getElementById: () => ({ getAttribute: () => 'new' }) },
+    allowWriting: async () => true, ownsFreshFile: () => false, serialize: () => 'html', readHandle: async () => null,
+    savedPulse() {}, open: async () => events.push('open') };
+  const { writeInto, reloadAfterSave } = load([['writeInto', '17-editor-save-pick.js'], ['reloadAfterSave', '17-editor-save-pick.js']], {
+    DECK_ID: 'new', currentFileName: () => handle.name, saves: { maybeLanded: new Set() }, textFingerprint: () => 'print',
+    editorFiles: { set() {} }, SESSION_KEYS: { reopenEditor: 'note' }, sessionStorage, editorCanvas: {}, editorLanguages: { code: () => '' },
+    editorTalkView: { route: () => null }, draftKey: () => '', fileLineage: () => '', setTimeout: fn => fn(), editorVersions: { idle() {} }, location: { reload() {} },
+  });
+  editor.reloadAfterSave = reloadAfterSave;
+  await writeInto.call(editor, handle, { write() { editor.applied.swaps['a#image1'] = 'later'; } });
+  const note = JSON.parse(session.get('note'));
+  const context = reload(events, { editor, deck: { getAttribute: () => note.savedAt }, imageSwaps: { clearStore: swaps => events.push(swaps) } });
+  await context.finishSaveAfterReload(note);
+  assert.deepEqual(events, [{ 'a#image1': 'first' }, 'open', 'version']);
+});
+
 test('after Discard the saved file still clears its picture swaps and goes into Earlier versions', async () => {
   const events = [];
   await reload(events, {}).finishSaveAfterReload({ savedAt: 'stamp', discarded: true });

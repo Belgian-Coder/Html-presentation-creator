@@ -220,13 +220,9 @@
       customCode.paused = customCode.current;   // the presentation behind the editor keeps its own run
       customCode.editorWindow = true;
       customCode.errors.length = 0;
-      const top = customCode.current = { scene, cleanups: [] };   // what the scripts' top level starts belongs to this run
-      const deck = customCode.compile(fields('deck'), ui('code.wherePresentation'), null);
-      const slide = customCode.compile(fields('slide'), ui('code.whereSlide', { name: scene.dataset.name }), scene);
       customCode.current = null;
       this.running = true;
-      customCode.enter(scene, { deck, slide });
-      if (customCode.current) customCode.current.cleanups.push(...top.cleanups); else top.cleanups.forEach(cleanup => { try { cleanup(); } catch (e) { /* gone */ } });
+      customCode.enter(scene, { deck: fields('deck'), slide: fields('slide') });
       editor.renderPanel();
     },
     /** ■, or the slide stops playing: the scripts' timers, listeners and elements end. */

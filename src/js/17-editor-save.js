@@ -117,13 +117,22 @@
         kept.push([marker, restore(node.outerHTML, parts)]);
         node.replaceWith(marker);
       };
-      const savedStage = copy.getElementById('stage');
-      if (savedStage) hold(savedStage);
+      for (const id of ['stage', 'slideTemplates']) {
+        const node = copy.getElementById(id);
+        if (node) hold(node);
+      }
       copy.querySelectorAll('head title, script[id], style[id]').forEach(node => { if (node.localName === 'title' || node.id.startsWith('deck')) hold(node); });
+      // Mask only the delimiter in attributes, leaving quoting and escaping to the browser.
+      const token = '@@deck-only-' + nonce + '@@';
+      copy.querySelectorAll('*').forEach(node => {
+        for (const { name, value } of Array.from(node.attributes)) {
+          if (value.includes('-ONLY-')) node.setAttribute(name, value.replaceAll('-ONLY-', token));
+        }
+      });
       let html = restore(serializeDocument(copy), parts);   // (an unpacked main script or style sheet has its marks inside the big text)
       if (destinations.has('view')) html = html.replace(markedPart('EDITOR'), '');
       if (destinations.has('noPresenter')) html = html.replace(markedPart('PRESENTER'), '');
-      return restore(html, kept);
+      return restore(html.replaceAll(token, '-ONLY-'), kept);
     },
     /** True when this browser can write into a file on disk (and the page is not in a frame). */
     canWriteFiles() { return window.top === window && typeof window.showSaveFilePicker === 'function'; },

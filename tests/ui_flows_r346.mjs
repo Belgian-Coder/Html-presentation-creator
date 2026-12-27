@@ -1,5 +1,6 @@
 // ui_flows_r346.mjs: round 346: ?view=obs is a clean slide window for OBS: no controls, the camera box where data-cam says, C swaps the camera for a key colour.
 import { pathToFileURL } from 'node:url';
+import { sourceOf } from './helpers.mjs';
 
 /** The part, with the helpers of ui_flows.mjs. */
 export async function r346({ evaluate, waitFor, check, press, freshPage, startEditor, page }) {
@@ -46,6 +47,19 @@ export async function r346({ evaluate, waitFor, check, press, freshPage, startEd
   await press('r');
   check(await waitFor(`${takes}.then(list => list.some(take => take.bytes > 0 && take.marks.length === 1 && !take.downloaded))`, 10000), 'r346: the stopped recording lost its sync mark');
   check(await evaluate(`getComputedStyle(document.querySelector('.obs-cam')).backgroundColor === 'rgb(0, 177, 64)'`), 'r346: C left Add me later while the camera recorded');
+  // Use real IndexedDB connections. Closing only the owner simulates a crash before the last metadata write.
+  const recovered = await evaluate(`(async () => {
+    const navigator = {}, CONFIG = { cameraOwnerWaitMs: 1500 };
+    ${sourceOf('openIdb')}
+    ${sourceOf('obsRecorder')}
+    const take = { id: 'camera-test-' + Date.now() };
+    const release = await obsRecorder.hold(take);
+    try {
+      if (await obsRecorder.ownerGone(take.id)) return false;
+    } finally { release(); }
+    return obsRecorder.ownerGone(take.id);
+  })()`);
+  check(recovered, 'r346: the fallback must distinguish a live camera from a closed one');
   // F11: Y is YouTube mode: an opening, the slide above a band for subtitles, and the mark after a countdown; the normal way is kept
   const pane = `document.querySelector('.obs-pane').getBoundingClientRect().bottom < innerHeight * .9`;
   await press('c');   // (normal mode: from Add me later back to the window)

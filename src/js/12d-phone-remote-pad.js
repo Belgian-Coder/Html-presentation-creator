@@ -80,8 +80,12 @@
       const on = (selector, action) => element.querySelector(selector).addEventListener('click', action);
       on('.remote-scan', () => remoteScanner.start(element.querySelector('.remote-video'), 'environment', text => this.takeOffer(text)).catch(() => this.say('remote.noCamera')));
       on('.remote-use', () => {   // QR chunks pasted, or the laptop's code typed
-        const value = String(element.querySelector('.remote-paste textarea').value), typed = !remoteCodec.parseChunk(value.trim().split(/\s+/)[0]) && remoteCodec.bodyOfTyped(value);
-        if (typed) this.takeTypedOffer(typed); else value.split(/\s+/).filter(Boolean).forEach(text => this.takeOffer(text));
+        const value = String(element.querySelector('.remote-paste textarea').value);
+        if (value.length > remoteCodec.MAX_PASTE) { this.say('remote.badCode'); return; }
+        const parts = value.trim().split(/\s+/);
+        if (remoteCodec.parseChunk(parts[0])) { parts.forEach(text => this.takeOffer(text)); return; }
+        const typed = remoteCodec.bodyOfTyped(value);
+        if (typed) this.takeTypedOffer(typed); else this.say('remote.badCode');
       });
       on('.remote-copy', () => { if (navigator.clipboard) navigator.clipboard.writeText(this.typed).then(() => this.say('remote.copied'), () => {}); });
       on('.remote-share', () => { navigator.share({ text: this.typed }).catch(() => {}); });
@@ -120,7 +124,9 @@
         this.offerId = chunk.id;
         this.chunks = kept && kept.id === chunk.id && Date.now() - kept.at < CONFIG.phoneRemote.keepChunksMs && Array.isArray(kept.chunks) ? kept.chunks.filter(item => item && item.kind === 'O') : [];
       }
-      this.chunks = this.chunks.filter(known => known.index !== chunk.index).concat(chunk);   // (read again: the new one replaces a misread one)
+      const chunks = remoteCodec.collect([chunk, ...this.chunks], 'O', chunk.id);
+      if (!chunks) { this.say('remote.badCode'); return; }
+      this.chunks = chunks;
       storage.write(this.storeKey(), { id: chunk.id, at: Date.now(), chunks: this.chunks });
       const body = remoteCodec.join(this.chunks, 'O', chunk.id);
       if (!body) { this.say('remote.scanNext', { number: this.chunks.length, count: chunk.count }); return; }
