@@ -8,7 +8,7 @@ import { parseDocument } from './minidom.mjs';
 
 const base = load(['parseJsonOr', 'hasOwn']);
 const context = load(
-  ['markedPart', 'slideBannerOf', 'placeSlide', 'narrowToSlides', 'dropLeftOutData', 'COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'isEmptyData', 'applyCopyPolicy', 'giveNewDeckId', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'escapeHtml', 'assetRefsOf', 'pruneAssetsOf',
+  ['markedPart', 'slideBannerOf', 'placeSlide', 'speakers', 'keepSpeakers', 'narrowToSlides', 'dropLeftOutData', 'COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'isEmptyData', 'applyCopyPolicy', 'giveNewDeckId', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'escapeHtml', 'assetRefsOf', 'pruneAssetsOf',
     'fontNamesIn', 'usedFontFaces', 'effectNamesIn', 'dropUnusedEffectCss',
     ...DATA_BLOCK_PIECES, 'readAssetsOf', 'assetLines', 'assetsBlockText', 'writeAssetsOf', 'salvageJsonLines', 'keepNewFilesOf', 'buildCopy', 'bakedLanguageOf', 'openLanguageOf', 'finishCopy', 'serialize'],
   {
@@ -17,7 +17,7 @@ const context = load(
     rehearsalAudio: { keptNamesOf: () => [] },
     applyGlobalSettingsTo() {}, renumberSlideBanners() {}, editorRoutes: { writeIds() {} }, editorLanguages: { code: () => '', bake() {} },
     runSafely: (what, run) => run(), cloneWithEmptied: source => source.cloneNode(true), serializeDocument: copy => copy.outerHTML,
-    speakers: { namesOf: list => list.map(() => '') }, keepSpeakers() {}, remapSlideRefs: () => [],
+    remapSlideRefs: () => [],
   });
 
 const BIG = 'x'.repeat(100001);   // (a block master text over the size that buildCopy keeps out of the copy as a marker)
@@ -46,6 +46,69 @@ test('export cuts the real optional code without treating slide examples or cust
   assert.ok(out.includes(css) && out.includes(js));
   assert.ok(out.includes('"example": "/* PRESENTER-ONLY-START"'));
   assert.doesNotMatch(out, /real editor|real code|real presenter/);
+});
+
+for (const [where, kind, example] of [
+  ['footer', 'EDITOR', '<!-- EDITOR-ONLY-START -->'],
+  ['footer', 'PRESENTER', '/* PRESENTER-ONLY-START'],
+  ['route', 'PRESENTER', '<!-- PRESENTER-ONLY-START -->'],
+  ['layout', 'PRESENTER', '<!-- PRESENTER-ONLY-START -->'],
+]) test('export keeps ' + kind + ' delimiters quoted in a ' + where, () => {
+  const doc = parseDocument('<div id="deck"><div id="stage"><section class="scene" data-name="a">Slide A</section></div><template id="slideTemplates"><section><xmp></xmp></section></template><nav id="controls">Controls</nav><script id="program"></script></div>');
+  const deck = doc.getElementById('deck');
+  if (where === 'layout') doc.getElementById('slideTemplates').content.querySelector('xmp').textContent = example;
+  else if (where === 'route') deck.setAttribute('data-routes', JSON.stringify([{ name: example, slides: ['a'] }]));
+  else deck.setAttribute('data-footer-text', example + ' & ' + example);
+  doc.getElementById('program').textContent = '<!-- EDITOR-ONLY-START -->real editor<!-- EDITOR-ONLY-END -->' +
+    '<!-- PRESENTER-ONLY-START -->presenter controls<!-- PRESENTER-ONLY-END -->/* PRESENTER-ONLY-START */presenter code/* PRESENTER-ONLY-END */';
+  const self = { ...context, model: doc, browserSettingsInto: () => null };
+  const out = self.serialize({ withoutEditor: kind === 'EDITOR', withoutPresenter: true });
+  assert.ok(out.includes('Slide A') && out.includes('<nav id="controls">Controls</nav>'));
+  assert.ok(out.includes(where === 'footer' ? example + ' & ' + example : example));
+  assert.equal(out.includes('real editor'), kind !== 'EDITOR');
+  assert.doesNotMatch(out, /presenter controls|presenter code|@@deck-/);
+});
+
+for (const [label, omitted, keep, expectedBlocks, expectedTables] of [
+  ['an unused master needs the omitted slide’s nested blocks', ['Inner', 'Leaf'], [], ['Outer', 'Inner', 'Leaf'], ['Numbers']],
+  ['a nested table is also on the omitted slide', ['Inner', 'Leaf'], ['Outer'], ['Outer', 'Inner', 'Leaf'], ['Numbers']],
+  ['an omitted master alone uses a private table', [], [], ['Outer', 'Inner', 'Leaf'], ['Numbers']],
+  ['an omitted outer master alone reaches a private cycle', ['Outer'], [], [], []],
+  ['a retained slide shares an omitted nested dependency', ['Outer'], ['Inner'], ['Inner', 'Leaf'], ['Numbers']],
+]) test('scoped copy when ' + label, () => {
+  const doc = parseDocument('<div id="deck"><div id="stage"><section class="scene" data-name="a"></section><section class="scene" data-name="b"></section></div>' +
+    '<script id="deckBlocks"></script><script id="deckTables"></script><script id="deckAssets">{"leaf.png":"picture"}</script></div>');
+  const uses = names => names.map(name => '<p data-block="' + name + '"></p>').join('');
+  doc.querySelector('[data-name="a"]').innerHTML = uses(keep);
+  doc.querySelector('[data-name="b"]').innerHTML = uses([...omitted, 'Private']) + (keep.includes('Outer') ? '<p data-from-table="Numbers"></p>' : '');
+  doc.getElementById('deckBlocks').textContent = JSON.stringify({ blocks: [
+    { name: 'Outer', html: uses(['Outer', 'Inner']) },
+    { name: 'Inner', html: uses(['Leaf']) },
+    { name: 'Leaf', html: uses(['Inner']) + '<img data-asset="leaf.png" data-from-table="Numbers">' },
+    { name: 'Private', html: '<p data-from-table="Salary"></p>' },
+  ] });
+  doc.getElementById('deckTables').textContent = JSON.stringify({ tables: [{ name: 'Numbers' }, { name: 'Salary', rows: [['Confidential']] }] });
+  const self = { ...context, model: doc, browserSettingsInto: () => null };
+  const { copy } = self.finishCopy({ scope: { names: ['a'], version: true }, newFile: true });
+  const data = id => JSON.parse(copy.getElementById(id).textContent);
+  assert.deepEqual(data('deckBlocks').blocks.map(entry => entry.name), expectedBlocks);
+  assert.deepEqual(data('deckTables').tables.map(entry => entry.name), expectedTables);
+  assert.equal(!!data('deckAssets')['leaf.png'], expectedBlocks.includes('Leaf'));
+  assert.doesNotMatch(copy.outerHTML, /Confidential/);
+  assert.match(doc.outerHTML, /Confidential/);
+});
+
+test('a saved layout keeps its linked masters and tables when the source slide leaves', () => {
+  const links = '<div data-block="Layout"><p data-from-table="Figures"></p></div>';
+  const doc = parseDocument(`<div id="deck"><div id="stage"><section class="scene" data-name="a">A</section>
+    <section class="scene" data-name="b">${links}</section></div>
+    <template id="slideTemplates"><section class="scene" data-name="template-b">${links}</section></template>
+    <script id="deckBlocks">{"blocks":[{"name":"Layout","html":"<p data-block='Nested'></p>"},{"name":"Nested","html":"text"}]}</script>
+    <script id="deckTables">{"tables":[{"name":"Figures"}]}</script></div>`);
+  const self = { ...context, model: doc, browserSettingsInto: () => null };
+  const { copy } = self.finishCopy({ scope: { names: ['a'] }, newFile: true });
+  assert.deepEqual(JSON.parse(copy.getElementById('deckBlocks').textContent).blocks.map(entry => entry.name), ['Layout', 'Nested']);
+  assert.deepEqual(JSON.parse(copy.getElementById('deckTables').textContent).tables.map(entry => entry.name), ['Figures']);
 });
 
 test('editable copies omit only the tables, masters and files exclusive to excluded slides', () => {

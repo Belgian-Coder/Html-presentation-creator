@@ -71,15 +71,24 @@
     return Object.keys(data.themes).length - Object.keys(themes).length;
   }
 
-  /** Find a data block after the slide boundary, skipping literal tags in examples and custom code. */
+  /** Locate a real data block without parsing megabytes of assets into a second document. */
   function fileBlockAt(html, id) {
-    const boundary = /<!--\s*=*\s*END OF THE SLIDES\b/g;
-    let start = 0, match;
-    while ((match = boundary.exec(html))) start = boundary.lastIndex;
-    const tag = new RegExp('<(script|style)\\b[^>]*\\sid="' + id + '"', 'g');
-    tag.lastIndex = start;
-    const found = tag.exec(html);
-    return found ? found.index : -1;
+    // Skip comments, quoted attributes and raw text before counting nested layouts and slides.
+    const tag = /<!--[\s\S]*?-->|<(\/?)([a-z][\w:-]*)(?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
+    const target = new RegExp('\\sid="' + id + '"');
+    let depth = 0, match;
+    while ((match = tag.exec(html))) {
+      if (!match[2]) continue;
+      const name = match[2].toLowerCase();
+      if (name === 'template' || name === 'section') depth = Math.max(0, depth + (match[1] ? -1 : 1));
+      if (match[1] || !/^(script|style|xmp|textarea|title|iframe|noembed|noframes)$/.test(name)) continue;
+      if (!depth && (name === 'script' || name === 'style') && target.test(match[0])) return match.index;
+      const end = new RegExp('</' + name + '\\s*>', 'ig');
+      end.lastIndex = tag.lastIndex;
+      if (!end.exec(html)) break;
+      tag.lastIndex = end.lastIndex;
+    }
+    return -1;
   }
 
   /** `html` with its interface texts packed (gzip, then base64) when they are plain, as build.py packs them: a copy for others then weighs about 125 kB less (a promise; the html as it was when the browser cannot pack). */

@@ -7,7 +7,7 @@ import { load, DATA_BLOCK_PIECES } from './helpers.mjs';
 import { parseDocument } from './minidom.mjs';
 
 const base = load(['parseJsonOr', 'hasOwn']);
-const blocksOf = () => load([...DATA_BLOCK_PIECES], { parseJsonOr: base.parseJsonOr, document: parseDocument('') }).dataBlocks;
+const blocksOf = (document = parseDocument('')) => load([...DATA_BLOCK_PIECES], { parseJsonOr: base.parseJsonOr, document }).dataBlocks;
 
 const BROKEN = '\n{ "broken": ,\n  "img/old.png": "data:old",\n  "img/logo.png": "data:logo"\n}\n';
 const fileWith = (themes, assets) => '<div id="deck" data-deck-id="deck-1"><div id="stage"><section class="scene" data-name="a"><img data-asset="img/old.png"></section></div>' +
@@ -79,7 +79,7 @@ test('a swap that was not written is not marked as taken', () => {
 
 /** finishSaveAfterReload after a save that landed, the reloaded file's ASSETS block being `assets`: true when the swaps were cleared. */
 async function clearedAfterSave(assets) {
-  const model = parseDocument(fileWith('{}', assets)), dataBlocks = blocksOf();
+  const model = parseDocument(fileWith('{}', assets)), dataBlocks = blocksOf(model);
   let cleared = false;
   const context = load([['finishSaveAfterReload', '17-editor-save-transaction.js']], {
     dataBlocks, hasEditor: () => true, deck: { getAttribute: () => 'stamp' }, sessionStorage: { setItem() {}, removeItem() {} }, SESSION_KEYS: {},

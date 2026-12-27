@@ -186,11 +186,10 @@
       [SESSION_KEYS.reopenEditor, SESSION_KEYS.heldImports].forEach(key => sessionStorage.removeItem(key.replace(DECK_ID, reopen.draftDeck)));
     } catch (e) { /* no session storage */ }
     if (reopen.draftKey && !(reopen.draftDeck && reopen.draftDeck !== DECK_ID)) noteDraftLineage(reopen.draftKey.slice('draft-'.length).split('~')[0], fileFingerprint());   // (drafts other tabs kept of the file before this save)
-    const keepSaved = async page => {   // (also after Discard: keep the file in Earlier versions and retire the swaps it contains)
-      if (!dataBlocks.keptFor(page).has('deckAssets')) await imageSwaps.clearStore();   // (an unreadable ASSETS block got no swap: they stay in this browser)
-      editorVersions.keepLater(() => editorVersions.keep('<!doctype html>' + originalHtml(), 'save', reopen.savedAt, reopen.parent));   // (not before the reload: compressing a big file made Save wait)
-    };
-    if (reopen.discarded) { await keepSaved(document); return; }
+    // Clear before editor.open takes browser settings, unless the reloaded file's assets are unreadable.
+    if (!dataBlocks.keptFor().has('deckAssets')) await imageSwaps.clearStore(reopen.swaps);
+    const keepSaved = () => editorVersions.keepLater(() => editorVersions.keep('<!doctype html>' + originalHtml(), 'save', reopen.savedAt, reopen.parent));
+    if (reopen.discarded) { keepSaved(); return; }
     editorLanguages.chosen = reopen.language || null;
     Object.assign(editorTalkView, { active: reopen.version || '', hide: !!reopen.versionHide });   // (round 304: the talk version you worked in)
     if (reopen.draftKey) {   // the draft of the page before the save (another fingerprint)
@@ -212,7 +211,7 @@
     editor.afterSaveReload = true;
     try { await editor.open(reopen.slide); } finally { editor.afterSaveReload = false; }   // (first: the page is hidden until the editor is up)
     restoreEditorPlace(reopen);
-    await keepSaved(editor.model);
+    keepSaved();
     savedPill();
     const held = editorHeldImports.afterReload(true);   // (a file chosen while it saved goes in now: only that needs a message)
     const auto = colorSettings.auto() ? ui('editor.savedAutoTheme', { theme: colorSettings.activeThemeName() }) : '';   // (the file keeps one theme: the one the device's mode shows; Match the system stays in this browser)

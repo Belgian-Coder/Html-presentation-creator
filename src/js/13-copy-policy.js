@@ -246,14 +246,17 @@
     copy.getElementById('deck').setAttribute('data-deck-id', fresh ? 'deck-' + stamp + Math.random().toString(36).slice(2, 6) : DECK_ID.replace(/-copy-[a-z0-9]+$/, '') + '-copy-' + stamp);
   }
 
-  /** Writes the speaker of each slide of a narrowed copy (`kept`, in the copy's order) where the name first speaks there, so a version
-      that starts after the name was given keeps it. `speakerOf`: slide -> speaker in the whole talk. */
+  /** Carry inherited speakers into the copy's order and return the names that still need roles. */
   function keepSpeakers(kept, speakerOf) {
+    const speaking = new Set();
     let heard = '';
     kept.forEach(scene => {
       const who = scene.hasAttribute('data-backup') ? '' : speakerOf.get(scene);
-      if (who && who !== heard) scene.setAttribute('data-speaker', heard = who);
+      if (!who || who === heard) return;
+      scene.setAttribute('data-speaker', heard = who);
+      speaking.add(who);
     });
+    return speaking;
   }
 
   /** The SLIDE banner comment right before a slide (blank space between them skipped), or null. */
@@ -303,7 +306,7 @@
       placeSlide(stageElement, scene, end, slideBannerOf(scene));
     });
     if (end) stageElement.insertBefore(copy.createTextNode('\n  '), end);
-    keepSpeakers(names.map(name => byName.get(name)).filter(Boolean), speakerOf);
+    const speaking = keepSpeakers(names.map(name => byName.get(name)).filter(Boolean), speakerOf);
     if (times && typeof times === 'object') names.forEach(name => { const scene = byName.get(name), seconds = times[name]; if (scene && Number.isFinite(seconds) && seconds >= 0) scene.setAttribute('data-estimate', String(Math.round(seconds))); });   // (round 304: the version's own times)
     const cut = remapSlideRefs([stageElement], target => keep.has(target) ? target : '').length;
     const deckElement = copy.getElementById('deck');
@@ -315,6 +318,12 @@
     }
     if (all.some(scene => !keep.has(scene.getAttribute('data-name')))) {   // (what was said on the slides that leave, and their names, leave too)
       ['data-transcripts', 'data-rehearsal-audio'].forEach(name => deckElement.removeAttribute(name));
+      if (deckElement.hasAttribute('data-speaker-roles')) {
+        const roles = parseJsonOr(deckElement.getAttribute('data-speaker-roles'), null);
+        const entries = roles && typeof roles === 'object' && !Array.isArray(roles) ? Object.entries(roles).filter(([name]) => speaking.has(name)) : [];
+        if (entries.length) deckElement.setAttribute('data-speaker-roles', JSON.stringify(Object.fromEntries(entries)));
+        else deckElement.removeAttribute('data-speaker-roles');
+      }
       const optional = parseJsonOr(deckElement.getAttribute('data-optional-chapters'), []), stay = Array.isArray(optional) ? optional.filter(name => keep.has(name)) : [];
       if (stay.length) deckElement.setAttribute('data-optional-chapters', JSON.stringify(stay)); else deckElement.removeAttribute('data-optional-chapters');
     }
@@ -326,23 +335,40 @@
     const keep = new Set(names), stage = model.getElementById('stage');
     if (!stage) return false;
     let dropped = false;
-    const tables = new Set();
+    const keptTables = new Set(), omittedTables = new Set(), layouts = copy.getElementById('slideTemplates');
     for (const [id, list, mark] of [['deckBlocks', 'blocks', 'data-block'], ['deckTables', 'tables', 'data-from-table']]) {
       const data = dataBlocks.read(id, null, copy);
       if (!data || !Array.isArray(data[list])) continue;
-      const here = id === 'deckTables' ? tables : new Set(), gone = new Set();
+      const here = id === 'deckTables' ? keptTables : new Set(), gone = id === 'deckTables' ? omittedTables : new Set();
+      if (layouts) layouts.content.querySelectorAll('[' + mark + ']').forEach(node => here.add(node.getAttribute(mark)));
       stage.querySelectorAll('[' + mark + ']').forEach(node => {
         const slide = node.closest('section.scene');
         const used = !slide || keep.has(slide.getAttribute('data-name')) ? here : gone;
         used.add(node.getAttribute(mark));
       });
-      const left = data[list].filter(entry => !entry || !gone.has(entry.name) || here.has(entry.name));
-      if (id === 'deckBlocks') left.forEach(entry => {   // (a master that stays can itself use a table)
-        if (!entry || typeof entry.html !== 'string' || !entry.html.includes('data-from-table')) return;
+      if (id === 'deckBlocks') {
+        const links = new Map();
         const holder = copy.createElement('template');
-        holder.innerHTML = entry.html;
-        holder.content.querySelectorAll('[data-from-table]').forEach(node => tables.add(node.getAttribute('data-from-table')));
-      });
+        const refs = attr => Array.from(holder.content.querySelectorAll('[' + attr + ']'), node => node.getAttribute(attr));
+        for (const entry of data.blocks) {
+          if (!entry || typeof entry.html !== 'string' || !/data-(block|from-table)/i.test(entry.html)) continue;
+          holder.innerHTML = entry.html;
+          links.set(entry.name, { blocks: refs('data-block'), tables: refs('data-from-table') });
+        }
+        // Set iteration visits newly added names once, even when masters refer back to each other.
+        const follow = (blocks, tables) => {
+          for (const name of blocks) {
+            const link = links.get(name);
+            if (!link) continue;
+            link.blocks.forEach(block => blocks.add(block));
+            link.tables.forEach(table => tables.add(table));
+          }
+        };
+        follow(gone, omittedTables);
+        for (const name of links.keys()) if (!gone.has(name)) here.add(name);   // unused library masters stay
+        follow(here, keptTables);
+      }
+      const left = data[list].filter(entry => !entry || !gone.has(entry.name) || here.has(entry.name));
       if (left.length === data[list].length) continue;
       copy.getElementById(id).textContent = '\n' + JSON.stringify({ ...data, [list]: left }, null, 1).replace(/</g, '\\u003c') + '\n';
       dropped = true;

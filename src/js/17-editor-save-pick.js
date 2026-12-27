@@ -101,6 +101,7 @@
       if (seen && (await this.stampOf(handle)) !== seen.stamp) { seen.ask(); return; }   // (saved again meanwhile, by another tab: asked anew)
       const savedAt = new Date().toISOString();
       const fresh = this.ownsFreshFile(handle);   // (a fresh talk's own file: its first save, or a later one into it)
+      const swaps = this.applied && this.applied.swaps ? { ...this.applied.swaps } : undefined;   // snapshot before the asynchronous write
       let savedHtml = '';
       try {
         // a file with another name is a separate presentation: it gets a deck id of its own (not a fresh talk's own file: it keeps the talk's id)
@@ -118,7 +119,7 @@
       await editorFiles.set('file', handle);
       const written = await this.readHandle(handle);   // (its size and time: the next Save knows the file is untouched without reading it)
       await editorFiles.set('fileSaved', { savedAt, print: textFingerprint(savedHtml), size: written && written.size, modified: written && written.lastModified });   // (the next Save checks the file against this)
-      await this.reloadAfterSave(savedAt, save.revision);   // (only after the write is confirmed; Earlier versions keeps the file once the page is back: finishSaveAfterReload)
+      await this.reloadAfterSave(savedAt, save.revision, swaps);   // (only after the write is confirmed; Earlier versions keeps the file once the page is back: finishSaveAfterReload)
       return true;
     },
     /** A write failed. When the save window had already emptied the file, the text it should hold goes to the Downloads folder: the talk is never only in this page. */
@@ -164,7 +165,7 @@
     /** The page opens the saved file again (the editor comes back on the same slide). Only when the reloaded
         page carries this save's stamp are the browser's own copies of settings and the draft cleared
         (finishSaveAfterReload, at start-up): if Save wrote into another file of the same name, nothing is lost. */
-    async reloadAfterSave(savedAt, savedRevision) {
+    async reloadAfterSave(savedAt, savedRevision, swaps) {
       this.savedAhead = false;   // (this save's own draft writes say for themselves whether they are kept)
       // the draft is kept until the reloaded page proves it is the saved file, then removed (only the work it holds); a draft that
       // already holds all the work is not written again (for a big file that is a long write)
@@ -177,7 +178,8 @@
       this.dirty = false;
       this.reloading = true;   // (no other save starts now; edits stay blocked until the page is gone)
       try {
-        const reopen = JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', path: editorCanvas.selectedPath ? editorCanvas.selectedPath.slice() : null, tab: this.panelTab, language: editorLanguages.code(), version: editorTalkView.route() ? editorTalkView.active : '', versionHide: editorTalkView.hide, savedAt, draftKey: draftKey(), draftDeck: DECK_ID, savedRevision, parent: fileLineage(), said: this.saidAfterReload || undefined });
+        const reopen = JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', path: editorCanvas.selectedPath ? editorCanvas.selectedPath.slice() : null, tab: this.panelTab, language: editorLanguages.code(), version: editorTalkView.route() ? editorTalkView.active : '', versionHide: editorTalkView.hide,
+          savedAt, draftKey: draftKey(), draftDeck: DECK_ID, savedRevision, parent: fileLineage(), swaps: savedId === DECK_ID ? swaps : undefined, said: this.saidAfterReload || undefined });
         sessionStorage.setItem(SESSION_KEYS.reopenEditor, reopen);
         if (savedId !== DECK_ID) {   // (Start fresh gave the deck a new id: the reloaded page reads its keys under that one)
           sessionStorage.setItem(SESSION_KEYS.reopenEditor.replace(DECK_ID, savedId), reopen);
