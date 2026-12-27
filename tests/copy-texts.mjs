@@ -13,6 +13,7 @@ const NOT_KEY_STEMS = new Set(['ai.']);
 /** Keys the remaining code names but never asks for in a copy without the editor: each one checked by hand (guarded by hasEditor() or editorIsOpen(), reached only from the editor's own flows, or not a key at all). */
 const NEVER_ASKED = new Set([
   'editor.close',   // (the call editor.close() in startFromFirstSlide, not a text)
+  'take.recording',   // (the field of a camera take in 12c-obs-camera-record, not a text)
   'editor.tabSlide', 'editor.slideNotes',   // (the notes pane, only when hasEditor())
   'editor.historyFixColours',   // (settings-panel-2: only when editorIsOpen())
   'editor.checkFitTime',   // (10-timer: only when editorIsOpen())
