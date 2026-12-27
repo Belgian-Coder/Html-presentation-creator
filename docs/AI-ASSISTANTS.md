@@ -12,7 +12,7 @@ Add it once per assistant. The editor shows the same steps: **Help › Use with 
 | `.claude/.claude-plugin/plugin.json` | the plugin manifest for Claude Code |
 | `.claude/plugin.json` | the plugin manifest for Codex and Antigravity (`"skills": "./skills/"`) |
 | `.claude-plugin/marketplace.json` | the marketplace `html-presentation-creator` with one plugin, `animated-presentation` (Claude Code and Codex read it) |
-| `.claude/skills/animated-presentation/evals/` | the skill's eval cases (`case.yaml`, prompt, graders); they stay next to the skill, where `claude plugin eval` and their `place-files.sh` (which finds `Presentation.html` by its path) expect them. So a plugin install copies them too (36 small text files, never loaded as a skill); the `.zip` leaves them out |
+| `.claude/skills/animated-presentation/evals/` | the skill's eval cases (`case.yaml`, prompt, graders); they stay next to the skill, where `claude plugin eval` and their `place_files.py` (legacy side-by-side: `place-files.sh`, which finds `Presentation.html` by its path) expect them. So a plugin install copies them too (36 small text files, never loaded as a skill); the `.zip` leaves them out |
 | `.agents/skills/animated-presentation/SKILL.md` | a pointer for Codex, Gemini CLI and Antigravity inside this repository; it has no scripts, so never install it elsewhere |
 
 The plugin's root is `.claude/`, the folder that holds `skills/animated-presentation/`. Codex loads only skills inside a `skills/` folder of a plugin, so the plugin cannot start at the skill folder itself.
