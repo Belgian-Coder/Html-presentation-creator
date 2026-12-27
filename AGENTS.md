@@ -28,8 +28,8 @@ The repository holds only:
 
 ## Source layout
 
-**Start with `src/INDEX.md`.** It has one line per part: size and what it holds; `grep -n name src/NAMES.md` finds which part defines a name. Read it, then open only the part (usually
-one to three files of 300 to 900 lines) the change needs. Never open a part the index marks DATA (fonts, assets, icon library).
+**Start with `src/INDEX.md`.** It holds the reading notes and the task map. `grep -n word src/PARTS.md` finds the part that holds something (one line per part: size and summary), `grep -n name src/NAMES.md` the part that defines a name. Never read PARTS.md or NAMES.md whole. Open only the part (usually
+one to three files of 300 to 900 lines) the change needs. Never open a part PARTS.md marks DATA (fonts, assets, icon library).
 `python build.py` rewrites the index; `python build.py --index --check` (part of `python test.py --quick`) fails when it is out of date, when a part's `inside:` or `where:` line is wrong, when two parts declare the same top-level name, or when the task map `src/tasks.md` (which the index copies: Save a copy, Change layout, cue visibility, add an effect, add a layout, add an interface text) names something that is gone.
 
 `src/manifest.txt` lists the parts in order, one path per line; `build.py` joins them as bytes into `Presentation.html`

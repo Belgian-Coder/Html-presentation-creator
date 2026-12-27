@@ -7,6 +7,15 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import build  # noqa: E402
 
 
+class SourceIndex(unittest.TestCase):
+    def test_the_index_stays_short_enough_to_read_whole(self):
+        index = build.index_text()
+        self.assertLess(len(index), 20000, 'move detail to src/PARTS.md, which is searched and not read')
+        self.assertIn('src/PARTS.md', index)
+        self.assertNotIn('## The parts', index)
+        self.assertIn('\n- css/base.css, ', build.parts_text(build.part_info()))
+
+
 class Canon(unittest.TestCase):
     """canon: what the editor writes its own way counts as unchanged."""
 

@@ -6,7 +6,7 @@
   python build.py --extract FILE [PREFIX ...] [--force]
                                   take a Presentation.html saved by the editor back into src/
                                   (only the parts whose path starts with a PREFIX, e.g. slides data)
-  python build.py --index         write src/INDEX.md (one line per part: size, summary, names it defines); a plain build writes it too
+  python build.py --index         write src/INDEX.md (reading notes and task map), src/PARTS.md (one line per part) and src/NAMES.md; a plain build writes them too
   python build.py --index --check exit 1 when src/INDEX.md is out of date, a part's header says another "where:" or "inside:" than the code,
                                   a name is declared in two parts, or src/tasks.md (the task map, copied into INDEX.md) names something that does not exist
 
@@ -48,6 +48,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, 'src')
 OUTPUT = os.path.join(ROOT, 'Presentation.html')
 INDEX = os.path.join(SRC, 'INDEX.md')
+PARTS = os.path.join(SRC, 'PARTS.md')   # one line per part: grep it too, a reader gets too much when it takes all of it
 NAMES = os.path.join(SRC, 'NAMES.md')   # the names each part defines: grep it, kept out of INDEX.md so the index stays short to read
 HEADER = re.compile(rb'\A(?:(?://@|/\*@|<!--@)[^\n]*\n)+')
 SLIDE_BANNER = '  <!-- ==================== TEMPLATE SLIDE %02d · %s ==================== -->\n'
@@ -960,7 +961,7 @@ def extract(saved_path, prefixes, force=False):
     print('extract: %d part(s) changed%s' % (len(changed), ''.join('\n  ' + path for path in changed)))
 
 
-# ---- INDEX.md: one line per part, made from the parts' headers and their top-level names ----
+# ---- INDEX.md, PARTS.md and NAMES.md, made from the parts' headers and their top-level names ----
 
 MARK = re.compile(r'(?:/\*|<!--)\s*(EDITOR|PRESENTER)-ONLY-(START|END)\b')
 DATA_BLOBS = ('data/fonts.html', 'data/assets.html', 'data/icon-library.html', 'data/ai-skill.html')
@@ -1082,19 +1083,25 @@ def size_text(size):
     return '%.1f MB' % (size / 1048576) if size >= 1048576 else '%d KB' % round(size / 1024)
 
 
-def index_text(infos):
-    """The text of src/INDEX.md: the reading notes, the task map, then one line per part."""
+def index_text():
+    """The text of src/INDEX.md: the reading notes and the task map. Short on purpose, so a reader can take all of it."""
     out = ['# src/INDEX.md', '',
            'Made by `python build.py --index` (a plain build writes it too). Do not edit. Start here, then open only the part you need.', '',
            '- Parts are in build order. All `js/` parts are ONE script: a name defined in an earlier part is visible in every later one.',
            '- Each part starts with header lines (`//@`, `/*@`, `<!--@`): what it holds, what it uses, where it sits. The build drops them.',
            '- Tags: `[editor]` and `[presenter]` are between the EDITOR-ONLY / PRESENTER-ONLY marks (left out of a copy without them).',
            '- A part marked DATA is a big block of encoded data: never read it, search it with grep if you must.',
+           '- What a part holds: `grep -n "word" src/PARTS.md` (one line per part, in build order, with its size). Do not read PARTS.md whole.',
            '- Which part defines a name: `grep -n "name" src/NAMES.md` (one line per part; methods as `Owner.method`). Do not read NAMES.md whole.', '']
     tasks = task_text().strip()
     if tasks:
         out += [tasks, '']
-    out += ['## The parts', '']
+    return '\n'.join(out).rstrip('\n') + '\n'
+
+
+def parts_text(infos):
+    """src/PARTS.md: one line per part in build order: its size and what it holds, for grep."""
+    out = ['# src/PARTS.md', '', 'Made by `python build.py --index`. Do not edit. Grep it for a word; do not read it whole.', '']
     for info in infos:
         if info['path'] == 'slides/':
             out.append('- slides/ (%d files, one slide each, order in slides/order.txt): %s' % (len(info['files']), ', '.join(f[:-5] for f in info['files'])))
@@ -1124,10 +1131,9 @@ def names_text(infos):
 def index_problems(infos):
     """What is wrong with the index or the headers (an empty list when all is well)."""
     problems = []
-    if not os.path.exists(INDEX) or read(INDEX).decode('utf-8') != index_text(infos):
-        problems.append('src/INDEX.md is out of date: run python %s --index' % os.path.join(ROOT, 'build.py'))
-    if not os.path.exists(NAMES) or read(NAMES).decode('utf-8') != names_text(infos):
-        problems.append('src/NAMES.md is out of date: run python %s --index' % os.path.join(ROOT, 'build.py'))
+    for path, text in ((INDEX, index_text()), (PARTS, parts_text(infos)), (NAMES, names_text(infos))):
+        if not os.path.exists(path) or read(path).decode('utf-8') != text:
+            problems.append('src/%s is out of date: run python %s --index' % (os.path.basename(path), os.path.join(ROOT, 'build.py')))
     for info in infos:
         if info['path'] == 'slides/':
             continue
@@ -1182,8 +1188,9 @@ def task_text():
 
 
 def write_index(infos):
-    """Write src/INDEX.md and src/NAMES.md from the parts' information."""
-    write(INDEX, index_text(infos).encode('utf-8'))
+    """Write src/INDEX.md, src/PARTS.md and src/NAMES.md from the parts' information."""
+    write(INDEX, index_text().encode('utf-8'))
+    write(PARTS, parts_text(infos).encode('utf-8'))
     write(NAMES, names_text(infos).encode('utf-8'))
 
 
