@@ -85,12 +85,14 @@
     /** The window's page: the stage in a pane, the camera box above it, and the look kept in this browser. */
     setUp() {
       root.classList.add('is-obs-window');
-      try { Object.assign(this, JSON.parse(localStorage.getItem(this.KEY)) || {}); } catch (e) { /* storage blocked */ }
-      if (this.way !== 'opening' && this.way !== 'later') this.way = 'window';
-      if (this.ytWay !== 'window' && this.ytWay !== 'later') this.ytWay = 'opening';
-      this.youtube = !!this.youtube;
+      try {
+        const { way, ytWay, youtube, color } = JSON.parse(localStorage.getItem(this.KEY)) || {};
+        this.way = way === 'opening' || way === 'later' ? way : 'window';
+        this.ytWay = ytWay === 'window' || ytWay === 'later' ? ytWay : 'opening';
+        this.youtube = youtube === true;
+        this.color = Number.isInteger(color) && color >= 0 && color < OBS_KEYS.length ? color : 0;
+      } catch (e) { /* storage blocked */ }
       try { this.log = JSON.parse(sessionStorage.getItem(this.KEY)); } catch (e) { /* storage blocked */ }
-      if (!OBS_KEYS[this.color]) this.color = 0;
       this.pane = document.createElement('div');
       this.pane.className = 'obs-pane';
       deck.insertBefore(this.pane, stage);
@@ -107,7 +109,7 @@
       this.fitWindow();
       this.keep();   // (Check my slides then knows the camera's default place is in use)
       window.addEventListener('resize', () => { this.last = ''; this.update(); });
-      window.addEventListener('pagehide', () => { this.release(); obsRecorder.stop(); });
+      window.addEventListener('pagehide', () => { this.stopFast(); this.release(); obsRecorder.stop(); });
       setInterval(() => this.update(), 200);   // (the slide, its clicks, black and hold change without one event)
       this.update();
     },
@@ -195,19 +197,21 @@
     /** Starts a take: the chapter times and the cutout list count from here. In Add me later also a white flash and (after a key here) a beep; elsewhere the recording shows nothing. */
     mark(beep) {
       this.log = { take: this.log ? this.log.take + 1 : 1, start: Date.now(), rows: this.log ? this.log.rows : [], last: '' };
-      clearInterval(this.fast);
+      this.stopFast();
       if (this.wayNow() === 'later') {
         const flash = document.createElement('div');
         flash.className = 'obs-flash';
         deck.appendChild(flash);
         setTimeout(() => flash.remove(), 120);
         if (beep) obsBeep();
-        this.fast = setInterval(() => this.update(), 33);   // (a row of the list within a frame of the change)
+        this.fast = setInterval(() => this.update(true), 33);   // (a row of the list within a frame of the change)
       }
       obsRecorder.mark();
       this.last = '';
       this.update();
     },
+    /** Ends frame-by-frame sampling when the marked take or its window ends. */
+    stopFast() { clearInterval(this.fast); this.fast = 0; },
     /** Adds a row when the cutout (or the slide) changed. */
     record(box) {
       if (!this.log) return;
@@ -328,15 +332,20 @@
       if (!(this.color in this.clashes)) this.clashes[this.color] = obsKeyClash(slideColours(), OBS_KEYS[this.color]);
       return this.clashes[this.color];
     },
+    /** Fit the stage before measuring a slide's webcam, only when its pane changes. */
+    fitPane(pane) {
+      const css = pane ? 'left:' + pane.x + 'px;top:' + pane.y + 'px;width:' + pane.width + 'px;height:' + pane.height + 'px' : 'left:0;top:0;width:100%;height:100%;visibility:hidden';
+      if (css === this.paneCss) return;
+      this.paneCss = this.pane.style.cssText = css;
+      fitStageToWindow();
+    },
     /** Where the camera is now: the slide's own camera element (when it is on show), else data-cam. */
     place() {
       const scene = currentScene(), band = this.youtube ? Math.round(window.innerHeight * .14) : 0;
       const own = scene && Array.from(scene.querySelectorAll('.fx-webcam')).find(element => !cueAccess.hidden(element));
       if (own) {
         const pane = { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight - band };
-        this.pane.style.cssText = 'left:0;top:0;width:' + pane.width + 'px;height:' + pane.height + 'px';
-        fitStageToWindow();   // (measured where it will stand)
-        this.last = '';
+        this.fitPane(pane);
         const rect = own.getBoundingClientRect();
         return demoMode.camLayout({ pane,
           box: { x: rect.left, y: rect.top, width: rect.width, height: rect.height, radius: own.getAttribute('data-shape') === 'circle' ? '50%' : '4%' } }, pane);
@@ -348,8 +357,10 @@
     /** True while the room sees nothing of the talk: then the camera is covered too. */
     covered() { return isBlank() || audienceHold.on || !!sync.waitingForSnapshot; },
     /** Draws the pane and the camera box when anything changed, asks for or lets go of the camera. */
-    update() {
-      const way = this.wayNow(), layout = this.place(), frame = cameraPlaceFor(deck, currentScene()).frame, covered = this.covered(), box = covered || layout.hidden ? null : layout.box;
+    update(fast = false) {
+      const way = this.wayNow();
+      if (this.fast && way !== 'later') this.stopFast();
+      const layout = this.place(), frame = cameraPlaceFor(deck, currentScene()).frame, covered = this.covered(), box = covered || layout.hidden ? null : layout.box;
       this.shownBox = layout.hidden ? null : layout.box;   // (also while covered: OBS's camera waits where the slide wants it)
       const want = way === 'window' && !!layout.box;
       if (want && !this.stream && !this.asking && !this.failed) this.acquire();
@@ -358,12 +369,11 @@
       if (this.ending && this.ending.at !== state.currentIndex) this.showEnd(false);
       const look = JSON.stringify([layout, frame, covered, way, this.color, this.test, !!this.stream, this.failed]);
       if (look === this.last) {
-        if (++this.beat % 5 === 0) this.tellOwner();   // (once a second: a reloaded presenter, or one that missed the first word, learns it)
+        if (!fast && ++this.beat % 5 === 0) this.tellOwner();   // (once a second: a reloaded presenter, or one that missed the first word, learns it)
         return;
       }
       this.last = look;
-      const pane = layout.pane;
-      this.pane.style.cssText = pane ? 'left:' + pane.x + 'px;top:' + pane.y + 'px;width:' + pane.width + 'px;height:' + pane.height + 'px' : 'left:0;top:0;width:100%;height:100%;visibility:hidden';
+      this.fitPane(layout.pane);
       this.box.classList.toggle('is-bordered', frame.startsWith('border'));
       this.box.classList.toggle('is-shadowed', frame.endsWith('shadow'));
       this.box.hidden = !box || (way === 'window' && !!this.asking && !this.test);   // (no black box while the camera starts)
@@ -380,7 +390,6 @@
         this.box.querySelector('span').textContent = way === 'window' && this.failed ? ui('obs.cameraFailed') : this.test ? Math.round(box.width * ratio) + ' × ' + Math.round(box.height * ratio) + ' @ ' + Math.round(box.x * ratio) + ', ' + Math.round(box.y * ratio)
           : way === 'later' && !this.log && this.clash() ? ui('obs.keyClash') : '';   // (no words in the opening once a take runs: they would be keyed out too)
       }
-      fitStageToWindow();
       this.tellOwner();
     },
     /** The window's size in real pixels, with a warning below 1920 x 1080 (2 px of rounding allowed): OBS would record a cut or black edge. */

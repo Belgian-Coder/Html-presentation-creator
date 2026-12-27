@@ -1,6 +1,6 @@
 //@ Section 20e: takeRecorder, continued: the take in this browser's store (IndexedDB: a note per segment, its video in pieces of a second) and the start from the address.
 //@ inside: const takeRecorder = { ... } (from 20e-editor-take-pause; the object ends here)
-//@ uses: openIdb, idbRun, DECK_ID, takeDeckOf, takeHold, takeLockName, videoAddressOptions, shortsOptions, CAMERA_CORNERS, TAKE_STORES, showToast, ui (from 03-helpers-data, 03c-interface, 04-texts, 02-state, 20e-editor-take-window, 20e-editor-video-export, 20e-editor-take-shorts, 07-fx-live-camera, 20e-editor-take)
+//@ uses: CONFIG, openIdb, idbRun, DECK_ID, takeDeckOf, takeHold, takeLockName, videoAddressOptions, shortsOptions, CAMERA_CORNERS, TAKE_STORES, showToast, ui (from 03-helpers-data, 03c-interface, 04-texts, 02-state, 20e-editor-take-window, 20e-editor-video-export, 20e-editor-take-shorts, 07-fx-live-camera, 20e-editor-take)
 //@ where: editor-only
     /** The pieces of the take joined into one new recording; null when Esc cancelled it or the browser could not do it (a message says so): the take stays. */
     async join(plan, mime) {
@@ -34,7 +34,9 @@
         tracks.push(out.stream.getAudioTracks()[0]);
       }
       tidy.push(() => { video.pause(); tracks.forEach(track => track.stop()); if (context) context.close().catch(() => {}); });
-      const kind = /mp4/.test(mime) ? 'mp4' : 'webm', choice = videoMimeChoice(type => MediaRecorder.isTypeSupported(type), kind, tracks.length > 1), picked = choice ? choice.type : mime;   // (round 319: a first part without sound names no sound codec, the joined track has one)
+      const kind = /mp4/.test(mime) ? 'mp4' : 'webm', choice = videoMimeChoice(type => MediaRecorder.isTypeSupported(type), kind, tracks.length > 1);
+      if (!choice && tracks.length > 1) throw new Error(ui('take.unsupported'));   // (the first part may name only a video codec)
+      const picked = choice ? choice.type : mime;
       const recorder = new MediaRecorder(new MediaStream(tracks), { mimeType: picked, videoBitsPerSecond: videoBitrate(Math.min(height, 1080)), audioBitsPerSecond: VIDEO_AUDIO_BITS });
       tidy.push(() => { if (recorder.state !== 'inactive') recorder.stop(); });
       const chunks = [], job = this.joining = { cancelled: false, done: 0, total: plan.total };
@@ -53,8 +55,19 @@
         if (job.cancelled) break;
         const url = URL.createObjectURL(await this.blobOf(this.segments.find(segment => segment.id === piece.id)));
         tidy.push(() => URL.revokeObjectURL(url));   // (again after the piece: harmless)
-        video.src = url;
-        await new Promise(resolve => { video.onloadeddata = resolve; video.onerror = resolve; });
+        let timer;
+        try {
+          await new Promise((resolve, reject) => {
+            timer = setTimeout(() => reject(unread()), CONFIG.editor.takeLoadMs);
+            video.onloadeddata = resolve;
+            video.onerror = () => reject(unread());
+            video.src = url;
+          });
+        } finally {
+          clearTimeout(timer);
+          video.onloadeddata = video.onerror = null;
+        }
+        if (job.cancelled) break;
         if (video.error || broken || (started && recorder.state === 'inactive')) throw broken || unread();   // (never a video with a hole: the parts are deleted after the save)
         if (!started) recorder.start(1000); else recorder.resume();
         started = true;

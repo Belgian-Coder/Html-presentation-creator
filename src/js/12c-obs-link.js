@@ -1,5 +1,5 @@
 //@ Section 12c: obsLink, the link with OBS over obs-websocket 5 (this computer only): scenes by cue and during a demo, start and stop the recording; obsAuth and obsSceneAt.
-//@ uses: DECK_ID, ui, showToast, presenter, operatorDesk, modalWindow, applyInterfaceTexts, formatMinutesSeconds, demoMode, audienceHold, isBlank, obsSetup, extraWindows (from 02-state, 04-texts, 03-helpers, 12c-operator-desk, 09-controls-modal, 03c-interface, 12c-demo, 12b-hold-log, 09-controls-bar, 12c-obs-setup, 12c-extra-windows)
+//@ uses: parseJsonOr, DECK_ID, ui, showToast, presenter, operatorDesk, modalWindow, applyInterfaceTexts, formatMinutesSeconds, demoMode, audienceHold, isBlank, obsSetup, extraWindows (from 02-state, 04-texts, 03-helpers, 12c-operator-desk, 09-controls-modal, 03c-interface, 12c-demo, 12b-hold-log, 09-controls-bar, 12c-obs-setup, 12c-extra-windows)
 //@ where: presenter-only
   /* ---- Link with OBS ----
      Connect > Link with OBS opens a WebSocket to OBS on this computer (127.0.0.1) only, and only after the presenter presses Link. A production
@@ -49,7 +49,10 @@
       this.say('obslink.linking');
       let socket;
       try { socket = this.socket = new WebSocket('ws://127.0.0.1:' + port); } catch (error) { this.say('obslink.failed'); return; }
-      socket.onmessage = event => this.receive(socket, JSON.parse(event.data), password).catch(error => console.error(error));
+      socket.onmessage = event => {
+        const message = parseJsonOr(event.data, null);
+        if (message) return this.receive(socket, message, password).catch(error => console.error(error));
+      };
       socket.onclose = event => {
         if (this.socket !== socket) return;
         const was = this.linked;
@@ -87,7 +90,7 @@
       if (message.op === 0) {   // (hello: a challenge only when OBS asks for a password)
         const identify = { rpcVersion: 1, eventSubscriptions: 68 };   // (64: the outputs, so the recording's state; 4: the scenes)
         if (data.authentication) identify.authentication = await obsAuth(password, data.authentication.salt, data.authentication.challenge);
-        socket.send(JSON.stringify({ op: 1, d: identify }));
+        if (socket === this.socket && socket.readyState === socket.OPEN) socket.send(JSON.stringify({ op: 1, d: identify }));
       } else if (message.op === 2) {
         this.linked = true;
         this.say('obslink.linked');
@@ -156,7 +159,8 @@
     },
     /** A request to OBS; resolves with its answer, or null when OBS refused it (`refused` then gets OBS's words). */
     request(requestType, requestData, refused) {
-      if (!this.linked) return Promise.resolve(null);
+      const socket = this.socket;
+      if (!this.linked || !socket || socket.readyState !== socket.OPEN) return Promise.resolve(null);
       const requestId = 'deck' + (++this.seq);
       return new Promise(done => {
         const answer = message => {
@@ -166,7 +170,8 @@
         };
         answer.awaited = !!refused;   // (someone waits for it even when the link goes: Set up OBS)
         this.requests.set(requestId, answer);
-        this.socket.send(JSON.stringify({ op: 6, d: { requestType, requestId, requestData } }));
+        try { socket.send(JSON.stringify({ op: 6, d: { requestType, requestId, requestData } })); }
+        catch (error) { this.requests.delete(requestId); answer({}); }
       });
     },
     /** Names every cue scene and the demo scene OBS does not have, before the talk needs it. */
