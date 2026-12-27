@@ -274,12 +274,29 @@
       afterImagesChanged();
       if (held) showToast(ui('toast.imageResetHeld'));
     },
-    /** After a confirmed Save: every swap of this deck is in the file, so the browser database is emptied. */
+    /** After Save, remove only swaps whose bytes are in the file that reloaded, before any browser changes. */
     async clearStore() {
       await this.loading;
-      this.swapped.clear();
-      if (!this.unread.size) { await this.useStore('readwrite', store => store.clear()); return; }
-      for (const item of this.items) if (!this.unread.has(item.key)) await this.useStore('readwrite', store => store.delete(item.key));   // (a swap never read is not in the file: it stays)
+      const savedStage = originalTree.querySelector('#stage');
+      if (!savedStage) return;
+      const written = new Map();
+      collectImageItems(savedStage, deckAssets).forEach(({ key, element }) => {
+        if (this.unread.has(key)) return;
+        const path = element.getAttribute('data-asset');
+        const url = path ? assetUrl(path, deckAssets) : element.getAttribute('src');
+        if (url) written.set(key, url);
+      });
+      if (!written.size) return;
+      await this.useStore('readwrite', store => {
+        written.forEach((url, key) => {
+          const request = store.get(key);   // (another tab may have replaced this picture since loadSaved)
+          request.onsuccess = () => { if (request.result && request.result.dataUrl === url) store.delete(key); };
+        });
+      });
+      written.forEach((url, key) => {
+        const record = this.swapped.get(key);
+        if (record && record.dataUrl === url) this.swapped.delete(key);
+      });
     },
     /** Puts back the original of every swapped picture. */
     async resetAll() {

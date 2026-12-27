@@ -76,8 +76,19 @@ test('keepActiveThemeOnly: the THEMES block keeps the active theme; a block with
   assert.equal(broken.textContent, '{ not json');
 });
 
+test('packedTextsOf leaves interface script examples in slides alone', async () => {
+  const { packedTextsOf } = load(['fileBlockAt', 'packedTextsOf'], { CompressionStream, Response, Blob, btoa });
+  const fake = '<script id="deckUiTexts" type="application/json">{"a":1}</script>';
+  const before = '<!-- read to END OF THE SLIDES --><xmp>' + fake + '</xmp><!-- ' + fake + ' --><!-- END OF THE SLIDES -->';
+  const real = '<script type="application/json" id="deckUiTexts">{"real":true}</script>';
+  const out = await packedTextsOf(before + real);
+  assert.ok(out.startsWith(before));
+  assert.match(out.slice(before.length), /^<script type="application\/x-gzip-base64"/);
+  assert.equal(await packedTextsOf(out), out);
+});
+
 test('packedTextsOf: plain interface texts come back packed (gzip, base64) and unpack to the same text; packed or missing ones stay', async () => {
-  const { packedTextsOf } = load(['packedTextsOf'], { CompressionStream, Response, Blob, btoa, Uint8Array, String });
+  const { packedTextsOf } = load(['fileBlockAt', 'packedTextsOf'], { CompressionStream, Response, Blob, btoa, Uint8Array, String });
   const text = '\n' + JSON.stringify({ 'a.b': 'Hello <there>'.replace(/</g, '\\u003c'), 'c': 'Één' }, null, 2) + '\n';
   const html = '<p>x</p><script type="application/json" id="deckUiTexts">' + text + '</script><p>y</p>';
   const packed = await packedTextsOf(html);

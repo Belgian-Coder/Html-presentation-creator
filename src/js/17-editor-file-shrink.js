@@ -71,16 +71,28 @@
     return Object.keys(data.themes).length - Object.keys(themes).length;
   }
 
+  /** Find a data block after the slide boundary, skipping literal tags in examples and custom code. */
+  function fileBlockAt(html, id) {
+    const boundary = /<!--\s*=*\s*END OF THE SLIDES\b/g;
+    let start = 0, match;
+    while ((match = boundary.exec(html))) start = boundary.lastIndex;
+    const tag = new RegExp('<(script|style)\\b[^>]*\\sid="' + id + '"', 'g');
+    tag.lastIndex = start;
+    const found = tag.exec(html);
+    return found ? found.index : -1;
+  }
+
   /** `html` with its interface texts packed (gzip, then base64) when they are plain, as build.py packs them: a copy for others then weighs about 125 kB less (a promise; the html as it was when the browser cannot pack). */
   async function packedTextsOf(html) {
-    const block = /<script\b([^>]*\bid="deckUiTexts"[^>]*)>([\s\S]*?)<\/script>/.exec(html);
+    const at = fileBlockAt(html, 'deckUiTexts');
+    const block = at >= 0 && /^<script\b([^>]*)>([\s\S]*?)<\/script>/.exec(html.slice(at));
     if (!block || !/type="application\/json"/.test(block[1]) || typeof CompressionStream !== 'function') return html;
     try {
       const bytes = new Uint8Array(await new Response(new Blob([block[2]]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
       let binary = '';
       for (let at = 0; at < bytes.length; at += 32768) binary += String.fromCharCode.apply(null, bytes.subarray(at, at + 32768));
       const tag = '<script' + block[1].replace('type="application/json"', 'type="application/x-gzip-base64"') + '>' + btoa(binary) + '<\/script>';
-      return html.slice(0, block.index) + tag + html.slice(block.index + block[0].length);
+      return html.slice(0, at) + tag + html.slice(at + block[0].length);
     } catch (error) { return html; }   // (plain texts work as well: only bigger)
   }
 
