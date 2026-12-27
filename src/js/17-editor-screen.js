@@ -109,7 +109,7 @@
           '<span class="editor-bar-group is-history">' +
             '<button data-action="undo" data-ui-title="editor.undoTooltip">' + uiIcon('undo') + '<span class="bar-label" data-ui="toast.undoAction"></span></button>' +
             '<button data-action="redo" data-ui-title="editor.redoTooltip">' + uiIcon('redo') + '<span class="bar-label" data-ui="editor.redo"></span></button>' +
-            '<button class="editor-history-button" data-action="history" data-ui-title="editor.historyTooltip" data-ui-aria-label="editor.historyTooltip">' + uiIcon('chevron', 'is-down') + '</button>' +   // (after Redo: the list of steps, never between the two arrows)
+            '<button class="editor-history-button" data-action="history" aria-expanded="false" data-ui-title="editor.historyTooltip" data-ui-aria-label="editor.historyTooltip">' + uiIcon('history') + '</button>' +   // (after Redo: the list of steps, never between the two arrows)
           '</span><span class="editor-bar-group">' +
             '<button class="editor-bar-slide" data-action="bar-new-slide" data-ui-title="editor.addSlideTooltip">' + uiIcon('plus') + '<span class="bar-label" data-ui="editor.addSlideNew"></span></button>' +   // (round 318: only while the slide list, with its own New slide, is folded to its tab)
             '<button class="editor-insert-button" data-action="insert-menu" data-ui-title="editor.insertMenuTooltip">' + uiIcon('shapes') + '<span class="bar-label" data-ui="editor.insertMenu"></span></button>' +
