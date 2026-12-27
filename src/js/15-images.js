@@ -208,6 +208,11 @@
       return Promise.race([work, giveUp]).finally(() => clearTimeout(timer));
     },
 
+    /** A swap may follow the original picture or an earlier replacement saved by another tab. */
+    matches(record, item, shown) {
+      return record.original === fingerprintOf(item.original) ||
+        (shown && Array.isArray(record.earlier) && record.earlier.length && record.earlier.includes(fingerprintOf(shown)));
+    },
     /** At start-up and after another window changed one: shows the swapped images saved in this browser. */
     async loadSaved(onlyKey) {
       const keys = onlyKey ? [onlyKey] : this.items.map(item => item.key);
@@ -217,7 +222,7 @@
         const saved = await this.useStore('readonly', store => store.get(key), null);
         if (saved === null) { keys.slice(at).forEach(left => this.unread.add(left)); break; }   // (a database that fails or never answers: the rest stays unread, and in the database)
         this.unread.delete(key);
-        if (saved && saved.original === fingerprintOf(item.original)) {
+        if (saved && this.matches(saved, item, item.restoreSrc)) {
           this.swapped.set(key, saved);
           item.element.setAttribute('src', saved.dataUrl);
         } else if (onlyKey) {   // the other window put the original back
@@ -274,8 +279,8 @@
       afterImagesChanged();
       if (held) showToast(ui('toast.imageResetHeld'));
     },
-    /** After Save, remove only swaps whose bytes are in the file that reloaded, before any browser changes. */
-    async clearStore() {
+    /** Retire swaps saved in the file or already taken by the editor, including edits undone before Save. */
+    async clearStore(taken = {}) {
       await this.loading;
       const savedStage = originalTree.querySelector('#stage');
       if (!savedStage) return;
@@ -286,17 +291,27 @@
         const url = path ? assetUrl(path, deckAssets) : element.getAttribute('src');
         if (url) written.set(key, url);
       });
-      if (!written.size) return;
+      const keys = new Set(written.keys());
+      for (const key of Object.keys(taken)) if (!this.unread.has(key)) keys.add(key);
+      if (!keys.size) return;
+      const retired = (key, record) => record && ((written.has(key) && record.dataUrl === written.get(key)) ||
+        (hasOwn(taken, key) && swapMark(record) === taken[key]));
       await this.useStore('readwrite', store => {
-        written.forEach((url, key) => {
+        keys.forEach(key => {
           const request = store.get(key);   // (another tab may have replaced this picture since loadSaved)
-          request.onsuccess = () => { if (request.result && request.result.dataUrl === url) store.delete(key); };
+          request.onsuccess = () => { if (retired(key, request.result)) store.delete(key); };
         });
       });
-      written.forEach((url, key) => {
+      let changed = false;
+      keys.forEach(key => {
         const record = this.swapped.get(key);
-        if (record && record.dataUrl === url) this.swapped.delete(key);
+        if (!retired(key, record)) return;
+        this.swapped.delete(key);
+        if (record.dataUrl === written.get(key)) return;
+        const item = this.itemByKey(key);
+        if (item) { item.element.setAttribute('src', item.restoreSrc); changed = true; }
       });
+      if (changed) afterImagesChanged();
     },
     /** Puts back the original of every swapped picture. */
     async resetAll() {
@@ -321,7 +336,7 @@
         const record = this.swapped.get(item.key);
         if (!record) return;
         const path = item.element.getAttribute('data-asset'), shown = path ? assets[path] : item.element.getAttribute('src');
-        if (record.original !== fingerprintOf(item.original) && !(shown && (record.earlier || []).includes(fingerprintOf(shown)))) return;
+        if (!this.matches(record, item, shown)) return;
         dropPictureCredit(item.element);
         // the new image goes into the ASSETS block; the slide only names it
         item.element.setAttribute('data-asset', addAsset(assets, record.dataUrl, item.key.replace('#', '-')));

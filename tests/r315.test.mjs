@@ -134,6 +134,39 @@ test('sameAsLoaded finds the data blocks by their tag, not by words on a slide',
   assert.equal(fileBlockAt(page, 'deckAssets'), page.indexOf('<script'));
 });
 
+test('block lookup reaches the real tags in the built presentation', () => {
+  const { fileBlockAt } = load(['fileBlockAt']);
+  const page = readRepo('Presentation.html');
+  for (const id of ['deckUiTexts', 'deckFonts', 'deckAssets']) {
+    const at = fileBlockAt(page, id);
+    assert.ok(at > page.indexOf('<!-- ==================== END OF THE SLIDES'));
+    assert.equal(page.slice(at, page.indexOf('>', at)).includes('id="' + id + '"'), true);
+  }
+});
+
+for (const action of ['compare', 'pack']) test(action + ' the real blocks after a saved layout quoting tags', async () => {
+  const fake = '<script type="application/json" id="deckUiTexts">{}</script><script id="deckAssets">{}</script><style id="deckFonts">fake</style>';
+  const tail = '<script type="application/json" id="deckUiTexts">{"real":true}</script><script id="deckAssets">{"p":"img"}</script><style id="deckFonts">real</style>';
+  const tree = parseDocument('<template id="slideTemplates"><section><template><p>Nested</p></template><xmp></xmp></section></template>' + tail);
+  tree.getElementById('slideTemplates').content.querySelector('xmp').textContent = '</section></template>' + fake;
+  const boundary = '<!-- END OF THE SLIDES -->', before = boundary + tree.getElementById('slideTemplates').outerHTML;
+  const { sameAsLoaded, packedTextsOf } = load(['fileBlockAt', 'sameAsLoaded', 'packedTextsOf'], {
+    originalTree: tree, pageText: text => text, CompressionStream, Response, Blob, btoa,
+    DOMParser: class {
+      parseFromString(text) { return { documentElement: { outerHTML: '<#document>' + text.slice(boundary.length) + '</#document>' } }; }
+    },
+  });
+  if (action === 'compare') {
+    assert.equal(sameAsLoaded(before + tail), true);
+    assert.equal(sameAsLoaded(before + tail.replace('img', 'other')), false);
+    assert.equal(sameAsLoaded(before + tail.replace('>real<', '>changed<')), false);
+  } else {
+    const out = await packedTextsOf(before + tail);
+    assert.ok(out.startsWith(before));
+    assert.match(out.slice(before.length), /^<script type="application\/x-gzip-base64"/);
+  }
+});
+
 test('sameAsLoaded compares the actual assets and fonts after slide examples', () => {
   const page = '<xmp><script id="deckAssets">{}</script><style id="deckFonts">fake</style></xmp><!-- END OF THE SLIDES --><script id="deckAssets">{"p":"img"}</script><style id="deckFonts">real</style>';
   const tree = parseDocument('<xmp></xmp><script id="deckAssets">{"p":"img"}</script><style id="deckFonts">real</style>');

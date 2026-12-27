@@ -106,10 +106,11 @@ test('replacing a picture twice: the second one also reaches a model that holds 
   const attributes = { 'data-asset': 'img/first.png', 'data-credit': 'Maker' };
   const element = { getAttribute: name => (name in attributes ? attributes[name] : null), setAttribute: (name, value) => { attributes[name] = value; },
     removeAttribute: name => { delete attributes[name]; }, closest: () => null };
-  const { putInto } = load([['putInto', '15-images.js'], 'fingerprintOf', 'djb2', 'dropPictureCredit'], {
+  const { imageSwaps } = load(['imageSwaps', 'fingerprintOf', 'djb2', 'dropPictureCredit'], {
     collectImageItems: () => [{ key: 'k', original: 'img/first.png|27', element }], addAsset: () => 'img/second.png',
   });
-  putInto.call({ swapped }, {}, { 'img/first.png': 'data:image/png;base64,FIRST' });
+  imageSwaps.swapped = swapped;
+  imageSwaps.putInto({}, { 'img/first.png': 'data:image/png;base64,FIRST' });
   assert.equal(attributes['data-asset'], 'img/second.png');
   assert.equal(attributes['data-credit'], undefined);
 });

@@ -75,6 +75,52 @@ test('a recording taken up again is not removed by another tab', async () => {
   assert.deepEqual(forgotten, []);
 });
 
+test('a later swap follows a saved predecessor, but leaves unrelated pictures alone', async () => {
+  const { imageSwaps, fingerprintOf } = load(['imageSwaps', 'fingerprintOf', 'djb2'], { afterImagesChanged() {} });
+  const image = parseDocument('<img data-asset="first.png">').querySelector('img');
+  const first = 'data:image/png;base64,Zmlyc3Q=', newest = 'data:image/png;base64,bmV3ZXN0';
+  const record = { original: fingerprintOf('original.png|100'), earlier: [fingerprintOf(first)], dataUrl: newest };
+  const item = { key: 'a#image1', element: image, original: 'first.png|' + first.length, restoreSrc: first };
+  Object.assign(imageSwaps, { items: [item], useStore: async () => record });
+  await imageSwaps.loadSaved();
+  assert.equal(image.getAttribute('src'), newest);
+  assert.equal(imageSwaps.swapped.get(item.key), record);
+  Object.assign(item, { restoreSrc: 'data:image/png;base64,b3RoZXI=', original: 'other.png|100' });
+  await imageSwaps.loadSaved(item.key);
+  assert.equal(image.getAttribute('src'), item.restoreSrc);
+  assert.equal(imageSwaps.swapped.has(item.key), false);
+});
+
+for (const [edit, image] of [['undo', '<img src="original">'], ['replace', '<img src="edited">'], ['delete', '']]) {
+  test('saving after ' + edit + ' retires the swap taken by the editor and preserves a later swap', async () => {
+    const originalTree = parseDocument('<div id="stage"><section class="scene" data-name="a">' + image + '</section></div>');
+    const { imageSwaps, swapMark } = load(['imageSwaps', 'collectImageItems', 'pictureFileOf', 'imageIdentityOf', 'assetUrl', 'hasOwn', 'djb2', 'fingerprintOf', 'swapMark'],
+      { originalTree, deckAssets: {}, afterImagesChanged() {} });
+    const taken = { dataUrl: 'old swap', fileName: 'a.png' }, later = { dataUrl: 'newer swap', fileName: 'a.png' };
+    const stored = new Map([['a#image1', taken], ['b#image1', later], ['c#image1', taken]]);
+    imageSwaps.unread.add('c#image1');
+    const live = parseDocument('<img src="old swap">').querySelector('img');
+    if (edit === 'undo') {
+      imageSwaps.items = [{ key: 'a#image1', element: live, restoreSrc: 'original' }];
+      imageSwaps.swapped.set('a#image1', taken);
+    }
+    imageSwaps.swapped.set('b#image1', later);
+    imageSwaps.useStore = async (mode, action) => {
+      const queue = [];
+      action({ delete: key => stored.delete(key), get(key) {
+        const request = { result: stored.get(key) };
+        queue.push(() => request.onsuccess());
+        return request;
+      } });
+      queue.forEach(run => run());
+    };
+    await imageSwaps.clearStore(Object.fromEntries([...stored.keys()].map(key => [key, swapMark(taken)])));
+    assert.deepEqual([...stored.keys()], ['b#image1', 'c#image1']);
+    assert.deepEqual([...imageSwaps.swapped.keys()], ['b#image1']);
+    if (edit === 'undo') assert.equal(live.getAttribute('src'), 'original');
+  });
+}
+
 test('a save removes only replacements in the reloaded file, even when another tab wrote after loading', async () => {
   const originalTree = parseDocument('<div id="stage"><section class="scene" data-name="a"><img data-asset="p"><img src="unread"><img data-asset="q"><img src="inline"></section></div>');
   const { imageSwaps } = load(['imageSwaps', 'collectImageItems', 'pictureFileOf', 'imageIdentityOf', 'assetUrl', 'hasOwn'], { originalTree, deckAssets: { p: 'saved', q: 'older' } });
