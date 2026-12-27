@@ -199,7 +199,7 @@ The slide sits at the top left in its own 16:9 frame. Your notes fill the width 
 | C | Chapters | Jump to a slide. The slides sit under their chapter's name, with the chapter's used and planned time (*1:10 of 2:00*) |
 | K or ? | Keys | Every key. Shows the last key pressed (handy to test a clicker) |
 | G | Slides | All slides as pictures. Click one to go there |
-| T | Texts | Change the wording of slides and interface. Tab *Pictures and PowerPoint* replaces pictures |
+| T | Texts | Change the wording of slides and interface. Tab *Images* replaces pictures |
 
 ![Chapters drawer](presenter-chapters.png)
 
@@ -211,7 +211,7 @@ The slide sits at the top left in its own 16:9 frame. Your notes fill the width 
 
 ![Texts drawer](presenter-texts.png)
 
-**Replace a picture without the editor.** Drag an image file onto an image of the large slide. Or open the Texts drawer, tab **Pictures and PowerPoint**, and click **Replace…**. The picture stays in this browser. **Save a copy with these settings** puts it in a new file.
+**Replace a picture without the editor.** Drag an image file onto an image of the large slide. Or open the Texts drawer, tab **Images**, and click **Replace…**. The picture stays in this browser. **Save a copy with these settings** puts it in a new file.
 
 ![Images tab](presenter-images.png)
 

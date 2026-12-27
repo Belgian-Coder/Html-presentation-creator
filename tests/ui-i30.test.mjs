@@ -62,3 +62,9 @@ test('I31 and I32: the guide names the card and the place of the checkbox as the
   assert.doesNotMatch(share, /\*Images\*|\*Images ›|\| Images \|/);
   assert.doesNotMatch(share, /at the top of \*Share and export\*, on by default/);
 });
+test('I31: the guide names the Texts drawer tab as the drawer shows it', () => {
+  const tab = /"texts\.tabImages": "([^"]+)"/.exec(read('src/data/ui-texts.html'))[1];
+  const guide = read('docs/GUIDE.md');
+  assert.ok(guide.includes('Tab *' + tab + '* replaces pictures'), 'the table of drawers');
+  assert.ok(guide.includes('tab **' + tab + '**, and click'), 'Replace a picture without the editor');
+});
