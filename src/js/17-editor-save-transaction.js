@@ -186,7 +186,7 @@
       [SESSION_KEYS.reopenEditor, SESSION_KEYS.heldImports].forEach(key => sessionStorage.removeItem(key.replace(DECK_ID, reopen.draftDeck)));
     } catch (e) { /* no session storage */ }
     if (reopen.draftKey && !(reopen.draftDeck && reopen.draftDeck !== DECK_ID)) noteDraftLineage(reopen.draftKey.slice('draft-'.length).split('~')[0], fileFingerprint());   // (drafts other tabs kept of the file before this save)
-    const keepSaved = async page => {   // (also after Discard: the file is saved, so its picture swaps are in it and Earlier versions keeps it)
+    const keepSaved = async page => {   // (also after Discard: keep the file in Earlier versions and retire the swaps it contains)
       if (!dataBlocks.keptFor(page).has('deckAssets')) await imageSwaps.clearStore();   // (an unreadable ASSETS block got no swap: they stay in this browser)
       editorVersions.keepLater(() => editorVersions.keep('<!doctype html>' + originalHtml(), 'save', reopen.savedAt, reopen.parent));   // (not before the reload: compressing a big file made Save wait)
     };

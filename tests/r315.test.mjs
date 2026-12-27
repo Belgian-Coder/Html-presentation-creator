@@ -129,10 +129,20 @@ test('narration: a take is written on the slide and language it was made for, wh
 });
 
 test('sameAsLoaded finds the data blocks by their tag, not by words on a slide', () => {
-  const line = /at = text\.search\((new RegExp\(.*?\))\);/.exec(readRepo('src/js/17-editor-save.js'));
-  const pattern = new Function('id', 'return ' + line[1])('deckAssets');
+  const { fileBlockAt } = load(['fileBlockAt']);
   const page = '<p>&lt;script id="deckAssets"&gt; or id="deckAssets"</p>\n<script type="application/json" id="deckAssets">{}</script>';
-  assert.equal(page.search(pattern), page.indexOf('<script'));
+  assert.equal(fileBlockAt(page, 'deckAssets'), page.indexOf('<script'));
+});
+
+test('sameAsLoaded compares the actual assets and fonts after slide examples', () => {
+  const page = '<xmp><script id="deckAssets">{}</script><style id="deckFonts">fake</style></xmp><!-- END OF THE SLIDES --><script id="deckAssets">{"p":"img"}</script><style id="deckFonts">real</style>';
+  const tree = parseDocument('<xmp></xmp><script id="deckAssets">{"p":"img"}</script><style id="deckFonts">real</style>');
+  tree.querySelector('xmp').textContent = '<script id="deckAssets">{}</script><style id="deckFonts">fake</style>';
+  const { sameAsLoaded } = load(['fileBlockAt', 'sameAsLoaded'], { originalTree: tree, pageText: text => text, DOMParser: class {
+    parseFromString(text) { return { documentElement: { outerHTML: '<#document>' + text.replace('<!-- END OF THE SLIDES -->', '') + '</#document>' } }; }
+  } });
+  assert.equal(sameAsLoaded(page), true);
+  assert.equal(sameAsLoaded(page.replace('img', 'other')), false);
 });
 
 test('Retake: cancelling the question to share the tab leaves the take whole; the end goes only when the recording can start', async () => {

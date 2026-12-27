@@ -7,6 +7,35 @@ import { parseDocument } from './minidom.mjs';
 const ui = key => key, countText = (count, one, many) => (count === 1 ? one : many) + ':' + count;
 const sceneOf = html => parseDocument(html).querySelector('section');
 
+test('Office import replaces an example without a title and finishes the new talk', async () => {
+  const events = [], model = parseDocument('<div id="deck" data-languages="old"><section data-name="old"></section></div>');
+  model.documentElement = model.getElementById('deck');
+  let heading;
+  Object.defineProperty(model, 'title', { set(value) {
+    heading = model.createElement('title');
+    heading.textContent = value;
+    heading.getAttributeNames = () => [];
+    model.append(heading);
+  } });
+  const editor = {
+    model, history: [], whenModelFree: () => true, closeDialog() {}, edit: run => run(), modelAssets: () => ({}),
+    modelScenes: () => [model.querySelector('section')], insertSlide: slide => slide, detachSlide: scene => scene.remove(),
+    dropTalkBlocks() {}, startTalk() {}, bindNewTalk: () => events.push('bound'), select: slide => events.push(slide.title),
+    saySamplesGone() {}, undoToast: () => events.push('toast'),
+  };
+  const { officeImport } = load(['officeImport'], {
+    editor, ui, countText, editorCanvas: { finishTyping() {} }, runSafely: (name, run) => run(),
+    editorLanguages: { originalCode: () => 'en' }, notesLanguageOf: () => 'fr', editorTalkView: { joinActive() {} },
+    writeAssetsOf: () => events.push('assets'), editorRoutes: { dropMissing: names => events.push(names.join()) },
+  });
+  officeImport.build = slide => slide;
+  officeImport.keepTables = () => events.push('tables');
+  await officeImport.insert([{ kind: 'title', title: 'Imported' }], { box: { isConnected: true, closest: () => ({ hidden: false }) } }, null, 'deck.pptx', true);
+  assert.equal(heading.textContent, 'Imported');
+  assert.equal(model.documentElement.getAttribute('lang'), 'fr');
+  assert.deepEqual(events, ['assets', 'tables', 'old', 'bound', 'Imported', 'toast']);
+});
+
 test('Earlier versions: Restore takes the theme of the version along, as part of the same undo step', async () => {
   const other = parseDocument('<div id="deck"></div><div id="stage"><section class="scene" data-name="a"></section></div>');
   const query = other.querySelector.bind(other), queryAll = other.querySelectorAll.bind(other), plainly = selector => selector.replace(' > ', ' ');

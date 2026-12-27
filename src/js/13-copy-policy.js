@@ -321,6 +321,35 @@
     return cut;
   }
 
+  /** Drop masters and tables used only on omitted slides, keeping shared and unused entries. */
+  function dropLeftOutData(copy, model, names) {
+    const keep = new Set(names), stage = model.getElementById('stage');
+    if (!stage) return false;
+    let dropped = false;
+    const tables = new Set();
+    for (const [id, list, mark] of [['deckBlocks', 'blocks', 'data-block'], ['deckTables', 'tables', 'data-from-table']]) {
+      const data = dataBlocks.read(id, null, copy);
+      if (!data || !Array.isArray(data[list])) continue;
+      const here = id === 'deckTables' ? tables : new Set(), gone = new Set();
+      stage.querySelectorAll('[' + mark + ']').forEach(node => {
+        const slide = node.closest('section.scene');
+        const used = !slide || keep.has(slide.getAttribute('data-name')) ? here : gone;
+        used.add(node.getAttribute(mark));
+      });
+      const left = data[list].filter(entry => !entry || !gone.has(entry.name) || here.has(entry.name));
+      if (id === 'deckBlocks') left.forEach(entry => {   // (a master that stays can itself use a table)
+        if (!entry || typeof entry.html !== 'string' || !entry.html.includes('data-from-table')) return;
+        const holder = copy.createElement('template');
+        holder.innerHTML = entry.html;
+        holder.content.querySelectorAll('[data-from-table]').forEach(node => tables.add(node.getAttribute('data-from-table')));
+      });
+      if (left.length === data[list].length) continue;
+      copy.getElementById(id).textContent = '\n' + JSON.stringify({ ...data, [list]: left }, null, 1).replace(/</g, '\\u003c') + '\n';
+      dropped = true;
+    }
+    return dropped;
+  }
+
   /** The document as the text of an HTML file. */
   function serializeDocument(copy) {
     if (copy.getElementById('deck')) copy.getElementById('deck').removeAttribute('data-sample-deck');   // (only the file as shipped is the example: every file written from it is someone's own; editorWelcome)

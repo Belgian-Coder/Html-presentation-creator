@@ -153,10 +153,11 @@
           if (gone.length) {   // (the example gives way to another talk: its own id, data, title and language, as Start fresh)
             editor.dropTalkBlocks();
             editor.startTalk(0);
-            const code = notesLanguageOf(slides, editorLanguages.originalCode()), heading = editor.model.querySelector('title');
+            const code = notesLanguageOf(slides, editorLanguages.originalCode());
             editor.model.getElementById('deck').removeAttribute('data-languages');
             editor.model.documentElement.setAttribute('lang', code);
             editor.model.title = (slides.find(slide => slide.kind === 'title' && slide.title) || {}).title || fileName.replace(/\.[^.]+$/, '');
+            const heading = editor.model.querySelector('title');   // (setting the title above creates it if missing)
             heading.getAttributeNames().forEach(name => heading.removeAttribute(name));
           }
           editorTalkView.joinActive(inserted);
