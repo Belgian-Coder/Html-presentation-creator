@@ -57,7 +57,7 @@
     },
     /** A script's text, run once with show; its hooks. */
     compile(text, where, slide) {
-      const hooks = { enter: [], step: [], leave: [] };
+      const hooks = { enter: [], step: [], leave: [], restart: [] };
       if (!String(text).trim()) return hooks;
       try { const api = this.api(hooks, slide); new Function('show', String(text))(api); } catch (error) { this.report(where, error); }
       return hooks;
@@ -65,17 +65,25 @@
     /** The `show` object the custom code gets: hooks, the slide, and clean-ups run when the slide is left. */
     api(hooks, slide) {
       const self = this;
-      const track = cleanup => { if (self.current) self.current.cleanups.push(cleanup); };
+      // Only registrations made while compiling the slide need replay. The hooks run again themselves.
+      const track = (start, stop) => {
+        const run = self.current, value = start();
+        if (run) {
+          run.cleanups.push(() => stop(value));
+          if (slide && run.slideHooks === null) hooks.restart.push(() => track(start, stop));
+        }
+        return value;
+      };
       return {
         slide,
         get window() { return self.windowKind(); },
         onEnter(fn) { if (typeof fn === 'function') hooks.enter.push(fn); },
         onStep(fn) { if (typeof fn === 'function') hooks.step.push(fn); },
         onLeave(fn) { if (typeof fn === 'function') hooks.leave.push(fn); },
-        after(ms, fn) { const id = setTimeout(() => self.safely(fn, [], 'after'), ms); track(() => clearTimeout(id)); return id; },
-        every(ms, fn) { const id = setInterval(() => self.safely(fn, [], 'every'), Math.max(16, Number(ms) || 0)); track(() => clearInterval(id)); return id; },
-        on(target, type, fn, options) { if (!target || !target.addEventListener) return; target.addEventListener(type, fn, options); track(() => target.removeEventListener(type, fn, options)); },
-        add(element, parent) { const host = parent || (self.current && self.current.scene) || slide; if (!host || !element) return element; host.appendChild(element); track(() => element.remove()); return element; },
+        after(ms, fn) { return track(() => setTimeout(() => self.safely(fn, [], 'after'), ms), id => clearTimeout(id)); },
+        every(ms, fn) { return track(() => setInterval(() => self.safely(fn, [], 'every'), Math.max(16, Number(ms) || 0)), id => clearInterval(id)); },
+        on(target, type, fn, options) { if (target && target.addEventListener) track(() => target.addEventListener(type, fn, options), () => target.removeEventListener(type, fn, options)); },
+        add(element, parent) { const host = parent || (self.current && self.current.scene) || slide; if (host && element) track(() => host.appendChild(element), () => element.remove()); return element; },
         find(selector) { const root = (self.current && self.current.scene) || slide; return root ? root.querySelector(selector) : null; },
         findAll(selector) { const root = (self.current && self.current.scene) || slide; return root ? Array.from(root.querySelectorAll(selector)) : []; },
         log(...parts) { console.log('[show]', ...parts); },
@@ -94,22 +102,22 @@
       if (this.errors.length > 20) this.errors.shift();
       console.warn('[show] ' + where + ': ' + message);
     },
-    /** A slide's script, compiled once (its top-level code runs then). */
-    hooksOf(scene) {
-      if (!this.slideHooks.has(scene)) {
-        const script = scene.querySelector(':scope > script[data-slide-js]');
-        this.slideHooks.set(scene, this.compile(script ? script.textContent : '', ui('code.whereSlide', { name: scene.dataset.name }), scene));
-      }
-      return this.slideHooks.get(scene);
-    },
-
     /* ---- Called by navigation (section 8) ---- */
+    /** Compile a slide once, restarting its top-level registrations on later visits before the enter hooks. */
     enter(scene, hooks, restored) {
       if (!this.ready && !hooks) return;
       this.leave();
       const where = ui('code.whereSlide', { name: scene.dataset.name });
       const run = this.current = { scene, cleanups: [], deckHooks: hooks ? hooks.deck : this.deckHooks, slideHooks: null };
-      run.slideHooks = hooks ? hooks.slide : this.hooksOf(scene);
+      if (hooks) run.slideHooks = hooks.slide;
+      else if (this.slideHooks.has(scene)) {
+        run.slideHooks = this.slideHooks.get(scene);
+        for (const fn of run.slideHooks.restart) { if (this.current !== run) return; this.safely(fn, [], where); }
+      } else {
+        const script = scene.querySelector(':scope > script[data-slide-js]');
+        run.slideHooks = this.compile(script ? script.textContent : '', where, scene);
+        this.slideHooks.set(scene, run.slideHooks);
+      }
       // a hook that goes to another slide ends this slide's turn: the hooks after it are not run for it
       for (const fn of run.deckHooks.enter) { if (this.current !== run) return; this.safely(fn, [scene, { name: scene.dataset.name, restored: !!restored }], ui('code.wherePresentation')); }
       for (const fn of run.slideHooks.enter) { if (this.current !== run) return; this.safely(fn, [scene, { name: scene.dataset.name, restored: !!restored }], where); }
