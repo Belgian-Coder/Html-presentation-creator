@@ -138,6 +138,22 @@ export async function r303a({ call, evaluate, waitFor, sleep, press, check, prob
         return { pic: f && f.getClientRects().length ? Math.round(f.getBoundingClientRect().width) : 0, w: innerWidth, h2: h ? getComputedStyle(h).fontFamily : '', small: s ? getComputedStyle(s).fontFamily : '', clock: getComputedStyle(document.querySelector('.op-clock')).fontFamily }; })())`, returnByValue: true }, sessionId);
       const op = JSON.parse(r.result?.result?.value || '{}');
       check(op.pic >= op.w * 0.4 && op.h2 && ![op.h2, op.small, op.clock].some(f => /mono/i.test(f)), 'r303a P10: the operator window\'s picture is small or its labels are monospace ' + JSON.stringify(op));
+      const cardBeforePicture = async (width, height) => {
+        await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, sessionId);
+        const probe = await send('Runtime.evaluate', {
+          expression: `(() => {
+            const list = document.querySelector('.op-cards');
+            const card = document.createElement('li');
+            card.className = 'op-card'; card.dataset.state = 'go'; card.textContent = 'GO';
+            list.prepend(card);
+            const before = card.getBoundingClientRect().top < document.querySelector('.op-now-pic').getBoundingClientRect().top;
+            card.remove(); return before;
+          })()`, returnByValue: true,
+        }, sessionId);
+        return probe.result?.result?.value;
+      };
+      check(await cardBeforePicture(1280, 720) === true, 'I30: the desktop cue should come before the picture');
+      check(await cardBeforePicture(390, 844) === false, 'I30: the phone picture should come before the cue');
     }
   } finally {
     await closeOthers();

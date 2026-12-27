@@ -76,18 +76,22 @@
       button.classList.toggle('is-primary', main);
       if (done) done.classList.toggle('is-primary', !main && !need);
       if (!machineTranslation.has() || !ready) { button.hidden = true; this.renderModel(null, need); return; }
+      const focused = document.activeElement === button;
       button.hidden = !machineTranslation.job && !need && !this.openRows().length;   // (nothing left to translate: no button that only says so)
+      if (button.hidden && focused && done) done.focus();
       this.renderModel(button);
       if (machineTranslation.job) { button.textContent = ui('editor.aiCancel'); button.title = ''; return; }
       button.textContent = ui('editor.transMachine');
       button.title = ui('editor.transMachineTip', { name: editorLanguages.nameOf(this.target()) });
     },
-    /** Round 247: back from Set up…: the keyboard on Translate everything when it can run, else on Set up… again (once the kept files are read). */
+    /** After Set up, focuses Translate everything, Set up or Done once the model files have been checked. */
     focusMain() {
       const box = this.box;
       Promise.resolve(onDeviceAI.localPending() ? localAI.init() : null).then(() => requestAnimationFrame(() => {
         if (!box || this.box !== box) return;
-        const go = box.querySelector('[data-trans="machine"]'), setup = box.querySelector('[data-trans="setup"]'), main = !go.hidden && !go.disabled ? go : !setup.hidden ? setup : null;
+        const go = box.querySelector('[data-trans="machine"]'), setup = box.querySelector('[data-trans="setup"]');
+        const done = box.closest('.editor-dialog')?.querySelector('[data-action="close-dialog"]');
+        const main = !go.hidden && !go.disabled ? go : !setup.hidden ? setup : done;
         if (main) main.focus();
       }));
     },
