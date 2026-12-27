@@ -68,36 +68,45 @@
   function notesFromHtml(html) {
     const doc = new DOMParser().parseFromString(String(html), 'text/html'), lines = [];
     const words = node => node.textContent.replace(/[\s\u00a0]+/g, ' ').trim();
-    const walk = (node, depth) => Array.from(node.children).forEach(child => {
-      const tag = child.tagName.toLowerCase();
-      if (/^(script|style|head|title|meta)$/.test(tag)) return;
-      if (/^h[1-6]$/.test(tag)) { const text = words(child); if (text) lines.push('', (tag === 'h1' ? '# ' : '## ') + text); return; }
+    // Keep adjacent text and inline formatting together, including words beside a list.
+    let paragraph = '';
+    const flush = (className = '') => {
+      const clean = paragraph.split(/\n+/).map(line => line.replace(/[ \t\r]+/g, ' ').trim()).filter(Boolean);   // (Word puts non-breaking spaces after its list marks)
+      paragraph = '';
+      if (!clean.length) return;
+      lines.push(...clean);
+      if (/MsoListParagraph/i.test(className) && !/MsoListParagraphCxSpLast/i.test(className)) return;
+      if (!notesBulletOf(clean[clean.length - 1])) lines.push('');
+    };
+    // Source line wraps are spaces except in preformatted text. Only a br forces a new line.
+    const walk = (node, depth, pre = false) => {
+      if (node.nodeType === 3) { paragraph += pre ? node.textContent : node.textContent.replace(/[\r\n]+/g, ' '); return; }
+      if (node.nodeType !== 1) return;
+      const tag = node.tagName.toLowerCase();
+      if (/^(script|style|head|title|meta|template)$/.test(tag)) return;
+      if (tag === 'br') { paragraph += '\n'; return; }
+      const block = /^(body|p|div|section|article|li|dd|dt|pre|h[1-6]|ul|ol|table|tr|blockquote)$/.test(tag);
+      if (block) flush();
+      if (/^h[1-6]$/.test(tag)) { const text = words(node); if (text) lines.push('', (tag === 'h1' ? '# ' : '## ') + text); return; }
       if (tag === 'ul' || tag === 'ol') {
-        Array.from(child.children).filter(item => item.tagName.toLowerCase() === 'li').forEach((item, index) => {
+        Array.from(node.children).filter(item => item.tagName.toLowerCase() === 'li').forEach((item, index) => {
           const own = item.cloneNode(true);
           own.querySelectorAll('ul, ol').forEach(list => list.remove());
           const text = words(own);
           if (text) lines.push('  '.repeat(Math.min(depth, 1)) + (tag === 'ol' ? (index + 1) + '. ' : '- ') + text);
-          Array.from(item.children).filter(list => /^(ul|ol)$/i.test(list.tagName)).forEach(list => walk({ children: [list] }, depth + 1));
+          item.querySelectorAll('ul, ol').forEach(list => { if (list.closest('li') === item) walk(list, depth + 1); });
         });
         if (!depth) lines.push('');
         return;
       }
-      if (tag === 'blockquote') { const text = words(child); if (text) lines.push('> ' + text); return; }
-      if (tag === 'tr') { lines.push('| ' + Array.from(child.children).map(cell => words(cell).replace(/\|/g, '/')).join(' | ') + ' |'); return; }
-      if (/^(p|div|section|article|li|dd|dt|pre)$/.test(tag) && !child.querySelector('p, div, h1, h2, h3, h4, h5, h6, ul, ol, table, blockquote')) {
-        const own = child.cloneNode(true);
-        own.querySelectorAll('br').forEach(lineBreak => lineBreak.replaceWith('\n'));
-        const clean = own.textContent.split(/\n+/).map(line => line.replace(/[ \t\r]+/g, ' ').trim()).filter(Boolean);   // (a non-breaking space stays: Word puts them after its list marks)
-        if (!clean.length) { if (lines.length && lines[lines.length - 1] !== '') lines.push(''); return; }
-        lines.push(...clean);
-        if (/MsoListParagraph/i.test(child.className || '') && !/MsoListParagraphCxSpLast/i.test(child.className || '')) return;   // (a Word list goes on in the next paragraph)
-        if (!notesBulletOf(clean[clean.length - 1])) lines.push('');
-        return;
+      if (tag === 'blockquote') { const text = words(node); if (text) lines.push('> ' + text); return; }
+      if (tag === 'tr') { lines.push('| ' + Array.from(node.children).map(cell => words(cell).replace(/\|/g, '/')).join(' | ') + ' |'); return; }
+      node.childNodes.forEach(child => walk(child, depth, pre || tag === 'pre'));
+      if (block) {
+        if (tag === 'p' && !paragraph.trim()) lines.push('');
+        flush(node.className);
       }
-      if (tag === 'br') { lines.push(''); return; }
-      walk(child, depth);
-    });
+    };
     walk(doc.body, 0);
     return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
   }

@@ -15,7 +15,9 @@ const NOTES_NL = readFileSync(join(here, 'fixtures', 'notes-nl.txt'), 'utf8');
 /** Word's clipboard HTML of a heading and a bulleted list (its list marks in mso-list:Ignore spans, non-breaking spaces after them). */
 const WORD_HTML = '<html><body><h1>Our plan</h1><h2>Next steps</h2><p class=MsoListParagraphCxSpFirst><span style="mso-list:Ignore">1.<span>&nbsp;&nbsp;&nbsp;</span></span>Hire two people</p>' +
   '<p class=MsoListParagraphCxSpMiddle><span style="mso-list:Ignore">2.<span>&nbsp;&nbsp;&nbsp;</span></span>Open the office</p><p class=MsoListParagraphCxSpLast><span style="mso-list:Ignore">3.<span>&nbsp;&nbsp;&nbsp;</span></span>Start the pilot</p>' +
-  '<h2>Risks</h2><ul><li>Budget is tight<ul><li>the office costs more</li></ul></li><li>Hiring takes time</li></ul></body></html>';
+  '<h2>Risks</h2><ul><li>Budget is tight<ul><li>the office costs more</li></ul></li><li>Hiring takes time</li></ul>' +
+  '<div>Agenda <b>today</b><ul><li>Budget<div><ul><li>Travel</li></ul></div></li></ul><span>Follow up</span></div>' +
+  '<p>A long\nparagraph <i>wrapped\nin Word</i><br>Next line</p><pre>One\nTwo</pre></body></html>';
 
 /** The part (round 256, the editor), with the helpers of ui_flows.mjs. */
 export async function editor256({ call, evaluate, sleep, check, problems, startEditor }) {
@@ -76,6 +78,8 @@ export async function editor256({ call, evaluate, sleep, check, problems, startE
   await evaluate(`document.querySelector('.editor-dialog:not([hidden]) textarea.outline-text').focus(); 1`);
   await evaluate(`(t => { const dt = new DataTransfer(); dt.setData('text/html', ${JSON.stringify(WORD_HTML)}); dt.setData('text/plain', 'x'); t.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); })(document.querySelector('.editor-dialog:not([hidden]) textarea.outline-text')); 1`); await sleep(600);
   const word = await evaluate(`document.querySelector('.editor-dialog:not([hidden]) textarea.outline-text').value`);
+  check(word.includes('Agenda today\n\n- Budget\n  - Travel\n\nFollow up'), 'editor256: lost words beside a list ' + JSON.stringify(word));
+  check(word.includes('A long paragraph wrapped in Word\nNext line\n\nOne\nTwo'), 'editor256: changed paragraph breaks ' + JSON.stringify(word));
   check(/^# Our plan$/m.test(word) && /^## Next steps$/m.test(word) && /^1\.\s+Hire two people$/m.test(word) && /^- Budget is tight$/m.test(word) && /^ {2}- the office costs more$/m.test(word), 'editor256: a Word paste (text/html) is not read as an outline ' + JSON.stringify(word));
   const stepKind = await evaluate(`(li => li && (li.querySelector('select.outline-kind') || {}).value)([...document.querySelectorAll('.outline-list > li')].find(li => /Next steps/.test(li.textContent)))`);
   check(stepKind === 'steps', 'editor256: numbered Word points are not steps: ' + stepKind);

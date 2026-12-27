@@ -31,7 +31,7 @@
         if (!type) { say('officeImport.notOffice'); return; }
         const result = await officeOutline[type](read);
         const info = {}, slides = officeOutline.plan(result.slides, slide => outlineSlides.decide(slide), info);
-        if (!slides.length) { say('officeImport.empty'); return; }
+        if (!slides.length) { say(result.skipped ? 'officeImport.unreadable' : 'officeImport.empty'); return; }
         this.open(file.name, slides, read, Object.assign(result, info), replaceExample);
       } catch (error) {
         const code = error && error.message;
@@ -63,6 +63,7 @@
       if (graphics) warnings.push(countText(graphics, 'officeImport.chartsOne', 'officeImport.charts'));
       if (list.some(slide => slide.hidden)) warnings.push(ui('officeImport.hiddenNote'));
       if (result.empty) warnings.push(countText(result.empty, 'officeImport.emptyLeftOne', 'officeImport.emptyLeft'));
+      if (result.skipped) warnings.push(countText(result.skipped, 'officeImport.skippedOne', 'officeImport.skipped'));
       const split = result.split || [];
       if (split.length === 1) warnings.push(ui('officeImport.splitOne', { title: split[0].title.length > 60 ? split[0].title.slice(0, 60).replace(/\s+\S*$/, '') + '…' : split[0].title, count: split[0].parts }));
       else if (split.length) warnings.push(ui('officeImport.split', { count: split.length }));

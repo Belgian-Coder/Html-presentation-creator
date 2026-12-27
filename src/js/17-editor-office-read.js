@@ -9,6 +9,7 @@
      turns those into the slides of the outline (outlineSlides.build) with a layout each. Nothing here touches the page. */
   const zipReader = {
     MAX_TOTAL: 600 * 1048576,   // a package that unpacks to more than this is refused (a zip bomb, or far too big to import)
+    MAX_XML: 16 * 1048576,      // each text part, including relationships, before decoding and building its tree
 
     /** What kind of file the bytes are: 'zip', 'ole' (an old .ppt/.doc, or an Office file with a password), or 'unknown'. */
     kindOf(bytes) {
@@ -50,8 +51,9 @@
       return list;
     },
     /** The unpacked bytes of one entry: stored ones as they are, deflated ones through DecompressionStream('deflate-raw'). */
-    async bytesOf(bytes, entry) {
+    async bytesOf(bytes, entry, limit = this.MAX_TOTAL) {
       if (entry.flags & 1) throw new Error('zip-encrypted');
+      if (entry.size > limit || (entry.method === 0 && entry.compressed > entry.size)) throw new Error('zip-too-big');
       const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
       if (entry.offset + 30 > bytes.length || view.getUint32(entry.offset, true) !== 0x04034B50) throw new Error('zip-broken');
       const from = entry.offset + 30 + view.getUint16(entry.offset + 26, true) + view.getUint16(entry.offset + 28, true);
@@ -77,7 +79,7 @@
       const read = async (path, raw) => {
         const entry = find(path);
         if (!entry) return null;
-        const data = await this.bytesOf(bytes, entry);
+        const data = await this.bytesOf(bytes, entry, raw ? this.MAX_TOTAL : this.MAX_XML);
         return raw ? data : text.decode(data);
       };
       read.has = path => !!find(path);
@@ -187,16 +189,19 @@
     },
     /** A table's rows as points: the words of its cells joined with " · " (empty rows left out). */
     tableRows(table) { return this.tableCells(table).map(cells => cells.filter(Boolean).join(' · ')).filter(Boolean); },
-    /** A table's cells as lines of texts, all as wide as the widest row (a merged cell, w:gridSpan or a:gridSpan, leaves empty cells after it; empty rows left out). */
+    /** A table's nonempty rows at the same width, with empty places for skipped and merged grid cells. */
     tableCells(table) {
       const lines = xmlTree.all(table, 'tr').map(row => {
-        const cells = [];
+        const props = xmlTree.kids(row, 'trPr')[0];
+        const skipped = name => Math.max(0, Math.min(63, parseInt(xmlTree.attr(xmlTree.kids(props, name)[0], 'w:val'), 10) || 0));   // (Word allows 63 columns)
+        const cells = Array(skipped('gridBefore')).fill('');
         xmlTree.all(row, 'tc').forEach(cell => {
           if (xmlTree.attr(cell, 'hMerge') === '1') return;   // (PowerPoint: the place a merged cell covers)
           cells.push(xmlTree.all(cell, 'p').map(paragraph => this.words(paragraph)).filter(Boolean).join(' '));
-          const span = xmlTree.first(xmlTree.first(cell, 'tcPr'), 'gridSpan'), wide = parseInt(xmlTree.attr(cell, 'gridSpan') || (span && xmlTree.attr(span, 'w:val')), 10) || 1;
-          for (let n = 1; n < Math.min(wide, 20); n++) cells.push('');
+          const span = xmlTree.kids(xmlTree.kids(cell, 'tcPr')[0], 'gridSpan')[0], wide = parseInt(xmlTree.attr(cell, 'gridSpan') || xmlTree.attr(span, 'w:val'), 10) || 1;
+          for (let n = 1; n < Math.min(wide, span ? 63 : 20); n++) cells.push('');
         });
+        cells.push(...Array(skipped('gridAfter')).fill(''));
         return cells;
       }).filter(cells => cells.some(Boolean));
       const width = Math.max(0, ...lines.map(cells => cells.length));
@@ -219,11 +224,13 @@
       const main = await read('ppt/presentation.xml');
       if (!main) throw new Error('office-empty');
       const mainRels = this.rels(await read(this.relsPath('ppt/presentation.xml')) || '', 'ppt/presentation.xml');
-      const order = xmlTree.all(xmlTree.parse(main), 'sldId').map(node => mainRels[xmlTree.attr(node, 'r:id')]).filter(rel => rel && rel.type === 'slide');
+      const presentation = xmlTree.first(xmlTree.parse(main), 'presentation');
+      const order = xmlTree.kids(xmlTree.kids(presentation, 'sldIdLst')[0], 'sldId');   // (section lists also name slides)
       const slides = [];
       let skipped = 0;
-      for (const rel of order) {
-        const xml = await read(rel.target);
+      for (const node of order) {
+        const rel = mainRels[xmlTree.attr(node, 'r:id')];
+        const xml = rel && rel.type === 'slide' && !rel.external && await read(rel.target);
         if (!xml) { skipped++; continue; }
         const rels = this.rels(await read(this.relsPath(rel.target)) || '', rel.target);
         const layoutRel = Object.values(rels).find(item => item.type === 'slideLayout'), notesRel = Object.values(rels).find(item => item.type === 'notesSlide');
@@ -305,7 +312,7 @@
       blocks.lost = 0;   // (pictures a browser cannot show, linked ones and pictures in tables: said in the import window)
       const walk = parent => xmlTree.kids(parent).forEach(node => {
         const name = xmlTree.local(node);
-        if (name === 'sdt' || name === 'sdtContent' || name === 'customXml' || name === 'ins' || name === 'smartTag') walk(node);
+        if (name === 'sdt' || name === 'sdtContent' || name === 'customXml' || name === 'ins' || name === 'moveTo' || name === 'smartTag') walk(node);
         else if (name === 'tbl') blocks.lost += xmlTree.all(node, 'blip').length + xmlTree.all(node, 'imagedata').length, blocks.push({ type: 'table', rows: this.tableRows(node), table: this.tableOf(node) });
         else if (name === 'p') {
           const props = xmlTree.kids(node, 'pPr')[0], styleNode = props && xmlTree.kids(props, 'pStyle')[0], numbering = props && xmlTree.kids(props, 'numPr')[0];
@@ -327,7 +334,18 @@
           blocks.push({ type: 'para', text: this.words(node), level: own >= 0 && own < 9 ? own : style.level, title: !!style.title, subtitle: !!style.subtitle, list: numId === '0' ? -1 : listLevel, pictures });
         }
       });
-      walk(xmlTree.first(xmlTree.parse(xml), 'body'));
+      // Remove tracked deletions and move sources once, before reading text, tables or pictures.
+      const keepCurrent = node => {
+        if (typeof node === 'string') return true;
+        const name = xmlTree.local(node);
+        if (name === 'del' || name === 'moveFrom') return false;
+        if (name === 'tr' && xmlTree.kids(xmlTree.kids(node, 'trPr')[0], 'del').length) return false;
+        if (node.children.length) node.children = node.children.filter(keepCurrent);
+        return true;
+      };
+      const body = xmlTree.first(xmlTree.parse(xml), 'body');
+      if (body) keepCurrent(body);
+      walk(body);
       return blocks;
     },
     /** The slides of a Word package, read through read(path): the title, chapters (the top heading level, when a lower one is used too), slides (the next level), points and pictures. */
