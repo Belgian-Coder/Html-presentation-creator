@@ -29,7 +29,8 @@
   /** The files of the skill's zip, [{ name, text }], all in one folder named like the skill, from the unpacked block { name, files: [[path, text]] }: \ becomes /, a leading / or drive letter goes, and a path that climbs (..) is left out; [] when it holds none. */
   function skillZipFiles(pack) {
     if (!pack || !Array.isArray(pack.files)) return [];
-    const folder = String(pack.name || SKILL_NAME).replace(/[^\w.-]+/g, '-');
+    const name = String(pack.name || '').replace(/[^\w.-]+/g, '-');
+    const folder = /^\.*$/.test(name) ? SKILL_NAME : name;
     return pack.files.filter(file => Array.isArray(file) && typeof file[0] === 'string' && typeof file[1] === 'string')
       .map(([path, text]) => [path.replace(/\\/g, '/').replace(/^(?:[A-Za-z]:)?\/*/, ''), text])
       .filter(([path]) => path && !/(^|\/)\.\.(\/|$)/.test(path))
