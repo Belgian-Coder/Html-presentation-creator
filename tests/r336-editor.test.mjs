@@ -119,7 +119,7 @@ test('A copy is never saved over the file that is open', async () => {
 function writing(code) {
   const stored = [];
   const editorLanguages = { code: () => code, writeTitle: (scene, text) => stored.push(['title', text]), store: (element, language, value) => stored.push([element.tagName || element.tag, language, value]) };
-  const { aiWriting } = load(['aiWriting'], { editorLanguages, ui, showToast() {}, escapeHtml: text => text, AI_TEXT_SKIP: '.skip', deckLanguages: { translationOf: () => null },
+  const { aiWriting } = load(['aiWriting', 'notesOf'], { editorLanguages, ui, showToast() {}, escapeHtml: text => text, AI_TEXT_SKIP: '.skip', deckLanguages: { translationOf: () => null },
     editor: { edit: work => work() }, editorLayers: { refuses: () => false }, ensureSpeakerNotes: scene => scene.querySelector('aside') });
   return { aiWriting, stored };
 }

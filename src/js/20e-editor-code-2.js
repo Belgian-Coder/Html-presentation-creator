@@ -3,10 +3,14 @@
 //@ uses: editor, editorCanvas, escapeHtml, customCode, deck, root, showToast, editorLayers (from 17-editor-core-editor, 18-editor-canvas, 03-helpers, 16b-custom-code, 02-state, 03c-interface, 20-editor-extras)
 //@ where: editor-only
     /** The HTML typed in a field: one element (a slide: one section.scene), without scripts. { node, removed } or { error }. */
-    parseHtml(text, place) {
+    parseHtml(text, place, element) {
       const template = document.createElement('template');
-      template.innerHTML = String(text).trim();
-      const roots = Array.from(template.content.childNodes).filter(node => node.nodeType === Node.ELEMENT_NODE || (node.nodeType === Node.TEXT_NODE && node.nodeValue.trim()));
+      // Parse drawing and formula parts in their parent's namespace, still in the template's inert document.
+      const parent = place === 'element' && element?.parentElement;
+      const holder = parent && childKind(parent) !== template.namespaceURI
+        ? template.content.ownerDocument.createElementNS(parent.namespaceURI, parent.localName) : template;
+      holder.innerHTML = String(text).trim();
+      const roots = Array.from((holder.content || holder).childNodes).filter(node => node.nodeType === Node.ELEMENT_NODE || (node.nodeType === Node.TEXT_NODE && node.nodeValue.trim()));
       if (roots.length !== 1 || roots[0].nodeType !== Node.ELEMENT_NODE) return { error: ui('editor.htmlOneRoot') };
       const root = roots[0];
       if (place === 'slide' && !root.matches('section.scene')) return { error: ui('editor.htmlNeedsSection') };
@@ -20,21 +24,30 @@
       });
       // CSS: only the slide's own block, and only rules that stay in the slide (a } too many would reach every slide and the editor)
       for (const style of Array.from(root.querySelectorAll('style'))) {
-        if (place === 'slide' && style.parentElement === root && style.hasAttribute('data-element-css')) {   // rules of one element: kept when they stay on it
-          if (this.isElementSheet(style.textContent, style.getAttribute('data-element-css'))) continue;
-          return { error: ui('editor.codeRulesBroken') };
+        if (place !== 'slide' || style.parentElement !== root || !style.matches('[data-element-css], [data-slide-css]')) {
+          style.remove();
+          removed++;
+          continue;
         }
-        const own = place === 'slide' && style.parentElement === root && style.hasAttribute('data-slide-css');
-        const inner = own && (style.textContent.trim().match(/^@scope\s*\{([\s\S]*)\}$/) || [])[1];
-        if (own && inner !== undefined && this.staysInSlide(inner)) continue;
-        if (own) return { error: ui('editor.codeSlideBroken') };
-        style.remove();
-        removed++;
+        const kept = foreignCss(style.textContent);
+        if (style.hasAttribute('data-element-css')) {
+          if (!this.isElementSheet(kept, style.getAttribute('data-element-css'))) return { error: ui('editor.codeRulesBroken') };
+        } else {
+          const inner = (kept.trim().match(/^@scope\s*\{([\s\S]*)\}$/) || [])[1];
+          if (inner === undefined || !this.staysInSlide(inner)) return { error: ui('editor.codeSlideBroken') };
+        }
+        style.textContent = kept;
       }
       const hidden = value => value.replace(/[\u0000-\u0020\u007f]/g, '').toLowerCase();   // "java&#9;script:" is still javascript: to a browser
-      [root, ...root.querySelectorAll('*')].forEach(node => Array.from(node.attributes).forEach(attribute => {
-        if (/^on/i.test(attribute.name) || /^(srcdoc|formaction|action)$/i.test(attribute.name) || /^(javascript|vbscript):|^data:(text\/html|application\/xhtml)/.test(hidden(attribute.value))
-          || (/^(values|to|from|by)$/i.test(attribute.name) && /(javascript|vbscript):/.test(hidden(attribute.value)))) { node.removeAttribute(attribute.name); removed++; }
+      const unsafe = /^(javascript|vbscript):|^data:(text\/html|application\/xhtml|image\/svg\+xml|text\/xml|application\/xml|text\/javascript)/;
+      [root, ...root.querySelectorAll('*')].forEach(node => Array.from(node.attributes).forEach(({ name, value }) => {
+        const plain = hidden(value);
+        const animation = /^(values|to|from|by)$/i.test(name);
+        if (/^on/i.test(name) || /^(srcdoc|formaction|action)$/i.test(name) || unsafe.test(plain)
+          || (animation && (/(javascript|vbscript):/.test(plain) || plain.split(';').some(part => unsafe.test(part))))) {
+          node.removeAttribute(name);
+          removed++;
+        } else cleanCssAttribute(node, name, value);
       }));
       return { node: root, removed };
     },
@@ -42,7 +55,7 @@
     checkHtml(field) {
       const status = editor.element.querySelector('[data-html-status="' + field.dataset.html + '"]');
       if (!status) return;
-      const result = this.parseHtml(field.value, field.dataset.html);
+      const result = this.parseHtml(field.value, field.dataset.html, editorCanvas.selected);
       status.textContent = result.error || ui('editor.htmlReady', { count: result.node.querySelectorAll('*').length + 1 }) + (result.removed ? ' · ' + ui('editor.htmlScripts', { count: result.removed }) : '');
       status.classList.toggle('is-warning', !!result.error);
     },
@@ -59,7 +72,7 @@
     /** Leaving an HTML field (or Ctrl+Enter): the new HTML in its place, one undo step. */
     onHtmlChange(field) {
       const place = field.dataset.html;
-      const result = this.parseHtml(field.value, place), problem = this.htmlProblem(place, result);
+      const result = this.parseHtml(field.value, place, editorCanvas.selected), problem = this.htmlProblem(place, result);
       if (problem) { showToast(problem); return; }   // kept in the field to fix
       if (result.removed) showToast(ui('editor.htmlScripts', { count: result.removed }));
       if (place === 'element') {
@@ -185,22 +198,26 @@
     },
     /* ---- Rules of one element ---- */
     /** Copy: the rules of the element (and of elements in it) ride along inside it as <style data-carried-css>
-        (a copy that can hold nothing, such as a picture: as attributes, since its HTML would drop a child). */
+        (on pictures and table parts, each styled element carries its own rules as attributes). */
     carryRules(copy) {
       const scene = editorCanvas.scene;
       if (!scene) return;
+      const attributes = /^(img|hr|br|input|table|thead|tbody|tfoot|tr|colgroup|col)$/i.test(copy.localName);
+      const seen = new Set(Array.from(copy.querySelectorAll('style[data-carried-css]'), style => style.getAttribute('data-carried-css')));
       [copy].concat(Array.from(copy.querySelectorAll('[data-css]'))).forEach(node => {
         const id = node.getAttribute && node.getAttribute('data-css');
-        const block = id && scene.querySelector(':scope > style[data-element-css="' + CSS.escape(id) + '"]');
-        if (!block || copy.querySelector('style[data-carried-css="' + CSS.escape(id) + '"]')) return;
-        if (/^(img|hr|br|input|table|thead|tbody|tfoot|tr|colgroup|col)$/i.test(copy.localName)) { copy.setAttribute('data-carried-css', id); copy.setAttribute('data-carried-rules', block.textContent); return; }
+        if (!id || seen.has(id)) return;
+        seen.add(id);
+        const block = scene.querySelector(':scope > style[data-element-css="' + CSS.escape(id) + '"]');
+        if (!block) return;
+        if (attributes) { node.setAttribute('data-carried-css', id); node.setAttribute('data-carried-rules', block.textContent); return; }
         const carried = document.createElementNS(childKind(copy), 'style');   // (in a drawing it must be the drawing's own style: an HTML one is written unescaped and read back as markup)
         carried.setAttribute('data-carried-css', id);
         carried.textContent = block.textContent;
         copy.appendChild(carried);
       });
     },
-    /** Rules carried as attributes (by a picture: the copy itself, or one in it, such as a block in a block) made a child of the copy like the others,
+    /** Rules carried as attributes (on the copy or any part of it) made a child of the copy like the others,
         in place of older ones under that name: carryRules the other way round, before the carried rules are read. */
     unpackCarried(node) {
       [node].concat(Array.from(node.querySelectorAll('[data-carried-rules]'))).forEach(holder => {
@@ -358,6 +375,19 @@
     const found = /(\\[^<])|\\?<(?=[a-z!\/?])/gi;   // (an escape already there is one "<", or stays as it is)
     return String(css).replace(/(\/\*[^]*?(?:\*\/|$))|("(?:\\(?:\r\n|[^])|[^"\\\n\r\f])*"?|'(?:\\(?:\r\n|[^])|[^'\\\n\r\f])*'?|(?<![\w-])url\(\s*(?!["'\s])(?:\\[^]|[^\s"'()\\])*\s*\))|(\\[^<]|\\<(?=[a-z!\/?]))|<(?=[a-z!\/?])/gi,   // (a text left open and an escape are read as one piece: a long run of them stays quick)
       (all, comment, text, sign) => (text ? text.replace(found, (one, escape) => escape || '\\3c ') : comment ? comment.replace(/<(?=[a-z!\/?])/gi, '< ') : sign ? (sign === '\\<' ? '\\3c ' : sign) : '< '));
+  }
+
+  /** Clean CSS attributes in typed HTML and imports, including the values a drawing animates and rules carried by a copy. */
+  function cleanCssAttribute(node, name, value) {
+    let kept;
+    if (/^(style|filter|mask|clip-path|fill|stroke|cursor|marker(-start|-mid|-end)?)$/.test(name)) kept = foreignCss(value);
+    else if (/^(to|from|by|values)$/.test(name) && /^(set|animate|animateTransform|animateMotion)$/.test(node.localName)) {
+      kept = (name === 'values' ? value.split(';') : [value]).map(foreignCss).join(';');   // the browser splits values at every ";"
+    } else if (name === 'data-carried-rules') {
+      kept = foreignCss(value);
+      if (!editorCode.isElementSheet(kept, node.getAttribute('data-carried-css'))) { node.removeAttribute(name); return; }
+    } else return;
+    if (kept !== value) node.setAttribute(name, kept);
   }
 
   /** CSS from another file without what it asks the internet for: url(…), src(…) and image-set(…) of an address elsewhere become none, @import goes; files written in it (data:) and #ids stay. */

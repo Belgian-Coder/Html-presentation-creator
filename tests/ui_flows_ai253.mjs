@@ -6,6 +6,7 @@
 //   A7: Send to the audience lists only what this deck keeps private, the notes first. A11: "Result:" in the row summary.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { sourceOf } from './helpers.mjs';
 
 /** A stand-in Prompt API: notes for one slide name it; a rewrite drops "press P"; a closing slide; every prompt and its schema logged in window.__ai253Log. */
 const FAKE_253 = `(() => {
@@ -57,6 +58,34 @@ export async function ai253({ call, evaluate, waitFor, sleep, press, check, prob
   const undo = async () => { await evaluate(`document.activeElement && document.activeElement.blur(); 1`); await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 2 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 2 }); await sleep(900); };
   try {
     if (!await startEditor(1366, 900, false, file, 'title')) { problems.push('ai253: the editor did not open'); return; }
+    // B198. Run the writing tools on real DOM nodes, including a drawing with its own title.
+    const writing = await evaluate(`(() => {
+      ${['aiNodePoint', 'aiRangeAt', 'AI_TEXT_SKIP', 'notesOf', 'escapeHtml', 'aiWriting', 'aiChangedRange', 'aiPlaceFormatting', 'aiDropEmptyFormatting', 'aiRewriteIn'].map(name => sourceOf(name)).join('\n')}
+      const editorCanvas = { change: change => change() };
+      const editorTools = { ${sourceOf('unmarkSample', '19-tools-style-picture.js')} };
+      const editor = { edit: change => change() }, editorLayers = { refuses: () => false }, ui = String, showToast = () => {};
+      const scene = document.implementation.createHTMLDocument().body.appendChild(document.createElement('section'));
+      scene.className = 'scene';
+      scene.innerHTML = '<h2 data-sample aria-label="Old">Old <svg><title>Icon</title></svg><br><span>title</span></h2><aside class="speaker-notes"><p data-sample>Tip</p><p>Keep</p></aside>';
+      const ensureSpeakerNotes = () => scene.lastChild, deckLanguages = { translationOf: () => null };
+      let translated, code = '';
+      const editorLanguages = { code: () => code, writeTitle() {}, store: (notes, lang, html) => { translated = html; return true; } };
+      const h = scene.firstChild, assistant = h.cloneNode(true);
+      aiRewriteIn(assistant, 'New');
+      const copy = scene.appendChild(h.cloneNode(true));
+      aiWriting.replaceText({ host: copy, start: 0, end: copy.textContent.length, text: copy.textContent }, 'New', 'Rewrite');
+      aiWriting.setTitle(scene, 'New', 'Heading');
+      copy.remove();
+      code = 'nl';
+      aiWriting.setTitle(scene, 'Nieuw', 'Heading');
+      const translatedTitle = translated;
+      aiWriting.addNotes(scene, 'Extra', 'Notes');
+      return { title: h.outerHTML, translatedTitle, translated, original: scene.lastChild.textContent, rewrite: copy.innerHTML, assistant: assistant.innerHTML };
+    })()`);
+    check(writing.title === '<h2 aria-label="New">New<svg><title>Icon</title></svg><br><span></span></h2>', 'B198 title keeps children and clears the sample mark: ' + writing.title);
+    check(writing.translatedTitle === 'Nieuw<svg><title>Icon</title></svg><br><span></span>', 'B198 translated heading keeps its children: ' + writing.translatedTitle);
+    for (const kind of ['rewrite', 'assistant']) check(writing[kind] === 'New<svg><title>Icon</title></svg><br><span></span>', 'B198 ' + kind + ' keeps heading children: ' + writing[kind]);
+    check(writing.translated === '<p>Keep</p><p>Extra</p>' && writing.original === 'TipKeep', 'B198 translated notes omit starter tips: ' + writing.translated);
     if (!await openPanel()) { problems.push('ai253: the AI assistant did not open'); return; }
     // ---- Feature + A2: notes for every slide ----
     const before = await evaluate(notesOf);

@@ -2,17 +2,19 @@
 //@ uses: aiLostFacts (from 17-editor-ai-route)
 //@ where: editor-only
   /* ---- The output guard (pure helpers, unit-tested in tests/ai-255.test.mjs) ---- */
-  /** A model's text without markup: only known tags (b, i, em, strong, span, br, p, a, li...) and comments dropped, words kept; a <script> or <style> element is dropped with its content; null for an unclosed <script>. */
+  /** Drop markup and script or style contents while keeping literal comparisons and names like <vector>. */
   function aiStripTags(text) {
-    let out = String(text).replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
-    if (/<\s*script\b/i.test(out)) return null;
-    return out.replace(/<!--[\s\S]*?-->/g, '').replace(/<\/?(?:b|i|u|s|em|strong|span|br|p|div|a|sup|sub|mark|code|small|kbd|h[1-6]|li|ul|ol|table|tr|td|th|img|hr)\b(?:\s+[\w:-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s<>"']+))*\s*\/?>/gi, '');
+    let out = String(text).replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+    // Keep a bare tag name in prose ("The <style> guide"), never a dangling stylesheet.
+    if (/<\s*script\b|^\s*<style\b|<\s*style\b(?!>\s+\p{L}[^{}<]*$)/iu.test(out)) return null;
+    out = out.replace(/<\/?(?:svg|math|iframe|frame|frameset|object|embed|applet|img|image|video|audio|source|track|link|meta|base|form|input|button|textarea|select|option|use|foreignObject)(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>/gi, '');
+    return out.replace(/<\/?(?:b|i|u|s|em|strong|span|br|p|div|a|sup|sub|mark|code|small|kbd|h[1-6]|li|ul|ol|table|tr|td|th|hr)\b(?:[\s/]+[\w:-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s<>"']+))*\s*\/?>/gi, '');
   }
   /** A model's text made safe to use: spaces made one (notes keep their lines), an id of the context copied in front dropped ("t3:", "b2 [b1]:", only when the context sent ids of that kind: `ids`), a slide label in front dropped ("Slide 4:", "Dia 4 –", "Diapositive 4 :"), for notes a label ("Speaker notes:", "Sprekersnotities:", "Notes :");
       '' when nothing real is left: an id or a list of ids alone ("t0", "t0, t1"), "...", "N/A", "TODO", "undefined", "[text]", "<title>". `kind`: 'text' or 'notes'; `ids`: the ids the context sent ([t0, t1, b1]). */
   function aiGuardText(value, kind, ids, old) {
     const before = String(old || '');
-    /** Known tags dropped (their words stay), a <script> or <style> element with its content ('' for an unclosed <script>), and paired ** / __ / backticks the old text did not have; "x < y", "<vector>" and "2**10" stay. */
+    /** Drop known markup and paired ** / __ / backticks the old text did not have. */
     function aiWithoutMarkup(text, old) {
       let out = aiStripTags(text);
       if (out === null) return '';

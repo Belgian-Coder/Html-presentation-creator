@@ -258,25 +258,27 @@
         }));
         for (let at = 0; at < parts.length && slides.length < outlineSlides.MAX; at++) {
           const turn = parts.length > 1 && session.clone ? await session.clone({ signal }) : session;   // (each part on its own: the model's memory is short)
-          const question = (parts.length > 1 ? 'Notes, part ' + (at + 1) + ' of ' + parts.length + ':\n\n' : 'Notes:\n\n') + parts[at];
-          let answer = '';
-          if (turn.promptStreaming) {
-            const reader = turn.promptStreaming(question, { responseConstraint: this.SCHEMA, signal }).getReader();   // (not for await: Safari has no async iterator on a stream)
-            for (let step = await reader.read(); !step.done; step = await reader.read()) {
-              const chunk = step.value;
-              answer = aiJoinChunk(answer, chunk);
-              if (!view.alive()) controller.abort();
-              view.say(ui('editor.aiSlidesSoFar', { part: at + 1, parts: parts.length, count: slides.length + this.countSoFar(answer) }), (at + Math.min(0.95, this.countSoFar(answer) / 12)) / parts.length);
-            }
-          } else answer = await turn.prompt(question, { responseConstraint: this.SCHEMA, signal });
-          slides.push(...this.readAnswer(answer).slides);
-          if (turn !== session && turn.destroy) turn.destroy();
+          try {
+            const question = (parts.length > 1 ? 'Notes, part ' + (at + 1) + ' of ' + parts.length + ':\n\n' : 'Notes:\n\n') + parts[at];
+            let answer = '';
+            if (turn.promptStreaming) {
+              const reader = turn.promptStreaming(question, { responseConstraint: this.SCHEMA, signal }).getReader();   // (not for await: Safari has no async iterator on a stream)
+              for (let step = await reader.read(); !step.done; step = await reader.read()) {
+                answer = aiJoinChunk(answer, step.value);
+                if (!view.alive()) controller.abort();
+                view.say(ui('editor.aiSlidesSoFar', { part: at + 1, parts: parts.length, count: slides.length + this.countSoFar(answer) }), (at + Math.min(0.95, this.countSoFar(answer) / 12)) / parts.length);
+              }
+            } else answer = await turn.prompt(question, { responseConstraint: this.SCHEMA, signal });
+            slides.push(...this.readAnswer(answer).slides);
+          } finally {
+            if (turn !== session && turn.destroy) runSafely('ai session', () => turn.destroy());
+          }
         }
       } catch (error) {
         if (view.alive()) { view.busy(false); view.say(this.errorText(error)); }
         return;
       } finally {
-        if (session && session.destroy) session.destroy();
+        if (session && session.destroy) runSafely('ai session', () => session.destroy());
         if (this.controller === controller) this.controller = null;   // (a newer run keeps its own Stop)
       }
       if (!view.alive()) return;
@@ -374,7 +376,11 @@
       if (!ready) { view.say(ui('editor.aiPairUnavailable', { from: this.nameOf(source), to: this.nameOf(target) })); return; }
       if (!view.alive()) return;   // (the window closed while the translator was looked up)
       const rows = editorLanguages.rows().filter(row => !editorLayers.isLocked(row.element) || /^missing$/.test(translationMarks.status(row.element, listed)));   // (a locked element's translation is never replaced)
-      const work = this.plan(rows.map(row => ({ slide: row.scene, text: deckLanguages.readUnit(row.element), done: !/^(missing|outdated)$/.test(translationMarks.status(row.element, listed)) })), keep);   // (kept: translated and its original unchanged since)
+      const before = rows.map(({ scene, element }) => ({
+        slide: scene, text: deckLanguages.readUnit(element), translated: deckLanguages.translationOf(element, listed),
+        done: !/^(missing|outdated)$/.test(translationMarks.status(element, listed)),
+      }));
+      const work = this.plan(before, keep);
       const controller = this.controller = new AbortController(), signal = controller.signal, results = [], known = new Map();
       let translator = null, failed = 0, stopped = false;   // (a part the translator fails on stays as it is; the rest is kept)
       view.busy(true);
@@ -390,7 +396,7 @@
           const batch = work.batches[at];
           view.say(ui('editor.aiTranslating', { slide: at + 1, slides: work.batches.length, title: editorLanguages.titleOf(batch.slide) || batch.slide.getAttribute('data-name') }), at / work.batches.length);
           const part = await aiEachPart(batch.rows, index => this.translatePart(rows[index], translate, target));
-          part.done.forEach(([index, value]) => results.push([rows[index], value]));
+          results.push(...part.done);
           failed += part.failed;
           if (part.stopped || signal.aborted) throw new DOMException('Stopped', 'AbortError');
         }
@@ -398,24 +404,36 @@
         stopped = !!error && error.name === 'AbortError' && results.length > 0;   // (Stop, or the window closed: what is done is kept, as in the Translations window)
         if (!stopped) { if (view.alive()) { view.busy(false); view.say(this.errorText(error)); } return; }
       } finally {
-        if (translator && translator.destroy) translator.destroy();
+        if (translator && translator.destroy) runSafely('ai translator', () => translator.destroy());
         if (this.controller === controller) this.controller = null;   // (a newer run keeps its own Stop)
       }
       if (!editor.model) return;   // (the editor closed and its work was thrown away meanwhile)
       const name = editorLanguages.list().some(entry => entry.code === listed) ? editorLanguages.nameOf(listed) : this.nameOf(listed);
+      const fresh = results.filter(([index]) => {
+        const { element } = rows[index];
+        return editor.model.contains(element) && deckLanguages.readUnit(element) === before[index].text &&
+          deckLanguages.translationOf(element, listed) === before[index].translated;
+      });
       let count = 0;
-      editor.listPictures = null;
-      editor.nextLabel = ui('editor.aiTranslateHistory', { name });
-      try {
-        editor.edit(() => {
-          if (listed !== editorLanguages.originalCode() && !editorLanguages.list().some(entry => entry.code === listed)) editorLanguages.writeList(editorLanguages.list().concat([{ code: listed, name }]));
-          results.forEach(([row, value]) => { if (editor.model.contains(row.element) && editorLanguages.store(row.element, listed, value, 'machine')) { count++; editor.changedNodes.add(row.scene); } });
-        });
-      } finally { editor.nextLabel = null; }
+      if (fresh.length) {
+        editor.listPictures = null;
+        editor.nextLabel = ui('editor.aiTranslateHistory', { name });
+        try {
+          editor.edit(() => {
+            fresh.forEach(([index, value]) => {
+              const row = rows[index];
+              if (editorLanguages.store(row.element, listed, value, 'machine')) { count++; editor.changedNodes.add(row.scene); }
+            });
+            if (count && listed !== editorLanguages.originalCode() && !editorLanguages.list().some(entry => entry.code === listed)) editorLanguages.writeList(editorLanguages.list().concat([{ code: listed, name }]));
+          });
+        } finally { editor.nextLabel = null; }
+      }
       if (!editor.isOpen() && editor.dirty) draftStrip.show();   // (closed during the run: the page offers the work back, as for any other)
       if (!view.alive()) return;
       view.busy(false);
-      view.say(countText(count, stopped ? 'editor.aiTranslateStoppedOne' : 'editor.aiTranslateDoneOne', stopped ? 'editor.aiTranslateStopped' : 'editor.aiTranslateDone', { name, skipped: work.skipped + work.kept }) + (failed ? ' ' + countText(failed, 'editor.aiTranslateFailedOne', 'editor.aiTranslateFailed') : ''), 1);
+      const summary = count ? countText(count, stopped ? 'editor.aiTranslateStoppedOne' : 'editor.aiTranslateDoneOne', stopped ? 'editor.aiTranslateStopped' : 'editor.aiTranslateDone', { name, skipped: work.skipped + work.kept + results.length - count }) : ui('ai.cmdNothing');
+      view.say(summary + (failed ? ' ' + countText(failed, 'editor.aiTranslateFailedOne', 'editor.aiTranslateFailed') : ''), 1);
+      if (!editorLanguages.list().some(entry => entry.code === listed)) return;
       const show = box.querySelector('.ai-deck-show');
       show.textContent = ui('editor.aiTranslateShow', { name });
       show.hidden = false;

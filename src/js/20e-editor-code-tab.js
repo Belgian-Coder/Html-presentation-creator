@@ -204,7 +204,7 @@
         if (js) { const problem = field.value !== field.defaultValue && this.jsProblem(field.value); if (problem) return ui('editor.jsBroken', { message: problem }); }
         else if (code === 'rules' && field.value !== field.defaultValue && !this.staysOnElement(field.value)) return ui('editor.codeRulesBroken');
         else if (code === 'slide' && field.value !== field.defaultValue && !this.staysInSlide(field.value)) return ui('editor.codeSlideBroken');
-        else if (html && field.value !== this.htmlBase[html]) { const problem = this.htmlProblem(html, this.parseHtml(field.value, html)); if (problem) return problem; }
+        else if (html && field.value !== this.htmlBase[html]) { const problem = this.htmlProblem(html, this.parseHtml(field.value, html, editorCanvas.selected)); if (problem) return problem; }
       }
       return '';
     },
