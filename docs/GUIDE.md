@@ -408,7 +408,7 @@ On a touch screen a swipe sideways over the text turns the slide; on a phone lyi
 - **Cues in another language.** Add a part such as `nl = Geluid: zachte intromuziek` to a cue line. The operator window and the cue light then show it while the page is in that language.
 - **Open it.** *More › Connect… › More windows › Operator window*, *File › Windows › Operator window… (All menus)*, or `?view=operator`. A dark window that follows you.
 - **Stand by and Go.** A cue turns amber **Stand by** before its moment and green **Go** at the exact slide and click, each with **Ready** or **Done**. Space, Enter or A answer the most urgent one. Your presenter view shows a small light for the cue that needs an answer. The **Ready** and **Done** button spans the whole card. With **Beep on cues** on, a stand by or go also plays a tone, and a phone buzzes.
-- **No cues?** Then it shows the slide on show and the next one as pictures, beside a big clock. With cues, a small live picture of the slide on show sits over the **Now** cards, and the cues that come next say how many clicks away they are.
+- **No cues?** Then it shows the slide on show and the next one as pictures, beside a big clock. With cues, active **Now** cards sit above a small live picture of the slide on show (under it on a phone), and the cues that come next say how many clicks away they are.
 - **History.** It lists what comes next and a **History** with the time of every stand by, go and answer. **Copy the log** gives the show report.
 - **Private.** Cues are private like notes. Copies for the audience, for review, narrated copies and the show pack's talk file leave them out. The cue sheet lists them.
 

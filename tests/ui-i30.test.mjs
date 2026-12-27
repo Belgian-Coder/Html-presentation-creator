@@ -68,3 +68,6 @@ test('I31: the guide names the Texts drawer tab as the drawer shows it', () => {
   assert.ok(guide.includes('Tab *' + tab + '* replaces pictures'), 'the table of drawers');
   assert.ok(guide.includes('tab **' + tab + '**, and click'), 'Replace a picture without the editor');
 });
+test('I30: the guide describes active Now cards above the slide picture', () => {
+  assert.match(read('docs/GUIDE.md'), /active \*\*Now\*\* cards sit above a small live picture/);
+});
