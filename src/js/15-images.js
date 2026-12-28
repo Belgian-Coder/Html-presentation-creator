@@ -341,13 +341,15 @@
     /** "Save a copy": the swapped images written into the copy. */
     writeInto(copyDocument, onlyKeys) {   // onlyKeys: just these images (the editor takes each change once)
       const copyStage = copyDocument.getElementById('stage');
-      if (!copyStage || !this.swapped.size) return;
+      if (!copyStage || !this.swapped.size) return [];
       const assets = readAssetsOf(copyDocument);
-      this.putInto(copyStage, assets, onlyKeys);
+      const written = this.putInto(copyStage, assets, onlyKeys);
       writeAssetsOf(copyDocument, pruneAssetsOf(copyDocument, assets));
+      return written;
     },
     /** Names the swapped images in the slides of `copyStage` and adds their files to `assets`. */
-    putInto(copyStage, assets, onlyKeys) {
+    putInto(copyStage, assets, onlyKeys) {   // the keys whose swap went in
+      const written = [];
       collectImageItems(copyStage, assets).forEach(item => {
         if (onlyKeys && !onlyKeys.includes(item.key)) return;
         const record = this.swapped.get(item.key);
@@ -358,7 +360,9 @@
         // the new image goes into the ASSETS block; the slide only names it
         item.element.setAttribute('data-asset', addAsset(assets, record.dataUrl, item.key.replace('#', '-')));
         item.element.removeAttribute('src');
+        written.push(item.key);
       });
+      return written;
     },
 
     /* ---- Drag and drop on the large slide of the presenter view ---- */

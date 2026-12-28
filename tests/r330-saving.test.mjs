@@ -65,7 +65,7 @@ function taken(assets) {
   dataBlocks.remember(model);
   const context = load(['takeBrowserSettings', 'swapMark', 'fingerprintOf', 'djb2'], {
     dataBlocks, storage: { read: () => null }, CONFIG: { storageKeys: {} }, editorRoutes: { routes: () => [], write() {} }, talkRoutes: {}, timePlan: {},
-    slideTexts: { savedFor() { return this.saved(); }, saved: () => ({}), writeInto() {} }, imageSwaps: { swapped: new Map([['a#0', { dataUrl: 'data:new', fileName: 'new.png' }]]), writeInto() {} },
+    slideTexts: { savedFor() { return this.saved(); }, saved: () => ({}), writeInto() {} }, imageSwaps: { swapped: new Map([['a#0', { dataUrl: 'data:new', fileName: 'new.png' }]]), writeInto: () => ['a#0'] },
   });
   const editor = { model, modelScenes: () => [] };
   context.takeBrowserSettings.call(editor);

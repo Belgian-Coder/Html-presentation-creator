@@ -255,7 +255,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a word; do not read 
 - js/13-projector-check.js, 208 lines: Section 13: projectorCheck (Settings › Projector check) and handleStorageChange (a setting changed in another window)
 - js/13-colour-picker.js, 91 lines: Section 13: colorPicker, the colour picker of Settings (a square for saturation and brightness, a hue slider, a hex field, an eyedropper and the theme's own colours); pickScreenColour
 - js/14-texts.js, 605 lines: Section 14: the Texts drawer, change wording without touching the HTML
-- js/15-images.js, 439 lines: Section 15: swap an image without code; assetRefsOf, the one walk over file references
+- js/15-images.js, 443 lines: Section 15: swap an image without code; assetRefsOf, the one walk over file references
 - js/16-booth-captions.js, 215 lines: Section 16: boothMode (the presentation plays by itself, kiosk) and small helpers shared with narratedPlay
 - js/16-narrated-play.js, 469 lines: Section 16: narratedPlay (play a narrated copy: recorded or spoken narration, captions, click steps)
 - js/16-lesson-paths.js, 378 lines: Section 16: lessonPaths (branching) and narratedLesson (quiz checkpoints and progress)

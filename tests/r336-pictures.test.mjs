@@ -168,3 +168,13 @@ test('start-up: damaged interface texts do not stop the main script', () => {
   assert.match(unpack, /unpack\(element\)\.catch\(/);
   assert.match(unpack, /if \(done\[1\]\[i\] !== null\) unpacked\.set/);
 });
+
+test('a swap that does not fit the editor\'s picture is not reported as written, so Save keeps it', () => {
+  const page = parseDocument('<div><img id="model" data-asset="first"></div>'), model = page.getElementById('model'), assets = { first: 'data:first' };
+  const { imageSwaps } = load(['imageSwaps', 'fingerprintOf', 'djb2', 'dropPictureCredit'], {
+    collectImageItems: () => [{ key: 'k', element: model, original: 'another' }], addAsset: (files, url) => { files[url] = url; return url; },
+  });
+  imageSwaps.swapped.set('k', { original: 'not this one', earlier: [], dataUrl: 'data:second', fileName: 'b.png' });
+  assert.deepEqual(Array.from(imageSwaps.putInto({}, assets)), []);
+  assert.equal(model.getAttribute('data-asset'), 'first');
+});

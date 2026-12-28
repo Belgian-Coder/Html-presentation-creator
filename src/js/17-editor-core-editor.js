@@ -325,8 +325,8 @@
         newTexts.forEach(key => { applied.texts[key] = JSON.stringify(texts[key]); });
         const newSwaps = Array.from(imageSwaps.swapped.keys()).filter(key => applied.swaps[key] !== swapMark(imageSwaps.swapped.get(key)));
         if (newSwaps.length && !dataBlocks.keptFor(this.model).has('deckAssets')) {   // (an ASSETS block that cannot be read: a swap stays in this browser, not taken)
-          imageSwaps.writeInto(this.model, newSwaps);
-          newSwaps.forEach(key => { applied.swaps[key] = swapMark(imageSwaps.swapped.get(key)); });
+          // only a swap that went into the model is "taken": Save retires taken swaps, so one that did not fit stays in this browser
+          imageSwaps.writeInto(this.model, newSwaps).forEach(key => { applied.swaps[key] = swapMark(imageSwaps.swapped.get(key)); });
         }
       });
       this.htmlCache = new WeakMap();   // the logo and slides may have changed: the next snapshot reads them again
