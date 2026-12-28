@@ -2,6 +2,10 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
+## Next release
+
+- The *All slides* list on a phone shows slide 7's preset buttons once, no longer printed over each other.
+
 ## 1.0.25 (28 December 2026)
 
 Fewer faults in sharing, translation, captions and rehearsal, and *Compare versions* names each slide by its own heading.
