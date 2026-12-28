@@ -202,7 +202,7 @@ for (const action of ['pin', 'load']) test('a stale row cannot ' + action + ' a 
   assert.notEqual(current.print, row.print);
   if (action === 'pin') {
     await first.setPin(row, { name: 'One' });
-    assert.deepEqual(toasts, ['versions.pinGone']);
+    assert.deepEqual(toasts, ['versions.replaced']);
     assert.equal(db.held.meta.get(row.id).pin, undefined);
     await first.setPin(current, { name: 'Two' });
     assert.equal(db.held.meta.get(row.id).pin.name, 'Two');
@@ -486,4 +486,34 @@ for (const pin of [null, { name: 'Old draft' }]) test('a stale window preserves 
   assert.equal(db.held.meta.get('a').pin.name, 'Approved');
   assert.equal(db.held.meta.get('a').pin.note, 'Keep for the board');
   assert.deepEqual(second.toasts, ['versions.pinChanged']);
+});
+
+for (const [what, leave, said] of [
+  ['replaced', db => db.held.meta.set('a', { id: 'a', kind: 'opened', at: 2, self: 's', print: 'new' }), 'versions.replaced'],
+  ['dropped', db => { db.held.meta.delete('a'); db.held.data.delete('a'); }, 'versions.pinGone'],
+  ['unreadable', () => {}, 'editor.versionsUnreadable'],
+]) test('Restore, Download and Keep on a ' + what + ' row say so and show the list as it is now', async () => {
+  const db = memoryDatabase(), downloads = [];
+  const editor = { model: {}, openTicket: 1, isOpen: () => true };
+  const { editorVersions, toasts } = versions(db, { editor, downloadFile: name => downloads.push(name) });
+  const row = { isConnected: true, closest: () => ({ hidden: false }) }, stale = { id: 'a', kind: 'opened', at: 1, self: 's', print: 'old' };
+  db.held.meta.set('a', { ...stale });
+  db.held.data.set('a', new ArrayBuffer(10));
+  editorVersions.unpack = async () => { throw new Error('broken'); };
+  let drawn = 0;
+  editorVersions.open = async () => { drawn++; };
+  leave(db);
+  await editorVersions.restore(stale, row);
+  await editorVersions.download(stale, row);
+  assert.deepEqual(toasts, [said, said]);
+  assert.equal(drawn, what === 'unreadable' ? 0 : 2);
+  assert.deepEqual(downloads, []);
+  if (what !== 'unreadable') {
+    toasts.length = 0;
+    await editorVersions.setPin(stale, { name: 'Late' });
+    assert.deepEqual(toasts, [said]);
+    await editorVersions.download(stale, { isConnected: false });
+    assert.equal(drawn, 3, 'a window closed meanwhile is not opened again');
+  }
+  assert.ok(UI_TEXTS.includes('"' + said + '"'));
 });
