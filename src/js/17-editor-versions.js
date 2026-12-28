@@ -289,23 +289,24 @@
         if (database) database.close();
       }
     },
-    /** Why Restore or Download did nothing; an outdated list, still open, is redrawn. */
+    /** Why Restore/Download did nothing; an open, outdated list is redrawn. */
     async sayUnread(why, row) {
       showToast(ui(why.key || 'editor.versionsUnreadable'));
-      if (why.key && row.isConnected && !row.closest('.editor-dialog').hidden) await this.open();
+      if (why.key && row.isConnected && !row.closest('.editor-dialog').hidden) await this.open(row);
     },
-    /** File > Earlier versions…: the window with the kept versions, newest first. */
-    async open() {
+    /** File > Earlier versions…: kept versions, newest first. */
+    async open(row) {
       let entries = null;
       try {
         const database = await this.openDatabase();
         try { entries = await idbRun(database, ['meta', 'data'], 'readonly', metaStore => metaStore.getAll()); } finally { database.close(); }
       } catch (error) { /* a private window, or blocked site data */ }
+      if (row && (!row.isConnected || row.closest('.editor-dialog').hidden)) return;
       if (!entries) { showToast(ui('editor.versionsNone')); return; }
-      const others = this.otherCopyPins(entries).sort((a, b) => b.at - a.at);   // (kept ones of another copy with the same deck id: apart, below)
+      const others = this.otherCopyPins(entries).sort((a, b) => b.at - a.at);   // (kept ones of another copy of this deck id: below)
       entries = this.ofThisFile(entries);   // (not those of another copy with the same deck id)
       entries.sort((a, b) => b.at - a.at);
-      const changes = new Map(entries.map((meta, number) => [meta, this.changeText(meta, entries[number + 1])]));   // (each compared with the next older version)
+      const changes = new Map(entries.map((meta, number) => [meta, this.changeText(meta, entries[number + 1])]));   // (vs the next older)
       const oldest = entries[entries.length - 1];
       entries = entries.filter(meta => meta.pin).concat(entries.filter(meta => !meta.pin));   // the kept versions on top
       const dialog = editor.openDialog(ui('editor.versionsTitle'), { close: true, icon: 'history' });

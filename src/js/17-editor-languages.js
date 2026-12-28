@@ -359,6 +359,7 @@
       }
       const attribute = 'data-tr-' + code, before = element.getAttribute(attribute), state = element.getAttribute(translationMarks.ATTRIBUTE);
       if (!value) { if (before === null) return false; element.removeAttribute(attribute); translationMarks.note(element, code); return true; }
+      if (before === null && element.localName === 'section') value = editor.modelScenes().filter(scene => scene !== element && deckLanguages.readUnit(scene) === deckLanguages.readUnit(element)).map(scene => deckLanguages.translationOf(scene, code)).find(words => words !== null && this.sameWords(words, value)) || value;   // (a chapter is the slides with the same title: a new one takes the name the others have, also when only its spaces differ)
       if (before !== value) element.setAttribute(attribute, value);
       if (before !== value && how !== 'machine' && !this.sameHtml(value, deckLanguages.readUnit(element))) unmarkTranslated(element);   // (typed or imported words, not a copy of the original)
       translationMarks.note(element, code, how === 'machine');   // (a person typing the same words again has checked them)
