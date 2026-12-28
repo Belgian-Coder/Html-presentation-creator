@@ -140,7 +140,7 @@ test('Import slides: the mark of an Office table follows the name that table get
     const page = parseDocument('<section class="scene" data-office-table="Pay">Rows</section>' + (linked ? '<section class="scene"><p data-from-table="Pay">1</p></section>' : ''));
     const slides = Array.from(page.querySelectorAll('section.scene'));
     const box = { bringAlong, freshName, cleanName, tables: other => [table(other ? 'theirs' : 'ours')], save() {} };
-    box.bringAlong(slides, {});
+    box.bringAlong(slides, page, null, new Set());
     return [slides[0].getAttribute('data-office-table'), linked ? slides[1].querySelector('p').getAttribute('data-from-table') : null];
   };
   const [mark, link] = marks(true);

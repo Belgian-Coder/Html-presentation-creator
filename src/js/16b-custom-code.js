@@ -99,12 +99,19 @@
         after(ms, fn) { return track(run => setTimeout(() => self.callInVisit(run, fn, [], 'after'), ms), id => clearTimeout(id)); },
         every(ms, fn) { return track(run => setInterval(() => self.callInVisit(run, fn, [], 'every'), Math.max(16, Number(ms) || 0)), id => clearInterval(id)); },
         on(target, type, fn, options) {
-          if (!target || !target.addEventListener) return;
-          track(() => {
+          if (!target || !target.addEventListener || !fn) return;
+          track(run => {
             const capture = typeof options === 'boolean' ? options : !!options?.capture;
-            target.addEventListener(type, fn, options);
-            return capture;
-          }, capture => target.removeEventListener(type, fn, { capture }));
+            if (run && !run.listeners.has(fn)) {
+              run.listeners.set(fn, function (event) {
+                const invoke = () => typeof fn === 'function' ? fn.call(this, event) : fn.handleEvent(event);
+                return self.callInVisit(run, invoke, [], 'on');
+              });
+            }
+            const listener = run ? run.listeners.get(fn) : fn;
+            target.addEventListener(type, listener, options);
+            return { listener, capture };
+          }, ({ listener, capture }) => target.removeEventListener(type, listener, { capture }));
         },
         add(element, parent) { const host = parent || (self.current && self.current.scene) || slide; if (host && element) track(() => host.appendChild(element), () => element.remove()); return element; },
         find(selector) { const root = (self.current && self.current.scene) || slide; return root ? root.querySelector(selector) : null; },
@@ -149,7 +156,7 @@
       this.leave();
       const where = ui('code.whereSlide', { name: scene.dataset.name });
       const empty = () => ({ enter: [], step: [], leave: [] });
-      const run = this.current = { scene, cleanups: [], extra: { deckHooks: empty(), slideHooks: empty() }, deckHooks: this.deckHooks };
+      const run = this.current = { scene, cleanups: [], listeners: new WeakMap(), extra: { deckHooks: empty(), slideHooks: empty() }, deckHooks: this.deckHooks };
       const parent = this.callbackRun;
       this.callbackRun = run;
       try {

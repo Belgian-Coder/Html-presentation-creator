@@ -405,10 +405,10 @@
       const data = dataBlocks.read('deckBlocks', null, copy);
       if (data && Array.isArray(data.blocks)) {
         const holder = copy.createElement('template');
-        const blocks = data.blocks.map(block => {
-          if (!block || typeof block.html !== 'string' || !/data-(from-table|office-table)/i.test(block.html)) return block;
-          holder.innerHTML = block.html;
-          return unlink(holder.content) ? { ...block, html: holder.innerHTML } : block;
+        const blocks = data.blocks.map(master => {
+          if (!master || typeof master.html !== 'string' || !/data-(from-table|office-table)/i.test(master.html)) return master;
+          holder.innerHTML = master.html;
+          return unlink(holder.content) ? { ...master, html: holder.innerHTML } : master;
         });
         if (blocks.some((block, index) => block !== data.blocks[index])) {
           copy.getElementById('deckBlocks').textContent = '\n' + JSON.stringify({ ...data, blocks }, null, 1).replace(/</g, '\\u003c') + '\n';

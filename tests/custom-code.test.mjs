@@ -61,14 +61,14 @@ test('a deck hook cannot register on the next slide after it navigates there', (
   assert.deepEqual([scene.hits, next.hits, timers.size], [0, 1, 0]);
 });
 
-for (const timer of ['after', 'every']) test(timer + ' cannot register on the next slide after it advances', () => {
+for (const source of ['after', 'every', 'listener']) test(source + ' cannot register on the next slide after it advances', () => {
   const { scene, customCode, timers } = scriptedSlide('', `
     show.onEnter(slide => {
       if (slide.dataset.name !== 'one') {
         show.onStep(() => slide.hits++);
         return;
       }
-      show.${timer}(100, () => {
+      ${source === 'listener' ? "show.on(slide, 'advance', () => {" : `show.${source}(100, () => {`}
         slide.redirect();
         show.onStep(() => slide.hits++);
         show.every(100, () => {});
@@ -78,8 +78,9 @@ for (const timer of ['after', 'every']) test(timer + ' cannot register on the ne
   const next = { dataset: { name: 'next' }, hits: 0, querySelector: () => null };
   scene.redirect = () => customCode.enter(next);
   customCode.enter(scene);
-  assert.equal(timers.size, 1);
-  [...timers][0]();
+  assert.equal(timers.size, source === 'listener' ? 0 : 1);
+  if (source === 'listener') scene.dispatchEvent(new Event('advance'));
+  else [...timers][0]();
   customCode.step(next, 1);
   assert.deepEqual([scene.hits, next.hits, timers.size], [0, 1, 0]);
 });

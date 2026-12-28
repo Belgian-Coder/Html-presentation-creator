@@ -272,7 +272,7 @@
         this.takeFilesAlong(inserted, foreignAssets, foreignAnimations, missing);
         // links between them (an agenda, a button to a slide) follow the new names; to a slide that did not come: gone
         remapSlideRefs(inserted, target => names.get(target) || '');
-        runSafely('data tables', () => editorTables.bringAlong(inserted, foreignDocument, nodes => this.takeFilesAlong(nodes, foreignAssets, foreignAnimations, missing)));   // the data tables and reusable blocks the slides use
+        runSafely('data tables', () => editorTables.bringAlong(inserted, foreignDocument, nodes => this.takeFilesAlong(nodes, foreignAssets, foreignAnimations, missing), names));   // the data tables and reusable blocks the slides use
         runSafely('languages', () => editorLanguages.bringAlong(inserted, foreignDocument));   // the languages their texts are translated into
         const talkOf = page => String((page.getElementById('deck') || document.body).getAttribute('data-deck-id') || '').replace(/-copy-[a-z0-9]+$/, '');
         const kept = talkOf(foreignDocument) && talkOf(foreignDocument) === talkOf(this.model) ? Array.from(names.values()) : [];   // (a copy of this same talk: the versions go on with the slides that came back)

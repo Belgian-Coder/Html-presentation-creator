@@ -41,6 +41,11 @@ function cameraTabs(withLocks) {
     MediaRecorder: class { addEventListener() {} start() { if (mode.fail) throw new Error('busy'); } }, videoMimeChoice: () => ({ type: 'video/webm', extension: 'webm' }),
     performance, Blob, sendToPeer() {}, clearInterval() {}, presenter: {}, connectHub: { render() {} },
     idbRun: async (db, name, access, run) => {
+      if (name === 'chunks' && access === 'readonly' && mode.afterChunks) {
+        const pieces = run(chunks);
+        await mode.afterChunks();
+        return pieces;
+      }
       if (name !== 'takes' || access !== 'readwrite') return run(name === 'chunks' ? chunks : takes, chunks);
       const requests = [];
       const value = run({ ...takes, get(id) {
@@ -78,15 +83,18 @@ for (const withLocks of [true, false]) test('11: after reload Save and Delete le
   assert.equal(saved.size, 0);
 });
 
-test('Save skips a camera copy deleted by another presenter after the list was read', async () => {
-  const { open, saved, downloads } = cameraTabs(true), presenter = open();
+for (const when of ['list', 'chunks']) test('Save skips a camera take deleted after reading its ' + when, async () => {
+  const { open, saved, downloads, mode } = cameraTabs(true), presenter = open();
   saved.set('older', { id: 'older', bytes: 4, mime: 'video/webm', kind: 'webm', marks: [1], downloaded: true });
-  const checked = presenter.checkedTakes.bind(presenter);
-  presenter.checkedTakes = async () => {
-    const list = await checked();
-    await open().deleteSaved();
-    return list;
-  };
+  if (when === 'chunks') mode.afterChunks = () => open().deleteSaved();
+  else {
+    const checked = presenter.checkedTakes.bind(presenter);
+    presenter.checkedTakes = async () => {
+      const list = await checked();
+      await open().deleteSaved();
+      return list;
+    };
+  }
   await presenter.save();
   assert.deepEqual(downloads, []);
   assert.equal(saved.size, 0);

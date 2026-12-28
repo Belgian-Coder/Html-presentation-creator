@@ -115,10 +115,11 @@ test('replacing a picture twice: the second one also reaches a model that holds 
   assert.equal(attributes['data-credit'], undefined);
 });
 
-test('Save can take a replacement made after the presenter resets an earlier swap', async () => {
+for (const reopen of [false, true]) test('Save takes a replacement made after Reset, reopened ' + reopen, async () => {
   const page = parseDocument('<div><img id="live"><img id="model" data-asset="original"></div>');
   const model = page.getElementById('model'), assets = {}, sent = [];
-  const item = { key: 'k', element: page.getElementById('live'), original: 'original', restoreSrc: 'original' };
+  const live = () => ({ key: 'k', element: page.getElementById('live'), original: 'original', restoreSrc: 'original' });
+  let item = live();
   const { imageSwaps } = load(['imageSwaps', 'fingerprintOf', 'djb2', 'dropPictureCredit'], {
     collectImageItems: () => [{ key: item.key, element: model, original: model.getAttribute('data-asset') }],
     addAsset: (files, url) => { files[url] = url; return url; },
@@ -128,7 +129,9 @@ test('Save can take a replacement made after the presenter resets an earlier swa
     sendToPeer: (kind, message) => { sent.push(message); },
   });
   imageSwaps.items = [item];
-  imageSwaps.useStore = async () => false;
+  const records = new Map();
+  const store = { get: key => records.get(key), put: (record, key) => records.set(key, record), delete: key => records.delete(key) };
+  imageSwaps.useStore = async (mode, action) => reopen ? action(store) : false;
   const swap = url => imageSwaps.replace(item, { type: 'image/png', name: 'picture.png', url });
   const first = 'data:image/png;base64,Zmlyc3Q=', second = 'data:image/png;base64,c2Vjb25k';
   swap(first);
@@ -136,10 +139,18 @@ test('Save can take a replacement made after the presenter resets an earlier swa
   imageSwaps.putInto({}, assets);
   assert.equal(model.getAttribute('data-asset'), first);
   await imageSwaps.reset(item);
+  if (reopen) {
+    imageSwaps.swapped.clear();
+    item = live();
+    imageSwaps.items = [item];
+    await imageSwaps.loadSaved();
+    assert.equal(imageSwaps.swapped.has(item.key), false);
+  }
   swap(second);
   await until(() => sent.length === 3);
   imageSwaps.swapped.clear();
-  imageSwaps.onPeerMessage(sent[2]);
+  if (reopen) await imageSwaps.loadSaved();
+  else imageSwaps.onPeerMessage(sent[2]);
   imageSwaps.putInto({}, assets);
   assert.equal(model.getAttribute('data-asset'), second);
 });

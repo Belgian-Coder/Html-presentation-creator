@@ -242,13 +242,21 @@
         const probe = new Image();
         probe.src = reader.result;
         try { await probe.decode(); } catch (error) { showToast(ui('toast.notAnImage')); return; }   // (damaged, or a format this browser cannot show: the old picture stays)
+        const resetKey = 'reset:' + item.key, original = fingerprintOf(item.original);
+        // A draft may still contain the earlier replacement after the page reloads.
+        const resetRecord = this.swapped.has(item.key) || item.resetPredecessors ? null
+          : await this.useStore('readonly', store => store.get(resetKey));
         const before = this.swapped.get(item.key);   // (the editor's model may hold an earlier replacement: it is replaced too)
-        const earlier = before ? (before.earlier || []).concat(fingerprintOf(before.dataUrl)) : item.resetPredecessors || [];
+        const predecessors = resetRecord?.original === original && Array.isArray(resetRecord.earlier) ? resetRecord.earlier : [];
+        const earlier = before ? (before.earlier || []).concat(fingerprintOf(before.dataUrl)) : item.resetPredecessors || predecessors;
         const revision = 'swap-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
-        const record = { original: fingerprintOf(item.original), earlier, dataUrl: reader.result, fileName: file.name, revision };
+        const record = { original, earlier, dataUrl: reader.result, fileName: file.name, revision };
         this.swapped.set(item.key, record);
         item.element.setAttribute('src', record.dataUrl);
-        const saved = await this.useStore('readwrite', store => store.put(record, item.key));
+        const saved = await this.useStore('readwrite', store => {
+          store.delete(resetKey);
+          return store.put(record, item.key);
+        });
         // saved: the other window reads it from the database; not saved: it gets the image in the message
         sendToPeer('image', saved === false ? { key: item.key, dataUrl: record.dataUrl, fileName: record.fileName, revision, earlier } : { key: item.key });
         afterImagesChanged();
@@ -278,7 +286,12 @@
       if (before && before.dataUrl) item.resetPredecessors = (before.earlier || []).concat(fingerprintOf(before.dataUrl));
       this.swapped.delete(item.key);
       item.element.setAttribute('src', item.restoreSrc);
-      await this.useStore('readwrite', store => store.delete(item.key));
+      await this.useStore('readwrite', store => {
+        if (before && before.dataUrl) {
+          store.put({ original: fingerprintOf(item.original), earlier: item.resetPredecessors }, 'reset:' + item.key);
+        }
+        return store.delete(item.key);
+      });
       sendToPeer('image', { key: item.key });
       afterImagesChanged();
       if (held) showToast(ui('toast.imageResetHeld'));

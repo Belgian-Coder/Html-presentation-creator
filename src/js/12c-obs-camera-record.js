@@ -208,13 +208,16 @@
           const number = list.length > 1 ? '-' + (index + 1) : '';
           const stem = outputStem(pageFileStem() || fileStem(shownTitle()), 'camera') + number + (take.incomplete ? '-partial' : '');
           const type = take.mime.split(';')[0];
-          downloadFile(stem + '.' + take.kind, new Blob(pieces.map(piece => piece.blob), { type }), type);
-          if (take.marks.length) downloadFile(stem + '.csv', cameraMarksCsv(take.marks), 'text/csv');
-          requested.push(take);
           try {
             await idbRun(database, 'takes', 'readwrite', store => {
               const kept = store.get(take.id);
-              kept.onsuccess = () => { if (kept.result) store.put({ ...take, downloaded: true }); };
+              kept.onsuccess = () => {
+                if (!kept.result) return;
+                downloadFile(stem + '.' + take.kind, new Blob(pieces.map(piece => piece.blob), { type }), type);
+                if (take.marks.length) downloadFile(stem + '.csv', cameraMarksCsv(take.marks), 'text/csv');
+                requested.push(take);
+                store.put({ ...take, downloaded: true });
+              };
             });
           } catch (error) { /* A full disk must not prevent the remaining downloads. */ }
         }
