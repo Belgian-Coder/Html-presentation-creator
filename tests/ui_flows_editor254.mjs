@@ -216,6 +216,8 @@ async function chapters({ call, evaluate, sleep, check, problems, startEditor, k
     if (head) {
       await mouse('mouseMoved', head.fold[0], head.fold[1], { button: 'none' }); await mouse('mousePressed', head.fold[0], head.fold[1]); await mouse('mouseReleased', head.fold[0], head.fold[1]); await sleep(600);
       const shut = await state();
+      head.label = await evaluate(`(h => { h.scrollIntoView({ block: 'center' }); const l = h.querySelector('.editor-chapter-label').getBoundingClientRect(); return [l.x + 4, l.y + l.height / 2]; })(${line('e254-a1')}.querySelector('.editor-chapter-head'))`);   // (B205: folding shortens the list, which can move the head: its name is found again)
+      await sleep(300);   // (fixed: a press right after the fold's would count as its double-click)
       await mouse('mouseMoved', head.label[0], head.label[1], { button: 'none' });
       await mouse('mousePressed', head.label[0], head.label[1]); await mouse('mouseReleased', head.label[0], head.label[1]);
       await mouse('mousePressed', head.label[0], head.label[1], { clickCount: 2 }); await mouse('mouseReleased', head.label[0], head.label[1], { clickCount: 2 }); await sleep(500);
