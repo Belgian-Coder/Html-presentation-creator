@@ -187,7 +187,9 @@ test('omitting slides removes unreadable private libraries without damaging the 
 
 test('a scoped copy drops the Office table containing omitted rows', () => {
   const doc = parseDocument(`<div id="deck"><div id="stage">
-    <section class="scene" data-name="a">Public</section>
+    <section class="scene" data-name="a">Public
+      <span data-from-table="Pay" data-from-column="Pay" data-from-row="Public">123</span>
+    </section>
     <section class="scene" data-name="b">Private</section>
     </div><script id="deckTables">{"tables":[]}</script></div>`);
   const { officeImport } = load(['officeImport'], { editorTables: {
@@ -203,24 +205,29 @@ test('a scoped copy drops the Office table containing omitted rows', () => {
   officeImport.keepTables(plans, 'pay.docx', new Map(plans.map((plan, i) => [plan, scenes[i]])));
   const self = { ...context, model: doc, browserSettingsInto: () => null };
   assert.match(self.serialize({ newFile: true }), /Confidential/);
-  assert.doesNotMatch(self.serialize({ newFile: true, scope: { names: ['a'] } }), /Confidential/);
+  const copy = self.serialize({ newFile: true, scope: { names: ['a'] } });
+  assert.doesNotMatch(copy, /Confidential|data-from-table|data-office-table/);
+  assert.match(copy, /<span>123<\/span>/);
+  assert.match(doc.outerHTML, /data-from-table="Pay"/);
 });
 
 test('editable and Show pack copies keep the selected version duration', () => {
   const { exportScope } = load(['exportScope'], { fileSlug: String });
   for (const prior of [null, '30']) {
-    const doc = parseDocument(FIXTURE);
-    if (prior) doc.getElementById('deck').setAttribute('data-talk-minutes', prior);
-    const self = { ...context, model: doc, browserSettingsInto: () => null };
-    const scope = exportScope.scopeOf({
-      scenes: [doc.querySelector('section.scene')],
-      route: { name: 'Short', minutes: 5 },
-    });
-    for (const options of [{ newFile: true }, { withoutEditor: true, showPack: true }]) {
-      const { copy } = self.finishCopy({ ...options, scope });
-      assert.equal(copy.getElementById('deck').getAttribute('data-talk-minutes'), '5');
+    for (const [minutes, want] of [[5, '5'], [0, null]]) {
+      const doc = parseDocument(FIXTURE);
+      if (prior) doc.getElementById('deck').setAttribute('data-talk-minutes', prior);
+      const self = { ...context, model: doc, browserSettingsInto: () => null };
+      const scope = exportScope.scopeOf({
+        scenes: [doc.querySelector('section.scene')],
+        route: { name: 'Short', minutes },
+      });
+      for (const options of [{ newFile: true }, { withoutEditor: true, showPack: true }]) {
+        const { copy } = self.finishCopy({ ...options, scope });
+        assert.equal(copy.getElementById('deck').getAttribute('data-talk-minutes'), want);
+      }
+      assert.equal(doc.getElementById('deck').getAttribute('data-talk-minutes'), prior);
     }
-    assert.equal(doc.getElementById('deck').getAttribute('data-talk-minutes'), prior);
   }
 });
 
@@ -259,3 +266,46 @@ test('44: saving with broken ASSETS ignores non-array rehearsal metadata', () =>
     context.rehearsalAudio = before;
   }
 });
+
+test('a scoped copy drops an Office table even when a kept slide or unused master links to it', () => {
+  const doc = parseDocument(`<div id="deck"><div id="stage">
+    <section class="scene" data-name="a"><p data-from-table="Pay">Public</p></section>
+    <section class="scene" data-name="b" data-office-table="Pay">Private</section>
+    </div>
+    <script id="deckTables">{"tables":[{"name":"Pay","columns":["Name"],"rows":[["Public"],["Confidential"]]}]}</script>
+    <script id="deckBlocks">{"blocks":[{"name":"Master","html":"<p data-from-table=\\"Pay\\">M</p>"}]}</script></div>`);
+  const self = { ...context, model: doc, browserSettingsInto: () => null };
+  assert.doesNotMatch(self.serialize({ newFile: true, scope: { names: ['a'] } }), /Confidential/);
+  assert.match(self.serialize({ newFile: true }), /Confidential/);
+});
+for (const split of [false, true]) test('a scoped copy drops renamed Office rows after importing slides into another deck, split ' + split, () => {
+  const unrelated = { name: 'Pay', columns: ['Name'], rows: [['Local row']] };
+  const imported = { name: 'Pay', columns: ['Name'], rows: [['Public'], ['Confidential']] };
+  const doc = parseDocument(`<div id="deck"><div id="stage">
+    <section class="scene" data-name="a"><span data-from-table="Pay">123</span></section>
+    <section class="scene" data-name="b" data-office-table="Pay">Private</section>
+    </div><script id="deckTables">{"tables":[]}</script></div>`);
+  const foreign = parseDocument('<div id="stage">' + doc.getElementById('stage').innerHTML + '</div>');
+  const { bringAlong, freshName, cleanName } = load(['bringAlong', 'freshName', 'cleanName'].map(name => [name, '19c-tables-changes.js']),
+    { ui: key => key, editorBlocks: { list: () => [], save() {} } });
+  let tables = [unrelated];
+  const box = {
+    bringAlong, freshName, cleanName,
+    tables: other => other === foreign ? [imported] : tables.slice(),
+    save: next => { tables = next; doc.getElementById('deckTables').textContent = JSON.stringify({ tables }); },
+  };
+  const slides = Array.from(doc.querySelectorAll('section.scene'));
+  const bring = group => box.bringAlong(group, foreign, null, new Set(group.map(scene => scene.getAttribute('data-name'))));
+  if (split) {
+    bring([slides[1]]);
+    bring([slides[0]]);
+  } else bring(slides);
+  const self = { ...context, model: doc, browserSettingsInto: () => null };
+  const copy = self.serialize({ newFile: true, scope: { names: ['a'] } });
+  assert.doesNotMatch(copy, /Confidential/);
+  assert.match(copy, /Local row/);
+  assert.match(copy, /<span>123<\/span>/);
+  const whole = self.serialize({ newFile: true });
+  if (split) assert.doesNotMatch(whole, /Confidential/); else assert.match(whole, /Confidential/);
+});
+

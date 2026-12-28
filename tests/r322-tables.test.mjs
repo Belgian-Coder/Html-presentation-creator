@@ -124,6 +124,15 @@ test('Brand: the note of the used theme is shown also when the window was opened
   assert.equal(toast, 'brand.themeUsed font');
 });
 
+test('Data tables › Delete: the slides of an imported table lose their mark, so a new table of that name is not dropped with them', () => {
+  const page = parseDocument('<div id="stage"><section class="scene" data-office-table="Pay"></section></div>');
+  const changedNodes = new Set();
+  const { editorTables } = load(['editorTables'], { editor: { modelStage: () => page.getElementById('stage'), changedNodes }, editorBlocks: { list: () => [], save() {} } });
+  editorTables.follow.call({ usersOf: () => [] }, [], { was: 'Pay', table: 'Pay', deleted: true });
+  assert.equal(page.getElementById('stage').querySelector('section.scene').hasAttribute('data-office-table'), false);
+  assert.equal(changedNodes.size, 1);
+});
+
 test('Import slides: the mark of an Office table follows the name that table gets here', () => {
   const { bringAlong, freshName, cleanName } = load(['bringAlong', 'freshName', 'cleanName'].map(name => [name, '19c-tables-changes.js']), { editorBlocks: { list: () => [], save() {} }, ui: key => key });
   const table = value => ({ name: 'Pay', columns: ['Who', 'Sum'], rows: [['Ann', value]] });
@@ -131,7 +140,7 @@ test('Import slides: the mark of an Office table follows the name that table get
     const page = parseDocument('<section class="scene" data-office-table="Pay">Rows</section>' + (linked ? '<section class="scene"><p data-from-table="Pay">1</p></section>' : ''));
     const slides = Array.from(page.querySelectorAll('section.scene'));
     const box = { bringAlong, freshName, cleanName, tables: other => [table(other ? 'theirs' : 'ours')], save() {} };
-    box.bringAlong(slides, {});
+    box.bringAlong(slides, page, null, new Set());
     return [slides[0].getAttribute('data-office-table'), linked ? slides[1].querySelector('p').getAttribute('data-from-table') : null];
   };
   const [mark, link] = marks(true);

@@ -5,9 +5,11 @@ import { load } from './helpers.mjs';
 /** Revisit a scripted slide with a real event target and a count of pending timers. */
 function scriptedSlide(script, deck = '') {
   const timers = new Set();
+  const schedule = fn => { timers.add(fn); return fn; };
+  const cancel = id => timers.delete(id);
   const { customCode } = load(['customCode'], {
     location: { search: '' }, ui: String, byId: () => ({ textContent: deck }),
-    setInterval(fn) { timers.add(fn); return fn; }, clearInterval: id => timers.delete(id),
+    setInterval: schedule, clearInterval: cancel, setTimeout: schedule, clearTimeout: cancel,
   });
   const scene = Object.assign(new EventTarget(), {
     dataset: { name: 'one' }, hits: 0, leaves: 0, querySelector: () => ({ textContent: script }),
@@ -37,6 +39,50 @@ test('a hook registered during dispatch starts at the next click', () => {
   assert.equal(scene.hits, 0);
   customCode.step(scene, 2);
   assert.equal(scene.hits, 1);
+});
+
+test('a deck hook cannot register on the next slide after it navigates there', () => {
+  const { scene, customCode, timers } = scriptedSlide('', `
+    show.onEnter(slide => {
+      if (slide.dataset.name === 'next') show.onStep(() => slide.hits++);
+    });
+    show.onStep((step, slide) => {
+      if (slide.dataset.name !== 'one') return;
+      slide.redirect();
+      show.onStep(() => slide.hits++);
+      show.every(100, () => {});
+    });
+  `);
+  const next = { dataset: { name: 'next' }, hits: 0, querySelector: () => null };
+  scene.redirect = () => customCode.enter(next);
+  customCode.enter(scene);
+  customCode.step(scene, 1);
+  customCode.step(next, 1);
+  assert.deepEqual([scene.hits, next.hits, timers.size], [0, 1, 0]);
+});
+
+for (const source of ['after', 'every', 'listener']) test(source + ' cannot register on the next slide after it advances', () => {
+  const { scene, customCode, timers } = scriptedSlide('', `
+    show.onEnter(slide => {
+      if (slide.dataset.name !== 'one') {
+        show.onStep(() => slide.hits++);
+        return;
+      }
+      ${source === 'listener' ? "show.on(slide, 'advance', () => {" : `show.${source}(100, () => {`}
+        slide.redirect();
+        show.onStep(() => slide.hits++);
+        show.every(100, () => {});
+      });
+    });
+  `);
+  const next = { dataset: { name: 'next' }, hits: 0, querySelector: () => null };
+  scene.redirect = () => customCode.enter(next);
+  customCode.enter(scene);
+  assert.equal(timers.size, source === 'listener' ? 0 : 1);
+  if (source === 'listener') scene.dispatchEvent(new Event('advance'));
+  else [...timers][0]();
+  customCode.step(next, 1);
+  assert.deepEqual([scene.hits, next.hits, timers.size], [0, 1, 0]);
 });
 
 test('cleanup uses the capture flag from each installation', () => {

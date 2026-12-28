@@ -201,17 +201,28 @@
       if (!list.length) { if (!fresh) showToast(ui('obs.rec.none')); return; }   // (after a failed start the reason stays on screen)
       try {
         const database = await this.database();
+        const requested = [];
         for (const [index, take] of list.entries()) {
           const pieces = await idbRun(database, 'chunks', 'readonly', store => store.getAll(IDBKeyRange.bound([take.id, 0], [take.id, Infinity])));
+          if (!pieces.length) continue;
           const number = list.length > 1 ? '-' + (index + 1) : '';
           const stem = outputStem(pageFileStem() || fileStem(shownTitle()), 'camera') + number + (take.incomplete ? '-partial' : '');
           const type = take.mime.split(';')[0];
-          downloadFile(stem + '.' + take.kind, new Blob(pieces.map(piece => piece.blob), { type }), type);
-          if (take.marks.length) downloadFile(stem + '.csv', cameraMarksCsv(take.marks), 'text/csv');
-          try { await idbRun(database, 'takes', 'readwrite', store => store.put({ ...take, downloaded: true })); }
-          catch (error) { /* A full disk must not prevent the remaining downloads. */ }
+          try {
+            await idbRun(database, 'takes', 'readwrite', store => {
+              const kept = store.get(take.id);
+              kept.onsuccess = () => {
+                if (!kept.result) return;
+                downloadFile(stem + '.' + take.kind, new Blob(pieces.map(piece => piece.blob), { type }), type);
+                if (take.marks.length) downloadFile(stem + '.csv', cameraMarksCsv(take.marks), 'text/csv');
+                requested.push(take);
+                store.put({ ...take, downloaded: true });
+              };
+            });
+          } catch (error) { /* A full disk must not prevent the remaining downloads. */ }
         }
-        showToast(ui(list.some(take => take.incomplete) ? 'obs.rec.partialSaved' : 'obs.rec.saved'));
+        if (requested.length) showToast(ui(requested.some(take => take.incomplete) ? 'obs.rec.partialSaved' : 'obs.rec.saved'));
+        else if (!fresh) showToast(ui('obs.rec.none'));
       } catch (error) { showToast(ui('obs.rec.failed')); }
     },
     /** Frees the room of the downloaded recordings, once the person says their files are there; one not downloaded stays. */

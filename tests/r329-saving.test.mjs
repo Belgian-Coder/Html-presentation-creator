@@ -18,6 +18,7 @@ const swaps = written => ({ swapped: new Map([['a#0', { dataUrl: 'data:new', fil
   written.push(copy);
   const image = copy.getElementById('stage').querySelector('img');
   image.setAttribute('data-asset', 'img/new.png');
+  return ['a#0'];
 } });
 
 test('Save a copy without the editor leaves a picture swap out when the ASSETS block cannot be read', () => {

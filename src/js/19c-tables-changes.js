@@ -48,8 +48,8 @@
         return true;
       };
       editor.modelStage().querySelectorAll('section.scene[data-office-table]').forEach(scene => {   // the slides an imported table came from
-        if (scene.getAttribute('data-office-table') !== info.was || info.table === info.was || info.deleted) return;
-        scene.setAttribute('data-office-table', info.table);
+        if (scene.getAttribute('data-office-table') !== info.was || (!info.deleted && info.table === info.was)) return;
+        if (info.deleted) scene.removeAttribute('data-office-table'); else scene.setAttribute('data-office-table', info.table);
         editor.changedNodes.add(scene);
       });
       const hosts = this.usersOf(info.was);
@@ -137,15 +137,20 @@
     /** Slides imported from another file (`other`, its document): the tables and reusable blocks they use come along (also the ones
         their blocks use). A name this file already has for other content gets a new name ("sales (imported)"); the slides and the
         imported masters follow (through the DOM: a name may hold $ or quotes). Inside the import's undo step. */
-    bringAlong(slides, other, takeFiles) {
+    bringAlong(slides, other, takeFiles, names) {
       if (!other) return;
       const holders = (nodes, attribute) => nodes.flatMap(node => [node].concat(Array.from(node.querySelectorAll('[' + attribute + ']')))).filter(node => node.hasAttribute && node.hasAttribute(attribute));
       const ours = this.tables(), theirs = this.tables(other);
       const kept = editorBlocks.list(), foreign = editorBlocks.list(other);
       const tableNames = new Map(), blockNames = new Map();   // the names in the other file -> what they are called here
+      const cutOfficeTables = new Set();
+      other.querySelectorAll('#stage section.scene[data-office-table]').forEach(scene => {
+        if (!names.has(scene.getAttribute('data-name'))) cutOfficeTables.add(scene.getAttribute('data-office-table'));
+      });
       // the table `name` of the other file: the same numbers here under any name, or its own name, or a new name; null when the other file has none
       const tableHere = name => {
         if (tableNames.has(name)) return tableNames.get(name);
+        if (cutOfficeTables.has(name)) return null;
         const source = theirs.find(table => table.name === name);
         if (!source) { tableNames.set(name, null); return null; }
         const same = table => JSON.stringify([table.columns, table.rows]) === JSON.stringify([source.columns, source.rows]);
@@ -154,6 +159,13 @@
         if (!target) { target = Object.assign({}, source, { name: this.freshName(name + ' (' + ui('data.imported') + ')', ours.map(table => table.name)) }); ours.push(target); }
         tableNames.set(name, target.name);
         return target.name;
+      };
+      const followTable = node => {
+        const name = node.getAttribute('data-from-table'), target = tableHere(name);
+        if (target !== null) node.setAttribute('data-from-table', target);
+        else if (cutOfficeTables.has(name)) {
+          ['data-from-table', 'data-from-column', 'data-from-row'].forEach(attr => node.removeAttribute(attr));
+        }
       };
       // the block `name` of the other file: here under the same name (same master), its own name, or a new name; its master follows the names of here
       const blockHere = name => {
@@ -164,7 +176,7 @@
         blockNames.set(name, name);   // (a block that holds itself stops here)
         const markupFor = wanted => editorBlocks.markupEdit(source.html, content => {
           if (takeFiles) takeFiles(Array.from(content.children));   // (the master's pictures and animations follow the names of here, as the slides' do)
-          holders(Array.from(content.children), 'data-from-table').forEach(node => { const target = tableHere(node.getAttribute('data-from-table')); if (target !== null) node.setAttribute('data-from-table', target); });
+          holders(Array.from(content.children), 'data-from-table').forEach(followTable);
           holders(Array.from(content.children), 'data-block').forEach(node => {
             if (node === content.firstElementChild) { node.setAttribute('data-block', wanted); return; }
             const target = blockHere(node.getAttribute('data-block'));
@@ -182,11 +194,11 @@
         blockNames.set(name, target.name);
         return target.name;
       };
-      holders(slides, 'data-from-table').forEach(node => { const target = tableHere(node.getAttribute('data-from-table')); if (target !== null) node.setAttribute('data-from-table', target); });
+      holders(slides, 'data-from-table').forEach(followTable);
       holders(slides, 'data-block').forEach(node => { const target = blockHere(node.getAttribute('data-block')); if (target !== null) node.setAttribute('data-block', target); });
       holders(slides, 'data-office-table').forEach(node => {   // (the table its rows came from, by its name here; no such table here: no mark)
         const name = node.getAttribute('data-office-table'), source = theirs.find(table => table.name === name), cells = table => JSON.stringify([table.columns, table.rows]);
-        const target = tableNames.get(name) || (source && (ours.find(table => cells(table) === cells(source)) || {}).name);
+        const target = cutOfficeTables.has(name) ? null : tableNames.get(name) || (source && (ours.find(table => cells(table) === cells(source)) || {}).name);
         if (target) node.setAttribute('data-office-table', target); else node.removeAttribute('data-office-table');
       });
       this.save(ours);

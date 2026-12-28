@@ -164,8 +164,8 @@
     return text.length + ':' + djb2(text, 7).toString(36);   // (every 7th character is enough here)
   }
 
-  /** What the editor remembers of a swap it took, so another picture under the same name and size is new. */
-  function swapMark(record) { return djb2(record.dataUrl) + '|' + record.dataUrl.length + '|' + record.fileName; }   // (every character: a changed colour counts)
+  /** Identify a swap action, including records from before revisions were stored. */
+  function swapMark(record) { return record.revision || (djb2(record.dataUrl) + '|' + record.dataUrl.length + '|' + record.fileName); }
 
   /** A picture that got another file loses the credit of the old one (the text and the line under it). */
   function dropPictureCredit(image) {
@@ -242,14 +242,23 @@
         const probe = new Image();
         probe.src = reader.result;
         try { await probe.decode(); } catch (error) { showToast(ui('toast.notAnImage')); return; }   // (damaged, or a format this browser cannot show: the old picture stays)
+        const resetKey = 'reset:' + item.key, original = fingerprintOf(item.original);
+        // A draft may still contain the earlier replacement after the page reloads.
+        const resetRecord = this.swapped.has(item.key) || item.resetPredecessors ? null
+          : await this.useStore('readonly', store => store.get(resetKey));
         const before = this.swapped.get(item.key);   // (the editor's model may hold an earlier replacement: it is replaced too)
-        const earlier = before ? (before.earlier || []).concat(fingerprintOf(before.dataUrl)) : [];
-        const record = { original: fingerprintOf(item.original), earlier, dataUrl: reader.result, fileName: file.name };
+        const predecessors = resetRecord?.original === original && Array.isArray(resetRecord.earlier) ? resetRecord.earlier : [];
+        const earlier = before ? (before.earlier || []).concat(fingerprintOf(before.dataUrl)) : item.resetPredecessors || predecessors;
+        const revision = 'swap-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+        const record = { original, earlier, dataUrl: reader.result, fileName: file.name, revision };
         this.swapped.set(item.key, record);
         item.element.setAttribute('src', record.dataUrl);
-        const saved = await this.useStore('readwrite', store => store.put(record, item.key));
+        const saved = await this.useStore('readwrite', store => {
+          store.delete(resetKey);
+          return store.put(record, item.key);
+        });
         // saved: the other window reads it from the database; not saved: it gets the image in the message
-        sendToPeer('image', saved === false ? { key: item.key, dataUrl: record.dataUrl } : { key: item.key });
+        sendToPeer('image', saved === false ? { key: item.key, dataUrl: record.dataUrl, fileName: record.fileName, revision, earlier } : { key: item.key });
         afterImagesChanged();
         showToast(ui(saved === false ? 'toast.imageNotSaved' : 'toast.imageReplaced', { file: file.name }));
       };
@@ -261,7 +270,8 @@
       const item = this.itemByKey(key);
       if (!item) return;
       if (typeof payload.dataUrl === 'string' && payload.dataUrl.startsWith('data:image/')) {   // not saved in the database
-        this.swapped.set(key, { original: fingerprintOf(item.original), dataUrl: payload.dataUrl, fileName: '' });
+        const earlier = Array.isArray(payload.earlier) ? payload.earlier : [];
+        this.swapped.set(key, { original: fingerprintOf(item.original), dataUrl: payload.dataUrl, fileName: payload.fileName || '', revision: payload.revision, earlier });
         item.element.setAttribute('src', payload.dataUrl);
         afterImagesChanged();
         return;
@@ -271,10 +281,17 @@
     /** Back to the image of the file. */
     async reset(item) {
       // the editor may hold the replacement already, with no original kept: the reset is for this screen only, so it says so
-      const held = this.swapped.has(item.key) && hasEditor() && !!(editor.applied && hasOwn(editor.applied.swaps, item.key));
+      const before = this.swapped.get(item.key);
+      const held = before && hasEditor() && !!(editor.applied && hasOwn(editor.applied.swaps, item.key));
+      if (before && before.dataUrl) item.resetPredecessors = (before.earlier || []).concat(fingerprintOf(before.dataUrl));
       this.swapped.delete(item.key);
       item.element.setAttribute('src', item.restoreSrc);
-      await this.useStore('readwrite', store => store.delete(item.key));
+      await this.useStore('readwrite', store => {
+        if (before && before.dataUrl) {
+          store.put({ original: fingerprintOf(item.original), earlier: item.resetPredecessors }, 'reset:' + item.key);
+        }
+        return store.delete(item.key);
+      });
       sendToPeer('image', { key: item.key });
       afterImagesChanged();
       if (held) showToast(ui('toast.imageResetHeld'));
@@ -324,13 +341,15 @@
     /** "Save a copy": the swapped images written into the copy. */
     writeInto(copyDocument, onlyKeys) {   // onlyKeys: just these images (the editor takes each change once)
       const copyStage = copyDocument.getElementById('stage');
-      if (!copyStage || !this.swapped.size) return;
+      if (!copyStage || !this.swapped.size) return [];
       const assets = readAssetsOf(copyDocument);
-      this.putInto(copyStage, assets, onlyKeys);
+      const written = this.putInto(copyStage, assets, onlyKeys);
       writeAssetsOf(copyDocument, pruneAssetsOf(copyDocument, assets));
+      return written;
     },
     /** Names the swapped images in the slides of `copyStage` and adds their files to `assets`. */
-    putInto(copyStage, assets, onlyKeys) {
+    putInto(copyStage, assets, onlyKeys) {   // the keys whose swap went in
+      const written = [];
       collectImageItems(copyStage, assets).forEach(item => {
         if (onlyKeys && !onlyKeys.includes(item.key)) return;
         const record = this.swapped.get(item.key);
@@ -341,7 +360,9 @@
         // the new image goes into the ASSETS block; the slide only names it
         item.element.setAttribute('data-asset', addAsset(assets, record.dataUrl, item.key.replace('#', '-')));
         item.element.removeAttribute('src');
+        written.push(item.key);
       });
+      return written;
     },
 
     /* ---- Drag and drop on the large slide of the presenter view ---- */
