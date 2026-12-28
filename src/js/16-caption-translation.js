@@ -174,7 +174,7 @@
       } catch (error) { created = Promise.reject(error); }
       if (downloading) item.state = 'downloading';
       const done = item.pending = created.then(translator => {
-        if (this.source() !== source) { if (translator.destroy) translator.destroy(); return; }
+        if (this.source() !== source || this.items[code] !== item || item.pending !== done) { if (translator.destroy) translator.destroy(); return; }
         if (watch && !watch.current()) { if (translator.destroy) translator.destroy(); return; }   // (Try again replaced this try and aborted its signal: its translator is of no use)
         if (watch) watch.done(); else downloadWatch.forget(id);   // (ready: no note. Never abort this try's own signal: it is the translator's too, and would end it at once)
         if (item.translator) { if (translator.destroy && translator !== item.translator) translator.destroy(); return; }   // (an older try that came in after all)
@@ -184,6 +184,7 @@
         if (liveCaptions.on && liveCaptions.shown && performance.now() - liveCaptions.heardAt < CONFIG.captions.hideAfterMs) this.request(liveCaptions.shown);   // (the line on show is translated now, also into this language: it never waits for the next words)
         if (downloading) showToast(ui('captions.translate.ready', { language: this.nameOf(code) }));
       }, error => {
+        if (this.source() !== source || this.items[code] !== item || item.pending !== done) return;
         if (watch && !watch.current()) return;   // (Try again replaced this try)
         item.state = 'downloadable';
         if (error && error.name === 'NotAllowedError') {   // (no click yet: made at the next click or key press, never left out)

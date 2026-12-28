@@ -9,7 +9,7 @@
      The old commands stay in the File menu and in "find an action". */
   const SHARE_CARDS = [
     // safeFirst: the window always opens this card on its first choice (round 244: Send to the audience on Slides only, never on the notes made last time)
-    // { id, icon, badge (the file type on the picture; badges: another one for a variant), pic (its shape), variants: [[id, label key, command, serialize options (cueSheet: it also holds the cue sheet), when?]], needs? (why it cannot be made now), fix? ([command, label key]: the tool that makes it possible), language?, more?, go? }
+    // { id, icon, badge (the file type on the picture; badges: another one for a variant), pic (its shape), variants: [[id, label key, command, serialize options (cueSheet: it also holds the cue sheet), when?]], needs? (why it cannot be made now), fix? ([command, label key]: the tool that makes it possible), language?, more?, go?, opensTab?, saveButton? }
     { id: 'audience', icon: 'send', badge: 'HTML', pic: 'slide', safeFirst: true, go: 'share.audience.save', more: ['export-slides-only', 'share.audience.choose', 'slides'], variants: [
       ['slides', 'share.audience.slides', () => editor.exportWithout({ editor: true, presenter: true }), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],   // (first: a copy for others carries no speaker notes unless you choose so)
       ['notes', 'share.audience.notes', 'export-clean', { withoutEditor: true }]] },
@@ -18,11 +18,11 @@
       ['ink', 'share.feedback.withInk', () => editorReview.exportCopy(true), { review: true, withInk: true }, () => editorInk.hasKept()]] },   // (drawings kept from a talk: left out unless chosen)
     // round 298: the narrated lesson is the first card under More formats, always a full card; with no narration yet its button records one (fixInCard)
     { id: 'selfrunning', icon: 'video', badge: 'HTML', pic: 'slide', fixInCard: true, needs: () => (editorNarration.copyHasNarration() ? '' : ui('share.selfrunning.why')), fix: ['narration', 'share.selfrunning.fix'], variants: [['one', '', 'narrated-copy', { narrated: true }]] },
-    { id: 'elsewhere', icon: 'package', badge: 'ZIP', pic: 'stack', asks: true, variants: [['one', '', 'show-pack', { withoutEditor: true, cueSheet: true }]] },
+    { id: 'elsewhere', saveButton: '.pack-save', icon: 'package', badge: 'ZIP', pic: 'stack', asks: true, variants: [['one', '', 'show-pack', { withoutEditor: true, cueSheet: true }]] },
     { id: 'language', icon: 'globe', badge: 'HTML', pic: 'slide', language: true, needs: () => (editorLanguages.list().length ? '' : ui('share.language.why')), fix: ['language-add', 'share.language.fix'], variants: [
       ['view', 'share.language.view', sel => editorLanguages.saveOne(sel.language, true), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
       ['edit', 'share.language.edit', sel => editorLanguages.saveOne(sel.language, false), { newFile: true }]] },
-    { id: 'print', icon: 'printer', badge: 'PDF', pic: 'page', go: 'share.print', variants: [
+    { id: 'print', opensTab: true, icon: 'printer', badge: 'PDF', pic: 'page', go: 'share.print', variants: [
       ['slides', 'share.print.slides', 'export-pdf', { previewCopy: true, withoutEditor: true, withoutNotes: true }],
       ['handout', 'share.print.handout', 'print-handout', { previewCopy: true, withoutEditor: true }],
       ['lines', 'share.print.lines', 'print-lines', { previewCopy: true, withoutEditor: true, withoutNotes: true }],
@@ -32,10 +32,10 @@
       ['carousel', 'share.images.carousel', 'export-carousel', { previewCopy: true, withoutNotes: true }],
       ['thumbnail', 'share.images.thumbnail', 'export-thumbnail', { previewCopy: true, withoutNotes: true }],
       ['pptx', 'share.images.pptx', 'export-pptx', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }]] },   // (PowerPoint: a picture per slide with its title; the speaker notes only when ticked in its window)
-    { id: 'video', icon: 'video', badge: 'MP4', pic: 'slide', go: 'video.record', needs: () => (videoCanRecord() ? '' : ui('video.unsupported')), variants: [
+    { id: 'video', opensTab: true, icon: 'video', badge: 'MP4', pic: 'slide', go: 'video.record', needs: () => (videoCanRecord() ? '' : ui('video.unsupported')), variants: [
       ['auto', 'share.video.auto', 'export-video', { previewCopy: true, withoutNotes: true }],
       ['take', 'share.video.take', 'record-take', { previewCopy: true, withoutNotes: true }]] },
-    { id: 'reading', icon: 'book', badge: 'HTML', pic: 'page', asks: true, variants: [
+    { id: 'reading', saveButton: '.reading-save', icon: 'book', badge: 'HTML', pic: 'page', asks: true, variants: [
       ['plain', 'share.reading.plain', () => editorShare.openReading(false), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
       ['notes', 'share.reading.notes', () => editorShare.openReading(true), { withoutEditor: true, withoutPresenter: true }]] },
     { id: 'colleague', icon: 'users', badge: 'HTML', pic: 'slide', variants: [
@@ -64,7 +64,10 @@
     /** A file was written (a download or a chosen save place): what the last Save asked for is now made. */
     commit(event) {
       const size = event && event.detail && event.detail.size;   // (a download knows its size; a file written into a chosen place does not say)
-      if (this.pending && Date.now() - this.pending.at < 120000) this.made[this.pending.id] = { variant: this.pending.variant, language: this.pending.language, at: Date.now(), size: size > 0 ? size : 0, download: !!(event && event.detail && event.detail.download) };
+      const pending = this.pending;
+      if (pending && Date.now() - pending.at < 120000 && (!pending.button || pending.button.isConnected)) {
+        this.made[pending.id] = { variant: pending.variant, language: pending.language, at: Date.now(), size: size > 0 ? size : 0, download: !!(event && event.detail && event.detail.download) };
+      }
       this.pending = null;
     },
     /** The window: three cards first (Send to the audience, Print or PDF, Get feedback), then "More formats…" holding every other card, the ones that cannot be made yet last (each with the tool that makes it possible); `want` is a card id that must be on show (round 287). */
@@ -209,20 +212,26 @@
       if (options.cueSheet) kept.push('share.inCueSheet');
       const model = editor.model && editor.model.querySelector ? editor.model : null;
       if (file && !destinations.has('slidesOnly') && !destinations.has('noNarration') && (shareHolds(model, 'data-estimate') || shareHolds(model, 'data-speaker'))) kept.push('share.inPlan');   // (round 303: the notes come with the plan: each slide's planned time and the chapters' speakers, said so nobody sends the plan by accident)
+      const notesChoice = options.narrated && options.notesTranscript === undefined;
       const whatOf = row => (row[1] === 'remove' ? row[2] : row[2].split(' ')[0]);
-      const out = COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name)) && SHARE_PRIVATE[whatOf(row)] && shareHolds(model, whatOf(row))).map(row => SHARE_PRIVATE[whatOf(row)]).filter(key => !(options.cueSheet && key === 'share.privCues'));   // (round 253: only what this deck holds: no "your rehearsal recordings" in a deck without any)
+      const out = COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name)) && SHARE_PRIVATE[whatOf(row)] && shareHolds(model, whatOf(row))).map(row => SHARE_PRIVATE[whatOf(row)]).filter(key => !(options.cueSheet && key === 'share.privCues') && !(notesChoice && key === 'share.privNotes'));   // (round 253: only what this deck holds: no "your rehearsal recordings" in a deck without any)
       return { in: kept, out: Array.from(new Set(out)).sort((x, y) => (y === 'share.privNotes') - (x === 'share.privNotes')) };   // (the notes first: they are what most people look for)
     },
     /** Save: the window closes and the card's command runs (the same one as in the File menu). */
     run(card) {
       const run = card.variants.find(entry => entry[0] === this.selection(card).variant)[2], sel = this.selection(card);
-      this.pending = { id: card.id, variant: sel.variant, language: sel.language, at: Date.now() };   // (kept as made only when a file is written: Esc in the save window makes nothing)
+      const choice = { id: card.id, variant: sel.variant, language: sel.language };
+      const track = button => { this.pending = { ...choice, at: Date.now(), button }; };
+      this.pending = null;
+      if (!card.opensTab && !card.saveButton) track();
       editor.closeDialog();
       outputScope.run(outputScope.choice(), () => {   // (round 304: the slides of the bar, for this command and the window it opens)
         if (typeof run === 'function') runSafely('share and export: ' + card.id, () => run(sel));
         else editorCommands.runCommand(run);
       });
-      this.addBack();
+      const dialog = this.addBack();
+      const button = dialog && card.saveButton && dialog.querySelector(card.saveButton);
+      if (button) button.addEventListener('click', () => track(card.id === 'reading' ? button : null), { capture: true });   // (the show pack closes its window as it starts saving; the reading window stays open until the file is made)
     },
     /** A window that a card opened gets "‹ Share and export" at its top left: one step back, not only Cancel. */
     addBack() {
@@ -235,6 +244,7 @@
       back.addEventListener('click', () => { editor.closeDialog(); this.open(); });
       dialog.querySelector('.editor-dialog-head').prepend(back);
       dialog.classList.add('is-from-share');
+      return dialog;
     },
     /** Save a reading version…, with its "Include the speaker notes" tick set to the choice. */
     openReading(withNotes) {

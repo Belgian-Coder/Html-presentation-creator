@@ -75,9 +75,9 @@
     },
     /** Writes one piece of sound to the store (in order with the other writes of its recording) and updates the note of the recording. */
     saveChunk(recording, blob) {
-      const seq = recording.seq++;
+      const seq = recording.seq++, endMs = Math.max(0, Math.round(performance.now() - recording.started));
       recording.size += blob.size;
-      recording.writes = recording.writes.then(() => this.ask('readwrite', store => store.put({ id: recording.id, seq, blob }), 'chunks'));
+      recording.writes = recording.writes.then(() => this.ask('readwrite', store => store.put({ id: recording.id, seq, blob, endMs }), 'chunks'));
       this.journal(recording);
     },
     /** Writes the note of a recording in progress (its length, size and cues so far; partial until it is finished). */
@@ -128,21 +128,32 @@
     dropChunks(id) { return this.ask('readwrite', store => store.delete(IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER])), 'chunks'); },
     /** Deletes a recording of this browser: its record and its pieces. */
     async forget(id) { await this.ask('readwrite', store => store.delete(id)); await this.dropChunks(id); },
-    /** The stored pieces of a recording, in order; null when they cannot be read. */
+    /** The continuous prefix of stored chunks, or null when the store cannot be read. */
     async chunksOf(id) {
       const got = await this.ask('readonly', store => store.getAll(IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER])), 'chunks');
       if (!got || !Array.isArray(got.value)) return null;
-      return got.value.sort((first, second) => first.seq - second.seq).map(row => row.blob).filter(Boolean);
+      const chunks = [];
+      for (const row of got.value.sort((first, second) => first.seq - second.seq)) {
+        if (row.seq !== chunks.length || !row.blob?.size) break;
+        chunks.push(row);
+      }
+      chunks.cut = chunks.length < got.value.length;   // (pieces after a gap are not joined, and stay stored)
+      return chunks;
     },
     /** A recording the page left unfinished: its stored pieces become its sound (it stays marked partial). Null when no sound was stored (the recording is dropped). */
     async recover(record) {
       const pieces = await this.chunksOf(record.id);
       if (!pieces) return null;   // (unread is not empty: nothing is deleted)
-      const blob = new Blob(pieces, { type: record.mime || 'audio/webm' });
-      if (!blob.size) { await this.forget(record.id); return null; }
+      if (!pieces.length) { if (!pieces.cut) await this.forget(record.id); return null; }
+      const blob = new Blob(pieces.map(piece => piece.blob), { type: record.mime || 'audio/webm' });
+      const endMs = pieces[pieces.length - 1].endMs;
       const whole = Object.assign({}, record, { blob, size: blob.size, partial: true, updated: Date.now() });
+      if (Number.isFinite(endMs)) {
+        whole.ms = endMs;
+        whole.cues = this.cleanCues(record.cues).filter(cue => cue[2] <= endMs);
+      }
       const done = await this.ask('readwrite', store => store.put(whole));
-      if (done) await this.dropChunks(record.id);
+      if (done && !pieces.cut) await this.dropChunks(record.id);
       return whole;   // (not written, the store is too full for it: its pieces stay, and it can be played and deleted all the same)
     },
     /** Clean-up: this browser's recordings that no kept rehearsal names (the runs kept are the last few) go, and a run whose recording is gone loses its id. `inEditor` as `all`. */
@@ -220,7 +231,7 @@
     async soundOf(record) {
       if (!record || record.blob) return record ? record.blob : null;
       const pieces = await this.chunksOf(record.id);
-      return pieces && pieces.length ? new Blob(pieces, { type: record.mime || 'audio/webm' }) : null;
+      return pieces && pieces.length ? new Blob(pieces.map(piece => piece.blob), { type: record.mime || 'audio/webm' }) : null;
     },
     /** What can be played for a recording: a blob address (this browser) or the file's sound. */
     async urlOf(item, inEditor) {

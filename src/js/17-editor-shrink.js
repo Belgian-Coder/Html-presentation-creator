@@ -84,12 +84,16 @@
       const scale = options.width ? Math.min(1, options.width / from.w) : 1;
       const to = { w: Math.max(1, Math.round(from.w * scale)), h: Math.max(1, Math.round(from.h * scale)) };
       const canvas = document.createElement('canvas');
-      canvas.width = to.w; canvas.height = to.h;
-      (wide ? canvas.getContext('2d', { colorSpace: 'display-p3' }) : canvas.getContext('2d')).drawImage(picture, 0, 0, to.w, to.h);
-      if (picture.close) picture.close();
-      let type = options.format === 'webp' ? 'image/webp' : 'image/jpeg';
-      if (type === 'image/jpeg' && mime !== 'image/jpeg' && this.hasTransparency(canvas)) type = 'image/png';   // (see-through parts need PNG or WebP)
-      const out = await new Promise(resolve => canvas.toBlob(resolve, type, options.quality / 100));
+      let type = options.format === 'webp' ? 'image/webp' : 'image/jpeg', out;
+      try {
+        canvas.width = to.w; canvas.height = to.h;
+        (wide ? canvas.getContext('2d', { colorSpace: 'display-p3' }) : canvas.getContext('2d')).drawImage(picture, 0, 0, to.w, to.h);
+        if (type === 'image/jpeg' && mime !== 'image/jpeg' && this.hasTransparency(canvas)) type = 'image/png';   // (see-through parts need PNG or WebP)
+        out = await new Promise(resolve => canvas.toBlob(resolve, type, options.quality / 100));
+      } finally {
+        canvas.width = canvas.height = 0;
+        if (picture.close) picture.close();
+      }
       if (!out || out.type !== type) return { failed: true };
       if (wide && pictureOptimiser.colourProfileOf(new Uint8Array(await out.arrayBuffer()), type) !== 'wide') return { stays: true, from, to };   // (the new file lost the wide colours)
       const after = await blobToDataUrl(out);

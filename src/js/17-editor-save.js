@@ -26,6 +26,7 @@
       applyGlobalSettingsTo(copy, options && options.theme, copyDestinations(options).size === 1);   // (only 'all': a file the author keeps (Save, Save as) keeps its interface texts packed)
       if (scope) narrowToSlides(copy, scope.names, !!scope.version, scope.times);
       if (scope && scope.minutes) copy.getElementById('deck').setAttribute('data-talk-minutes', String(scope.minutes));   // (the version's own length)   // only the slides chosen (Save a copy with the slides only…); their pictures stay, the others' go with the pruning
+      const transcriptsBefore = narrated && notesTranscript ? this.transcriptSlides(copy) : 0;
       if (narrated && notesTranscript) editorNarration.bakeTranscripts(copy);   // (a slide with a narration but no captions keeps its notes as its transcript, before the notes go)
       const destinations = copyDestinations(options);
       if (!destinations.has('new')) dataBlocks.restore(copy, broken, held.map(item => item.element.id));   // (a new presentation keeps the blocks just written for it; before the policy: a private block still leaves a shared copy; a block held out as a marker comes back with its own text)
@@ -34,7 +35,7 @@
       if (options && options.talkMinutes) this.setTalkAttribute(options.talkMinutes, copy);   // (New presentation's own talk length: the policy took the old one)
       editorRoutes.writeIds(copy.getElementById('deck'));   // talk versions from before ids get theirs
       renumberSlideBanners(copy);
-      return { copy, held, parts, destinations, broken, removed, files, dropped };
+      return { copy, held, parts, destinations, broken, removed, files, dropped, transcriptsBefore };
     },
     /** The one language a copy for `options` is written in ('' = every language stays): Save one language…, and a preview, a PDF or a cue sheet in the language shown. */
     bakedLanguageOf(options) { return options && options.language !== undefined ? options.language : options && options.previewCopy ? editorLanguages.code() : ''; },
@@ -55,7 +56,7 @@
       const { newFile, savedAt, previewCopy, review, narrated, showPack } = options || {};
       const built = this.buildCopy(options), { copy, held, parts, destinations, broken, files } = built;
       const bakedLanguage = this.bakedLanguageOf(options), left = { translations: 0, languages: [], themes: 0, faces: 0, transcripts: 0, effects: 0, effectBytes: 0 };
-      if (narrated && options.notesTranscript) left.transcripts = this.transcriptSlides(copy) - this.transcriptSlides(this.model);   // (notes kept as the transcript of a narration without captions)
+      if (narrated && options.notesTranscript) left.transcripts = Math.max(0, this.transcriptSlides(copy) - built.transcriptsBefore);   // (notes kept as the transcript of a narration without captions)
       const copyDeck = copy.getElementById('deck'), view = destinations.has('view'), noPresenter = destinations.has('noPresenter');
       if (savedAt) copyDeck.setAttribute('data-saved-at', savedAt);   // to check after the reload
       copyDeck.removeAttribute('data-open-language');   // (an author's file never keeps it: only the copy made now may carry it)

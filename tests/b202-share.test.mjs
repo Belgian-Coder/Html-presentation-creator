@@ -1,0 +1,83 @@
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { load } from './helpers.mjs';
+
+function share() {
+  let dialog = null;
+  const read = new EventTarget(), pack = new EventTarget();
+  read.isConnected = false;
+  pack.isConnected = false;
+  const document = { createElement: () => new EventTarget() };
+  const editor = {
+    element: { querySelector: () => dialog },
+    closeDialog() {
+      if (dialog) dialog.hidden = true;
+      read.isConnected = false;
+      pack.isConnected = false;
+    },
+  };
+  const editorCommands = { runCommand(id) {
+    if (!['reading-version', 'show-pack', 'print-cues'].includes(id)) return;
+    const button = id === 'reading-version' ? read : id === 'show-pack' ? pack : null;
+    if (button) button.isConnected = true;
+    dialog = {
+      hidden: false, classList: { add() {} },
+      querySelector(selector) {
+        if (selector === '.reading-save' && id === 'reading-version') return read;
+        if (selector === '.pack-save' && id === 'show-pack') return pack;
+        if (selector === '.editor-dialog-head') return { prepend() {} };
+        return null;
+      },
+    };
+  } };
+  const { editorShare, SHARE_CARDS } = load(['COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'SHARE_PRIVATE', 'shareHolds', 'SHARE_CARDS', 'editorShare'], {
+    editor, editorCommands, document, ui: key => key, hasPresenterView: () => true,
+    readingVersion: {}, outputScope: { run: (choice, run) => run(), choice: () => null },
+  });
+  const run = (id, variant) => {
+    const card = SHARE_CARDS.find(card => card.id === id);
+    editorShare.chosen[id] = { variant, language: '' };
+    editorShare.run(card);
+  };
+  const fileMade = () => editorShare.commit({ detail: { size: 15, download: true } });
+  return { editorShare, editor, read, pack, run, fileMade };
+}
+
+test('36: the Narrated lesson card leaves the speaker notes choice open', () => {
+  const { editorShare } = share();
+  assert.equal(editorShare.contents({ narrated: true }).out.includes('share.privNotes'), false);
+  assert.equal(editorShare.contents({ narrated: true, notesTranscript: false }).out.includes('share.privNotes'), true);
+});
+
+for (const [id, variant] of [['video', 'auto'], ['print', 'cues'], ['reading', 'plain'], ['elsewhere', 'one']]) {
+  test('37: unrelated downloads are not attributed to an uncompleted ' + id + ' action', () => {
+    const { editorShare, editor, run, fileMade } = share();
+    run(id, variant);
+    editor.closeDialog();
+    fileMade();
+    assert.equal(editorShare.made[id], undefined);
+  });
+}
+
+test('37: successful reading and show pack saves still update Last made', () => {
+  const { editorShare, editor, read, pack, run, fileMade } = share();
+  run('reading', 'plain');
+  read.dispatchEvent(new Event('click'));
+  fileMade();
+  assert.equal(editorShare.made.reading.size, 15);
+  run('elsewhere', 'one');
+  pack.dispatchEvent(new Event('click'));
+  editor.closeDialog();
+  fileMade();
+  assert.equal(editorShare.made.elsewhere.size, 15);
+});
+
+test('37: closing a reading window while its file is being built clears Last made tracking', () => {
+  const { editorShare, editor, read, run, fileMade } = share();
+  run('reading', 'plain');
+  read.dispatchEvent(new Event('click'));
+  editor.closeDialog();
+  fileMade();
+  assert.equal(editorShare.made.reading, undefined);
+});

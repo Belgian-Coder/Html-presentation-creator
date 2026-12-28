@@ -51,23 +51,31 @@
       const [whole, closing, name, selfClosing] = found;
       if (!name) { parts.push({ tag: '<x' + slot('x', whole) + '/>' }); continue; }   // (a comment)
       if (!closing && TRANSLATE_KEEP_WHOLE.test(name)) {   // (code, keys, formulas: kept whole, never translated)
-        const inner = new RegExp('<(/?)' + name + '\\b[^>]*>', 'gi');
+        const inner = new RegExp('<(/?)' + name + '\\b[^>]*?(/?)>', 'gi');
         inner.lastIndex = at;
-        let depth = 1, end = source.length, next;
-        while (depth && (next = inner.exec(source))) { depth += next[1] ? -1 : 1; if (!depth) end = inner.lastIndex; }
+        let depth = selfClosing ? 0 : 1, end = selfClosing ? at : source.length, next;
+        while (depth && (next = inner.exec(source))) {
+          if (!next[2]) depth += next[1] ? -1 : 1;
+          if (!depth) end = inner.lastIndex;
+        }
         parts.push({ tag: '<x' + slot('x', source.slice(found.index, end)) + '/>' });
         at = tagPattern.lastIndex = end;
         continue;
       }
       if (options.dropTags) { if (TRANSLATE_VOID.test(name)) parts.push({ text: ' ' }); continue; }
       if (selfClosing || TRANSLATE_VOID.test(name)) { parts.push({ tag: '<x' + slot('x', whole) + '/>' }); continue; }
-      if (!closing) { const id = slot('g', whole); stack.push({ name: name.toLowerCase(), id }); parts.push({ tag: '<g' + id + '>' }); continue; }
+      if (!closing) {
+        const id = slot('g', whole), part = { tag: '<g' + id + '>' };
+        stack.push({ name: name.toLowerCase(), id, part });
+        parts.push(part);
+        continue;
+      }
       const open = stack.length && stack[stack.length - 1].name === name.toLowerCase() ? stack.pop() : null;
       if (open) { slots[open.id - 1].close = whole; parts.push({ tag: '</g' + open.id + '>' }); }
       else parts.push({ tag: '<x' + slot('x', whole) + '/>' });   // (a closing tag without its opening one: kept where it is)
     }
     if (at < source.length) parts.push({ text: source.slice(at) });
-    stack.forEach(open => { slots[open.id - 1].kind = 'x'; });   // (an opening tag never closed: a kept mark, not a pair)
+    stack.forEach(({ id, part }) => { slots[id - 1].kind = 'x'; part.tag = '<x' + id + '/>'; });   // (an opening tag without a matching close is a kept mark)
     // the words that stay: each found piece becomes a mark n (no later pattern can see into it), then <xN/>
     const keepWords = (options.keep || []).filter(word => String(word).trim()).sort((a, b) => b.length - a.length)
       .map(word => new RegExp('(?<![\\p{L}\\p{N}])' + translateEscapeRegExp(String(word).trim()) + '(?![\\p{L}\\p{N}])', 'gu'));

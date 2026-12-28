@@ -153,3 +153,26 @@ test('a second press while a recording loads still waits for it', async () => {
   await playing;
   assert.deepEqual(asked, [3]);
 });
+
+
+test('57: recovery keeps the continuous prefix and trims cues after its last chunk', async () => {
+  const record = { id: 'a', partial: true, ms: 3100, cues: [['a', 0, 0], ['a', 1, 1000], ['b', 0, 1100]] };
+  const { audio, chunks } = audioWith({ rows: [record], pieces: [
+    { id: 'a', seq: 2, endMs: 3000, blob: new Blob(['later']) },
+    { id: 'a', seq: 0, endMs: 1000, blob: new Blob(['prefix']) },
+  ] });
+  assert.equal(await (await audio.soundOf(record)).text(), 'prefix');
+  const recovered = await audio.recover(record);
+  assert.equal(await recovered.blob.text(), 'prefix');
+  assert.equal(recovered.ms, 1000);
+  assert.deepEqual(plain(recovered.cues), record.cues.slice(0, 2));
+  assert.equal(chunks.length, 2);   // (pieces after a gap stay stored: nothing recorded is deleted unheard)
+});
+
+test('57: an older chunk with no end time retains the recorded timing', async () => {
+  const record = { id: 'a', partial: true, ms: 2000, cues: [['a', 0, 0], ['b', 0, 2000]] };
+  const { audio } = audioWith({ rows: [record], pieces: [{ id: 'a', seq: 0, blob: new Blob(['first']) }] });
+  const recovered = await audio.recover(record);
+  assert.equal(recovered.ms, record.ms);
+  assert.deepEqual(plain(recovered.cues), record.cues);
+});

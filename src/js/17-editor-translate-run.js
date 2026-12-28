@@ -101,6 +101,7 @@
         result = await attempt(protectForTranslation(html, Object.assign({}, rules, { dropTags: true })));
         if (!result.ok) result = { html: translateEncode(await translate(this.plainOf(html))), ok: true };
       }
+      if (rules?.literal) return { html: result.html, kept };
       let out = translateMatchCase(html, result.html);
       if (String(target).split('-')[0] === 'fr') out = frenchTypographyHtml(out);
       return { html: out, kept };
@@ -118,7 +119,12 @@
     async part(row, translate, code) {
       const rules = glossaryRules(this.glossary(), code), html = deckLanguages.readUnit(row.element);
       if (row.kind === 'notes') return editorLanguages.cleanHtml(await this.notes(html, translate, rules, code));
-      if (row.kind !== 'text') return editorLanguages.fromText(row.kind, translateDecode((await this.piece(translateEncode(row.kind === 'xmp' ? editorLanguages.toText(row.kind, html) : html), translate, rules, code)).html));   // (a title, an alt text, a callout: plain words)
+      if (row.kind === 'xmp') {
+        const words = editorLanguages.toText(row.kind, html);
+        const done = await this.piece(translateEncode(words), translate, { ...rules, literal: true }, code);
+        return editorLanguages.fromText(row.kind, translateDecode(done.html));
+      }
+      if (row.kind !== 'text') return editorLanguages.fromText(row.kind, translateDecode((await this.piece(translateEncode(html), translate, rules, code)).html));   // (a title, an alt text, a callout: plain words)
       const done = (await this.piece(html, translate, rules, code)).html;
       return editorLanguages.TAG_TEST.test(done) ? editorLanguages.cleanHtml(done) : done;
     },
@@ -188,7 +194,8 @@
       if ((job.controller && job.controller.signal.aborted) || !editor.model || !editor.model.contains(element) || deckLanguages.readUnit(element) !== original || !editorLanguages.list().some(entry => entry.code === job.code)) return false;   // (round 245: Undo or Redo stops the run, editor.restore; a text that came back just then is not stored)
       if (job.before.has(element) && deckLanguages.translationOf(element, job.code) !== job.before.get(element)) return false;
       const now = deckLanguages.translationOf(element, job.code);
-      if (now !== null && this.plainOf(now) === this.plainOf(value) && translationMarks.status(element, job.code) === 'machine') { job.same = (job.same || 0) + 1; return false; }   // (round 247: Try again got the same words back: nothing to store, no undo step)
+      const samePlain = now !== null && row.kind !== 'xmp' && !/[<>]/.test(now + value) && this.plainOf(now) === this.plainOf(value);
+      if ((now === value || samePlain) && translationMarks.status(element, job.code) === 'machine') { job.same = (job.same || 0) + 1; return false; }   // (Try again got the same result back: nothing to store, no undo step)
       let stored = false;
       const followers = job.followers;
       const counts = !(followers && followers.has(element)) ? 1 : 0;   // (round 247: a group of the same words counts once, as the window counts it)

@@ -129,7 +129,8 @@
         await this.list();
         if (!this.inUse()) return;
         const now = this.pick().state;
-        const ended = [...this.live.values()].some(entry => entry.raw.getAudioTracks().some(track => track.readyState === 'ended')) || (liveCaptions.track && liveCaptions.track.readyState === 'ended');
+        const ended = [...this.live.values()].some(entry => entry.raw.getAudioTracks().some(track => track.readyState === 'ended')) ||
+          liveCaptions.track?.readyState === 'ended' || this.test?.stream?.getAudioTracks().some(track => track.readyState === 'ended');
         if (now === before && !ended) return;
         this.noteChange(now);
         this.switched();
