@@ -295,7 +295,7 @@
       if (panel.ghostRun === undefined) { panel.ghostRun = this.current(panel); line.hidden = !panel.ghostRun; wrap.hidden = !panel.ghostRun; line.title = ui('presenter.ghostTip'); }   // (chosen again only when a run is kept: Start and Next move nothing)
       const sub = panel.querySelector('.presenter-time-sub');
       if (!panel.ghostRun) panel.ghostFloats = true;   // (round 303: no kept run, so no row for the line: a run kept later shows its line over the pace line's end, not in a new row, so Rehearse and its end move nothing)
-      if (panel.ghostFloats && panel.ghostRun && sub && wrap.parentElement !== sub) { wrap.classList.add('is-floating'); sub.appendChild(wrap); }
+      if (panel.ghostFloats && panel.ghostRun && sub && wrap.parentElement !== sub) { wrap.classList.add('is-floating'); sub.classList.add('has-ghost'); sub.appendChild(wrap); }
       const run = panel.ghostRun, index = state.currentIndex;
       if (!run || index < 0) { this.clearSkip(panel, skip); return; }
       if (!skip.dataset.wired) { skip.dataset.wired = '1'; skip.addEventListener('click', () => { if (panel.ghostSkipTo < 0) return; const to = panel.ghostSkipTo; const next = panel.querySelector('.presenter-nav-next'); if (next && document.activeElement === skip) next.focus({ preventScroll: true }); goToSlide(to); }); }

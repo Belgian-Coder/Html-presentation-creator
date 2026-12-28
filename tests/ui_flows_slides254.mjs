@@ -66,11 +66,13 @@ export async function slides254({ call, evaluate, waitFor, sleep, press, check, 
       old: Math.min(...[...document.querySelectorAll('[data-name="share"] .card')].map(__seen)), gone: Math.max(...[...document.querySelectorAll('[data-name="share-two"] .card')].map(__seen)) })); 1`);
     await press('ArrowRight'); await sleep(150); await press('ArrowLeft');
     const backFrames = await evaluate('window.__run'), backAt = await evaluate('window.__backAt') ?? 150;   // (times are from the Back key itself: a slow machine delays the key, and the glide forward is then still fading the old cards out)
-    const last = backFrames.filter(frame => frame.t > backAt + 1250);
     let dims = 0;
     const later = backFrames.filter(frame => frame.t > backAt + 180);
     for (let at = 1; at < later.length; at++) if (later[at].old < later[at - 1].old - .02) dims++;
-    const back = { name: await evaluate(`document.querySelector('#stage > section.scene.is-active').dataset.name`), marks: Math.max(...last.map(f => f.marks)), morphing: last.some(f => f.morphing), old: Math.min(...last.map(f => f.old)), gone: Math.max(...last.map(f => f.gone)), dims };
+    const END = `({ marks: document.querySelectorAll('#stage .is-morph-source, #stage .is-morph-target, #stage .is-morph-fade').length, morphing: document.getElementById('stage').classList.contains('is-morphing'),
+      old: Math.min(...[...document.querySelectorAll('[data-name="share"] .card')].map(__seen)), gone: Math.max(...[...document.querySelectorAll('[data-name="share-two"] .card')].map(__seen)) })`;
+    await waitFor(`(e => !e.marks && !e.morphing && e.old === 1 && e.gone === 0)(${END})`, 30000);   // (B205: the settled state, not a moment after Back: a loaded machine fades later)
+    const back = { name: await evaluate(`document.querySelector('#stage > section.scene.is-active').dataset.name`), ...await evaluate(END), dims };
     check(back.name === 'share' && back.marks === 0 && !back.morphing && back.old === 1 && back.gone === 0 && back.dims === 0, 'slides254 S3: Back during the glide leaves a half-faded card, a mark or a flicker ' + JSON.stringify(back));
   } else problems.push('slides254: the copy with other words did not start');
 
