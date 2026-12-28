@@ -515,7 +515,6 @@ test('a failed press asks for the key colour back, also when no answer with a ch
 });
 
 // B150: openings that overlap cannot each hold their own camera: the one camera on top follows the slide on show
-const settle = () => new Promise(done => setTimeout(done, 20));
 const moves = stand => stand.data('SetSceneItemTransform').length;
 const word = box => ({ way: 'opening', box, width: 640, height: 360 });
 
@@ -523,17 +522,15 @@ test('the camera moves to the opening of the slide on show, and back', async () 
   const stand = standIn({ overlap: true, uuids: true });
   await stand.run();
   const before = moves(stand), whole = { x: 0, y: 0, width: 640, height: 360, radius: '0' }, small = { x: 40, y: 250, width: 100, height: 100 };
-  stand.obsSetup.follow(word(small));
-  await settle();
+  await stand.obsSetup.follow(word(small));   // (B205: the move's own end, not a fixed pause)
   assert.equal(moves(stand), before, 'the place it has: nothing sent, hand adjustments stay');
+  const first = stand.obsSetup.follow(word(whole));
   stand.obsSetup.follow(word(whole));
-  stand.obsSetup.follow(word(whole));
-  await settle();
+  await first;
   assert.equal(moves(stand), before + 1);
   const moved = stand.data('SetSceneItemTransform').at(-1);
   assert.deepEqual([moved.sceneUuid, moved.sceneItemTransform.boundsWidth, moved.sceneItemTransform.boundsHeight], ['scene-1', 1920, 1080]);
-  stand.obsSetup.follow(word(small));
-  await settle();
+  await stand.obsSetup.follow(word(small));   // (B205: the move's own end, not a fixed pause)
   assert.equal(moves(stand), before + 2);
 });
 
@@ -541,16 +538,13 @@ test('the camera stays where it is without an opening, at another window size an
   const stand = standIn({ overlap: true, uuids: true });
   await stand.run();
   const before = moves(stand), box = { x: 0, y: 0, width: 640, height: 360 };
-  for (const said of [word(null), { ...word(box), way: 'window' }, { ...word(box), width: 800 }]) stand.obsSetup.follow(said);
-  await settle();
+  for (const said of [word(null), { ...word(box), way: 'window' }, { ...word(box), width: 800 }]) await stand.obsSetup.follow(said);
   assert.equal(moves(stand), before);
   stand.refuse('SetSceneItemTransform');
-  stand.obsSetup.follow(word(box));
-  await settle();
+  await stand.obsSetup.follow(word(box));   // (B205: the move's own end, not a fixed pause)
   assert.equal(moves(stand), before + 1);
   stand.refuse('');
-  stand.obsSetup.follow(word({ x: 40, y: 250, width: 100, height: 100, radius: '50%' }));
-  await settle();
+  await stand.obsSetup.follow(word({ x: 40, y: 250, width: 100, height: 100, radius: '50%' }));   // (B205: the move's own end, not a fixed pause)
   assert.equal(moves(stand), before + 2, 'refused once: where the camera is stays unknown, so the next word sends again');
 });
 
@@ -559,19 +553,15 @@ test('an opening with its own camera leaves the one on top; a place no camera ha
   const stand = standIn({ more: [other], uuids: true });
   await stand.run();
   const before = moves(stand);
-  stand.obsSetup.follow(word(other));
-  await settle();
+  await stand.obsSetup.follow(word(other));   // (B205: the move's own end, not a fixed pause)
   assert.equal(moves(stand), before, 'at home, a copy shows: nothing to move');
-  stand.obsSetup.follow(word({ x: 0, y: 0, width: 640, height: 360 }));
-  await settle();
+  await stand.obsSetup.follow(word({ x: 0, y: 0, width: 640, height: 360 }));   // (B205: the move's own end, not a fixed pause)
   assert.equal(moves(stand), before + 1, 'a place no camera has');
   const home = () => stand.data('SetSceneItemTransform').at(-1).sceneItemTransform;
-  stand.obsSetup.follow(word(other));
-  await settle();
+  await stand.obsSetup.follow(word(other));   // (B205: the move's own end, not a fixed pause)
   assert.equal(moves(stand), before + 2, 'then a copy shows: the one on top goes home, off the copy');
   assert.ok(home().boundsWidth < 1920 / 2, 'home is the small first opening');
-  stand.obsSetup.follow(word({ x: 40, y: 250, width: 100, height: 100 }));
-  await settle();
+  await stand.obsSetup.follow(word({ x: 40, y: 250, width: 100, height: 100 }));   // (B205: the move's own end, not a fixed pause)
   assert.equal(moves(stand), before + 2, 'home shows and the camera is there');
 });
 
