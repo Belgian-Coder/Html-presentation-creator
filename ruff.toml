@@ -1,0 +1,47 @@
+target-version = "py312"
+line-length = 120
+# Scope out untouched pre-existing Python files so ruff checks all migrated and new scripts strictly
+# without modifying unrelated working code.
+extend-exclude = [
+    ".wt",
+    ".work",
+    "build.py",
+    "test.py",
+    "eng/build.py",
+    "eng/full_check.py",
+    "eng/request-release.py",
+    ".claude/skills/animated-presentation/scripts/deck.py",
+    "tools/find_unused.py",
+    "tools/lint_css_props.py",
+    "tools/lint_shorthand_var.py",
+    "tools/lint_slide_text_floor.py",
+    "tools/lint_test_sleeps.py",
+    "tests/fixtures/make_office.py",
+    "tests/test_ai_skill.py",
+    "tests/test_build.py",
+    "tests/test_build_336.py",
+    "tests/test_build_r40f.py",
+    "tests/test_deck.py",
+    "tests/test_deck_253.py",
+    "tests/test_deck_254.py",
+    "tests/test_deck_255.py",
+    "tests/test_deck_281.py",
+    "tests/test_deck_317.py",
+    "tests/test_deck_323.py",
+    "tests/test_deck_336.py",
+    "tests/test_deck_336b.py",
+    "tests/test_deck_336c.py",
+    "tests/test_deck_356.py",
+    "tests/test_deck_r40f.py",
+    "tests/test_deck_translated_notes.py",
+    "tests/test_failed_output.py",
+    "tests/test_full_check.py",
+    "tests/test_lean_copies.py",
+    "tests/test_lint_css_props.py",
+    "tests/test_lint_shorthand_var.py",
+    "tests/test_lint_test_sleeps.py",
+    "tests/test_pptx.py",
+]
+
+[lint]
+select = ["E4", "E7", "E9", "F", "B", "UP", "I"]
