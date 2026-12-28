@@ -5,6 +5,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 ## Next release
 
 - The *All slides* list on a phone shows slide 7's preset buttons once, no longer printed over each other.
+- *New slide*: the ten layout categories fit on one row on a laptop screen.
 
 ## 1.0.25 (28 December 2026)
 
