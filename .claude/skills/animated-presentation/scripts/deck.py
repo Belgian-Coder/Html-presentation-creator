@@ -121,7 +121,7 @@ class Locator(HTMLParser):
         self.root = Node('#root', {}, 0, 0, None, False)
         self.stack = [self.root]
         self.texts = []      # (start, end, node, text)
-        self._pending = None # [start, end, node, raw] contiguous text/entity run
+        self._run = None # [start, end, node, raw] contiguous text/entity run
         self.comments = []   # (start, end, data)
         self.feed(text)
         self.close()
@@ -134,9 +134,9 @@ class Locator(HTMLParser):
         return self.line_starts[line - 1] + column
 
     def _flush_text(self):
-        if self._pending is not None:
-            start, end, node, raw = self._pending
-            self._pending = None
+        if self._run is not None:
+            start, end, node, raw = self._run
+            self._run = None
             if raw.strip():
                 self.texts.append((start, end, node, raw))
 
@@ -144,12 +144,12 @@ class Locator(HTMLParser):
         start = self._at()
         end = start + len(raw)
         node = self.stack[-1]
-        if self._pending is not None and self._pending[1] == start and self._pending[2] is node:
-            self._pending[1] = end
-            self._pending[3] += raw
+        if self._run is not None and self._run[1] == start and self._run[2] is node:
+            self._run[1] = end
+            self._run[3] += raw
         else:
             self._flush_text()
-            self._pending = [start, end, node, raw]
+            self._run = [start, end, node, raw]
 
     def handle_starttag(self, tag, attrs):
         self._flush_text()
