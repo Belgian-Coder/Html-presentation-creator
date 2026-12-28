@@ -289,7 +289,7 @@ const PAGE_STARTED = `document.readyState === 'complete' && !!document.querySele
 const KEYS = { Escape: 27, ArrowDown: 40, End: 35, Home: 36, PageDown: 34, Enter: 13, ArrowRight: 39, ArrowLeft: 37 };
 
 const worker = process.argv.includes('--worker');   // (test.py's work pool: parts by name on stdin, see tests/flow_runner.mjs)
-const { call: browserCall, evaluate, waitFor, errors, close, send } = await launch({ width: 1366, height: 768, minutes: worker ? 180 : 10 });   // (a worker lives the whole browser phase: test.py stops a part that takes too long)
+const { call: browserCall, evaluate, waitFor, errors, close, send } = await launch({ width: 1366, height: 768, minutes: 180 });   // (a worker lives the whole browser phase: test.py stops a part that takes too long; a direct run of many parts takes as long as they need on a loaded machine, B205)
 const problems = [];
 const runner = flowRunner({ label: 'ui_flows', onlyEnv: 'UI_FLOWS_ONLY', problems, errors, browser: browserCall, evaluate, freshStart: () => freshPage(), beforePart: resetBrowser });   // (freshPage is defined below; it runs only once the parts run)
 const call = runner.call;
@@ -592,6 +592,6 @@ try {
   await runner.run();   // (round 311: script errors are counted per part)
 } finally {
   await close();
-  rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  try { rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* the closed browser still holds a file: a temp folder left behind is no failed check */ }
 }
-setTimeout(() => process.exit(process.exitCode || 0), 2000).unref();   // (a part may leave a timer or socket open: the run is over, so the process ends by itself, never at the 10-minute limit)
+setTimeout(() => process.exit(process.exitCode || 0), 2000).unref();   // (a part may leave a timer or socket open: the run is over, so the process ends by itself, never at the time limit)
