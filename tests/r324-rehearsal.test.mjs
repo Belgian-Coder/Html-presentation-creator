@@ -166,7 +166,7 @@ test('57: recovery keeps the continuous prefix and trims cues after its last chu
   assert.equal(await recovered.blob.text(), 'prefix');
   assert.equal(recovered.ms, 1000);
   assert.deepEqual(plain(recovered.cues), record.cues.slice(0, 2));
-  assert.equal(chunks.length, 0);
+  assert.equal(chunks.length, 2);   // (pieces after a gap stay stored: nothing recorded is deleted unheard)
 });
 
 test('57: an older chunk with no end time retains the recorded timing', async () => {

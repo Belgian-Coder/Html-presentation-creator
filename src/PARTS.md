@@ -199,7 +199,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a word; do not read 
 - js/10-timer.js, 385 lines: Section 10: presenter timer, time plan, pace tracker, addNode
 - js/10-rehearsals.js, 432 lines: Section 10: rehearsals (kept runs): recording, the report view, average times as the plan
 - js/10-rehearsal-view.js, 333 lines: Section 10: rehearsals methods that draw the report view (second half of 10-rehearsals)
-- js/10-timer-rehearsal-audio.js, 540 lines: Section 10: rehearsalAudio, the voice recorded during a rehearsal (IndexedDB, player)
+- js/10-timer-rehearsal-audio.js, 541 lines: Section 10: rehearsalAudio, the voice recorded during a rehearsal (IndexedDB, player)
 - js/10-rehearsal-coach.js, 325 lines: Section 10: rehearsalCoach, the Presenter Coach: speech recognised on this computer during a rehearsal (pace, filler words, slide read aloud, long pauses, silent slides), its report lines and the live pace hint
 - js/10-talk-routes.js, 317 lines: Section 10: talk versions (talkRoutes), the place in the talk, slides left out for this run (runSkips), Next and Back order
 - js/10-speakers-cues.js, 193 lines: Section 10: speakers of the chapters, production cues, the cue sheet rows and table

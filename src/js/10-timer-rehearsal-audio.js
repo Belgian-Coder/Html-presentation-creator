@@ -137,13 +137,14 @@
         if (row.seq !== chunks.length || !row.blob?.size) break;
         chunks.push(row);
       }
+      chunks.cut = chunks.length < got.value.length;   // (pieces after a gap are not joined, and stay stored)
       return chunks;
     },
     /** A recording the page left unfinished: its stored pieces become its sound (it stays marked partial). Null when no sound was stored (the recording is dropped). */
     async recover(record) {
       const pieces = await this.chunksOf(record.id);
       if (!pieces) return null;   // (unread is not empty: nothing is deleted)
-      if (!pieces.length) { await this.forget(record.id); return null; }
+      if (!pieces.length) { if (!pieces.cut) await this.forget(record.id); return null; }
       const blob = new Blob(pieces.map(piece => piece.blob), { type: record.mime || 'audio/webm' });
       const endMs = pieces[pieces.length - 1].endMs;
       const whole = Object.assign({}, record, { blob, size: blob.size, partial: true, updated: Date.now() });
@@ -152,7 +153,7 @@
         whole.cues = this.cleanCues(record.cues).filter(cue => cue[2] <= endMs);
       }
       const done = await this.ask('readwrite', store => store.put(whole));
-      if (done) await this.dropChunks(record.id);
+      if (done && !pieces.cut) await this.dropChunks(record.id);
       return whole;   // (not written, the store is too full for it: its pieces stay, and it can be played and deleted all the same)
     },
     /** Clean-up: this browser's recordings that no kept rehearsal names (the runs kept are the last few) go, and a run whose recording is gone loses its id. `inEditor` as `all`. */
