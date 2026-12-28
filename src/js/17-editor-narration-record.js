@@ -314,7 +314,7 @@
       return narratedPlay.hasAny(editor.modelScenes().filter(scene => !kept || kept.has(scene.getAttribute('data-name'))), editorLanguages.code());
     },
     /** File › Share and export… › Narrated copy: a view-only copy (no editor, presenter view or notes) that plays by itself after a Start click. */
-    async exportCopy() {
+    async exportCopy(made) {
       editorCanvas.finishTyping();
       if (!this.beforeSave()) return;
       if (!this.copyHasNarration()) { menuMode.reveal('narration'); showToast(ui(this.hasAny(editorLanguages.code()) ? 'editor.narrationNoneInCopy' : 'editor.narrationNoneAnywhere')); return; }
@@ -329,7 +329,7 @@
         if (notesTranscript === null) return;   // (the window was closed: no copy)
       }
       if (extras) showToast(ui(extras === 1 ? 'output.lessonExtraOne' : 'output.lessonExtra', { count: extras }));   // (said before the save window: the copy holds more than the version)
-      await editor.writeNewFile(name, editor.serialize({ narrated: true, notesTranscript, scope }), true);
+      await editor.writeNewFile(name, editor.serialize({ narrated: true, notesTranscript, scope }), true, made);
     },
     /** The question in a window with two named buttons, over a preview of the notes of the slides `list` that would go in: true (notes in the copy), false (notes out) or null (window closed). */
     askNotes(list) {

@@ -272,11 +272,12 @@
       return false;
     },
     /** Writes a copy (a download where the browser cannot save into files). noEditor: the copy has no editor, so the toast must not say to keep working on it. */
-    async writeNewFile(suggestedName, html, noEditor) {
+    async writeNewFile(suggestedName, html, noEditor, made) {
       const preview = noEditor ? { label: ui('editor.previewSaved'), run: () => this.previewSaved(html) } : undefined;   // (a copy for viewing: see it as they will)
       if (!this.canWriteFiles()) {
         const packed = await packedTextsOf(html);
-        downloadFile(suggestedName, packed, 'text/html');
+        const size = downloadFile(suggestedName, packed, 'text/html');
+        if (made) made(size, true);
         document.dispatchEvent(new CustomEvent('deck-file-made', { detail: { size: new Blob([packed]).size } }));
         showToast(noEditor ? ui('editor.downloadedCopy', { file: suggestedName }) : ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: suggestedName }), null, preview);
         return true;
@@ -288,13 +289,15 @@
       if (open) return this.putBackOpenFile(handle, open === 'page');
       html = await packedTextsOf(html);   // (after the save window: it needs the click behind it)
       if (handle === PICKER_FAILED) {   // (the browser would not open its save window: the copy goes to the Downloads folder)
-        downloadFile(suggestedName, html, 'text/html');
+        const size = downloadFile(suggestedName, html, 'text/html');
+        if (made) made(size, true);
         document.dispatchEvent(new CustomEvent('deck-file-made', { detail: { size: new Blob([html]).size } }));
         showToast(ui('editor.savedToDownloads', { file: suggestedName }), null, preview);
         return true;
       }
       try {
         await saveTransaction(save => save.write(handle, html), false);
+        if (made) made(new Blob([html]).size, false);
         document.dispatchEvent(new CustomEvent('deck-file-made', { detail: { size: new Blob([html]).size } }));   // (a new file, written and closed: Share and export notes what was made, and how big; a plain Save makes nothing new)
         showToast(ui(noEditor ? 'editor.savedViewCopy' : 'editor.savedElsewhere', { file: handle.name, size: fileSizeText(new Blob([html]).size) }), null, preview);   // (a copy without the editor is for viewing: the work goes on here; round 301: its name and size)
         return true;

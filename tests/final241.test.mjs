@@ -26,6 +26,13 @@ test('fontPairingAvailable: a pairing shows only when its display, text and code
   assert.equal(fontPairingAvailable(['*Fraunces', 'Instrument Sans', 'JetBrains Mono', '-.02em', '100%', '1'], families), false);
 });
 
+test('writeNewFile tells its caller of the file only once it is written', async () => {
+  const { writeNewFile } = load([['writeNewFile', '17-editor-save-pick.js']], { packedTextsOf: async html => html, ui: key => key, showToast() {}, downloadFile: () => 5 });
+  const told = [];
+  assert.equal(await writeNewFile.call({ canWriteFiles: () => false }, 'copy.html', 'hello', false, (size, download) => told.push([size, download])).catch(() => true), true);
+  assert.deepEqual(told, [[5, true]]);
+});
+
 test('writeNewFile: "a file was made" (with its size) only once the new file is written; a failed write says nothing', async () => {
   const made = [], order = [], told = [];
   const stubs = { PICKER_FAILED: {}, Blob, ui: key => key, showToast: () => {}, packedTextsOf: async html => html, fileSizeText: bytes => bytes + ' B',

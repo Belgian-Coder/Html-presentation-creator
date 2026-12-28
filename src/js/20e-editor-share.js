@@ -17,7 +17,7 @@
       ['one', 'share.feedback.plain', 'review-copy', { review: true }],
       ['ink', 'share.feedback.withInk', () => editorReview.exportCopy(true), { review: true, withInk: true }, () => editorInk.hasKept()]] },   // (drawings kept from a talk: left out unless chosen)
     // round 298: the narrated lesson is the first card under More formats, always a full card; with no narration yet its button records one (fixInCard)
-    { id: 'selfrunning', icon: 'video', badge: 'HTML', pic: 'slide', fixInCard: true, needs: () => (editorNarration.copyHasNarration() ? '' : ui('share.selfrunning.why')), fix: ['narration', 'share.selfrunning.fix'], variants: [['one', '', 'narrated-copy', { narrated: true }]] },
+    { id: 'selfrunning', saysMade: made => editorNarration.exportCopy(made), icon: 'video', badge: 'HTML', pic: 'slide', fixInCard: true, needs: () => (editorNarration.copyHasNarration() ? '' : ui('share.selfrunning.why')), fix: ['narration', 'share.selfrunning.fix'], variants: [['one', '', 'narrated-copy', { narrated: true }]] },
     { id: 'elsewhere', saveButton: '.pack-save', icon: 'package', badge: 'ZIP', pic: 'stack', asks: true, variants: [['one', '', 'show-pack', { withoutEditor: true, cueSheet: true }]] },
     { id: 'language', icon: 'globe', badge: 'HTML', pic: 'slide', language: true, needs: () => (editorLanguages.list().length ? '' : ui('share.language.why')), fix: ['language-add', 'share.language.fix'], variants: [
       ['view', 'share.language.view', sel => editorLanguages.saveOne(sel.language, true), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
@@ -222,11 +222,13 @@
     run(card) {
       const run = card.variants.find(entry => entry[0] === this.selection(card).variant)[2], sel = this.selection(card);
       const choice = { id: card.id, variant: sel.variant, language: sel.language };
+      const made = (size, download) => this.recordMade(choice, size, download);   // (a card that asks first says itself when its file is made)
       this.pending = null;
-      if (!card.opensTab && !card.saveButton) this.pending = { ...choice, at: Date.now() };
+      if (!card.opensTab && !card.saveButton && !card.saysMade) this.pending = { ...choice, at: Date.now() };
       editor.closeDialog();
       outputScope.run(outputScope.choice(), () => {   // (round 304: the slides of the bar, for this command and the window it opens)
-        if (typeof run === 'function') runSafely('share and export: ' + card.id, () => run(sel));
+        if (card.saysMade) runSafely('share and export: ' + card.id, () => card.saysMade(made));   // (its command, told where to say that the file is made)
+        else if (typeof run === 'function') runSafely('share and export: ' + card.id, () => run(sel));
         else editorCommands.runCommand(run);
       });
       const dialog = this.addBack();

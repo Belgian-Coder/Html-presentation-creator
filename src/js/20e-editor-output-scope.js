@@ -77,6 +77,8 @@
     /** The bar's markup ('' when the deck has no versions and leaves no backup slide out): round 305, one pill per choice (its name over its slides and time, as the top bar's switcher), not a list box. */
     barHtml() {
       const now = this.choice(), backups = editor.modelScenes().filter(scene => scene.hasAttribute('data-backup')).length;
+      const active = this.activeId();
+      if (!this.bar || this.bar.active !== active) this.bar = { choice: now.choice === '' ? '' : editorRoutes.routes()[Number(now.choice)].id, backups: now.backups, active };   // (what the bar shows is remembered, also when nothing in it was pressed: deleting that version keeps the backup choice)
       if (!this.hasVersions() && (now.backups || !backups)) return '';
       const pill = (value, name, size) => '<label class="share-scope-pill"><input type="radio" name="share-scope" class="share-scope-radio" value="' + value + '"' + (value === now.choice ? ' checked' : '') + '><span><b>' + escapeHtml(name) + '</b><small>' + escapeHtml(size) + '</small></span></label>';
       return '<div class="share-scope" role="group" aria-labelledby="shareScopeLabel"><span id="shareScopeLabel" class="share-scope-label">' + escapeHtml(ui('output.label')) + '</span>' +

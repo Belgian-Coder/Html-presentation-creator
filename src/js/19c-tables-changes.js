@@ -143,21 +143,25 @@
       const ours = this.tables(), theirs = this.tables(other);
       const kept = editorBlocks.list(), foreign = editorBlocks.list(other);
       const tableNames = new Map(), blockNames = new Map();   // the names in the other file -> what they are called here
-      const cutOfficeTables = new Set();
+      const officeTables = new Set(), cutOfficeTables = new Set(), officeHere = new Set();   // officeHere: the tables here that Office slides of this import follow
       other.querySelectorAll('#stage section.scene[data-office-table]').forEach(scene => {
+        officeTables.add(scene.getAttribute('data-office-table'));
         if (!names.has(scene.getAttribute('data-name'))) cutOfficeTables.add(scene.getAttribute('data-office-table'));
       });
-      // the table `name` of the other file: the same numbers here under any name, or its own name, or a new name; null when the other file has none
+      // the table `name` of the other file: the same numbers here under any name, or its own name, or a new name; null when the other file has none.
+      // An Office table keeps one of its own: a copy without its slides drops it, and no other slides' table may go with it.
       const tableHere = name => {
         if (tableNames.has(name)) return tableNames.get(name);
         if (cutOfficeTables.has(name)) return null;
         const source = theirs.find(table => table.name === name);
         if (!source) { tableNames.set(name, null); return null; }
         const same = table => JSON.stringify([table.columns, table.rows]) === JSON.stringify([source.columns, source.rows]);
-        let target = ours.find(same) || null;   // (the same numbers under another name here: use that)
+        const office = officeTables.has(name), taken = office ? new Set(tableNames.values()) : officeHere;
+        let target = ours.find(table => same(table) && !taken.has(table.name) && (!office || table.name === name)) || null;   // (the same numbers here already: use that)
         if (!target && !ours.some(table => table.name === name)) { target = Object.assign({}, source); ours.push(target); }
         if (!target) { target = Object.assign({}, source, { name: this.freshName(name + ' (' + ui('data.imported') + ')', ours.map(table => table.name)) }); ours.push(target); }
         tableNames.set(name, target.name);
+        if (office) officeHere.add(target.name);
         return target.name;
       };
       const followTable = node => {

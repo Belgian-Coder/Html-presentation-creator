@@ -309,3 +309,25 @@ for (const split of [false, true]) test('a scoped copy drops renamed Office rows
   assert.match(whole, /Confidential/);   // (the slide with the Office rows is in the file, so its table is too, also when it was imported by itself)
 });
 
+
+for (const split of [false, true]) test('a scoped copy keeps its Office table when another imported one had the same cells, split ' + split, () => {
+  const slides = '<section class="scene" data-name="a" data-office-table="Alpha">First</section>' +
+    '<section class="scene" data-name="b" data-office-table="Beta">Second</section>';
+  const foreign = parseDocument('<div id="stage">' + slides + '</div>');
+  const doc = parseDocument('<div id="deck"><div id="stage">' + slides + '</div><script id="deckTables">{"tables":[]}</script></div>');
+  const { bringAlong, freshName, cleanName } = load(['bringAlong', 'freshName', 'cleanName'].map(name => [name, '19c-tables-changes.js']),
+    { ui: key => key, editorBlocks: { list: () => [], save() {} } });
+  let tables = [];
+  const box = {
+    bringAlong, freshName, cleanName,
+    tables: other => other ? ['Alpha', 'Beta'].map(name => ({ name, columns: ['Name'], rows: [['Same row']] })) : tables.slice(),
+    save: next => { tables = next; doc.getElementById('deckTables').textContent = JSON.stringify({ tables }); },
+  };
+  const all = Array.from(doc.querySelectorAll('section.scene'));
+  for (const group of split ? [[all[0]], [all[1]]] : [all]) box.bringAlong(group, foreign, null, new Set(group.map(scene => scene.getAttribute('data-name'))));
+  const self = { ...context, model: doc, browserSettingsInto: () => null };
+  const copy = self.serialize({ newFile: true, scope: { names: ['a'] } });
+  assert.match(copy, /data-office-table="Alpha"/);
+  assert.match(copy, /"name"\s*:\s*"Alpha"/);
+  assert.doesNotMatch(copy, /Beta|Second/);
+});

@@ -58,6 +58,7 @@ test('retry stores a changed space, and a changed alt text that only looks alike
   assert.equal(retry('text', 'Bonjour !', 'Bonjour\u00a0!'), true);
   assert.equal(retry('alt', 'A &amp; B', 'A & B'), true);
   assert.equal(retry('text', 'Bonjour&nbsp;!', 'Bonjour\u00a0!'), false, 'the same letters spelled another way');
+  assert.equal(retry('text', '&nbsp;Bonjour', 'Bonjour'), true);
 });
 
 test('23: self-closing protected tags leave the rest of the sentence translatable', () => {

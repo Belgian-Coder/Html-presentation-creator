@@ -88,6 +88,15 @@ test('outputScope: deleting the last version keeps the backup slides left out, a
   assert.match(scope.barHtml(), /class="share-scope-backups-box">/);
 });
 
+test('outputScope: a version the bar only showed as the default keeps the backup slides left out after it is deleted', () => {
+  const routes = [ROUTES[0]];
+  const scope = scopeWith('v-short', { routes, showToast() {} });
+  assert.match(scope.barHtml(), /class="share-scope-backups-box">/);
+  routes.pop();
+  assert.match(scope.barHtml(), /class="share-scope-backups-box">/);
+  assert.deepEqual(plain(scope.serializeScope(scope.current()).names), ['a', 'b', 'c']);
+});
+
 test('B196: outputScope.fieldPicked keeps the backup checkbox choice while the version matches, and uses the default when switched', () => {
   const box = value => ({ querySelector: query => (query === '.output-version' ? { value } : null) });
   const scope = scopeWith('');

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './helpers.mjs';
 
-function share() {
+function share(editorNarration = {}) {
   let dialog = null;
   const read = new EventTarget(), pack = new EventTarget();
   read.isConnected = false;
@@ -33,6 +33,7 @@ function share() {
   } };
   const { editorShare, SHARE_CARDS } = load(['COPY_UNUSED_TEXTS', 'COPY_POLICY', 'copyDestinations', 'SHARE_PRIVATE', 'shareHolds', 'SHARE_CARDS', 'editorShare'], {
     editor, editorCommands, document, ui: key => key, hasPresenterView: () => true,
+    editorNarration, runSafely: (name, work) => work(),
     readingVersion: {}, outputScope: { run: (choice, run) => run(), choice: () => null },
   });
   const run = (id, variant) => {
@@ -41,7 +42,7 @@ function share() {
     editorShare.run(card);
   };
   const fileMade = () => editorShare.commit({ detail: { size: 15, download: true } });
-  return { editorShare, editor, read, pack, run, fileMade };
+  return { editorShare, SHARE_CARDS, editor, read, pack, run, fileMade };
 }
 
 test('36: the Narrated lesson card leaves the speaker notes choice open', () => {
@@ -84,6 +85,17 @@ test('a copy refused while a narration is kept is not credited with a later down
   assert.equal(beforeSave.call({ state: 'idle', taking: 1 }), false);
   fileMade();
   assert.equal(editorShare.made.audience, undefined);
+});
+
+test('the Narrated lesson is credited with its own file only, not with a download while its question is open or after it', () => {
+  let finish;
+  const { editorShare, SHARE_CARDS, run, fileMade } = share({ exportCopy: made => { finish = made; } });
+  run('selfrunning', 'one');
+  fileMade();
+  assert.equal(editorShare.made.selfrunning, undefined);
+  finish(38, false);
+  assert.equal(SHARE_CARDS.find(card => card.id === 'selfrunning').variants[0][2], 'narrated-copy', 'the assistant finds the card by its command');
+  assert.deepEqual([editorShare.made.selfrunning.size, editorShare.made.selfrunning.download], [38, false]);
 });
 
 test('37: closing a reading window while its file is being built clears Last made tracking', () => {
