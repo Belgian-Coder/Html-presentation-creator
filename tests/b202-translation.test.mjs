@@ -76,3 +76,22 @@ test('23: an unclosed tag restores as a single slot while a complete pair keeps 
   const restored = restoreTranslation(text.replace('first', 'premier').replace('last', 'dernier'), slots);
   assert.deepEqual({ ...restored }, { html: '<b>premier</b> <i>dernier', ok: true });
 });
+
+test('I42: a machine translation keeps French spacing in a title, a picture description and a callout', async () => {
+  const { fromText } = load([['fromText', '17-editor-languages.js']]);
+  const { machineTranslation } = load([
+    'TRANSLATE_KEEP_WHOLE', 'TRANSLATE_VOID', 'TRANSLATE_PLACEHOLDER', 'TRANSLATE_KEPT_PATTERNS',
+    'translateDecode', 'translateEncode', 'translateEscapeRegExp', 'translateCaseLike',
+    'protectForTranslation', 'restoreTranslation', 'translateFirstLetter', 'translateMatchCase',
+    'TYPOGRAPHY_KEPT', 'frenchTypographyPiece', 'frenchTypography', 'frenchTypographyHtml',
+    'machineTranslation',
+  ], {
+    aiDeck: { worthTranslating: words => !!words.trim() }, glossaryRules: () => ({}),
+    deckLanguages: { readUnit: element => element.html }, editorLanguages: { fromText },
+  });
+  machineTranslation.glossary = () => ({});
+  for (const kind of ['title', 'alt', 'note']) {
+    const result = await machineTranslation.part({ kind, element: { html: 'Station: open?' } }, async () => ' Gare :\n entrée ? ', 'fr');
+    assert.equal(result, 'Gare\u00a0: entrée\u202f?', kind);
+  }
+});
