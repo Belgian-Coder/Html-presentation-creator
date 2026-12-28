@@ -21,8 +21,8 @@
       opening.then(database => { if (late) database.close(); }, () => {});   // (it answered after all: not left open)
       return Promise.race([opening, giveUp]).finally(() => clearTimeout(timer));
     },
-    /** The text as bytes: gzip when the browser has CompressionStream, else plain. The text goes in by parts of PACK_PART
-        characters, one task each (a big file compressed at once kept the page from answering for a third of a second). */
+    /** The text as bytes: gzip when the browser can, else plain. In by parts of PACK_PART characters, one task each
+        (a big file at once stopped the page for a third of a second). */
     async pack(html) {
       if (typeof CompressionStream === 'function') {
         try {
@@ -46,7 +46,7 @@
       if (!meta.gzip) return blob.text();
       return gunzipText(blob);
     },
-    /** Keeps `html` (the file as saved, with its stamp `savedAt`, or as opened) as a version. Never throws; true when it is kept. */
+    /** Keeps `html` (as saved, stamped `savedAt`, or as opened) as a version. Never throws; true when kept. */
     async keepNow(html, kind, savedAt, parent = fileLineage(), as = null) {
       let database = null;
       try {
@@ -114,9 +114,9 @@
     async roomAfter(freed, size) {
       try { const { usage, quota } = await navigator.storage.estimate(); return usage - freed + size <= quota; } catch (error) { return false; }
     },
-    /** Writes the new copy. Full storage only: as many unpinned copies go, oldest first, as the new one needs. First in the transaction that
-        writes it (it fails: nothing is lost); Chrome counts the room only once they are gone (measured, round 16), so then apart, and they are
-        put back when the new one still does not fit. The newest save goes only in the same transaction. An opened copy never costs a save. */
+    /** Writes the new copy. Full storage only: the oldest unpinned copies go, as many as it needs, first in the transaction that
+        writes it (it fails: nothing is lost). Chrome counts room only once they are gone (measured, round 16): then apart, and put back
+        when the new one still does not fit. The newest save goes only in the same transaction. An opened copy never costs a save. */
     async writeWithRoom(database, meta, size, write) {
       const full = error => !!error && error.name === 'QuotaExceededError', run = (mode, work) => idbRun(database, ['meta', 'data'], mode, work);
       const fits = async drop => { try { await write(drop); return true; } catch (error) { if (!full(error)) throw error; return false; } };
@@ -179,11 +179,13 @@
     },
     /** Opening copies can reuse an id, even within the same millisecond. */
     sameVersion(a, b) { return b && a.kind === b.kind && a.at === b.at && a.self === b.self && a.print === b.print; },
+    /** The text key for a row that is out of date, else ''. */
+    staleKey(meta, held) { return !held || held.kind === 'gone' ? 'versions.pinGone' : this.sameVersion(meta, held) ? '' : 'versions.replaced'; },
     /** Read the bytes and their identity in one transaction. */
-    async bytesOf(database, meta) {
+    async bytesOf(database, meta, why = {}) {
       let held;
       const bytes = await idbRun(database, ['meta', 'data'], 'readonly', (m, d) => { held = m.get(meta.id); return d.get(meta.id); });
-      return this.sameVersion(meta, held.result) ? bytes : null;
+      return (why.key = this.staleKey(meta, held.result)) ? null : bytes;
     },
     /** Only evict unchanged, unpinned versions. */
     forgetUnpinned(candidates, current, metaStore, dataStore, removed) {
@@ -241,9 +243,8 @@
       for (let at = bound ? bound.record.savedAt : fileLineage(); at && !line.has(at); at = bySelf.has(at) ? bySelf.get(at).parent : null) line.add(at);
       return line;
     },
-    /** The versions in this file's line: the saves that led to it and the copies kept when one of those was opened, the kept
-        ones among them too. Another copy of the file with the same deck id has its own line from where they parted; versions
-        kept before lines existed show for every copy. */
+    /** The versions in this file's line: the saves that led to it and the copies kept when one of those was opened. Another
+        copy with the same deck id has its own line from where they parted; versions from before lines show for every copy. */
     ofThisFile(entries) {
       const line = this.lineOf(entries);
       return entries.filter(meta => meta.kind !== 'gone' && (!meta.self || line.has(meta.self) || line.has(meta.parent)));
@@ -276,17 +277,22 @@
       return currentFileStem() + '-' + formatDay(date) + '-' + pad(date.getHours()) + pad(date.getMinutes()) + '.html';
     },
     /** The text of one kept version, or null. */
-    async load(meta) {
+    async load(meta, why) {
       let database = null;
       try {
         database = await this.openDatabase();
-        const bytes = await this.bytesOf(database, meta);
+        const bytes = await this.bytesOf(database, meta, why);
         return bytes ? await this.unpack(meta, bytes) : null;
       } catch (error) {
         return null;
       } finally {
         if (database) database.close();
       }
+    },
+    /** Why Restore or Download did nothing; an outdated list, still open, is redrawn. */
+    async sayUnread(why, row) {
+      showToast(ui(why.key || 'editor.versionsUnreadable'));
+      if (why.key && row.isConnected && !row.closest('.editor-dialog').hidden) await this.open();
     },
     /** File > Earlier versions…: the window with the kept versions, newest first. */
     async open() {
@@ -327,7 +333,7 @@
       }
       this.fillThumbnails(list, entries.concat(others));
     },
-    /** One row of the versions window: picture box, time, slides, what changed, Restore and Download (and, for a kept version of another copy, where it comes from). */
+    /** One row of the versions window (a kept version of another copy also says where it comes from). */
     versionRow(meta, change, isOldest, origin) {
       const row = document.createElement('div');
       row.className = 'editor-version';
@@ -338,7 +344,7 @@
       row.querySelector('[data-version="restore"]').innerHTML = uiIcon('rotateCcw') + escapeHtml(ui('editor.versionsRestore'));
       row.querySelector('[data-version="download"]').innerHTML = uiIcon('download') + escapeHtml(ui('editor.versionsDownload'));
       row.querySelector('[data-version="restore"]').addEventListener('click', () => this.restore(meta, row));
-      row.querySelector('[data-version="download"]').addEventListener('click', () => this.download(meta));
+      row.querySelector('[data-version="download"]').addEventListener('click', () => this.download(meta, row));
       if (origin) {   // a kept version of another copy: where it comes from
         const from = document.createElement('span');
         from.className = 'editor-version-note';
@@ -417,14 +423,15 @@
     },
     /** Keeps a version under `pin` ({ name, note, at }), or no longer (null); the list is drawn again. */
     async setPin(meta, pin) {
-      let database = null, ok = false, gone = false, changed = false;
+      let database = null, ok = false, gone = '', changed = false;
       try {
         database = await this.openDatabase();
         await idbRun(database, ['meta', 'data'], 'readwrite', (metaStore, dataStore) => {
           const held = metaStore.get(meta.id), bytes = dataStore.getKey(meta.id);
           bytes.onsuccess = () => {   // (requests answer in order: held is read by now)
             const now = held.result;
-            if (!this.sameVersion(meta, now) || now.kind === 'gone' || bytes.result === undefined) { gone = true; return; }
+            gone = this.staleKey(meta, now) || (bytes.result === undefined ? 'versions.pinGone' : '');
+            if (gone) return;
             if (JSON.stringify(meta.pin) !== JSON.stringify(now.pin)) { changed = true; return; }   // (renamed or unpinned in another window)
             if (pin) now.pin = pin; else delete now.pin;
             metaStore.put(now);
@@ -434,13 +441,13 @@
       } catch (error) { /* a private window, or full storage: said below */ } finally {
         if (database) database.close();
       }
-      if (gone) { showToast(ui('versions.pinGone')); await this.open(); return; }
+      if (gone) { showToast(ui(gone)); await this.open(); return; }
       if (changed) { showToast(ui('versions.pinChanged')); await this.open(); return; }
       if (!ok) { showToast(ui('versions.pinFailed')); return; }
       showToast(ui(pin ? 'versions.pinDone' : meta.kind === 'opened' ? 'versions.unpinDoneOpened' : 'versions.unpinDone', { name: (pin || meta.pin).name }));   // (a copy kept when a file was opened goes by another count)
       await this.open();   // (the kept ones on top)
     },
-    /** The first slide of each version as a still picture, one after the other (each file is read and parsed in turn). */
+    /** The first slide of each version as a still picture, one file at a time. */
     async fillThumbnails(list, entries) {
       const rows = Array.from(list.querySelectorAll('.editor-version'));   // (a heading between the groups is no row)
       scaleThumbnails(list);   // (each picture is scaled to its box as the box changes size)
@@ -469,9 +476,9 @@
       }
     },
     /** Download: the version as a separate .html file. */
-    async download(meta) {
-      const html = await this.load(meta);
-      if (html === null) { showToast(ui('editor.versionsUnreadable')); return; }
+    async download(meta, row) {
+      const why = {}, html = await this.load(meta, why);
+      if (html === null) return this.sayUnread(why, row);
       const name = this.downloadName(meta.at);
       downloadFile(name, this.separateCopy(html), 'text/html');
       showToast(ui('editor.versionsDownloaded', { file: name }));
@@ -534,14 +541,15 @@
       if (!themeLibrary.colorsOf(name)) themeLibrary.save(name, Object.fromEntries(Object.entries(theme).filter(([token, value]) => /^--[\w-]+$/.test(token) && (isHexColor(value) || isStyleValue(token, value)))));
       return name;
     },
-    /** Restore: the version becomes the work in the editor, as ONE undo step (an unsaved change). The model is read the
-        way Undo reads a step: a snapshot of that file, put in through editor.restore, after recording the present state. */
+    /** Restore: the version becomes the work in the editor, as ONE undo step (an unsaved change): a snapshot of that file,
+        put in through editor.restore after recording the present state. */
     async restore(meta, row) {
       const model = editor.model, opening = editor.openTicket;
-      const html = await this.load(meta);
+      const why = {}, html = await this.load(meta, why);
       if (!editor.isOpen() || editor.model !== model || editor.openTicket !== opening) return;   // (the editor was closed, or the work discarded, while the version was read)
-      const other = html === null ? null : new DOMParser().parseFromString(html, 'text/html');
-      if (!other || !other.getElementById('deck') || !other.getElementById('stage') || !other.querySelector('#stage > section.scene')) { showToast(ui('editor.versionsUnreadable')); return; }
+      if (html === null) return this.sayUnread(why, row);
+      const other = new DOMParser().parseFromString(html, 'text/html');
+      if (!other.getElementById('deck') || !other.getElementById('stage') || !other.querySelector('#stage > section.scene')) { showToast(ui('editor.versionsUnreadable')); return; }
       editorCanvas.finishTyping();
       const own = editor.model;
       let step;
