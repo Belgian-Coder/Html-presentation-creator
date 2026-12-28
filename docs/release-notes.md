@@ -7,7 +7,8 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 Fewer faults in sharing, translation, captions and rehearsal, and *Compare versions* names each slide by its own heading.
 
 - Translating, sharing, captions, rehearsal recordings and tables have fewer small faults.
-- A failed Stream Deck connection can be tried again, pasted quotes stay, and copies wait while a narration is still being saved.
+- A failed Stream Deck connection can be tried again and pasted quotes stay. While a narration is still being saved, a copy that would hold it is refused with a message: it does not wait, so save it again.
+- Deleting the talk version you chose in Share and export keeps the backup slides left out.
 - Slides imported from another talk keep the right link to their data table.
 - Talk versions, **Compare**: each row shows the heading of the slide instead of the chapter name.
 

@@ -140,10 +140,14 @@ test('Import slides: the mark of an Office table follows the name that table get
     const page = parseDocument('<section class="scene" data-office-table="Pay">Rows</section>' + (linked ? '<section class="scene"><p data-from-table="Pay">1</p></section>' : ''));
     const slides = Array.from(page.querySelectorAll('section.scene'));
     const box = { bringAlong, freshName, cleanName, tables: other => [table(other ? 'theirs' : 'ours')], save() {} };
+    let saved;
+    box.save = tables => { saved = tables; };
     box.bringAlong(slides, page, null, new Set());
-    return [slides[0].getAttribute('data-office-table'), linked ? slides[1].querySelector('p').getAttribute('data-from-table') : null];
+    return [slides[0].getAttribute('data-office-table'), linked ? slides[1].querySelector('p').getAttribute('data-from-table') : null, saved];
   };
   const [mark, link] = marks(true);
   assert.deepEqual([mark, link], ['Pay (data.imported)', 'Pay (data.imported)']);
-  assert.equal(marks(false)[0], null, 'a table of the same name here is another one');
+  const [alone, , saved] = marks(false);
+  assert.equal(alone, 'Pay (data.imported)', 'the table comes along also when no chart uses it');
+  assert.deepEqual(saved.map(row => [row.name, row.rows[0][1]]), [['Pay', 'ours'], ['Pay (data.imported)', 'theirs']]);
 });

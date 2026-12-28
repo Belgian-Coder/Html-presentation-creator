@@ -13,7 +13,7 @@ const ROUTES = [{ id: 'v-short', name: 'Five minutes', slides: ['c', 'a'], times
 function scopeWith(active, options = {}) {
   const routes = options.routes || ROUTES;
   const editorRoutes = { routes: () => routes, talkScenes: () => SLIDES.filter(item => !item.hasAttribute('data-backup')), playedOf: route => route.slides.map(name => SLIDES.find(item => item.getAttribute('data-name') === name)), secondsOf: () => 60 };
-  const editorTalkView = { active: active || '', route() { const route = this.active ? routes.find(one => one.id === this.active) || null : null; if (!route) this.active = ''; return route; } };
+  const editorTalkView = { active: active || '', sizeText: () => '', route() { const route = this.active ? routes.find(one => one.id === this.active) || null : null; if (!route) this.active = ''; return route; } };
   const exportScope = { scenesFor(choice, backups) {
     const route = choice === '' ? null : routes[Number(choice)];
     const talk = route ? route.slides.map(name => SLIDES.find(item => item.getAttribute('data-name') === name)) : SLIDES.filter(item => !item.hasAttribute('data-backup'));
@@ -66,15 +66,26 @@ test('outputScope: Share and export\'s bar wins while the editor stays in the sa
   assert.equal(scopeWith(undefined, { routes: [] }).barHtml(), '', 'no versions: no bar');
 });
 
-test('outputScope: a deleted output version falls back to All slides including backups', () => {
+test('outputScope: a deleted output version falls back to All slides and keeps the backup choice', () => {
   const routes = [...ROUTES], toasts = [];
   const scope = scopeWith('', { routes, showToast: text => toasts.push(text) });
   scope.bar = { choice: 'v-short', backups: false, active: '' };
   assert.deepEqual(plain(scope.current().names), ['c', 'a']);
   routes.shift();
-  assert.deepEqual(plain(scope.current().names), ['a', 'b', 'c', 'x']);
-  assert.equal(scope.current().whole, true);
+  assert.deepEqual(plain(scope.current().names), ['a', 'b', 'c']);
+  assert.equal(scope.current().whole, false);
   assert.deepEqual(toasts, ['output.gone']);
+});
+
+test('outputScope: deleting the last version keeps the backup slides left out, and the bar stays to include them', () => {
+  const routes = [ROUTES[0]];
+  const scope = scopeWith('', { routes, showToast() {} });
+  scope.bar = { choice: 'v-short', backups: false, active: '' };
+  routes.shift();
+  const picked = scope.current();
+  assert.equal(picked.whole, false);
+  assert.deepEqual(plain(scope.serializeScope(picked).names), ['a', 'b', 'c']);
+  assert.match(scope.barHtml(), /class="share-scope-backups-box">/);
 });
 
 test('B196: outputScope.fieldPicked keeps the backup checkbox choice while the version matches, and uses the default when switched', () => {

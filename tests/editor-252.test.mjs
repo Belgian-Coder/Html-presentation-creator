@@ -25,6 +25,13 @@ test('pasting cells preserves quotation marks around part of a cell', () => {
   assert.deepEqual(plain(tabRows('"Best in class" award\t12\nNorth\t3')), [['"Best in class" award', '12'], ['North', '3']]);
 });
 
+test('the Chart or Table question keeps quotation marks around part of a cell', () => {
+  const [run] = tables.tableRunsOf(['"Best in class" award\t12', 'North\t3']);
+  assert.deepEqual(plain(run.rows), [['"Best in class" award', '12'], ['North', '3']]);
+  assert.deepEqual(plain(tables.dataParse('"Smith, Ann",1').rows), [['Smith, Ann', '1']]);
+  assert.deepEqual(plain(tables.dataParse('"a ""b"" c"\t2').rows), [['a "b" c', '2']]);
+});
+
 test('pasting cells keeps tabs and rows after an unmatched quote', () => {
   const { tabRows } = load([['tabRows', '19-tools-paste.js']]);
   assert.deepEqual(plain(tabRows('"Open\t1\nNorth\t2')), [['"Open', '1'], ['North', '2']]);

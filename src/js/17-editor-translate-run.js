@@ -194,7 +194,8 @@
       if ((job.controller && job.controller.signal.aborted) || !editor.model || !editor.model.contains(element) || deckLanguages.readUnit(element) !== original || !editorLanguages.list().some(entry => entry.code === job.code)) return false;   // (round 245: Undo or Redo stops the run, editor.restore; a text that came back just then is not stored)
       if (job.before.has(element) && deckLanguages.translationOf(element, job.code) !== job.before.get(element)) return false;
       const now = deckLanguages.translationOf(element, job.code);
-      const samePlain = now !== null && row.kind !== 'xmp' && !/[<>]/.test(now + value) && this.plainOf(now) === this.plainOf(value);
+      const shown = html => translateDecode(html).replace(/[ \t\r\n]+/g, ' ').trim();   // (as the slide shows it: a non-breaking space is not an ordinary one)
+      const samePlain = now !== null && !['xmp', 'alt', 'title', 'note'].includes(row.kind) && !/[<>]/.test(now + value) && shown(now) === shown(value);   // (those kinds are not HTML: compared as they are)
       if ((now === value || samePlain) && translationMarks.status(element, job.code) === 'machine') { job.same = (job.same || 0) + 1; return false; }   // (Try again got the same result back: nothing to store, no undo step)
       let stored = false;
       const followers = job.followers;

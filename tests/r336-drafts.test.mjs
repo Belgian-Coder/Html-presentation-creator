@@ -160,7 +160,8 @@ for (const [label, file, method, owner, args, withoutNotes] of COPY_ACTIONS) {
     });
     editorNarration.beforeSave = context.beforeSave;
     const target = { narration: editorNarration, editor, language: editorLanguages, showPack }[owner];
-    await context[method].apply(target, args);
+    const made = [], call = owner === 'showPack' ? args.concat(size => made.push(size)) : args;   // (the show pack says when its files are made)
+    await context[method].apply(target, call);
     if (withoutNotes) {
       assert.deepEqual(outputs, ['slides']);
       assert.deepEqual(toasts, []);
@@ -170,10 +171,12 @@ for (const [label, file, method, owner, args, withoutNotes] of COPY_ACTIONS) {
     assert.deepEqual(toasts, ['editor.saveAfterTake']);
     assert.deepEqual(serializations, []);
     assert.deepEqual(outputs, []);
+    assert.deepEqual(made, []);
     editorNarration.taking = 0;
-    await context[method].apply(target, args);
+    await context[method].apply(target, call);
     assert.equal(serializations.length, 1);
     assert.equal(outputs[0], 'new take');
+    if (owner === 'showPack') assert.equal(made.length, 1);
   });
 }
 

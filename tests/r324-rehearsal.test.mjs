@@ -48,6 +48,14 @@ test('when the whole sound cannot be stored, the pieces already stored stay', as
   assert.deepEqual(forgotten, []);
 });
 
+test('when the whole sound cannot be stored, pieces after a missing first one stay', async () => {
+  const { audio, records, chunks, forgotten } = audioWith({ fail: { putSound: true }, rows: [{ id: 'a', partial: true }], pieces: [{ id: 'a', seq: 1, blob: new Blob(['later']) }] });
+  assert.equal(await audio.store({ id: 'a', seq: 2, chunks: [new Blob(['first']), new Blob(['later'])], cues: [], writes: Promise.resolve() }, 2000), 'rehearse.recNoStorage');
+  assert.equal(chunks.length, 1);
+  assert.ok(records.has('a'));
+  assert.deepEqual(forgotten, []);
+});
+
 test('a recording the store is too full to put together is still listed and played, from its pieces', async () => {
   const { audio, chunks } = audioWith({ fail: { putSound: true }, rows: [{ id: 'a', partial: true, updated: 1 }], pieces: [{ id: 'a', seq: 0, blob: new Blob(['x']) }] });
   assert.equal((await audio.stored()).map(item => item.id).join(), 'a');

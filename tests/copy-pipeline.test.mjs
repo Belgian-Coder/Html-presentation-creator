@@ -306,6 +306,6 @@ for (const split of [false, true]) test('a scoped copy drops renamed Office rows
   assert.match(copy, /Local row/);
   assert.match(copy, /<span>123<\/span>/);
   const whole = self.serialize({ newFile: true });
-  if (split) assert.doesNotMatch(whole, /Confidential/); else assert.match(whole, /Confidential/);
+  assert.match(whole, /Confidential/);   // (the slide with the Office rows is in the file, so its table is too, also when it was imported by itself)
 });
 

@@ -16,11 +16,12 @@
     const mark = table || lines.some(line => line.includes('\t')) ? '\t' : (lines.filter(line => line.trim()).every(line => line.includes(';')) ? ';' : ',');
     const rows = [];
     let row = [], cell = '', quoted = false;
+    const partly = new RegExp('"(?:""|[^"\\n' + mark + '])*" *[^\\s"' + mark + ']', 'y');   // ("Best in class" award: quotes around a part of a cell are its own words)
     for (let at = 0; at < clean.length; at++) {
       const char = clean[at];
       if (quoted) {
         if (char === '"' && clean[at + 1] === '"') { cell += '"'; at++; } else if (char === '"') quoted = false; else cell += char;
-      } else if (char === '"' && !cell) quoted = true;
+      } else if (char === '"' && !cell && !(partly.lastIndex = at, partly.test(clean))) quoted = true;
       else if (char === mark) { row.push(cell.trim()); cell = ''; }
       else if (char === '\n') { row.push(cell.trim()); rows.push(row); row = []; cell = ''; }
       else cell += char;

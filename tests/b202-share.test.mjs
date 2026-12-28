@@ -60,17 +60,30 @@ for (const [id, variant] of [['video', 'auto'], ['print', 'cues'], ['reading', '
   });
 }
 
-test('37: successful reading and show pack saves still update Last made', () => {
+test('37: reading and show pack saves update Last made from their own file, not from another download', () => {
   const { editorShare, editor, read, pack, run, fileMade } = share();
   run('reading', 'plain');
   read.dispatchEvent(new Event('click'));
   fileMade();
-  assert.equal(editorShare.made.reading.size, 15);
+  assert.equal(editorShare.made.reading, undefined);
+  read.shareMade(21, 'notes');
+  assert.deepEqual([editorShare.made.reading.size, editorShare.made.reading.variant], [21, 'notes']);
   run('elsewhere', 'one');
   pack.dispatchEvent(new Event('click'));
   editor.closeDialog();
   fileMade();
-  assert.equal(editorShare.made.elsewhere.size, 15);
+  assert.equal(editorShare.made.elsewhere, undefined);
+  pack.shareMade(42);
+  assert.equal(editorShare.made.elsewhere.size, 42);
+});
+
+test('a copy refused while a narration is kept is not credited with a later download', () => {
+  const { editorShare, run, fileMade } = share();
+  const { beforeSave } = load(['beforeSave'], { editorShare, showToast() {}, ui: key => key });
+  run('audience', 'notes');
+  assert.equal(beforeSave.call({ state: 'idle', taking: 1 }), false);
+  fileMade();
+  assert.equal(editorShare.made.audience, undefined);
 });
 
 test('37: closing a reading window while its file is being built clears Last made tracking', () => {

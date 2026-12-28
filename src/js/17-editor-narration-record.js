@@ -94,7 +94,11 @@
     },
     /** False while a recording runs or its take is not on the slide yet (saving then reloads the page and loses it); else typed words are kept. */
     beforeSave() {
-      if (this.state !== 'idle' || this.taking) { showToast(ui('editor.saveAfterTake')); return false; }
+      if (this.state !== 'idle' || this.taking) {
+        if (typeof editorShare !== 'undefined') editorShare.pending = null;   // (Share and export made nothing)
+        showToast(ui('editor.saveAfterTake'));
+        return false;
+      }
       this.keepTypedWords();
       return true;
     },

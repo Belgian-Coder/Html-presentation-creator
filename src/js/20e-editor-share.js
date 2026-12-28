@@ -63,12 +63,13 @@
     pending: null,   // what the last Save asked for, until a file is written
     /** A file was written (a download or a chosen save place): what the last Save asked for is now made. */
     commit(event) {
-      const size = event && event.detail && event.detail.size;   // (a download knows its size; a file written into a chosen place does not say)
       const pending = this.pending;
-      if (pending && Date.now() - pending.at < 120000 && (!pending.button || pending.button.isConnected)) {
-        this.made[pending.id] = { variant: pending.variant, language: pending.language, at: Date.now(), size: size > 0 ? size : 0, download: !!(event && event.detail && event.detail.download) };
-      }
       this.pending = null;
+      if (pending && Date.now() - pending.at < 120000) this.recordMade(pending, event && event.detail && event.detail.size, !!(event && event.detail && event.detail.download));
+    },
+    /** Notes what a card made last (a download knows its size; a file written into a chosen place does not say). */
+    recordMade(choice, size, download) {
+      this.made[choice.id] = { variant: choice.variant, language: choice.language, at: Date.now(), size: size > 0 ? size : 0, download };
     },
     /** The window: three cards first (Send to the audience, Print or PDF, Get feedback), then "More formats…" holding every other card, the ones that cannot be made yet last (each with the tool that makes it possible); `want` is a card id that must be on show (round 287). */
     open(want) {
@@ -221,9 +222,8 @@
     run(card) {
       const run = card.variants.find(entry => entry[0] === this.selection(card).variant)[2], sel = this.selection(card);
       const choice = { id: card.id, variant: sel.variant, language: sel.language };
-      const track = button => { this.pending = { ...choice, at: Date.now(), button }; };
       this.pending = null;
-      if (!card.opensTab && !card.saveButton) track();
+      if (!card.opensTab && !card.saveButton) this.pending = { ...choice, at: Date.now() };
       editor.closeDialog();
       outputScope.run(outputScope.choice(), () => {   // (round 304: the slides of the bar, for this command and the window it opens)
         if (typeof run === 'function') runSafely('share and export: ' + card.id, () => run(sel));
@@ -231,7 +231,7 @@
       });
       const dialog = this.addBack();
       const button = dialog && card.saveButton && dialog.querySelector(card.saveButton);
-      if (button) button.addEventListener('click', () => track(card.id === 'reading' ? button : null), { capture: true });   // (the show pack closes its window as it starts saving; the reading window stays open until the file is made)
+      if (button) button.shareMade = (size, variant = choice.variant) => this.recordMade({ ...choice, variant }, size, true);   // (a window with its own Save says when its file is made: another download meanwhile is not this card's)
     },
     /** A window that a card opened gets "‹ Share and export" at its top left: one step back, not only Cancel. */
     addBack() {

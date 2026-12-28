@@ -35,8 +35,11 @@
         go.textContent = ui('reading.saving');
         this.build({ notes: withNotes, scenes: picked.scenes }).then(html => {
           const fileName = exportStem(picked.route) + (withNotes ? '-reading-notes.html' : '-reading.html');
-          downloadFile(fileName, html, 'text/html;charset=utf-8');
-          if (box.isConnected && !dialog.hidden) editor.closeDialog();   // (never a window opened since)
+          const size = downloadFile(fileName, html, 'text/html;charset=utf-8');
+          if (box.isConnected && !dialog.hidden) {   // (never a window opened since)
+            if (go.shareMade) go.shareMade(size, withNotes ? 'notes' : 'plain');
+            editor.closeDialog();
+          }
           showToast(ui('reading.saved', { file: fileName }));
         }).catch(error => {
           go.disabled = false;

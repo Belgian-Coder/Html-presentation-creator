@@ -210,7 +210,7 @@
         const picked = scope.picked();
         if (!picked.scenes.length) return;
         editor.closeDialog();
-        this.save(picked, how.value);
+        this.save(picked, how.value, go.shareMade);
       });
     },
     /** The part every file name starts with: deck name, the version's name when there is one, and the date. */
@@ -219,7 +219,7 @@
     },
 
     /** Makes the files and saves them. */
-    async save(picked, how) {
+    async save(picked, how, made) {
       if (!editorNarration.beforeSave()) return;
       const now = new Date(), base = this.baseName(picked, now);
       const whole = !picked.route && picked.backups;   // (everything: the file as it is)
@@ -238,10 +238,13 @@
         if (how === 'zip') {
           const zip = zipWriter.start(), pack = exportStem(picked.route) + '-show-pack-' + formatDay(now);   // ("Talk-Q4-show-pack-2026-12-08.zip": says what it is)
           for (const file of files) await zipWriter.addPacked(zip, pack + '/' + file.name, new Blob([file.text], { type: file.type }), null);   // (round 303: every file is text: deflated where the browser can)
-          downloadFile(pack + '.zip', zipWriter.finish(zip), 'application/zip');
+          const size = downloadFile(pack + '.zip', zipWriter.finish(zip), 'application/zip');
+          if (made) made(size);
           showToast(ui('editor.pack.done', { count: files.length, name: pack + '.zip' }));
         } else {
-          for (const file of files) { downloadFile(file.name, file.text, file.type); await new Promise(resume => setTimeout(resume, 350)); }   // (a pause between downloads: browsers ask about many at once)
+          let size = 0;
+          for (const file of files) { size += downloadFile(file.name, file.text, file.type); await new Promise(resume => setTimeout(resume, 350)); }   // (a pause between downloads: browsers ask about many at once)
+          if (made) made(size);
           showToast(ui('editor.pack.done', { count: files.length, name: base }));
         }
       } catch (error) {

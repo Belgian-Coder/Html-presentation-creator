@@ -197,8 +197,7 @@
       holders(slides, 'data-from-table').forEach(followTable);
       holders(slides, 'data-block').forEach(node => { const target = blockHere(node.getAttribute('data-block')); if (target !== null) node.setAttribute('data-block', target); });
       holders(slides, 'data-office-table').forEach(node => {   // (the table its rows came from, by its name here; no such table here: no mark)
-        const name = node.getAttribute('data-office-table'), source = theirs.find(table => table.name === name), cells = table => JSON.stringify([table.columns, table.rows]);
-        const target = cutOfficeTables.has(name) ? null : tableNames.get(name) || (source && (ours.find(table => cells(table) === cells(source)) || {}).name);
+        const target = tableHere(node.getAttribute('data-office-table'));   // (the table comes along, also when no chart uses it)
         if (target) node.setAttribute('data-office-table', target); else node.removeAttribute('data-office-table');
       });
       this.save(ours);

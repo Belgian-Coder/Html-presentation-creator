@@ -42,6 +42,24 @@ test('22: retry stores restored formatting even when the words match', () => {
   assert.equal(machineTranslation.storeLive(job, row, '<b>Bonjour</b>', element.html), false);
 });
 
+test('retry stores a changed space, and a changed alt text that only looks alike as HTML', () => {
+  const values = new Map();
+  const editor = { model: { contains: () => true }, history: [], changedNodes: new Set(), edit: change => change() };
+  const { machineTranslation } = load(['machineTranslation', 'translateDecode'], {
+    editor, deckLanguages: { readUnit: row => row.html, translationOf: row => values.get(row) ?? null },
+    translationMarks: { status: () => 'machine' },
+    editorLanguages: { list: () => [{ code: 'fr' }], store(row, code, value) { values.set(row, value); return true; } },
+  });
+  const retry = (kind, before, after) => {
+    const element = { html: 'Original' };
+    values.set(element, before);
+    return machineTranslation.storeLive({ code: 'fr', before: new Map([[element, before]]) }, { kind, element }, after, element.html);
+  };
+  assert.equal(retry('text', 'Bonjour !', 'Bonjour\u00a0!'), true);
+  assert.equal(retry('alt', 'A &amp; B', 'A & B'), true);
+  assert.equal(retry('text', 'Bonjour&nbsp;!', 'Bonjour\u00a0!'), false, 'the same letters spelled another way');
+});
+
 test('23: self-closing protected tags leave the rest of the sentence translatable', () => {
   const { protectForTranslation, restoreTranslation } = translation;
   for (const tag of ['<svg/>', '<math />', '<code/>', '<svg><svg/></svg>']) {

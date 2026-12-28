@@ -25,7 +25,7 @@
       if (bar && bar.active && number(bar.active) < 0) bar.active = active;   // (the editor's version was deleted, not switched: the bar's choice stands)
       if (bar && bar.active === active) {
         if (bar.choice !== '' && number(bar.choice) < 0) {   // (the chosen version was deleted: never another one without saying so)
-          bar = this.bar = { choice: active, backups: active === '' || bar.backups, active, gone: true };
+          bar = this.bar = { choice: active, backups: bar.backups, active, gone: true };
           showToast(this.goneText());
         }
         return { choice: bar.choice === '' ? '' : String(number(bar.choice)), backups: bar.backups };
@@ -73,11 +73,11 @@
       return all + editorRoutes.routes().map((route, number) => '<option value="' + number + '"' + (String(number) === chosen ? ' selected' : '') + '>' + escapeHtml(this.versionLabel(route, number)) + '</option>').join('');
     },
 
-    /* ---- The "Slides to output" bar at the top of Share and export (none without versions) ---- */
-    /** The bar's markup ('' when the deck has no versions): round 305, one pill per choice (its name over its slides and time, as the top bar's switcher), not a list box. */
+    /* ---- The "Slides to output" bar at the top of Share and export (none without versions, unless backup slides stay left out) ---- */
+    /** The bar's markup ('' when the deck has no versions and leaves no backup slide out): round 305, one pill per choice (its name over its slides and time, as the top bar's switcher), not a list box. */
     barHtml() {
-      if (!this.hasVersions()) return '';
       const now = this.choice(), backups = editor.modelScenes().filter(scene => scene.hasAttribute('data-backup')).length;
+      if (!this.hasVersions() && (now.backups || !backups)) return '';
       const pill = (value, name, size) => '<label class="share-scope-pill"><input type="radio" name="share-scope" class="share-scope-radio" value="' + value + '"' + (value === now.choice ? ' checked' : '') + '><span><b>' + escapeHtml(name) + '</b><small>' + escapeHtml(size) + '</small></span></label>';
       return '<div class="share-scope" role="group" aria-labelledby="shareScopeLabel"><span id="shareScopeLabel" class="share-scope-label">' + escapeHtml(ui('output.label')) + '</span>' +
         '<div class="share-scope-version" role="radiogroup" aria-labelledby="shareScopeLabel">' + pill('', ui('route.allSlides'), editorTalkView.sizeText(null)) +
