@@ -48,7 +48,7 @@ export async function b205({ call, evaluate, waitFor, sleep, press, check, probl
   await evaluate(`document.querySelector('.rehearsal-sheet-actions button:last-child').click(); document.body.focus(); 1`);
   check(await waitFor(`(e => !!e && e.getClientRects().length > 0 && /vs today/.test(e.textContent))(document.querySelector('.presenter-ghost'))`, 8000), 'b205: no line against the kept run after the rehearsal ' + JSON.stringify(await evaluate(CARD)));
   const sizes = async state => {
-    for (const [width, height] of [[1536, 864], [1366, 768], [1920, 1080], [1280, 720]]) {
+    for (const [width, height] of [[1536, 864], [1366, 768], [1920, 1080], [1280, 720], [390, 844]]) {
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
       await sleep(1300, true);   // (fixed: the one-second tick redraws the card)
       const card = await evaluate(CARD);
