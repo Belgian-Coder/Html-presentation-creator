@@ -291,7 +291,7 @@
       if (kind === 'xmp' && text?.literal !== undefined) return text;
       const value = String(text).replace(/\r\n?/g, '\n');
       if (kind === 'xmp') return escapeHtml(value);
-      if (kind === 'title' || kind === 'alt' || kind === 'note') return value.replace(/\s+/g, ' ').trim();
+      if (kind === 'title' || kind === 'alt' || kind === 'note') return value.replace(/[^\S\u00a0\u202f]+/g, ' ').trim();   // (non-breaking spaces stay: French spacing)
       if (kind === 'notes') return this.notesHtml(value);
       const line = value.replace(/\s*\n\s*/g, ' ').trim();
       return this.INLINE_TAG_TEST.test(line) ? this.cleanHtml(line) : escapeHtml(line);
