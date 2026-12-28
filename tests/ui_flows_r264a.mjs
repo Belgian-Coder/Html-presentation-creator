@@ -24,12 +24,8 @@ export async function r264a({ call, evaluate, waitFor, sleep, press, check, prob
   if (await open()) {
     await evaluate(`localStorage.removeItem('presentation-deck.rehearsals'); 1`);
     const hiddenAtFirst = await evaluate(`document.querySelector('.presenter-ghost').hidden`);
-    const wrapHidden = await evaluate(`getComputedStyle(document.querySelector('.presenter-ghost-wrap')).display === 'none'`);   // G4: no rehearsal, no row (and no grid gap)
     const cardHeight = () => evaluate(`document.querySelector('.presenter-top').getBoundingClientRect().height`);
-    const cardBefore = await cardHeight();
-    await evaluate(`document.querySelector('.presenter-ghost-wrap').hidden = false; 1`); const cardWith = await cardHeight();
-    await evaluate(`document.querySelector('.presenter-ghost-wrap').hidden = true; 1`);
-    check(wrapHidden && cardBefore < cardWith && await cardHeight() === cardBefore, 'r264a G4: the empty ghost row still takes room in the time card ' + JSON.stringify({ wrapHidden, cardBefore, cardWith }));
+    const cardBefore = await cardHeight();   // (B205: the line's row is there from the start, so nothing covers the pace line and nothing moves)
     await evaluate(`document.querySelector('.presenter-pause').click(); 1`); await sleep(800);
     await evaluate(`document.querySelector('.presenter-rehearse').click(); 1`); await sleep(1200);
     const cardRehearsing = await cardHeight();
