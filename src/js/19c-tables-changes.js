@@ -184,6 +184,11 @@
       };
       holders(slides, 'data-from-table').forEach(node => { const target = tableHere(node.getAttribute('data-from-table')); if (target !== null) node.setAttribute('data-from-table', target); });
       holders(slides, 'data-block').forEach(node => { const target = blockHere(node.getAttribute('data-block')); if (target !== null) node.setAttribute('data-block', target); });
+      holders(slides, 'data-office-table').forEach(node => {   // (the table its rows came from, by its name here; no such table here: no mark)
+        const name = node.getAttribute('data-office-table'), source = theirs.find(table => table.name === name), cells = table => JSON.stringify([table.columns, table.rows]);
+        const target = tableNames.get(name) || (source && (ours.find(table => cells(table) === cells(source)) || {}).name);
+        if (target) node.setAttribute('data-office-table', target); else node.removeAttribute('data-office-table');
+      });
       this.save(ours);
       editorBlocks.save(kept);
     },
