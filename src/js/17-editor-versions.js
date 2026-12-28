@@ -417,7 +417,7 @@
     },
     /** Keeps a version under `pin` ({ name, note, at }), or no longer (null); the list is drawn again. */
     async setPin(meta, pin) {
-      let database = null, ok = false, gone = false;
+      let database = null, ok = false, gone = false, changed = false;
       try {
         database = await this.openDatabase();
         await idbRun(database, ['meta', 'data'], 'readwrite', (metaStore, dataStore) => {
@@ -425,6 +425,7 @@
           bytes.onsuccess = () => {   // (requests answer in order: held is read by now)
             const now = held.result;
             if (!this.sameVersion(meta, now) || now.kind === 'gone' || bytes.result === undefined) { gone = true; return; }
+            if (JSON.stringify(meta.pin) !== JSON.stringify(now.pin)) { changed = true; return; }   // (renamed or unpinned in another window)
             if (pin) now.pin = pin; else delete now.pin;
             metaStore.put(now);
           };
@@ -434,6 +435,7 @@
         if (database) database.close();
       }
       if (gone) { showToast(ui('versions.pinGone')); await this.open(); return; }
+      if (changed) { showToast(ui('versions.pinChanged')); await this.open(); return; }
       if (!ok) { showToast(ui('versions.pinFailed')); return; }
       showToast(ui(pin ? 'versions.pinDone' : meta.kind === 'opened' ? 'versions.unpinDoneOpened' : 'versions.unpinDone', { name: (pin || meta.pin).name }));   // (a copy kept when a file was opened goes by another count)
       await this.open();   // (the kept ones on top)

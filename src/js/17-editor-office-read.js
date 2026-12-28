@@ -206,7 +206,7 @@
           if (/^(1|true)$/.test(xmlTree.attr(cell, 'hMerge'))) return;   // PowerPoint already reserved this column.
           cells.push(xmlTree.all(cell, 'p').map(paragraph => this.words(paragraph)).filter(Boolean).join(' '));
           const span = xmlTree.kids(xmlTree.kids(cell, 'tcPr')[0], 'gridSpan')[0], wide = parseInt(xmlTree.attr(cell, 'gridSpan') || xmlTree.attr(span, 'w:val'), 10) || 1;
-          for (let n = 1; n < Math.min(wide, span ? 63 : 20); n++) cells.push('');
+          for (let n = 1; n < Math.min(wide, span ? 63 : 75); n++) cells.push('');
         });
         cells.push(...Array(skipped('gridAfter')).fill(''));
         return cells;

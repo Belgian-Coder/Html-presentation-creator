@@ -167,7 +167,7 @@
     },
     /** The scope serialize narrows a copy of `picked` with: the names, one version or not, its file name part and (round 304) its own times. */
     scopeOf(picked) {
-      return { names: picked.scenes.map(scene => scene.getAttribute('data-name')), version: !!picked.route, label: picked.route ? this.slugOf(picked.route.name) : '', times: picked.route && picked.route.times ? picked.route.times : null };
+      return { names: picked.scenes.map(scene => scene.getAttribute('data-name')), version: !!picked.route, label: picked.route ? this.slugOf(picked.route.name) : '', times: picked.route && picked.route.times ? picked.route.times : null, ...(picked.route?.minutes ? { minutes: picked.route.minutes } : {}) };
     },
     /** How many links (agenda buttons, links to a slide) in these slides point to a slide that is left out. */
     linksCut(scenes) {

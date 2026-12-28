@@ -165,7 +165,7 @@
   }
 
   /** What the editor remembers of a swap it took, so another picture under the same name and size is new. */
-  function swapMark(record) { return fingerprintOf(record.dataUrl) + '|' + record.fileName; }
+  function swapMark(record) { return djb2(record.dataUrl) + '|' + record.dataUrl.length + '|' + record.fileName; }   // (every character: a changed colour counts)
 
   /** A picture that got another file loses the credit of the old one (the text and the line under it). */
   function dropPictureCredit(image) {

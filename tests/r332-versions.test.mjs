@@ -475,3 +475,15 @@ test('after the wait ran out no old copy is taken out any more', async () => {
   await editorVersions.running;
   assert.deepEqual(liveIds(db), ['a', 'b']);
 });
+
+for (const pin of [null, { name: 'Old draft' }]) test('a stale window preserves the newer pin and note ' + JSON.stringify(pin), async () => {
+  const db = memoryDatabase();
+  filled(db, [['a', 'save', 'Draft']]);
+  const stale = structuredClone(db.held.meta.get('a'));
+  const first = versions(db), second = versions(db);
+  await first.editorVersions.setPin(stale, { name: 'Approved', note: 'Keep for the board' });
+  await second.editorVersions.setPin(stale, pin);
+  assert.equal(db.held.meta.get('a').pin.name, 'Approved');
+  assert.equal(db.held.meta.get('a').pin.note, 'Keep for the board');
+  assert.deepEqual(second.toasts, ['versions.pinChanged']);
+});

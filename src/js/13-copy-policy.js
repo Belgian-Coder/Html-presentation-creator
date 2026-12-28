@@ -90,7 +90,7 @@
     ['view new slideCopy', 'attr', 'data-trans-state'],   // (which translations a machine made and what original they belong to: for the editor's review)
     ['view new', 'attr', 'data-glossary'],   // (the translation glossary: words never translated, word pairs, je or u)   // (notes and comments for the editor)
     ['share new slideCopy', 'attr', 'data-rid data-rid-next'],   // (the ids that tie a review comment to its element: only a copy for review carries them)
-    ['view new', 'attr', 'data-from-table data-from-column data-from-row data-block'],   // (the marks that link a slide to a data table or a block)
+    ['view new', 'attr', 'data-from-table data-from-column data-from-row data-block data-office-table'],   // (the marks that link a slide to a data table or a block)
     ['view preview', 'remove', '.speaker-notes [data-sample]'],   // (a starter's example tip, never edited: not the speaker's words, so not in a copy without the editor, nor in Play from here or a print; the exports drop it with notesWithoutSamples)
     ['view slidesOnly preview', 'attr', 'data-sample data-samples data-editor-step-added'],   // (example-text marks, and a click the editor added with an animation, only matter to the editor)
     ['slideCopy', 'attr', 'data-note-step', '.speaker-notes '],   // (only the notes': a chart's callout keeps its click)
@@ -334,11 +334,16 @@
   function dropLeftOutData(copy, model, names) {
     const keep = new Set(names), stage = model.getElementById('stage');
     if (!stage) return false;
+    const narrowed = Array.from(stage.querySelectorAll('section.scene')).some(scene => !keep.has(scene.getAttribute('data-name')));
     let dropped = false;
     const keptTables = new Set(), omittedTables = new Set(), layouts = copy.getElementById('slideTemplates');
     for (const [id, list, mark] of [['deckBlocks', 'blocks', 'data-block'], ['deckTables', 'tables', 'data-from-table']]) {
       const data = dataBlocks.read(id, null, copy);
-      if (!data || !Array.isArray(data[list])) continue;
+      if (!data || !Array.isArray(data[list])) {
+        const block = copy.getElementById(id);   // An unreadable library cannot be split into public and private entries.
+        if (narrowed && block && !isEmptyData(block.textContent)) { block.textContent = '\n{}\n'; dropped = true; }
+        continue;
+      }
       const here = id === 'deckTables' ? keptTables : new Set(), gone = id === 'deckTables' ? omittedTables : new Set();
       if (layouts) layouts.content.querySelectorAll('[' + mark + ']').forEach(node => here.add(node.getAttribute(mark)));
       stage.querySelectorAll('[' + mark + ']').forEach(node => {
@@ -346,6 +351,11 @@
         const used = !slide || keep.has(slide.getAttribute('data-name')) ? here : gone;
         used.add(node.getAttribute(mark));
       });
+      if (id === 'deckTables') {   // An imported table holds the rows of its Office slides.
+        stage.querySelectorAll('section.scene[data-office-table]').forEach(scene => {
+          if (!keep.has(scene.getAttribute('data-name'))) gone.add(scene.getAttribute('data-office-table'));
+        });
+      }
       if (id === 'deckBlocks') {
         const links = new Map();
         const holder = copy.createElement('template');

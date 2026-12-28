@@ -159,3 +159,16 @@ test('a kiosk forgets the last poll vote; a reload does not count a vote twice',
   restoreVote.call(view, { dataset: { name: 's' }, querySelectorAll: () => rows });
   assert.deepEqual([view.votes.get('s'), cast.length], ['Pain', 0]);
 });
+
+test('a small colour change in a replacement with the same filename is a new swap', () => {
+  const { swapMark, fingerprintOf } = load(['swapMark', 'fingerprintOf', 'djb2']);
+  const logo = colour => ({
+    fileName: 'logo.svg',
+    dataUrl: 'data:image/svg+xml;base64,' + btoa(
+      '<svg xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="#' + colour + '"/></svg>'),
+  });
+  const old = logo('000'), newer = logo('900');
+  assert.equal(fingerprintOf(old.dataUrl), fingerprintOf(newer.dataUrl));
+  assert.notEqual(swapMark(old), swapMark(newer));
+  assert.notEqual(swapMark({ ...old, revision: 'one' }), swapMark({ ...newer, revision: 'two' }));
+});

@@ -85,7 +85,7 @@
         if (!chosen.length) return;
         go.disabled = true;
         this.insert(chosen, { notes: box.querySelector('.office-import-notes').checked, pictures: box.querySelector('.office-import-pictures').checked, box }, read, fileName, replaceExample)
-          .catch(() => { go.disabled = false; showToast(ui('officeImport.unreadable', { file: fileName })); });
+          .catch(error => { go.disabled = false; showToast(ui(error?.message === 'zip-too-big' ? 'officeImport.tooBig' : 'officeImport.unreadable', { file: fileName })); });
       });
       update();
       if (!go.disabled) go.focus({ preventScroll: true });   // (Enter imports; Choose none is a step away, never the first key)
@@ -115,7 +115,7 @@
         const path = slide.picture && slide.picture.path;
         if (!path || pictures.has(path)) continue;
         pictures.set(path, null);
-        const bytes = await read(path, true).catch(() => null);
+        const bytes = await read(path, true).catch(error => { if (error?.message === 'zip-too-big') throw error; return null; });
         if (!bytes || !bytes.length) continue;
         const type = this.MIME[(path.split('.').pop() || '').toLowerCase()] || 'application/octet-stream';
         const dataUrl = await blobToDataUrl(new Blob([bytes], { type }));
@@ -138,6 +138,7 @@
       editorCanvas.finishTyping();
       if (newest() !== before) replaceExample = false;   // (the example was changed while the pictures loaded: it is the person's work now, so it stays)
       editor.closeDialog();
+      const importedScenes = new Map();
       const inserted = [], samplesGone = replaceExample ? 0 : editor.clearSamplesFirst();   // (their own step first: Undo takes the new slides)
       editor.nextLabel = ui('officeImport.history', { count: slides.length });
       try {
@@ -147,6 +148,7 @@
           let after = gone.length ? gone[gone.length - 1] : editor.selected;   // (the example goes only once a slide has been made: all failing leaves the deck as it was)
           slides.forEach(slide => runSafely('office slide', () => {
             after = editor.insertSlide(this.build(slide, options, assets, pictures, fileName), after);
+            importedScenes.set(slide, after);
             inserted.push(after);
           }));
           if (inserted.length) gone.forEach(scene => editor.detachSlide(scene));
@@ -163,7 +165,7 @@
           }
           editorTalkView.joinActive(inserted);
           writeAssetsOf(editor.model, assets);
-          this.keepTables(slides, fileName);
+          this.keepTables(slides.filter(slide => importedScenes.has(slide)), fileName, importedScenes);
           if (gone.length) editorRoutes.dropMissing(gone.map(scene => scene.getAttribute('data-name')));
         }, { render: false });
       } finally { editor.nextLabel = null; }
@@ -194,7 +196,7 @@
       return scene;
     },
     /** The tables of numbers among the slides become data tables (All slides › Data tables…: ready for a chart); a table cut over slides is one data table. Inside the import's undo step. */
-    keepTables(slides, fileName) {
+    keepTables(slides, fileName, importedScenes = new Map()) {
       const tables = editorTables.tables(), seen = new Set();
       slides.forEach(slide => {
         const table = slide.table;
@@ -205,6 +207,7 @@
         if (!made) return;
         made.name = editorTables.freshName(String(slide.title || fileName.replace(/\.[^.]+$/, '')).replace(/ \(\d+\)$/, ''), tables.map(other => other.name));
         tables.push(made);
+        slides.forEach(part => { if (part.table?.header === table.header) importedScenes.get(part)?.setAttribute('data-office-table', made.name); });
       });
       if (seen.size) editorTables.save(tables);
     },

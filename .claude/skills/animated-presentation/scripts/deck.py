@@ -2655,7 +2655,7 @@ COPY_POLICY = [
     ('view new slideCopy', 'attr', 'data-trans-state'),
     ('view new', 'attr', 'data-glossary'),
     ('share new slideCopy', 'attr', 'data-rid data-rid-next'),
-    ('view new', 'attr', 'data-from-table data-from-column data-from-row data-block'),
+    ('view new', 'attr', 'data-from-table data-from-column data-from-row data-block data-office-table'),
     ('view preview', 'remove', '.speaker-notes [data-sample]'),
     ('view slidesOnly preview', 'attr', 'data-sample data-samples data-editor-step-added'),
     ('slideCopy', 'attr', 'data-note-step', '.speaker-notes '),

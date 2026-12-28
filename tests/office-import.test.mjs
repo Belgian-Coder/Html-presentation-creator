@@ -258,3 +258,27 @@ test('pictures in a Word text box are taken once and none is counted as lost', (
     assert.deepEqual(plain(blocks[0].pictures.map(picture => picture.path)), ['word/media/1.png', 'word/media/2.png']);
   } finally { ctx.officeOutline.picture = real; }
 });
+
+test('an oversized selected picture stops the Office import', async () => {
+  const { officeImport } = load(['officeImport']);
+  const bytes = bytesOf('office-sample.pptx');
+  const path = 'ppt/media/image1.png';
+  const entry = ctx.zipReader.entries(bytes).get(path);
+  const slides = [{ picture: { path } }];
+  const read = async () => ctx.zipReader.bytesOf(bytes, { ...entry, size: 1 });
+  await assert.rejects(officeImport.loadPictures(slides, read), /zip-too-big/);
+  const missing = await officeImport.loadPictures(slides, async () => null);
+  assert.equal(missing.get(path), null);
+});
+
+test('a PowerPoint heading spanning 21 columns keeps Total above its values', () => {
+  const cell = (text, attr = '') => '<a:tc ' + attr + '><a:p><a:t>' + text + '</a:t></a:p></a:tc>';
+  const xml = '<a:tbl><a:tr>' + cell('Region', 'gridSpan="21"') +
+    '<a:tc hMerge="1"/>'.repeat(20) + cell('Total') +
+    '</a:tr><a:tr>' + cell('1').repeat(21) + cell('21') + '</a:tr></a:tbl>';
+  const [header, values] = ctx.officeOutline.tableCells(ctx.xmlTree.parse(xml));
+  assert.equal(header.length, 22);
+  assert.equal(header[20], '');
+  assert.equal(header[21], 'Total');
+  assert.equal(values[21], '21');
+});

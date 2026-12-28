@@ -169,3 +169,57 @@ test('a picture swapped in the presenter window goes into a copy to share with i
   assert.ok(copy.includes('"img/new.png"') && copy.includes('data-asset="img/new.png"') && !copy.includes('"img/slide.png"'));
   assert.ok(!context.serialize.call(self).includes('img/new.png'));
 });
+
+test('omitting slides removes unreadable private libraries without damaging the original', () => {
+  const doc = parseDocument(`<div id="deck"><div id="stage">
+    <section class="scene" data-name="a">Public</section>
+    <section class="scene" data-name="b"><p data-from-table="Pay" data-block="Bill">Private</p></section>
+    </div>
+    <script id="deckTables">{"tables":[{"name":"Pay","rows":[["Confidential"]]},]}</script>
+    <script id="deckBlocks">{"blocks":[{"name":"Bill","html":"secret.png"},]}</script>
+    <script id="deckAssets">{"secret.png":"secret-image"}</script></div>`);
+  const self = { ...context, model: doc, browserSettingsInto: () => null };
+  const out = self.serialize({ newFile: true, scope: { names: ['a'] } });
+  assert.doesNotMatch(out, /Confidential|secret\.png|secret-image/);
+  assert.match(self.serialize({ newFile: true }), /Confidential/);
+  assert.match(doc.getElementById('deckBlocks').textContent, /secret\.png/);
+});
+
+test('a scoped copy drops the Office table containing omitted rows', () => {
+  const doc = parseDocument(`<div id="deck"><div id="stage">
+    <section class="scene" data-name="a">Public</section>
+    <section class="scene" data-name="b">Private</section>
+    </div><script id="deckTables">{"tables":[]}</script></div>`);
+  const { officeImport } = load(['officeImport'], { editorTables: {
+    tables: () => [], freshName: String,
+    fromLines: ([columns, ...rows]) => ({ columns, rows }),
+    save: tables => { doc.getElementById('deckTables').textContent = JSON.stringify({ tables }); },
+  } });
+  const header = ['Name', 'Pay'];
+  const plans = ['Public', 'Confidential'].map(name => ({
+    title: 'Pay', table: { header, numbers: true, rows: [[name, '123']] },
+  }));
+  const scenes = Array.from(doc.querySelectorAll('section.scene'));
+  officeImport.keepTables(plans, 'pay.docx', new Map(plans.map((plan, i) => [plan, scenes[i]])));
+  const self = { ...context, model: doc, browserSettingsInto: () => null };
+  assert.match(self.serialize({ newFile: true }), /Confidential/);
+  assert.doesNotMatch(self.serialize({ newFile: true, scope: { names: ['a'] } }), /Confidential/);
+});
+
+test('editable and Show pack copies keep the selected version duration', () => {
+  const { exportScope } = load(['exportScope'], { fileSlug: String });
+  for (const prior of [null, '30']) {
+    const doc = parseDocument(FIXTURE);
+    if (prior) doc.getElementById('deck').setAttribute('data-talk-minutes', prior);
+    const self = { ...context, model: doc, browserSettingsInto: () => null };
+    const scope = exportScope.scopeOf({
+      scenes: [doc.querySelector('section.scene')],
+      route: { name: 'Short', minutes: 5 },
+    });
+    for (const options of [{ newFile: true }, { withoutEditor: true, showPack: true }]) {
+      const { copy } = self.finishCopy({ ...options, scope });
+      assert.equal(copy.getElementById('deck').getAttribute('data-talk-minutes'), '5');
+    }
+    assert.equal(doc.getElementById('deck').getAttribute('data-talk-minutes'), prior);
+  }
+});
