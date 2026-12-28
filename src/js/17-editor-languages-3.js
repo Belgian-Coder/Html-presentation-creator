@@ -1,6 +1,6 @@
 //@ Section 17: editorLanguages methods for the Translations window's refresh, CSV and XLIFF files, save one language, third part of 17-editor-languages.
 //@ inside: const editorLanguages = { ... } (from 17-editor-languages-2; the object ends here)
-//@ uses: outputScope, editor, deckLanguages, showToast, LANGUAGE_NAMES, currentFileName, scenes, translationMarks, translationReview, machineTranslation, splitFormatting, formattingChipLabels, joinFormatting, translateDecode (from 20e-editor-output-scope, 17-editor-core-editor, 17-editor-core, 04b-languages, 03c-interface, 02-state, 17-editor-translate-run, 17-editor-translate-review, 17-editor-translate-text)
+//@ uses: outputScope, editor, editorNarration, deckLanguages, showToast, LANGUAGE_NAMES, currentFileName, scenes, translationMarks, translationReview, machineTranslation, splitFormatting, formattingChipLabels, joinFormatting, translateDecode (from 20e-editor-output-scope, 17-editor-core-editor, 17-editor-narration, 17-editor-core, 04b-languages, 03c-interface, 02-state, 17-editor-translate-run, 17-editor-translate-review, 17-editor-translate-text)
 //@ where: editor-only
     /** After a change made elsewhere (undo, a typed text, an import): the numbers and the texts that changed. `quiet`: the status line is left alone (a run of Translate everything). */
     refresh(quiet) {
@@ -306,6 +306,7 @@
     /** Writes the copy (P-nl.html, view only P-nl-view.html): the slides in `code` ('' the original), no other language, as a new file (with its own deck id); view only: also no presenter view or notes. */
     async saveOne(code, viewOnly) {
       editorCanvas.finishTyping();
+      if (!viewOnly && !editorNarration.beforeSave()) return;
       const name = exportStem(outputScope.current().route) + '-' + (code || this.originalCode()) + (viewOnly ? '-view' : '') + '.html';   // (the view-only copy and the editable one never share a name; round 304: a version's name after the file's)
       await editor.writeNewFile(name, editor.serialize(this.saveOneOptions(code, viewOnly)), viewOnly);
     },

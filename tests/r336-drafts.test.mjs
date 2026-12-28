@@ -128,6 +128,55 @@ test('Save waits for a recording and for its take', () => {
   assert.equal(ran, 0);
 });
 
+const COPY_ACTIONS = [
+  ['Narrated copy', '17-editor-narration-record.js', 'exportCopy', 'narration', []],
+  ['Copy with notes', '17-editor-save-pick.js', 'exportWithoutEditor', 'editor', []],
+  ['Copy without presenter view', '17-editor-save-pick.js', 'exportWithout', 'editor', [{ presenter: true }]],
+  ['Editable language copy', '17-editor-languages-3.js', 'saveOne', 'language', ['fr', false]],
+  ['Show pack', '17-editor-export.js', 'save', 'showPack', [{ backups: true }, 'files']],
+  ['Slides-only copy', '17-editor-save-pick.js', 'exportWithout', 'editor', [{ editor: true, presenter: true }], true],
+  ['View-only language copy', '17-editor-languages-3.js', 'saveOne', 'language', ['fr', true], true],
+];
+
+for (const [label, file, method, owner, args, withoutNotes] of COPY_ACTIONS) {
+  test(label + (withoutNotes ? ' can be saved during narration processing' : ' warns before saving while a take is processing'), async () => {
+    const toasts = [], outputs = [], serializations = [];
+    const editorNarration = { state: 'idle', taking: 1, keepTypedWords() {}, copyHasNarration: () => true };
+    const editor = {
+      modelScenes: () => [],
+      serialize(options) {
+        serializations.push(options);
+        return options.withoutNotes ? 'slides' : editorNarration.taking ? 'old take' : 'new take';
+      },
+      async writeNewFile(name, html) { outputs.push(html); },
+    };
+    const editorLanguages = { code: () => 'fr', saveOneOptions: (code, viewOnly) => ({ language: code, withoutNotes: viewOnly }) };
+    const showPack = { baseName: () => 'talk', printLauncher: () => '', cueSheet: () => '', mediaChecklist: () => '', readme: () => '' };
+    const context = load(['beforeSave', [method, file]], {
+      editorNarration, editor, editorLanguages, editorCanvas: { finishTyping() {} },
+      outputScope: { current: () => ({ route: null, names: [] }), serializeScope: () => null },
+      exportStem: () => 'talk', ui: key => key, showToast: key => toasts.push(key),
+      setTimeout: run => run(), packedTextsOf: async html => html, downloadFile: (name, html) => outputs.push(html),
+    });
+    editorNarration.beforeSave = context.beforeSave;
+    const target = { narration: editorNarration, editor, language: editorLanguages, showPack }[owner];
+    await context[method].apply(target, args);
+    if (withoutNotes) {
+      assert.deepEqual(outputs, ['slides']);
+      assert.deepEqual(toasts, []);
+      return;
+    }
+
+    assert.deepEqual(toasts, ['editor.saveAfterTake']);
+    assert.deepEqual(serializations, []);
+    assert.deepEqual(outputs, []);
+    editorNarration.taking = 0;
+    await context[method].apply(target, args);
+    assert.equal(serializations.length, 1);
+    assert.equal(outputs[0], 'new take');
+  });
+}
+
 test('typed spoken words are kept when the window leaves the slide', () => {
   const kept = [];
   const { keepTypedWords } = load(['keepTypedWords'], { editor: { model: {} } });

@@ -197,15 +197,19 @@
         ("" is one quote); empty rows at the end are left out. */
     tabRows(text) {
       const rows = [];
-      let row = [], cell = '', quoted = false, index = 0;
+      const quoted = /"([^"]*(?:""[^"]*)*)"(?=[\t\n]|$)/y;
+      let row = [], cell = '', index = 0;
       while (index < text.length) {
         const character = text[index];
-        if (quoted) {
-          if (character === '"' && text[index + 1] === '"') { cell += '"'; index += 2; continue; }
-          if (character === '"') { quoted = false; index++; continue; }
-          cell += character; index++; continue;
+        if (character === '"' && cell === '') {
+          quoted.lastIndex = index;
+          const match = quoted.exec(text);
+          if (match) {
+            cell = match[1].replace(/""/g, '"');
+            index = quoted.lastIndex;
+            continue;
+          }
         }
-        if (character === '"' && cell === '') { quoted = true; index++; continue; }
         if (character === '\t') { row.push(cell); cell = ''; index++; continue; }
         if (character === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; index++; continue; }
         cell += character; index++;

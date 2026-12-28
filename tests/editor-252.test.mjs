@@ -20,6 +20,21 @@ const outline = load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLangu
 const aside = html => parseDocument('<aside class="speaker-notes">' + html + '</aside>').children[0];
 const MIXED = '<h3>Heading line</h3>Bare words here<ul><li>Parent words<ul><li>Child one</li><li>Child two</li></ul></li></ul><blockquote>Quoted words</blockquote><div>Div words</div><p data-note-step="2">Para one</p>';
 
+test('pasting cells preserves quotation marks around part of a cell', () => {
+  const { tabRows } = load([['tabRows', '19-tools-paste.js']]);
+  assert.deepEqual(plain(tabRows('"Best in class" award\t12\nNorth\t3')), [['"Best in class" award', '12'], ['North', '3']]);
+});
+
+test('pasting cells keeps tabs and rows after an unmatched quote', () => {
+  const { tabRows } = load([['tabRows', '19-tools-paste.js']]);
+  assert.deepEqual(plain(tabRows('"Open\t1\nNorth\t2')), [['"Open', '1'], ['North', '2']]);
+});
+
+test('pasting fully quoted cells preserves embedded newlines, tabs and escaped quotes', () => {
+  const { tabRows } = load([['tabRows', '19-tools-paste.js']]);
+  assert.deepEqual(plain(tabRows('"a\n\tb"\t"say ""hi"""\n\n')), [['a\n\tb', 'say "hi"']]);
+});
+
 test('notes (E1): every word is a line, read without changing the notes', () => {
   const box = aside(MIXED), before = box.outerHTML;
   assert.deepEqual(plain(notes.noteLinesOfNotes(box)), [{ step: 0, text: 'Heading line' }, { step: 0, text: 'Bare words here' }, { step: 0, text: 'Parent words' }, { step: 0, text: 'Child one' },
