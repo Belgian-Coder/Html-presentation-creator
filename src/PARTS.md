@@ -240,7 +240,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a word; do not read 
 - js/12e-stream-deck.js [presenter], 383 lines: Section 12e: the Elgato Stream Deck over WebHID: models, key layout and pages, key pictures packed into reports, the driver (streamDeck). Opens the PRESENTER-ONLY block (to 12e-hid-devices)
 - js/12e-spotlight.js [presenter], 357 lines: Section 12e: the Logitech Spotlight and Spotlight 2 over WebHID (HID++ 2.0): messages, feature discovery, gestures, motion, the laser dot (devicePointer) and timed vibrations (spotlightRemote)
 - js/12e-connect-hub.js [presenter], 177 lines: Section 12e: connectHub, the Connect window: screens, the window for screen sharing, the audience and extra windows, phone as remote, devices, the microphone, and the Tech check as the last step
-- js/12e-hid-devices.js [presenter], 312 lines: Section 12e: hidDevices (connect, remember and forget WebHID devices, Settings › Screens and devices › Stream Deck and Logitech Spotlight, the device actions, the Tech check step) and deviceLog (Device diagnostics). Closes the PRESENTER-ONLY block
+- js/12e-hid-devices.js [presenter], 317 lines: Section 12e: hidDevices (connect, remember and forget WebHID devices, Settings › Screens and devices › Stream Deck and Logitech Spotlight, the device actions, the Tech check step) and deviceLog (Device diagnostics). Closes the PRESENTER-ONLY block
 - js/13-themes.js, 473 lines: Section 13: themes, colour maths, themeLibrary, duotone, colorSettings, printOnWhite, isDarkColor
 - js/13-files-import.js, 212 lines: Section 13: downloadFile, the export formats (time plan, run report, theme) and the importers
 - js/13-copy-texts.js, 113 lines: Section 13: COPY_UNUSED_TEXTS, the interface texts no code of a copy without the editor or without the presenter view can read (round 283)
@@ -301,7 +301,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a word; do not read 
 - js/17-editor-core-editor.js [editor], 434 lines: Section 17: the start of `editor`: the picker answer, model, open and close, browser settings and talk times (undo, redo and drafts: 17-editor-undo)
 - js/17-editor-undo.js [editor], 333 lines: Section 17: editor continued: changes, undo and redo (snapshots of the slides, #deck and the data blocks) and drafts (written when the editor is idle)
 - js/17-editor-save.js [editor], 374 lines: Section 17: editor methods for saving (buildCopy, serialize, locks; choosing where to save and Save as are in 17-editor-save-pick)
-- js/17-editor-save-pick.js [editor], 303 lines: editor methods for saving continued: choosing where to save (pick, replace, save into, write, reload, Save as)
+- js/17-editor-save-pick.js [editor], 305 lines: editor methods for saving continued: choosing where to save (pick, replace, save into, write, reload, Save as)
 - js/17-editor-new.js [editor], 270 lines: Section 17: editor methods for a new presentation: the New presentation window (themes, languages, starters) and the starter slides (sample words and the rest: 17-editor-new-2)
 - js/17-editor-new-2.js [editor], 298 lines: Section 17: editor methods continued: sample words in the starter's language, New presentation, New here, Play from here, Export as PDF and the cue sheet
 - js/17-editor-slides.js [editor], 341 lines: Section 17: editor methods for slides (select, change layout; add, duplicate, delete and move are in 17-editor-slides-add)
@@ -329,24 +329,24 @@ Made by `python build.py --index`. Do not edit. Grep it for a word; do not read 
 - js/17-editor-outline-view.js [editor], 347 lines: Section 17: editorOutline, the Outline view (every slide's title and points as one editable text that writes back into the slides) and outlinePlan (the outline's rows as slides, pure)
 - js/17-editor-outline-view-2.js [editor], 384 lines: Section 17: editorOutline continued: writing the rows back into the slides (commit, titles, points, lists, order) and the keys, paste, grips and chips of the Outline view
 - js/17-editor-pptx.js [editor], 176 lines: Section 17: pptxExport (File › Share and export… › PowerPoint (.pptx)…: one picture per slide, its title and words as text, its speaker notes), pptxLinesOf and pptxAltText (the slide's words), and pptxParts (the package's XML)
-- js/17-editor-office-read.js [editor], 510 lines: Section 17: zipReader (reads a zip in the browser: stored and deflated entries), xmlTree (a small XML reader) and officeOutline (a PowerPoint or Word file as slides: titles, points, pictures, notes; pure)
+- js/17-editor-office-read.js [editor], 511 lines: Section 17: zipReader (reads a zip in the browser: stored and deflated entries), xmlTree (a small XML reader) and officeOutline (a PowerPoint or Word file as slides: titles, points, pictures, notes; pure)
 - js/17-editor-office-import.js [editor], 276 lines: Section 17: officeImport, File › Import › Slides from a PowerPoint or Word file… (also a .pptx or .docx dropped on the slide): the window that lists what comes in, then the slides as one undo step
 - js/17-editor-carousel.js [editor], 231 lines: Section 17: carouselExport (chosen slides on square 1:1 or portrait 4:5 pages for a social post: a PDF and/or a zip of PNG pictures), carouselLayout and carouselPdf
 - js/17-editor-thumbnail.js [editor], 158 lines: Section 17: thumbnailMaker (File › Share and export… › Images › YouTube thumbnail): three 16:9 proposals from the title slide, thumbnailFit and thumbnailBoxes
-- js/17-editor-export.js [editor], 379 lines: Section 17: exportScope and editorShowPack (which slides go in a shared copy; the show pack)
+- js/17-editor-export.js [editor], 380 lines: Section 17: exportScope and editorShowPack (which slides go in a shared copy; the show pack)
 - js/17-editor-reading-version.js [editor], 269 lines: Section 17: readingVersion, File › Share and export… › Reading version (one long accessible page of the talk: texts, tables, pictures, notes)
 - js/17-editor-reading-version-2.js [editor], 35 lines: Section 17: the reading version's readers for radar, slope, dumbbell and bubble charts (their rows as tables)
 - js/17-editor-captions.js [editor], 417 lines: Section 17: editorCaptions and captionEditor (captions of video and sound)
 - js/17-editor-languages.js [editor], 373 lines: Section 17: editorLanguages (translations, the Slide tab's fields): the stored form, units, rows, progress and text conversion (the object continues in 17-editor-languages-canvas)
 - js/17-editor-languages-canvas.js [editor], 204 lines: Section 17: editorLanguages continued: the canvas copy, baking one language into a copy, titles, notes and the language menu
 - js/17-editor-languages-2.js [editor], 464 lines: Section 17: editorLanguages methods for the switcher, CSV and XLIFF, save one language, second half of 17-editor-languages
-- js/17-editor-languages-3.js [editor], 315 lines: Section 17: editorLanguages methods for the Translations window's refresh, CSV and XLIFF files, save one language, third part of 17-editor-languages
+- js/17-editor-languages-3.js [editor], 316 lines: Section 17: editorLanguages methods for the Translations window's refresh, CSV and XLIFF files, save one language, third part of 17-editor-languages
 - js/17-editor-link-map.js [editor], 148 lines: Section 17: linkMap, the Links between slides window (every link that jumps to a slide, and whether it still lands there)
 - js/17-editor-links-media.js [editor], 383 lines: Section 17: mediaInventory, the Pictures and media window (the files in ASSETS with their size and uses, Merge duplicates, Remove unused, Replace everywhere, Relink)
 - js/17-editor-review.js [editor], 173 lines: Section 17: editorReview, review copies: Save a copy for review (the review ids) and Import review comments
 - js/17-editor-ink.js [editor], 61 lines: Section 17: editorInk, Keep drawings in the file: the lines drawn in the talk become an SVG layer in their slides (data-ink)
 - js/17-editor-narration.js [editor], 449 lines: Section 17: countDown (the 3-2-1 before a narration or a take), and editorNarration, first half: the Narration window, its drawing, languages and the words spoken by the computer (the rest is in 17-editor-narration-record)
-- js/17-editor-narration-record.js [editor], 391 lines: Section 17: editorNarration, second half: recording, keeping and removing a narration, captions, the preview player, transcripts; then editorLesson (branching lessons)
+- js/17-editor-narration-record.js [editor], 392 lines: Section 17: editorNarration, second half: recording, keeping and removing a narration, captions, the preview player, transcripts; then editorLesson (branching lessons)
 - js/17-editor-shrink.js [editor], 243 lines: Section 17: mediaShrink (make pictures smaller) and editorHeldImports
 - js/17-editor-picture-optimise.js [editor], 260 lines: Section 17: pictureOptimiser, a picture chosen for the deck is shrunk to what a slide can show (at most 2560 px, 3840 when it fills the slide, a screenshot by whole steps only; never enlarged) and saved as WebP, AVIF or PNG, or the original when that is not smaller; SVG is cleaned; wide colours (Display P3) are kept
 - js/17-editor-file-shrink.js [editor], 336 lines: Section 17: fileShrink, File › Make this file smaller…: one window with every picture that can be saved smaller, the files nothing uses, the video and sound that stay and the fonts, sizes before and after, one undo step; copyThemeOnly and packedTextsOf (lean copies for others)
@@ -451,7 +451,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a word; do not read 
 - js/19-tools-panel-2.js [editor], 357 lines: Section 19: editorTools methods for changes from the panel (deck settings, text, shape, picture, box) and slide backgrounds
 - js/19-tools-buttons.js [editor], 241 lines: Section 19: editorTools methods for the panel's buttons, layer order, Save as layout and inserted free blocks
 - js/19-tools-clipboard.js [editor], 461 lines: Section 19: editorTools methods for copy, cut, paste of elements and pictures; continues in 19-tools-paste
-- js/19-tools-paste.js [editor], 308 lines: Section 19: editorTools methods for the clipboard events, pasting text, tab rows and keys, second half of 19-tools-clipboard
+- js/19-tools-paste.js [editor], 312 lines: Section 19: editorTools methods for the clipboard events, pasting text, tab rows and keys, second half of 19-tools-clipboard
 - js/19-tools-clipboard-2.js [editor], 162 lines: Section 19: editorTools methods for select all, the group box and several elements (align, fill an area); continues in 19-tools-arrange
 - js/19-tools-arrange.js [editor], 256 lines: Section 19: editorTools methods for several elements continued: same size, repeat in a row, a grid, connector arrows, swap, spread, delete, nudge and duplicate the group
 - js/19-tools-groups.js [editor], 453 lines: Section 19: editorTools methods for groups, stagger, zoom, the colour picker, timeline drag and dragging list rows

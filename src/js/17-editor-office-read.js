@@ -167,8 +167,9 @@
 
     /** The path of a relationship's target, from the part `from` ("ppt/slides/slide1.xml" + "../media/a.png" -> "ppt/media/a.png"). */
     resolve(from, target) {
-      const parts = /^\//.test(target) ? [] : from.split('/').slice(0, -1);   // (a target that starts with / counts from the top of the package)
-      String(target).split('/').forEach(piece => { if (piece === '..') parts.pop(); else if (piece && piece !== '.') parts.push(piece); });
+      const path = String(target).replace(/\\/g, '/');
+      const parts = path.startsWith('/') ? [] : from.split('/').slice(0, -1);   // (a target that starts with / counts from the top of the package)
+      path.split('/').forEach(piece => { if (piece === '..') parts.pop(); else if (piece && piece !== '.') parts.push(piece); });
       return parts.map(piece => { try { return decodeURIComponent(piece); } catch (error) { return piece; } }).join('/');
     },
     /** The relationships part of a part ("ppt/slides/slide1.xml" -> "ppt/slides/_rels/slide1.xml.rels"). */

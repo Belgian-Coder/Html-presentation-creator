@@ -25,7 +25,7 @@
       if (bar && bar.active && number(bar.active) < 0) bar.active = active;   // (the editor's version was deleted, not switched: the bar's choice stands)
       if (bar && bar.active === active) {
         if (bar.choice !== '' && number(bar.choice) < 0) {   // (the chosen version was deleted: never another one without saying so)
-          bar = this.bar = { choice: active, backups: bar.backups, active, gone: true };
+          bar = this.bar = { choice: active, backups: active === '' || bar.backups, active, gone: true };
           showToast(this.goneText());
         }
         return { choice: bar.choice === '' ? '' : String(number(bar.choice)), backups: bar.backups };
