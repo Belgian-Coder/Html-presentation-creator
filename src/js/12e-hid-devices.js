@@ -74,9 +74,13 @@
     /** Opens a device and starts its driver (once per device). */
     async open(device) {
       const kind = this.kindOf(device);
-      if (!kind || this.entries.some(entry => entry.device === device)) return;
-      const entry = { device, kind, name: device.productName || (kind === 'streamdeck' ? 'Stream Deck' : 'Logitech'), status: ui('devices.opening'), lit: [] };
-      this.entries.push(entry);
+      if (!kind) return;
+      const previous = this.entries.find(entry => entry.device === device);
+      if (previous && !previous.openFailed) return;
+      const entry = previous || { device, kind, name: device.productName || (kind === 'streamdeck' ? 'Stream Deck' : 'Logitech'), lit: [] };
+      entry.openFailed = false;
+      entry.status = ui('devices.opening');
+      if (!previous) this.entries.push(entry);
       deviceLog.add(entry, 'info', 'vendor 0x' + device.vendorId.toString(16) + ' product 0x' + device.productId.toString(16) + (LOGITECH_PRODUCTS[device.productId] ? ' (' + LOGITECH_PRODUCTS[device.productId] + ')' : '') +
         ' collections ' + device.collections.map(collection => 'page 0x' + collection.usagePage.toString(16) + ' usage 0x' + collection.usage.toString(16) + ' in [' + (collection.inputReports || []).map(report => report.reportId).join(',') + '] out [' + (collection.outputReports || []).map(report => report.reportId).join(',') + ']').join('; '));
       this.render();
@@ -84,6 +88,7 @@
         if (!device.opened) await device.open();
         if (entry.detached) return;   // (forgotten or unplugged while it opened)
       } catch (error) {
+        entry.openFailed = true;
         entry.status = ui('devices.openFailed');
         deviceLog.add(entry, 'error', 'open: ' + error.message + ' (is the vendor app running? close it)');
         this.render();

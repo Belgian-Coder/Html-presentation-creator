@@ -19,7 +19,7 @@ function scopeWith(active, options = {}) {
     const talk = route ? route.slides.map(name => SLIDES.find(item => item.getAttribute('data-name') === name)) : SLIDES.filter(item => !item.hasAttribute('data-backup'));
     return talk.concat(backups ? SLIDES.filter(item => item.hasAttribute('data-backup')) : []);
   } };
-  const context = load(['fileStem', 'outputStem', 'exportStem', 'outputScope'], { editorRoutes, editorTalkView, exportScope, editor: { modelScenes: () => SLIDES }, deckStem: () => 'Quarter-report', ui: key => key, escapeHtml: text => text, formatMinutesSeconds: String });
+  const context = load(['fileStem', 'outputStem', 'exportStem', 'outputScope'], { editorRoutes, editorTalkView, exportScope, editor: { modelScenes: () => SLIDES }, deckStem: () => 'Quarter-report', showToast: options.showToast, ui: key => key, escapeHtml: text => text, formatMinutesSeconds: String });
   context.outputScope.view = editorTalkView;   // (the test's handle on the stub: switch the version the editor works in)
   return context.outputScope;
 }
@@ -64,6 +64,17 @@ test('outputScope: Share and export\'s bar wins while the editor stays in the sa
   assert.equal(scope.forced, null, 'the card\'s choice lasts only while its command starts');
   assert.equal(scope.hasVersions(), true);
   assert.equal(scopeWith(undefined, { routes: [] }).barHtml(), '', 'no versions: no bar');
+});
+
+test('outputScope: a deleted output version falls back to All slides including backups', () => {
+  const routes = [...ROUTES], toasts = [];
+  const scope = scopeWith('', { routes, showToast: text => toasts.push(text) });
+  scope.bar = { choice: 'v-short', backups: false, active: '' };
+  assert.deepEqual(plain(scope.current().names), ['c', 'a']);
+  routes.shift();
+  assert.deepEqual(plain(scope.current().names), ['a', 'b', 'c', 'x']);
+  assert.equal(scope.current().whole, true);
+  assert.deepEqual(toasts, ['output.gone']);
 });
 
 test('B196: outputScope.fieldPicked keeps the backup checkbox choice while the version matches, and uses the default when switched', () => {

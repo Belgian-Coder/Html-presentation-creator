@@ -312,6 +312,7 @@
     /** File › Share and export… › Narrated copy: a view-only copy (no editor, presenter view or notes) that plays by itself after a Start click. */
     async exportCopy() {
       editorCanvas.finishTyping();
+      if (!this.beforeSave()) return;
       if (!this.copyHasNarration()) { menuMode.reveal('narration'); showToast(ui(this.hasAny(editorLanguages.code()) ? 'editor.narrationNoneInCopy' : 'editor.narrationNoneAnywhere')); return; }
       const picked = outputScope.current(), scope = outputScope.serializeScope(picked, true);   // (round 304: the outputs' slides, with the extra help their quizzes send to)
       const kept = scope ? new Set(scope.names) : null, extras = scope ? scope.names.length - picked.names.length : 0;

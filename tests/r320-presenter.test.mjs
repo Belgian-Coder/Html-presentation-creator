@@ -63,6 +63,37 @@ test('hidDevices.forget: the device is released once and closes after the restor
   assert.deepEqual(await run(true), ['restore', 'close', 'forget']);
 });
 
+test('a HID device can be opened again after a failed attempt', async () => {
+  let attempts = 0, finishOpening;
+  const listeners = [];
+  const { open } = load([['open', '12e-hid-devices.js']], {
+    ui: key => key, deviceLog: { add() {} }, LOGITECH_PRODUCTS: {},
+    streamDeck: { attach: entry => { entry.model = { protocol: 1, name: 'Stream Deck' }; } },
+  });
+  const device = {
+    vendorId: 0x0fd9, productId: 1, collections: [],
+    addEventListener: type => listeners.push(type),
+    async open() {
+      if (++attempts === 1) throw new Error('device busy');
+      await new Promise(resolve => { finishOpening = resolve; });
+      this.opened = true;
+    },
+  };
+  const devices = { open, entries: [], kindOf: () => 'streamdeck', render() {}, startTick() {} };
+  await devices.open(device);
+  assert.equal(devices.entries[0].status, 'devices.openFailed');
+
+  const retry = devices.open(device);
+  await devices.open(device);
+  assert.equal(attempts, 2, 'one retry even if Connect is used again while opening');
+  finishOpening();
+  await retry;
+  await devices.open(device);
+  assert.deepEqual(devices.entries.map(entry => entry.status), ['devices.ready']);
+  assert.deepEqual(listeners, ['inputreport']);
+  assert.equal(attempts, 2);
+});
+
 test('rehearsalCoach: a microphone that opens late starts no second recognition and is let go', async () => {
   const run = async meanwhile => {
     const opened = [], released = [], captions = { on: false, Recognition: () => ({}), canRunLocally: () => true };

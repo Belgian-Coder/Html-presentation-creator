@@ -1,5 +1,5 @@
 //@ Section 17: exportScope and editorShowPack (which slides go in a shared copy; the show pack).
-//@ uses: outputScope, notesWithoutSamples, noteLinesOfNotes, slideHeadingOf, editorLanguages, editor, escapeHtml, scenes, editorRoutes, showToast, shownTitle, mediaInventory, currentFileName, formatClockTime, formatDay, fileSlug, mediaShrink, zipWriter, CONFIG, slideWordsHtml, packedTextsOf (from 20e-editor-output-scope, 03d-zip, 17-editor-file-shrink, 13-copy-policy, 17-editor-shrink, 01-config, 17-editor-core-editor, 17-editor-core, 03-helpers, 02-state, 04-texts, 17-editor-routes, 03c-interface, 17-editor-links-media, 04b-languages)
+//@ uses: outputScope, notesWithoutSamples, noteLinesOfNotes, slideHeadingOf, editorLanguages, editor, editorNarration, escapeHtml, scenes, editorRoutes, showToast, shownTitle, mediaInventory, currentFileName, formatClockTime, formatDay, fileSlug, mediaShrink, zipWriter, CONFIG, slideWordsHtml, packedTextsOf (from 20e-editor-output-scope, 03d-zip, 17-editor-file-shrink, 13-copy-policy, 17-editor-shrink, 01-config, 17-editor-core-editor, 17-editor-narration, 17-editor-core, 03-helpers, 02-state, 04-texts, 17-editor-routes, 03c-interface, 17-editor-links-media, 04b-languages)
 //@ where: editor-only
   /* ---- Which slides go in a shared copy (Save a copy with the slides only…, Save a reading version…) ----
      The whole talk or one talk version, with or without the backup slides, and the list of slides that will be in the
@@ -220,6 +220,7 @@
 
     /** Makes the files and saves them. */
     async save(picked, how) {
+      if (!editorNarration.beforeSave()) return;
       const now = new Date(), base = this.baseName(picked, now);
       const whole = !picked.route && picked.backups;   // (everything: the file as it is)
       const scope = whole ? null : exportScope.scopeOf(picked);   // (round 304: a version's own times go into its talk copy)

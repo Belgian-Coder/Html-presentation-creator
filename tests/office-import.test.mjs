@@ -85,6 +85,18 @@ test('a PowerPoint file: slide order, titles, levels, pictures with alt text, no
   assert.deepEqual(body.notes, ['Mention the team']);
   assert.equal(backup.hidden, true);
 });
+test('PowerPoint reads slides and pictures named by relationships with backslashes', async () => {
+  const read = ctx.zipReader.open(bytesOf('office-sample.pptx'));
+  const result = await ctx.officeOutline.pptx(async path => {
+    const xml = await read(path);
+    if (path === 'ppt/_rels/presentation.xml.rels') return xml.replace('slides/slide3.xml', '\\ppt\\slides\\slide3.xml');
+    if (path === 'ppt/slides/_rels/slide3.xml.rels') return xml.replace('../media/image1.png', '..\\media\\image1.png');
+    return xml;
+  });
+  assert.equal(result.skipped, 0);
+  assert.equal(result.slides[2].title, 'What we did');
+  assert.deepEqual(plain(result.slides[2].pictures), [{ path: 'ppt/media/image1.png', alt: 'Team photo' }]);
+});
 test('PowerPoint counts missing slide parts and unresolved references, ignoring section metadata', async () => {
   const read = ctx.zipReader.open(bytesOf('office-sample.pptx'));
   const result = await ctx.officeOutline.pptx(async path => {

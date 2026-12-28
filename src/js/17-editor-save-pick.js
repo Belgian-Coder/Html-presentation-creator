@@ -220,6 +220,7 @@
     /** Save a view-only copy with notes: no editor, but the presenter view and the speaker notes (for the presenter, not the audience). */
     async exportWithoutEditor() {
       editorCanvas.finishTyping();
+      if (!editorNarration.beforeSave()) return;
       const picked = outputScope.current();   // (round 304: the slides of Share and export's bar, else the version the editor works in)
       const name = exportStem(picked.route) + '-with-notes.html';
       await this.writeNewFile(name, this.serialize({ withoutEditor: true, scope: outputScope.serializeScope(picked) }), true);
@@ -228,8 +229,9 @@
         parts.scope: { names, version, label, times } narrows it to those slides (exportScope; null: every slide); label goes into the file name. Without parts.scope: the outputs' slides (outputScope, round 304). */
     async exportWithout(parts) {
       editorCanvas.finishTyping();
-      if (parts.scope === undefined) parts = Object.assign({}, parts, { scope: outputScope.serializeScope(outputScope.current()) });
       const slidesOnly = parts.editor && parts.presenter;
+      if (!slidesOnly && !editorNarration.beforeSave()) return;
+      if (parts.scope === undefined) parts = Object.assign({}, parts, { scope: outputScope.serializeScope(outputScope.current()) });
       const name = exportStem() + (parts.scope && parts.scope.label ? '-' + parts.scope.label : '') + (slidesOnly ? '-slides.html' : '-without-presenter.html');
       await this.writeNewFile(name, this.serialize({ withoutEditor: !!parts.editor, withoutPresenter: !!parts.presenter, withoutNotes: slidesOnly, scope: parts.scope }), !!parts.editor);
     },
