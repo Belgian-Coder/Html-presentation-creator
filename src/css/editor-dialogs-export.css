@@ -17,7 +17,7 @@
 .editor-template-tabs > .editor-segments.is-cut-left { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); }
 .editor-template-tabs > .editor-segments.is-cut-left.is-cut-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); }
 .editor-template-tabs > .editor-segments > button { flex: none; white-space: nowrap; }
-.editor-template-tabs button { position: relative; padding: 6px 11px; border-radius: var(--r-pill); }
+.editor-template-tabs button { position: relative; padding: 6px 9px; border-radius: var(--r-pill); }
 .editor-template-tabs button[aria-selected="true"] { background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent-text, var(--color-accent)); border-color: color-mix(in srgb, var(--color-accent) 45%, transparent); font-weight: 600; }   /* (a chosen chip: accent tint and accent words, as the Settings pages) */
 /* the tabs are a segmented control: a track, and one mark that slides to the chosen tab (placeSegmentMark, js/17); without the mark the chosen tab fills itself */
 .editor-segments { position: relative; display: flex; flex: none; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
