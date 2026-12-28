@@ -115,6 +115,35 @@ test('replacing a picture twice: the second one also reaches a model that holds 
   assert.equal(attributes['data-credit'], undefined);
 });
 
+test('Save can take a replacement made after the presenter resets an earlier swap', async () => {
+  const page = parseDocument('<div><img id="live"><img id="model" data-asset="original"></div>');
+  const model = page.getElementById('model'), assets = {}, sent = [];
+  const item = { key: 'k', element: page.getElementById('live'), original: 'original', restoreSrc: 'original' };
+  const { imageSwaps } = load(['imageSwaps', 'fingerprintOf', 'djb2', 'dropPictureCredit'], {
+    collectImageItems: () => [{ key: item.key, element: model, original: model.getAttribute('data-asset') }],
+    addAsset: (files, url) => { files[url] = url; return url; },
+    Image: class { async decode() {} },
+    FileReader: class { readAsDataURL(file) { this.result = file.url; this.onload(); } },
+    showToast() {}, ui: key => key, hasEditor: () => false, afterImagesChanged() {},
+    sendToPeer: (kind, message) => { sent.push(message); },
+  });
+  imageSwaps.items = [item];
+  imageSwaps.useStore = async () => false;
+  const swap = url => imageSwaps.replace(item, { type: 'image/png', name: 'picture.png', url });
+  const first = 'data:image/png;base64,Zmlyc3Q=', second = 'data:image/png;base64,c2Vjb25k';
+  swap(first);
+  await until(() => sent.length === 1);
+  imageSwaps.putInto({}, assets);
+  assert.equal(model.getAttribute('data-asset'), first);
+  await imageSwaps.reset(item);
+  swap(second);
+  await until(() => sent.length === 3);
+  imageSwaps.swapped.clear();
+  imageSwaps.onPeerMessage(sent[2]);
+  imageSwaps.putInto({}, assets);
+  assert.equal(model.getAttribute('data-asset'), second);
+});
+
 test('damaged ASSETS: a new caption file stays findable by data-asset and has its text in src', () => {
   const attributes = { 'data-asset': 'text/a.vtt' };
   const track = { localName: 'track', getAttribute: name => attributes[name] || null, setAttribute: (name, value) => { attributes[name] = value; }, removeAttribute: name => { delete attributes[name]; } };

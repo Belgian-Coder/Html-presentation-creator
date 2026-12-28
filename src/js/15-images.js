@@ -243,14 +243,14 @@
         probe.src = reader.result;
         try { await probe.decode(); } catch (error) { showToast(ui('toast.notAnImage')); return; }   // (damaged, or a format this browser cannot show: the old picture stays)
         const before = this.swapped.get(item.key);   // (the editor's model may hold an earlier replacement: it is replaced too)
-        const earlier = before ? (before.earlier || []).concat(fingerprintOf(before.dataUrl)) : [];
+        const earlier = before ? (before.earlier || []).concat(fingerprintOf(before.dataUrl)) : item.resetPredecessors || [];
         const revision = 'swap-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
         const record = { original: fingerprintOf(item.original), earlier, dataUrl: reader.result, fileName: file.name, revision };
         this.swapped.set(item.key, record);
         item.element.setAttribute('src', record.dataUrl);
         const saved = await this.useStore('readwrite', store => store.put(record, item.key));
         // saved: the other window reads it from the database; not saved: it gets the image in the message
-        sendToPeer('image', saved === false ? { key: item.key, dataUrl: record.dataUrl, fileName: record.fileName, revision } : { key: item.key });
+        sendToPeer('image', saved === false ? { key: item.key, dataUrl: record.dataUrl, fileName: record.fileName, revision, earlier } : { key: item.key });
         afterImagesChanged();
         showToast(ui(saved === false ? 'toast.imageNotSaved' : 'toast.imageReplaced', { file: file.name }));
       };
@@ -262,7 +262,8 @@
       const item = this.itemByKey(key);
       if (!item) return;
       if (typeof payload.dataUrl === 'string' && payload.dataUrl.startsWith('data:image/')) {   // not saved in the database
-        this.swapped.set(key, { original: fingerprintOf(item.original), dataUrl: payload.dataUrl, fileName: payload.fileName || '', revision: payload.revision });
+        const earlier = Array.isArray(payload.earlier) ? payload.earlier : [];
+        this.swapped.set(key, { original: fingerprintOf(item.original), dataUrl: payload.dataUrl, fileName: payload.fileName || '', revision: payload.revision, earlier });
         item.element.setAttribute('src', payload.dataUrl);
         afterImagesChanged();
         return;
@@ -272,7 +273,9 @@
     /** Back to the image of the file. */
     async reset(item) {
       // the editor may hold the replacement already, with no original kept: the reset is for this screen only, so it says so
-      const held = this.swapped.has(item.key) && hasEditor() && !!(editor.applied && hasOwn(editor.applied.swaps, item.key));
+      const before = this.swapped.get(item.key);
+      const held = before && hasEditor() && !!(editor.applied && hasOwn(editor.applied.swaps, item.key));
+      if (before && before.dataUrl) item.resetPredecessors = (before.earlier || []).concat(fingerprintOf(before.dataUrl));
       this.swapped.delete(item.key);
       item.element.setAttribute('src', item.restoreSrc);
       await this.useStore('readwrite', store => store.delete(item.key));

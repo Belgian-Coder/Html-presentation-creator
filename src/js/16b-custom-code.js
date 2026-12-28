@@ -82,7 +82,7 @@
         const run = self.current;
         if (self.callbackRun && self.callbackRun !== run) return;
         if (run ? run[key] !== hooks : slide || !hooks.compiling) return;
-        const value = start();
+        const value = start(run);
         if (run) {
           if (self.current !== run) { stop(value); return; }
           run.cleanups.push(() => stop(value));
@@ -96,8 +96,8 @@
         onEnter(fn) { register('enter', fn); },
         onStep(fn) { register('step', fn); },
         onLeave(fn) { register('leave', fn); },
-        after(ms, fn) { return track(() => setTimeout(() => self.safely(fn, [], 'after'), ms), id => clearTimeout(id)); },
-        every(ms, fn) { return track(() => setInterval(() => self.safely(fn, [], 'every'), Math.max(16, Number(ms) || 0)), id => clearInterval(id)); },
+        after(ms, fn) { return track(run => setTimeout(() => self.callInVisit(run, fn, [], 'after'), ms), id => clearTimeout(id)); },
+        every(ms, fn) { return track(run => setInterval(() => self.callInVisit(run, fn, [], 'every'), Math.max(16, Number(ms) || 0)), id => clearInterval(id)); },
         on(target, type, fn, options) {
           if (!target || !target.addEventListener) return;
           track(() => {
@@ -118,6 +118,12 @@
     safely(fn, args, where) {
       try { return fn(...args); } catch (error) { this.report(where, error); return undefined; }
     },
+    /** Keeps registrations on the originating visit during a synchronous callback. */
+    callInVisit(run, fn, args, where) {
+      const parent = this.callbackRun;
+      this.callbackRun = run;
+      try { return this.safely(fn, args, where); } finally { this.callbackRun = parent; }
+    },
     /** Keeps the error of a hook (the last 20) and writes it to the console. */
     report(where, error) {
       const message = (error && (error.message || String(error))) || 'error';
@@ -133,9 +139,7 @@
       for (const [callbacks, where] of [[deck, ui('code.wherePresentation')], [slide, ui('code.whereSlide', { name: run.scene.dataset.name })]]) {
         for (const fn of callbacks) {
           if (kind !== 'leave' && this.current !== run) return;
-          const parent = this.callbackRun;
-          this.callbackRun = run;
-          try { this.safely(fn, args, where); } finally { this.callbackRun = parent; }
+          this.callInVisit(run, fn, args, where);
         }
       }
     },

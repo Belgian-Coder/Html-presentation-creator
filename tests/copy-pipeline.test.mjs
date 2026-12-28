@@ -242,3 +242,26 @@ test('a scoped copy drops an Office table even when a kept slide or unused maste
   assert.doesNotMatch(self.serialize({ newFile: true, scope: { names: ['a'] } }), /Confidential/);
   assert.match(self.serialize({ newFile: true }), /Confidential/);
 });
+test('a scoped copy drops renamed Office rows after importing slides into another deck', () => {
+  const unrelated = { name: 'Pay', columns: ['Name'], rows: [['Local row']] };
+  const imported = { name: 'Pay', columns: ['Name'], rows: [['Public'], ['Confidential']] };
+  const doc = parseDocument(`<div id="deck"><div id="stage">
+    <section class="scene" data-name="a"><span data-from-table="Pay">123</span></section>
+    <section class="scene" data-name="b" data-office-table="Pay">Private</section>
+    </div><script id="deckTables">{"tables":[]}</script></div>`);
+  const foreign = {};
+  const { bringAlong, freshName, cleanName } = load(['bringAlong', 'freshName', 'cleanName'].map(name => [name, '19c-tables-changes.js']),
+    { ui: key => key, editorBlocks: { list: () => [], save() {} } });
+  bringAlong.call({
+    freshName, cleanName,
+    tables: other => other === foreign ? [imported] : [unrelated],
+    save: tables => { doc.getElementById('deckTables').textContent = JSON.stringify({ tables }); },
+  }, Array.from(doc.querySelectorAll('section.scene')), foreign);
+  const self = { ...context, model: doc, browserSettingsInto: () => null };
+  const copy = self.serialize({ newFile: true, scope: { names: ['a'] } });
+  assert.doesNotMatch(copy, /Confidential/);
+  assert.match(copy, /Local row/);
+  assert.match(copy, /<span>123<\/span>/);
+  assert.match(self.serialize({ newFile: true }), /Confidential/);
+});
+
