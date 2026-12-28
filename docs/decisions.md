@@ -10,3 +10,8 @@ Look again when the window gets more fields.
 
 Decided: a touch screen shows no keycap beside a setting in Go to; slide numbers stay. Why: there is no key to press, and the S keycap looked tappable. Rejected: hiding the whole key column.
 Look again: when phones get a hardware keyboard layout.
+
+## Compare versions: rows show the slide's heading (28 December 2026, I39)
+
+Decided: each row of Talk versions › Compare shows the slide's own heading, as the version list does. Why: the chapter name repeats, so rows could not be told apart. Rejected: adding the chapter as a tag (the A and B numbers already place the row).
+Look again: when rows need the chapter too.

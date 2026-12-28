@@ -48,7 +48,7 @@
       const secondsA = this.compareSeconds(listA, routeA), secondsB = this.compareSeconds(listB, routeB), gap = secondsB - secondsA;
       const { both, onlyA, onlyB } = this.compareLists(listA, listB);
       const sameOrder = both.filter(row => !row.moved), moved = both.filter(row => row.moved);
-      const slideButton = (scene, a, b, isMoved) => '<li' + (isMoved ? ' class="is-moved"' : '') + '><button type="button" data-compare-go="' + escapeHtml(scene.getAttribute('data-name')) + '" title="' + escapeHtml(ui('route.compareGo')) + '"><span>' + escapeHtml(scene.getAttribute('data-title') || scene.getAttribute('data-name')) +
+      const slideButton = (scene, a, b, isMoved) => '<li' + (isMoved ? ' class="is-moved"' : '') + '><button type="button" data-compare-go="' + escapeHtml(scene.getAttribute('data-name')) + '" title="' + escapeHtml(ui('route.compareGo')) + '"><span>' + escapeHtml(editorLanguages.headingOf(scene)) +
         '</span><span>' + (a ? 'A ' + a : '–') + '</span><span>' + (b ? 'B ' + b : '–') + '</span></button></li>';
       const group = (labelText, rows) => rows.length ? '<div class="editor-compare-group"><h5>' + escapeHtml(labelText) + '</h5><ul class="editor-compare-list">' + rows.join('') + '</ul></div>' : '';
       const same = this.compare.a === this.compare.b;
