@@ -2,6 +2,15 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
+## 1.0.25 (28 December 2026)
+
+Fewer faults in sharing, translation, captions and rehearsal, and *Compare versions* names each slide by its own heading.
+
+- Translating, sharing, captions, rehearsal recordings and tables have fewer small faults.
+- A failed Stream Deck connection can be tried again, pasted quotes stay, and copies wait while a narration is still being saved.
+- Slides imported from another talk keep the right link to their data table.
+- Talk versions, **Compare**: each row shows the heading of the slide instead of the chapter name.
+
 ## 1.0.24 (28 December 2026)
 
 Saved copies, recordings and imports lose fewer things and leak none of the slides you leave out.
