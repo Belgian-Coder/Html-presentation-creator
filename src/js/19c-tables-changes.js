@@ -48,8 +48,8 @@
         return true;
       };
       editor.modelStage().querySelectorAll('section.scene[data-office-table]').forEach(scene => {   // the slides an imported table came from
-        if (scene.getAttribute('data-office-table') !== info.was || info.table === info.was || info.deleted) return;
-        scene.setAttribute('data-office-table', info.table);
+        if (scene.getAttribute('data-office-table') !== info.was || (!info.deleted && info.table === info.was)) return;
+        if (info.deleted) scene.removeAttribute('data-office-table'); else scene.setAttribute('data-office-table', info.table);
         editor.changedNodes.add(scene);
       });
       const hosts = this.usersOf(info.was);

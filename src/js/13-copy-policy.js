@@ -335,6 +335,10 @@
     const keep = new Set(names), stage = model.getElementById('stage');
     if (!stage) return false;
     const narrowed = Array.from(stage.querySelectorAll('section.scene')).some(scene => !keep.has(scene.getAttribute('data-name')));
+    const cutOfficeTables = new Set();
+    stage.querySelectorAll('section.scene[data-office-table]').forEach(scene => {
+      if (!keep.has(scene.getAttribute('data-name'))) cutOfficeTables.add(scene.getAttribute('data-office-table'));
+    });
     let dropped = false;
     const keptTables = new Set(), omittedTables = new Set(), layouts = copy.getElementById('slideTemplates');
     for (const [id, list, mark] of [['deckBlocks', 'blocks', 'data-block'], ['deckTables', 'tables', 'data-from-table']]) {
@@ -351,11 +355,6 @@
         const used = !slide || keep.has(slide.getAttribute('data-name')) ? here : gone;
         used.add(node.getAttribute(mark));
       });
-      if (id === 'deckTables') {   // An imported table holds the rows of its Office slides.
-        stage.querySelectorAll('section.scene[data-office-table]').forEach(scene => {
-          if (!keep.has(scene.getAttribute('data-name'))) gone.add(scene.getAttribute('data-office-table'));
-        });
-      }
       if (id === 'deckBlocks') {
         const links = new Map();
         const holder = copy.createElement('template');
@@ -378,10 +377,43 @@
         for (const name of links.keys()) if (!gone.has(name)) here.add(name);   // unused library masters stay
         follow(here, keptTables);
       }
-      const left = data[list].filter(entry => !entry || !gone.has(entry.name) || here.has(entry.name));
+      const left = data[list].filter(entry => {
+        if (entry && id === 'deckTables' && cutOfficeTables.has(entry.name)) return false;
+        return !entry || !gone.has(entry.name) || here.has(entry.name);
+      });
       if (left.length === data[list].length) continue;
       copy.getElementById(id).textContent = '\n' + JSON.stringify({ ...data, [list]: left }, null, 1).replace(/</g, '\\u003c') + '\n';
       dropped = true;
+    }
+    if (cutOfficeTables.size) {
+      // Keep the displayed values and detach links to the discarded Office rows.
+      const unlink = root => {
+        let changed = false;
+        root.querySelectorAll('[data-from-table], [data-office-table]').forEach(node => {
+          if (cutOfficeTables.has(node.getAttribute('data-office-table'))) {
+            node.removeAttribute('data-office-table');
+            changed = true;
+          }
+          if (!cutOfficeTables.has(node.getAttribute('data-from-table'))) return;
+          ['data-from-table', 'data-from-column', 'data-from-row'].forEach(attr => node.removeAttribute(attr));
+          changed = true;
+        });
+        return changed;
+      };
+      unlink(copy.getElementById('stage'));
+      if (layouts) unlink(layouts.content);
+      const data = dataBlocks.read('deckBlocks', null, copy);
+      if (data && Array.isArray(data.blocks)) {
+        const holder = copy.createElement('template');
+        const blocks = data.blocks.map(block => {
+          if (!block || typeof block.html !== 'string' || !/data-(from-table|office-table)/i.test(block.html)) return block;
+          holder.innerHTML = block.html;
+          return unlink(holder.content) ? { ...block, html: holder.innerHTML } : block;
+        });
+        if (blocks.some((block, index) => block !== data.blocks[index])) {
+          copy.getElementById('deckBlocks').textContent = '\n' + JSON.stringify({ ...data, blocks }, null, 1).replace(/</g, '\\u003c') + '\n';
+        }
+      }
     }
     return dropped;
   }

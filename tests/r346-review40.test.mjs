@@ -91,12 +91,17 @@ test('a later swap follows a saved predecessor, but leaves unrelated pictures al
   assert.equal(imageSwaps.swapped.has(item.key), false);
 });
 
-for (const [edit, image] of [['undo', '<img src="original">'], ['replace', '<img src="edited">'], ['delete', '']]) {
+for (const [edit, image] of [['undo', '<img src="original">'], ['replace', '<img src="edited">'], ['delete', ''], ['reapply', '<img src="original">']]) {
   test('saving after ' + edit + ' retires the swap taken by the editor and preserves a later swap', async () => {
     const originalTree = parseDocument('<div id="stage"><section class="scene" data-name="a">' + image + '</section></div>');
     const { imageSwaps, swapMark } = load(['imageSwaps', 'collectImageItems', 'pictureFileOf', 'imageIdentityOf', 'assetUrl', 'hasOwn', 'djb2', 'fingerprintOf', 'swapMark'],
       { originalTree, deckAssets: {}, afterImagesChanged() {} });
-    const taken = { dataUrl: 'old swap', fileName: 'a.png' }, later = { dataUrl: 'newer swap', fileName: 'a.png' };
+    const taken = { dataUrl: 'old swap', fileName: 'a.png' };
+    const later = { ...taken, dataUrl: 'newer swap' };
+    if (edit === 'reapply') {
+      taken.revision = 'first';
+      Object.assign(later, { dataUrl: taken.dataUrl, revision: 'second' });
+    }
     const stored = new Map([['a#image1', taken], ['b#image1', later], ['c#image1', taken]]);
     imageSwaps.unread.add('c#image1');
     const live = parseDocument('<img src="old swap">').querySelector('img');

@@ -164,8 +164,8 @@
     return text.length + ':' + djb2(text, 7).toString(36);   // (every 7th character is enough here)
   }
 
-  /** What the editor remembers of a swap it took, so another picture under the same name and size is new. */
-  function swapMark(record) { return djb2(record.dataUrl) + '|' + record.dataUrl.length + '|' + record.fileName; }   // (every character: a changed colour counts)
+  /** Identify a swap action, including records from before revisions were stored. */
+  function swapMark(record) { return record.revision || (djb2(record.dataUrl) + '|' + record.dataUrl.length + '|' + record.fileName); }
 
   /** A picture that got another file loses the credit of the old one (the text and the line under it). */
   function dropPictureCredit(image) {
@@ -244,12 +244,13 @@
         try { await probe.decode(); } catch (error) { showToast(ui('toast.notAnImage')); return; }   // (damaged, or a format this browser cannot show: the old picture stays)
         const before = this.swapped.get(item.key);   // (the editor's model may hold an earlier replacement: it is replaced too)
         const earlier = before ? (before.earlier || []).concat(fingerprintOf(before.dataUrl)) : [];
-        const record = { original: fingerprintOf(item.original), earlier, dataUrl: reader.result, fileName: file.name };
+        const revision = 'swap-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+        const record = { original: fingerprintOf(item.original), earlier, dataUrl: reader.result, fileName: file.name, revision };
         this.swapped.set(item.key, record);
         item.element.setAttribute('src', record.dataUrl);
         const saved = await this.useStore('readwrite', store => store.put(record, item.key));
         // saved: the other window reads it from the database; not saved: it gets the image in the message
-        sendToPeer('image', saved === false ? { key: item.key, dataUrl: record.dataUrl } : { key: item.key });
+        sendToPeer('image', saved === false ? { key: item.key, dataUrl: record.dataUrl, fileName: record.fileName, revision } : { key: item.key });
         afterImagesChanged();
         showToast(ui(saved === false ? 'toast.imageNotSaved' : 'toast.imageReplaced', { file: file.name }));
       };
@@ -261,7 +262,7 @@
       const item = this.itemByKey(key);
       if (!item) return;
       if (typeof payload.dataUrl === 'string' && payload.dataUrl.startsWith('data:image/')) {   // not saved in the database
-        this.swapped.set(key, { original: fingerprintOf(item.original), dataUrl: payload.dataUrl, fileName: '' });
+        this.swapped.set(key, { original: fingerprintOf(item.original), dataUrl: payload.dataUrl, fileName: payload.fileName || '', revision: payload.revision });
         item.element.setAttribute('src', payload.dataUrl);
         afterImagesChanged();
         return;

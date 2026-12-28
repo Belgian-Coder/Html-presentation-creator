@@ -22,7 +22,7 @@ function cameraTabs(withLocks) {
       saved.set(take.id, structuredClone(take));
     }, delete: id => saved.delete(id) };
   const first = new Map();
-  const chunks = { getAll: () => [{ blob: 'data' }], get: ([id]) => first.get(id),
+  const chunks = { getAll: ([id]) => (saved.has(id) ? [{ blob: 'data' }] : []), get: ([id]) => first.get(id),
     put(piece) { if (!piece.seq) first.set(piece.id, piece); }, delete() {} };
   const tab = () => load(['obsRecorder', 'cameraMarksCsv'], {
     openIdb: async (name, version, stores, prefix) => {
@@ -40,7 +40,17 @@ function cameraTabs(withLocks) {
     microphone: { saved() {} }, microphoneConstraints: () => ({ audio: {} }), obsWindow: { wayNow: () => mode.way },
     MediaRecorder: class { addEventListener() {} start() { if (mode.fail) throw new Error('busy'); } }, videoMimeChoice: () => ({ type: 'video/webm', extension: 'webm' }),
     performance, Blob, sendToPeer() {}, clearInterval() {}, presenter: {}, connectHub: { render() {} },
-    idbRun: async (db, name, mode, run) => run(name === 'chunks' ? chunks : takes, chunks), IDBKeyRange: { bound() {} },
+    idbRun: async (db, name, access, run) => {
+      if (name !== 'takes' || access !== 'readwrite') return run(name === 'chunks' ? chunks : takes, chunks);
+      const requests = [];
+      const value = run({ ...takes, get(id) {
+        const request = { result: takes.get(id) };
+        requests.push(request);
+        return request;
+      } });
+      requests.forEach(request => request.onsuccess?.());
+      return value;
+    }, IDBKeyRange: { bound: from => from },
     askToConfirm: () => asked.push(true), showToast() {}, ui: key => key, pageFileStem: () => 'x', outputStem: () => 'camera',
     downloadFile: name => downloads.push(name),
   }).obsRecorder;
@@ -65,6 +75,20 @@ for (const withLocks of [true, false]) test('11: after reload Save and Delete le
   assert.deepEqual(downloads, ['camera.webm']);
   assert.equal(held.size, 0);
   await presenter.deleteSaved();
+  assert.equal(saved.size, 0);
+});
+
+test('Save skips a camera copy deleted by another presenter after the list was read', async () => {
+  const { open, saved, downloads } = cameraTabs(true), presenter = open();
+  saved.set('older', { id: 'older', bytes: 4, mime: 'video/webm', kind: 'webm', marks: [1], downloaded: true });
+  const checked = presenter.checkedTakes.bind(presenter);
+  presenter.checkedTakes = async () => {
+    const list = await checked();
+    await open().deleteSaved();
+    return list;
+  };
+  await presenter.save();
+  assert.deepEqual(downloads, []);
   assert.equal(saved.size, 0);
 });
 

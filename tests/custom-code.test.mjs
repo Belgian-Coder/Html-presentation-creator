@@ -39,6 +39,26 @@ test('a hook registered during dispatch starts at the next click', () => {
   assert.equal(scene.hits, 1);
 });
 
+test('a deck hook cannot register on the next slide after it navigates there', () => {
+  const { scene, customCode, timers } = scriptedSlide('', `
+    show.onEnter(slide => {
+      if (slide.dataset.name === 'next') show.onStep(() => slide.hits++);
+    });
+    show.onStep((step, slide) => {
+      if (slide.dataset.name !== 'one') return;
+      slide.redirect();
+      show.onStep(() => slide.hits++);
+      show.every(100, () => {});
+    });
+  `);
+  const next = { dataset: { name: 'next' }, hits: 0, querySelector: () => null };
+  scene.redirect = () => customCode.enter(next);
+  customCode.enter(scene);
+  customCode.step(scene, 1);
+  customCode.step(next, 1);
+  assert.deepEqual([scene.hits, next.hits, timers.size], [0, 1, 0]);
+});
+
 test('cleanup uses the capture flag from each installation', () => {
   const { scene, customCode } = scriptedSlide(`
     const options = { capture: true };

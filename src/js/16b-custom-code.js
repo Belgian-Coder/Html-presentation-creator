@@ -37,6 +37,7 @@
     deckHooks: null,
     slideHooks: new WeakMap(),   // slide → its compiled hooks (made the first time it comes on)
     current: null,               // { scene, cleanups, deckHooks, slideHooks } of the slide on screen
+    callbackRun: null,           // the visit of the hook currently on the call stack
     errors: [],                  // the last errors: { where, message }
     editorWindow: false,         // true while ▶ in the Code tab runs them on the editor's canvas
 
@@ -71,6 +72,7 @@
       // Only top-level hooks survive. Each visit owns its additional callbacks.
       const register = (kind, fn) => {
         const run = self.current;
+        if (self.callbackRun && self.callbackRun !== run) return;
         if (typeof fn !== 'function' || (run && run[key] !== hooks)) return;
         if (hooks.compiling) hooks[kind].push(fn);
         else if (run) run.extra[key][kind].push(fn);
@@ -78,6 +80,7 @@
       // Only registrations made while compiling the slide need replay. The hooks run again themselves.
       const track = (start, stop) => {
         const run = self.current;
+        if (self.callbackRun && self.callbackRun !== run) return;
         if (run ? run[key] !== hooks : slide || !hooks.compiling) return;
         const value = start();
         if (run) {
@@ -130,7 +133,9 @@
       for (const [callbacks, where] of [[deck, ui('code.wherePresentation')], [slide, ui('code.whereSlide', { name: run.scene.dataset.name })]]) {
         for (const fn of callbacks) {
           if (kind !== 'leave' && this.current !== run) return;
-          this.safely(fn, args, where);
+          const parent = this.callbackRun;
+          this.callbackRun = run;
+          try { this.safely(fn, args, where); } finally { this.callbackRun = parent; }
         }
       }
     },
@@ -141,19 +146,23 @@
       const where = ui('code.whereSlide', { name: scene.dataset.name });
       const empty = () => ({ enter: [], step: [], leave: [] });
       const run = this.current = { scene, cleanups: [], extra: { deckHooks: empty(), slideHooks: empty() }, deckHooks: this.deckHooks };
-      if (preview) {
-        this.compile(preview.deck, ui('code.wherePresentation'), null, run);
-        if (this.current === run) this.compile(preview.slide, where, scene, run);
-      } else if (this.slideHooks.has(scene)) {
-        run.slideHooks = this.slideHooks.get(scene);
-        for (const fn of run.slideHooks.restart) { if (this.current !== run) return; this.safely(fn, [], where); }
-      } else {
-        const script = scene.querySelector(':scope > script[data-slide-js]');
-        this.compile(script ? script.textContent : '', where, scene, run);
-        if (this.current !== run) return;
-        this.slideHooks.set(scene, run.slideHooks);
-      }
-      if (this.current === run) this.dispatch(run, 'enter', [scene, { name: scene.dataset.name, restored: !!restored }]);
+      const parent = this.callbackRun;
+      this.callbackRun = run;
+      try {
+        if (preview) {
+          this.compile(preview.deck, ui('code.wherePresentation'), null, run);
+          if (this.current === run) this.compile(preview.slide, where, scene, run);
+        } else if (this.slideHooks.has(scene)) {
+          run.slideHooks = this.slideHooks.get(scene);
+          for (const fn of run.slideHooks.restart) { if (this.current !== run) return; this.safely(fn, [], where); }
+        } else {
+          const script = scene.querySelector(':scope > script[data-slide-js]');
+          this.compile(script ? script.textContent : '', where, scene, run);
+          if (this.current !== run) return;
+          this.slideHooks.set(scene, run.slideHooks);
+        }
+        if (this.current === run) this.dispatch(run, 'enter', [scene, { name: scene.dataset.name, restored: !!restored }]);
+      } finally { this.callbackRun = parent; }
     },
     /** Runs the custom code's step hooks of the slide on screen. */
     step(scene, step, restored) {

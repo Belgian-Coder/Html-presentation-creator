@@ -26,6 +26,7 @@
       applyGlobalSettingsTo(copy, options && options.theme, copyDestinations(options).size === 1);   // (only 'all': a file the author keeps (Save, Save as) keeps its interface texts packed)
       if (scope) narrowToSlides(copy, scope.names, !!scope.version, scope.times);
       if (scope && scope.minutes) copy.getElementById('deck').setAttribute('data-talk-minutes', String(scope.minutes));   // (the version's own length)   // only the slides chosen (Save a copy with the slides only…); their pictures stay, the others' go with the pruning
+      else if (scope && scope.version) copy.getElementById('deck').removeAttribute('data-talk-minutes');
       if (narrated && notesTranscript) editorNarration.bakeTranscripts(copy);   // (a slide with a narration but no captions keeps its notes as its transcript, before the notes go)
       const destinations = copyDestinations(options);
       if (!destinations.has('new')) dataBlocks.restore(copy, broken, held.map(item => item.element.id));   // (a new presentation keeps the blocks just written for it; before the policy: a private block still leaves a shared copy; a block held out as a marker comes back with its own text)
