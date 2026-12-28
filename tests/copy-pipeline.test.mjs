@@ -223,3 +223,39 @@ test('editable and Show pack copies keep the selected version duration', () => {
     assert.equal(doc.getElementById('deck').getAttribute('data-talk-minutes'), prior);
   }
 });
+
+
+test('35: a scoped narrated copy counts only the transcripts added for retained slides', () => {
+  const model = parseDocument('<div id="deck"><div id="stage">' +
+    '<section class="scene" data-name="a"><aside class="speaker-notes">Notes</aside></section>' +
+    '<section class="scene" data-name="b" data-transcript="previous"></section>' +
+    '<section class="scene" data-name="c" data-transcript-fr="avant"></section></div></div>');
+  const { transcriptSlides } = load(['transcriptSlides']);
+  const count = doc => transcriptSlides({ querySelectorAll: () => doc.getElementById('stage').querySelectorAll('section.scene') });
+  const self = { ...context, transcriptSlides: count, model, browserSettingsInto: () => null };
+  context.editorNarration = { bakeTranscripts(copy) { copy.querySelector('[data-name="a"]').setAttribute('data-transcript', 'Notes'); } };
+  try {
+    const { left } = self.finishCopy({ narrated: true, notesTranscript: true, scope: { names: ['a'] } });
+    assert.equal(left.transcripts, 1);
+  } finally {
+    delete context.editorNarration;
+  }
+});
+
+
+test('44: saving with broken ASSETS ignores non-array rehearsal metadata', () => {
+  const { keptNamesOf, putInto } = load(['keptNamesOf', 'putInto']);
+  const before = context.rehearsalAudio;
+  context.rehearsalAudio = { keptNamesOf, putInto };
+  try {
+    for (const metadata of ['{"asset":"voice.webm"}', 'null', '1']) {
+      const doc = parseDocument('<div id="deck"><script id="deckAssets"></script></div>');
+      const deck = doc.getElementById('deck');
+      deck.setAttribute('data-rehearsal-audio', metadata);
+      context.keepNewFilesOf(doc, { 'voice.webm': 'data:audio/webm;base64,AAAA' }, 'broken');
+      assert.equal(deck.getAttribute('data-rehearsal-audio'), metadata);
+    }
+  } finally {
+    context.rehearsalAudio = before;
+  }
+});

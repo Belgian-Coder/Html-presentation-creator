@@ -94,9 +94,11 @@
         if (!rows.length) { const row = host.ownerDocument.createElement('tr'); row.innerHTML = '<th></th><td></td>'; table.appendChild(row); rows = [row]; }
         const names = data.rows.map(entry => entry.label), label = dataLabelWriter(rows.map(row => row.querySelector('th')), names), marks = dataRowMarks(rows, names);
         fxWriteItems(rows, data.rows, (row, entry, index) => {
+          let cell = row.querySelector('td');
+          if (!cell) { cell = row.ownerDocument.createElement('td'); row.appendChild(cell); }
           marks(row, index);   // (a callout and the highlight follow their row; a new row has none)
           label(row.querySelector('th'), index);
-          fxSetText(row.querySelector('td'), entry.cells[0] || '0');
+          fxSetText(cell, entry.cells[0] || '0');
         });
       } },
     { id: 'stats', selector: '.stats', label: 'data.kindStats', owned: '.stat-label, .count-up', max: 6, positional: true,

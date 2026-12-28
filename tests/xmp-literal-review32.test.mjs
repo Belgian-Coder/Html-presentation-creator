@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { load } from './helpers.mjs';
 
 const read = name => readFileSync(new URL('../src/js/' + name, import.meta.url), 'utf8');
 
@@ -10,8 +11,17 @@ test('only a real </xmp end tag is refused, not a word that starts like one', ()
   for (const words of ['</xmpp>', '</xmp-preview>', '</xmp']) assert.equal(closes(words), false, words);
 });
 
-test('machine translation reads a literal block as its own words, not as escaped ones', () => {
-  assert.match(read('17-editor-translate-run.js'), /translateEncode\(row\.kind === 'xmp' \? editorLanguages\.toText\(row\.kind, html\) : html\)/);
+test('machine translation reads a literal block as its own words', async () => {
+  const { part, translateDecode, translateEncode } = load([['part', '17-editor-translate-run.js'], 'translateDecode', 'translateEncode'], {
+    deckLanguages: { readUnit: () => 'a &lt; b' },
+    glossaryRules: () => ({}),
+    editorLanguages: { toText: (kind, html) => translateDecode(html), fromText: (kind, words) => translateEncode(words) },
+  });
+  const result = await part.call({
+    glossary: () => ({}),
+    async piece(html) { assert.equal(html, 'a &lt; b'); return { html: 'a &gt; b' }; },
+  }, { kind: 'xmp', element: {} }, null, 'fr');
+  assert.equal(result, 'a &gt; b');
 });
 
 test('a retake of an older version is recovered and a lost mark never deletes video', () => {

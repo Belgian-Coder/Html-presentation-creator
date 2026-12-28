@@ -1,0 +1,59 @@
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { load } from './helpers.mjs';
+
+const translation = load([
+  'TRANSLATE_KEEP_WHOLE', 'TRANSLATE_VOID', 'TRANSLATE_PLACEHOLDER', 'TRANSLATE_KEPT_PATTERNS',
+  'translateDecode', 'translateEncode', 'translateEscapeRegExp', 'translateCaseLike',
+  'protectForTranslation', 'restoreTranslation', 'translateFirstLetter', 'translateMatchCase',
+  'TYPOGRAPHY_KEPT', 'frenchTypographyPiece', 'frenchTypography', 'frenchTypographyHtml',
+  'machineTranslation',
+], {
+  aiDeck: { worthTranslating: words => !!words.trim() },
+  glossaryRules: () => ({}),
+  deckLanguages: { readUnit: element => element.html },
+  editorLanguages: { toText: (kind, html) => html, fromText: (kind, text) => text },
+});
+
+test('22: French machine translation preserves code punctuation in literal rows', async () => {
+  const { machineTranslation } = translation;
+  machineTranslation.glossary = () => ({});
+  const translate = text => text.replace('name', 'nom');
+  const html = "user's name ? value : fallback";
+  const result = await machineTranslation.part({ kind: 'xmp', element: { html } }, translate, 'fr');
+  assert.equal(result, "user's nom ? value : fallback");
+  assert.equal((await machineTranslation.piece(html, translate, {}, 'fr')).html, 'user’s nom\u202f? value\u00a0: fallback');
+});
+
+test('22: retry stores restored formatting even when the words match', () => {
+  const values = new Map(), element = { html: '<b>Hello</b>' };
+  const editor = { model: { contains: () => true }, history: [], changedNodes: new Set(), edit: change => change() };
+  const { machineTranslation } = load(['machineTranslation', 'translateDecode'], {
+    editor, deckLanguages: { readUnit: row => row.html, translationOf: row => values.get(row) ?? null },
+    translationMarks: { status: () => 'machine' },
+    editorLanguages: { list: () => [{ code: 'fr' }], store(row, code, value) { values.set(row, value); return true; } },
+  });
+  values.set(element, 'Bonjour');
+  const job = { code: 'fr', before: new Map([[element, 'Bonjour']]) };
+  const row = { kind: 'text', element };
+  assert.equal(machineTranslation.storeLive(job, row, '<b>Bonjour</b>', element.html), true);
+  assert.equal(values.get(element), '<b>Bonjour</b>');
+  assert.equal(machineTranslation.storeLive(job, row, '<b>Bonjour</b>', element.html), false);
+});
+
+test('23: self-closing protected tags leave the rest of the sentence translatable', () => {
+  const { protectForTranslation, restoreTranslation } = translation;
+  for (const tag of ['<svg/>', '<math />', '<code/>', '<svg><svg/></svg>']) {
+    const { text, slots } = protectForTranslation(tag + ' after');
+    assert.equal(text, '<x1/> after', tag);
+    assert.deepEqual({ ...restoreTranslation(text.replace('after', 'après'), slots) }, { html: tag + ' après', ok: true });
+  }
+});
+
+test('23: an unclosed tag restores as a single slot while a complete pair keeps its formatting', () => {
+  const { protectForTranslation, restoreTranslation } = translation;
+  const { text, slots } = protectForTranslation('<b>first</b> <i>last');
+  const restored = restoreTranslation(text.replace('first', 'premier').replace('last', 'dernier'), slots);
+  assert.deepEqual({ ...restored }, { html: '<b>premier</b> <i>dernier', ok: true });
+});

@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for Check my slides, part 2: contrast, reading order, pictures and the deck's findings.
 //@ inside: const editorTools = { ... } (from 19-tools-check-fit)
-//@ uses: wcagContrast, countText, editor, state, stage, deck, editorCanvas, readAssetsOf, fitHeroTitles, editorLayers, ui, showToast, scenes, plannedSeconds, formatMinutesSeconds, editorRoutes, wordCount, waterfallTotal, formatChartNumber, CONFIG, mediaInventory, runSafely, editorLanguages, parseWrittenNumber, chartRowsOf, chartSeriesOf (from 13-themes, 17-editor-core-editor, 17-editor-core, 02-state, 18-editor-canvas, 15-images, 07-cover-title, 20-editor-extras, 04-texts, 03c-interface, 03-helpers, 17-editor-routes, 07-fx-analysis, 07-chart-helpers, 01-config, 17-editor-links-media, 17-editor-languages, 05b-numbers, 07-components-charts, 20c-commands-menu-table)
+//@ uses: wcagContrast, countText, editor, state, stage, deck, editorCanvas, readAssetsOf, fitHeroTitles, editorLayers, ui, showToast, scenes, plannedSeconds, formatMinutesSeconds, editorRoutes, wordCount, waterfallTotal, formatChartNumber, CONFIG, mediaInventory, runSafely, editorLanguages, parseWrittenNumber, chartRowsOf, chartSeriesOf, mediaCaptions (from 13-themes, 17-editor-core-editor, 17-editor-core, 02-state, 18-editor-canvas, 15-images, 07-cover-title, 20-editor-extras, 04-texts, 03c-interface, 03-helpers, 17-editor-routes, 07-fx-analysis, 07-chart-helpers, 01-config, 17-editor-links-media, 17-editor-languages, 05b-numbers, 07-components-charts, 20c-commands-menu-table, 07-components-media)
 //@ where: editor-only
     /** A CSS colour as [r, g, b, alpha] (any form the browser knows: hex, rgb(), color(srgb …), oklch …), or null. */
     rgbaOf(css) {
@@ -277,7 +277,8 @@
         this.negativePartsOf(scene).forEach(([element, label]) => findings.push([scene, element, ui('editor.checkNegative', { label }), [], 'negative']));   // (a negative number in a ring, funnel or waffle is left out of the drawing)
         scene.querySelectorAll('video.slide-video, audio.slide-audio').forEach(media => {   // a video or sound without captions (quiet; Add captions… is its fix)
           if (!(media.getAttribute('data-asset') || '').trim()) { if (media.matches('video')) findings.push([scene, media.closest('.video-frame') || media, ui('editor.checkNoVideo'), ['video'], 'video']); return; }   // (an empty video: Choose a video… is its fix)
-          if (media.querySelector(':scope > track[data-asset]')) return;
+          const track = media.querySelector(':scope > track[data-asset]');
+          if (track && (!assetsReadable || mediaCaptions.cuesOfTrack(track, assets).length)) return;
           findings.push([scene, media.closest('.video-frame, .sound-badge') || media, ui(media.matches('video') ? 'editor.checkNoCaptionsVideo' : 'editor.checkNoCaptionsSound'), ['captions'], 'captions']);
         });
         scene.querySelectorAll('img[data-asset]').forEach(image => { const file = assets[image.getAttribute('data-asset')] || ''; if (file.length > CONFIG.editor.largePictureBytes && /^data:image\/(png|jpeg|webp)/.test(file)) findings.push([scene, image.closest('.image-frame') || image, ui('editor.checkBig', { size: mediaInventory.megabytes(file.length) }), ['big'], 'big']); });   // (a picture that makes the file big: Make smaller…)
