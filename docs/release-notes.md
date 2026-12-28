@@ -2,6 +2,21 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
+## 1.0.24 (28 December 2026)
+
+Saved copies, recordings and imports lose fewer things and leak none of the slides you leave out.
+
+- Saving and copies keep picture swaps and pinned versions, and keep the chosen length of a talk version.
+- A copy of selected slides leaves out the data, table rows and speaker names of the other slides.
+- Camera recordings in progress cannot be saved over or deleted, and OBS and take failures recover.
+- *Video* and *Record a take* follow **Include backup slides**.
+- Word and PowerPoint imports keep content in place, work without a title and say when a picture is too large.
+- Phone pairing and pasted notes are size-limited and keep your words.
+- Copied tables keep their styles, edited SVG keeps showing, and slide scripts work again on return.
+- AI helpers use only local pictures for alt text and keep your own edits during translation.
+- On a Mac the key list shows Ctrl+L for the laser pointer.
+- The **History** button shows a clock.
+
 ## 1.0.23 (27 December 2026)
 
 The operator window, *Share and export* and *Go to* are easier for a first-time user.
