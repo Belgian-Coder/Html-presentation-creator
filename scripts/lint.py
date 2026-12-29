@@ -105,8 +105,13 @@ def biome():
     result = subprocess.run(['node', BIOME, 'lint', '--reporter=concise', 
                              '--max-diagnostics=none', '.']   # (biome.jsonc names the files)
                             , cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace', check=False)
-    print(placed(result.stdout + result.stderr, places))
+    print(readable(placed(result.stdout + result.stderr, places)))
     return result.returncode
+
+
+def readable(said):
+    """Names the syntax errors of Ruff and Biome with a slash: scripts/check.py reads no other label."""
+    return re.sub(r'^(.+?:\d+:\d+:? )(invalid-syntax|parse)\b', r'\1syntax/\2', said, flags=re.M)
 
 
 def main():
@@ -118,7 +123,7 @@ def main():
         return biome()
     result = subprocess.run([ruff_program(), 'check', '-q', '--output-format', 'concise'], cwd=ROOT, check=False,
                             stdout=subprocess.PIPE, encoding='utf-8', errors='replace')
-    print(re.sub(r'^(.+?:\d+:\d+: )invalid-syntax\b', r'\1ruff/invalid-syntax', result.stdout, flags=re.M), end='')   # (scripts/check.py reads a rule with a number or a slash)
+    print(readable(result.stdout), end='')
     return result.returncode
 
 

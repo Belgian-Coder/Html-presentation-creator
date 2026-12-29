@@ -36,6 +36,10 @@ class Lint(unittest.TestCase):
             found = check.findings(printed.buffer.getvalue().decode('utf-8'), self.root)
         self.assertEqual([(one.file, one.line) for one in found], [('a.py', 2), ('b.py', 1)])
 
+    def test_a_javascript_syntax_error_is_a_finding(self):
+        said = lint.readable('src/js/a.js:3:5: parse: Expected a statement\n')
+        self.assertEqual([(one.file, one.line) for one in check.findings(said, self.root)], [('src/js/a.js', 3)])
+
     def test_only_the_pinned_biome_counts_as_installed(self):
         self.file('package.json', json.dumps({'devDependencies': {'@biomejs/biome': '2.0.0'}}))
         self.file('node_modules/@biomejs/biome/package.json', json.dumps({'version': '1.0.0'}))
