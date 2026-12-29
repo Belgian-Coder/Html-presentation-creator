@@ -335,7 +335,7 @@ def main():
     steps = len(quick)
     with keep_base():
         passed = run_all(quick, stagger=0)   # (the quick steps need no stagger: it is for the browsers' start)
-    if not passed:
+    if not passed and ('--full' not in sys.argv or not os.path.isfile(PAGE)):
         return 1
     slow = []
     if '--quick' not in sys.argv:
@@ -352,6 +352,8 @@ def main():
         shutil.copyfile(PAGE, SNAPSHOT)
         if not run_browser(jobs):
             return 1
+    if not passed:
+        return 1
     print('\nAll %d steps passed in %.1f s' % (steps, time.time() - start))
     return 0
 

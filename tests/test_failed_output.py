@@ -78,6 +78,21 @@ class FailedOutput(unittest.TestCase):
             with self.subTest(name), mock.patch.object(module.subprocess, 'run', return_value=result), contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(module.run_all([(name, [])], stagger=0), passes)
 
+    def test_full_run_reports_browser_results_after_a_failed_quick_check(self):
+        module = runner()
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ):
+            module.SNAPSHOT = os.path.join(folder, 'snapshot.html')
+            module.PAGE = os.path.join(folder, 'page.html')
+            with open(module.PAGE, 'w', encoding='utf-8') as page:
+                page.write('<html></html>')
+            with mock.patch.object(module.sys, 'argv', ['test.py', '--full']), \
+                    mock.patch.object(module, 'keep_base', contextlib.nullcontext), \
+                    mock.patch.object(module, 'run_all', return_value=False), \
+                    mock.patch.object(module, 'flow_parts', return_value=['example']), \
+                    mock.patch.object(module, 'run_browser', return_value=True) as browser:
+                self.assertEqual(module.main(), 1)
+                browser.assert_called_once()
+
     def test_a_part_that_lost_its_browser_fails_the_run_without_another_try(self):
         module, tries = runner(), []
         lap = {'secs': 1, 'loads': 0, 'sleeps': 0, 'waits': 0, 'browserGone': True}

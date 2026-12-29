@@ -75,3 +75,27 @@ test('Form view: a button drawn anew under the press still gets its click, once'
   await press(1, true, 1, true);   // (the browser's click came after all)
   assert.deepEqual(clicks, [1]);
 });
+
+test('Form view: the speaker notes grow on a touch screen when the browser cannot do it itself', () => {
+  for (const [native, touch, height] of [[false, true, '302px'], [true, true, ''], [false, false, '']]) {
+    const { onInput, refreshValues, fitNotes } = load(['onInput', 'refreshValues', 'fitNotes'].map(name => [name, '20g-editor-form-2.js']), {
+      CSS: { supports: () => native }, document: { activeElement: null },
+      editor: { element: { classList: { contains: () => touch } }, textToNotes() {}, notesToText: () => 'words' },
+      editorCanvas: { scene: { querySelector: () => null }, noteTyping() {} },
+    });
+    const field = () => ({ dataset: { formKey: 'notes' }, value: 'words', style: { height: '' }, scrollHeight: 300, clientHeight: 130, closest: () => true });
+    const typed = field(), shown = field();
+    onInput.call({ fitNotes }, typed);
+    refreshValues.call({ fitNotes }, { element: { querySelectorAll: () => [shown] } }, true);
+    assert.deepEqual([typed.style.height, shown.style.height], [height, height]);
+  }
+});
+
+test('opening the keyboard keeps the last lines of a tall speaker note in view', () => {
+  const input = { dataset: { formKey: 'notes' }, closest: () => null,
+    getBoundingClientRect: () => ({ top: -400, bottom: 280, height: 680 }) };
+  const element = { scrollTop: 600, contains: () => true, getBoundingClientRect: () => ({ top: 0, bottom: 300 }) };
+  const { keepInView } = load([['keepInView', '20g-editor-form-2.js']], { document: { activeElement: input } });
+  keepInView.call({ on: true, element }, input);
+  assert.equal(element.scrollTop, 600, 'the keyboard must not scroll back to the first line');
+});

@@ -62,6 +62,7 @@
         if (key === 'notes') {
           const text = editor.notesToText(card.scene);
           if (input.value.split('\n').map(line => line.trim()).filter(Boolean).join('\n') !== text) input.value = text;
+          this.fitNotes(input);
           return;
         }
         const target = this.atPath(key.slice(2), card.scene);
@@ -128,6 +129,11 @@
     },
 
     /* ---- Typing in the form ---- */
+    /** The speaker notes on a touch screen grow with their words, also in a browser without field-sizing (css/editor-form). */
+    fitNotes(input) {
+      if (CSS.supports('field-sizing', 'content') || !editor.element.classList.contains('is-touch')) return;
+      if (input.scrollHeight > input.clientHeight) input.style.height = input.scrollHeight + 2 + 'px';
+    },
     /** A field changed: its value goes into the canvas slide (the canvas's typing path takes it to the file). */
     onInput(input) {
       const key = input.dataset && input.dataset.formKey;
@@ -135,6 +141,7 @@
       if (key === 'notes') {
         editor.textToNotes(editorCanvas.scene, input.value);
         editorCanvas.noteTyping(editorCanvas.scene.querySelector(':scope > .speaker-notes'));
+        this.fitNotes(input);
         return;
       }
       const target = this.atPath(key.slice(2));
@@ -419,6 +426,7 @@
       if (!this.on || !input || !input.closest || !this.element.contains(input) || document.activeElement !== input) return;
       const view = this.element.getBoundingClientRect(), top = view.top + 8, bottom = view.bottom - 8;
       const row = (input.closest('.editor-form-field, .editor-field') || input).getBoundingClientRect(), box = input.getBoundingClientRect();
+      if (input.dataset.formKey === 'notes' && box.height > bottom - top) return;   // Keep the browser's scroll to the caret in a long note.
       if (row.height > bottom - top) { this.element.scrollTop += box.top - top; return; }   // (taller than the room: the field's top)
       if (row.top < top) this.element.scrollTop -= top - row.top;
       else if (row.bottom > bottom) this.element.scrollTop += row.bottom - bottom;

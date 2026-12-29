@@ -1240,7 +1240,7 @@ def run_cli(args):
     """main(args), then the analyzers after a build that wrote the file; the exit code."""
     status = main(args)
     check = os.path.join(ROOT, 'scripts', 'check.py')
-    if not status and args in ([], ['--force']) and os.path.exists(check):   # (a copy of build.py alone has no checks)
+    if not status and args in ([], ['--force']) and os.path.exists(check) and in_checkout(ROOT):   # (a copy of build.py alone has no checks, a source archive nothing to compare with)
         from test import keep_base  # (a copy without origin/main gets one for this run)
         sys.stdout.flush()   # (the answer of the checks comes after the line of the build)
         with keep_base():

@@ -51,7 +51,8 @@ async function recordTake({ call, evaluate, waitFor, check, press, freshPage, pa
     if (!navigator.mediaDevices) return;
     navigator.mediaDevices.getDisplayMedia = async () => canvas.captureStream(30);
     navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', 'NotFoundError'); };
-    const begin = MediaRecorder.prototype.start; MediaRecorder.prototype.start = function (slice) { setTimeout(() => { if (this.state === 'inactive') begin.call(this, slice); }, 1500); }; })()` });
+    const begin = MediaRecorder.prototype.start;
+    MediaRecorder.prototype.start = function (slice) { window.beginTake = () => begin.call(this, slice); }; })()` });
   const copy = join(folder, 'b122-take.html');   // (Record a take opens a preview copy: the mark it reads)
   writeFileSync(copy, text.replace('<div class="deck" id="deck"', '<div class="deck" id="deck" data-preview-copy'));
   try {
@@ -59,20 +60,28 @@ async function recordTake({ call, evaluate, waitFor, check, press, freshPage, pa
     const start = `document.querySelector('.take-card .video-card-buttons button')`;
     if (!check(await waitFor(`!!${start}`, 15000), 'b122: no Start card')) return;
     const COUNT = `document.querySelector('.take-bar.is-counting .take-count')?.textContent`;
-    // the page notes every number it shows: a slow look could miss one, each stands for a second only (B220)
-    await evaluate(`window.counts = []; new MutationObserver(() => { const n = ${COUNT}; if (n && n !== counts.at(-1)) counts.push(n); }).observe(document.documentElement, { childList: true, subtree: true }); 1`);
-    await evaluate(`${start}.click(); 1`);
-    if (!check(await waitFor(`!!document.querySelector('.take-stop')?.getClientRects().length`, 10000), 'b122: the take did not start')) return;
-    // I28: 3, 2, 1 comes first; Esc cancels it, and the next start counts again
-    check(await waitFor(`counts[0] === '3'`, 3000), 'i28: no count before the recording');
-    await press('Escape');
-    if (!check(await waitFor(`!document.querySelector('.take-bar') && !!${start}`, 3000), 'i28: Esc did not cancel the count')) return;
-    await evaluate(`counts = []; ${start}.click(); 1`);
-    check(await waitFor(`counts.join() === '3,2,1'`, 10000), 'i28: the second start does not count to 1');
-    check(await waitFor(`!!document.querySelector('.take-bar:not(.is-counting)')`, 5000), 'i28: the count stays in the bar');
+    // Cancel in the page while the count is still visible, even when the worker is busy.
+    const cancelAtFirstNumber = button => evaluate(`new Promise(resolve => {
+      const observer = new MutationObserver(() => {
+        const number = ${COUNT};
+        if (!number) return;
+        observer.disconnect();
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+        resolve(number);
+      });
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+      ${button}.click();
+    })`);
+    check(await cancelAtFirstNumber(start) === '3', 'i28: the first count did not begin at 3');
+    if (!check(await evaluate(`!document.querySelector('.take-bar') && !!${start}`), 'i28: Esc did not cancel the count')) return;
+    await evaluate(`window.counts = []; new MutationObserver(() => { const n = ${COUNT}; if (n && n !== counts.at(-1)) counts.push(n); }).observe(document.documentElement, { childList: true, subtree: true }); ${start}.click(); 1`);
+    if (!check(await waitFor(`typeof window.beginTake === 'function'`), 'b122: the recorder did not start')) return;
+    check(await evaluate(`counts.join() === '3,2,1'`), 'i28: wrong countdown: ' + await evaluate(`counts.join()`));
+    check(await evaluate(`!!document.querySelector('.take-bar:not(.is-counting)')`), 'i28: the count stays in the bar');
     const TIME = `document.querySelector('.take-time')?.textContent`;   // (the recorder begins late here: no time counts before it, I25)
     check(await evaluate(`getComputedStyle(document.querySelector('.take-bar')).position === 'fixed'`), 'b122: the take bar shows without its styles');
     check(await evaluate(`/Starting/.test(${TIME})`), 'b122: the bar counts before anything records: ' + await evaluate(TIME));
+    await evaluate(`window.beginTake(); delete window.beginTake; 1`);
     check(await waitFor(`/^[0-9]+:[0-9]+$/.test(${TIME})`, 20000), 'b122: the bar never counted');
     const STORED = `indexedDB.databases().then(list => Promise.all(list.filter(item => item.name.endsWith('-deck-takes')).map(item => new Promise((done, fail) => { const open = indexedDB.open(item.name); open.onerror = () => fail(open.error);
       open.onsuccess = () => { const all = open.result.transaction('chunks').objectStore('chunks').getAll(); all.onsuccess = () => { open.result.close(); done(all.result.reduce((sum, piece) => sum + piece.blob.size, 0)); }; }; })))).then(sizes => sizes.reduce((sum, size) => sum + size, 0))`;
@@ -105,9 +114,8 @@ async function recordTake({ call, evaluate, waitFor, check, press, freshPage, pa
     for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, ...(type === 'keyDown' ? { text: '\r' } : {}) });
     check(await waitFor(`document.querySelectorAll('.take-slides li').length === 2`, 3000), 'b157: Enter on Keep the take did not bring the list back');
     check(await evaluate(`[...document.querySelectorAll('.take-slide-name')].every(name => name.textContent.trim())`), 'i26: a slide of the take has no name');
-    await evaluate(`counts = []; [...document.querySelectorAll('.take-slides li button')].pop().click(); 1`);
-    check(await waitFor(`counts[0] === '3'`, 5000), 'i28: no count before a retake');
-    await press('Escape');
+    const retake = `[...document.querySelectorAll('.take-slides li button')].pop()`;
+    check(await cancelAtFirstNumber(retake) === '3', 'i28: the retake did not begin at 3');
     check(await waitFor(`document.querySelectorAll('.take-slides li').length === 2`, 3000), 'i28: a cancelled retake changed the take');
     await evaluate(`document.querySelectorAll('.take-card .video-card-buttons button')[1].click(); 1`);
   } finally {
