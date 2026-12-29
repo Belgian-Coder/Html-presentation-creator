@@ -108,6 +108,32 @@ test('renderView (I48): places the bar legend directly before the slide cards', 
   assert.deepEqual(nodes[at + 1], ['div', 'rehearsal-slides', undefined]);
 });
 
+test('renderView (I53): with a kept run the actions still offer Start rehearsal, where there is a presenter view', () => {
+  for (const presenter of [true, false]) {
+    const buttons = [];
+    let started = 0;
+    const view = load(['formatMinutesSeconds', 'hasOwn', 'rehearsals'], {
+      ui: englishUi, editorIsOpen: () => false, hasPresenterView: () => presenter,
+      addNode: (parent, tag, classes, text) => {
+        const node = { dataset: {}, listeners: {}, addEventListener(type, run) { this.listeners[type] = run; }, text };
+        if (tag === 'button') buttons.push(node);
+        return node;
+      },
+      talkRoutes: { activeName: () => '', activeId: () => '' }, rehearsalAudio: { decorate() {} },
+    }).rehearsals;
+    Object.assign(view, {
+      shownRuns: () => [{ at: 1, slides: { a: { ms: 60000 } } }], slideList: () => [{ name: 'a', planSeconds: 60 }],
+      averages: () => ({}), measured: () => ({}), renderSpeakers() {}, drawPicked() {}, renderSlideRow() {}, markPicked() {}, renderOptions() {},
+      startFromFirstSlide: () => started++,
+    });
+    view.renderView({}, false);
+    const start = buttons.find(button => button.text === englishUi('rehearse.startNow'));
+    assert.equal(!!start, presenter);
+    start?.listeners.click();
+    assert.equal(started, presenter ? 1 : 0);
+  }
+});
+
 test('settings-rehearsals.css (I48): phone layout stacks the run label above its strip', () => {
   const media = readRepo('src/css/settings-rehearsals.css').split('\n').find(line => line.startsWith('@media (max-width: 520px)')) || '';
   assert.match(media, /\.rehearsal-strip \{ grid-template-columns: minmax\(0, 1fr\); gap: 2px; \}/);

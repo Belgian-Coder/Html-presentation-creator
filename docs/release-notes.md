@@ -4,6 +4,8 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+- Rehearsals: the Start rehearsal button stays when there are saved runs.
+
 ## 1.0.28 (29 December 2026)
 
 - Rehearsals: a line says what the bars on the slide cards mean, and on a phone the compared run's date is no longer cut off.

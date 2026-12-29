@@ -50,6 +50,11 @@
       }
       this.markPicked(box);
       const actions = addNode(box, 'div', 'rehearsal-actions');
+      if (hasPresenterView()) {
+        const start = addNode(actions, 'button', 'is-primary', ui('rehearse.startNow'));
+        start.type = 'button';
+        start.addEventListener('click', () => this.startFromFirstSlide());
+      }
       if (inEditor) {   // (Settings has it in the Time card: Plan from)
         const usePlan = addNode(actions, 'button', '', ui('rehearse.usePlan'));
         usePlan.type = 'button';
