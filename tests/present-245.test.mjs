@@ -116,3 +116,25 @@ test('the rehearsal ghost: the run\'s time before this slide, the difference in 
   assert.match(sourceOf('presenterTopHtml'), /'<div class="presenter-ghost-wrap" hidden><div class="presenter-ghost" hidden><\/div><button type="button" class="presenter-ghost-skip" data-ui="presenter.ghostSkip" hidden><\/button><\/div>'/);
   assert.match(sourceOf('drawLine', '10b-presenter-glance.js'), /this\.refresh\(panel\);\s*if \(panel\.ghostRun === undefined\) \{ panel\.ghostRun = this\.current\(panel\); line\.hidden = !panel\.ghostRun;/);   // (chosen again only when a run is kept, never by Start or Next)
 });
+
+test('the planned total returns when the current version loses its rehearsal', () => {
+  const { drawLine } = load([['drawLine', '10b-presenter-glance.js']], {
+    state: { currentIndex: -1 }, ui: key => key,
+  });
+  const classes = new Set();
+  const sub = {
+    classList: {
+      add: key => classes.add(key),
+      toggle: (key, on) => on ? classes.add(key) : classes.delete(key),
+    },
+    appendChild: child => { child.parentElement = sub; },
+  };
+  const wrap = { classList: { add() {} }, querySelector: () => ({}) };
+  const line = { parentElement: wrap };
+  const panel = { querySelector: s => s === '.presenter-ghost' ? line : sub };
+  for (const run of [null, {}, null, {}]) {
+    panel.ghostRun = undefined;
+    drawLine.call({ refresh() {}, current: () => run, clearSkip() {} }, panel);
+    assert.equal(classes.has('has-ghost'), !!run);
+  }
+});

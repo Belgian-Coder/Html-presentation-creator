@@ -27,8 +27,30 @@ const CARD = `(() => {
   return { bad, line: line && line.getClientRects().length ? line.textContent : '', text: card.innerText.replace(/\\s+/g, ' ') };
 })()`;
 
+/** More than 20 s behind a run kept in this view: the line with its Skip button covers no word of the card. */
+async function skipShown({ call, evaluate, waitFor, press, check, freshPage, page }) {
+  await call('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  if (!await freshPage(pathToFileURL(page).href + '#title')) return;
+  await evaluate(`document.body.focus(); 1`); await press('p'); await presenterReady(evaluate);
+  const names = await evaluate(`(() => { const real = Date.now.bind(Date); window.__late = 0; Date.now = () => real() + window.__late;
+    const names = [...document.querySelectorAll('#stage > section.scene:not([data-backup]):not([data-skip])')].map(s => s.dataset.name), slides = {};
+    names.forEach(name => { slides[name] = { ms: 60000, steps: [], early: [], visits: [60000] }; });
+    localStorage.setItem('presentation-deck.rehearsals', JSON.stringify([{ at: Date.now(), kind: 'rehearsal', totalMs: 60000 * names.length, slides }]));
+    document.querySelector('.presenter-pause').click(); return names; })()`);
+  check(await waitFor(`!!document.querySelector('.presenter-ghost-wrap.is-floating')`), 'b205: the line of a run kept in this view is not in the pace row');
+  const goTo = async name => { await evaluate(`location.hash = ${JSON.stringify(name)}; 1`); await waitFor(`document.querySelector('#stage > section.scene.is-active')?.dataset.name === ${JSON.stringify(name)}`); };
+  await goTo(names[2]); await evaluate(`window.__late = 300000; 1`); await goTo(names[3]);
+  for (const [width, height] of [[1440, 900], [1280, 800], [1024, 768], [390, 844]]) {
+    await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    check(await waitFor(`innerWidth === ${width} && !document.querySelector('.presenter-ghost-skip').hidden`), `b205: ${width}x${height}: no Skip button behind the kept run`);
+    const card = await evaluate(CARD);
+    check(!card.bad.length, `b205: ${width}x${height} with Skip: text in the time card is cut or covered ${JSON.stringify(card)}`);
+  }
+}
+
 /** The part, with the helpers of ui_flows.mjs. */
 export async function b205({ call, evaluate, waitFor, sleep, press, check, problems, freshPage, page }) {
+  await skipShown({ call, evaluate, waitFor, press, check, freshPage, page });
   await call('Emulation.setDeviceMetricsOverride', { width: 1536, height: 864, deviceScaleFactor: 1, mobile: false });
   await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'pointer', value: 'fine' }, { name: 'hover', value: 'hover' }] });
   if (!await freshPage(pathToFileURL(page).href + '#title')) return;

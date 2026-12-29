@@ -144,7 +144,7 @@ html.calm-motion .presenter-time-seg.is-current::after { animation: none; }   /*
 .presenter-ghost-wrap { position: relative; min-width: 0; }
 .presenter-top > .presenter-time-sub { position: relative; }   /* (the floating ghost line, round 303) */
 .presenter-ghost-wrap.is-floating { display: flex; align-items: center; gap: 8px; margin-left: auto; white-space: nowrap; }   /* (round 303: a run kept in this view: no new row, so nothing moves when a first rehearsal starts or ends; B205: it takes a place in the pace row, never over its words) */
-.presenter-time-sub.has-ghost .presenter-pace .pace-total { display: none; }   /* (B205: the line takes the planned total's place, as a narrow column leaves it out; the title has it) */
+.presenter-time-sub.has-ghost .presenter-pace { flex: 1 1 auto; } .presenter-time-sub.has-ghost .presenter-pace :is(.pace-total, .pace-more) { display: none; }   /* (B205: the line takes the planned total's place, as a narrow column leaves it out; the title has it; the pace counts with its real width, so the line with its Skip button wraps under it when both do not fit) */
 .presenter-ghost-wrap.is-floating > .presenter-ghost-skip { position: static; translate: none; }
 .presenter-ghost-wrap[hidden] { display: none; }
 .presenter-ghost-skip { position: absolute; right: 0; top: 50%; translate: 0 -50%; padding-top: 0; padding-bottom: 0; padding-left: 8px; padding-right: 8px; border-width: 1px; border-style: solid; border-color: var(--color-accent); border-radius: var(--r-pill); background-color: var(--color-presenter-background); color: var(--color-accent); font-size: var(--fs-xs); line-height: 1.5; cursor: pointer; }   /* (round 264: laid over the end of the line, so showing it moves nothing) */
