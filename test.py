@@ -98,7 +98,10 @@ def keep_base():
     is then red). Names HEAD so for this run only: a build computer uses its copy again, and a local main in it can be old."""
     def git(*args):
         command = ['git', '-c', 'safe.directory=%s' % ROOT.replace(os.sep, '/'), *args]
-        return subprocess.run(command, cwd=ROOT, check=False, capture_output=True, text=True)
+        try:
+            return subprocess.run(command, cwd=ROOT, check=False, capture_output=True, text=True)
+        except OSError as error:   # (no git here: scripts/check.py says so, and the other checks still run)
+            return subprocess.CompletedProcess(command, 127, '', str(error))
 
     ref = 'refs/remotes/origin/main'
     head = git('rev-parse', 'HEAD').stdout.strip()   # (the commit itself: HEAD can move during the run)

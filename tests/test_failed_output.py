@@ -65,6 +65,12 @@ class FailedOutput(unittest.TestCase):
                 with module.keep_base():
                     pass
 
+    def test_a_computer_without_git_still_runs_the_checks(self):
+        module, ran = runner(), []
+        with mock.patch.object(module.subprocess, 'run', side_effect=FileNotFoundError('git')), module.keep_base():
+            ran.append('checks')
+        self.assertEqual(ran, ['checks'])
+
     def test_a_warning_fails_a_check_but_not_a_unit_test(self):
         module = runner()
         for name, stdout, stderr, passes in (('deck.py validate', 'warning slide one: too small', '', False), ('text floor', 'checking', 'WARN: stale entry', False),

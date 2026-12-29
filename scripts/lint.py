@@ -116,7 +116,10 @@ def main():
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')   # (a redirected Windows stream is cp1252)
     if tool == 'biome':
         return biome()
-    return subprocess.run([ruff_program(), 'check', '-q', '--output-format', 'concise'], cwd=ROOT, check=False).returncode
+    result = subprocess.run([ruff_program(), 'check', '-q', '--output-format', 'concise'], cwd=ROOT, check=False,
+                            stdout=subprocess.PIPE, encoding='utf-8', errors='replace')
+    print(re.sub(r'^(.+?:\d+:\d+: )invalid-syntax\b', r'\1ruff/invalid-syntax', result.stdout, flags=re.M), end='')   # (scripts/check.py reads a rule with a number or a slash)
+    return result.returncode
 
 
 if __name__ == '__main__':
