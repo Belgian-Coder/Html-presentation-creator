@@ -16,8 +16,9 @@ stopping this command does not stop that build; it finishes or hits its time lim
 (default 75 minutes, --limit-minutes). A build that hangs keeps other projects waiting.
 Load: a loaded machine never delays a build. Of the allowed machines, one with room goes
 first and the slowest (WINDOWS11-VM) last. Only when all build slots of a faster machine are
-taken does it wait for one (--load-wait-minutes), before it uses the slowest. Targets that have no machine in
-common run at the same time, and each result is printed at once. After a wait, a SENT line names the machine the
+taken does it wait for one (--load-wait-minutes), before it uses the slowest. Targets run at the same time, but
+a target starts after the earlier ones that share a machine with it (with --host, one after the other), and each
+result is printed at once. After a wait, a SENT line names the machine the
 build was sent to, about a minute later. It does not prove that the build started: the
 machine may still refuse, and auto then sends it to another one.
 
@@ -30,6 +31,7 @@ Python 3.10+, standard library only. Shared source: Infrastructure/Scripts/build
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import shutil
 import subprocess
@@ -42,6 +44,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 CLIENT = HERE / "request-release.py"
 SSH_CONFIG = Path.home() / ".ssh" / "build-release" / "config"
+# How a Python client ends on Ctrl+C: Windows, then macOS and Linux.
+INTERRUPTED = (0xC000013A, -2)
 
 
 def git_root() -> Path:
@@ -109,6 +113,8 @@ def run_client(command: list[str], root: Path, name: str) -> tuple[str, str]:
     stdout = proc.stdout.read()
     drain.join()
     proc.wait()
+    if proc.returncode in INTERRUPTED:
+        raise KeyboardInterrupt
     return stdout, "".join(lines)
 
 
@@ -144,6 +150,11 @@ def main(argv: list[str] | None = None) -> int:
     if unknown:
         print(f"Unknown target(s): {', '.join(unknown)}. Known: {', '.join(data['targets'])}")
         return 2
+    spellings = set(targets)
+    if args.mode != "where" and len({name.casefold() for name in spellings}) != len(spellings):
+        print("Target names that differ only in upper and lower case share one result file; "
+              "rename one in eng/release-targets.json. Nothing was started.")
+        return 2
 
     if args.mode == "where":
         for name in targets:
@@ -159,87 +170,142 @@ def main(argv: list[str] | None = None) -> int:
         return run_targets(args, root, data, targets, source, client)
 
 
+OUTPUT_LOCK = threading.Lock()  # sys.stdout is not safe to use from several threads
+
+
 def say(text: str) -> None:
     """One line in one write: targets that run side by side never mix their lines, and a log shows it at once."""
-    sys.stdout.write(text + "\n")
-    sys.stdout.flush()
+    with OUTPUT_LOCK:
+        sys.stdout.write(text + "\n")
+        sys.stdout.flush()
 
 
-def side_by_side(data: dict, targets: list[str]) -> list[list[str]]:
-    """Targets that may use the same machine run one after the other; the other groups run at the same time."""
-    groups: list[tuple[set[str], list[str]]] = []
-    for name in targets:
+def waits_for(data: dict, targets: list[str], host: str, mode: str) -> dict[str, list[str]]:
+    """For each target, the earlier targets that may use one of its machines: it starts after them."""
+    def machines(name: str) -> set[str]:
         t = data["targets"][name]
+        if host != "auto":
+            return {host}  # one machine named by hand: everything goes there, so nothing runs beside it
+        if mode == "package" and "package" not in t["commands"]:
+            return set()
         hosts = set(t.get("hosts") or [t.get("host")])
-        same = [g for g in groups if g[0] & hosts]
-        groups = [g for g in groups if g not in same]
-        groups.append((hosts.union(*(g[0] for g in same)), sorted([n for g in same for n in g[1]] + [name], key=targets.index)))
-    return [names for _, names in groups]
+        return hosts & set(t.get("packageHosts", hosts)) if mode == "package" else hosts
+    used = {name: machines(name) for name in targets}
+    return {name: [e for e in targets[:i] if used[e] & used[name]] for i, name in enumerate(targets)}
 
 
 def run_targets(args: argparse.Namespace, root: Path, data: dict, targets: list[str], source: list[str], client: Path) -> int:
-    # One machine named by hand: everything goes there, so nothing runs beside it.
     targets = list(dict.fromkeys(targets))
     if not targets:
         return 0
-    groups = side_by_side(data, targets) if args.host == "auto" else [targets]
+    before = waits_for(data, targets, args.host, args.mode)
+    finished = {name: threading.Event() for name in targets}
     stopped = threading.Event()
-    with ThreadPoolExecutor(max_workers=len(groups)) as pool:
+
+    def run(name: str) -> int:
         try:
-            return max(pool.map(lambda names: run_group(args, root, data, names, source, client, stopped), groups))
+            for earlier in before[name]:
+                finished[earlier].wait()
+            return run_group(args, root, data, [name], source, client, stopped)
+        except BaseException:
+            stopped.set()  # here, not where the results are read: that waits for the earlier targets first
+            raise
+        finally:
+            finished[name].set()  # after `stopped`, so a waiting target sees it
+
+    with stop_on_ctrl_c(stopped), ThreadPoolExecutor(max_workers=len(targets)) as pool:  # a worker each: waiting blocks none
+        try:
+            return max(pool.map(run, targets))
         except BaseException:
             stopped.set()  # Ctrl+C reaches the running clients by itself; no next target may start
             raise
 
 
+@contextlib.contextmanager
+def stop_on_ctrl_c(stopped: threading.Event):
+    """Set `stopped` as soon as Ctrl+C reaches this Windows console.
+
+    Python on Windows hears Ctrl+C only after the main thread's wait for a target ends. Windows calls
+    this handler at once, in a thread of its own. macOS and Linux interrupt the wait themselves.
+    """
+    if sys.platform != "win32":
+        yield
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    def heard(event: int) -> bool:
+        if event in (0, 1):  # Ctrl+C or Ctrl+Break; a logoff elsewhere must not skip targets
+            stopped.set()
+        return False  # not handled here: Python's own handler still raises KeyboardInterrupt
+
+    routine = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.DWORD)(heard)
+    kernel32 = ctypes.WinDLL("kernel32")
+    kernel32.SetConsoleCtrlHandler(routine, True)
+    try:
+        yield
+    finally:
+        kernel32.SetConsoleCtrlHandler(routine, False)
+
+
 def run_group(args: argparse.Namespace, root: Path, data: dict, targets: list[str], source: list[str], client: Path, stopped: threading.Event) -> int:
-    state = root / data["stateDirectory"]
     failures = 0
     for name in targets:
         if stopped.is_set():
             return 1
-        t = data["targets"][name]
-        if args.mode == "package" and "package" not in t["commands"]:
-            say(f"{name:24} SKIP  no package step")
-            continue
-        command = [sys.executable, "-B", str(client), "--target", name, "--mode", args.mode,
-                   "--host", args.host, "--execution-context", "console", "--timeout-seconds", str(args.limit_minutes * 60),
-                   "--queue-seconds", str(max(0, args.queue_minutes) * 60),
-                   "--load-wait-seconds", str(max(0, args.load_wait_minutes) * 60)]
-        if args.jobs:
-            command += ["--jobs", args.jobs]
-        command += source
-        if SSH_CONFIG.is_file():
-            command += ["--ssh-config", str(SSH_CONFIG)]
-        params = list(args.parameter)
-        if args.version and "version" in t.get("parameters", {}):
-            params.append(f"version={args.version}")
-        for p in params:
-            command += ["--parameter", p]
-        stdout, stderr = run_client(command, root, name)
         try:
-            result = json.loads(stdout)
-        except ValueError:
-            result = None
-        if not isinstance(result, dict):
+            failures += run_target(args, root, data, name, source, client, stopped)
+        except (Exception, SystemExit) as exc:  # noqa: BLE001 - fails this target only; Ctrl+C still stops all
             failures += 1
-            say(f"{name:24} FAIL  {short_error(stderr or stdout)}")
-            continue
-        state.mkdir(parents=True, exist_ok=True)
-        (state / f"last-{name}-{args.mode}.json").write_text(json.dumps(result, indent=2, sort_keys=True), encoding="utf-8")
-        host = (result.get("host") or {}).get("canonicalHostname", "?")
-        seconds = result.get("elapsedSeconds", "?")
-        reused = f" reused {result['reusedFrom']}" if result.get("reusedFrom") else ""
-        if result.get("exitCode") == 0:
-            say(f"{name:24} PASS  on {host} in {seconds}s{reused}")
-            continue
-        failures += 1
-        failed = next((c for c in result.get("commands", []) if c.get("exitCode")), {})
-        step = " ".join(failed.get("argv", [])[:4]) or "?"
-        say(f"{name:24} FAIL  on {host}: step '{step}' exit {failed.get('exitCode')}; log on {host}: {failed.get('log')}")
-        for test in result.get("failedTests", []):
-            say(f"{'':24}       failed test: {test}")
+            say(f"{name:24} FAIL  {type(exc).__name__}: {exc}")
     return 1 if failures else 0
+
+
+def run_target(args: argparse.Namespace, root: Path, data: dict, name: str, source: list[str], client: Path, stopped: threading.Event) -> int:
+    """Build one target and print its result; 1 when it did not pass."""
+    state = root / data["stateDirectory"]
+    t = data["targets"][name]
+    if args.mode == "package" and "package" not in t["commands"]:
+        say(f"{name:24} SKIP  no package step")
+        return 0
+    command = [sys.executable, "-B", str(client), "--target", name, "--mode", args.mode,
+               "--host", args.host, "--execution-context", "console", "--timeout-seconds", str(args.limit_minutes * 60),
+               "--queue-seconds", str(max(0, args.queue_minutes) * 60),
+               "--load-wait-seconds", str(max(0, args.load_wait_minutes) * 60)]
+    if args.jobs:
+        command += ["--jobs", args.jobs]
+    command += source
+    if SSH_CONFIG.is_file():
+        command += ["--ssh-config", str(SSH_CONFIG)]
+    params = list(args.parameter)
+    if args.version and "version" in t.get("parameters", {}):
+        params.append(f"version={args.version}")
+    for p in params:
+        command += ["--parameter", p]
+    if stopped.is_set():  # Ctrl+C while the command was prepared: the new client would not get it
+        return 1
+    stdout, stderr = run_client(command, root, name)
+    try:
+        result = json.loads(stdout)
+    except ValueError:
+        result = None
+    if not isinstance(result, dict):
+        say(f"{name:24} FAIL  {short_error(stderr or stdout)}")
+        return 1
+    state.mkdir(parents=True, exist_ok=True)
+    (state / f"last-{name}-{args.mode}.json").write_text(json.dumps(result, indent=2, sort_keys=True), encoding="utf-8")
+    host = (result.get("host") or {}).get("canonicalHostname", "?")
+    seconds = result.get("elapsedSeconds", "?")
+    reused = f" reused {result['reusedFrom']}" if result.get("reusedFrom") else ""
+    if result.get("exitCode") == 0:
+        say(f"{name:24} PASS  on {host} in {seconds}s{reused}")
+        return 0
+    failed = next((c for c in result.get("commands", []) if c.get("exitCode")), {})
+    step = " ".join(failed.get("argv", [])[:4]) or "?"
+    say(f"{name:24} FAIL  on {host}: step '{step}' exit {failed.get('exitCode')}; log on {host}: {failed.get('log')}")
+    for test in result.get("failedTests", []):
+        say(f"{name:24}       failed test: {test}")  # named: lines of two targets can alternate
+    return 1
 
 
 if __name__ == "__main__":

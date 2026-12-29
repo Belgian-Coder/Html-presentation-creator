@@ -32,6 +32,8 @@ HOSTS = {
 # Owner priority for --host auto (2026-12-03): fastest first, VM last.
 AUTO_ORDER = ("pc-marc", "macbook-pro", "windows11-vm")
 MODES = ("validate", "package", "upload")
+# A build copy with more packs than this gets them joined; each build adds one.
+PACKS_KEPT = 5
 # Active runs per lane. Before a new run the oldest are pruned: upload evidence is
 # archived in place (renamed, never deleted), other runs are deleted.
 RETAIN_RUNS = 20
@@ -781,6 +783,18 @@ def verify_bundle(root, bundle, commit, expected_hash):
     require(heads == [f"{commit} refs/heads/request-release-source"], "Bundle source SHA/ref mismatch")
 
 
+def join_packs(root):
+    """Join the packs of a build copy, so its history is not kept again for every build.
+
+    Each request brings the whole history as one pack. Nothing is deleted: objects that no
+    branch names go in a pack of their own. A failure costs only disk space, so the build goes on."""
+    with contextlib.suppress(OSError):
+        if len(list((Path(root) / ".git/objects/pack").glob("*.pack"))) > PACKS_KEPT:
+            done = git(root, "repack", "-d", "--cruft", "--quiet", check=False)
+            if done.returncode:
+                print(f"Packs of {root} could not be joined (exit code {done.returncode}); the build goes on.", file=sys.stderr)
+
+
 def prepare_worktree(root, manifest, target, commit, bundle, origin=None, main_context=False, older_ok=False):
     parent = within(root, root / manifest["worktreeDirectory"])
     parent.mkdir(parents=True, exist_ok=True)
@@ -797,6 +811,7 @@ def prepare_worktree(root, manifest, target, commit, bundle, origin=None, main_c
         ownership(path, identity, create=True)
     exclude_owner_marker(path)
     git(path, "fetch", "--no-tags", "--no-write-fetch-head", str(bundle), "refs/heads/request-release-source")
+    join_packs(path)
     require(not git(path, "ls-tree", "--name-only", commit, ".request-release-owner.json").stdout,
             "Pinned source must not track the workspace ownership marker")
     if origin:
@@ -1058,6 +1073,7 @@ def remote_main():
             verify_bundle(root, bundle, request["commit"], request["bundleSha256"])
             # Validate capabilities against transported Git source, never just wire metadata.
             git(root, "fetch", "--no-tags", "--no-write-fetch-head", str(bundle), "refs/heads/request-release-source")
+            join_packs(root)
             pinned = load_manifest(git(root, "show", f"{request['commit']}:eng/release-targets.json").stdout)
             require(pinned == manifest, "Manifest differs from pinned source")
             check_pinned_ignores(root, request["commit"], manifest)
