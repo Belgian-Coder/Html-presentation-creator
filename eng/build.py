@@ -14,9 +14,10 @@ the command; after that you may go on editing and committing, because every targ
 the commit from that moment. Once a build has started on a machine,
 stopping this command does not stop that build; it finishes or hits its time limit
 (default 75 minutes, --limit-minutes). A build that hangs keeps other projects waiting.
-Load: when every allowed machine is over the load limit (70% CPU or under 8 GiB free),
-it first waits for one to calm down (default 30 minutes, --load-wait-minutes), then
-starts on the least loaded one anyway. After a wait, a SENT line names the machine the
+Load: a loaded machine never delays a build. Of the allowed machines, one with room goes
+first and the slowest (WINDOWS11-VM) last. Only when all build slots of a faster machine are
+taken does it wait for one (--load-wait-minutes), before it uses the slowest. After a wait,
+a SENT line names the machine the
 build was sent to, about a minute later. It does not prove that the build started: the
 machine may still refuse, and auto then sends it to another one.
 
@@ -90,10 +91,8 @@ def run_client(command: list[str], root: Path, name: str) -> tuple[str, str]:
     def drain_stderr() -> None:
         for line in proc.stderr:
             lines.append(line)
-            if line.startswith('{"waitingForLoad"'):
-                print(f"{name:24} WAITING every allowed machine is overloaded; waiting for one to calm down (Ctrl+C cancels, nothing started yet)", flush=True)
             if line.startswith('{"waitingForFasterHost"'):
-                print(f"{name:24} WAITING a faster machine is busy for a moment; waiting for it; this slow machine starts after 15 minutes only when it has room (Ctrl+C cancels, nothing started yet)", flush=True)
+                print(f"{name:24} WAITING all build slots of a faster machine are taken; waiting for one; this slow machine starts after at most 15 minutes (Ctrl+C cancels, nothing started yet)", flush=True)
             if line.startswith('{"queued"'):
                 print(f"{name:24} QUEUED all allowed machines busy; waiting (Ctrl+C cancels, nothing started yet)", flush=True)
             if line.startswith('{"notTaken"'):
@@ -117,7 +116,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("mode", choices=("where", "validate", "package", "runs", "cancel"))
     parser.add_argument("run_id", nargs="?", help="GitHub run id for cancel")
     parser.add_argument("--queue-minutes", type=int, default=120, help="wait this long for a free machine (0 = fail at once)")
-    parser.add_argument("--load-wait-minutes", type=int, default=30, help="wait this long for an overloaded machine to calm down (0 = start at once)")
+    parser.add_argument("--load-wait-minutes", type=int, default=30, help="wait at most this long for a build slot on a faster machine (0 = start at once on another)")
     parser.add_argument("--limit-minutes", type=int, default=75, choices=range(1, 241), metavar="1..240",
                         help="the machine stops a started build after this long (longest good build in 2026: 38 minutes)")
     parser.add_argument("--target", action="append", help="target name (repeatable); default: every target")
