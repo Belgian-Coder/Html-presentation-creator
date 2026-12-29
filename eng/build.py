@@ -16,8 +16,8 @@ stopping this command does not stop that build; it finishes or hits its time lim
 (default 75 minutes, --limit-minutes). A build that hangs keeps other projects waiting.
 Load: a loaded machine never delays a build. Of the allowed machines, one with room goes
 first and the slowest (WINDOWS11-VM) last. Only when all build slots of a faster machine are
-taken does it wait for one (--load-wait-minutes), before it uses the slowest. After a wait,
-a SENT line names the machine the
+taken does it wait for one (--load-wait-minutes), before it uses the slowest. Targets that have no machine in
+common run at the same time, and each result is printed at once. After a wait, a SENT line names the machine the
 build was sent to, about a minute later. It does not prove that the build started: the
 machine may still refuse, and auto then sends it to another one.
 
@@ -36,6 +36,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -92,14 +93,14 @@ def run_client(command: list[str], root: Path, name: str) -> tuple[str, str]:
         for line in proc.stderr:
             lines.append(line)
             if line.startswith('{"waitingForFasterHost"'):
-                print(f"{name:24} WAITING all build slots of a faster machine are taken; waiting for one; this slow machine starts after at most 15 minutes (Ctrl+C cancels, nothing started yet)", flush=True)
+                say(f"{name:24} WAITING all build slots of a faster machine are taken; waiting for one; this slow machine starts after at most 15 minutes (Ctrl+C cancels, nothing started yet)")
             if line.startswith('{"queued"'):
-                print(f"{name:24} QUEUED all allowed machines busy; waiting (Ctrl+C cancels, nothing started yet)", flush=True)
+                say(f"{name:24} QUEUED all allowed machines busy; waiting (Ctrl+C cancels, nothing started yet)")
             if line.startswith('{"notTaken"'):
-                print(f"{name:24} NOT TAKEN by {json.loads(line)['notTaken']}; it did not take this build after all", flush=True)
+                say(f"{name:24} NOT TAKEN by {json.loads(line)['notTaken']}; it did not take this build after all")
             if line.startswith('{"sent"'):
                 sent = json.loads(line)
-                print(f"{name:24} SENT to {sent['sent']} after {sent['afterSeconds']}s", flush=True)
+                say(f"{name:24} SENT to {sent['sent']} after {sent['afterSeconds']}s")
 
     # Both pipes must be read at once: reading stderr to its end first deadlocks when
     # the result JSON is larger than the stdout pipe buffer (about 4 KB on Windows).
@@ -158,13 +159,48 @@ def main(argv: list[str] | None = None) -> int:
         return run_targets(args, root, data, targets, source, client)
 
 
+def say(text: str) -> None:
+    """One line in one write: targets that run side by side never mix their lines, and a log shows it at once."""
+    sys.stdout.write(text + "\n")
+    sys.stdout.flush()
+
+
+def side_by_side(data: dict, targets: list[str]) -> list[list[str]]:
+    """Targets that may use the same machine run one after the other; the other groups run at the same time."""
+    groups: list[tuple[set[str], list[str]]] = []
+    for name in targets:
+        t = data["targets"][name]
+        hosts = set(t.get("hosts") or [t.get("host")])
+        same = [g for g in groups if g[0] & hosts]
+        groups = [g for g in groups if g not in same]
+        groups.append((hosts.union(*(g[0] for g in same)), sorted([n for g in same for n in g[1]] + [name], key=targets.index)))
+    return [names for _, names in groups]
+
+
 def run_targets(args: argparse.Namespace, root: Path, data: dict, targets: list[str], source: list[str], client: Path) -> int:
+    # One machine named by hand: everything goes there, so nothing runs beside it.
+    targets = list(dict.fromkeys(targets))
+    if not targets:
+        return 0
+    groups = side_by_side(data, targets) if args.host == "auto" else [targets]
+    stopped = threading.Event()
+    with ThreadPoolExecutor(max_workers=len(groups)) as pool:
+        try:
+            return max(pool.map(lambda names: run_group(args, root, data, names, source, client, stopped), groups))
+        except BaseException:
+            stopped.set()  # Ctrl+C reaches the running clients by itself; no next target may start
+            raise
+
+
+def run_group(args: argparse.Namespace, root: Path, data: dict, targets: list[str], source: list[str], client: Path, stopped: threading.Event) -> int:
     state = root / data["stateDirectory"]
     failures = 0
     for name in targets:
+        if stopped.is_set():
+            return 1
         t = data["targets"][name]
         if args.mode == "package" and "package" not in t["commands"]:
-            print(f"{name:24} SKIP  no package step")
+            say(f"{name:24} SKIP  no package step")
             continue
         command = [sys.executable, "-B", str(client), "--target", name, "--mode", args.mode,
                    "--host", args.host, "--execution-context", "console", "--timeout-seconds", str(args.limit_minutes * 60),
@@ -187,7 +223,7 @@ def run_targets(args: argparse.Namespace, root: Path, data: dict, targets: list[
             result = None
         if not isinstance(result, dict):
             failures += 1
-            print(f"{name:24} FAIL  {short_error(stderr or stdout)}")
+            say(f"{name:24} FAIL  {short_error(stderr or stdout)}")
             continue
         state.mkdir(parents=True, exist_ok=True)
         (state / f"last-{name}-{args.mode}.json").write_text(json.dumps(result, indent=2, sort_keys=True), encoding="utf-8")
@@ -195,14 +231,14 @@ def run_targets(args: argparse.Namespace, root: Path, data: dict, targets: list[
         seconds = result.get("elapsedSeconds", "?")
         reused = f" reused {result['reusedFrom']}" if result.get("reusedFrom") else ""
         if result.get("exitCode") == 0:
-            print(f"{name:24} PASS  on {host} in {seconds}s{reused}")
+            say(f"{name:24} PASS  on {host} in {seconds}s{reused}")
             continue
         failures += 1
         failed = next((c for c in result.get("commands", []) if c.get("exitCode")), {})
         step = " ".join(failed.get("argv", [])[:4]) or "?"
-        print(f"{name:24} FAIL  on {host}: step '{step}' exit {failed.get('exitCode')}; log on {host}: {failed.get('log')}")
+        say(f"{name:24} FAIL  on {host}: step '{step}' exit {failed.get('exitCode')}; log on {host}: {failed.get('log')}")
         for test in result.get("failedTests", []):
-            print(f"{'':24}       failed test: {test}")
+            say(f"{'':24}       failed test: {test}")
     return 1 if failures else 0
 
 
