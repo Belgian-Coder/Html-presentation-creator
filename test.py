@@ -296,6 +296,20 @@ def browser(script, label, fast=True, shards=None):
     return [('%s%s %d/%d' % (label, ' --fast' if fast else '', i + 1, count), ['node', os.path.join(SKILL if fast else os.path.join(ROOT, 'tests'), script), SNAPSHOT] + flag + ['--shard', '%d/%d' % (i, count)], i * STAGGER) for i in range(count)]
 
 
+def give_tests_python():
+    """The tests call 'python': makes it this interpreter where the computer has none, or another one."""
+    if os.name == 'nt' and 'WindowsApps' in (shutil.which('python') or 'WindowsApps'):   # (an SSH session may have no real "python" on its PATH: give the tests this one)
+        os.environ['PATH'] = os.path.dirname(getattr(sys, '_base_executable', sys.executable)) + os.pathsep + os.environ.get('PATH', '')
+    if os.name != 'nt':   # (a Mac or Linux may lack 'python' or keep an older one)
+        shim = os.path.join(ROOT, '.work', 'bin')
+        os.makedirs(shim, exist_ok=True)
+        link = os.path.join(shim, 'python')
+        if os.path.lexists(link):
+            os.remove(link)
+        os.symlink(sys.executable, link)
+        os.environ['PATH'] = shim + os.pathsep + os.environ.get('PATH', '')
+
+
 def main():
     for stream in (sys.stdout, sys.stderr):   # (redirected on Windows they are cp1252, and printing a failed step's '✖' crashed the run)
         if hasattr(stream, 'reconfigure'):
@@ -310,16 +324,7 @@ def main():
     start = time.time()
     if sys.platform == 'darwin':
         os.environ.setdefault('DECK_TEST_AS_WINDOWS', '1')   # (the browser tests are written for Ctrl; browser.mjs does this)
-    if os.name == 'nt' and 'WindowsApps' in (shutil.which('python') or 'WindowsApps'):   # (an SSH session may have no real "python" on its PATH: give the tests this one)
-        os.environ['PATH'] = os.path.dirname(getattr(sys, '_base_executable', sys.executable)) + os.pathsep + os.environ.get('PATH', '')
-    if os.name != 'nt':   # (the tests call 'python', which a Mac or Linux may lack or keep older: give them this one)
-        shim = os.path.join(ROOT, '.work', 'bin')
-        os.makedirs(shim, exist_ok=True)
-        link = os.path.join(shim, 'python')
-        if os.path.lexists(link):
-            os.remove(link)
-        os.symlink(sys.executable, link)
-        os.environ['PATH'] = shim + os.pathsep + os.environ.get('PATH', '')
+    give_tests_python()
     quick = [
         ('unit tests', ['node', '--test', 'tests/*.test.mjs']),
     ] + [('python unit tests: ' + name, [sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-p', name])   # (one step for each tests/test_*.py, side by side: the slowest file sets the time, not their sum)
