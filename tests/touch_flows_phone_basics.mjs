@@ -7,7 +7,7 @@ import { openDeck, sleep } from '../.claude/skills/animated-presentation/scripts
 
 /** The part phone. */
 export async function phone(ctx) {
-  const { here, page, evaluate, problems, warnings, CLOSE, check, device, touch, tap, swipe, tapOn, index, where, counter, measure, tooSmall, DECK } = ctx;
+  const { evaluate, problems, warnings, CLOSE, check, device, swipe, tapOn, index, counter, measure, tooSmall, DECK } = ctx;
   // ---- 1. Phone portrait
   if (!await device(390, 844)) { console.log('touch_flows: the presentation did not start'); process.exitCode = 2; }
   else {
@@ -108,7 +108,7 @@ export async function phone(ctx) {
 
 /** The part landscape. */
 export async function landscape(ctx) {
-  const { evaluate, key, problems, check, device, tap, swipe, middle, tapOn, index, counter, measure, tooSmall, DECK } = ctx;
+  const { evaluate, problems, check, device, tap, swipe, tapOn, index, measure, tooSmall, DECK } = ctx;
     // ---- 2. Phone landscape
     if (!await device(844, 390)) problems.push('landscape: the presentation did not start');
     else {
@@ -152,7 +152,7 @@ export async function landscape(ctx) {
 
 /** The part editor-bar. */
 export async function editorBar(ctx) {
-  const { evaluate, key, problems, check, device, touch } = ctx;
+  const { evaluate, key, problems, check, device } = ctx;
     // ---- 4b. Editor top bar on a 1366x768 touch screen stays one row (round 209: 44 px buttons with labels wrapped it to two rows)
     if (!await device(1366, 768)) problems.push('editor bar: the presentation did not start at 1366x768 with touch');
     else {
@@ -165,7 +165,7 @@ export async function editorBar(ctx) {
 
 /** The part editor-tablet. */
 export async function editorTablet(ctx) {
-  const { evaluate, waitFor, key, problems, check, RINGS, device, touch, tap, hold, middle, tapOn, measure, tooSmall } = ctx;
+  const { evaluate, waitFor, problems, check, RINGS, device, tap, hold, middle, tapOn, measure, tooSmall } = ctx;
     // ---- 5. Editor on a tablet 768x1024
     if (!await device(768, 1024)) problems.push('editor: the presentation did not start on the tablet');
     else {
@@ -249,7 +249,7 @@ export async function editorTablet(ctx) {
 
 /** The part editor-menus. */
 export async function editorMenus(ctx) {
-  const { evaluate, waitFor, key, problems, check, RINGS, device, touch, tap, tapOn, where } = ctx;
+  const { evaluate, waitFor, problems, check, RINGS, device, tapOn } = ctx;
     // ---- 7. Editor on a tablet lying down 1024x768, and a phone 390x844: menus as sheets (round 206)
     for (const [w, h] of [[1024, 768], [390, 844]]) {
       if (!await device(w, h)) { problems.push(`menus ${w}: the presentation did not start`); continue; }
@@ -293,7 +293,7 @@ export async function editorMenus(ctx) {
 
 /** The part lying-bar. */
 export async function lyingBar(ctx) {
-  const { call, evaluate, key, check, device, touch, tap, swipe, middle, index, measure } = ctx;
+  const { call, evaluate, check, device, tap, swipe, middle, index } = ctx;
   // ---- 8. Phone lying down, 844x390: a slide played by touch keeps its bar away and every control has a 44 px hit area; Settings in a low window keeps only its tab row
   if (await device(844, 390, '#what-if')) {
     await evaluate(`location.hash = 'what-if'; 1`); await sleep(1800);
@@ -332,7 +332,7 @@ export async function lyingBar(ctx) {
 
 /** The part steppers. */
 export async function steppers(ctx) {
-  const { call, evaluate, key, check, device, tap, middle, goTo } = ctx;
+  const { call, evaluate, check, device, tap, middle, goTo } = ctx;
   // ---- 8b. Round 212: lying down, the number steppers of the counted effects have 44 px areas (the box in the middle too), and a tap on the wheel or the before-after slider leaves the bar away
   if (await device(844, 390, '?templates=1')) {
     for (const name of ['template-gauge', 'template-odometer', 'template-waffle', 'template-timer']) {
@@ -356,7 +356,7 @@ export async function steppers(ctx) {
 
 /** The part effect-words. */
 export async function effectWords(ctx) {
-  const { call, evaluate, key, check, device, settle, goTo } = ctx;
+  const { call, evaluate, check, device, settle, goTo } = ctx;
   // ---- 8c. Round 212: the phone words of the effects (what readingText says): the counted number, the cards under their lanes, the labels of the values, no stray glyphs
   if (await device(390, 844, '?templates=1')) {
     const WORDS = {
@@ -417,7 +417,7 @@ export async function settings683(ctx) {
 
 /** The part lying-presenter. */
 export async function lyingPresenter(ctx) {
-  const { evaluate, waitFor, key, problems, CLOSE, check, device, tapOn } = ctx;
+  const { evaluate, waitFor, problems, CLOSE, check, device, tapOn } = ctx;
   // ---- 9. Phone lying down 844x390: the presenter's More sheet scrolls to every row, and the caption size buttons stay on screen at the largest size (round 208)
   if (!await device(844, 390)) problems.push('landscape presenter: the presentation did not start');
   else {
@@ -453,7 +453,7 @@ export async function lyingPresenter(ctx) {
 
 /** The part hash. */
 export async function hash(ctx) {
-  const { page, call, evaluate, waitFor, key, problems, check, device, tap, index, settle } = ctx;
+  const { page, call, evaluate, waitFor, problems, check, device, tap, index, settle } = ctx;
   // ---- 10. Phone 390x844 opened at #name: Back goes to the slide before (round 209); a tap at the left edge counts
   let hashed = await device(390, 844);
   if (hashed) {   // (a load with the hash: a fresh page at the address #numbers)
@@ -512,7 +512,7 @@ export async function firstLoad(ctx) {
 
 /** The part myth. */
 export async function myth(ctx) {
-  const { evaluate, key, check, device, counter } = ctx;
+  const { evaluate, check, device } = ctx;
   // ---- 11. Round 210: a phone's myth-fact words show the struck myths and the fact tags (4th time asked), the quiz's right-answer mark waits for its click, the counter names the click
   if (await device(390, 844)) {
     const right = () => evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, bubbles: true })); 1`);
@@ -575,7 +575,7 @@ export async function steps(ctx) {
 
 /** The part presenter-phone. */
 export async function presenterPhone(ctx) {
-  const { evaluate, waitFor, key, problems, CLOSE, check, device, touch, tap, hold, tapOn } = ctx;
+  const { evaluate, waitFor, problems, CLOSE, check, device, tap, tapOn } = ctx;
   // ---- 12. Round 210: the presenter view on a phone: the captions row sits above the tools, the preview shows one caption line and no size chips; the More sheet's last row ends above the Back / Next bar
   //          (390x844 and 683x384); lying down (844x390) Back / Next and the tools share one row, every tool has its frame, and the More list holds Find, White screen and Zoom without key hints
   const openPresenter = opened(problems, 'touch_phone_basics openPresenter', async (w, h) => {
@@ -640,7 +640,7 @@ export async function presenterPhone(ctx) {
 
 /** The part reading. */
 export async function reading(ctx) {
-  const { page, call, evaluate, waitFor, problems, check, touch, swipe } = ctx;
+  const { page, call, evaluate, waitFor, problems, check } = ctx;
   // ---- 13. Round 211: the reading view on a phone reads no "Swipe left to start" line and keeps its status line small
   await call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true, screenWidth: 390, screenHeight: 844 });
   await call('Page.navigate', { url: pathToFileURL(page).href + '?view=reading' });
@@ -655,7 +655,7 @@ export async function reading(ctx) {
 
 /** The part lying-rows. */
 export async function lyingRows(ctx) {
-  const { page, evaluate, problems, check, device, tap, hold, tapOn, measure } = ctx;
+  const { evaluate, problems, check, device, tap, tapOn } = ctx;
   // ---- 15. Round 211 final: a lying phone keeps the rows still on Hold with captions (683x384, 844x390), a tap on the empty part of a poll turns the slide, Settings: search order, header and keyboard, toast and Close, tab centring by a real tap
   for (const [w, h] of [[683, 384], [844, 390]]) {
     if (!await device(w, h)) { problems.push(`lying presenter ${w}x${h}: the presentation did not start`); continue; }

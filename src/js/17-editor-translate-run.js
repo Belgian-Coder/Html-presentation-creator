@@ -181,7 +181,7 @@
           }
         }
       } finally {
-        if (translator && translator.destroy) { try { translator.destroy(); } catch (error) { /* already gone */ } }
+        if (translator && translator.destroy) { try { translator.destroy(); } catch { /* already gone */ } }
         if (this.job === job) this.job = null;
       }
       return { done, failed, stopped: signal.aborted };

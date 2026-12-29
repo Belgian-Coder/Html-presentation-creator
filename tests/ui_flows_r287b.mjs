@@ -49,7 +49,7 @@ export async function r287b({ call, evaluate, waitFor, sleep, check, problems, s
   await key('Escape', 'Escape', 27);
   await evaluate(`document.body.focus(); 1`); await key('k', 'KeyK', 75, 2); await sleep(500);
   const chips = await evaluate(`[...document.querySelectorAll('.palette-row')].slice(0, 60).map(r => (r.querySelector('.palette-chip') ? 1 : 0))`);
-  const lastPlain = chips.lastIndexOf(0), firstChip = chips.indexOf(1);
+  const firstChip = chips.indexOf(1);
   check(chips.length > 10 && (firstChip < 0 || chips.slice(0, 12).every(flag => flag === 0)), 'r287b S6: empty Ctrl+K in Simple shows All menus chips among its first rows: ' + chips.join(''));
   await key('Escape', 'Escape', 27);
   await command('carousel');

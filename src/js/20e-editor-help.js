@@ -103,7 +103,7 @@
       };
       editor.element.appendChild(card);   // (placed over the slide area by its grid cell, css: the panel stays in view, and the slide's keys stay the slide's)
       if (asked) card.querySelector('.help-new-ok').focus({ preventScroll: true });
-      try { localStorage.setItem(WHATS_NEW_KEY, WHATS_NEW_VERSION); } catch (e) { /* it may show again next time */ }
+      try { localStorage.setItem(WHATS_NEW_KEY, WHATS_NEW_VERSION); } catch { /* it may show again next time */ }
     },
     /** Esc: closes the What's new card when it shows (the keyboard goes back to the slide if it was on the card). True when it was open. */
     closeNew() {
@@ -120,9 +120,9 @@
     /** The editor has opened: the start screen is on for a new user (they need no news); else the card shows once per update (not over an empty deck: its card says what to do first). */
     onOpen() {
       let seen = true, first = false;
-      try { const kept = localStorage.getItem(WHATS_NEW_KEY); seen = kept === WHATS_NEW_VERSION; first = kept === null; } catch (e) { /* no storage: never by itself */ }
-      if (first) { try { localStorage.setItem(WHATS_NEW_KEY, WHATS_NEW_VERSION); } catch (e) { /* no storage */ } return; }   // (a first visit: nothing is new yet)
-      if (editorWelcome.layer) { try { localStorage.setItem(WHATS_NEW_KEY, WHATS_NEW_VERSION); } catch (e) { /* no storage */ } return; }
+      try { const kept = localStorage.getItem(WHATS_NEW_KEY); seen = kept === WHATS_NEW_VERSION; first = kept === null; } catch { /* no storage: never by itself */ }
+      if (first) { try { localStorage.setItem(WHATS_NEW_KEY, WHATS_NEW_VERSION); } catch { /* no storage */ } return; }   // (a first visit: nothing is new yet)
+      if (editorWelcome.layer) { try { localStorage.setItem(WHATS_NEW_KEY, WHATS_NEW_VERSION); } catch { /* no storage */ } return; }
       if (!seen) setTimeout(() => { if (editor.isOpen() && helpSurface.claim('whats-new') && !editorWelcome.coach && !editorFind.isOpen() && editor.modelScenes().length && !editor.history.length && !deck.querySelector('.toast')) runSafely('whats new', () => this.whatsNew()); }, 1400);
     },
 

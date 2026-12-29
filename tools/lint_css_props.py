@@ -6,6 +6,7 @@ A name that is missing from KNOWN but is real: add it to the list below. Run: py
 """
 import glob
 import os
+import pathlib
 import re
 import sys
 
@@ -137,7 +138,7 @@ def check(paths_css, paths_js):
     messages = []
     for paths, finder in ((paths_css, css_declaration_names), (paths_js, js_style_names)):
         for path in paths:
-            text = open(path, encoding='utf-8').read()
+            text = pathlib.Path(path).read_text(encoding='utf-8')
             for name, number in finder(text):
                 if not known(name):
                     messages.append('%s:%d: unknown CSS property "%s"' % (os.path.relpath(path, ROOT), number, name))

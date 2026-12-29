@@ -276,7 +276,7 @@
       if (!videoIsTab(track)) { this.release(); this.phase = 'idle'; this.showCard('wrongSurface'); return; }
       this.mode = await this.narrow(track);
       if (this.mode === 'other') { this.release(); this.phase = 'idle'; this.showCard('wrongSurface'); return; }
-      try { await track.applyConstraints({ width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: 30, max: 30 } }); } catch (e) { /* the browser keeps its own size */ }
+      try { await track.applyConstraints({ width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: 30, max: 30 } }); } catch { /* the browser keeps its own size */ }
       if (this.cancelled) { this.release(); this.phase = 'done'; this.showCard('cancelled'); return; }   // (Esc while the picture was set up)
       const can = type => MediaRecorder.isTypeSupported(type);
       this.choice = videoMimeChoice(can, this.options.format, stream.getAudioTracks().length > 0);
@@ -314,7 +314,7 @@
         elementFirst (Record a take): Element Capture first, so what lies over the stage outside it (the status bar, messages) stays out. */
     async narrow(track, elementFirst) {
       const region = async () => {
-        try { if (window.CropTarget && track.cropTo) { await track.cropTo(await window.CropTarget.fromElement(stage)); return 'region'; } } catch (e) { /* not this tab, or no Region Capture */ }
+        try { if (window.CropTarget && track.cropTo) { await track.cropTo(await window.CropTarget.fromElement(stage)); return 'region'; } } catch { /* not this tab, or no Region Capture */ }
         return '';
       };
       const element = async () => {
@@ -324,7 +324,7 @@
             await track.restrictTo(await window.RestrictionTarget.fromElement(stage));
             return 'element';
           }
-        } catch (e) { deck.classList.remove('is-video-element'); }
+        } catch { deck.classList.remove('is-video-element'); }
         return '';
       };
       const cuts = !!((window.CropTarget && track.cropTo) || (window.RestrictionTarget && track.restrictTo));
@@ -367,7 +367,7 @@
       this.phase = 'ending';
       if (narratedPlay.on) narratedPlay.stop();
       clearTimeout(this.next);
-      this.next = setTimeout(() => { clearInterval(this.timer); try { if (this.recorder && this.recorder.state !== 'inactive') this.recorder.stop(); else this.finish(); } catch (error) { this.finish(); } }, tailMs);
+      this.next = setTimeout(() => { clearInterval(this.timer); try { if (this.recorder && this.recorder.state !== 'inactive') this.recorder.stop(); else this.finish(); } catch { this.finish(); } }, tailMs);
     },
     /** Esc: the recording stops and nothing is saved. */
     cancel() {
@@ -378,7 +378,7 @@
       clearTimeout(this.next);   // (its start or its end: a new recording is not stopped by the one before)
       clearInterval(this.timer);
       if (narratedPlay.on) narratedPlay.stop();
-      try { if (this.recorder && this.recorder.state !== 'inactive') this.recorder.stop(); else this.finish(); } catch (error) { this.finish(); }
+      try { if (this.recorder && this.recorder.state !== 'inactive') this.recorder.stop(); else this.finish(); } catch { this.finish(); }
     },
     /** The recorder has stopped: the file downloads (or, cancelled, nothing). */
     finish() {

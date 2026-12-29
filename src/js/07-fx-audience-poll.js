@@ -27,7 +27,7 @@
         fx.moved = false;
         fx.from = position(event);
         fx.last = fx.from;
-        try { canvas.setPointerCapture(event.pointerId); } catch (error) { /* not needed */ }
+        try { canvas.setPointerCapture(event.pointerId); } catch { /* not needed */ }
         this.scratchTo(el, fx.last.x, fx.last.y);
         this.tell(el, { type: 'down', x: fx.last.x / fx.w, y: fx.last.y / fx.h });
       });

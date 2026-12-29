@@ -7,7 +7,7 @@
 // The static twin that runs in `python test.py --quick` is tools/lint_slide_text_floor.py (CSS only, no browser).
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
-import { launch, sleep, parseOptions, openDeck, START_MS } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
+import { launch, sleep, parseOptions, openDeck } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 
 /** Selectors of text that stays under the floor on purpose (mock-up screens, picture credits, decoration, small print): selector, then why. */
 export const FLOOR_EXEMPT = [

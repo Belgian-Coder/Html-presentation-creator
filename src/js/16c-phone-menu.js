@@ -177,7 +177,7 @@
     },
     /** The text to the clipboard; `fail` runs when the browser does not allow it. */
     shareClipboard(text, done, fail) {
-      try { navigator.clipboard.writeText(text).then(done, fail); } catch (error) { fail(); }
+      try { navigator.clipboard.writeText(text).then(done, fail); } catch { fail(); }
     },
     /** The last way to share: a small sheet with the text in a read-only field, selected, for the viewer to copy by hand. */
     shareSheet(text) {

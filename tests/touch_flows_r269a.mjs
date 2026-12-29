@@ -22,7 +22,7 @@ export async function r269a({ call, evaluate, waitFor, sleep, check, problems, d
     return ok;
   };
   try {
-    for (const [name, w, h, ins, edges] of [['landscape', 844, 390, LANDSCAPE, 'lr'], ['portrait', 390, 844, PORTRAIT, 'tb']]) {
+    for (const [name, w, h, ins] of [['landscape', 844, 390, LANDSCAPE, 'lr'], ['portrait', 390, 844, PORTRAIT, 'tb']]) {
       if (!await open(w, h, ins)) return;
       await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
       const card = await evaluate(outside('.settings-card', ins, 'lr'));

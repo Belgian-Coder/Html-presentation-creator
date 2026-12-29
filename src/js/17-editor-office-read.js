@@ -170,7 +170,7 @@
       const path = String(target).replace(/\\/g, '/');
       const parts = path.startsWith('/') ? [] : from.split('/').slice(0, -1);   // (a target that starts with / counts from the top of the package)
       path.split('/').forEach(piece => { if (piece === '..') parts.pop(); else if (piece && piece !== '.') parts.push(piece); });
-      return parts.map(piece => { try { return decodeURIComponent(piece); } catch (error) { return piece; } }).join('/');
+      return parts.map(piece => { try { return decodeURIComponent(piece); } catch { return piece; } }).join('/');
     },
     /** The relationships part of a part ("ppt/slides/slide1.xml" -> "ppt/slides/_rels/slide1.xml.rels"). */
     relsPath(path) { const at = path.lastIndexOf('/'); return path.slice(0, at + 1) + '_rels/' + path.slice(at + 1) + '.rels'; },

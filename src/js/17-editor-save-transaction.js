@@ -46,7 +46,7 @@
       const print = textFingerprint(html);
       let writable = null, cancelled = false;
       const drop = async () => {   // abort(): when the browser confirms it, the file is untouched
-        try { await writable.abort(); saves.maybeLanded.delete(print); return true; } catch (error) { return false; }
+        try { await writable.abort(); saves.maybeLanded.delete(print); return true; } catch { return false; }
       };
       const written = (async () => {
         writable = await handle.createWritable();
@@ -113,7 +113,7 @@
       try {
         if (!this.channel) this.channel = new BroadcastChannel(name);
         this.channel.onmessage = event => { if (event.data === 'second-editor' && editor.isOpen()) this.warn(); };
-      } catch (error) { this.channel = null; }
+      } catch { this.channel = null; }
       const kept = new Promise(resolve => { this.release = () => { this.release = null; resolve(); }; });
       locks.request(name, { mode: 'exclusive', ifAvailable: true }, lock => {
         if (lock) return kept;   // (held until the editor closes)
@@ -178,13 +178,13 @@
       showToast([ui('editor.savedOtherFile'), editorHeldImports.afterReload(false)].filter(Boolean).join(' '));
       return;
     }
-    try { sessionStorage.setItem(SESSION_KEYS.fileBound, reopen.savedAt); } catch (e) { /* no session storage */ }   // this tab's Save now knows its file (editor.handleBound)
+    try { sessionStorage.setItem(SESSION_KEYS.fileBound, reopen.savedAt); } catch { /* no session storage */ }   // this tab's Save now knows its file (editor.handleBound)
     [CONFIG.storageKeys.estimates, CONFIG.storageKeys.talkMinutes, CONFIG.storageKeys.slideTexts, CONFIG.storageKeys.interfaceTexts, CONFIG.storageKeys.colors,
       CONFIG.storageKeys.theme, CONFIG.storageKeys.spotlight].forEach(key => storage.write(key, null));
     talkRoutes.list.forEach(route => storage.write(timePlan.routeKey(route.id), null));   // (the versions' own times too)
     if (reopen.draftDeck && reopen.draftDeck !== DECK_ID) try {   // (Start fresh gave the deck a new id: the same note under the old one would open the editor in the old file)
       [SESSION_KEYS.reopenEditor, SESSION_KEYS.heldImports].forEach(key => sessionStorage.removeItem(key.replace(DECK_ID, reopen.draftDeck)));
-    } catch (e) { /* no session storage */ }
+    } catch { /* no session storage */ }
     if (reopen.draftKey && !(reopen.draftDeck && reopen.draftDeck !== DECK_ID)) noteDraftLineage(reopen.draftKey.slice('draft-'.length).split('~')[0], fileFingerprint());   // (drafts other tabs kept of the file before this save)
     // Clear before editor.open takes browser settings, unless the reloaded file's assets are unreadable.
     if (!dataBlocks.keptFor().has('deckAssets')) await imageSwaps.clearStore(reopen.swaps);

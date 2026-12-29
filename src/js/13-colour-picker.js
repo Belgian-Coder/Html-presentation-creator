@@ -18,7 +18,7 @@
   /** The person picks a colour anywhere on screen: '#rrggbb', or '' (Esc, or no eyedropper in this browser). */
   function pickScreenColour() {
     if (!canPickScreenColour()) return Promise.resolve('');
-    try { return new window.EyeDropper().open().then(result => eyeDropperHex(result && result.sRGBHex)).catch(() => ''); } catch (e) { return Promise.resolve(''); }
+    try { return new window.EyeDropper().open().then(result => eyeDropperHex(result && result.sRGBHex)).catch(() => ''); } catch { return Promise.resolve(''); }
   }
 
   const colorPicker = {

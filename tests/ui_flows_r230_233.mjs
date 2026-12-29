@@ -160,7 +160,7 @@ export async function editor230(ctx) {
 
 /** The part final230. */
 export async function final230(ctx) {
-  const { page, folder, PAGE_STARTED, call, evaluate, waitFor, send, problems, press, middle, mouse, emulateMedia, check, leavePage } = ctx;
+  const { page, folder, PAGE_STARTED, call, evaluate, waitFor, send, problems, press, mouse, emulateMedia, check, leavePage } = ctx;
     // ---- Round 230 final: Save as never writes the opening language into the author's own files; a Settings chip switch keeps the keyboard, stays while off and has its Undo; a shortcut under the revealed search at 683x384 works; the solo hint shows in the low layout; nothing in the bar runs below the window
     const load = async (width, height, extra = {}, query = '') => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false, ...extra });
@@ -404,7 +404,7 @@ export async function final231(ctx) {
 
 /** The part assistant232. */
 export async function assistant232(ctx) {
-  const { page, FAKE_ASSISTANT, call, evaluate, waitFor, problems, viewport, press, middle, mouse, click, drag, check, startEditor, openPanel, rect, askNow } = ctx;
+  const { FAKE_ASSISTANT, call, evaluate, waitFor, problems, viewport, press, mouse, check, startEditor, openPanel, rect, askNow } = ctx;
     // ---- Round 232: the AI assistant is a docked panel beside the slide (not over the slide list, the slide or the status bar), Esc closes it and gives the keyboard back,
     //      a selection is its scope, Translate writes data-tr-<code> only (one undo step), the change list has Show and Undo per change; a bottom sheet on a phone
     const { result: { identifier: assistantStub } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_ASSISTANT });

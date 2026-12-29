@@ -249,8 +249,7 @@ test('Texts drawer: a changed example text loses its mark, the same words keep i
 test('a presenter that finds its held audience window again keeps it held, however long it was away (B45)', () => {
   const restored = [], toasts = [];
   const context = load([['takeOverHold', '12b-hold-log.js']], { presenter: { panel: null }, showToast: text => toasts.push(text), ui: key => key });
-  let renders = 0;
-  const audienceHold = { on: false, message: 'Back at 2', restore(hold) { restored.push(hold); this.on = hold.on; }, render() { renders++; }, takeOverHold: context.takeOverHold };
+  const audienceHold = { on: false, message: 'Back at 2', restore(hold) { restored.push(hold); this.on = hold.on; }, render() {}, takeOverHold: context.takeOverHold };
   audienceHold.takeOverHold({ view: '' });   // (not held)
   audienceHold.takeOverHold(undefined);
   assert.equal(restored.length, 0);

@@ -90,7 +90,7 @@ def _happy_git_responses(wt_paths: dict[str, Path] | None = None) -> dict[tuple[
         ("log", "origin/main", "--oneline", "-1"): push_round.GitResult(0, "deadbeef Merge round 312\n"),
         ("worktree", "prune"): push_round.GitResult(0, ""),
     }
-    for _branch, wt_path in (wt_paths or {}).items():
+    for wt_path in (wt_paths or {}).values():
         responses[("--no-optional-locks", "-C", str(wt_path), "status", "--porcelain")] = push_round.GitResult(0, "")
         responses[("worktree", "remove", "--force", str(wt_path))] = push_round.GitResult(0, "")
     return responses
@@ -152,7 +152,7 @@ class CliHelpTests(unittest.TestCase):
                         capture_output=True,
                         text=True,
                         encoding="utf-8",
-                        timeout=30,
+                        check=False,
                     )
                     self.assertEqual(proc.returncode, 0, msg=proc.stderr)
                     self.assertIn("usage:", proc.stdout.lower())
@@ -223,7 +223,7 @@ class PushRoundTests(unittest.TestCase):
                 plan,
                 runner=runner,
                 clock=lambda: next(ticks),
-                now_fn=lambda: datetime(2026, 12, 27, 15, 30, 0),
+                now_fn=lambda: datetime(2026, 12, 27, 15, 30, 0),  # noqa: DTZ001 (push_round stamps local time: this is its fixed answer)
             )
             self.assertEqual(result.exit_code, 0)
             self.assertEqual(result.origin_main, "deadbeef Merge round 312")
@@ -535,9 +535,9 @@ class MakeVoicesTests(unittest.TestCase):
                 out_path=out_dir / "out.wav",
                 ssml="<speak/>",
             )
-            with mock.patch.object(make_voices, "_invoke_ps_bridge", side_effect=RuntimeError("boom")):
-                with self.assertRaises(RuntimeError):
-                    runner.synthesize(item)
+            with mock.patch.object(make_voices, "_invoke_ps_bridge", side_effect=RuntimeError("boom")), \
+                    self.assertRaises(RuntimeError):
+                runner.synthesize(item)
             self.assertEqual(list(out_dir.iterdir()), [])
 
 

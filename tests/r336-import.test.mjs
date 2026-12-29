@@ -113,7 +113,7 @@ test('An outline past the limit keeps the other slides, counts what was made and
   const toasts = [], joined = [];
   const editor = { closeDialog() {}, clearSamplesFirst: () => 0, edit: change => change(), insertSlide: source => { if (source === 'bad') throw new Error(); return source; }, select() {}, saySamplesGone() {}, renderAll() {}, selected: null };
   const context = load([['insert', '17-editor-outline-build.js']], { editor, notesStart: { coverToFill: slides => ({ slides }), showNotes() {} }, pastedTables: { keepPending() {} }, outlineLayouts: { linkAgenda() {} }, editorRoutes: {},
-    editorTalkView: { joinActive: scenes => joined.push(...scenes) }, runSafely: (label, work) => { try { work(); } catch (error) { /* skipped */ } }, ui: key => key, countText: count => String(count), showToast: text => toasts.push(text) });
+    editorTalkView: { joinActive: scenes => joined.push(...scenes) }, runSafely: (label, work) => { try { work(); } catch { /* skipped */ } }, ui: key => key, countText: count => String(count), showToast: text => toasts.push(text) });
   const self = { text: 'one\ntwo\nthree', parse: () => ({ capped: true, end: 2 }), build: slide => slide };
   context.insert.call(self, ['a', 'bad']);
   assert.equal(self.text, 'three');

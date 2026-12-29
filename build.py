@@ -37,6 +37,7 @@ import base64
 import collections
 import gzip
 import hashlib
+import itertools
 import json
 import os
 import re
@@ -218,7 +219,7 @@ def gap(text, at, css=False):
             end = len(text) if close < 0 else close
         else:
             break
-    inside = 0 < at and end < len(text)
+    inside = at > 0 and end < len(text)
     if newline and not css and not (inside and (text[at - 1] in JS_NO_LINE_AFTER or text[end] in JS_NO_LINE_BEFORE)):
         return end, '\n'
     tight = CSS_TIGHT if css else JS_TIGHT
@@ -249,7 +250,7 @@ def string_end(text, at):
     return end
 
 
-def strip_js(text):
+def strip_js(text):  # noqa: C901 (already above 15 on 2026-12-29; make it no worse)
     """The script without comments and the white space it does not need (strings, template literals and regular expressions as written)."""
     out, at, start, size = [], 0, 0, len(text)
     last = ''          # the last token that decides what a "/" is: a word, ")" / "]" (then division), or another sign (then a regular expression)
@@ -569,7 +570,7 @@ def code_spans(html):
 def code_is_current(html, source):
     """True when the style sheet and main script of an unpacked page (`html`) are those of `source` (a plain page from src/) as the build packs them."""
     return all(html[start:end] == ''.join(piece for kind, piece in stripped_pieces(source[at:to], name, source))
-               for (start, end), (at, to), name in zip(code_spans(html), code_spans(source), ('css', 'js')))
+               for (start, end), (at, to), name in zip(code_spans(html), code_spans(source), ('css', 'js'), strict=False))
 
 
 def restore_code(html, source):
@@ -580,7 +581,7 @@ def restore_code(html, source):
         what = 'a copy without the editor or the presenter view' if any(
             kind + '-ONLY-START' in source and kind + '-ONLY-START' not in html for kind in ('EDITOR', 'PRESENTER')) else 'another version'
         print('extract: the style sheet or the main script of the file is not what src/ builds (%s): src/ keeps its own' % what)
-    for (start, end), (at, to) in reversed(list(zip(code_spans(html), code_spans(source)))):
+    for (start, end), (at, to) in reversed(list(zip(code_spans(html), code_spans(source), strict=False))):
         html = html[:start] + source[at:to] + html[end:]
     return html
 
@@ -662,7 +663,7 @@ def skill_paths():
         paths = [path for path in listed.decode('utf-8').split('\0') if path and os.path.isfile(os.path.join(SKILL_DIR, path))]
     except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
         if os.path.isdir(SKILL_DIR) and in_checkout(SKILL_DIR):   # (in a checkout an untracked note must never go into the product)
-            raise SystemExit('build: git cannot list the skill files (%s). Try again.' % error)
+            raise SystemExit('build: git cannot list the skill files (%s). Try again.' % error) from None
         paths = []
         for folder, subfolders, names in os.walk(SKILL_DIR):
             subfolders[:] = [name for name in subfolders if name not in SKILL_SKIP]
@@ -677,7 +678,7 @@ def skill_files():
         try:
             text = read(os.path.join(SKILL_DIR, path)).decode('utf-8').replace('\r\n', '\n')
         except UnicodeDecodeError:
-            raise SystemExit('build: the skill file %s is not UTF-8 text (only text files go into src/%s)' % ('.claude/skills/animated-presentation/' + path, SKILL_PART))
+            raise SystemExit('build: the skill file %s is not UTF-8 text (only text files go into src/%s)' % ('.claude/skills/animated-presentation/' + path, SKILL_PART)) from None
         files.append([path, text])
     return {'name': os.path.basename(SKILL_DIR), 'files': files}
 
@@ -870,7 +871,7 @@ def check_slide_names(sections):
     return names
 
 
-def extract(saved_path, prefixes, force=False):
+def extract(saved_path, prefixes, force=False):  # noqa: C901 (already above 15 on 2026-12-29; make it no worse)
     """Write what a file saved by the editor changed back into src/ (only the folders in prefixes, when given).
     It stops when a part it would write changed in src/ after the file was built; `force` writes over it."""
     text = read(saved_path).decode('utf-8').replace('\r\n', '\n')   # (a file that went through a tool with Windows line ends)
@@ -922,7 +923,7 @@ def extract(saved_path, prefixes, force=False):
         names, old_names = check_slide_names(sections), slide_files()
         slide_paths = ['slides/' + name for name in names + old_names] + ['slides/order.txt']
         ordered = wanted('slides/order.txt')
-        for name, section in zip(names, sections):
+        for name, section in zip(names, sections, strict=False):
             if wanted('slides/' + name):
                 if not ordered and name not in old_names:
                     raise SystemExit('extract: nothing written. %s is a new slide: extract "slides", so the order takes it too' % name)
@@ -1058,7 +1059,7 @@ def names_of(info):
         names = [name for _, name in marks]
         effects = EFFECT_NAME.findall(body)
         starts = [number for number, _ in marks] + [len(lines)]
-        inside = any(end - start >= 300 for start, end in zip(starts, starts[1:])) or not marks or any(line.startswith('inside:') for line in info['header'])
+        inside = any(end - start >= 300 for start, end in itertools.pairwise(starts)) or not marks or any(line.startswith('inside:') for line in info['header'])
         members = info['members'] if inside else []
         found = [', '.join(cap(names, 14))] if names else []
         if effects:

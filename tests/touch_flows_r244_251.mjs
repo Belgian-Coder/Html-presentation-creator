@@ -6,7 +6,7 @@ import { sleep } from '../.claude/skills/animated-presentation/scripts/browser.m
 
 /** The part phone244. */
 export async function phone244(ctx) {
-  const { page, call, evaluate, waitFor, key, problems, check, device, touch, tap, swipe, hold, middle, tapOn, settle } = ctx;
+  const { call, evaluate, waitFor, problems, check, device, touch, tap, swipe, middle, tapOn, settle } = ctx;
   // ---- Round 244 (phone): PageUp/PageDown on the live slider stay its own (P1), a keyboard open shows the focus ring (P2), Tab reaches the live slide's controls (P3),
   //      a tap on a poll row of the picture votes at once with a ripple and a tick, other taps open the slide (P4), 44 px finger pads and a tall slider on the full-screen slide (P5),
   //      a preset chip keeps the focus (P6), a tap on a live poll row keeps the focus in the view (P7), Esc on All slides from ⋯ goes back to ⋯ (P8), no 15 px strip at 320 px (P9),
@@ -118,7 +118,7 @@ export async function phone244(ctx) {
 
 /** The part phone245. */
 export async function phone245(ctx) {
-  const { page, call, evaluate, waitFor, key, problems, check, device, touch, tap, swipe, middle, where, counter, settle, goTo } = ctx;
+  const { call, evaluate, waitFor, problems, check, device, touch, tap, swipe, middle, counter, settle, goTo } = ctx;
   // ---- Round 245 (phone): PageDown from a live what-if button keeps the focus in the full-screen view (P1), a tablet's miniature what-if has 44 px pads (P2),
   //      a live poll's rows catch a finger 44 px across at 320 px (P3), the chevrons are 44 px (P4), the reading view's own Next and Previous write the address (P5),
   //      a kanban and an applause meter open live, a webcam stays a still copy (P6), a turn after a finger's open leaves no focus ring (P7), reduced motion keeps the tick (P8),
@@ -246,7 +246,7 @@ export async function phone245(ctx) {
 
 /** The part phone246. */
 export async function phone246(ctx) {
-  const { here, page, call, evaluate, key, problems, check, device, touch, tap, swipe, middle, tapOn, index, where, counter, settle } = ctx;
+  const { call, evaluate, problems, check, device, touch, tap, swipe, tapOn, index, counter, settle } = ctx;
   // ---- Round 246 (phone): the live slider's very ends are the slider's, not the − and + pads (P1), a tap outside the ⋯ menu only closes it (P2), a second finger leaves the
   //      slider to the first (P3), the slider's magnet holds a preset with its name in a bubble (P4), the ⋯ menu has a name, roving items and closes on Tab (P5),
   //      a tap vote on the picture is said (P6), a tap in the gap between two poll rows of the picture votes for one of them (P7)
@@ -357,7 +357,7 @@ export async function phone246(ctx) {
 
 /** The part phone247-menu. */
 export async function phone247Menu(ctx) {
-  const { page, call, evaluate, key, problems, check, device, touch, tap, swipe, tapOn, where, counter, settle, goTo } = ctx;
+  const { call, evaluate, problems, check, device, touch, tap, tapOn, counter, settle, goTo } = ctx;
   // ---- Round 247 (phone): the scrim under the ⋯ menu takes a drag on the progress bar (P1) and a swipe beside or across the menu (P4) and only closes the menu; the talk moving
   //      closes it (P4); the full-screen poll's "Your vote" tag moves no row (P6); the words' vote button says its vote once, by aria-pressed (P9)
   await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} addEventListener('pagehide', () => { try { sessionStorage.clear(); localStorage.clear(); } catch (e) {} }); 1`);   // (presenter229 before it presents in this tab: without the pagehide clear, the reload takes the kept place back into the presenter view (talkResume) and ⋯ is not there)
@@ -431,7 +431,7 @@ export async function phone247Menu(ctx) {
 
 /** The part phone247-slider. */
 export async function phone247Slider(ctx) {
-  const { page, call, evaluate, key, problems, check, device, touch, tap, middle, where, counter, settle } = ctx;
+  const { call, evaluate, problems, check, device, touch, tap, middle, counter, settle } = ctx;
   // ---- Round 247 (phone and tablet): one finger mode for every slider: the tablet's miniature slider is above its − and + pads (P2); every slider's knob is 28 screen px
   //      or more, pulls to a preset with its name and a tick (P3); a pinch with a finger on the full-screen slider leaves it (P5); a second finger on the words' slider leaves it (P7)
   await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
@@ -503,7 +503,7 @@ export async function phone247Slider(ctx) {
 
 /** The part editor234. */
 export async function editor234(ctx) {
-  const { evaluate, waitFor, problems, check, device, touch, hold, middle, tapOn } = ctx;
+  const { evaluate, waitFor, problems, check, device, hold, middle, tapOn } = ctx;
     // ---- round 234 editor on a phone and an upright tablet: ✓ Done clears the Form button, the More sheet's menu holds only items, picture buttons hide their mini slide's words, a long-press menu shows no focus ring, the Slide strip button keeps a gap
     const open = opened(problems, 'touch_r244_251 open', async (w, h, label) => {
       if (!await device(w, h)) { problems.push(`editor 234 ${label}: the presentation did not start`); return false; }
@@ -550,7 +550,7 @@ export async function editor234(ctx) {
 
 /** The part editor241-touch. */
 export async function editor241Touch(ctx) {
-  const { evaluate, waitFor, problems, check, device, touch, tap, swipe, middle } = ctx;
+  const { evaluate, waitFor, problems, check, device, tap, swipe, middle } = ctx;
     // ---- round 241: a finger keeps its own rules: a drag that starts on the number of the selected card moves nothing (tap first, then drag), as before the mouse's drag-the-selection
     if (!await device(1024, 768, '#numbers')) { problems.push('editor 241 touch: the presentation did not start'); return; }
     await evaluate(`document.getElementById('btnEditor').click(); 1`);
@@ -573,12 +573,11 @@ export async function editor241Touch(ctx) {
 
 /** The part goto234-touch. */
 export async function goto234Touch(ctx) {
-  const { evaluate, key, problems, check, device, tap, middle, tapOn, index, counter } = ctx;
+  const { evaluate, problems, check, device, tap, middle, tapOn } = ctx;
   // ---- Round 234: a phone has no Ctrl+K: the All slides sheet has a 44 px magnifier before Close that opens the Go to… box; the box fits, a result taps, Close works
   for (const [w, h] of [[390, 844], [320, 568]]) {
     const tag = `goto 234 (${w}x${h})`;
     if (!await device(w, h, '#quiz')) { problems.push(tag + ': the phone did not start'); continue; }
-    const wasAt = await index();
     if (!await tapOn('#slideCounter')) { problems.push(tag + ': no slide counter'); continue; }
     await sleep(500);
     const btn = await evaluate(`(b => { if (!b) return null; const r = b.getBoundingClientRect(), c = b.parentNode.querySelector('.sheet-close').getBoundingClientRect(); return { w: r.width, h: r.height, before: r.right <= c.left + 1, name: b.getAttribute('aria-label'), shown: r.width > 0 && r.left >= 0 && r.right <= innerWidth }; })(document.querySelector('.slide-jump .sheet-search'))`);
@@ -611,7 +610,7 @@ export async function goto234Touch(ctx) {
 
 /** The part phone249. */
 export async function phone249(ctx) {
-  const { page, call, evaluate, waitFor, key, problems, check, device, touch, swipe, tapOn, settle, goTo, tooSmall } = ctx;
+  const { call, evaluate, waitFor, key, problems, check, device, tapOn, settle, goTo, tooSmall } = ctx;
   // ---- Round 249 (phone): the ⋯ sheet's Reading comfort row (Auto / Light / Dark, A− / A+): 44 px targets, roving focus, Auto follows the device, Light or Dark stays,
   //      the size of the words survives a reload; the lying phone's first slide shows no second "swipe" pill and the pill clears the bar; French "label : value" in the what-if's words
   const scheme = value => call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value }, { name: 'prefers-reduced-motion', value: 'no-preference' }] });
@@ -689,7 +688,7 @@ export async function phone249(ctx) {
 
 /** The part phone250. */
 export async function phone250(ctx) {
-  const { page, evaluate, waitFor, key, problems, check, device, tap, middle, tapOn, settle, tooSmall } = ctx;
+  const { evaluate, waitFor, key, problems, check, device, tap, middle, tapOn, settle, tooSmall } = ctx;
   // ---- Round 250 (phone): P5 the agenda is said once (its chapters are buttons in the words, the slide's own hidden from a screen reader; a tap goes to the chapter);
   //      P2 the ⋯ sheet's Light after Dark comes back to the light theme used before (Editorial), not the built-in Light; P6 a phone lying down has a Colours button with Auto / Light / Dark
   const theme = () => evaluate(`document.documentElement.dataset.theme || ''`);
@@ -744,7 +743,7 @@ export async function phone250(ctx) {
 
 /** The part phone251. */
 export async function phone251(ctx) {
-  const { page, call, evaluate, problems, check, device, swipe, tapOn, settle, goTo, tooSmall } = ctx;
+  const { call, evaluate, problems, check, device, swipe, tapOn, settle, goTo, tooSmall } = ctx;
   // ---- Round 251 (phone): the feature Read aloud of the words, from the ⋯ sheet, with a stand-in voice (speechSynthesis replaced: no sound in a test)
   if (!await device(390, 844)) { problems.push('phone 251: the page did not start'); return; }
   check(/^Swipe left to start$/.test(await evaluate(`(document.querySelector('.phone-text .phone-start') || {}).textContent || ''`)), 'phone 251 P5: the first slide on a phone does not say "Swipe left to start" any more');

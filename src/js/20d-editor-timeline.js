@@ -66,7 +66,7 @@
     setUp() {
       const element = editor.element;
       // closed the first time (a basic user sees the slide, not a timeline); View › Timeline or T opens it, and that is remembered
-      try { Object.assign(this, (({ open, height }) => ({ open: open === true, height: Number(height) || Math.round(clamp(window.innerHeight * .26, 150, 230)) }))(JSON.parse(localStorage.getItem(TIMELINE_KEY) || '{}'))); } catch (e) { /* defaults */ }
+      try { Object.assign(this, (({ open, height }) => ({ open: open === true, height: Number(height) || Math.round(clamp(window.innerHeight * .26, 150, 230)) }))(JSON.parse(localStorage.getItem(TIMELINE_KEY) || '{}'))); } catch { /* defaults */ }
       const box = this.box();
       box.addEventListener('pointerdown', event => this.onPointerDown(event));
       box.addEventListener('click', event => this.onClick(event));
@@ -81,7 +81,7 @@
     /** The timeline box of the editor. */
     box() { return editor.element && editor.element.querySelector('.editor-timeline'); },
     /** Keeps the open state and height in this browser. */
-    remember() { try { localStorage.setItem(TIMELINE_KEY, JSON.stringify({ open: this.open, height: this.height })); } catch (e) { /* not remembered */ } },
+    remember() { try { localStorage.setItem(TIMELINE_KEY, JSON.stringify({ open: this.open, height: this.height })); } catch { /* not remembered */ } },
     /** Applies the height and open state to the editor (and the View button's pressed state). */
     apply() {
       this.height = clamp(this.height, 120, Math.max(120, Math.round(window.innerHeight * .6)));   // (remembered from a larger window: the slide keeps room)

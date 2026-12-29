@@ -32,7 +32,7 @@ function run(dataset, value, drawn = '') {
   });
   return { played, said };
 }
-function hasMethod(name) { try { load([[name, '20e-editor-code-tab.js']]); return true; } catch (error) { return false; } }
+function hasMethod(name) { try { load([[name, '20e-editor-code-tab.js']]); return true; } catch { return false; } }
 
 test('Run keeps typed code that was not written: it says why and does not redraw the tab', () => {
   assert.deepEqual(run({ js: 'slide' }, 'x(', ''), { played: 0, said: 'editor.jsBroken' });
@@ -135,7 +135,7 @@ test('the placeholder of a snippet list adds nothing', () => {
   for (const [name, file, table, dataset] of [['onJsChange', '20e-editor-code-tab.js', 'JS_SNIPPETS', { jsSnippet: 'slide' }], ['onChange', '20e-editor-code-2.js', 'CODE_SNIPPETS', { codeSnippet: 'element' }]]) {
     const field = { value: '', dataset: {} };
     const handler = load([[name, file]], { [table]: { slide: [['a', 'first()']], element: [['a', 'x: 1;']] }, editor: { element: { querySelector: () => field } } })[name];
-    try { handler.call({ jsProblem: () => 'stop', preview() {} }, { value: '', dataset, matches: () => true }); } catch (error) { /* past the snippet: stubs end here */ }
+    try { handler.call({ jsProblem: () => 'stop', preview() {} }, { value: '', dataset, matches: () => true }); } catch { /* past the snippet: stubs end here */ }
     assert.equal(field.value, '', name);
   }
 });

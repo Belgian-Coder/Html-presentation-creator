@@ -283,7 +283,7 @@
       const nodes = list(() => false);
       html = nodes.map(item => item.m).join('');
       words = say(nodes);
-    } catch (error) {   // (a formula nested thousands deep: shown as an error, never thrown)
+    } catch {   // (a formula nested thousands deep: shown as an error, never thrown)
       errors.push({ code: 'tooDeep', text: '' });
       html = '<merror><mtext>' + escape(text) + '</mtext></merror>';
       words = text;

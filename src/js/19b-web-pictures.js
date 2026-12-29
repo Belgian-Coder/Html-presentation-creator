@@ -148,7 +148,7 @@
       results.innerHTML = '';
       results.setAttribute('aria-busy', 'true');
       let answer = null;
-      try { answer = await fetchOnline(this.SOURCES[source](words), 'json'); } catch (error) { answer = null; }   // (no answer in 10 s, or no connection)
+      try { answer = await fetchOnline(this.SOURCES[source](words), 'json'); } catch { answer = null; }   // (no answer in 10 s, or no connection)
       if (round !== this.round) return;
       results.removeAttribute('aria-busy');
       if (!answer || !answer.ok) {
@@ -186,10 +186,10 @@
     async download(item) {
       for (const url of item.downloads) {
         let blob = null;
-        try { const answer = await fetchOnline(url, 'blob'); blob = answer.ok ? answer.data : null; } catch (error) { blob = null; }
+        try { const answer = await fetchOnline(url, 'blob'); blob = answer.ok ? answer.data : null; } catch { blob = null; }
         if (!blob || !/^image\/(jpeg|png|webp|gif)$/.test(blob.type) || blob.size > 30 * 1048576) continue;   // (only pictures a slide can show; nothing huge)
         let original;
-        try { original = await blobToDataUrl(blob); } catch (error) { continue; }   // (unreadable: the next rendition)
+        try { original = await blobToDataUrl(blob); } catch { continue; }   // (unreadable: the next rendition)
         const smaller = await pictureOptimiser.shrink(original, { maxLong: this.WIDTH }).catch(() => ({ dataUrl: original, changed: false }));
         if (smaller.changed && smaller.to) return { dataUrl: smaller.dataUrl, width: smaller.to.w, height: smaller.to.h };
         return { dataUrl: original, width: smaller.from ? smaller.from.w : item.width, height: smaller.from ? smaller.from.h : item.height };   // (already small, animated, or a format this browser cannot write)

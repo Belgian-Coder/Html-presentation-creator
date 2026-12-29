@@ -44,7 +44,7 @@
         let result;
         try { result = await idbRun(database, storeName, mode, action); } finally { database.close(); }
         return result;
-      } catch (error) {
+      } catch {
         return undefined;   // the browser blocks its database: no draft, the file is asked again
       }
     };
@@ -81,9 +81,9 @@
     started: false,
     key: page => DECK_ID + '-deck.live.' + page,
     /** Says "this page is open" for the next while. */
-    beat() { if (this.gone) return; try { localStorage.setItem(this.key(EDITOR_PAGE), String(Date.now() + (document.hidden ? 150000 : 3 * CONFIG.editor.liveBeatMs))); } catch (error) { /* no storage: every other page's draft counts as left over */ } },
+    beat() { if (this.gone) return; try { localStorage.setItem(this.key(EDITOR_PAGE), String(Date.now() + (document.hidden ? 150000 : 3 * CONFIG.editor.liveBeatMs))); } catch { /* no storage: every other page's draft counts as left over */ } },
     /** This page is left: its draft is then a left-over one. */
-    leave() { this.gone = true; try { localStorage.removeItem(this.key(EDITOR_PAGE)); } catch (error) { /* nothing */ } },   // (gone: a visibilitychange after pagehide must not mark the page live again)
+    leave() { this.gone = true; try { localStorage.removeItem(this.key(EDITOR_PAGE)); } catch { /* nothing */ } },   // (gone: a visibilitychange after pagehide must not mark the page live again)
     /** From the first draft on: a beat now, then every few seconds while the page is open (also checks the page's own draft is still there). */
     start() {
       if (this.started) return;
@@ -104,7 +104,7 @@
         if (until > Date.now()) return true;
         if (until && Number.isFinite(draftAt) && Date.now() - draftAt < 3 * CONFIG.editor.liveBeatMs) return true;   // (frozen, not gone: the mark stays)
         if (until) localStorage.removeItem(this.key(page));   // (a page that crashed: its mark is cleaned up)
-      } catch (error) { /* nothing */ }
+      } catch { /* nothing */ }
       return false;
     },
     /** Does the page that wrote this draft (the part of the key after ~) still run? `draft`: the stored draft, when read. */
@@ -119,14 +119,14 @@
   function isDraft(draft) { return !!draft && (typeof draft.html === 'string' || draft.html instanceof Blob); }
   /** Where the earlier fingerprints of saved files are kept: { fingerprint: [the ones it was saved from] }. */
   const DRAFT_LINEAGE_KEY = DECK_ID + '-deck.draftLineage';
-  function draftLineage() { try { return JSON.parse(localStorage.getItem(DRAFT_LINEAGE_KEY)) || {}; } catch (error) { return {}; } }
+  function draftLineage() { try { return JSON.parse(localStorage.getItem(DRAFT_LINEAGE_KEY)) || {}; } catch { return {}; } }
   /** A save made the file `now` from the file `before`: drafts of `before` (another tab's work) are still offered for it. */
   function noteDraftLineage(before, now) {
     if (!before || !now || before === now) return;
     const all = draftLineage(), list = [before].concat(all[before] || [], all[now] || []).filter((print, at, whole) => print !== now && whole.indexOf(print) === at).slice(0, 10);
     delete all[now];
     const entries = Object.entries(all).slice(-19).concat([[now, list]]);
-    try { localStorage.setItem(DRAFT_LINEAGE_KEY, JSON.stringify(Object.fromEntries(entries))); } catch (error) { /* no storage */ }
+    try { localStorage.setItem(DRAFT_LINEAGE_KEY, JSON.stringify(Object.fromEntries(entries))); } catch { /* no storage */ }
   }
   /** This file version's drafts (of every tab, and of older editors), newest first: [{ key, draft }]. */
   async function readDrafts() {

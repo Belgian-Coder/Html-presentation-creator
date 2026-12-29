@@ -39,7 +39,7 @@ function talkReset({ editorDeck = null, slideTimes = {} } = {}) {
     talkMinutes: () => file.minutes || 0,
   };
   const names = ['resetTalk', 'talkChanged', 'fileLength'];
-  try { sourceOf('keptVersionTimes'); names.push('keptVersionTimes'); } catch (error) { /* older source */ }
+  try { sourceOf('keptVersionTimes'); names.push('keptVersionTimes'); } catch { /* older source */ }
   const context = load(names, {
     storage, timePlan, CONFIG, talkRoutes: { list: [{ id: 'short' }], active: { id: 'short' } }, ui: key => key, updatePresenterView() {},
     showToast: (text, x, action) => { undo = action.run; }, editorIsOpen: () => editorDeck !== null, deck: { dataset: { talkMinutes: '12' } },
@@ -193,7 +193,7 @@ test('A coach mark in a narrow slide list stands beside it at full width', () =>
 test('The first steps pill adds its page listeners once, however often it is drawn anew', () => {
   let added = 0;
   const names = [['update', '20e-editor-first-run.js']];
-  try { sourceOf('listen', '20e-editor-first-run.js'); names.push(['listen', '20e-editor-first-run.js']); } catch (error) { /* older source */ }
+  try { sourceOf('listen', '20e-editor-first-run.js'); names.push(['listen', '20e-editor-first-run.js']); } catch { /* older source */ }
   const context = load(names, {
     document: { createElement: () => anything({ dataset: {} }), addEventListener: () => added++ }, ui: key => key, uiIcon: () => '', escapeHtml: text => text, FIRST_RUN_STEPS: [], FIRST_RUN_SLIDES: 3, runSafely: (what, run) => run(),
     editor: { element: { querySelector: () => null }, modelScenes: () => [] },

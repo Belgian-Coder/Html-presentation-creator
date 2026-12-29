@@ -32,11 +32,11 @@
     storageKey() { return DECK_ID + '-deck.editorChapterFolds'; },
     /** The folded chapters, read once from this browser. */
     folds() {
-      if (!this.folded) { this.folded = new Set(); try { (JSON.parse(localStorage.getItem(this.storageKey()) || '[]') || []).forEach(name => this.folded.add(String(name))); } catch (e) { /* none kept */ } }
+      if (!this.folded) { this.folded = new Set(); try { (JSON.parse(localStorage.getItem(this.storageKey()) || '[]') || []).forEach(name => this.folded.add(String(name))); } catch { /* none kept */ } }
       return this.folded;
     },
     /** Keeps the folds in this browser. */
-    remember() { try { localStorage.setItem(this.storageKey(), JSON.stringify(Array.from(this.folds()))); } catch (e) { /* not kept */ } },
+    remember() { try { localStorage.setItem(this.storageKey(), JSON.stringify(Array.from(this.folds()))); } catch { /* not kept */ } },
     /** The runs of the slides of the editor's model (chapterRunsOf on their chapter keys). */
     runs() { return chapterRunsOf(editor.modelScenes().map(scene => scene.getAttribute('data-title') || scene.getAttribute('data-name'))); },
     /** Per slide of `scenes` (with `chapters`, editor.chapterRuns): '' shown, 'folded' (the first slide of a folded chapter) or 'hidden' (folded away). The open slide (`openAt`) is

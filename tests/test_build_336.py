@@ -9,9 +9,10 @@ from contextlib import redirect_stdout
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import build  # noqa: E402
+import build
 
 DECK = '<div class="deck" id="deck" data-sample-deck>'
+SAVED_DECK = DECK.replace(' data-sample-deck', ' data-saved-at="2026-01-01"')
 
 
 def section(name, order=False):
@@ -34,7 +35,7 @@ class Extract336(unittest.TestCase):
             patch.start()
             self.addCleanup(patch.stop)
 
-    def saved(self, sections, path=None, deck=DECK.replace(' data-sample-deck', ' data-saved-at="2026-01-01"')):
+    def saved(self, sections, path=None, deck=SAVED_DECK):
         path = path or os.path.join(self.folder, 'saved.html')
         if 'data-built-from' not in deck:
             deck = deck.replace('>', ' data-built-from="%s">' % build.source_stamp())

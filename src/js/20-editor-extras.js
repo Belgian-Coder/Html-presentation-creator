@@ -164,7 +164,7 @@
       });
       window.addEventListener('blur', () => this.setSpace(false));
       try { const view = JSON.parse(localStorage.getItem(DECK_ID + '-editor.view') || '{}'); this.grid = view.grid === true; this.snapping = view.snapping !== false; }
-      catch (e) { /* no storage: the defaults */ }
+      catch { /* no storage: the defaults */ }
       this.showView();
     },
 

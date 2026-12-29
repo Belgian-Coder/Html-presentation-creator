@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "Only the analyzer of the checks (scripts/lint.py); the product needs no packages.",
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12"
+  }
+}

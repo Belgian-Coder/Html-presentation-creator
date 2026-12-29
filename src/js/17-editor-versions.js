@@ -36,7 +36,7 @@
           }
           await writer.close();
           return { gzip: true, bytes: await bytes };
-        } catch (error) { /* plain below */ }
+        } catch { /* plain below */ }
       }
       return { gzip: false, bytes: await new Blob([html]).arrayBuffer() };
     },
@@ -79,7 +79,7 @@
         await this.writeWithRoom(database, meta, packed.bytes.byteLength, write);
         await this.dropOldest(database).catch(() => {});   // keeps only the newest fifteen saves
         return true;
-      } catch (error) {
+      } catch {
         if (kind === 'save') this.tellNotKept();
         return false;
       } finally {
@@ -108,11 +108,11 @@
     },
     /** How many bytes must go before `size` new ones fit: as many, or more when the browser holds more than it may. */
     async needFor(size) {
-      try { const { usage, quota } = await navigator.storage.estimate(); return Math.max(size, usage + size - quota || 0); } catch (error) { return size; }
+      try { const { usage, quota } = await navigator.storage.estimate(); return Math.max(size, usage + size - quota || 0); } catch { return size; }
     },
     /** True when the browser says that `size` bytes fit once `freed` bytes are gone (not known: false). */
     async roomAfter(freed, size) {
-      try { const { usage, quota } = await navigator.storage.estimate(); return usage - freed + size <= quota; } catch (error) { return false; }
+      try { const { usage, quota } = await navigator.storage.estimate(); return usage - freed + size <= quota; } catch { return false; }
     },
     /** Writes the new copy. Full storage only: the oldest unpinned copies go, as many as it needs, first in the transaction that
         writes it (it fails: nothing is lost). Chrome counts room only once they are gone (measured, round 16): then apart, and put back
@@ -168,7 +168,7 @@
     /** A save that could not be added to Earlier versions is said once in this tab. */
     tellNotKept() {
       const flag = DECK_ID + '-deck.versionsNotKept';
-      try { if (sessionStorage.getItem(flag)) return; sessionStorage.setItem(flag, '1'); } catch (error) { if (this.told) return; }
+      try { if (sessionStorage.getItem(flag)) return; sessionStorage.setItem(flag, '1'); } catch { if (this.told) return; }
       this.told = true;
       showToast(ui('versions.notKept'));
     },
@@ -260,7 +260,7 @@
       try {
         if (sessionStorage.getItem(flag)) return;
         sessionStorage.setItem(flag, '1');
-      } catch (error) { /* no session storage: kept once per page load */ }
+      } catch { /* no session storage: kept once per page load */ }
       whenIdle(() => fileFingerprintSoon().then(() => this.keep(html, 'opened')));   // (after the editor has appeared, in a free moment, in short tasks: fingerprinting and packing the file take a while)
     },
     /** "Today 14:32", "Yesterday 09:05", or "2026-11-20 16:40". */
@@ -283,7 +283,7 @@
         database = await this.openDatabase();
         const bytes = await this.bytesOf(database, meta, why);
         return bytes ? await this.unpack(meta, bytes) : null;
-      } catch (error) {
+      } catch {
         return null;
       } finally {
         if (database) database.close();
@@ -300,7 +300,7 @@
       try {
         const database = await this.openDatabase();
         try { entries = await idbRun(database, ['meta', 'data'], 'readonly', metaStore => metaStore.getAll()); } finally { database.close(); }
-      } catch (error) { /* a private window, or blocked site data */ }
+      } catch { /* a private window, or blocked site data */ }
       if (row && (!row.isConnected || row.closest('.editor-dialog').hidden)) return;
       if (!entries) { showToast(ui('editor.versionsNone')); return; }
       const others = this.otherCopyPins(entries).sort((a, b) => b.at - a.at);   // (kept ones of another copy of this deck id: below)
@@ -439,7 +439,7 @@
           };
         });
         ok = !gone;
-      } catch (error) { /* a private window, or full storage: said below */ } finally {
+      } catch { /* a private window, or full storage: said below */ } finally {
         if (database) database.close();
       }
       if (gone) { showToast(ui(gone)); await this.open(row); return; }

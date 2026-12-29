@@ -90,7 +90,7 @@
     /** True when this browser can speak; voices() lists its voices. */
     supported() { return typeof window.speechSynthesis === 'object' && !!window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function'; },
     /** The voices this browser can speak with. */
-    voices() { try { return this.supported() ? window.speechSynthesis.getVoices() : []; } catch (e) { return []; } },
+    voices() { try { return this.supported() ? window.speechSynthesis.getVoices() : []; } catch { return []; } },
     /** The voices once the browser has listed them (Chrome lists them a moment after the start). */
     ready() {
       if (!this.supported() || this.voices().length) return Promise.resolve(this.voices());
@@ -151,7 +151,7 @@
         window.speechSynthesis.speak(utterance);
       };
       if (!this.supported() || !sentences.length) { this.token++; if (options.onEnd) options.onEnd(this.supported() ? '' : 'unsupported'); return token; }
-      try { window.speechSynthesis.resume(); } catch (e) { /* not paused */ }
+      try { window.speechSynthesis.resume(); } catch { /* not paused */ }
       this.paused = false;
       next();
       return token;
@@ -161,7 +161,7 @@
     /** Pauses the speaking (`on`) or goes on with it. */
     pause(on) {
       if (!this.supported()) return;
-      try { if (on) window.speechSynthesis.pause(); else window.speechSynthesis.resume(); } catch (e) { /* nothing to pause */ }
+      try { if (on) window.speechSynthesis.pause(); else window.speechSynthesis.resume(); } catch { /* nothing to pause */ }
       this.paused = !!on;
     },
     /** Stops any speaking. */
@@ -169,7 +169,7 @@
       this.token++;
       this.current = null;
       this.paused = false;
-      if (this.supported()) { try { window.speechSynthesis.cancel(); } catch (e) { /* nothing to stop */ } }
+      if (this.supported()) { try { window.speechSynthesis.cancel(); } catch { /* nothing to stop */ } }
     },
   };
 

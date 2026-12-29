@@ -18,7 +18,7 @@ function setUp() {
   const liveCaptions = { on: true, shown: 'hello there', heardAt: 0, language: () => 'en-US', saved: () => ({ targets: ['nl', 'fr'] }), resend() {} };
   const h = load(['downloadStep', 'downloadFailure', 'downloadNeedsRetry', 'downloadNoteKey', 'downloadWatch', 'captionPairLines', 'captionTranslation'], {
     CONFIG: { captions: { stallMs: 45000, translateTimeoutMs: 6000, translateInterimMs: 0, maxTargets: 2, hideAfterMs: 4000 } },
-    runSafely: (what, run) => { try { return run(); } catch (error) { return undefined; } },
+    runSafely: (what, run) => { try { return run(); } catch { return undefined; } },
     modelApiOf: () => Translator, captionBase: code => code.slice(0, 2), liveCaptions,
     deckLanguages: { originalCode: 'en', list: () => [] }, captionTargetChoices: () => ['nl', 'fr'], captionTargets: (source, saved) => saved,
     LANGUAGE_NAMES: {}, showToast() {}, ui: key => key, captionControls: { render() {} },

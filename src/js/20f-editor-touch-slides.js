@@ -274,7 +274,7 @@
     },
     /** A short buzz of the phone (a hold was felt), where the device can. */
     buzz() {
-      if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) { /* no vibration */ } }
+      if (navigator.vibrate) { try { navigator.vibrate(10); } catch { /* no vibration */ } }
     },
     /** A hold on the slide list ends: its timers stop, the slide drops back and the drop marks go. */
     releaseHold(list, hold) {

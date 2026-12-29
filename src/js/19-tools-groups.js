@@ -396,7 +396,7 @@
       const reach = Math.min(CONFIG.editor.barPullPx / width * total, CONFIG.editor.barPullMs);   // a few px on the track, never far in time (a narrow track)
       let snappedTo = '';
       row.classList.add('is-dragging');
-      try { bar.setPointerCapture(event.pointerId); } catch (e) { /* the pointer is gone */ }
+      try { bar.setPointerCapture(event.pointerId); } catch { /* the pointer is gone */ }
       const onMove = moveEvent => {
         const ms = (moveEvent.clientX - x) / width * total;
         const near = kind === 'delay' && !moveEvent.altKey ? this.nearestMark(marks, start + ms, reach) : null;   // Alt: no pull

@@ -377,7 +377,7 @@
     /** Where the caret is in a field: [start, end] in characters (null: not in it). */
     caretOf(input) {
       if (!input) return null;
-      if (input.matches('input, textarea')) { try { return [input.selectionStart, input.selectionEnd]; } catch (error) { return null; } }
+      if (input.matches('input, textarea')) { try { return [input.selectionStart, input.selectionEnd]; } catch { return null; } }
       const selection = window.getSelection();
       if (!selection.rangeCount || !input.contains(selection.anchorNode)) return null;
       const range = selection.getRangeAt(0), before = document.createRange();
@@ -390,7 +390,7 @@
     setCaret(input, caret) {
       if (input.matches('input, textarea')) {
         const end = input.value.length;
-        try { input.setSelectionRange(caret ? Math.min(caret[0], end) : end, caret ? Math.min(caret[1], end) : end); } catch (error) { /* (a field without a caret) */ }
+        try { input.setSelectionRange(caret ? Math.min(caret[0], end) : end, caret ? Math.min(caret[1], end) : end); } catch { /* (a field without a caret) */ }
         return;
       }
       if (!input.isContentEditable) return;

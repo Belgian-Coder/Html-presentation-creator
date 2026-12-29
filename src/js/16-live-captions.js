@@ -314,7 +314,7 @@
       this.recognition = null;
       if (!old) return;
       old.onend = old.onresult = old.onerror = null;
-      try { old.abort(); } catch (e) { /* not running */ }
+      try { old.abort(); } catch { /* not running */ }
     },
     /** Takes one recognition result: the words so far, a new line after a pause, their translation, the caption, and the parts that listen along. */
     onResult(event) {
@@ -359,9 +359,9 @@
       };
       const track = this.track && this.track.readyState === 'live' ? this.track : null;
       try { if (track) recognition.start(track); else recognition.start(); }
-      catch (e) {   /* (a browser that refuses the track: the default input; one that refuses both: tried again in a moment) */
+      catch {   /* (a browser that refuses the track: the default input; one that refuses both: tried again in a moment) */
         this.dropMicrophone();
-        try { recognition.start(); } catch (again) { this.feed({ type: 'end', quick: true, away: true }); }
+        try { recognition.start(); } catch { this.feed({ type: 'end', quick: true, away: true }); }
       }
     },
 

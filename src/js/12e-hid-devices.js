@@ -136,8 +136,8 @@
     async forget(entry) {
       const restored = this.drop(entry.device, false);
       await Promise.race([restored, new Promise(done => setTimeout(done, 1000))]);   // (a hanging device never holds Forget up)
-      try { await entry.device.close(); } catch (error) { /* already closed */ }
-      try { if (entry.device.forget) await entry.device.forget(); } catch (error) { /* an older browser */ }
+      try { await entry.device.close(); } catch { /* already closed */ }
+      try { if (entry.device.forget) await entry.device.forget(); } catch { /* an older browser */ }
     },
     /** Once a second while a device is open: the Stream Deck's timer key, the vibrations. */
     startTick() {
@@ -296,7 +296,7 @@
     /** Copies the device log to the clipboard. */
     copyLog() {
       const done = () => showToast(ui('devices.logCopied'));
-      try { navigator.clipboard.writeText(deviceLog.text()).then(done, () => showToast(ui('devices.logCopyFailed'))); } catch (error) { showToast(ui('devices.logCopyFailed')); }
+      try { navigator.clipboard.writeText(deviceLog.text()).then(done, () => showToast(ui('devices.logCopyFailed'))); } catch { showToast(ui('devices.logCopyFailed')); }
     },
     /** More › Devices…: Settings at the Devices card. */
     openPanel() { settingsPanel.openAt('devicesSection'); },

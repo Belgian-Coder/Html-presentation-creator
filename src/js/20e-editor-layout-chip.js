@@ -9,9 +9,9 @@
   const editorLayoutChip = {
     timer: 0,
     /** The layouts whose tip was shown already (their names), from this browser. */
-    seen() { try { return JSON.parse(localStorage.getItem(LAYOUT_CHIP_KEY) || '[]'); } catch (e) { return []; } },
+    seen() { try { return JSON.parse(localStorage.getItem(LAYOUT_CHIP_KEY) || '[]'); } catch { return []; } },
     /** Remembers that the tip of the layout `name` was shown. */
-    remember(name) { try { localStorage.setItem(LAYOUT_CHIP_KEY, JSON.stringify(this.seen().concat(name).slice(-200))); } catch (e) { /* shown again next time */ } },
+    remember(name) { try { localStorage.setItem(LAYOUT_CHIP_KEY, JSON.stringify(this.seen().concat(name).slice(-200))); } catch { /* shown again next time */ } },
     /** The words for what works on `scene` (a slide of the file): the actions it really has, joined by dots; '' when it has no repeated items. */
     wordsFor(scene) {
       const rows = Array.from(scene.querySelectorAll('.content *')).filter(node => !INLINE_TAGS.has(node.tagName) && !/^(P|H[1-6])$/.test(node.tagName) && !node.closest('table, svg, .speaker-notes') && node.textContent.trim() && editorCanvas.hasAlikeSibling(node));

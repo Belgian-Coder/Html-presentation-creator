@@ -121,7 +121,7 @@
       return share > 0 && share < CONFIG.editor.topHeavyShare ? Math.round(share * 100) : 0;
     },
     /** True once this browser has opened the OBS window: its camera then has a default place. */
-    obsUsed() { try { return !!localStorage.getItem(DECK_ID + '-deck.obsWindow'); } catch (e) { return false; } },
+    obsUsed() { try { return !!localStorage.getItem(DECK_ID + '-deck.obsWindow'); } catch { return false; } },
     /** What every slide's measurement depends on besides its own HTML: theme, custom CSS, deck settings, interface and slide language, and the files (name, length and end of each: cheap). */
     measureEnvironment() {
       const deckElement = editor.model.getElementById('deck'), custom = editor.model.getElementById('deckCustomCss');

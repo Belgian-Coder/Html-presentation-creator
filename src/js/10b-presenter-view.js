@@ -237,7 +237,7 @@
       settingsPanel.close();
       const pictures = Array.from(pages.querySelectorAll('img[src]'), picture => (picture.decode ? picture.decode().catch(() => {}) : null));   // (as printSlides: the pictures first)
       return Promise.race([Promise.all(pictures), new Promise(done => setTimeout(done, CONFIG.print.pictureWaitMs))]).then(() => new Promise(done => setTimeout(() => {   // a moment for the pictures to lay out
-        try { window.print(); done(true); } catch (e) { cleanUp(); showToast(ui('toast.printNotAllowed')); done(false); }
+        try { window.print(); done(true); } catch { cleanUp(); showToast(ui('toast.printNotAllowed')); done(false); }
       }, 150)));
     },
   };

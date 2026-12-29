@@ -218,10 +218,10 @@
   /** The model's JSON (also inside ``` marks), or null. */
   function aiParseJson(text) {
     const raw = String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
-    try { return JSON.parse(raw); } catch (error) { /* look for the outer braces */ }
+    try { return JSON.parse(raw); } catch { /* look for the outer braces */ }
     const start = raw.indexOf('{'), end = raw.lastIndexOf('}');
     if (start < 0 || end <= start) return null;
-    try { return JSON.parse(raw.slice(start, end + 1)); } catch (error) { return null; }
+    try { return JSON.parse(raw.slice(start, end + 1)); } catch { return null; }
   }
   /** Round 243: a local model's translation made clean: a leading language label ("Dutch:") and quotes around the whole answer go. */
   function aiCleanTranslation(answer, language) {

@@ -68,7 +68,7 @@
             }
             finish();
           });
-        } catch (error) { finish(); /* tainted canvas */ }
+        } catch { finish(); /* tainted canvas */ }
       };
       picture.src = whole;
     });
@@ -141,7 +141,7 @@
         url.searchParams.set('templates', '1');
         url.hash = location.hash.split(/[?&]/)[0];
         history.replaceState(null, '', url.href);
-      } catch (e) { /* the address cannot be changed here */ }
+      } catch { /* the address cannot be changed here */ }
     }
   }
   // Backup slides (data-backup on the <section>) come after all other slides, wherever they are in the

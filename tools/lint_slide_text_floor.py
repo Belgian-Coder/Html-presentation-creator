@@ -8,6 +8,7 @@ Run: python tools/lint_slide_text_floor.py   (--list prints every one found, --w
 """
 import glob
 import os
+import pathlib
 import re
 import sys
 
@@ -26,7 +27,7 @@ def found():
         name = os.path.basename(path)
         if not FILES.match(name) or SKIP_FILES.match(name):
             continue
-        css = re.sub(r'/\*.*?\*/', '', open(path, encoding='utf-8').read(), flags=re.S)
+        css = re.sub(r'/\*.*?\*/', '', pathlib.Path(path).read_text(encoding='utf-8'), flags=re.S)
         for match in re.finditer(r'([^{}]+)\{([^{}]*)\}', css):
             selector, body = ' '.join(match.group(1).split()), match.group(2)
             if selector.startswith('@') or SKIP_SELECTOR.search(selector):
@@ -42,7 +43,7 @@ def allowed():
     """The allow list: key -> reason."""
     table = {}
     if os.path.exists(ALLOW):
-        for line in open(ALLOW, encoding='utf-8'):
+        for line in pathlib.Path(ALLOW).read_text(encoding='utf-8').split('\n'):
             line = line.rstrip('\n')
             if not line.strip() or line.startswith('#'):
                 continue

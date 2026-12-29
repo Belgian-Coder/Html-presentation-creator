@@ -137,7 +137,7 @@ class Round317(DeckFile):
 
     def test_8_a_failed_save_leaves_the_deck_whole(self):
         self.write(page([slide('one')]))
-        with mock.patch.object(deckpy, 'validate', lambda deck: ([], [])), self.assertRaises(UnicodeEncodeError):   # (validate would meet the bad character first)
+        with mock.patch.object(deckpy, 'validate', return_value=([], [])), self.assertRaises(UnicodeEncodeError):   # (validate would meet the bad character first)
             self.run_deck('set-deck', self.path, 'data-footer-text=\udcff')
         self.assertEqual(self.read(), page([slide('one')]))
         self.no_leftovers('deck.html', 'deck.html.bak', 'deck.html.orig')
@@ -148,9 +148,9 @@ class Round317(DeckFile):
         with open(copy, 'w', encoding='utf-8') as handle:
             handle.write('older copy')
         real = deckpy.export_text
-        with mock.patch.object(deckpy, 'export_text', lambda *args: real(*args) + '<!-- \udcff -->'), mock.patch.object(deckpy, 'validate', lambda deck: ([], [])):
-            with self.assertRaises(UnicodeEncodeError):
-                self.run_deck('export', self.path, '--kind', 'view', '--out', copy)
+        with mock.patch.object(deckpy, 'export_text', lambda *args: real(*args) + '<!-- \udcff -->'), mock.patch.object(deckpy, 'validate', return_value=([], [])), \
+                self.assertRaises(UnicodeEncodeError):
+            self.run_deck('export', self.path, '--kind', 'view', '--out', copy)
         self.assertEqual(self.read(copy), 'older copy')
         self.no_leftovers('deck.html', 'copy.html')
 

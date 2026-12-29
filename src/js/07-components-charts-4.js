@@ -91,7 +91,7 @@
   }
   /** Stacked bars, step 1: the axis, the room around the plot and the sizes and texts the other steps share. */
   function stackedScale(figure, setup, horizontal) {
-    const { rows, series } = setup, n = rows.length, count = series.length, { width, height: baseHeight } = CHART_SIZE;
+    const { rows, series } = setup, n = rows.length, count = series.length, { width } = CHART_SIZE;
     const stacks = rows.map((row, i) => chartStackSpans(series.map((x, s) => setup.value(i, s)), setup.percent));
     const extra = (setup.target === null ? [] : [setup.target]).concat(chartAxisTop(figure)), hidden = setup.labels === 'none';
     const ticks = setup.percent ? { low: 0, high: 100, list: [0, 25, 50, 75, 100] } : chartTicks(Math.min(0, ...extra, ...stacks.map(stack => stack.low)), Math.max(0, ...extra, ...stacks.map(stack => stack.high)));

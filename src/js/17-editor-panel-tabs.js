@@ -143,5 +143,5 @@
     },
     /** The sections folded in this browser, by name. */
     foldedSections() {
-      try { return JSON.parse(localStorage.getItem('presentation-editor.folded') || '{}') || {}; } catch (e) { return {}; }
+      try { return JSON.parse(localStorage.getItem('presentation-editor.folded') || '{}') || {}; } catch { return {}; }
     },

@@ -15,6 +15,7 @@ The repository holds only:
 |---|---|
 | `src/` | the source of `Presentation.html`, in parts (see "Source layout") |
 | `build.py`, `test.py`, `tests/`, `tools/` | build and check, all checks, unit tests (`node:test`, and `tests/test_*.py` for `build.py` and `deck.py`) and browser flows, and the tools: the unused-code finder (`find_unused.py`), the lints (`lint_*.py`), the guide's screenshots (`docs_shots.mjs`) |
+| `scripts/check.py`, `scripts/lint.py` | the analyzers of the quick test (Ruff, Biome); their first run needs Node 22+ with npm and the internet. `check.py` is a copy of a shared script: never edit it here |
 | `eng/` | the full check on the maintainer's faster PC: `python -B eng/build.py validate` runs `python test.py --full` there on the last commit (`eng/full_check.py`, target `full-check` in `eng/release-targets.json`). `build.py` and `request-release.py` are copies of shared tools: never edit them here |
 | `scripts/` | maintainer scripts: `push_round.py` (legacy side-by-side: `push-round.sh`) pushes a finished round (fast-forwards main to the round branch, pushes origin/main, removes the round's clean worktrees and merged branches; under 30 s, log `.work/push-round.log`) |
 | `Presentation.html` | the built presentation, its editor and presenter view (never edit it by hand: it is overwritten by the next build) |

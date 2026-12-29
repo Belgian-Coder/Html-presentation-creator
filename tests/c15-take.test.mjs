@@ -1,7 +1,7 @@
 // Unit tests of Record a take (cycle 15): B157 Retake asks before later slides go, B158 a kept take keeps its size and word crops, B159 Esc first ends a tool.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, plain } from './helpers.mjs';
+import { load } from './helpers.mjs';
 
 const cues = [['a', 0, 0], ['b', 0, 3000], ['c', 0, 6000]];
 

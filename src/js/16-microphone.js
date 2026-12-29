@@ -36,7 +36,7 @@
     async list(ask) {
       if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return this.inputs;
       this.watch();
-      const read = async () => { try { return await navigator.mediaDevices.enumerateDevices(); } catch (error) { return []; } };
+      const read = async () => { try { return await navigator.mediaDevices.enumerateDevices(); } catch { return []; } };
       let devices = await read();
       if (ask && !devices.some(device => device.kind === 'audioinput' && device.label)) {
         releaseMicrophone(await this.raw(''));   // (once allowed, the names appear)
@@ -50,7 +50,7 @@
     /** A microphone stream of one input ('' = the default), or null. */
     async raw(deviceId, exact = true) {
       if (!this.supported()) return null;
-      try { return await navigator.mediaDevices.getUserMedia(microphoneConstraints(deviceId, exact)); } catch (error) { return null; }
+      try { return await navigator.mediaDevices.getUserMedia(microphoneConstraints(deviceId, exact)); } catch { return null; }
     },
     /** Keeps the choice ('' = the system's default) and moves every listener to it. */
     choose(deviceId) {
@@ -93,7 +93,7 @@
         source.connect(destination);
         this.live.set(destination.stream, { context, destination, source, raw });
         return destination.stream;
-      } catch (error) { return raw; }
+      } catch { return raw; }
     },
     /** Frees a stream of open() or openLive(). */
     close(stream) {
@@ -148,7 +148,7 @@
           continue;
         }
         if (!this.live.has(stream)) { releaseMicrophone(raw); continue; }   // (closed meanwhile)
-        try { entry.source.disconnect(); } catch (error) { /* already off */ }
+        try { entry.source.disconnect(); } catch { /* already off */ }
         releaseMicrophone(entry.raw);
         entry.raw = raw;
         entry.source = entry.context.createMediaStreamSource(raw);
@@ -245,7 +245,7 @@
       };
       recognition.onerror = event => { if (this.test === test && !['no-speech', 'aborted'].includes(event.error)) this.preview(test.box, ui('mic.testNoWords')); };
       const track = this.forSpeech() && test.stream.getAudioTracks()[0];
-      try { if (track) recognition.start(track); else recognition.start(); } catch (error) { /* the meter still works */ }
+      try { if (track) recognition.start(track); else recognition.start(); } catch { /* the meter still works */ }
       return recognition;
     },
     /** Ends the microphone test and its level meter. */
@@ -255,7 +255,7 @@
       this.test = null;
       clearTimeout(test.timer);
       if (test.stopMeter) test.stopMeter();
-      if (test.recognition) { test.recognition.onresult = test.recognition.onerror = null; try { test.recognition.abort(); } catch (error) { /* not running */ } }
+      if (test.recognition) { test.recognition.onresult = test.recognition.onerror = null; try { test.recognition.abort(); } catch { /* not running */ } }
       releaseMicrophone(test.stream);
       const meter = test.box.querySelector('.mic-meter');
       if (meter) meter.style.setProperty('--level', '0');

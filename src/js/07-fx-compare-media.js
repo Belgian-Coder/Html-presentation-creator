@@ -246,7 +246,7 @@
     finish(el, state) {
       const run = state.run = {};
       let playing = [];
-      try { playing = el.getAnimations({ subtree: true }).filter(animation => /^fx-browser-/.test(animation.animationName || '')); } catch (error) { /* no getAnimations */ }
+      try { playing = el.getAnimations({ subtree: true }).filter(animation => /^fx-browser-/.test(animation.animationName || '')); } catch { /* no getAnimations */ }
       Promise.all(playing.map(animation => animation.finished)).then(() => {
         if (el._fx === state && state.run === run) el.classList.add('fx-done');
       }, () => { /* cancelled: the slide or the click went */ });

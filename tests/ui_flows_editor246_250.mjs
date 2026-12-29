@@ -6,7 +6,7 @@ import { sleep } from '../.claude/skills/animated-presentation/scripts/browser.m
 
 /** The part editor246. */
 export async function editor246(ctx) {
-  const { page, folder, call, evaluate, waitFor, problems, press, middle, mouse, click, drag, check, startEditor } = ctx;
+  const { page, folder, call, evaluate, waitFor, problems, middle, mouse, click, check, startEditor } = ctx;
     // ---- Round 246 editor: Ctrl+Z while typing puts the caret back in the text (the next letters are typed, never keys), the fill chip keeps off the move grip, the turn dot never
     // lies on a handle and lines up with the middle handles, the ghost's words stay inside it, a press on the grip keeps the keyboard on the slide area, and a small window with a
     // mouse keeps the chips, the bar and the messages in one row under the top bar (nothing over the slide; 1366x768 unchanged)
@@ -122,7 +122,7 @@ export async function editor246(ctx) {
 
 /** The part editor247. */
 export async function editor247(ctx) {
-  const { page, folder, call, evaluate, waitFor, problems, press, middle, mouse, click, drag, check, startEditor } = ctx;
+  const { page, folder, call, evaluate, waitFor, problems, press, middle, mouse, click, check, startEditor } = ctx;
     // ---- Round 247 editor: a tray that adapts instead of clipping (icon chips, one-line messages, a second line only when needed, laid out again when its width changes),
     // one undo model (the Form view as slide texts; the caret back where the undone typing began), the grip and turn dot of a small box, the ghost's words, the bar after a new selection
     const deckFile = join(folder, 'editor247.html');
@@ -230,7 +230,7 @@ export async function editor247(ctx) {
 
 /** The part editor249. */
 export async function editor249(ctx) {
-  const { here, page, folder, call, evaluate, waitFor, problems, press, middle, click, emulateMedia, check, startEditor, rect } = ctx;
+  const { page, folder, call, evaluate, waitFor, problems, click, emulateMedia, check, startEditor } = ctx;
     // ---- Round 249 editor: the status bar at 683x384, the touch panel's tabs at 1180x820, Check again under the summary, no grey mark on years and codes, one tip at a time,
     // smart placement on Insert (the biggest free part, Make room as one undo step, the ghost from the menu), plain menu names, 24 px handle targets, one subheading style, Ctrl+B
     const deckFile = join(folder, 'editor249.html');
@@ -332,7 +332,7 @@ export async function editor249(ctx) {
 
 /** The part editor250. */
 export async function editor250(ctx) {
-  const { here, page, folder, call, evaluate, problems, press, click, emulateScheme, check, startEditor, rect } = ctx;
+  const { page, folder, call, evaluate, problems, press, click, emulateScheme, check, startEditor } = ctx;
     // ---- Round 250 editor: + New slide search (whole words, q&a, typos, new task words), a tip above the open timeline, Theme and colours… under the top bar, Insert › Chart
     // then Esc back to the slide, Replace all's undo names the slides, ↑ ↓ on one row, the tablet's chips in one row, the small window's tray row, the All slides timing group,
     // the ▾ beside Present, the grid's keys on request, no app keys behind a window, the Make room chip and command, and the notes under the slide (the feature)

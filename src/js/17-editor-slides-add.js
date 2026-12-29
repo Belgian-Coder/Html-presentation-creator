@@ -140,7 +140,7 @@
       const held = { mark: this.slideClipboardMark, slides: this.slideClipboard.map(scene => scene.outerHTML), memberships: this.slideClipboardMemberships, files, animations };
       const key = DECK_ID + '-editor.slideClipboard';
       try { sessionStorage.setItem(key, JSON.stringify(held)); }
-      catch (e) { try { sessionStorage.setItem(key, JSON.stringify(Object.assign(held, { files: {}, incomplete: Object.keys(files || {}).length > 0 }))); } catch (e2) { try { sessionStorage.removeItem(key); } catch (e3) { /* no session storage */ } } }   // (too large: without the files, never an older copy)
+      catch { try { sessionStorage.setItem(key, JSON.stringify(Object.assign(held, { files: {}, incomplete: Object.keys(files || {}).length > 0 }))); } catch { try { sessionStorage.removeItem(key); } catch { /* no session storage */ } } }   // (too large: without the files, never an older copy)
     },
     /** After a reload: the slides copied or cut before it. */
     restoreSlideClipboard() {

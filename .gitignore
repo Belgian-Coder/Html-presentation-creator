@@ -21,3 +21,7 @@ __pycache__/
 report.json
 deck-render-check/
 .pytest_cache/
+
+# analyzers of the checks (scripts/lint.py) and their log
+node_modules/
+.checks/

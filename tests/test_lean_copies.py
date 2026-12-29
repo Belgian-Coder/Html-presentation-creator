@@ -9,8 +9,9 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, '.claude', 'skills', 'animated-presentation', 'scripts'))
-import build  # noqa: E402
 import deck as deckpy  # noqa: E402
+
+import build  # noqa: E402
 
 FIXTURE = os.path.join(ROOT, 'tests', 'fixtures', 'lean-copy.html')
 

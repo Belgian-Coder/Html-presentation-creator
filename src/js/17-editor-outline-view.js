@@ -74,7 +74,7 @@
 
   /** The contenteditable value for a plain-text field: 'plaintext-only' where the browser has it (Firefox before 136 does not: there 'true', and a paste is made plain). */
   function plainTextEditable() {
-    try { const probe = document.createElement('div'); probe.contentEditable = 'plaintext-only'; return probe.contentEditable === 'plaintext-only' ? 'plaintext-only' : 'true'; } catch (error) { return 'true'; }
+    try { const probe = document.createElement('div'); probe.contentEditable = 'plaintext-only'; return probe.contentEditable === 'plaintext-only' ? 'plaintext-only' : 'true'; } catch { return 'true'; }
   }
   const editorOutline = {
     on: false,

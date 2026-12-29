@@ -9,7 +9,7 @@ import { openDeck, sleep } from '../.claude/skills/animated-presentation/scripts
 
 /** The part present241. */
 export async function present241(ctx) {
-  const { here, page, PAGE_STARTED, call, evaluate, waitFor, problems, viewport, press, middle, mouse, drag, check } = ctx;
+  const { page, PAGE_STARTED, call, evaluate, waitFor, problems, viewport, press, drag, check } = ctx;
     // ---- Round 241 presenting: the board on B / W, the tablet confidence monitor, reconnect on a short screen, 24 px targets, the venn glow, the reading view, Settings at 200%
     const openAt = opened(problems, 'ui_present241_243 openAt', async (width, height, query = '', hash = '', touch = false, screen = null) => {
       await call('Emulation.setDeviceMetricsOverride', Object.assign({ width, height, deviceScaleFactor: 1, mobile: touch }, screen ? { screenWidth: screen[0], screenHeight: screen[1] } : {}));
@@ -138,7 +138,7 @@ export async function present241(ctx) {
 
 /** The part present243. */
 export async function present243(ctx) {
-  const { page, PAGE_STARTED, call, evaluate, waitFor, send, touchScreen, viewport, press, middle, mouse, check, leavePage, problems } = ctx;
+  const { page, PAGE_STARTED, call, evaluate, waitFor, send, touchScreen, viewport, press, mouse, check, leavePage, problems } = ctx;
     // ---- Round 243 presenting: the live frame (LIVE / HELD), a recorded run's state, the quiet Live line, Esc after a drawer, the backup layout, Tab order, the edge tab, Coming up on a tablet, the chapter bar's hit, the punchline
     const openAt = opened(problems, 'ui_present241_243 openAt', async (width, height, query = '', hash = '') => {
       await viewport(width, height);
@@ -252,7 +252,7 @@ export async function present243(ctx) {
 
 /** The part present242. */
 export async function present242(ctx) {
-  const { page, PAGE_STARTED, call, evaluate, waitFor, send, viewport, press, mouse, click, check, problems } = ctx;
+  const { page, PAGE_STARTED, call, evaluate, waitFor, send, viewport, press, mouse, check, problems } = ctx;
     // ---- Round 242 presenting: talk-safe Esc, focus after Find and the drawers' keys, Ctrl+K, the audience's full screen pill, the Next picture as the slide opens, the phone's click count, the chapter bar's mouse target, one Hold at 200%
     const openAt = opened(problems, 'ui_present241_243 openAt', async (width, height, query = '', hash = '', touch = false) => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: touch });
@@ -374,7 +374,7 @@ export async function present242(ctx) {
 
 /** The part final237. */
 export async function final237(ctx) {
-  const { page, folder, call, evaluate, waitFor, problems, press, check, startEditor, rect } = ctx;
+  const { page, folder, call, evaluate, waitFor, problems, press, check, startEditor } = ctx;
     // ---- Round 237, final review: the + Insert search takes typed keys; a "No logo" slide has no logo in the picture export and the transition preview; Try again stays on the captions control; the past chapter marks differ from the current one
     const key = async (text, code, vk) => { await call('Input.dispatchKeyEvent', { type: 'keyDown', key: text, code, text, windowsVirtualKeyCode: vk }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: text, code, windowsVirtualKeyCode: vk }); await sleep(60); };
     const html = readFileSync(page, 'utf8'), assetsAt = html.indexOf('id="deckAssets">') + 'id="deckAssets">'.length;

@@ -4,8 +4,14 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 /** The part, with the helpers of ui_flows.mjs. */
-export async function b122({ call, evaluate, waitFor, check, press, freshPage, startEditor, page, folder, errors }) {
-  // Find with a translation shown lights only what it counts: not the chart's untranslated years, not a noted number
+export async function b122(helpers) {
+  await findInTranslation(helpers);
+  await backupOnlyTalk(helpers);
+  await recordTake(helpers);
+}
+
+/** Find with a translation shown. */
+async function findInTranslation({ evaluate, waitFor, check, startEditor, page }) {
   if (!check(await startEditor(1366, 768, false, page, 'race'), 'b122: the editor did not open')) return;
   await evaluate(`(b => b && b.click())(document.querySelector('[data-action="language-menu"]')); 1`);
   await waitFor(`!!document.querySelector('[data-action="pick-language"][data-value="nl"]')`, 3000);
@@ -18,9 +24,12 @@ export async function b122({ call, evaluate, waitFor, check, press, freshPage, s
   check(await waitFor(`/[0-9]/.test(document.querySelector('.editor-find-count').textContent)`, 3000), 'b122: Find counted nothing');
   const lit = await evaluate(`[...(CSS.highlights.get('editor-find') || [])].map(r => r.startContainer.textContent).join(' ')`);
   check(lit === '', 'b122: Find lights chart numbers it does not count: ' + lit);
+}
 
-  // a talk of backup slides only: the presenter view opens without errors
-  const file = join(folder, 'b122.html'), text = readFileSync(page, 'utf8');
+/** A talk of backup slides only. */
+async function backupOnlyTalk({ check, press, freshPage, waitFor, page, folder, errors }) {
+  const text = readFileSync(page, 'utf8');
+  const file = join(folder, 'b122.html');
   writeFileSync(file, text.replace(/<section (?=[^>]*class="scene)/g, '<section data-backup '));
   try {
     const before = errors.length;
@@ -32,8 +41,11 @@ export async function b122({ call, evaluate, waitFor, check, press, freshPage, s
       check(errors.length === before, 'b122: a talk of backup slides only gives errors: ' + errors.slice(before).join(' | '));
     }
   } finally { unlinkSync(file); }
+}
 
-  // Record a take: a canvas stands in for the shared tab (a real MediaRecorder writes it)
+/** Record a take with a canvas in place of the shared tab. */
+async function recordTake({ call, evaluate, waitFor, check, press, freshPage, page, folder }) {
+  const text = readFileSync(page, 'utf8');
   const added = await call('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 180;
     const paint = canvas.getContext('2d'); setInterval(() => { paint.fillStyle = '#' + Math.floor(Math.random() * 0xfff).toString(16).padStart(3, '0'); paint.fillRect(0, 0, 320, 180); }, 40);
     if (!navigator.mediaDevices) return;

@@ -174,7 +174,7 @@
   /** A change of the slides' language reloads the page: Settings opens again on the same page (its chip names the language; no toast over the dialog). */
   function reopenSettingsAfterLanguage() {
     let page = null;
-    try { page = sessionStorage.getItem(SESSION_KEYS.settingsAfterLanguage); sessionStorage.removeItem(SESSION_KEYS.settingsAfterLanguage); } catch (e) { return; }
+    try { page = sessionStorage.getItem(SESSION_KEYS.settingsAfterLanguage); sessionStorage.removeItem(SESSION_KEYS.settingsAfterLanguage); } catch { return; }
     if (!page || sync.isAudience) return;
     settingsPanel.page = SETTINGS_GROUPS.some(group => group[0] === page) ? page : 'quick';
     settingsPanel.open();
@@ -196,14 +196,14 @@
     try {
       reopen = parseJsonOr(sessionStorage.getItem(SESSION_KEYS.reopenEditor), null);
       sessionStorage.removeItem(SESSION_KEYS.reopenEditor);
-    } catch (e) { /* no session storage */ }
+    } catch { /* no session storage */ }
     if (reopen) {
       if (hasEditor()) finishSaveAfterReload(reopen).finally(() => root.classList.remove('is-reopening'));
       else root.classList.remove('is-reopening');
       return;
     }
     root.classList.remove('is-reopening');
-    try { sessionStorage.removeItem(SESSION_KEYS.heldImports); } catch (e) { /* no session storage */ }   // (files held over a Save's reload that did not come back from one)
+    try { sessionStorage.removeItem(SESSION_KEYS.heldImports); } catch { /* no session storage */ }   // (files held over a Save's reload that did not come back from one)
     if (hasEditor()) offerEarlierDrafts();
     settingsPanel.warmUp();
     if (hasEditor()) prepareEditorOnApproach();   // the editor's copy of the file, made when the Edit button is approached (17)

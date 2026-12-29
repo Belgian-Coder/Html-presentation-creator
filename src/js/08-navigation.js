@@ -262,9 +262,9 @@
     const paused = pausedInHiddenSlides.get(scene) || [];   // (what it paused before stays paused too)
     try {
       scene.getAnimations({ subtree: true }).forEach(animation => {
-        try { if (animation.playState === 'running' && (!endlessOnly || animation.effect.getComputedTiming().endTime === Infinity)) { animation.pause(); paused.push(animation); } } catch (error) { /* it plays on */ }
+        try { if (animation.playState === 'running' && (!endlessOnly || animation.effect.getComputedTiming().endTime === Infinity)) { animation.pause(); paused.push(animation); } } catch { /* it plays on */ }
       });
-    } catch (error) { /* no getAnimations */ }
+    } catch { /* no getAnimations */ }
     pausedInHiddenSlides.set(scene, paused);
   }
   /** quietHiddenSlide (endless animations only) for many slides at start-up, with ONE look at the page's animations: asking each slide
@@ -275,9 +275,9 @@
       document.getAnimations().forEach(animation => {
         const target = animation.effect && animation.effect.target, scene = target && target.closest ? target.closest('.scene') : null;
         if (!scene || !paused.has(scene)) return;
-        try { if (animation.playState === 'running' && animation.effect.getComputedTiming().endTime === Infinity) { animation.pause(); paused.get(scene).push(animation); } } catch (error) { /* it plays on */ }
+        try { if (animation.playState === 'running' && animation.effect.getComputedTiming().endTime === Infinity) { animation.pause(); paused.get(scene).push(animation); } } catch { /* it plays on */ }
       });
-    } catch (error) { /* no getAnimations */ }
+    } catch { /* no getAnimations */ }
     paused.forEach((list, scene) => pausedInHiddenSlides.set(scene, list));
   }
   /** The slide comes back: what it paused when it left goes on (an animation its new visit replaced is gone anyway). */
@@ -285,7 +285,7 @@
     const paused = pausedInHiddenSlides.get(scene);
     if (!paused) return;
     pausedInHiddenSlides.delete(scene);
-    paused.forEach(animation => { try { if (animation.playState === 'paused') animation.play(); } catch (error) { /* it is gone */ } });
+    paused.forEach(animation => { try { if (animation.playState === 'paused') animation.play(); } catch { /* it is gone */ } });
   }
 
   /** The next slide is drawn once, unseen, while the current one rests: its pictures decoded, its text and
@@ -333,9 +333,9 @@
     try {
       scene.getAnimations({ subtree: true }).forEach(animation => {
         if (keepOwn && animation.effect.target === scene) return;
-        try { if (Number.isFinite(animation.effect.getComputedTiming().endTime)) animation.finish(); } catch (error) { /* it cannot be finished: it plays */ }
+        try { if (Number.isFinite(animation.effect.getComputedTiming().endTime)) animation.finish(); } catch { /* it cannot be finished: it plays */ }
       });
-    } catch (error) { /* no getAnimations: the animations play */ }
+    } catch { /* no getAnimations: the animations play */ }
   }
 
   /** Puts the stage in another place of the page (the presenter view opens or closes, a split window): a moved slide would play

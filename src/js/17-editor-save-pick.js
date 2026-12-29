@@ -55,7 +55,7 @@
         that a save of this tab wrote (the reload carried its stamp, finishSaveAfterReload). A fresh tab asks once. */
     handleBound(handle) {
       if (this.fileHandle === handle) return true;
-      try { const stamp = deck.getAttribute('data-saved-at'); return !!stamp && sessionStorage.getItem(SESSION_KEYS.fileBound) === stamp; } catch (error) { return false; }
+      try { const stamp = deck.getAttribute('data-saved-at'); return !!stamp && sessionStorage.getItem(SESSION_KEYS.fileBound) === stamp; } catch { return false; }
     },
     /** The remembered file holds something else than this page (changed outside the editor, or another copy with the
         same name): nothing is written until you choose: pick the file, replace it anyway, or save a new file. */
@@ -186,7 +186,7 @@
           const held = sessionStorage.getItem(SESSION_KEYS.heldImports);
           if (held) sessionStorage.setItem(SESSION_KEYS.heldImports.replace(DECK_ID, savedId), held);
         }
-      } catch (e) { /* no session storage */ }
+      } catch { /* no session storage */ }
       this.savedPulse();   // ("Saved" shows at once; the reloaded page shows it again, so the blink has a face)
       await new Promise(resolve => setTimeout(resolve, 120));
       await editorVersions.idle();   // (a copy of the save before still being written)

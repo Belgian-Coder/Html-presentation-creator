@@ -7,11 +7,11 @@
       try {
         const data = JSON.parse(localStorage.getItem(MY_ANIMATIONS_KEY) || '{}');
         return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
-      } catch (e) { return {}; }
+      } catch { return {}; }
     },
     /** Saves your own animations in this browser; false (and a message) when that is not possible. */
     saveMyAnimations(list) {
-      try { localStorage.setItem(MY_ANIMATIONS_KEY, JSON.stringify(list)); return true; } catch (e) { showToast(ui('editor.mineNoStorage')); return false; }
+      try { localStorage.setItem(MY_ANIMATIONS_KEY, JSON.stringify(list)); return true; } catch { showToast(ui('editor.mineNoStorage')); return false; }
     },
     /** Only what an animation is made of (a file from someone else may hold anything). Null when it is no animation. */
     cleanDefinition(definition) {
@@ -112,11 +112,11 @@
     },
     /** The quick animations given last, newest first. */
     recentQuick() {
-      try { const list = JSON.parse(localStorage.getItem(RECENT_QUICK_KEY) || '[]'); return Array.isArray(list) ? list.filter(name => typeof name === 'string').slice(0, RECENT_QUICK_COUNT) : []; } catch (e) { return []; }
+      try { const list = JSON.parse(localStorage.getItem(RECENT_QUICK_KEY) || '[]'); return Array.isArray(list) ? list.filter(name => typeof name === 'string').slice(0, RECENT_QUICK_COUNT) : []; } catch { return []; }
     },
     /** Puts a quick animation first in the recent ones. */
     rememberQuick(name) {
-      try { localStorage.setItem(RECENT_QUICK_KEY, JSON.stringify([name].concat(this.recentQuick().filter(other => other !== name)).slice(0, RECENT_QUICK_COUNT))); } catch (e) { /* no storage: no Recent row */ }
+      try { localStorage.setItem(RECENT_QUICK_KEY, JSON.stringify([name].concat(this.recentQuick().filter(other => other !== name)).slice(0, RECENT_QUICK_COUNT))); } catch { /* no storage: no Recent row */ }
     },
     /** The Mine row of the quick animations. */
     mineHtml(locked) {

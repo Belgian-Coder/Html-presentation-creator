@@ -52,7 +52,7 @@ export async function editor239(ctx) {
 
 /** The part final239. */
 export async function final239(ctx) {
-  const { here, page, folder, call, evaluate, problems, press, middle, click, check, startEditor } = ctx;
+  const { here, page, folder, call, evaluate, problems, check, startEditor } = ctx;
     // ---- Round 239, final review: a picture put into a layout's place stays there (drop on the placeholder, Replace), never lifted out; a full-bleed photo stays
     // full; a pasted photo keeps away from an empty "Your image here"; a tiny picture is not blown up; a dropped picture goes where it was dropped
     const template = (file, name, as) => { const text = readFileSync(join(here, '..', 'src', 'templates', file), 'utf8'), at = text.indexOf('data-name="' + name + '"'); return text.slice(text.lastIndexOf('<section', at), text.indexOf('</section>', at) + 10).replace(name, as).replace(/ data-category="[^"]*"/, ''); };
@@ -77,7 +77,7 @@ export async function final239(ctx) {
       await evaluate(`window.__pick = ${fileOf(kind).replace(/^await /, '')}; HTMLInputElement.prototype.click = (click => function () { if (this.type !== 'file') return click.call(this); window.__pick.then(file => { const dt = new DataTransfer(); dt.items.add(file); this.files = dt.files; this.dispatchEvent(new Event('change')); }); })(HTMLInputElement.prototype.click); 1`);
       return evaluate(`(b => { if (!b) return false; b.click(); return true; })([...document.querySelectorAll('[data-action="replace-image"]')].find(b => b.getClientRects().length))`);
     };
-    const state = name => evaluate(`(() => { const scene = document.querySelector('.editor-canvas section.scene'), s = scene.getBoundingClientRect(), k = s.width / scene.offsetWidth;
+    const state = () => evaluate(`(() => { const scene = document.querySelector('.editor-canvas section.scene'), s = scene.getBoundingClientRect(), k = s.width / scene.offsetWidth;
       const img = [...scene.querySelectorAll('img[data-asset]')].reverse().find(i => /holiday/.test(i.getAttribute('data-asset'))); if (!img) return null;
       const frame = img.closest('.image-frame') || img, f = frame.getBoundingClientRect(), slot = scene.querySelector('.image-placeholder'), p = slot && slot.getBoundingClientRect();
       const texts = [...scene.querySelectorAll('h1, h2, li, p, .eyebrow')].filter(e => !frame.contains(e)).flatMap(e => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()]; });
@@ -136,7 +136,7 @@ export async function final239(ctx) {
 
 /** The part cards239. */
 export async function cards239(ctx) {
-  const { page, folder, call, evaluate, waitFor, viewport, middle, check } = ctx;
+  const { page, folder, call, evaluate, waitFor, viewport, check } = ctx;
     // ---- Round 239, final review: cards (3, 4, 5, cols-4, cols-5) and a 5-item agenda in en, nl and fr: no word of up to 16 letters broken in the middle, nothing out of its card or below the slide
     const words = {
       en: [['Responsibilities', 'Our customer service answers insurance questions within twenty-four hours'], ['Accessibility', 'Recommendations for professional organisations'], ['Sustainability', 'Energy savings in office buildings and warehouses'], ['Collaboration', 'Quarterly reports and multiannual budgets'], ['Transparency', 'Understandable information for everyone']],
@@ -188,7 +188,7 @@ export async function cards239(ctx) {
 
 /** The part editor241. */
 export async function editor241(ctx) {
-  const { here, page, folder, call, evaluate, waitFor, problems, press, middle, mouse, click, drag, check, startEditor } = ctx;
+  const { page, folder, call, evaluate, waitFor, problems, press, middle, mouse, click, drag, check, startEditor } = ctx;
     // ---- Round 241 editor: direct manipulation (a drag inside the selected card moves the card, a click takes the part; Alt+drag leaves a copy; the arrows nudge 1 % and 5 %;
     // Esc steps out one level), a screenshot pasted into a text becomes a free picture, a PDF-only paste adds nothing, a menu of the menu bar closes for Ctrl+K, typing on + Add reaches its search
     const deckFile = join(folder, 'editor241.html');
@@ -309,7 +309,7 @@ export async function editor241(ctx) {
 
 /** The part editor242. */
 export async function editor242(ctx) {
-  const { here, page, folder, call, evaluate, waitFor, problems, press, middle, mouse, click, drag, check, startEditor } = ctx;
+  const { page, folder, call, evaluate, waitFor, problems, press, middle, mouse, click, check, startEditor } = ctx;
     // ---- Round 242 editor: Alt or Ctrl+drag copies a block of the layout too (and Ctrl+D repeats the distance), Alt during a drag no longer places freely, a drop of several pictures
     // becomes a tidy gallery (one undo step), the arrows stop at the slide's edge, the Form view keeps the keyboard, Make this file smaller starts on Done, an upright window with a mouse
     // gets the slide strip, its own icon for Make smaller, typing on + Add goes in at the caret, and a finger's drag of a card still only reorders
@@ -441,7 +441,7 @@ export async function editor242(ctx) {
 
 /** The part editor243. */
 export async function editor243(ctx) {
-  const { here, page, folder, call, evaluate, waitFor, send, problems, press, middle, mouse, click, drag, check, startEditor } = ctx;
+  const { page, folder, call, evaluate, waitFor, problems, press, middle, mouse, click, check, startEditor } = ctx;
     // ---- Round 243 editor: Esc on the menu bar goes to the slide, a drop of many photos (a grid, or a slide of their own when the slide is full), grab a selected card anywhere
     // (a "+" when the drag copies; a finger too), the start card is modal, no extra scrollbar in the filmstrip, the bottom hint for a mouse, a gallery off a big "01", a paste and a pause start a new undo step
     const deckFile = join(folder, 'editor243.html');

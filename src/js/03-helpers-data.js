@@ -108,7 +108,7 @@
       for (const pair of VIDEO_TYPES[kind]) {
         const type = pair[withAudio ? 0 : 1];
         let fine = false;
-        try { fine = !!isSupported(type); } catch (e) { fine = false; }
+        try { fine = !!isSupported(type); } catch { fine = false; }
         if (fine) return { type, extension: kind, asked: format === 'auto' || kind === order[0] };
       }
     }
@@ -122,12 +122,12 @@
   /** A recorder for the stream in the best format this browser has (webm, ogg, mp4); null, with the microphone freed, when it cannot make one. */
   function makeRecorder(stream) {
     const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'].find(name => MediaRecorder.isTypeSupported(name));
-    try { return new MediaRecorder(stream, type ? { mimeType: type } : undefined); } catch (error) { if (typeof microphone === 'undefined') releaseMicrophone(stream); else microphone.close(stream); return null; }
+    try { return new MediaRecorder(stream, type ? { mimeType: type } : undefined); } catch { if (typeof microphone === 'undefined') releaseMicrophone(stream); else microphone.close(stream); return null; }
   }
   /** Stops a recorder (one that has stopped already is left alone). */
   function stopRecorder(recorder) {
     if (recorder.state === 'inactive') return;
-    try { recorder.stop(); } catch (error) { /* it had stopped */ }
+    try { recorder.stop(); } catch { /* it had stopped */ }
   }
   /** The browser's AudioContext class (webkitAudioContext in older Safari), or undefined where there is none. */
   function audioContextClass() { return window.AudioContext || window.webkitAudioContext; }
@@ -143,7 +143,7 @@
       analyser = context.createAnalyser();
       context.resume().catch(() => {});
       context.createMediaStreamSource(stream).connect(analyser);
-    } catch (error) { if (context) context.close().catch(() => {}); return () => {}; }   // (no meter; what records goes on)
+    } catch { if (context) context.close().catch(() => {}); return () => {}; }   // (no meter; what records goes on)
     const tick = () => {
       analyser.getByteTimeDomainData(data);
       onLevel(Math.min(1, Math.max(...data.map(value => Math.abs(value - 128))) / 90));
@@ -163,7 +163,7 @@
       const peaks = Array.from({ length: bins }, (unused, slice) => samples.subarray(slice * size, (slice + 1) * size).reduce((top, value) => Math.max(top, Math.abs(value)), 0));
       const loudest = Math.max(0.01, ...peaks);
       return peaks.map(peak => peak / loudest);
-    } catch (error) { return []; }
+    } catch { return []; }
   }
 
   /* ---- Speech languages (live captions, the Presenter Coach, transcripts) ---- */

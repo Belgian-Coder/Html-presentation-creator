@@ -174,7 +174,7 @@
         const canvas = document.createElement('canvas'), ratio = (clip.videoHeight || 9) / (clip.videoWidth || 16);
         canvas.width = 96;
         canvas.height = Math.max(1, Math.round(96 * ratio));
-        try { canvas.getContext('2d').drawImage(clip, 0, 0, canvas.width, canvas.height); pictures.push(canvas.toDataURL('image/jpeg', 0.6)); } catch (e) { pictures.push(''); }
+        try { canvas.getContext('2d').drawImage(clip, 0, 0, canvas.width, canvas.height); pictures.push(canvas.toDataURL('image/jpeg', 0.6)); } catch { pictures.push(''); }
         next();
       });
       clip.addEventListener('loadeddata', next, { once: true });

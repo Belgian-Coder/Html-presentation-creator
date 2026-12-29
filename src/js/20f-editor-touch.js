@@ -23,7 +23,7 @@
     /** True unless the row of slides was turned off (remembered in this browser). */
     wanted() {
       let kept = null;
-      try { kept = localStorage.getItem(this.key); } catch (error) { kept = null; }
+      try { kept = localStorage.getItem(this.key); } catch { kept = null; }
       if (kept) return kept !== 'off';
       return !(window.innerWidth > window.innerHeight && window.innerHeight < 820);   // (nothing chosen yet: a tablet lying down keeps the room for the slide, the Strip button brings the row)
     },
@@ -42,7 +42,7 @@
     },
     /** The Strip button: the row and the bar under the slide, or not. */
     toggle() {
-      try { localStorage.setItem(this.key, this.wanted() ? 'off' : 'on'); } catch (error) { /* not remembered */ }
+      try { localStorage.setItem(this.key, this.wanted() ? 'off' : 'on'); } catch { /* not remembered */ }
       editorCommands.applyLayout();
     },
     /** The row of slides: a line per slide that did not change stays; the open one is marked and scrolled into view. */

@@ -119,7 +119,7 @@
 
   /** Does in this window what a message from the other window says happened there (a slide, a click, a video, a setting). */
   /** Notes in this window's session that the talk has moved on (a reload of the audience window then shows no pill). */
-  function markAudienceTalking() { if (!sync.isAudience) return; try { sessionStorage.setItem(SESSION_KEYS.audienceTalking, '1'); } catch (e) { /* no session storage */ } }
+  function markAudienceTalking() { if (!sync.isAudience) return; try { sessionStorage.setItem(SESSION_KEYS.audienceTalking, '1'); } catch { /* no session storage */ } }
   function applyPeerMessage(type, payload) {
     const scene = currentScene();
     switch (type) {
@@ -327,16 +327,16 @@
     save() {
       const scene = currentScene();
       if (sync.isAudience || !scene) return;
-      if (editorIsOpen()) { try { sessionStorage.removeItem(this.key()); } catch (e) { /* no session storage */ } return; }   // (a reload while editing brings back no presenter view and no old clock)
+      if (editorIsOpen()) { try { sessionStorage.removeItem(this.key()); } catch { /* no session storage */ } return; }   // (a reload while editing brings back no presenter view and no old clock)
       try {
         sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), effects: effectRuns.list(), values: adjustableValues.changedList(), back: scenes[state.returnIndex] ? scenes[state.returnIndex].dataset.name : '', seed: runSeed.value, presenter: deck.classList.contains('is-presenter'), blank: isBlank(), white: isWhite(), hold: heldForResume(), agenda: agendaNames(agenda.returnTo), rehearsal: rehearsals.snapshot(), clock: presenterTimer.initialized ? presenterTimer.snapshot() : null, skips: Array.from(runSkips).map(left => left.dataset.name), savedAt: Date.now() }));
-      } catch (e) { /* no session storage */ }
+      } catch { /* no session storage */ }
     },
     /** At start-up: the kept place when it fits the slide the address names and says something (a click, a video, a break,
         the presenter view open, a black screen): { step, media, presenter, blank }, else null. */
     take(index) {
       let place = null;
-      try { place = parseJsonOr(sessionStorage.getItem(this.key()), null); sessionStorage.removeItem(this.key()); } catch (e) { return null; }
+      try { place = parseJsonOr(sessionStorage.getItem(this.key()), null); sessionStorage.removeItem(this.key()); } catch { return null; }
       const scene = scenes[index];
       if (sync.isAudience || !place || !scene || place.slide !== scene.dataset.name || !(Date.now() - place.savedAt < CONFIG.presenter.placeMaxAgeMs)) return null;
       (Array.isArray(place.breaks) ? place.breaks : []).forEach(end => breakTimers.apply(end));   // (the countdown goes on from its end time)

@@ -71,7 +71,7 @@
         const sheet = new CSSStyleSheet();
         sheet.replaceSync(text);
         return Array.from(sheet.cssRules).reduce((sum, rule) => sum + (rule.cssRules ? rule.cssRules.length : 1), 0);
-      } catch (e) { return 0; }
+      } catch { return 0; }
     },
 
     /* ======== THE TAB ======== */

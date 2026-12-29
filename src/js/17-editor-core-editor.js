@@ -71,7 +71,7 @@
       if (sync.isAudience) return;
       if (deck.hasAttribute('data-preview-copy')) { showToast(ui('editor.previewCopy')); return; }   // "Play from here" tab
       const audience = !boothMode.on && !narratedPlay.on && peerWindow();   // (an audience window left open after the presenter view closed: one press closes it and opens the editor)
-      if (audience) { showToast(ui('editor.notWhilePresenting'), null, { label: ui('editor.closeAudienceWindow'), run: () => { try { audience.close(); } catch (error) { /* gone already */ } setTimeout(() => { if (!peerWindow()) this.open(sceneName); }, 150); } }); return; }
+      if (audience) { showToast(ui('editor.notWhilePresenting'), null, { label: ui('editor.closeAudienceWindow'), run: () => { try { audience.close(); } catch { /* gone already */ } setTimeout(() => { if (!peerWindow()) this.open(sceneName); }, 150); } }); return; }
       if (peerWindow() || boothMode.on || narratedPlay.on) { showToast(ui('editor.notWhilePresenting')); return; }
       if (window.top !== window) showToast(ui('editor.embeddedNote'));
       closePresenterView();
@@ -216,7 +216,7 @@
             const note = sessionStorage.getItem(key);
             if (note) sessionStorage.setItem(key, JSON.stringify(Object.assign(JSON.parse(note), { discarded: true })));
           });
-        } catch (e) { /* no session storage */ }
+        } catch { /* no session storage */ }
         location.reload();
         return;
       }

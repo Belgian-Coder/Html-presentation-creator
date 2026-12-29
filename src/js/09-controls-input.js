@@ -112,7 +112,7 @@
         const result = {};
         this.ACTIONS.forEach(action => { if (data && Array.isArray(data[action])) result[action] = data[action].filter(key => typeof key === 'string' && key).slice(0, 4); });
         return result;
-      } catch (e) { return this.saveFailed ? this.learned : {}; }   // (storage blocked: what was learned in this window stays)
+      } catch { return this.saveFailed ? this.learned : {}; }   // (storage blocked: what was learned in this window stays)
     },
     /** Reads the learned keys of this browser and puts them in KEYS. */
     load() { this.learned = this.read(); this.apply(); },
@@ -121,7 +121,7 @@
       this.saveFailed = false;
       try {
         if (Object.keys(this.learned).some(action => this.learned[action].length)) localStorage.setItem(this.STORE, JSON.stringify(this.learned)); else localStorage.removeItem(this.STORE);
-      } catch (e) { this.saveFailed = true; }
+      } catch { this.saveFailed = true; }
     },
     /** KEYS = the written keys plus the learned ones; a learned key leaves the other two actions. */
     apply() {

@@ -30,5 +30,6 @@ test('a retake of an older version is recovered and a lost mark never deletes vi
   const make = getItem => Object.assign(new Function('localStorage', 'return ({ ' + member('retakeFailed') + ' });')({ getItem }), { markKey: id => id });
   const gone = make(() => null), broken = make(() => { throw new Error('blocked'); });
   assert.equal(gone.retakeFailed({ id: 'a', retakes: {} }), false);
+  assert.equal(broken.retakeFailed({ id: 'a', retakes: { marked: true } }), true);   // (storage blocked: kept as failed)
   assert.doesNotMatch(store, /forget\(.*retakeFailed/);
 });

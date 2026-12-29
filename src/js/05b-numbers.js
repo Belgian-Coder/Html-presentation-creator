@@ -17,7 +17,7 @@
     const marks = documentDecimalMark.marks || (documentDecimalMark.marks = {});
     if (!marks[lang]) {
       marks[lang] = '.';
-      try { marks[lang] = new Intl.NumberFormat(lang).format(1.5).includes(',') ? ',' : '.'; } catch (error) { /* an unknown language: English */ }
+      try { marks[lang] = new Intl.NumberFormat(lang).format(1.5).includes(',') ? ',' : '.'; } catch { /* an unknown language: English */ }
     }
     return marks[lang];
   }
@@ -50,7 +50,7 @@
     if (!found) return text;
     const [, lead, sign, whole, fraction, percent, trail] = found;
     let comma = false, gap = '';
-    try { comma = new Intl.NumberFormat(code).format(1.5).includes(','); gap = /\d[\s\u00a0\u202f]%/.test(new Intl.NumberFormat(code, { style: 'percent' }).format(.25)) ? '\u202f' : ''; } catch (error) { /* an unknown language: as written */ }
+    try { comma = new Intl.NumberFormat(code).format(1.5).includes(','); gap = /\d[\s\u00a0\u202f]%/.test(new Intl.NumberFormat(code, { style: 'percent' }).format(.25)) ? '\u202f' : ''; } catch { /* an unknown language: as written */ }
     return lead + sign + whole + (fraction ? (comma ? ',' : '.') + fraction : '') + (percent ? gap + '%' : '') + trail;
   }
   /** A number's text with a percent sign, the way the language writes it: "25%" in English and Dutch, "25 %" (a narrow space that never breaks) in French or German. */
@@ -58,7 +58,7 @@
     const lang = numberLanguage();
     if (percentText.lang !== lang) {
       let gap = '';
-      try { gap = /\d[\s\u00a0\u202f]%/.test(new Intl.NumberFormat(lang, { style: 'percent' }).format(.25)) ? '\u202f' : ''; } catch (error) { /* an unknown language: no space */ }
+      try { gap = /\d[\s\u00a0\u202f]%/.test(new Intl.NumberFormat(lang, { style: 'percent' }).format(.25)) ? '\u202f' : ''; } catch { /* an unknown language: no space */ }
       percentText.lang = lang;
       percentText.gap = gap;
     }
@@ -71,7 +71,7 @@
     const decimal = documentDecimalMark(lang), marks = numberGroupMark.marks || (numberGroupMark.marks = {}), key = lang + decimal;
     if (!marks[key]) {
       let mark = '';
-      try { mark = (/\d(\D+)\d{3}$/.exec(new Intl.NumberFormat(lang).format(1234567)) || [])[1] || ''; } catch (error) { /* an unknown language: by the decimal mark */ }
+      try { mark = (/\d(\D+)\d{3}$/.exec(new Intl.NumberFormat(lang).format(1234567)) || [])[1] || ''; } catch { /* an unknown language: by the decimal mark */ }
       marks[key] = /^\s$/.test(mark) ? '\u202f' : mark.length === 1 && mark !== decimal && /[.,']/.test(mark) ? mark : decimal === ',' ? '.' : ',';
     }
     return marks[key];
@@ -91,7 +91,7 @@
     const lang = numberLanguage(), [, minus, pre, body, post] = found, sign = pre || post;
     if (moneyText.lang !== lang) {
       let shown = '\u20ac1';
-      try { shown = new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR' }).format(1); } catch (error) { /* an unknown language: as English */ }
+      try { shown = new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR' }).format(1); } catch { /* an unknown language: as English */ }
       moneyText.lang = lang;
       moneyText.after = shown.indexOf('\u20ac') > shown.search(/\d/);
       moneyText.gap = /\u20ac[\s\u00a0\u202f]\d|\d[\s\u00a0\u202f]\u20ac/.test(shown);

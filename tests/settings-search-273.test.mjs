@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './helpers.mjs';
 
-const { settingsLooseCount, settingsScore, settingsScoreLoose, settingsMatch, withinOneEdit } = load(['foldSearchText', 'settingsSearchWords', 'settingsMatch', 'withinOneEdit', 'settingsLooseCount', 'settingsScore', 'settingsScoreLoose']);
+const { settingsLooseCount, settingsScoreLoose, settingsMatch, withinOneEdit } = load(['foldSearchText', 'settingsSearchWords', 'settingsMatch', 'withinOneEdit', 'settingsLooseCount', 'settingsScore', 'settingsScoreLoose']);
 
 test('withinOneEdit: one letter added, left out, changed or swapped', () => {
   assert.equal(withinOneEdit('captons', 'captions'), true);

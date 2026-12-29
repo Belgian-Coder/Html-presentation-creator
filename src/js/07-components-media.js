@@ -94,7 +94,7 @@
       const resume = video.resumeAt;   // back to a cue left earlier (Q&A): where it was, playing or paused (slideComponents.resumeMedia)
       video.resumeAt = null;
       if (resume && shouldPlay) {
-        try { video.currentTime = resume.time; } catch (e) { /* not loaded yet: from the start */ }
+        try { video.currentTime = resume.time; } catch { /* not loaded yet: from the start */ }
         video.playRequested = true;   // (started before: a pause made then stays, the next click does not start it again)
         if (!resume.playing) { video.pause(); return; }
         video.playRequested = false;
@@ -114,7 +114,7 @@
   function resetVideo(video) {
     video.pause();
     video.playRequested = false;
-    try { video.currentTime = mediaTrim.range(video).start; } catch (e) { /* not loaded yet */ }   // (a trimmed clip: its Start at)
+    try { video.currentTime = mediaTrim.range(video).start; } catch { /* not loaded yet */ }   // (a trimmed clip: its Start at)
   }
 
   /* ---- Video and sound follow the presenter live ----
@@ -158,7 +158,7 @@
       const video = scene.querySelectorAll(MEDIA_PLAYED)[payload.index];
       if (!video || (video.classList.contains('slide-bg-video') && !backgroundVideo.ready(video))) return;   // (this window shows the poster of a background clip: less motion, a data saver)
       const off = Math.abs((video.currentTime || 0) - payload.time);
-      if (off > (payload.playing ? 0.75 : 0.1)) { try { video.currentTime = Math.max(0, payload.time); } catch (e) { /* not loaded yet */ } }
+      if (off > (payload.playing ? 0.75 : 0.1)) { try { video.currentTime = Math.max(0, payload.time); } catch { /* not loaded yet */ } }
       // (a pause made in the presenter window stays: the next click does not start it again, updateVideos; before its own click, a pause is only the step back's reset)
       if (payload.playing || state.step >= playStepOf(video)) video.playRequested = true;
       if (payload.playing && video.paused) this.play(video);
@@ -368,7 +368,7 @@
       try {
         if (/;base64$/i.test(text.slice(0, comma))) return new TextDecoder('utf-8').decode(Uint8Array.from(atob(text.slice(comma + 1)), char => char.charCodeAt(0)));
         return decodeURIComponent(text.slice(comma + 1));
-      } catch (error) { return ''; }
+      } catch { return ''; }
     },
 
     /** The cues of a <track data-asset="…"> (its file is in `assets`, or already its src). */

@@ -252,7 +252,7 @@
       const current = this.current, end = () => runSafely('take', () => this.finish(current));
       current.segment.ms = Math.round(this.passed(current));
       setTimeout(() => { if (this.current === current) end(); }, failed ? 2500 : 15000);   // (finish runs once)
-      try { if (current.recorder.state !== 'inactive') current.recorder.stop(); } catch (error) { end(); }
+      try { if (current.recorder.state !== 'inactive') current.recorder.stop(); } catch { end(); }
     },
     /** The recorder stopped (Stop or error): the segment joins the take and the list shows. A retake replaces the old end only if it holds sound. */
     async finish(current) {
@@ -388,7 +388,7 @@
       if (!this.camera) {
         const ask = this.asking = this.asking || (this.options?.shape === 'shorts' ? shortsCamera() : cameraBubble.open());   // (one camera, also when the button is pressed twice)
         let camera;
-        try { camera = await ask; } catch (error) { if (this.asking === ask) { this.asking = null; showToast(ui('take.noCamera')); } return false; }
+        try { camera = await ask; } catch { if (this.asking === ask) { this.asking = null; showToast(ui('take.noCamera')); } return false; }
         if (this.camera !== camera) {
           if (this.asking !== ask) { cameraBubble.stop(camera); return false; }   // (turned off or let go meanwhile)
           this.asking = null;

@@ -1,7 +1,7 @@
 // F18: a "Demo:" production cue starts Demo mode, and a demo is its own YouTube chapter.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { load, until } from './helpers.mjs';
+import { load } from './helpers.mjs';
 
 const tick = () => new Promise(done => setTimeout(done, 5));
 

@@ -5,7 +5,7 @@ import { sleep } from '../.claude/skills/animated-presentation/scripts/browser.m
 
 /** The part layout233. */
 export async function layout233(ctx) {
-  const { page, evaluate, waitFor, problems, check, device, tapOn } = ctx;
+  const { evaluate, waitFor, problems, check, device, tapOn } = ctx;
   // ---- Round 233: no sideways scroll at 320 and 390 px (WCAG 1.4.10): the editor's top bar, status bar and Properties sheet fit the screen; the presenter view at 320 px keeps a focused control clear of the sticky tools (2.4.11),
   //      the notes box is named by an English element (also in a Dutch deck), and the audience-window button is 24 px high (2.5.8)
   for (const [w, h] of [[390, 844], [320, 640]]) {
@@ -50,7 +50,7 @@ export async function layout233(ctx) {
 
 /** The part phone234. */
 export async function phone234(ctx) {
-  const { here, page, evaluate, waitFor, send, problems, check, device, touch, tap, swipe, middle, index, where } = ctx;
+  const { evaluate, waitFor, problems, check, device, touch, tap, swipe, middle, index } = ctx;
   // ---- Round 234: a tap on the slide picture of a phone never moves the talk (it opens the slide full screen: pinch zooms, a swipe down closes); the words panel is a keyboard stop and its tables never send the browser back;
   //      the lying remote fits its screen in two columns; the remote's pair screen leads with the laptop step; its English lines say lang="en" in a French deck; the reading view's menu button is 44 px and its page a keyboard stop
   await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} addEventListener('pagehide', () => { try { sessionStorage.clear(); localStorage.clear(); } catch (e) {} }); 1`);   // (a part before may have left the presenter view open in this tab, and the presenting page writes its place again as it leaves: ours clears after it)
@@ -117,10 +117,9 @@ export async function phone234(ctx) {
 
 /** The part phone237. */
 export async function phone237(ctx) {
-  const { page, evaluate, waitFor, key, problems, check, device, touch, tap, swipe, middle, index, goTo } = ctx;
+  const { evaluate, waitFor, key, problems, check, device, tap, swipe, middle, index, goTo } = ctx;
   // ---- Round 237: one edge rule for the picture and the words; the full-screen slide: edges, Esc after a tap, no ring after a touch, no keyboard hint, a text equivalent, lang; the paused reading view follows its talk version
   await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
-  const stepAt = () => evaluate(`document.getElementById('slideCounter').textContent`);
   if (!await device(390, 844, '#numbers')) { problems.push('phone 237: the phone did not start'); return; }
   // D2: a tap 8 px from the left edge goes the same way on the picture and on the words
   { const start = await index();
@@ -177,7 +176,7 @@ export async function phone237(ctx) {
 
 /** The part phone241. */
 export async function phone241(ctx) {
-  const { page, evaluate, waitFor, key, problems, check, device, tap, swipe, middle, tapOn } = ctx;
+  const { evaluate, waitFor, key, problems, check, device, tap, swipe, middle, tapOn } = ctx;
   // ---- Round 241 (SH1): the full-screen slide of a phone and a tablet: end zones of a quarter of the visible slide (at least 64 px) through the margins, never the outer 24 px,
   //      a chevron in each zone clear of the hint, a swipe sideways on the screen goes on or back, a click step says its new words in the slides' language, Esc closes
   await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
@@ -252,7 +251,7 @@ export async function phone241(ctx) {
 
 /** The part whatif241. */
 export async function whatif241(ctx) {
-  const { page, evaluate, problems, check, device, tap, middle, settle } = ctx;
+  const { evaluate, problems, check, device, tap, middle, settle } = ctx;
   // ---- Round 241 final (PR11): a what-if on a phone held upright plays in the words: its slider and presets there move the slide's own, and no "turn your screen" for it
   await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
   if (!await device(390, 844, '#what-if')) { problems.push('what-if 241: the page did not start'); return; }
@@ -276,7 +275,7 @@ export async function whatif241(ctx) {
 
 /** The part phone242. */
 export async function phone242(ctx) {
-  const { page, evaluate, waitFor, key, problems, check, device, touch, tap, swipe, tapOn, settle } = ctx;
+  const { evaluate, waitFor, key, problems, check, device, tap, swipe, tapOn, settle } = ctx;
   // ---- Round 242 (phone): the what-if in the words keeps its arrow keys and says things once; the full-screen slide reads swipes along its own line, keeps its chevrons off the words, gives the focus back,
   //      keeps its arrow keys; the miniature's what-if controls are out of reach; a tap on the rest of a touch-played slide opens it
   await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
@@ -350,7 +349,7 @@ export async function phone242(ctx) {
 
 /** The part phone243. */
 export async function phone243(ctx) {
-  const { page, call, evaluate, waitFor, key, problems, check, device, tap, swipe, tapOn, where, counter, settle, goTo } = ctx;
+  const { call, evaluate, waitFor, problems, check, device, tap, swipe, tapOn, counter, settle, goTo } = ctx;
   // ---- Round 243 (phone): a what-if, poll or wheel opens LIVE in the full-screen slide (a finger drags the slider and taps a poll row on the big slide; the click state is the talk's),
   //      chevrons in the margin beyond the turned slide (P1), the hint a dark pill that fits (P2), the focus after a turn of the phone (P3) and after a finger's Close (P4),
   //      the ⋯ item and Enter on the picture (P5), one counter wording (P6), Turn before Close (P7), the live region after Close (P8)

@@ -4,7 +4,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain, englishUi } from './helpers.mjs';
 
-const slide = (name, attributes = {}) => ({ getAttribute: key => (key === 'data-name' ? name : key in attributes ? attributes[key] : null), hasAttribute: key => key in attributes });
 
 /** outputScope with versions `routes` (the test changes the list), the editor working in `view.active`. */
 function scopeWith(routes, said) {

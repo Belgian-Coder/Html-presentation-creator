@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 import { parseDocument } from './minidom.mjs';
 
-const one = (html, selector) => parseDocument('<section class="scene">' + html + '</section>').querySelector(selector);
 
 test('a full-bleed photo is an ordinary picture in another layout', () => {
   const { carryPictures } = load([['carryPictures', '17-editor-slides.js']]);

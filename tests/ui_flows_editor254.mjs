@@ -48,7 +48,6 @@ export async function editor254({ waitFor, call, evaluate, sleep, check, problem
 async function chapters({ call, evaluate, sleep, check, problems, startEditor, keyDown, deckFile }) {
   const mouse = (type, x, y, extra = {}) => call('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1, ...extra });
   const lines = `[...document.querySelectorAll('.editor-slide-list > li')]`;
-  const indexOf = name => evaluate(`${lines}.findIndex(li => li.querySelector('[data-name="${name}"]'))`);
   const line = name => `${lines}[${lines}.findIndex(li => li.querySelector('[data-name="${name}"]'))]`;
   const state = () => evaluate(`({ count: document.querySelectorAll('.editor-slide-list > li').length, steps: Number(document.querySelector('.editor').dataset.undoSteps || 0), name: document.querySelector('.editor-canvas section.scene')?.dataset.name,
     order: ${lines}.map(li => li.querySelector('.editor-thumb section.scene')?.dataset.name || ''), folded: ${lines}.filter(li => li.classList.contains('is-folded-away')).length })`);

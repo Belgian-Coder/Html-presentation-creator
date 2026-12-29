@@ -2,10 +2,10 @@
 // and fixes in the timeline, the Layers tab and the arrange tools.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, sourceOf, plain } from './helpers.mjs';
+import { load, sourceOf } from './helpers.mjs';
 import { parseDocument } from './minidom.mjs';
 
-const has = (name, file) => { try { sourceOf(name, file); return true; } catch (error) { return false; } };
+const has = (name, file) => { try { sourceOf(name, file); return true; } catch { return false; } };
 /** Loads the methods that exist (a helper the old code does not have is left out, so a test fails on what it checks). */
 const pick = (names, file, stubs) => load(names.filter(name => has(name, file)).map(name => [name, file]), stubs);
 const parsed = html => parseDocument(html).children[0];
@@ -128,8 +128,8 @@ test('Dragging the left end of a bar shorter than 50 ms never starts before the 
 
 test('A locked element keeps its settings in the Element tab, its text size and its click', () => {
   const locked = {};
-  let changes = 0, redrawn = 0;
-  const { onPanelChange } = load([['onPanelChange', '18-canvas-element-2.js']], { editor: { renderPanel: () => { redrawn++; } }, editorLayers: layers(locked), ui });
+  let changes = 0;
+  const { onPanelChange } = load([['onPanelChange', '18-canvas-element-2.js']], { editor: { renderPanel: () => {} }, editorLayers: layers(locked), ui });
   const nothing = () => ({});
   onPanelChange.call({
     selected: locked, panelChangeElsewhere: () => false, refusedTyped: () => false, change: () => { changes++; }, withPlaceFollowUps: (element, name, run) => run,

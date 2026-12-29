@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { BANNER, ROOT, workspace, built, unstamped, assertSamePage } from './extract-helpers.mjs';
+import { BANNER, ROOT, workspace, built, assertSamePage } from './extract-helpers.mjs';
 
 test('extract: title, theme, an added slide and a removed slide', () => {
   const w = workspace();

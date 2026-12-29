@@ -1,7 +1,6 @@
 """Round 336c: the last tool findings: deck.py's notes, media, effects, clicks, renames and title translation; the finder and lints; some texts."""
 import json
 import os
-import re
 import sys
 import unittest
 

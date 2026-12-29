@@ -274,7 +274,7 @@
     keyframesNamed(name) {
       for (const sheet of Array.from(document.styleSheets)) {
         let rules;
-        try { rules = sheet.cssRules; } catch (e) { continue; }
+        try { rules = sheet.cssRules; } catch { continue; }
         const rule = Array.from(rules).find(item => item instanceof CSSKeyframesRule && item.name === name);
         if (!rule) continue;
         const frames = [];
@@ -313,11 +313,11 @@
       const mode = this.appearOf(element).mode;
       if (mode === 'always') return;
       if (mode !== 'slide' && element.getAttribute('data-reveal-effect') === 'tick') {   // Gets ticked: its ✓ pops into the box (the ::before)
-        try { element.animate([{ scale: .6 }, { scale: 1.2 }, { scale: 1 }], { pseudoElement: '::before', duration: 400, easing: 'ease-out' }); } catch (error) { /* an older browser: it stays ticked */ }
+        try { element.animate([{ scale: .6 }, { scale: 1.2 }, { scale: 1 }], { pseudoElement: '::before', duration: 400, easing: 'ease-out' }); } catch { /* an older browser: it stays ticked */ }
         return;
       }
       if (mode !== 'slide' && element.getAttribute('data-reveal-effect') === 'circled') {   // Gets circled: its ring (the ::after) draws itself
-        try { element.animate({ '--circle-drawn': ['0%', '100%'] }, { pseudoElement: '::after', duration: 900, easing: 'cubic-bezier(.2, .75, .2, 1)' }); } catch (error) { /* an older browser: the ring stays whole */ }
+        try { element.animate({ '--circle-drawn': ['0%', '100%'] }, { pseudoElement: '::after', duration: 900, easing: 'cubic-bezier(.2, .75, .2, 1)' }); } catch { /* an older browser: the ring stays whole */ }
         return;
       }
       editorTools.makeTimingProbe();
@@ -373,7 +373,7 @@
       const animations = parts.map(part => {
         const timing = { duration: Math.max(slowedDown ? 400 : 1, part.duration), delay: part.delay, fill: 'backwards', easing: part.easing || 'ease' };
         try { return element.animate(part.keyframes, timing); }
-        catch (e) { delete timing.easing; return element.animate(part.keyframes, timing); }   // an easing the animation cannot take
+        catch { delete timing.easing; return element.animate(part.keyframes, timing); }   // an easing the animation cannot take
       });
       const preview = { element, animations };
       this.previewing = preview;

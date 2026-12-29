@@ -97,7 +97,7 @@
       let text;
       try {
         text = base64 ? new TextDecoder().decode(Uint8Array.from(atob(dataUrl.slice(at + 1)), char => char.charCodeAt(0))) : decodeURIComponent(dataUrl.slice(at + 1));
-      } catch (error) { return dataUrl; }
+      } catch { return dataUrl; }
       const cleaned = this.svgCleaned(text);
       if (cleaned === text) return dataUrl;
       let body;
@@ -167,7 +167,7 @@
         try {
           const context = document.createElement('canvas').getContext('2d', { colorSpace: 'display-p3' });
           this.p3Drawn = !!context && typeof context.getContextAttributes === 'function' && context.getContextAttributes().colorSpace === 'display-p3';
-        } catch (error) { this.p3Drawn = false; }
+        } catch { this.p3Drawn = false; }
       }
       return this.p3Drawn;
     },
@@ -178,7 +178,7 @@
       try {
         if (how === 'element') throw new Error('a picture element');
         return await createImageBitmap(blob, resize ? { resizeWidth: w, resizeHeight: h, resizeQuality: how } : {});
-      } catch (error) {
+      } catch {
         const image = new Image(), url = URL.createObjectURL(blob);
         try { image.src = url; await image.decode(); } finally { URL.revokeObjectURL(url); }
         return image;

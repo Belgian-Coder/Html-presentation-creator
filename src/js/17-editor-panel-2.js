@@ -8,7 +8,7 @@
       this.setFolded(head, folded);
       const all = this.foldedSections();
       all[head.dataset.section] = folded;
-      try { localStorage.setItem('presentation-editor.folded', JSON.stringify(all)); } catch (e) { /* not remembered */ }
+      try { localStorage.setItem('presentation-editor.folded', JSON.stringify(all)); } catch { /* not remembered */ }
     },
     /** Opens the folded section a field sits in (Ctrl+K found it there), without remembering it. */
     unfoldAround(control) {
