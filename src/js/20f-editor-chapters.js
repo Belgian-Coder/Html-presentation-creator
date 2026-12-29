@@ -166,7 +166,7 @@
       const finish = (keep, byKey) => {
         if (finished) return;
         finished = true;
-        const value = field.value.replace(/\s+/g, ' ').trim();
+        const value = field.value.replace(/[^\S\u00a0\u202f]+/g, ' ').trim();   // (non-breaking spaces stay: French spacing)
         field.remove();
         if (keep && (value || byKey)) runSafely('rename chapter', () => this.renameRun(first, value));
         const back = editor.element.querySelector('.editor-slide-list > li[tabindex="0"]');
@@ -203,7 +203,7 @@
     },
     /** The Slide tab's Chapter field changed to `value`: the whole chapter is renamed, or only this slide when `choice` (the select of titleScopeHtml) says so or the name is emptied; one undo step. */
     retitle(scene, value, choice) {
-      const name = String(value).replace(/\s+/g, ' ').trim();
+      const name = String(value).replace(/[^\S\u00a0\u202f]+/g, ' ').trim();
       if (name && !(choice && choice.value === 'slide')) { this.renameRun(scene, name); return; }
       editor.edit(() => editorLanguages.writeTitle(scene, name ? name : value), { node: scene });
     },

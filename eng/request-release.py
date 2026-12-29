@@ -37,16 +37,13 @@ MODES = ("validate", "package", "upload")
 RETAIN_RUNS = 20
 ARCHIVE_PREFIX = "archived-"
 QUEUE_POLL_SECONDS = 60
-# --host auto moves a host behind the others when its CPU load is at or above
-# this percentage or its available memory is below this many GiB.
+# --host auto prefers a host below these: CPU load in percent, available memory in GiB.
+# They only choose the order. A loaded host never refuses or delays a build (owner, 2026-12-28).
 LOAD_LIMITS = {"cpu": 70.0, "freeGiB": 8.0}
-# When every allowed host is over LOAD_LIMITS, wait up to this long (--load-wait-seconds)
-# for one to calm down before starting on the least loaded one anyway.
+# The longest wait for a build slot on a faster host (--load-wait-seconds); see FASTER_WAIT_SECONDS.
 LOAD_WAIT_SECONDS = 1800
 # The workstation VM is by far the slowest executor (19 minutes instead of 2 for the same
-# suite), so "auto" first waits FASTER_WAIT_SECONDS for a faster host that is only busy for now.
-# While the slowest host is over LOAD_LIMITS itself, it waits on until the queue limit: a build
-# there once took 95 minutes instead of 14 and held the only build slot of that host.
+# suite), so "auto" first waits FASTER_WAIT_SECONDS for a faster host whose build slots are all taken.
 SLOWEST_HOST = "windows11-vm"
 PINNED_MODES = ("validate", "package")
 CLIENT_SOURCE = None  # set when a request starts, so an edit made while it waits cannot reach the executor
@@ -122,16 +119,8 @@ class ConnectionLost(RequestError):
     HostUnavailable: no retry, no other host, no "notTaken"."""
 
 
-class HostLoaded(Exception):
-    """Every allowed host is over LOAD_LIMITS; waiting a while may give a calmer host."""
-
-
-class FasterHostBusy(HostLoaded):
-    """Only the slowest host is free; a faster one is reachable but loaded or busy for now."""
-
-    def __init__(self, message, slowest_overloaded=False):
-        super().__init__(message)
-        self.slowest_overloaded = slowest_overloaded
+class FasterHostBusy(Exception):
+    """Only the slowest host is free; a faster one is reachable but its build slots are taken."""
 
 
 def busy_refusal(message):
@@ -1483,46 +1472,30 @@ def overloaded(load):
 
 
 def faster_wait_active(args):
-    # Not tied to load_wait_over: after that wait, a loaded faster host may start, the slowest still comes last.
     return (getattr(args, "load_wait_seconds", 0) or 0) > 0 and not getattr(args, "faster_wait_over", False)
 
 
-def load_wait_active(args):
-    return (getattr(args, "load_wait_seconds", 0) or 0) > 0 and not getattr(args, "load_wait_over", False)
-
-
 def queued(run_once, args, label):
-    """Retry run_once while every candidate is busy, up to --queue-seconds (a local queue),
-    and while every candidate is overloaded, up to --load-wait-seconds."""
+    """Retry run_once while every candidate has its build slots taken, up to --queue-seconds (a local queue)."""
     start = time.monotonic()
     deadline = start + max(0, getattr(args, "queue_seconds", 0) or 0)
     load_deadline = start + max(0, getattr(args, "load_wait_seconds", 0) or 0)
     faster_deadline = min(load_deadline, start + FASTER_WAIT_SECONDS)
     if deadline > start:
         faster_deadline = min(faster_deadline, deadline)
-    announced = load_announced = faster_announced = False
+    announced = faster_announced = False
     while True:
-        args.waiting_since = start if announced or load_announced or faster_announced else None
+        args.waiting_since = start if announced or faster_announced else None
         try:
             return run_once()
         except FasterHostBusy as exc:
-            limit = max(faster_deadline, deadline) if exc.slowest_overloaded else faster_deadline
-            if time.monotonic() + QUEUE_POLL_SECONDS > limit:
+            if time.monotonic() + QUEUE_POLL_SECONDS > faster_deadline:
                 args.faster_wait_over = True
                 print(json.dumps({"fasterWaitOver": label, "reason": str(exc)}), file=sys.stderr)
                 continue
             if not faster_announced:
                 print(json.dumps({"waitingForFasterHost": label, "reason": str(exc), "pollSeconds": QUEUE_POLL_SECONDS}), file=sys.stderr)
                 faster_announced = True
-            time.sleep(QUEUE_POLL_SECONDS)
-        except HostLoaded as exc:
-            if time.monotonic() + QUEUE_POLL_SECONDS > load_deadline:
-                args.load_wait_over = True
-                print(json.dumps({"loadWaitOver": label, "reason": str(exc)}), file=sys.stderr)
-                continue
-            if not load_announced:
-                print(json.dumps({"waitingForLoad": label, "reason": str(exc), "pollSeconds": QUEUE_POLL_SECONDS}), file=sys.stderr)
-                load_announced = True
             time.sleep(QUEUE_POLL_SECONDS)
         except HostBusy as exc:
             if time.monotonic() + QUEUE_POLL_SECONDS > deadline:
@@ -1577,8 +1550,8 @@ def dispatch_auto(root, args, plan):
 
 
 def dispatch_auto_once(root, args, plan):
-    """Fastest host first (owner priority); skip hosts that are offline, too loaded or
-    cannot start the request. When every reachable host is loaded, use the least loaded."""
+    """Fastest host first (owner priority), a loaded one after the others and the slowest last;
+    skip hosts that are offline or cannot start the request. Load never makes a build wait."""
     attempts = []
     reachable = []
     for host in plan["hostCandidates"]:
@@ -1587,22 +1560,18 @@ def dispatch_auto_once(root, args, plan):
             continue
         load = host_load(host, args.ssh_config)
         reachable.append((host, load))
-    # Loaded hosts move to the end, least loaded first and the slowest last; they are used only when no
-    # host with spare capacity could start the request.
-    busy = sorted((x for x in reachable if overloaded(x[1])), key=lambda x: (x[0] == SLOWEST_HOST, x[1]["cpu"], -x[1]["freeGiB"]))
-    if reachable and len(busy) == len(reachable) and load_wait_active(args):
-        raise HostLoaded("every allowed host is over the load limit: " + json.dumps(dict(reachable)))
-    order = [h for h, load in reachable if not overloaded(load)] + [h for h, _ in busy]
+    # The slowest host stays last: a loaded fast host still finishes sooner.
+    busy = sorted((x for x in reachable if overloaded(x[1])), key=lambda x: (x[1]["cpu"], -x[1]["freeGiB"]))
+    order = sorted([h for h, load in reachable if not overloaded(load)] + [h for h, _ in busy], key=lambda h: h == SLOWEST_HOST)
     loads = dict(reachable)
     for host, load in busy:
         print(json.dumps({"autoDeprioritized": host, "load": load}), file=sys.stderr)
     for host in order:
-        waiting = [h for h, _ in busy if h != SLOWEST_HOST] + [a["host"] for a in attempts if a["status"] == "busy"]
+        waiting = [a["host"] for a in attempts if a["status"] == "busy"]
         # After an unclear start on another host, trying again could run the same build twice there.
         unclear = any(a["status"] == "unavailable" for a in attempts)
         if host == SLOWEST_HOST and waiting and not unclear and faster_wait_active(args):
-            raise FasterHostBusy(f"{', '.join(waiting)} is only busy for now: " + json.dumps({"load": loads, "attempts": attempts}),
-                                 slowest_overloaded=overloaded(loads[host]))
+            raise FasterHostBusy(f"{', '.join(waiting)} is only busy for now: " + json.dumps({"load": loads, "attempts": attempts}))
         host_plan = resolve_plan(root, args, host_override=host)
         try:
             result = dispatch_announced(root, args, host_plan)
@@ -1620,11 +1589,7 @@ def dispatch_auto_once(root, args, plan):
 
 
 def dispatch_fixed_once(root, args, plan):
-    """One allowed host: wait (via queued) while it is overloaded, then dispatch."""
-    if load_wait_active(args):
-        load = host_load(plan["host"], args.ssh_config)
-        if overloaded(load):
-            raise HostLoaded(f"{plan['host']} is over the load limit: " + json.dumps(load))
+    """One allowed host: it starts, however loaded it is."""
     return dispatch_announced(root, args, plan)
 
 
@@ -1637,7 +1602,7 @@ def main(argv=None):
     parser.add_argument("--queue-seconds", type=int, default=0,
                         help="When every allowed host is busy, wait and retry for up to this many seconds (0 = fail at once)")
     parser.add_argument("--load-wait-seconds", type=int, default=LOAD_WAIT_SECONDS,
-                        help="When every allowed host is over the load limit, wait up to this many seconds for one to calm down, then start on the least loaded (0 = no wait)")
+                        help="The longest wait for a build slot on a faster host before the slowest one starts (0 = no wait). Load alone never waits")
     parser.add_argument("--no-reuse", action="store_true",
                         help="Always run validate/package even if a matching earlier package exists on the executor")
     parser.add_argument("--commit")
