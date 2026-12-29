@@ -5,6 +5,7 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 ## Next release
 
 - Editor on a phone or tablet: the Speaker notes box grows with its words, so no line is cut in half.
+- Settings, Rehearsals: Start rehearsal looks like the main button also when there are saved runs.
 
 ## 1.0.29 (29 December 2026)
 
