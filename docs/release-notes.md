@@ -4,8 +4,12 @@ What changed in `Presentation.html` and the skill for AI assistants, newest firs
 
 ## Next release
 
+## 1.0.28 (29 December 2026)
+
 - Rehearsals: a line says what the bars on the slide cards mean, and on a phone the compared run's date is no longer cut off.
 - Browser checks of the skill end with an error at once when the page crashes or closes, in place of waiting.
+- Rehearsals: a speaker's plan, last run and average cover the same slides, and the line says how many when the last run did not reach them all.
+- French non-breaking spaces stay when a chapter is renamed or a translation is imported.
 
 ## 1.0.27 (29 December 2026)
 
