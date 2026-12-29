@@ -1,7 +1,7 @@
 // Unit tests of the rehearsal numbers (rehearsals: measured, averages, runStatus, statusOf, deltaText, shortTime).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, plain } from './helpers.mjs';
+import { englishUi, load, plain } from './helpers.mjs';
 
 const route = { sequence: null };   // (talkRoutes: the full talk, unless a test presents a version)
 const { rehearsals } = load(['formatMinutesSeconds', 'hasOwn', 'rehearsals'], { CONFIG: { pace: { slideMarginMs: 10000 } }, talkRoutes: route, scenes: ['a', 'b', 'c', 'd'].map(name => ({ dataset: { name } })) });
@@ -74,10 +74,13 @@ test('planTimes (round 252): while a talk version is presented only its slides g
 
 test('renderSpeakers (B216): plan, last run and average compare the same slides, those the speaker\'s latest run reached', () => {
   const lines = [];
-  const view = load(['formatMinutesSeconds', 'hasOwn', 'rehearsals'], {
-    ui: (key, values) => key + ' ' + Object.values(values).join(' '), addNode: (parent, tag, classes, text) => { if (tag === 'li') lines.push(text); return { dataset: {} }; },
-  }).rehearsals;
-  const slides = ['a', 'b'].map(name => ({ name, speaker: 'Anna', planSeconds: 60 }));
-  view.renderSpeakers({}, slides, [{ slides: { a: { ms: 90000 }, b: { ms: 90000 } } }, { slides: { a: { ms: 70000 } } }]);
-  assert.deepEqual(lines, ['rehearse.speakerLine Anna 1:00 1:10 1:20 2 rehearse.reachedOf 1 2']);
+  const view = load(['formatMinutesSeconds', 'hasOwn', 'rehearsals'], { ui: englishUi, addNode: (parent, tag, classes, text) => { if (tag === 'li') lines.push(text); return { dataset: {} }; } }).rehearsals;
+  const slides = ['Anna', 'Anna', 'Anna', 'Ben', 'Cara'].map((speaker, at) => ({ name: 'abcde'[at], speaker, planSeconds: 60 }));
+  view.renderSpeakers({}, slides, [
+    { slides: { a: { ms: 90000 }, b: { ms: 90000 }, c: { ms: 90000 } } },
+    { slides: { a: { ms: 30000 } } },   // (misses b: not in Anna's average)
+    { slides: { a: { ms: 70000 }, b: { ms: 70000 } } },
+    { slides: { d: { ms: 20000 } } },   // (the newest run skips Anna; no run reaches Cara)
+  ]);
+  assert.deepEqual(lines, ['Anna: plan 2:00 · last run 2:20 · average 2:40 (2 runs) (2 of 3 slides)', 'Ben: plan 1:00 · last run 0:20 (1 run)', 'Cara: plan 1:00']);
 });
