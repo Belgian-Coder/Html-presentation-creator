@@ -54,6 +54,16 @@ test('Translations: Copy gives the notes the original as it is, formatting and a
   assert.equal(notes.translations.nl, notes.words);
 });
 
+test('Importing an unchanged picture description preserves its spaces without an undo step', () => {
+  const { languages, made } = setUp({ showToast() {} });
+  const picture = element('Room  2', 'Zaal  2');
+  const row = { element: picture, kind: 'alt', id: 's#1', scene: {} };
+  Object.assign(languages, { rows: () => [row], list: () => [{ code: 'nl' }], say() {} });
+  languages.importText('id,kind,nl\ns#1,alt,"Zaal  2"', 'words.csv');
+  assert.equal(made.edits, 0);
+  assert.equal(picture.translations.nl, 'Zaal  2');
+});
+
 test('Translations: an imported notes file keeps the formatting of the translation', () => {
   const said = [];
   const { languages, made } = setUp({ showToast() {}, askToConfirm: () => true });

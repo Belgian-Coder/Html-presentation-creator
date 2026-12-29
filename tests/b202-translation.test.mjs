@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './helpers.mjs';
+import { parseDocument } from './minidom.mjs';
 
 const translation = load([
   'TRANSLATE_KEEP_WHOLE', 'TRANSLATE_VOID', 'TRANSLATE_PLACEHOLDER', 'TRANSLATE_KEPT_PATTERNS',
@@ -155,4 +156,46 @@ test('I42: importing a French translation keeps U+00A0 updates in a title, a pic
     }, 'ignored', 'fr.xlf');
     assert.deepEqual(stored, ['Gare\u00a0: entrée\u00a0?'], kind);
   }
+});
+
+test('an imported French chapter name is the same on every slide, also when the first slide had none', () => {
+  const slide = french => {
+    const values = new Map([['data-title', 'What next?'], ...(french ? [['data-tr-fr', french]] : [])]);
+    return { localName: 'section', getAttribute: name => values.get(name) ?? null, setAttribute: (name, value) => values.set(name, value) };
+  };
+  const slides = [slide(), slide('Et ensuite ?')], name = 'Et ensuite\u202f?';
+  const { store, sameWords, chapterOf, fromText, importText } = load([
+    ['store', '17-editor-languages.js'], ['sameWords', '17-editor-languages.js'], ['chapterOf', '17-editor-languages.js'],
+    ['fromText', '17-editor-languages.js'], ['importText', '17-editor-languages-3.js'],
+  ], {
+    editor: { nextLabel: null, changedNodes: new Set(), modelScenes: () => slides, edit: change => change() },
+    deckLanguages: { readUnit: scene => scene.getAttribute('data-title'), translationOf: (scene, code) => scene.getAttribute('data-tr-' + code) },
+    translationMarks: { ATTRIBUTE: 'data-trans-state', note() {} }, unmarkTranslated() {}, ui: key => key, showToast() {},
+  });
+  importText.call({
+    target: 'fr', store, sameWords, chapterOf, fromText, sameHtml: () => false, toText: (_kind, value) => value,
+    markLiterals: data => data, list: () => [{ code: 'fr', name: 'Français' }], say() {},
+    readFile: () => ({ code: 'fr', entries: slides.map((_slide, at) => ({ id: 's' + at + '#1', kind: 'title', original: 'What next?', text: name })) }),
+    rows: () => slides.map((element, at) => ({ id: 's' + at + '#1', scene: element, element, kind: 'title' })),
+  }, 'ignored', 'fr.xlf');
+  assert.deepEqual(slides.map(scene => scene.getAttribute('data-tr-fr')), [name, name]);
+});
+
+test('restoreFromCanvas keeps non-breaking space edits in picture descriptions and chart callouts', () => {
+  const { restoreFromCanvas } = load([['restoreFromCanvas', '17-editor-languages-canvas.js']], {
+    deckLanguages: {
+      readUnit: element => element.getAttribute(element.localName === 'img' ? 'alt' : 'data-note') || '',
+      writeUnit: (element, value) => element.setAttribute(element.localName === 'img' ? 'alt' : 'data-note', value),
+      translationOf: (element, code) => element.getAttribute('data-tr-' + code),
+    },
+    unmarkTranslated() {},
+    translationMarks: { note() {} },
+  });
+  const doc = parseDocument('<section><img alt="Gare\u00a0: entrée\u202f?" data-tr-orig="Station: open?" data-tr-fr="Gare : entrée ?"><td data-note="Gare\u00a0: entrée\u202f?" data-tr-orig="Station: open?" data-tr-fr="Gare : entrée ?"></td></section>');
+  const copy = doc.querySelector('section');
+  restoreFromCanvas.call({ code: () => 'fr' }, copy);
+  assert.equal(copy.querySelector('img').getAttribute('data-tr-fr'), 'Gare\u00a0: entrée\u202f?');
+  assert.equal(copy.querySelector('img').getAttribute('alt'), 'Station: open?');
+  assert.equal(copy.querySelector('td').getAttribute('data-tr-fr'), 'Gare\u00a0: entrée\u202f?');
+  assert.equal(copy.querySelector('td').getAttribute('data-note'), 'Station: open?');
 });

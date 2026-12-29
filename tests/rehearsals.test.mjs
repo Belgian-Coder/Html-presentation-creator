@@ -1,7 +1,7 @@
 // Unit tests of the rehearsal numbers (rehearsals: measured, averages, runStatus, statusOf, deltaText, shortTime).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { englishUi, load, plain } from './helpers.mjs';
+import { englishUi, load, plain, readRepo } from './helpers.mjs';
 
 const route = { sequence: null };   // (talkRoutes: the full talk, unless a test presents a version)
 const { rehearsals } = load(['formatMinutesSeconds', 'hasOwn', 'rehearsals'], { CONFIG: { pace: { slideMarginMs: 10000 } }, talkRoutes: route, scenes: ['a', 'b', 'c', 'd'].map(name => ({ dataset: { name } })) });
@@ -83,4 +83,32 @@ test('renderSpeakers (B216): plan, last run and average compare the same slides,
     { slides: { d: { ms: 20000 } } },   // (the newest run skips Anna; no run reaches Cara)
   ]);
   assert.deepEqual(lines, ['Anna: plan 2:00 · last run 2:20 · average 2:40 (2 runs) (2 of 3 slides)', 'Ben: plan 1:00 · last run 0:20 (1 run)', 'Cara: plan 1:00']);
+});
+
+test('renderView (I48): places the bar legend directly before the slide cards', () => {
+  const nodes = [];
+  const make = (parent, tag, classes, text) => {
+    nodes.push([tag, classes, text]);
+    return { tag, classes, text, dataset: {}, addEventListener() {} };
+  };
+  const view = load(['formatMinutesSeconds', 'hasOwn', 'rehearsals'], {
+    ui: englishUi, addNode: make, editorIsOpen: () => false,
+    talkRoutes: { activeName: () => '', activeId: () => '' },
+    rehearsalAudio: { decorate() {} },
+  }).rehearsals;
+  Object.assign(view, {
+    shownRuns: () => [{ at: 1, slides: { a: { ms: 60000 } } }],
+    slideList: () => [{ name: 'a', planSeconds: 60 }],
+    averages: () => ({}), measured: () => ({}), renderSpeakers() {}, drawPicked() {}, renderSlideRow() {}, markPicked() {}, renderOptions() {},
+  });
+  view.renderView({}, false);
+  const at = nodes.findIndex(([tag, classes]) => tag === 'p' && classes === 'rehearsal-legend');
+  assert.ok(at >= 0, 'expected a .rehearsal-legend paragraph');
+  assert.equal(nodes[at][2], englishUi('rehearse.barsLegend'));
+  assert.deepEqual(nodes[at + 1], ['div', 'rehearsal-slides', undefined]);
+});
+
+test('settings-rehearsals.css (I48): phone layout stacks the run label above its strip', () => {
+  const media = readRepo('src/css/settings-rehearsals.css').split('\n').find(line => line.startsWith('@media (max-width: 520px)')) || '';
+  assert.match(media, /\.rehearsal-strip \{ grid-template-columns: minmax\(0, 1fr\); gap: 2px; \}/);
 });

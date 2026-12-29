@@ -222,17 +222,24 @@ test('renaming a chapter keeps the non-breaking spaces of its French name', () =
   const head = { scrollIntoView() {}, getBoundingClientRect: box };
   const host = { querySelectorAll: () => [], getBoundingClientRect: box, clientLeft: 0, clientTop: 0, scrollTop: 0, clientWidth: 300, appendChild() {} };
   const list = { parentElement: host, children: [{ querySelector: () => head }] };
-  const { rename, retitle } = load([['rename', '20f-editor-chapters.js'], ['retitle', '20f-editor-chapters.js']], {
+  const scenes = [french, 'Et ensuite ?'].map(title => ({ title, getAttribute: () => 'chapter' }));
+  const { rename, retitle, renameRun } = load([['rename', '20f-editor-chapters.js'], ['retitle', '20f-editor-chapters.js'], ['renameRun', '20f-editor-chapters.js']], {
     ui, chapterRunAt: () => 0,
     document: { createElement: () => field, activeElement: null, body: null },
-    editorLanguages: { code: () => 'fr', originalCode: () => 'en', titleOf: () => french },
-    editor: { modelScenes: () => [{}], element: { querySelector: selector => (selector === '.editor-slide-list' ? list : null) } },
+    editorLanguages: { code: () => 'fr', titleOf: scene => scene.title, writeTitle: (scene, value) => { scene.title = value; } },
+    editor: { modelScenes: () => scenes, changed() {}, edit: work => { renamed.push('edit'); work(); },
+      element: { querySelector: selector => (selector === '.editor-slide-list' ? list : null) } },
   });
-  const chapters = { runs: () => [{ first: 0, last: 0 }], renameRun: (scene, name) => renamed.push(name) };
+  const chapters = { runs: () => [{ first: 0, last: 1 }], folds: () => new Set(), renameRun };
   rename.call(chapters, 0);
   listeners.keydown({ key: 'Enter', stopPropagation() {}, preventDefault() {} });
-  assert.deepEqual(renamed, [french]);
-  renamed.length = 0;
-  retitle.call(chapters, {}, '  Et   ensuite\u202f? ', null);
-  assert.deepEqual(renamed, [french]);
+  assert.deepEqual(renamed, []);
+  assert.equal(scenes[1].title, 'Et ensuite ?');
+  rename.call(chapters, 0);
+  field.value = '  Où   aller\u00a0: ensuite\u202f? ';
+  listeners.keydown({ key: 'Enter', stopPropagation() {}, preventDefault() {} });
+  assert.deepEqual(renamed, ['edit']);
+  assert.equal(scenes[1].title, 'Où aller\u00a0: ensuite\u202f?');
+  retitle.call(chapters, scenes[0], '  Et   ensuite\u202f? ', null);
+  assert.equal(scenes[1].title, french);
 });
