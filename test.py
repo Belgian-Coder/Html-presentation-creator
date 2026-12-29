@@ -20,6 +20,7 @@ it fails. A part whose browser crashed, closed or disconnected fails the run at 
 Every lap (seconds; for a part also its page loads, sleeps and waits) goes to .work/laps.json. Standard library only.
 To run some parts yourself: UI_FLOWS_ONLY=a,b node tests/ui_flows.mjs (TOUCH_FLOWS_ONLY for touch_flows; TEST_LAPS=1 prints the laps).
 """
+import contextlib
 import json
 import os
 import queue
@@ -89,6 +90,26 @@ def run_all(steps, workers=None, stagger=STAGGER):
                 if 'WARN' in line:
                     print(line, flush=True)
     return passed
+
+
+@contextlib.contextmanager
+def keep_base():
+    """scripts/checks.json compares with origin/main, which the copy that a build computer tests does not have (scripts/check.py
+    is then red). Names it for this run only, as the local main when there is one (tools/lint_*.py prefer origin/main), else HEAD."""
+    def git(*args):
+        command = ['git', '-c', 'safe.directory=%s' % ROOT.replace(os.sep, '/'), *args]
+        return subprocess.run(command, cwd=ROOT, check=False, capture_output=True).returncode
+
+    ref, named = 'refs/remotes/origin/main', None
+    if git('rev-parse', '-q', '--verify', ref):
+        target = 'HEAD' if git('rev-parse', '-q', '--verify', 'main') else 'main'
+        if not git('update-ref', ref, target, ''):   # ('': only when there is still none)
+            named = target
+    try:
+        yield
+    finally:
+        if named:
+            git('update-ref', '-d', ref, named)   # (kept when a fetch moved it)
 
 
 def flow_parts(kind):
@@ -309,7 +330,9 @@ def main():
         ('analyzers: Ruff and Biome (scripts/check.py)', [sys.executable, os.path.join(ROOT, 'scripts', 'check.py')]),
     ]
     steps = len(quick)
-    if not run_all(quick, stagger=0):   # (the quick steps need no stagger: it is for the browsers' start)
+    with keep_base():
+        passed = run_all(quick, stagger=0)   # (the quick steps need no stagger: it is for the browsers' start)
+    if not passed:
         return 1
     slow = []
     if '--quick' not in sys.argv:

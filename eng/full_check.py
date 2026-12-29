@@ -3,7 +3,6 @@
 
 On a failure the names of the failed steps go to the file named in BUILD_RELEASE_FAILED_TESTS (eng/build.py prints them). Standard library only."""
 import argparse
-import contextlib
 import glob
 import os
 import re
@@ -41,21 +40,6 @@ def node_folder():
     return os.path.dirname(found[-1]) if found else ''
 
 
-@contextlib.contextmanager
-def keep_base():
-    """The builder's clone has no origin/main, which scripts/checks.json compares with: name it for this run only (the clone is used again for later commits)."""
-    git = ['git', '-c', 'safe.directory=%s' % ROOT.replace(os.sep, '/')]
-    ref = 'refs/remotes/origin/main'
-    missing = subprocess.run(git + ['rev-parse', '-q', '--verify', ref], cwd=ROOT, check=False, capture_output=True).returncode
-    if missing:
-        subprocess.run(git + ['update-ref', ref, 'HEAD', ''], cwd=ROOT, check=True)   # ('': only when there is still none)
-    try:
-        yield
-    finally:
-        if missing:
-            subprocess.run(git + ['update-ref', '-d', ref, 'HEAD'], cwd=ROOT, check=False)   # (kept when a fetch moved it)
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--workers', type=int, required=True)
@@ -68,7 +52,7 @@ def main():
         env['PATH'] = folder + os.pathsep + env.get('PATH', '')
     os.makedirs(args.output, exist_ok=True)
     path = os.path.join(args.output, 'full-check.log')
-    with keep_base(), open(path, 'w', encoding='utf-8') as log:
+    with open(path, 'w', encoding='utf-8') as log:
         code = subprocess.run([sys.executable, '-B', 'test.py', '--full'], cwd=ROOT, env=env, check=False, stdout=log, stderr=subprocess.STDOUT).returncode
     names = os.environ.get('BUILD_RELEASE_FAILED_TESTS')
     if code and names:
