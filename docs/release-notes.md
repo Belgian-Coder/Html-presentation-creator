@@ -2,12 +2,13 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
-## Next release
+## 1.0.26 (29 December 2026)
 
 - The *All slides* list on a phone shows slide 7's preset buttons once, no longer printed over each other.
 - *New slide*: the ten layout categories fit on one row on a laptop screen.
-- *Earlier versions*: when another window replaced or removed a version, Restore and Download say so and the list redraws.
-- French translations keep their non-breaking spaces in slide titles, picture descriptions and chart callouts.
+- *Earlier versions*: when another window replaced or removed a version, you are told and the list redraws; a list you closed stays closed.
+- The skill's `deck.py` works again on the newest Python versions.
+- French translations keep their non-breaking spaces in slide titles, picture descriptions and chart callouts, and a new slide joins its chapter.
 
 ## 1.0.25 (28 December 2026)
 

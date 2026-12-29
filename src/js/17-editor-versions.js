@@ -289,23 +289,24 @@
         if (database) database.close();
       }
     },
-    /** Why Restore or Download did nothing; an outdated list, still open, is redrawn. */
+    /** Why Restore/Download did nothing; an open, outdated list is redrawn. */
     async sayUnread(why, row) {
       showToast(ui(why.key || 'editor.versionsUnreadable'));
-      if (why.key && row.isConnected && !row.closest('.editor-dialog').hidden) await this.open();
+      if (why.key && row.isConnected && !row.closest('.editor-dialog').hidden) await this.open(row);
     },
-    /** File > Earlier versions…: the window with the kept versions, newest first. */
-    async open() {
+    /** File > Earlier versions…: kept versions, newest first. */
+    async open(row) {
       let entries = null;
       try {
         const database = await this.openDatabase();
         try { entries = await idbRun(database, ['meta', 'data'], 'readonly', metaStore => metaStore.getAll()); } finally { database.close(); }
       } catch (error) { /* a private window, or blocked site data */ }
+      if (row && (!row.isConnected || row.closest('.editor-dialog').hidden)) return;
       if (!entries) { showToast(ui('editor.versionsNone')); return; }
-      const others = this.otherCopyPins(entries).sort((a, b) => b.at - a.at);   // (kept ones of another copy with the same deck id: apart, below)
+      const others = this.otherCopyPins(entries).sort((a, b) => b.at - a.at);   // (kept ones of another copy of this deck id: below)
       entries = this.ofThisFile(entries);   // (not those of another copy with the same deck id)
       entries.sort((a, b) => b.at - a.at);
-      const changes = new Map(entries.map((meta, number) => [meta, this.changeText(meta, entries[number + 1])]));   // (each compared with the next older version)
+      const changes = new Map(entries.map((meta, number) => [meta, this.changeText(meta, entries[number + 1])]));   // (vs the next older)
       const oldest = entries[entries.length - 1];
       entries = entries.filter(meta => meta.pin).concat(entries.filter(meta => !meta.pin));   // the kept versions on top
       const dialog = editor.openDialog(ui('editor.versionsTitle'), { close: true, icon: 'history' });
@@ -387,7 +388,7 @@
         text.appendChild(note);
       }
       button('pin', 'pen', 'versions.rename').addEventListener('click', () => this.askPin(row, meta));
-      button('unpin', 'close', 'versions.unpin', 'versions.unpinTooltip').addEventListener('click', () => this.setPin(meta, null));
+      button('unpin', 'close', 'versions.unpin', 'versions.unpinTooltip').addEventListener('click', () => this.setPin(meta, null, row));
     },
     /** The small form of Keep this version (and Rename): a name and a note; Enter or Keep keeps it, Esc or Cancel not. */
     askPin(row, meta) {
@@ -407,7 +408,7 @@
       form.querySelector('[data-pin="cancel"]').textContent = ui('versions.pinCancel');
       const finish = keep => {
         if (!keep) { form.remove(); return; }
-        this.setPin(meta, { name: name.value.trim().slice(0, 60) || ui('versions.pinDefault'), note: note.value.trim().slice(0, 200), at: meta.pin ? meta.pin.at : Date.now() });
+        this.setPin(meta, { name: name.value.trim().slice(0, 60) || ui('versions.pinDefault'), note: note.value.trim().slice(0, 200), at: meta.pin ? meta.pin.at : Date.now() }, row);
       };
       form.querySelector('[data-pin="save"]').addEventListener('click', () => finish(true));
       form.querySelector('[data-pin="cancel"]').addEventListener('click', () => finish(false));
@@ -422,7 +423,7 @@
       name.select();
     },
     /** Keeps a version under `pin` ({ name, note, at }), or no longer (null); the list is drawn again. */
-    async setPin(meta, pin) {
+    async setPin(meta, pin, row) {
       let database = null, ok = false, gone = '', changed = false;
       try {
         database = await this.openDatabase();
@@ -441,11 +442,11 @@
       } catch (error) { /* a private window, or full storage: said below */ } finally {
         if (database) database.close();
       }
-      if (gone) { showToast(ui(gone)); await this.open(); return; }
-      if (changed) { showToast(ui('versions.pinChanged')); await this.open(); return; }
+      if (gone) { showToast(ui(gone)); await this.open(row); return; }
+      if (changed) { showToast(ui('versions.pinChanged')); await this.open(row); return; }
       if (!ok) { showToast(ui('versions.pinFailed')); return; }
-      showToast(ui(pin ? 'versions.pinDone' : meta.kind === 'opened' ? 'versions.unpinDoneOpened' : 'versions.unpinDone', { name: (pin || meta.pin).name }));   // (a copy kept when a file was opened goes by another count)
-      await this.open();   // (the kept ones on top)
+      showToast(ui(pin ? 'versions.pinDone' : meta.kind === 'opened' ? 'versions.unpinDoneOpened' : 'versions.unpinDone', { name: (pin || meta.pin).name }));   // (opened copies have their own count)
+      await this.open(row);   // (the kept ones on top)
     },
     /** The first slide of each version as a still picture, one file at a time. */
     async fillThumbnails(list, entries) {

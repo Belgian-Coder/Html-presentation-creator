@@ -95,3 +95,38 @@ test('I42: a machine translation keeps French spacing in a title, a picture desc
     assert.equal(result, 'Gare\u00a0: entrée\u202f?', kind);
   }
 });
+
+
+test('a new slide of a chapter takes the French name its other slides have, whatever their spaces', () => {
+  const slide = (title, french) => {
+    const values = new Map([['data-title', title], ...(french ? [['data-tr-fr', french]] : [])]);
+    return { localName: 'section', getAttribute: name => values.get(name) ?? null, setAttribute: (name, value) => values.set(name, value) };
+  };
+  const older = slide('What next?', 'Et ensuite ?'), added = slide('What next?'), other = slide('Ready?');
+  const { store, sameWords, chapterOf } = load([['store', '17-editor-languages.js'], ['sameWords', '17-editor-languages.js'], ['chapterOf', '17-editor-languages.js']], {
+    editor: { modelScenes: () => [older, added, other] },
+    deckLanguages: { readUnit: scene => scene.getAttribute('data-title'), translationOf: (scene, code) => scene.getAttribute('data-tr-' + code) },
+    translationMarks: { ATTRIBUTE: 'data-trans-state', note() {} },
+  });
+  store.call({ sameWords, chapterOf }, added, 'fr', 'Et ensuite\u202f?', 'machine');
+  store.call({ sameWords, chapterOf }, other, 'fr', 'Prêt\u202f?', 'machine');
+  assert.equal(added.getAttribute('data-tr-fr'), 'Et ensuite ?');
+  assert.equal(other.getAttribute('data-tr-fr'), 'Prêt\u202f?');
+});
+
+test('a translated slide that joins a chapter takes the French name of that chapter', () => {
+  const slide = (title, french) => {
+    const values = new Map([['data-title', title], ['data-tr-fr', french]]);
+    return { localName: 'section', getAttribute: name => values.get(name) ?? null, setAttribute: (name, value) => values.set(name, value) };
+  };
+  const older = slide('What next?', 'Et ensuite ?'), joined = slide('What next?', 'Introduction');
+  const { store, sameWords, chapterOf } = load([['store', '17-editor-languages.js'], ['sameWords', '17-editor-languages.js'], ['chapterOf', '17-editor-languages.js']], {
+    editor: { modelScenes: () => [older, joined] },
+    deckLanguages: { readUnit: scene => scene.getAttribute('data-title'), translationOf: (scene, code) => scene.getAttribute('data-tr-' + code) },
+    translationMarks: { ATTRIBUTE: 'data-trans-state', note() {} },
+  });
+  store.call({ sameWords, chapterOf }, joined, 'fr', 'Et ensuite\u202f?', 'machine');
+  assert.equal(joined.getAttribute('data-tr-fr'), 'Et ensuite ?');
+  store.call({ sameWords, chapterOf }, joined, 'fr', 'Et ensuite\u202f?', 'machine');
+  assert.equal(joined.getAttribute('data-tr-fr'), 'Et ensuite\u202f?', 'a retry that changes only the space is stored');
+});

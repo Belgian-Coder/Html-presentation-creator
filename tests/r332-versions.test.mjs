@@ -517,3 +517,38 @@ for (const [what, leave, said] of [
   }
   assert.ok(UI_TEXTS.includes('"' + said + '"'));
 });
+
+
+test('a stale Download does not reopen Earlier versions after the list closes during refresh', async () => {
+  const row = { isConnected: true, closest: () => ({ hidden: false }) };
+  const { editorVersions } = load(['editorVersions'], {
+    editor: { openDialog: () => assert.fail('Earlier versions reopened') },
+    fileLineage: () => 'line', showToast() {}, ui: uiStub(),
+    idbRun: async () => {
+      await Promise.resolve();
+      row.isConnected = false;
+      return [];
+    },
+  });
+  editorVersions.openDatabase = async () => ({ close() {} });
+  editorVersions.load = async (meta, why) => { why.key = 'versions.replaced'; return null; };
+  await editorVersions.download({}, row);
+});
+
+test('a late Keep refresh leaves a closed versions list closed', async () => {
+  const db = memoryDatabase();
+  const row = { isConnected: true, closest: () => ({ hidden: false }) };
+  const { editorVersions } = load(['idbRun', 'editorVersions'], {
+    editor: { openDialog: () => assert.fail('Earlier versions reopened') },
+    fileLineage: () => 'line', showToast() {}, ui: uiStub(),
+  });
+  let opens = 0;
+  editorVersions.openDatabase = async () => {
+    if (++opens === 2) row.isConnected = false;
+    return db;
+  };
+  const stale = { id: 'a', kind: 'save', at: 1 };
+  await editorVersions.setPin(stale, { name: 'Keep' }, row);
+  assert.equal(opens, 2);
+  assert.equal(db.held.meta.size, 0);
+});

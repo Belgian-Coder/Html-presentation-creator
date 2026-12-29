@@ -350,6 +350,14 @@
       this.say(message);
       return false;
     },
+    /** The other slides of the chapter `scene` is in: the neighbours in a row with the same title. */
+    chapterOf(scene) {
+      const all = editor.modelScenes(), at = all.indexOf(scene), title = deckLanguages.readUnit(scene);
+      let first = at, last = at;
+      while (first > 0 && deckLanguages.readUnit(all[first - 1]) === title) first--;
+      while (at >= 0 && last + 1 < all.length && deckLanguages.readUnit(all[last + 1]) === title) last++;
+      return at < 0 ? [] : all.slice(first, last + 1).filter(other => other !== scene);
+    },
     /** Writes (or, for no words, removes) a translation on a model element, and its state (translationMarks: the original it belongs to; how 'machine': not checked yet). True when it changed. */
     store(element, code, value, how) {
       if (element.localName === 'xmp' && value) {
@@ -359,6 +367,7 @@
       }
       const attribute = 'data-tr-' + code, before = element.getAttribute(attribute), state = element.getAttribute(translationMarks.ATTRIBUTE);
       if (!value) { if (before === null) return false; element.removeAttribute(attribute); translationMarks.note(element, code); return true; }
+      if (element.localName === 'section' && (before === null || !this.sameWords(before, value))) value = this.chapterOf(element).map(scene => deckLanguages.translationOf(scene, code)).find(words => words !== null && this.sameWords(words, value)) || value;   // (a chapter is the slides with the same title: one that joins it takes the name the others have, also when only its spaces differ)
       if (before !== value) element.setAttribute(attribute, value);
       if (before !== value && how !== 'machine' && !this.sameHtml(value, deckLanguages.readUnit(element))) unmarkTranslated(element);   // (typed or imported words, not a copy of the original)
       translationMarks.note(element, code, how === 'machine');   // (a person typing the same words again has checked them)
