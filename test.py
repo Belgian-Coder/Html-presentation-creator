@@ -98,15 +98,16 @@ def keep_base():
     is then red). Names HEAD so for this run only: a build computer uses its copy again, and a local main in it can be old."""
     def git(*args):
         command = ['git', '-c', 'safe.directory=%s' % ROOT.replace(os.sep, '/'), *args]
-        return subprocess.run(command, cwd=ROOT, check=False, capture_output=True).returncode
+        return subprocess.run(command, cwd=ROOT, check=False, capture_output=True, text=True)
 
     ref = 'refs/remotes/origin/main'
-    named = git('rev-parse', '-q', '--verify', ref) and not git('update-ref', ref, 'HEAD', '')   # ('': only when there is still none)
+    head = git('rev-parse', 'HEAD').stdout.strip()   # (the commit itself: HEAD can move during the run)
+    named = git('rev-parse', '-q', '--verify', ref).returncode and not git('update-ref', ref, head, '').returncode   # ('': only when there is still none)
     try:
         yield
     finally:
         if named:
-            git('update-ref', '-d', ref, 'HEAD')   # (kept when a fetch moved it)
+            git('update-ref', '-d', ref, head)   # (kept when a fetch moved it)
 
 
 def flow_parts(kind):
