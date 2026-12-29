@@ -2,7 +2,6 @@
 import base64
 import json
 import os
-import shutil
 import subprocess
 import sys
 import unittest
@@ -136,7 +135,6 @@ class Tools336b(DeckFile):
             self.assertEqual(find_unused.check_images()[0], ['old.png'])
 
 
-@unittest.skipUnless(shutil.which('node'), 'node is not there')
 class Node336b(unittest.TestCase):
     def test_the_sweep_deletes_only_marked_folders_in_temp(self):
         out = node_run("""

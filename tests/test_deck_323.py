@@ -167,7 +167,6 @@ class Round323(DeckFile):
             self.assertEqual(self.read(), before)
 
 
-@unittest.skipUnless(shutil.which('node'), 'node is not installed')
 class Round323ThemeCheck(DeckFile):
     """Finding 4: theme_check.mjs against a browser stand-in."""
 

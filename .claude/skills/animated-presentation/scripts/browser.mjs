@@ -65,7 +65,7 @@ export function openDeck({ call, waitFor }, file, { templates = false, ms = STAR
   });
 }
 
-function findBrowser() {
+export function findBrowser() {
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
   const env = process.env, home = homedir();
   const list = {

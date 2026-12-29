@@ -6,11 +6,12 @@ import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, existsSync }
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { findBrowser } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..'), minutes = Number(process.argv[2] || 20);
 const work = mkdtempSync(join(tmpdir(), 'camsync-')), downloads = join(work, 'downloads');
 mkdirSync(downloads);
-const chrome = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const chrome = process.env.CHROME || findBrowser();
 const browser = spawn(chrome, ['--headless=new', '--do-not-de-elevate', '--no-first-run', '--autoplay-policy=no-user-gesture-required', '--disable-popup-blocking',
   '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--window-size=1600,900', '--remote-debugging-port=0', '--user-data-dir=' + join(work, 'profile'), 'about:blank'], { stdio: 'ignore', windowsHide: true });
 const sleep = ms => new Promise(done => setTimeout(done, ms));
