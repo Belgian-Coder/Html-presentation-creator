@@ -44,11 +44,11 @@
     taskWordsKey() { return { fr: 'editor.layoutTaskWordsFr', nl: 'editor.layoutTaskWordsNl' }[String((editor.model && editor.model.documentElement.getAttribute('lang')) || 'en').split('-')[0].toLowerCase()] || 'editor.layoutTaskWords'; },
     /** A list kept in this browser ('favourites' or 'recent'): layout names ('' = the empty slide). */
     read(kind) {
-      try { const names = JSON.parse(localStorage.getItem('presentation-editor.layout-' + kind) || '[]'); return Array.isArray(names) ? names.filter(name => typeof name === 'string') : []; } catch (e) { return []; }
+      try { const names = JSON.parse(localStorage.getItem('presentation-editor.layout-' + kind) || '[]'); return Array.isArray(names) ? names.filter(name => typeof name === 'string') : []; } catch { return []; }
     },
     /** Remembers a list (favourites or recent) in this browser. */
     write(kind, names) {
-      try { localStorage.setItem('presentation-editor.layout-' + kind, JSON.stringify(names)); } catch (e) { /* not remembered */ }
+      try { localStorage.setItem('presentation-editor.layout-' + kind, JSON.stringify(names)); } catch { /* not remembered */ }
     },
     /** Reads both lists when + New slide opens; the search starts empty. */
     load() {

@@ -57,7 +57,7 @@
         if (key === 'general.name' && type === 8) return text().trim();
         skip(type);
       }
-    } catch (error) { /* bytes cut short, or not a GGUF file */ }
+    } catch { /* bytes cut short, or not a GGUF file */ }
     return '';
   }
   /** True when a failed GPU run is worth one more try on the CPU: the GPU was in use, the person had not pressed Stop, and the error is about the device or its memory (not a prompt that is too long or a bad grammar). */
@@ -92,9 +92,9 @@
   /** An error the way a stopped browser task throws it. */
   function aiStopped() { return new DOMException('Stopped', 'AbortError'); }
   /** The value kept in this browser under `key` ('' when there is none or storage is blocked). Raw text, not the shared storage's JSON (round 243: kept so, the model people chose stays chosen). */
-  function aiLocalSetting(key) { try { return localStorage.getItem(key) || ''; } catch (error) { return ''; } }
+  function aiLocalSetting(key) { try { return localStorage.getItem(key) || ''; } catch { return ''; } }
   /** Keeps `value` under `key` in this browser (nothing when storage is blocked). */
-  function aiLocalSave(key, value) { try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch (error) { /* storage blocked: the choice lasts until the page closes */ } }
+  function aiLocalSave(key, value) { try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch { /* storage blocked: the choice lasts until the page closes */ } }
   /** Round 243: the size of a model file in the units of the window's help (decimal: 1.02 GB, 4.1 MB), so both say the same number. */
   function aiLocalSize(bytes) {
     if (bytes >= 1e9) return (Math.round(bytes / 1e7) / 100).toLocaleString('en') + ' GB';
@@ -158,7 +158,7 @@
           else { unsaved.push(file.name); if (!(kind in this.replaced)) this.replaced[kind] = before; }   // (storage is blocked: the file is gone after a reload, and that is said)
           kept.push(kind);
         }
-        if (kept.length && db && !unsaved.length) { try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (error) { /* the browser may still clear it when space is short */ } }
+        if (kept.length && db && !unsaved.length) { try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch { /* the browser may still clear it when space is short */ } }
       } finally { this.saving = false; }
       if (kept.length) this.modelName = aiLocalModelName('', this.files.model && this.files.model.name);
       if (kept.includes('model')) this.ownName = '';
@@ -171,12 +171,12 @@
       const file = this.files.model;
       if (!file || !file.blob || typeof file.blob.slice !== 'function') return;
       let name = '';
-      try { name = aiGgufName(await file.blob.slice(0, 1 << 16).arrayBuffer()); } catch (error) { /* unreadable: the file name stays */ }
+      try { name = aiGgufName(await file.blob.slice(0, 1 << 16).arrayBuffer()); } catch { /* unreadable: the file name stays */ }
       if (name && this.files.model === file && !this.wllama) { this.modelName = aiLocalModelName(name, file.name); this.ownName = this.modelName; onDeviceAI.changed(); }
     },
     /** Lets the runtime pack's script and its wasm go (a new pack was picked, or the files were forgotten). */
     forgetRuntime() {
-      try { self.LocalAiRuntime = undefined; } catch (error) { /* stays */ }
+      try { self.LocalAiRuntime = undefined; } catch { /* stays */ }
       if (this.wasmUrl) { URL.revokeObjectURL(this.wasmUrl); this.wasmUrl = ''; }
       this.wasmMaking = null; this.wasmLibrary = null;   // (an unpack still running for the old pack keeps its URL to itself)
     },
@@ -198,7 +198,7 @@
       const db = await this.db().catch(() => null);   // (no database here: nothing was ever kept)
       if (db) {
         try { await idbRun(db, AI_LOCAL.store, 'readwrite', store => { store.clear(); return null; }); }
-        catch (error) { this.files = kept.files; this.replaced = kept.replaced; this.settle(); return false; }   // (still in the browser: still shown, so Forget can be pressed again)
+        catch { this.files = kept.files; this.replaced = kept.replaced; this.settle(); return false; }   // (still in the browser: still shown, so Forget can be pressed again)
       }
       this.forgetRuntime();
       this.modelName = ''; this.ownName = ''; this.lastError = ''; this.warmKey = ''; this.cpuForced = false;
@@ -270,7 +270,7 @@
     },
     /** True when this browser has a WebGPU adapter. */
     async hasGpu() {
-      try { return !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch (error) { return false; }
+      try { return !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch { return false; }
     },
     /** One loaded model with `layers` layers on the GPU (0: the CPU). Frees the runtime again when the load fails. */
     async start(library, layers, file) {
@@ -327,7 +327,7 @@
         }
         this.wllama = wllama; this.device = device;
         let meta = '';
-        try { meta = wllama.getLoadedContextInfo().metadata['general.name']; } catch (error) { /* the name stays the file's */ }
+        try { meta = wllama.getLoadedContextInfo().metadata['general.name']; } catch { /* the name stays the file's */ }
         this.modelName = aiLocalModelName(meta, files.model.name);
         if (String(meta || '').trim()) this.ownName = this.modelName;
         this.lastError = '';

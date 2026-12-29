@@ -332,7 +332,7 @@
         video.playsInline = true;
         video.preload = 'auto';
         video.addEventListener('error', () => finish(null));
-        video.addEventListener('loadeddata', () => { try { video.currentTime = Math.min(0.05, (video.duration || 1) / 2); } catch (e) { finish(''); } });
+        video.addEventListener('loadeddata', () => { try { video.currentTime = Math.min(0.05, (video.duration || 1) / 2); } catch { finish(''); } });
         video.addEventListener('seeked', () => {
           try {
             const scale = Math.min(1, 1600 / (video.videoWidth || 1600)), canvas = document.createElement('canvas');
@@ -340,7 +340,7 @@
             canvas.height = Math.max(1, Math.round((video.videoHeight || 900) * scale));
             canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
             finish(canvas.toDataURL('image/jpeg', 0.82));
-          } catch (e) { finish(''); }
+          } catch { finish(''); }
         });
         video.src = dataUrl;
       });

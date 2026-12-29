@@ -250,7 +250,7 @@
     copyLog() {
       const text = this.logText();
       const done = () => showToast(ui('operator.copied'));
-      try { navigator.clipboard.writeText(text).then(done, () => showToast(ui('operator.copyFailed'))); } catch (e) { showToast(ui('operator.copyFailed')); }
+      try { navigator.clipboard.writeText(text).then(done, () => showToast(ui('operator.copyFailed'))); } catch { showToast(ui('operator.copyFailed')); }
     },
     /** Acknowledges the cue that needs it most (Space, Enter or A): a go first, else a stand by. */
     ackUrgent() {

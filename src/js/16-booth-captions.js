@@ -57,7 +57,7 @@
   function languageNameInInterface(code) {
     const base = String(code || '').split('-')[0].toLowerCase();
     let name = '';
-    try { name = base ? new Intl.DisplayNames(['en'], { type: 'language' }).of(base) : ''; } catch (error) { name = ''; }   // (an unknown code: the deck's name)
+    try { name = base ? new Intl.DisplayNames(['en'], { type: 'language' }).of(base) : ''; } catch { name = ''; }   // (an unknown code: the deck's name)
     if (!name || name.toLowerCase() === base) name = deckLanguages.nameOf(code);
     return name;
   }

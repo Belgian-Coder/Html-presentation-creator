@@ -54,7 +54,7 @@
           if (!aiLanguageCheckable(words) || signal.aborted) continue;   // (round 242: a short title says too little about its language: "Presentaties die je leest" was taken for Afrikaans)
           const little = ['nl', 'fr', 'en'].includes(want) ? aiTextLanguage(words, 6) : '';   // (the little words of English, Dutch and French)
           let found = little;
-          if (!found && detector) { try { const seen = await onDeviceAI.detect(words, { signal }); if (seen && seen.confidence > 0.7) found = aiBaseLanguage(seen.code); } catch (error) { /* no answer: nothing found */ } }   // (the little words first: they agree with the slide's language more often than the detector on short texts)
+          if (!found && detector) { try { const seen = await onDeviceAI.detect(words, { signal }); if (seen && seen.confidence > 0.7) found = aiBaseLanguage(seen.code); } catch { /* no answer: nothing found */ } }   // (the little words first: they agree with the slide's language more often than the detector on short texts)
           if (!found || found === want) continue;
           const what = action.type === 'rewrite' ? action.target : 'the new text', name = AI_LANGUAGE_ENGLISH[want] || language.name;
           problems.push(Object.assign({ action: at + 1, subject: action, language: true, text: what + ' is in ' + (AI_LANGUAGE_ENGLISH[found] || found) + ', not in ' + name + ': write it in ' + name }, action.type === 'rewrite' ? { target: action.target } : {}));

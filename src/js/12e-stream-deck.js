@@ -311,7 +311,7 @@
         canvas.width = 192;
         canvas.height = 108;
         canvas.getContext('2d').drawImage(image, 0, 0, 192, 108);
-      } catch (error) {
+      } catch {
         canvas = null;
       } finally { host.remove(); }
       if (canvas) this.thumbs.set(id, canvas);   // (a failed picture is tried again)
@@ -330,7 +330,7 @@
       const parts = [];
       Array.from(document.styleSheets).forEach(sheet => {
         if (sheet.ownerNode && sheet.ownerNode.id === 'deckFonts') return;
-        try { Array.from(sheet.cssRules).forEach(rule => parts.push(text(rule))); } catch (e) { /* a sheet the page cannot read */ }
+        try { Array.from(sheet.cssRules).forEach(rule => parts.push(text(rule))); } catch { /* a sheet the page cannot read */ }
       });
       this.cssText = (parts.join('\n') + '\n.picture-root, .picture-body { margin: 0; width: 1600px; height: 900px; overflow: hidden; }').split(']]>').join(']]]]><![CDATA[>');
       return this.cssText;
@@ -378,6 +378,6 @@
     /** Clears the keys when the device is let go. */
     async blank(entry) {
       if (!entry.model || entry.model.protocol !== 2 || !entry.device.opened) return;
-      try { await entry.device.sendFeatureReport(0x03, new Uint8Array(31).fill(0).map((value, at) => (at === 0 ? 0x02 : 0))); } catch (error) { /* already gone */ }
+      try { await entry.device.sendFeatureReport(0x03, new Uint8Array(31).fill(0).map((value, at) => (at === 0 ? 0x02 : 0))); } catch { /* already gone */ }
     },
   };

@@ -1,14 +1,13 @@
 // ui_flows parts present244, present245, present246, present247 (presenting, rounds 244 to 247): run by tests/ui_flows.mjs (UI_FLOWS_ONLY=present244 node tests/ui_flows.mjs).
 //   Moved out of ui_flows.mjs in round 309, unchanged: each part is a function of the harness's helpers (ctx); what each one checks is in the header of ui_flows.mjs.
 import { opened, dropExpected } from './helpers.mjs';
-import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 import { quiet, presenterReady } from './quiet.mjs';
 
 /** The part present244. */
 export async function present244(ctx) {
-  const { page, call, evaluate, waitFor, errors, send, problems, touchScreen, viewport, press, mouse, check } = ctx;
+  const { page, call, evaluate, waitFor, errors, send, problems, touchScreen, viewport, press, check } = ctx;
     // ---- Round 244 slides and presenting: the French Editorial cover, the hold chip at 768, the private search for screen readers, Esc with an audience,
     //      High contrast punchline, the HELD frame's words, the presenter's next words, and the main script loaded from a blob (compiled off the main thread)
     const openAt = opened(problems, 'ui_present244_247 openAt', async (width, height, query = '', before = '') => {
@@ -102,7 +101,7 @@ export async function present244(ctx) {
 
 /** The part present245. */
 export async function present245(ctx) {
-  const { here, page, call, evaluate, waitFor, send, problems, touchScreen, viewport, press, check, rect } = ctx;
+  const { page, call, evaluate, waitFor, send, problems, touchScreen, viewport, press, check } = ctx;
     // ---- Round 245 slides and presenting: the one status strip for the room above the slide (S1, S2: its room always kept; Hold, Release, Start, Black, White and the first Next move nothing at four sizes;
     //      readable at 768 x 1024 and 683 x 384), no HELD without an audience window (S3), "After this slide" (S6), the private search's notes outside its listbox and its English labels (S8, S9), the rehearsal ghost
     const openAt = opened(problems, 'ui_present244_247 openAt', async (width, height, query = '', before = '') => {
@@ -221,7 +220,7 @@ export async function present245(ctx) {
 
 /** The part present246. */
 export async function present246(ctx) {
-  const { page, call, evaluate, waitFor, send, problems, touchScreen, viewport, press, click, check, leavePage, rect } = ctx;
+  const { page, call, evaluate, waitFor, send, problems, touchScreen, viewport, press, check, leavePage } = ctx;
     // ---- Round 246 slides and presenting: short words before the dot (S1, S2), the hard rule at 683 x 384, the audience picture in the strip (S5),
     //      the strip watched again after a reopen (S7), the notes' room at 768 x 1024 (S9), the bridge line lit at the last click
     const openAt = opened(problems, 'ui_present244_247 openAt', async (width, height, query = '', before = '') => {

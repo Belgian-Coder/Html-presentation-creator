@@ -60,9 +60,9 @@
       if (this.wanted() && !this.wasStopped() && !liveCaptions.on && !sync.isAudience && liveCaptions.isSupported()) liveCaptions.start();
     },
     /** Keeps in this tab that the captions were turned off by hand (a reload keeps it). */
-    setStopped(on) { try { if (on) sessionStorage.setItem(SESSION_KEYS.captionsStopped, '1'); else sessionStorage.removeItem(SESSION_KEYS.captionsStopped); } catch (e) { /* no session storage */ } },
+    setStopped(on) { try { if (on) sessionStorage.setItem(SESSION_KEYS.captionsStopped, '1'); else sessionStorage.removeItem(SESSION_KEYS.captionsStopped); } catch { /* no session storage */ } },
     /** True after the captions were turned off by hand, until they are turned on again or the clock is reset. */
-    wasStopped() { try { return sessionStorage.getItem(SESSION_KEYS.captionsStopped) === '1'; } catch (e) { return false; } },
+    wasStopped() { try { return sessionStorage.getItem(SESSION_KEYS.captionsStopped) === '1'; } catch { return false; } },
     /** Starts a transcript (or goes on with the unfinished one of the last 30 minutes in the same language). */
     async begin() {
       if (!this.wanted() || sync.isAudience || this.session) return;
@@ -241,7 +241,7 @@
     async ask(mode, make, storeName = 'sessions') {
       const db = await this.open();
       if (!db) return null;
-      try { return { value: await idbRun(db, storeName, mode, make) }; } catch (error) { return null; }
+      try { return { value: await idbRun(db, storeName, mode, make) }; } catch { return null; }
     },
     /** A note made safe: { id, at, lang, title, count, ms, marks, partial, updated }. */
     cleanNote(note) {

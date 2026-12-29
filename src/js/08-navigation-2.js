@@ -233,7 +233,7 @@
       }
       const label = ui(this.paused ? 'autoplay.play' : 'autoplay.pause');
       let own = false;   // (a kiosk, Play narrated and a narrated copy have a Play / Pause of their own; they are made after this part, so a start-up call asks safely)
-      try { own = boothMode.kiosk || narratedPlay.on || deck.hasAttribute('data-narrated'); } catch (error) { own = false; }
+      try { own = boothMode.kiosk || narratedPlay.on || deck.hasAttribute('data-narrated'); } catch { own = false; }
       button.hidden = !(seconds > 0) || own;
       button.setAttribute('aria-label', label);
       button.title = label;
@@ -284,13 +284,13 @@
     if (location.hash === hash || hashName() === scene.dataset.name) { urlHashSet = true; return; }   // (a load with the hash: the next change pushes)
     const push = urlHashSet && deck.classList.contains('is-phone-view');   // (a phone's Back goes to the slide before: each slide is a history entry; a hashchange then shows that slide)
     urlHashSet = true;
-    try { if (push) history.pushState(null, '', hash); else history.replaceState(null, '', hash); } catch (e) { location.hash = hash; }
+    try { if (push) history.pushState(null, '', hash); else history.replaceState(null, '', hash); } catch { location.hash = hash; }
   }
 
   /** The slide name in the URL (#name), percent-decoded: a name may hold the letters of any alphabet. */
   function hashName() {
     const raw = location.hash.slice(1).split(/[?&]/)[0];
-    try { return decodeURIComponent(raw); } catch (e) { return raw; }
+    try { return decodeURIComponent(raw); } catch { return raw; }
   }
 
   /** The slide the URL names (#name), else the first slide of the talk (peek: only asks, start-up's own call still applies a version's start from the hash, round 310). */

@@ -276,7 +276,7 @@ class Commands(DeckFile):
             self.assertEqual(lines[-1], ']')
             self.assertEqual(len(lines), len(rows) + 2, name)
             self.assertNotIn('\n ', text, name + ': no indentation')
-            self.assertTrue(all(json.loads(line.rstrip(',')) == row for line, row in zip(lines[1:-1], rows)), name)
+            self.assertTrue(all(json.loads(line.rstrip(',')) == row for line, row in zip(lines[1:-1], rows, strict=False)), name)
 
     def test_info_writes_bare_and_escaped_attributes(self):
         """Round 251 L5: deck settings show a bare attribute by its name and escape the JSON ones."""

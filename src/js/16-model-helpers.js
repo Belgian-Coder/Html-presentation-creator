@@ -61,7 +61,7 @@
   function modelAnswerText(raw) {
     if (raw == null) return '';
     if (typeof raw === 'object' && 'name' in raw && 'message' in raw) return String(raw.name || 'Error') + ': ' + String(raw.message || '').slice(0, 120);
-    if (typeof raw === 'object') { try { return JSON.stringify(raw).slice(0, 120); } catch (error) { return String(raw); } }
+    if (typeof raw === 'object') { try { return JSON.stringify(raw).slice(0, 120); } catch { return String(raw); } }
     return String(raw);
   }
   /** A model's language or pair in words, in `language` ("en-US" as "English (United States)", "nl \u2192 fr" as "Dutch \u2192 French"); a code it does not know stays. */
@@ -69,8 +69,8 @@
     const text = String(subject || '');
     if (!text) return '';
     let names = null;
-    try { names = new Intl.DisplayNames([language || 'en'], { type: 'language', languageDisplay: 'standard' }); } catch (error) { return text; }
-    const one = code => { try { return names.of(code.trim()) || code.trim(); } catch (error) { return code.trim(); } };   // (an unknown code stays as it is)
+    try { names = new Intl.DisplayNames([language || 'en'], { type: 'language', languageDisplay: 'standard' }); } catch { return text; }
+    const one = code => { try { return names.of(code.trim()) || code.trim(); } catch { return code.trim(); } };   // (an unknown code stays as it is)
     return text.split(/\s*\u2192\s*/).map(one).join(' \u2192 ');
   }
   /** What the browser said, grouped by answer in the order first met: [{ answer (its own words, '' none), subjects (['nl-BE', 'nl-NL']) }]. items: [{ subject, raw }]. */

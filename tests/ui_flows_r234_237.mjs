@@ -401,7 +401,7 @@ export async function pack236(ctx) {
 
 /** The part editor237. */
 export async function editor237(ctx) {
-  const { here, page, PAGE_STARTED, call, evaluate, waitFor, problems, viewport, press, check, startEditor, openPanel, rect, askNow } = ctx;
+  const { page, PAGE_STARTED, call, evaluate, waitFor, problems, viewport, press, check, startEditor, openPanel, rect, askNow } = ctx;
     // ---- Round 237 editor: the download card is not under the ask field, Set up button and Checking..., Stop during the check, the slide list at 1366 and 2560, slide languages in the editor and the slide list, 24 px targets
     const NO_MODEL = `(() => { const session = { inputQuota: 100000, measureInputUsage: async t => t.length / 4, clone: async () => session, destroy() {}, prompt: async () => '{}' };
       window.LanguageModel = { availability: () => new Promise(done => setTimeout(() => done('downloadable'), window.__availabilityDelay || 0)), create: async () => session, params: async () => ({}) }; })(); 1`;

@@ -112,6 +112,6 @@ export async function r306b({ call, evaluate, waitFor, sleep, check, problems, d
   } finally {
     usePage(before);
     await evaluate(`localStorage.clear(); 1`).catch(() => {});
-    try { rmSync(folder, { recursive: true, force: true }); } catch (error) { /* a locked temp folder is left to the system */ }
+    try { rmSync(folder, { recursive: true, force: true }); } catch { /* a locked temp folder is left to the system */ }
   }
 }

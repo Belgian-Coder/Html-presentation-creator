@@ -17,7 +17,7 @@
 .settings-card .settings-print-row > button.is-primary { border-color: var(--color-accent); background: var(--color-accent); color: var(--on-accent); font-weight: 600; }   /* (the one thing this card does: the main button) */
 .settings-card .settings-print-row > button.is-primary:hover { background: color-mix(in srgb, var(--color-accent) 86%, var(--color-text)); }
 @media (max-width: 700px) { .settings-print-row > button.is-primary { flex: 1 1 100%; justify-content: center; text-align: center; } }   /* (a phone: the choice over its label, then the button the full width) */
-.settings-card :is(.rehearsal-empty, .rehearsal-actions) > button.is-primary:hover { background: color-mix(in srgb, var(--color-accent) 86%, var(--color-text)); }
+.settings-card :is(.rehearsal-empty, .rehearsal-actions) > button.is-primary:hover { background-color: color-mix(in srgb, var(--color-accent) 86%, var(--color-text)); }
 .rehearsal-slides { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px 16px; }
 .rehearsal-slide { display: grid; gap: 3px; align-content: start; min-width: 0; padding: 6px 10px; border: 1px solid var(--color-line); border-radius: var(--r-sm); background: var(--color-background); }
 .rehearsal-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }

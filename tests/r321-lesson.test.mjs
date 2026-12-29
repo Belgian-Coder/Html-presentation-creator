@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain, slideStub } from './helpers.mjs';
 
-const PATHS = '16-lesson-paths.js', PANEL = '16-transcript-captions.js', KEEPER = '16-transcript-keeper.js';
+const PATHS = '16-lesson-paths.js', PANEL = '16-transcript-captions.js';
 const isSkipped = scene => scene.hasAttribute('data-skip');
 
 test('lesson progress leaves out a skipped slide; extra help stays out as before', () => {

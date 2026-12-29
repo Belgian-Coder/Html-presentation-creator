@@ -81,7 +81,7 @@
         this.altAlone = false;
       }, true);
       // a layout chosen before keeps its meaning (a side not in it is hidden); nothing chosen yet (a new user): both shown
-      try { const stored = JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}'); ['left', 'right'].forEach(side => { if (typeof stored[side] === 'boolean') this.chosen[side] = this.layout[side] = stored[side]; }); } catch (e) { /* no storage: both follow the window */ }
+      try { const stored = JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}'); ['left', 'right'].forEach(side => { if (typeof stored[side] === 'boolean') this.chosen[side] = this.layout[side] = stored[side]; }); } catch { /* no storage: both follow the window */ }
       element.querySelectorAll('.editor-edge-tab').forEach(tab => {
         const side = tab.dataset.dock;
         tab.addEventListener('pointerenter', event => { if (event.pointerType === 'touch') return; clearTimeout(this.dockClose && this.dockClose[side]); this.dockOpenTimer = setTimeout(() => this.openDock(side), CONFIG.editor.dockOpenMs); });
@@ -267,11 +267,11 @@
     /** The panel's explanations (notes marked is-tip, the hint under a field) show only with Tips on: the options stay,
         the reading goes (a field's hint is also its tooltip). Off at first; remembered in this browser. */
     tipsShown() {
-      try { return localStorage.getItem('presentation-editor.tips') === 'on'; } catch (e) { return false; }
+      try { return localStorage.getItem('presentation-editor.tips') === 'on'; } catch { return false; }
     },
     /** Shows or hides the tips in the editor (remembered in this browser). */
     showTips(on) {
-      try { localStorage.setItem('presentation-editor.tips', on ? 'on' : 'off'); } catch (e) { /* not remembered */ }
+      try { localStorage.setItem('presentation-editor.tips', on ? 'on' : 'off'); } catch { /* not remembered */ }
       editor.element.classList.toggle('show-tips', !!on);
       editor.element.querySelector('.editor-tips-toggle').setAttribute('aria-pressed', String(!!on));
     },

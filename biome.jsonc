@@ -1,0 +1,66 @@
+// The JavaScript rules of `python test.py --quick` (scripts/lint.py runs Biome on the MAIN SCRIPT, joined from src/js/,
+// on src/shell/unpack.js and on every .mjs file). A short list of rules that find faults, not Biome's whole
+// recommended set: that set reports thousands of places about spelling and taste (below).
+// Counts are findings on 29 December 2026 (main script + .mjs files).
+//
+// Off, and why:
+//   style/useTemplate (3974), complexity/useOptionalChain (258), complexity/useArrowFunction and the other
+//     rules that only prefer another spelling
+//   suspicious/useIterableCallbackReturn (986 + 155): forEach(x => set.add(x)) returns a value nobody reads; no fault
+//   correctness/noUnusedFunctionParameters (475 in .mjs): callbacks keep their place in the signature
+//   suspicious/noAssignInExpressions (243 + 17): while ((found = pattern.exec(text))) is meant
+//   correctness/noEmptyCharacterClassInRegex (13 + 11): [^] is "any character" on purpose
+//   suspicious/noControlCharactersInRegex (22 + 1): the code strips control characters on purpose
+//   suspicious/noShadowRestrictedNames (11 + 3): local names such as escape or valueOf; taste
+//   correctness/noInnerDeclarations (13 + 13): a function in a block is well defined in strict code
+//   suspicious/noSparseArray (2): the holes are meant
+//   CSS: Biome is not run on src/css (886 order and 319 !important findings are how the themes are meant to work)
+// No formatter: laying out every file now would collide with work that is open.
+{
+  "files": {
+    "maxSize": 20000000,
+    "includes": ["**/*.mjs", "src/shell/unpack.js", ".checks/main.js", "!!**/node_modules", "!!.wt", "!!.work", "!!.claude/worktrees"]
+  },
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false },
+  // BarcodeDetector is a browser API Biome does not know.
+  "javascript": { "globals": ["BarcodeDetector"] },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "none",
+      "correctness": {
+        "noConstAssign": "error",
+        "noConstantCondition": "error",
+        "noSelfAssign": "error",
+        "noUndeclaredVariables": "error",
+        "noUnreachable": "error",
+        "noUnsafeFinally": "error",
+        "noUnsafeOptionalChaining": "error",
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error"
+      },
+      "suspicious": {
+        "noAsyncPromiseExecutor": "error",
+        "noCompareNegZero": "error",
+        "noDebugger": "error",
+        "noDuplicateCase": "error",
+        "noDuplicateClassMembers": "error",
+        "noDuplicateElseIf": "error",
+        "noDuplicateObjectKeys": "error",
+        "noDuplicateParameters": "error",
+        "noFallthroughSwitchClause": "error",
+        "noRedeclare": "error",
+        "noSelfCompare": "error"
+      },
+      // Not yet errors (too many places to repair in one change): a finding on a line you changed is red,
+      // the others in a file you changed are listed. Never add to them.
+      "complexity": {
+        // 1296 + 178 functions above 15
+        "noExcessiveCognitiveComplexity": { "level": "warn", "options": { "maxAllowedComplexity": 15 } }
+      },
+      // 718 + 69 places
+      "style": { "noNestedTernary": "warn" }
+    }
+  }
+}

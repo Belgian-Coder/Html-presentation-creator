@@ -31,7 +31,7 @@
     /** True when this window shows the words beside the slide now. */
     applies() {
       let framed = true;
-      try { framed = window.top !== window; } catch (error) { /* a frame of another site: framed */ }
+      try { framed = window.top !== window; } catch { /* a frame of another site: framed */ }
       const size = windowSize();
       return zoomReadingApplies({ on: this.isOn(), fine: matchMedia('(pointer: fine)').matches, coarse: isTouchScreen(), width: size.width, height: size.height, zoom: pageZoom(outerWidth, size.width, outerHeight, size.height),
         gecko: /\bGecko\/\d/.test(navigator.userAgent), framed, follows: sync.kind.follows || sync.isAudience, presenter: stage.parentElement !== deck, narrated: deck.hasAttribute('data-narrated'), review: deck.hasAttribute('data-review'),

@@ -108,7 +108,7 @@ export async function final243(ctx) {
 
 /** The part editor244. */
 export async function editor244(ctx) {
-  const { here, page, folder, call, evaluate, waitFor, problems, press, middle, mouse, click, drag, check, startEditor } = ctx;
+  const { page, folder, call, evaluate, waitFor, problems, press, middle, mouse, click, drag, check, startEditor } = ctx;
     // ---- Round 244 editor: a drop of several photos puts them where they fit and offers On this slide / New slide / One slide per photo (one undo step each), a gallery's own slide
     // drops the full slide's transcript, kept drawings and planned time, Esc leaves the Form view first, its agenda number is "Number" and its picture has the slide's layout, a copying drag
     // and a dropped photo name their undo steps, a box hanging off the slide keeps its middle for moving and a drag keeps it on the slide, a short tip on a short window, the Ctrl+D ghost
@@ -223,7 +223,7 @@ export async function editor244(ctx) {
 
 /** The part editor245. */
 export async function editor245(ctx) {
-  const { page, folder, call, evaluate, waitFor, problems, middle, mouse, click, drag, check, startEditor } = ctx;
+  const { page, folder, call, evaluate, waitFor, problems, middle, mouse, click, check, startEditor } = ctx;
     // ---- Round 245 editor: the photo chooser, the selection bar, the messages and the selection never cover each other (683x384, 768x1024, 1366x768), New slide chosen by hand
     // says so, the chooser's × has its own name, a long tip is cut at ";", Ctrl+Z while typing keeps the keyboard on the slide, a hanging box's middle handles stay on the slide,
     // the chooser goes with the editor, and Fill the row / Make a grid from the Ctrl+D ghost (one undo step each, by keyboard too, never off the slide)

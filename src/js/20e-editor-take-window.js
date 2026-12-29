@@ -189,9 +189,9 @@
     const pausedAnimations = [];
     try {
       stage.getAnimations({ subtree: true }).forEach(animation => {
-        try { if (animation.playState === 'running') { animation.pause(); pausedAnimations.push(animation); } } catch (error) { /* it plays on */ }
+        try { if (animation.playState === 'running') { animation.pause(); pausedAnimations.push(animation); } } catch { /* it plays on */ }
       });
-    } catch (error) { /* no getAnimations */ }
+    } catch { /* no getAnimations */ }
     if (++takeWatch.holds === 1) { deck.classList.add('is-take-held'); takeWatch.pauseRaf(); if (typeof slideClock !== 'undefined') slideClock.hold(); }
     selfRunning.paused = true;
     selfRunning.schedule();
@@ -235,7 +235,7 @@
         if (freed) return null;
         freed = true;
         stage.removeEventListener('play', onPlay, true);
-        pausedAnimations.forEach(animation => { try { if (animation.playState === 'paused') animation.play(); } catch (error) { /* it is gone */ } });
+        pausedAnimations.forEach(animation => { try { if (animation.playState === 'paused') animation.play(); } catch { /* it is gone */ } });
         if (takeWatch.holds > 0 && --takeWatch.holds === 0) { deck.classList.remove('is-take-held'); takeWatch.resumeRaf(); if (typeof slideClock !== 'undefined') slideClock.goOn(); }
         const scene = currentScene();
         if (openingLeft != null && typeof cinematicOpening !== 'undefined' && cinematicOpening.scene === origin && scene === origin) {

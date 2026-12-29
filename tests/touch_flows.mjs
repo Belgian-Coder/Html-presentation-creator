@@ -228,7 +228,7 @@ try {
     page = viewer;
     const opened = await device(390, 844, '#numbers');
     page = before;
-    const dropViewer = () => { try { rmSync(viewerFolder, { recursive: true, force: true }); } catch (error) { /* a locked temp folder is left to the system */ } };
+    const dropViewer = () => { try { rmSync(viewerFolder, { recursive: true, force: true }); } catch { /* a locked temp folder is left to the system */ } };
     if (!opened) { dropViewer(); problems.push('viewer 224: the copy did not start'); return; }
     await evaluate(`document.getElementById('btnPhoneMore').click(); 1`); check(await waitFor(`!!document.querySelector('.phone-menu [data-do="notes"]') && !!document.querySelector('.phone-menu [data-do="bookmark"]')`, Math.max(3 * 400, 2000)),  'viewer 224: the menu has no My notes or Bookmark this slide'); await quiet(evaluate, 400);
     await tapOn('.phone-menu [data-do="notes"]'); await sleep(600);
@@ -289,7 +289,7 @@ try {
         check(await evaluate(`document.querySelector('.phone-menu [data-do="notes"] .phone-menu-badge')?.textContent`) === '1', 'phone 228: My notes does not count the bookmark');
         check(await evaluate(`document.querySelectorAll('.chapter-bar .phone-star').length`) === 1 && await evaluate(`(e => !!e && getComputedStyle(e).display === 'block')(document.querySelector('.chapter-bar .phone-star'))`), 'phone 228: no star shows over the bookmarked slide\'s segment');
       }
-      try { rmSync(folder, { recursive: true, force: true }); } catch (error) { /* a locked temp folder is left to the system */ }
+      try { rmSync(folder, { recursive: true, force: true }); } catch { /* a locked temp folder is left to the system */ }
     }
     // lying phone and tablet: the answer strip of a quiz and a poll; a right answer is never marked before its click
     // a tablet or a touch board (1024 x 768, 1366 x 1024, maybe mirrored to a room) shows no answers over the slide
@@ -374,7 +374,7 @@ try {
     const at = () => evaluate(`document.querySelector('.rv-count').textContent`), first = await at();
     await swipe(600, 250, 200, 250); await sleep(500);
     check(await at() !== first, 'phone 230: a sideways swipe does not turn the reading view\'s slide');
-  } finally { page = before; try { rmSync(folder, { recursive: true, force: true }); } catch (error) { /* a locked temp folder is left to the system */ } }
+  } finally { page = before; try { rmSync(folder, { recursive: true, force: true }); } catch { /* a locked temp folder is left to the system */ } }
   });
 
   await part('layout233', 1, () => layout233(ctx));

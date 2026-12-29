@@ -144,7 +144,7 @@
     stop() {
       const running = this.running;
       this.running = [];
-      running.forEach(animation => { try { animation.cancel(); } catch (error) { /* it ended */ } });
+      running.forEach(animation => { try { animation.cancel(); } catch { /* it ended */ } });
       stage.querySelectorAll('.is-morph-source, .is-morph-target, .is-morph-fade').forEach(element => element.classList.remove('is-morph-source', 'is-morph-target', 'is-morph-fade'));
       stage.classList.remove('is-morphing');
     },

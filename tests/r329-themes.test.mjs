@@ -25,7 +25,7 @@ function fakeStorage(start = {}) {
 }
 /** `names` loaded as methods of one object (with `own` beside them); a name the source does not have is left out. */
 function object(names, stubs, own = {}) {
-  const found = names.filter(name => { try { load([name], stubs); return true; } catch (error) { return false; } }), key = name => [].concat(name)[0];
+  const found = names.filter(name => { try { load([name], stubs); return true; } catch { return false; } }), key = name => [].concat(name)[0];
   const context = load(found, stubs);
   return Object.assign(own, Object.fromEntries(found.map(name => [key(name), context[key(name)]])));
 }

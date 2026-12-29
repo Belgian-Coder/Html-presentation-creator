@@ -63,7 +63,7 @@
       helper.style.cssText = 'position: fixed; left: -9999px; top: 0; opacity: 0;';
       editor.element.appendChild(helper);
       helper.select();
-      try { document.execCommand('copy'); } catch (e) { /* the clipboard cannot be written here */ }
+      try { document.execCommand('copy'); } catch { /* the clipboard cannot be written here */ }
       helper.remove();
     },
     /** Keys while the menu is open: arrows, Home and End move through it, Esc and Tab close it, Enter and Space

@@ -243,7 +243,7 @@ export async function settings222(ctx) {
 
 /** The part presenter. */
 export async function presenter(ctx) {
-  const { page, PAGE_STARTED, call, evaluate, waitFor, errors, problems, viewport, press, middle, click, check, rect } = ctx;
+  const { page, PAGE_STARTED, call, evaluate, waitFor, errors, problems, viewport, press, click, check } = ctx;
     // ---- 9. The presenter view (round 210)
     const presenterAt = opened(problems, 'ui_r221_226 presenterAt', async (width, height, query) => {
       await viewport(width, height);
@@ -479,7 +479,7 @@ export async function presenterReduced235(ctx) {
 
 /** The part settings224. */
 export async function settings224(ctx) {
-  const { page, evaluate, problems, viewport, press, check, freshPage } = ctx;
+  const { evaluate, problems, viewport, press, check, freshPage } = ctx;
     // ---- round 224: a low presenter window (More panel inside the window, every tool in view, no tab of a closed drawer showing) and Settings ("/" and the empty search's shortcuts, a steady scrollbar gutter)
     const open = opened(problems, 'ui_r221_226 open', async (width, height) => {
       await viewport(width, height);
@@ -511,7 +511,7 @@ export async function settings224(ctx) {
 
 /** The part editor225. */
 export async function editor225(ctx) {
-  const { page, evaluate, waitFor, problems, viewport, press, check, freshPage } = ctx;
+  const { evaluate, waitFor, problems, viewport, press, check, freshPage } = ctx;
     // ---- round 225 editor desk: Undo back to the opened file says so at once; the slide list has + New slide and one ⋯ (round 253); the View menu's two panel rows have different icons; More options rows have space between them
     await viewport(1366, 768);
     if (!await freshPage()) { problems.push('editor 225: the page did not start clean'); return; }
@@ -574,7 +574,7 @@ export async function focus225(ctx) {
 
 /** The part wow225. */
 export async function wow225(ctx) {
-  const { page, PAGE_STARTED, call, evaluate, waitFor, problems, viewport, middle, mouse, click, check } = ctx;
+  const { page, PAGE_STARTED, call, evaluate, waitFor, problems, viewport, middle, mouse, check } = ctx;
     // ---- round 225 wow: the cover title rises word by word out of a mask, 80 ms apart; in + New slide a tile that rests under the pointer for half a second plays its click steps once and goes back to the still
     await viewport(1366, 768);
     await call('Page.navigate', { url: pathToFileURL(page).href });
@@ -662,7 +662,7 @@ export async function check226(ctx) {
 
 /** The part final226. */
 export async function final226(ctx) {
-  const { page, PAGE_STARTED, call, evaluate, waitFor, problems, viewport, middle, mouse, check } = ctx;
+  const { page, PAGE_STARTED, call, evaluate, waitFor, problems, viewport, mouse, check } = ctx;
     // ---- round 226 final: a chapter bar segment is what the pointer hits (its hover card shows), (the show pack's Dutch words: tests/editor-text-key.test.mjs)
     await viewport(1366, 768);
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });

@@ -276,11 +276,11 @@
     /** Fails with 'space' when this browser says it cannot keep `need` more bytes; asks to keep the files (persistent storage) only when space is short: less than twice the need free (round 252: not at every start; Firefox asks the person). */
     async checkSpace(need) {
       let estimate = null;
-      try { estimate = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; } catch (error) { /* not known: the download tries */ }
+      try { estimate = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; } catch { /* not known: the download tries */ }
       if (!estimate || !estimate.quota) return;
       const free = Math.max(0, estimate.quota - (estimate.usage || 0));
       if (free < need) throw aiDlError('space', { need: aiLocalSize(need), free: aiLocalSize(free) });
-      if (aiDlAskToKeep(free, need)) try { if (navigator.storage.persist && !(navigator.storage.persisted && await navigator.storage.persisted())) await navigator.storage.persist(); } catch (error) { /* the browser may still clear it when space is short */ }
+      if (aiDlAskToKeep(free, need)) try { if (navigator.storage.persist && !(navigator.storage.persisted && await navigator.storage.persisted())) await navigator.storage.persist(); } catch { /* the browser may still clear it when space is short */ }
     },
     /** The bytes of one file of the runtime pack, counted into the job's progress, checked by size and SHA-256. */
     async runtimePart(part, job) {
@@ -302,7 +302,7 @@
     async runtimePack(job) {
       const [glue, wasm] = [await this.runtimePart(this.sources.runtime.parts[0], job), await this.runtimePart(this.sources.runtime.parts[1], job)];
       let script;
-      try { script = aiDlRuntimeScript(new TextDecoder().decode(glue)); } catch (error) { throw aiDlError('runtime'); }
+      try { script = aiDlRuntimeScript(new TextDecoder().decode(glue)); } catch { throw aiDlError('runtime'); }
       const base64 = String(await blobToDataUrl(new Blob([wasm]))).replace(/^data:[^,]*,/, '');
       return new File([script, 'self.LocalAiRuntime.wasmBase64 = "', base64, '";\n'], this.sources.runtime.name, { type: 'text/javascript' });
     },
@@ -329,7 +329,7 @@
           if (response.status === 206) {   // (another version of the file, sent from the old offset: those bytes are not its start; ask again from byte 0)
             etag = answer.etag;
             await idbRun(db, 'jobs', 'readwrite', store => store.put({ etag, size: model.size }, model.id));
-            try { await response.body.cancel(); } catch (error) { /* already closed */ }
+            try { await response.body.cancel(); } catch { /* already closed */ }
             this.tick(job);
             empty++;   // (asked again from byte 0: counted, so two servers that disagree cannot ask forever)
             continue;
@@ -373,7 +373,7 @@
     /** Deletes what is kept of model `id` (its chunks and its record); false when the browser could not delete it (it stays kept). */
     async discard(id) {
       const db = await this.db().catch(() => null);   // (no database here: nothing was ever kept)
-      if (db) { try { await idbRun(db, ['chunks', 'jobs'], 'readwrite', (chunks, jobs) => { jobs.delete(id); return chunks.delete(IDBKeyRange.bound(id + ' ', id + ' ￿')); }); } catch (error) { return false; } }
+      if (db) { try { await idbRun(db, ['chunks', 'jobs'], 'readwrite', (chunks, jobs) => { jobs.delete(id); return chunks.delete(IDBKeyRange.bound(id + ' ', id + ' ￿')); }); } catch { return false; } }
       delete this.paused[id];
       return true;
     },

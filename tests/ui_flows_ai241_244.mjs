@@ -106,7 +106,7 @@ export async function ai241(ctx) {
 
 /** The part phone242. */
 export async function phone242(ctx) {
-  const { waitFor, page, call, evaluate, problems, press, check, freshPage } = ctx;
+  const { waitFor, call, evaluate, problems, press, check, freshPage } = ctx;
     // ---- Round 242 Settings on a phone: the tab list says its direction and drops the panel roles while searching, the compact header keeps a small title, a tab's focus ring is not cut off, Esc from the phone menu's Settings goes back to the ⋯ button
     const openAt = opened(problems, 'ui_ai241_244 openAt', async (width, height, touch) => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: touch });
@@ -150,7 +150,7 @@ export async function phone242(ctx) {
 
 /** The part ai242. */
 export async function ai242(ctx) {
-  const { page, folder, call, evaluate, waitFor, send, problems, press, click, check, leavePage, startEditor, openPanel, askNow } = ctx;
+  const { page, folder, call, evaluate, waitFor, problems, press, click, check, leavePage, startEditor, openPanel, askNow } = ctx;
     // ---- Round 242 AI assistant: the fix rounds said as a count (never the check's words to the model), "Not asked for" rows unticked, the status line names a text the request
     //      named that got no change and drops a message that only repeats the request, a rewrite in another language than the slide's caught on its own, point and ask on exactly
     //      the selected text (whatever the scope chip says), what was asked against what came back, Try again on one row (the other ticks stay), notes added after the old ones;
@@ -400,7 +400,6 @@ export async function ai244(ctx) {
     const { result: { identifier: stub } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_AI244 });
     const rowsNow = async () => JSON.parse(await evaluate(`JSON.stringify([...document.querySelectorAll('.ai-row')].map(row => ({ name: row.querySelector('.ai-row-name').textContent, checked: row.querySelector('input').checked,
       body: row.querySelector('.ai-row-body').textContent, sum: (s => s ? s.textContent : '')(row.querySelector('.ai-row-sum')) })))`));
-    const status = () => evaluate(`document.querySelector('.ai-progress').textContent`);
     const askAndWait = async text => { await evaluate(`__ai244.same = null; 1`); await askNow(text); return waitFor(`!!document.querySelector('.editor-assistant [data-ai="apply"]') && !document.querySelector('[data-ai="ask"]').disabled`, 12000); };
     const pointAt = async (selector, kind) => {
       await click(`document.querySelector('.editor-stage ${selector}')`); await sleep(500);

@@ -77,11 +77,11 @@
     /** Keeps the camera Set up OBS made (also over a reload of this window; null: forgets it). */
     keepTarget(target) {
       this.target = target;
-      try { if (target) sessionStorage.setItem(this.TARGET_KEY, JSON.stringify(target)); else sessionStorage.removeItem(this.TARGET_KEY); } catch (error) { /* storage blocked: kept until a reload */ }
+      try { if (target) sessionStorage.setItem(this.TARGET_KEY, JSON.stringify(target)); else sessionStorage.removeItem(this.TARGET_KEY); } catch { /* storage blocked: kept until a reload */ }
     },
     /** The camera of the last press, also after a reload of this window; null: none. */
     kept() {
-      if (!this.target) try { this.target = JSON.parse(sessionStorage.getItem(this.TARGET_KEY)); } catch (error) { /* none */ }
+      if (!this.target) try { this.target = JSON.parse(sessionStorage.getItem(this.TARGET_KEY)); } catch { /* none */ }
       return this.target;
     },
     /** A request nobody may wait on for good: OBS's answer, or null when it refused, did not answer in time or the link went. */
@@ -153,8 +153,8 @@
     /** The OBS window answered. */
     onReport(payload) { this.heard = payload || null; },
     say(text) { this.note = text; obsLink.show(); },
-    camera() { if (this.chosen) return this.chosen; try { return localStorage.getItem(this.CAMERA_KEY) || ''; } catch (error) { return ''; } },
-    chooseCamera(value) { this.chosen = value; try { localStorage.setItem(this.CAMERA_KEY, value); } catch (error) { /* storage blocked: kept here until a reload */ } },
+    camera() { if (this.chosen) return this.chosen; try { return localStorage.getItem(this.CAMERA_KEY) || ''; } catch { return ''; } },
+    chooseCamera(value) { this.chosen = value; try { localStorage.setItem(this.CAMERA_KEY, value); } catch { /* storage blocked: kept here until a reload */ } },
 
     /** A request to OBS that fails loudly, with OBS's words. */
     ask(type, data) {

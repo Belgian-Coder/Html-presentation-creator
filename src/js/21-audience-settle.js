@@ -15,7 +15,7 @@
     },
     /** The finite animations and transitions running on the stage now (the slide's entrance, its click, the transition between slides); a paused one (a part a glide holds) builds nothing. */
     running() {
-      try { return stage.getAnimations({ subtree: true }).filter(animation => animation.playState === 'running' && Number.isFinite(animation.effect.getComputedTiming().endTime)); } catch (error) { return []; }
+      try { return stage.getAnimations({ subtree: true }).filter(animation => animation.playState === 'running' && Number.isFinite(animation.effect.getComputedTiming().endTime)); } catch { return []; }
     },
     /** Watches the change: two frames later (its animations have started) it asks every POLL_MS until none runs, then says `settled`. */
     watch() {

@@ -68,7 +68,7 @@
       const found = packedJsonNow('deckIconLibrary', document, null);   // (packed: unpacked when the editor opened)
       const data = found && typeof found === 'object' ? found : {};
       if (found) this.library = data;   // (not unpacked yet: asked again next time)
-      try { this.recent = JSON.parse(localStorage.getItem('presentation-editor.recent-icons') || '[]').filter(name => typeof name === 'string'); } catch (error) { this.recent = []; }
+      try { this.recent = JSON.parse(localStorage.getItem('presentation-editor.recent-icons') || '[]').filter(name => typeof name === 'string'); } catch { this.recent = []; }
       this.names = Object.keys(data).sort();
       this.names.forEach(name => { this.haystack[name] = (name + ' ' + name.replace(/-/g, ' ') + ' ' + (data[name].tags || []).join(' ')).toLowerCase(); });
       return data;
@@ -251,7 +251,7 @@
     chooseBuiltin(name) {
       if (!this.library[name]) return;
       this.recent = [name].concat(this.recent.filter(other => other !== name)).slice(0, 12);
-      try { localStorage.setItem('presentation-editor.recent-icons', JSON.stringify(this.recent)); } catch (error) { /* not remembered */ }
+      try { localStorage.setItem('presentation-editor.recent-icons', JSON.stringify(this.recent)); } catch { /* not remembered */ }
       this.finish({ id: 'lucide:' + name, svg: this.lucideSvg(name), credit: '' });
     },
 
@@ -352,7 +352,7 @@
         if (response.status === 429) return { busy: true };
         if (!response.ok) return { list: null };
         data = response.data;
-      } catch (error) { return { list: null }; }
+      } catch { return { list: null }; }
       const collections = data && typeof data.collections === 'object' && data.collections || {}, wanted = {}, found = [];
       (data && Array.isArray(data.icons) ? data.icons : []).forEach(id => {
         const [prefix, name] = String(id).split(':'), collection = collections[prefix];
@@ -374,7 +374,7 @@
             const width = Number(icon.width || set.width) || 16, height = Number(icon.height || set.height) || 16;   // (an icon set's size when the icon has none: 16)
             item.svg = this.cleanSvg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + width + ' ' + height + '">' + icon.body + '</svg>');
           });
-        } catch (error) { failed++; }
+        } catch { failed++; }
       }));
       if (number !== this.searchCount) return { stale: true };
       if (busy) return { busy: true };

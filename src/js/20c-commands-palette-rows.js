@@ -187,11 +187,11 @@
     },
     /** The actions run last from Find an action (at most 5, newest first). */
     recent() {
-      try { return JSON.parse(localStorage.getItem(DECK_ID + '-editor.recent') || '[]').filter(id => typeof id === 'string').slice(0, 5); } catch (e) { return []; }
+      try { return JSON.parse(localStorage.getItem(DECK_ID + '-editor.recent') || '[]').filter(id => typeof id === 'string').slice(0, 5); } catch { return []; }
     },
     /** Puts an action first in the recent ones (not slides and settings). */
     remember(id) {
       if (id.startsWith('go-') || id.startsWith('set:')) return;   // (a setting depends on the selection)
-      try { localStorage.setItem(DECK_ID + '-editor.recent', JSON.stringify([id].concat(this.recent().filter(other => other !== id)).slice(0, 5))); } catch (e) { /* no storage: no list */ }
+      try { localStorage.setItem(DECK_ID + '-editor.recent', JSON.stringify([id].concat(this.recent().filter(other => other !== id)).slice(0, 5))); } catch { /* no storage: no list */ }
     },
 

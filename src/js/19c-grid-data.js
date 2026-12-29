@@ -128,7 +128,7 @@
   }
   /** The text of a file's bytes: UTF-8 when they are valid UTF-8, else windows-1252 (a Dutch Excel CSV: "€" is one byte there). */
   function dataDecode(bytes) {
-    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch (e) { return new TextDecoder('windows-1252').decode(bytes); }
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); }
   }
   /** Cells as text for the clipboard (Excel pastes it into cells): tabs between cells, lines between rows; a cell with a tab, a line break or a quote is quoted. */
   function dataTsv(rows) {
@@ -159,7 +159,7 @@
     try {
       const names = (options, count, day) => Array.from({ length: count }, (x, at) => new Intl.DateTimeFormat(lang, Object.assign({ timeZone: 'UTC' }, options)).format(new Date(Date.UTC(2021, day ? 0 : at, day ? 4 + at : 1))));   // (4 January 2021 was a Monday)
       [names({ month: 'long' }, 12), names({ month: 'short' }, 12), names({ weekday: 'long' }, 7, true), names({ weekday: 'short' }, 7, true)].forEach(list => { if (new Set(list).size === list.length) lists.push(list); });
-    } catch (e) { /* (an unknown language: English only) */ }
+    } catch { /* (an unknown language: English only) */ }
     return lists;
   }
   /** The next `count` cells after `seeds` (the cells at the top of a column): two or more seeds in a pattern go on (Q1, Q2 · 2023, 2024 · Jan, Feb · 10, 20 · Week 1, Week 2); else the seeds repeat (one seed is copied). */

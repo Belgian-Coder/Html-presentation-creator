@@ -9,7 +9,7 @@
 // Not part of test.py: it needs the internet and takes about a minute per voice.
 import { launch, openDeck, sleep } from '../../.claude/skills/animated-presentation/scripts/browser.mjs';
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
-import { resolve, dirname, join, basename } from 'node:path';
+import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 

@@ -106,7 +106,7 @@
       editorTools.clearCanvasZoom();   // (a click's zoom is no part of the slide's timeline)
       scene.getAnimations({ subtree: true }).forEach(animation => {
         if (animation.effect && animation.effect.target === scene && ['scale', 'translate'].includes(animation.transitionProperty)) { animation.cancel(); return; }   // its zoom glide: not paused part-way
-        try { animation.pause(); animation.currentTime = ms; } catch (e) { /* an animation without a timeline */ }
+        try { animation.pause(); animation.currentTime = ms; } catch { /* an animation without a timeline */ }
       });
       const head = editor.element.querySelector('.anim-playhead');
       const ruler = editor.element.querySelector('.anim-ruler');

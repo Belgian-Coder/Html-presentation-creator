@@ -200,7 +200,7 @@
     /** The Paste button: the clipboard's text replaces all (the browser may ask first); where it cannot be read, the corner takes Ctrl+V. */
     pasteButton(state) {
       const fail = () => { const corner = state.box.querySelector('.data-corner'); if (corner) corner.focus(); this.say(state, ui('grid.pasteKeys')); };
-      try { navigator.clipboard.readText().then(text => this.replaceAll(state, text), fail); } catch (e) { fail(); }
+      try { navigator.clipboard.readText().then(text => this.replaceAll(state, text), fail); } catch { fail(); }
     },
     /** A CSV or text file chosen or dropped on the grid replaces all. */
     importFile(state, file) {
@@ -247,7 +247,7 @@
         area.remove();
         if (ok) done(); else this.say(state, ui('operator.copyFailed'));
       };
-      try { navigator.clipboard.writeText(text).then(done, old); } catch (e) { old(); }
+      try { navigator.clipboard.writeText(text).then(done, old); } catch { old(); }
     },
     /** Clear: every cell empty (asks first; the list keeps its place in the slide until something is typed). */
     clear(state) {

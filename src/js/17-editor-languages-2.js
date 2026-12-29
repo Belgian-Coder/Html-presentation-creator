@@ -23,7 +23,7 @@
     codeOf(codeText) {
       const code = String(codeText).trim().toLowerCase().replace(/_/g, '-');
       if (deckLanguages.PATTERN.test(code)) return code;
-      const namers = typeof Intl === 'object' && Intl.DisplayNames ? ['en', this.originalCode(), ...(navigator.languages || [])].map(lang => { try { return new Intl.DisplayNames([lang], { type: 'language' }); } catch (error) { return null; } }).filter(Boolean) : [];
+      const namers = typeof Intl === 'object' && Intl.DisplayNames ? ['en', this.originalCode(), ...(navigator.languages || [])].map(lang => { try { return new Intl.DisplayNames([lang], { type: 'language' }); } catch { return null; } }).filter(Boolean) : [];
       return Object.keys(LANGUAGE_NAMES).find(known => LANGUAGE_NAMES[known].toLowerCase() === code || namers.some(namer => (namer.of(known) || '').toLowerCase() === code)) || code;
     },
     /** Adds a language to the deck (one undo step); false when the code is wrong or already there. */

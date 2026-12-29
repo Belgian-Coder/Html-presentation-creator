@@ -37,13 +37,13 @@
   /** Moves this window to the place the presenter chose (another screen); full screen there when the presenter's click came with the message. */
   async function moveAudienceWindow(target) {
     leaveShareLook();
-    if (document.fullscreenElement) { try { await document.exitFullscreen(); } catch (e) { /* already out */ } }
+    if (document.fullscreenElement) { try { await document.exitFullscreen(); } catch { /* already out */ } }
     try {
       window.moveTo(target.left, target.top);
       window.resizeTo(target.width, target.height);
-    } catch (e) { /* not allowed */ }
+    } catch { /* not allowed */ }
     if (target.fullscreen && root.requestFullscreen) {
-      try { await root.requestFullscreen(); hideFullscreenHint(); return; } catch (e) { /* no click passed on: the hint asks for one */ }
+      try { await root.requestFullscreen(); hideFullscreenHint(); return; } catch { /* no click passed on: the hint asks for one */ }
     }
     showFullscreenHint();
   }
@@ -72,7 +72,7 @@
     hideFullscreenHint();
     const place = () => {
       const plan = shareWindowPlan(region, { width: Math.max(0, window.outerWidth - window.innerWidth), height: Math.max(0, window.outerHeight - window.innerHeight) }, window.devicePixelRatio);
-      try { window.moveTo(plan.left, plan.top); window.resizeTo(plan.outerWidth, plan.outerHeight); } catch (e) { /* not allowed */ }
+      try { window.moveTo(plan.left, plan.top); window.resizeTo(plan.outerWidth, plan.outerHeight); } catch { /* not allowed */ }
       return plan;
     };
     const fit = () => {
@@ -103,7 +103,7 @@
     deck.appendChild(fullscreenHint);
     setTimeout(hideFullscreenHint, CONFIG.audience.fullscreenHintMs);
     watchFullscreenHint();
-    try { if ((performance.getEntriesByType('navigation')[0] || {}).type === 'reload' && sessionStorage.getItem(SESSION_KEYS.audienceTalking) === '1') hideFullscreenHint(); } catch (e) { /* no navigation timing */ }   // (round 282: a reload of this window mid-talk puts no pill on the projector)
+    try { if ((performance.getEntriesByType('navigation')[0] || {}).type === 'reload' && sessionStorage.getItem(SESSION_KEYS.audienceTalking) === '1') hideFullscreenHint(); } catch { /* no navigation timing */ }   // (round 282: a reload of this window mid-talk puts no pill on the projector)
     if (PAGE_PARAMS.get('share') === '1' && !sync.view) { deck.classList.add('is-share-window'); document.title = ui('share.windowTitle'); hideFullscreenHint(); }   // the window for screen sharing (its size comes with the presenter's share message)
     document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) hideFullscreenHint(); });
     document.addEventListener('keydown', hideFullscreenHint);
@@ -164,7 +164,7 @@
     try {
       if (!navigator.wakeLock || document.visibilityState !== 'visible' || (wakeLock && !wakeLock.released)) return;
       navigator.wakeLock.request('screen').then(lock => { wakeLock = lock; }).catch(() => {});
-    } catch (e) { /* not supported */ }
+    } catch { /* not supported */ }
   }
 
   /** Keeps the slides a picture of the design when the root text size is not 16 px (larger device text): --root-zoom shrinks the live slide (not the editor's) by 16 / root size, so its rem sizes land where they were drawn (css transitions .scene). */

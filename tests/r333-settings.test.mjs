@@ -40,7 +40,7 @@ function page(lang, kept = {}, html = HTML) {
   return { context, store, scenes, item, texts: context.slideTexts };
 }
 /** The helpers of section 14 that exist (the old code lacks the new ones). */
-function sources() { return ['BLANK_TEXT', 'emptiedTexts', 'cloneWithEmptied', 'translatedUnit', 'itemsShownIn', 'unmarkTranslated'].filter(name => { try { load([name]); return true; } catch (e) { return false; } }); }
+function sources() { return ['BLANK_TEXT', 'emptiedTexts', 'cloneWithEmptied', 'translatedUnit', 'itemsShownIn', 'unmarkTranslated'].filter(name => { try { load([name]); return true; } catch { return false; } }); }
 
 /** The file as a copy starts from it, with the browser's texts written in. */
 function copyOf(texts, onlyKeys) {
@@ -105,7 +105,7 @@ test('a text changed again in the Texts drawer after the editor took the first c
 
 test('a file that holds an emptied translation: later texts of the slide keep their own change, and the emptied one can be filled again', () => {
   const html = HTML.replace(/data-tr-nl="Hallo wereld"/, 'data-tr-nl=" "').replace('</h1><p>', '</h1><p data-tr-nl="Ja">Yes</p><p data-tr-nl="Ja">Sure</p><p>');
-  const { texts, scenes, item } = page('nl', {}, html), dutch = () => { const file = parseDocument(html); texts.writeInto(file); return [file.querySelector('h1'), ...file.querySelectorAll('p')].slice(0, 3).map(element => element.getAttribute('data-tr-nl')); };
+  const { texts, scenes } = page('nl', {}, html), dutch = () => { const file = parseDocument(html); texts.writeInto(file); return [file.querySelector('h1'), ...file.querySelectorAll('p')].slice(0, 3).map(element => element.getAttribute('data-tr-nl')); };
   assert.equal(scenes[0].querySelector('h1').textContent, '');
   texts.set(texts.items.filter(one => one.original === 'Ja')[1], 'Zeker');
   assert.deepEqual(dutch(), [' ', 'Ja', 'Zeker']);

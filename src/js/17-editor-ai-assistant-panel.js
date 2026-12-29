@@ -32,7 +32,7 @@
       const scene = editor.selected;
       if (!scene || !editorCanvas.scene) return null;
       let from = null;
-      try { const target = aiWriting.textTarget(); from = target ? target.host : editorCanvas.selected; } catch (error) { from = editorCanvas.selected; }
+      try { const target = aiWriting.textTarget(); from = target ? target.host : editorCanvas.selected; } catch { from = editorCanvas.selected; }
       let twin = null;
       for (let node = from; node && node !== editorCanvas.scene && !twin; node = node.parentElement) twin = editorTools.modelTwinOf(node, editorCanvas.scene, scene);
       if (!twin) return null;
@@ -83,12 +83,12 @@
     async readModel() {
       if (typeof onDeviceAI.modelInfo === 'function') {
         let info = null;
-        try { info = onDeviceAI.modelInfo(); } catch (error) { /* the line says the browser's own model */ }
+        try { info = onDeviceAI.modelInfo(); } catch { /* the line says the browser's own model */ }
         if (info && info.provider === 'builtin' && info.state === 'unavailable' && onDeviceAI.language() !== 'en' && (await onDeviceAI.check('prompt', 'en')) === 'available') info = Object.assign({}, info, { state: 'ready', reason: null });   // (no model for the slides' language: the assistant asks it in English: languageOf)
         if (info) return info;
       }
       let word = 'unknown';
-      try { word = await onDeviceAI.check('prompt', onDeviceAI.language()); } catch (error) { word = 'unavailable'; }
+      try { word = await onDeviceAI.check('prompt', onDeviceAI.language()); } catch { word = 'unavailable'; }
       return { provider: 'builtin', name: ui('ai.modelBuiltin'), device: null, state: aiStateOfAvailability(word), progress: null, reason: null };
     },
     /** Draws the model line: its name, GPU or CPU, its state in words, a progress bar while it downloads. */

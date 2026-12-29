@@ -258,7 +258,7 @@
         if (!own) return 0;
         const nested = rule => Array.from(rule.cssRules || []).reduce((sum, child) => sum + 1 + nested(child), 0);
         return nested(own) + (own.style && own.style.length ? 1 : 0);
-      } catch (e) { return 0; }
+      } catch { return 0; }
     },
     /** True when the rules stay inside the element's own rule (no } too many). */
     staysOnElement(text) {
@@ -267,7 +267,7 @@
         const sheet = new CSSStyleSheet();
         sheet.replaceSync(this.rulesSheet('x', text));
         return sheet.cssRules.length === 1 && sheet.cssRules[0].constructor.name === 'CSSScopeRule' && sheet.cssRules[0].cssRules.length === 1;
-      } catch (e) { return false; }
+      } catch { return false; }
     },
     /** True when `text` is the whole rules block of the element `id` and nothing else (a rule in front of it would reach every slide and the editor). */
     isElementSheet(text, id) {
@@ -317,7 +317,7 @@
         const sheet = new CSSStyleSheet();
         sheet.replaceSync('@scope {' + text + '\n}');
         return sheet.cssRules.length === 1 && sheet.cssRules[0].constructor.name === 'CSSScopeRule';
-      } catch (e) { return false; }
+      } catch { return false; }
     },
     /** CSS as it may stand in a <style> of the file: "</style" would end it there (CSS reads "<\/style" the same). */
     safeInStyle(text) { return String(text).replace(/<\/(style)/gi, '<\\/$1'); },

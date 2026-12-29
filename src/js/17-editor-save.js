@@ -165,7 +165,7 @@
         if (file.size) return await this.isThisPage(file) && (talk ? 'page' : true);
         const answer = await askChoice(ui('editor.sameNameAsk', { file: handle.name }), [['stop', 'editor.sameNameStop'], ['open', 'editor.sameNameOpen'], ['copy', 'editor.sameNameCopy']], 'stop');
         return answer === 'stop' ? 'stop' : answer === 'open' && (talk ? 'page' : true);
-      } catch (error) { return handle.name === currentFileName() ? 'stop' : false; }   // (which file it is cannot be told: nothing is written)
+      } catch { return handle.name === currentFileName() ? 'stop' : false; }   // (which file it is cannot be told: nothing is written)
     },
     /** Whether a remembered file is this page's file, by what is in it now: 'same' (the version this page shows),
         'changed' (same name, other content: changed outside the editor, or another copy of the file) or 'none'
@@ -192,7 +192,7 @@
     async readHandle(handle) {
       try {
         return await handle.getFile();
-      } catch (error) {
+      } catch {
         return null;
       }
     },
@@ -230,7 +230,7 @@
       try {
         if (await handle.queryPermission({ mode: 'readwrite' }) === 'granted') return true;
         return await handle.requestPermission({ mode: 'readwrite' }) === 'granted';
-      } catch (error) {
+      } catch {
         return false;
       }
     },

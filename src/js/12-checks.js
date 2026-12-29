@@ -83,8 +83,8 @@
     audienceConnection.onOpened();
     try {
       audience.location.href = audienceUrl();
-    } catch (e) {   // not allowed: close it and open a new one
-      try { audience.close(); } catch (closeError) { /* already gone */ }
+    } catch {   // not allowed: close it and open a new one
+      try { audience.close(); } catch { /* already gone */ }
       sync.audienceWindow = null;
       showPresenterView(true);
     }
@@ -203,6 +203,6 @@
       oscillator.start();
       oscillator.stop(now + seconds + .1);
       return true;
-    } catch (error) { return false; }
+    } catch { return false; }
   }
 

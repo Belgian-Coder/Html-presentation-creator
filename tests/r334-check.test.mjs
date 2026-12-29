@@ -125,7 +125,7 @@ function split(locked) {
   context.editor.dropOwnMarks = context.dropOwnMarks;
   const extra = load([['translationAttributesOf', '19-tools-check-go.js']], {});
   const own = {};
-  for (const name of ['dropCopiedMarks', 'markTranslations']) { try { own[name] = load([[name, FIT]], { editor: context.editor })[name]; } catch (error) { /* not there before round 334 */ } }
+  for (const name of ['dropCopiedMarks', 'markTranslations']) { try { own[name] = load([[name, FIT]], { editor: context.editor })[name]; } catch { /* not there before round 334 */ } }
   const object = { splitSlide: context.splitSlide, splitListOf: () => list, closeClickGaps() {}, translationAttributesOf: extra.translationAttributesOf, ...own };
   const result = object.splitSlide();
   return { result, first, second };

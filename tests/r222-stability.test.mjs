@@ -1,7 +1,6 @@
 // Round 222 stability: source-level guards for fixes a browser flow cannot see cheaply.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { join } from 'node:path';
 import { load, readRepo as read } from './helpers.mjs';
 
 const texts = read('src/data/ui-texts.html');

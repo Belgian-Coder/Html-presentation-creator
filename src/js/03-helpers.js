@@ -99,7 +99,7 @@
     const now = performance.now();
     if (!navigator.vibrate || !isTouchScreen() || now - (hapticTick.last || -1e3) < 150) return;   // (one tick per move: a swipe and the slide change it brings are one; reduced motion keeps it, round 245: it is about motion on the screen, not a touch felt)
     hapticTick.last = now;
-    try { navigator.vibrate(pattern || 8); } catch (e) { /* no vibration */ }
+    try { navigator.vibrate(pattern || 8); } catch { /* no vibration */ }
   }
   document.addEventListener('touchend', () => { hapticTick.touchedAt = performance.now(); }, { passive: true, capture: true });   // (when a finger last lifted: a step only ticks when a touch made it)
 
@@ -298,7 +298,7 @@
     if (comma < 0) return 0;
     const body = text.slice(comma + 1);
     if (/;base64$/i.test(text.slice(0, comma))) { const clean = body.replace(/\s+/g, ''); return Math.max(0, Math.floor(clean.length * 3 / 4) - (clean.endsWith('==') ? 2 : clean.endsWith('=') ? 1 : 0)); }
-    try { return new TextEncoder().encode(decodeURIComponent(body)).length; } catch (error) { return body.length; }
+    try { return new TextEncoder().encode(decodeURIComponent(body)).length; } catch { return body.length; }
   }
 
   /** The djb2 hash of `text` as an unsigned number; `stride` reads only every stride-th character (quicker for a long text). */
@@ -343,14 +343,14 @@
       try {
         const raw = localStorage.getItem(key);
         return raw === null ? null : JSON.parse(raw);
-      } catch (e) {
+      } catch {
         return null;
       }
     },
     /** True when this browser keeps nothing (storage blocked, or full): settings and rehearsals then last until the page closes. */
     blocked() {
       if (this.unsaved.size) return true;   // (a full storage still takes the one-byte probe)
-      try { localStorage.setItem('deck-storage-probe', '1'); localStorage.removeItem('deck-storage-probe'); return false; } catch (e) { return true; }
+      try { localStorage.setItem('deck-storage-probe', '1'); localStorage.removeItem('deck-storage-probe'); return false; } catch { return true; }
     },
     /** Drops the in-memory copy, so the next read sees what another window saved (never one that is not kept: it would be lost). */
     forget(key) { if (!this.unsaved.has(key)) this.memory.delete(key); },
@@ -362,7 +362,7 @@
         if (value === null) localStorage.removeItem(key);
         else localStorage.setItem(key, JSON.stringify(value));
         this.unsaved.delete(key);
-      } catch (e) { if (value !== null) this.unsaved.add(key); }   // (storage blocked or full: the in-memory copy is used)
+      } catch { if (value !== null) this.unsaved.add(key); }   // (storage blocked or full: the in-memory copy is used)
     },
   };
 
@@ -392,7 +392,7 @@
 
   /** JSON.parse that gives `fallback` instead of an error for missing or broken text. */
   function parseJsonOr(text, fallback) {
-    try { return text ? JSON.parse(text) : fallback; } catch (e) { return fallback; }
+    try { return text ? JSON.parse(text) : fallback; } catch { return fallback; }
   }
   /** Text made safe to put inside innerHTML. */
   function escapeHtml(text) {

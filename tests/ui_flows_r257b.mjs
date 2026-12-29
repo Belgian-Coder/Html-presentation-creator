@@ -3,11 +3,7 @@
 //   E2 the welcome's Import replaces the example slides (one undo step), E3 Stretch slide times to N min says when 5 s a slide is the least and the box keeps to 600,
 //   E4 "+ 2 points" is dimmed, E5 the talk length follows the notes, E9 the syntax lines fold on a finger,
 //   the feature: slide pictures in the notes window's preview (layout, planned time, chapters set apart, a press opens the layout menu, fast for 20 slides).
-import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const NOTES_EN = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'notes-en.txt'), 'utf8');
 const OTHER = '<!DOCTYPE html><html><body><div id="deck"><div id="stage"><section class="scene" data-name="r257-one" data-title="One"><h1>Imported one</h1></section><section class="scene" data-name="r257-two" data-title="Two"><h1>Imported two</h1></section></div></div></body></html>';
 
 /** The part (round 257, the editor), with the helpers of ui_flows.mjs. */

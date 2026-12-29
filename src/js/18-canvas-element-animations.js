@@ -149,7 +149,7 @@
       const run = this.previewRun;
       if (!run) return;
       this.previewRun = null;
-      try { run.animation.cancel(); } catch (e) { /* already gone */ }
+      try { run.animation.cancel(); } catch { /* already gone */ }
       run.done();
     },
 

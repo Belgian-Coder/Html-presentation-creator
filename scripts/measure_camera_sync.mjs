@@ -77,6 +77,6 @@ try {
 } finally {
   browser.kill();
   await sleep(1500);
-  try { rmSync(work, { recursive: true, force: true }); } catch (error) { console.error('left behind:', work); }
+  try { rmSync(work, { recursive: true, force: true }); } catch { console.error('left behind:', work); }
 }
 process.exit(failed);

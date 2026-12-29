@@ -6,7 +6,7 @@ import { sleep } from '../.claude/skills/animated-presentation/scripts/browser.m
 
 /** The part round-213. */
 export async function round213(ctx) {
-  const { call, evaluate, key, problems, check, device, touch, tap, swipe, middle, tapOn, index, counter } = ctx;
+  const { call, evaluate, problems, check, device, touch, tap, middle, tapOn, index, counter } = ctx;
   // ---- 16. Round 213: phone and tablet presenter, phone view, forced colours, Settings
   for (const [w, h] of [[1024, 768], [1180, 820]]) {   // the tablet lying down: a tap on Next is Next, not the Black tool that used to lie under it
     if (!await device(w, h)) { problems.push(`tablet presenter ${w}x${h}: the presentation did not start`); continue; }
@@ -131,7 +131,7 @@ export async function round213(ctx) {
 
 /** The part round-222. */
 export async function round222(ctx) {
-  const { page, evaluate, problems, warnings, check, device, touch, tap, tapOn, index, DECK } = ctx;
+  const { evaluate, problems, warnings, check, device, touch, tap, tapOn, index, DECK } = ctx;
   // ---- 17. Round 222: Settings on a phone (390x844 en / nl / fr): the tab you are on is fully in view after a tap, a tab cut at an edge fades out; every switch is a 44 px row; the review copy's dots are one scrub strip
   for (const lang of ['', 'nl', 'fr']) {
     if (!await device(390, 844, lang ? '?lang=' + lang : '')) { problems.push('settings 222: the phone did not start (' + lang + ')'); continue; }
@@ -175,7 +175,7 @@ export async function round222(ctx) {
 
 // round 222: in the phone view the words panel is the one reading: no text of the stage is left for a screen reader, no control of it is a Tab stop; nothing scrolls for the swipe pill; numbers keep their unit; a tap on the slide goes on
 export async function phoneAria(ctx) {
-  const { page, evaluate, problems, check, device, tap, swipe } = ctx;
+  const { evaluate, problems, check, device, tap, swipe } = ctx;
     if (!await device(390, 844)) { problems.push('phone-aria: the page did not open'); return; }
     const names = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].filter(s => !/template/i.test(s.className) && !s.closest('[hidden]')).map(s => s.dataset.name)`);
     const WALK = `(() => { const scene = document.querySelector('#stage > .scene.is-active'); if (!scene) return { text: ['no active slide'], stops: [] };
@@ -208,7 +208,7 @@ export async function phoneAria(ctx) {
 
 // round 222 final: a phone lying down marks the row it tapped (the mark survives the effect's restart) and says a vote was added; a tablet adds votes and says nothing
 export async function pollVoteMark(ctx) {
-  const { page, evaluate, key, problems, check, device, tap } = ctx;
+  const { evaluate, key, problems, check, device, tap } = ctx;
     const rows = `[...document.querySelectorAll('section.is-active .fx-poll')]`;
     const read = () => evaluate(`({ mine: ${rows}.map(p => p.classList.contains('is-mine') ? 1 : 0).join(''), votes: ${rows}.map(p => p.querySelector('.fx-adjust input').value).join(','), toast: [...document.querySelectorAll('.toast')].map(t => t.textContent).join('|') })`);
     const place = at => evaluate(`(r => { const b = r.getBoundingClientRect(); return [b.x + b.width * .3, b.y + b.height / 2]; })(${rows}[${at}])`);
@@ -232,7 +232,7 @@ export async function pollVoteMark(ctx) {
 
 /** The part phone-words-224 // round 224: a card's number leads its title on one line; no key hints in the words; the last click says what a swipe does. */
 export async function phoneWords224(ctx) {
-  const { page, evaluate, problems, check, device, counter } = ctx;
+  const { evaluate, problems, check, device } = ctx;
     if (!await device(390, 844, '#agenda')) { problems.push('phone words 224: the page did not open'); return; }
     await sleep(2500);
     const numbered = await evaluate(`(() => { const line = document.querySelector('.phone-text p.phone-numbered'), p = line && (line.querySelector(':scope > .phone-goto') || line); if (!p) return null; const a = p.firstElementChild.getBoundingClientRect(), b = p.children[1].getBoundingClientRect(); return Math.abs(a.top - b.top) < 6; })()`);
@@ -290,7 +290,7 @@ export async function swipeHint(ctx) {
 
 /** The part editor226. */
 export async function editor226(ctx) {
-  const { page, evaluate, waitFor, problems, check, device, touch } = ctx;
+  const { evaluate, waitFor, problems, check, device } = ctx;
     // ---- 19. Round 226: closing the touch editor ends its toast room and the history step of an open sheet (the Back button then leaves the page's own history alone)
     if (!await device(390, 844)) { problems.push('editor 226: the presentation did not start'); return; }
     await evaluate(`document.getElementById('btnEditor').click(); 1`);
@@ -307,7 +307,7 @@ export async function editor226(ctx) {
 
 /** The part keys226. */
 export async function keys226(ctx) {
-  const { call, evaluate, key, problems, check, device, index, goTo } = ctx;
+  const { call, evaluate, key, problems, check, device, goTo } = ctx;
     // ---- 20. Round 226: on a phone, Enter or Space on a focused control acts on it and never moves the slide; the ⋯ menu takes ArrowUp and ArrowDown; a quiz question held back for a click stays hidden
     if (!await device(390, 844)) { problems.push('keys 226: the phone did not start'); return; }
     await goTo('title', 300);
@@ -339,7 +339,7 @@ export async function keys226(ctx) {
 
 /** The part title-one-hint. */
 export async function titleOneHint(ctx) {
-  const { call, evaluate, waitFor, problems, check, device, swipe } = ctx;
+  const { call, evaluate, waitFor, problems, check, device } = ctx;
   // ---- round 226: the phone's title slide tells "Swipe left to start" once (in its words, large); the first-visit swipe pill stays away
   if (!await device(390, 844)) { problems.push('title hint: the presentation did not start'); return; }
   await evaluate(`localStorage.clear(); sessionStorage.clear(); 1`);
@@ -453,7 +453,7 @@ export async function final229(ctx) {
 
 /** The part presenter230. */
 export async function presenter230(ctx) {
-  const { page, call, evaluate, send, problems, check, device, tap } = ctx;
+  const { call, evaluate, send, problems, check, device, tap } = ctx;
   // ---- Round 230 deferred: on a phone (390x844, 844x390) and a tablet (768x1024) a tap on Next, Start and opening an extra window move and resize nothing in the presenter view;
   //      the Extra windows chip is in the kept row and its Controls panel opens inside the screen over the column
   const frameNames = ['.presenter-view', '.presenter-main', '.presenter-notes-pane', '.presenter-notes', '.presenter-side', '.presenter-head', '.presenter-next-row', '.presenter-next-head', '.presenter-top', '.presenter-setup-slot', '.presenter-speaker', '.presenter-controls', '.presenter-tools'];

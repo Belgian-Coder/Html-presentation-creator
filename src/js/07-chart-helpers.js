@@ -159,7 +159,7 @@
     if (!chartCompactWords.cache) chartCompactWords.cache = {};
     if (!chartCompactWords.cache[lang]) {
       chartCompactWords.cache[lang] = [1500, 1.5e6, 1.5e9].map((value, k) => {
-        try { const word = new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 }).formatToParts(value).filter(part => part.type === 'compact' || part.type === 'literal').map(part => part.value).join(''); return /\S/.test(word) ? word.replace(/\s/g, '\u00a0') : ['k', 'M', 'B'][k]; } catch (error) { return ['k', 'M', 'B'][k]; }
+        try { const word = new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 }).formatToParts(value).filter(part => part.type === 'compact' || part.type === 'literal').map(part => part.value).join(''); return /\S/.test(word) ? word.replace(/\s/g, '\u00a0') : ['k', 'M', 'B'][k]; } catch { return ['k', 'M', 'B'][k]; }
       });
     }
     return chartCompactWords.cache[lang];

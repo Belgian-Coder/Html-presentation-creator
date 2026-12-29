@@ -44,7 +44,7 @@
   }
   function shortsDecode(value) {
     const crops = new Map();
-    const decode = text => { try { return decodeURIComponent(text); } catch (error) { return ''; } };
+    const decode = text => { try { return decodeURIComponent(text); } catch { return ''; } };
     decode(String(value || '')).split(';').forEach(entry => {
       const [encoded, ...numbers] = entry.split(','), name = decode(encoded);
       if (name && numbers.length === 4 && numbers.every(number => /^\d+$/.test(number))) crops.set(name, { x: numbers[0] / 1000, y: numbers[1] / 1000, width: numbers[2] / 1000, height: numbers[3] / 1000 });

@@ -257,7 +257,7 @@
       const parts = [];
       Array.from(document.styleSheets).forEach(sheet => {
         if (sheet.ownerNode && (sheet.ownerNode.id === 'deckFonts' || sheet.ownerNode.classList.contains('print-page-size'))) return;
-        try { Array.from(sheet.cssRules).forEach(rule => parts.push(text(rule))); } catch (e) { /* a sheet the page cannot read */ }
+        try { Array.from(sheet.cssRules).forEach(rule => parts.push(text(rule))); } catch { /* a sheet the page cannot read */ }
       });
       this.cssCache = parts.join('\n');
       return this.cssCache;

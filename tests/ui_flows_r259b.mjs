@@ -73,7 +73,6 @@ export async function r259b({ call, evaluate, waitFor, sleep, press, check, prob
 
   // ---- feature + E1: an inserted list holds example points; Tab passes an example line; Ready to present removes the examples in one undo step ----
   await command('Insert list'); await sleep(900);
-  const list = await evaluate(`(l => l ? JSON.stringify([...l.children].map(li => [li.textContent.trim(), li.matches('[data-sample], .is-sample-text') || !!li.querySelector('[data-sample], .is-sample-text')])) : null)(document.querySelector('.editor-canvas ul:not([class]):last-of-type, .editor-canvas .content ul'))`);
   const points = `[...[...document.querySelectorAll('.editor-canvas ul')].pop().children]`;
   await click(`${points}[1]`);
   await press('Tab'); await sleep(500);

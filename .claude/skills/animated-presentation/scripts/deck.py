@@ -254,7 +254,7 @@ class Deck:
         try:
             value = json.loads(raw)
         except ValueError as error:
-            raise SystemExit('The %s block is not valid JSON (%s): fix it first (deck.py set-block FILE %s --file F).' % (short, error, short))
+            raise SystemExit('The %s block is not valid JSON (%s): fix it first (deck.py set-block FILE %s --file F).' % (short, error, short)) from None
         if not isinstance(value, dict):
             raise SystemExit('The %s block must be a JSON object: fix it first (deck.py set-block FILE %s --file F).' % (short, short))
         return value
@@ -549,7 +549,7 @@ def start_tag_with(deck, node, changes, removals=()):
             gap = '' if value is not None or raw[span[1]].isspace() or raw[span[1]] in '/>' else ' '
             raw = raw[:span[0]] + piece + gap + raw[span[1]:]
         else:
-            raw = re.sub(r'\s*(/?>)$', lambda m: ' ' + piece + m.group(1), raw, count=1)
+            raw = re.sub(r'\s*(/?>)$', lambda m, piece=piece: ' ' + piece + m.group(1), raw, count=1)
     return raw
 
 
@@ -581,7 +581,7 @@ def parse_section(fragment):
     """A fragment that must be exactly one <section class="scene">…</section>; returns its Node and text."""
     fragment = fragment.strip()
     tree = Locator(fragment)
-    tops = [n for n in tree.root.children]
+    tops = list(tree.root.children)
     if len(tops) != 1 or tops[0].tag != 'section' or 'scene' not in tops[0].classes() or not closes_itself(fragment, tops[0]):
         raise SystemExit('The file must hold exactly one <section class="scene" …>…</section>.')
     return tops[0], fragment
@@ -701,7 +701,7 @@ def check_click_steps(deck, slide, where, warnings):
                 warnings.append(where + ': data-note-step="%s" but the slide has only %d click(s) (the note never lights up)' % (value, clicks))
 
 
-def check_slides(deck, slides, errors, warnings):
+def check_slides(deck, slides, errors, warnings):  # noqa: C901 (already above 15 on 2026-12-29; make it no worse)
     """Each slide: its name, title, speaker, production cues, numbers, narration, and what must not be inside it."""
     names = [s.get('data-name') for s in slides]
     narration_assets = deck.assets()   # (the sounds and captions the slides' narration names)
@@ -746,7 +746,7 @@ def check_slides(deck, slides, errors, warnings):
         check_click_steps(deck, slide, where, warnings)
         # the narration of a slide (round 24B): a sound in the assets block, its length, the times of its click steps, its captions;
         # each language of the slides may have its own, the same names plus "-<code>" (round 171)
-        codes = sorted(set(found.group(2) for found in (NARRATION_LANGUAGE.match(attribute) for attribute in slide.attrs) if found))
+        codes = sorted({found.group(2) for found in (NARRATION_LANGUAGE.match(attribute) for attribute in slide.attrs) if found})
         for code in codes:
             if code not in deck_languages:
                 warnings.append(where + ': narration in "%s" but "%s" is not in data-languages on #deck (it is never played)' % (code, code))
@@ -882,7 +882,7 @@ def check_branches(deck, slides, errors, warnings):
             errors.append('%s: its extra help ends with data-rejoin="%s" (on "%s"), which is at or before the quiz: the lesson would loop. Use a slide after the quiz, or leave it empty' % (quiz_slide.get('data-name'), goes_on, end.get('data-name')))
 
 
-def check_deck_lists(deck, slides, errors, warnings):
+def check_deck_lists(deck, slides, errors, warnings):  # noqa: C901 (already above 15 on 2026-12-29; make it no worse)
     """The JSON lists on #deck: kept rehearsal recordings, speaker roles and talk versions."""
     names = [s.get('data-name') for s in slides]
     # talk versions (data-routes on #deck): a JSON list of {"name", "slides": [data-name, ...], "order", "minutes"}
@@ -928,7 +928,7 @@ def check_deck_lists(deck, slides, errors, warnings):
                 errors.append('data-routes on #deck: must be a list of {"name": "...", "slides": ["slide-name", ...]}')
             else:
                 ids = [r['id'] for r in value if isinstance(r.get('id'), str)]
-                if len(ids) != len(set(i.lower() for i in ids)):
+                if len(ids) != len({i.lower() for i in ids}):
                     errors.append('data-routes on #deck: two talk versions have the same "id"')
                 for route in value:
                     missing = [n for n in route['slides'] if n not in names]
@@ -975,7 +975,7 @@ def check_french_typography(deck, slides, errors, warnings):
     for slide in slides:
         found = {}
         if french:
-            for start, end, owner, data in deck.tree.texts:
+            for start, _end, owner, data in deck.tree.texts:
                 if slide.start <= start < slide.end and owner.tag not in ('script', 'style', 'code', 'pre', 'kbd', 'samp') and not any(p.tag in ('code', 'pre', 'svg') for p in ancestors(owner)):
                     for name in french_typography_problems(html.unescape(data)):
                         found[name] = found.get(name, 0) + 1
@@ -988,7 +988,7 @@ def check_french_typography(deck, slides, errors, warnings):
             warnings.append('slide %s: French typography: %s (the editor writes it right as you type)' % (slide.get('data-name'), '; '.join('%s ×%d' % (name, count) for name, count in found.items())))
 
 
-def check_languages(deck, slides, errors, warnings):
+def check_languages(deck, slides, errors, warnings):  # noqa: C901 (already above 15 on 2026-12-29; make it no worse)
     """data-languages on #deck and the data-tr-<code> translations on the elements."""
     deck_node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
     # languages of the slides (round 25A): data-languages on #deck lists them, data-tr-<code> on an element holds its translation
@@ -1007,7 +1007,7 @@ def check_languages(deck, slides, errors, warnings):
                     if not re.match(r'^[a-z]{2,3}(-[a-z0-9]{2,8})?$', code):
                         errors.append('data-languages on #deck: "%s" is not a language code (like nl, fr or pt-br)' % entry['code'])
                         continue
-                    elif code == original_language:
+                    if code == original_language:
                         warnings.append('data-languages on #deck: "%s" is the language the slides are written in (<html lang>): list only the other languages' % code)
                     elif code in language_codes:
                         warnings.append('data-languages on #deck: "%s" is listed twice' % code)
@@ -1330,7 +1330,7 @@ def validate(deck):
 # ---------------------------------------------------------------------------------------------- commands
 def text_of(deck, node):
     parts = []
-    for start, end, owner, data in deck.tree.texts:
+    for start, _end, _owner, data in deck.tree.texts:
         if node.start <= start < node.end:
             parts.append(html.unescape(data))
     return ' '.join(' '.join(parts).split())
@@ -1439,7 +1439,7 @@ def read_input(options):
         try:
             text = data.decode('utf-16' if data[:2] in (b'\xff\xfe', b'\xfe\xff') else 'utf-8-sig')
         except UnicodeDecodeError:
-            raise SystemExit('%s: not UTF-8 text. Save it as UTF-8.' % options['--file'])
+            raise SystemExit('%s: not UTF-8 text. Save it as UTF-8.' % options['--file']) from None
         return text.replace('\r\n', '\n').replace('\r', '\n')
     if '--text' in options:
         return options['--text']
@@ -1551,7 +1551,7 @@ def cmd_texts(deck, command, rest, options):
     rows = []
     targets = [deck.slide(options['--slide'])] if '--slide' in options else deck.slides()
     for slide in targets:
-        for start, end, owner, data in deck.tree.texts:
+        for start, _end, owner, data in deck.tree.texts:
             if slide.start <= start < slide.end and owner.tag not in ('script', 'style'):
                 in_notes = any(p.tag == 'aside' and 'speaker-notes' in p.classes() for p in ancestors(owner))
                 rows.append({'slide': slide.get('data-name'), 'tag': owner.tag, 'class': owner.get('class') or '', 'notes': in_notes, 'text': ' '.join(html.unescape(data).split())})
@@ -1660,7 +1660,7 @@ def hand_over_marks(deck, edit, heirs):
             edit.replace(heir.start, heir.open_end, start_tag_with(deck, heir, {'data-speaker': first.get('data-speaker')}))
 
 
-def update_deck_slide_lists(deck, edit, rename=None, remove=None, copies=(), heirs=()):
+def update_deck_slide_lists(deck, edit, rename=None, remove=None, copies=(), heirs=()):  # noqa: C901 (already above 15 on 2026-12-29; make it no worse)
     """Keep data-optional-chapters and data-routes on #deck (and the slide names in kept transcripts and recordings) in step with
     a renamed, deleted, copied or moved slide (as the editor does)."""
     deck_node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
@@ -1960,7 +1960,7 @@ def own_ids(deck, fragment):
             fragment = fragment[:node.start] + start_tag_with_text(fragment[node.start:node.open_end], changes, removals) + fragment[node.open_end:]
     for old, new in renamed.items():
         if old != new:
-            fragment = re.sub(r'((?:url\(\s*(?:&quot;|["\'])?|href=["\'])#)%s(?![\w.:-])' % re.escape(old), lambda found: found.group(1) + new, fragment)
+            fragment = re.sub(r'((?:url\(\s*(?:&quot;|["\'])?|href=["\'])#)%s(?![\w.:-])' % re.escape(old), lambda found, new=new: found.group(1) + new, fragment)
     return fragment
 
 
@@ -2117,7 +2117,7 @@ def cmd_replace_text(deck, command, rest, options):
     count = 0
     typed = set()   # (owners whose example mark goes: the words are typed over)
     for slide in targets:
-        for start, end, owner, data in deck.tree.texts:
+        for start, end, owner, _data in deck.tree.texts:
             if not (slide.start <= start < slide.end) or owner.tag in ('script', 'style'):
                 continue
             raw = deck.text[start:end]
@@ -2198,7 +2198,7 @@ def cmd_set_block(deck, command, rest, options):
         try:
             value = (script_json if node.tag == 'script' else json.dumps)(strict_json(value), indent=2, ensure_ascii=False)
         except ValueError as error:
-            raise SystemExit('Not valid JSON: %s' % error)
+            raise SystemExit('Not valid JSON: %s' % error) from None
     if short == 'assets':
         try:
             old = deck.block_json('assets')
@@ -2304,7 +2304,7 @@ def cmd_add_chart(deck, command, rest, options):
             try:
                 float(value.replace(',', '.'))
             except ValueError:
-                raise SystemExit('--data: "%s" is not a number.' % value)
+                raise SystemExit('--data: "%s" is not a number.' % value) from None
             pairs.append((label.strip(), value.strip()))
     if not pairs:
         raise SystemExit('No rows: give --data or --table.')
@@ -2335,10 +2335,10 @@ def has_translations(node):
     return any(name.startswith('data-tr-') and name != 'data-tr-orig' and value for name, value in node.attrs.items())
 
 
-def translation_units(deck, slide):
+def translation_units(deck, slide):  # noqa: C901 (already above 15 on 2026-12-29; make it no worse)
     """The slide's texts to translate, as the editor's Translations window finds them (editorLanguages.unitsOf): [(node, kind)]."""
     own = {}
-    for start, end, owner, data in deck.tree.texts:
+    for start, _end, owner, data in deck.tree.texts:
         if slide.start <= start < slide.end:
             own.setdefault(id(owner), []).append(html.unescape(data))
     letter = re.compile(r'[^\W\d_]')
@@ -2437,7 +2437,7 @@ def cmd_translations(deck, command, rest, options):
     return 0
 
 
-def cmd_set_translations(deck, command, rest, options):
+def cmd_set_translations(deck, command, rest, options):  # noqa: C901 (already above 15 on 2026-12-29; make it no worse)
     """set-translations: write data-tr-<code> on the units of a filled-in translations list, and list the language on #deck."""
     code = language_code(deck, rest[0] if rest else '')
     if not options.get('--file'):
@@ -2446,7 +2446,7 @@ def cmd_set_translations(deck, command, rest, options):
         try:
             given = json.load(handle)
         except ValueError as error:
-            raise SystemExit('%s: not valid JSON (%s).' % (options['--file'], error))
+            raise SystemExit('%s: not valid JSON (%s).' % (options['--file'], error)) from None
     shape = '%s: give {"slide#1": "text", ...} or the list of rows that "translations" prints.' % options['--file']
     if not isinstance(given, (dict, list)):
         raise SystemExit(shape)
@@ -2493,7 +2493,7 @@ def cmd_set_translations(deck, command, rest, options):
     try:
         listed = json.loads(deck_node.get('data-languages') or '[]') if deck_node else []
     except ValueError as error:
-        raise SystemExit('data-languages on #deck: not valid JSON (%s). Fix it before running set-translations.' % error)
+        raise SystemExit('data-languages on #deck: not valid JSON (%s). Fix it before running set-translations.' % error) from None
     if not isinstance(listed, list):
         raise SystemExit('data-languages on #deck: must be a list of {"code": "nl", "name": "Nederlands"}. Fix it before running set-translations.')
     added = ''
@@ -2730,7 +2730,7 @@ def translation_without(markup, hidden):
     return re.sub(tags, lambda tag: '<!---->' if tag.group(1) else re.sub(attribute, drop, tag.group(0)), markup, flags=re.I)
 
 
-def export_text(deck, kind, stamp):
+def export_text(deck, kind, stamp):  # noqa: C901 (already above 15 on 2026-12-29; make it no worse)
     """The text of a copy of `deck` for --kind (EXPORT_KINDS), as the editor's serialize makes it: the COPY_POLICY rows of its destinations, the marks on #deck, a new deck id, the EDITOR-ONLY or PRESENTER-ONLY parts cut."""
     destinations = EXPORT_KINDS[kind]
     rows = [row for row in COPY_POLICY if set(row[0].split()) & destinations]

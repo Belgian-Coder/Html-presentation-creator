@@ -43,7 +43,7 @@
     openWindow() {
       if (!/^(https?|file):$/.test(location.protocol)) { showToast(ui('readview.needsFile')); return null; }
       if (hasPresenterView()) return !!openExtraReading();   // (a copy with the presenter view: an extra window of the presenter, section 12c)
-      if (this.popup && !this.popup.closed) { try { this.popup.focus(); } catch (e) { /* not allowed */ } return true; }
+      if (this.popup && !this.popup.closed) { try { this.popup.focus(); } catch { /* not allowed */ } return true; }
       const url = new URL(location.href);
       url.searchParams.set('view', 'reading');
       url.searchParams.set('audience', '1');
@@ -241,7 +241,7 @@
       if (this.pillLive === undefined) this.pillLive = talkPosition(state.currentIndex);
       this.pinned = this.limited(clamp(index, 0, scenes.length - 1));
       const name = scenes[this.pinned] && scenes[this.pinned].dataset.name;   // (round 245: the address names the slide on show, so a reload or a shared link opens it; replaced, so Back leaves the window)
-      if (name && hashName() !== name) { try { history.replaceState(null, '', '#' + name); } catch (e) { /* a page that cannot change its address */ } }
+      if (name && hashName() !== name) { try { history.replaceState(null, '', '#' + name); } catch { /* a page that cannot change its address */ } }
       this.update();
       this.focusPage();
     },

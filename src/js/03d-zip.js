@@ -56,7 +56,7 @@
       try {
         const packed = await new Response((typeof blob.stream === 'function' ? blob.stream() : new Response(blob).body).pipeThrough(new CompressionStream('deflate-raw'))).blob();
         return packed.size < blob.size ? packed : null;
-      } catch (error) { return null; }
+      } catch { return null; }
     },
     /** Adds one text part (HTML, XML, a text file: a blob): deflated when the browser can and it is smaller, else stored as add() does. False when stopped. */
     async addPacked(zip, fileName, blob, cancelled) {

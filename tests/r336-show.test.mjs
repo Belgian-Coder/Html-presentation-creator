@@ -67,7 +67,7 @@ test('run-time styles reach only their element in a browser without @scope', () 
 test('a slide that moves on by itself waits again after it closed a picture', () => {
   let scheduled = 0, closed = 0;
   const { goNext } = load(['goNext'], { scenes: [{}], state: { currentIndex: 0 },
-    scenes: [{}], nextWaitsForSlide: () => false, picturePopout: { layer: {}, close: () => closed++ }, playsByItself: () => false, selfRunning: { schedule: () => scheduled++ },
+    nextWaitsForSlide: () => false, picturePopout: { layer: {}, close: () => closed++ }, playsByItself: () => false, selfRunning: { schedule: () => scheduled++ },
   });
   goNext(true);
   assert.deepEqual([closed, scheduled], [1, 1]);
@@ -200,6 +200,6 @@ test('the canvas drawing of an effect keeps its scope mark, and the saved slide 
   moveParts({ getAttribute: name => (name === 'data-fx-scope' ? 'fx7' : null), querySelectorAll: () => [] }, to);
   assert.deepEqual(attributes, { 'data-fx-scope': 'fx7' });
   const removed = [], marked = { classList: { remove() {} }, removeAttribute: name => removed.push(name) };
-  try { stripRuntime({ classList: { remove() {} }, querySelectorAll: selector => (selector.includes('[data-fx-scope]') ? [marked] : []) }); } catch (error) { /* the rest of it needs a page */ }
+  try { stripRuntime({ classList: { remove() {} }, querySelectorAll: selector => (selector.includes('[data-fx-scope]') ? [marked] : []) }); } catch { /* the rest of it needs a page */ }
   assert.ok(removed.includes('data-fx-scope'));
 });

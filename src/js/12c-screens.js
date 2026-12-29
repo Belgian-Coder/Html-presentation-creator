@@ -93,7 +93,7 @@
       if (!this.supported()) return 'unsupported';
       if (!navigator.permissions || !navigator.permissions.query) return 'prompt';
       for (const name of ['window-management', 'window-placement']) {   // (the older name of Chrome 100 to 110)
-        try { return (await navigator.permissions.query({ name })).state; } catch (e) { /* the other name */ }
+        try { return (await navigator.permissions.query({ name })).state; } catch { /* the other name */ }
       }
       return 'prompt';
     },
@@ -102,7 +102,7 @@
       if (this.details) { this.names = this.readNames(); return true; }
       this.status = await this.permission();
       if (this.status === 'unsupported' || this.status === 'denied' || (this.status === 'prompt' && !ask)) return false;
-      try { this.details = await window.getScreenDetails(); } catch (e) { this.status = 'denied'; return false; }
+      try { this.details = await window.getScreenDetails(); } catch { this.status = 'denied'; return false; }
       this.status = 'granted';
       this.names = this.readNames();
       this.details.addEventListener('screenschange', () => this.onScreensChange());
@@ -153,7 +153,7 @@
     sendTo(win, index) {
       if (!win || !this.details || !this.details.screens[index]) return;
       const message = { source: MESSAGE_SOURCE, type: 'move', payload: Object.assign({ fullscreen: true }, screenRect(this.details.screens[index])) };
-      try { win.postMessage(message, { targetOrigin: SYNC_ORIGIN, delegate: 'fullscreen' }); return; } catch (e) { /* no click to pass on, or an older browser */ }
+      try { win.postMessage(message, { targetOrigin: SYNC_ORIGIN, delegate: 'fullscreen' }); return; } catch { /* no click to pass on, or an older browser */ }
       postToWindow(win, 'move', message.payload);
     },
     /** Shows a kind of window on screen `index` and remembers it; false when that window is not open. */
@@ -251,13 +251,13 @@
         }
         const rect = screenRect(screen), size = 320;
         let win = null;
-        try { win = window.open('', 'presentation-identify-' + index, screenWindowFeatures({ left: rect.left + (rect.width - size) / 2, top: rect.top + (rect.height - size) / 2, width: size, height: size })); } catch (e) { /* blocked */ }
+        try { win = window.open('', 'presentation-identify-' + index, screenWindowFeatures({ left: rect.left + (rect.width - size) / 2, top: rect.top + (rect.height - size) / 2, width: size, height: size })); } catch { /* blocked */ }
         if (!win) return;
         try {
           win.document.write('<!DOCTYPE html><title>' + number + '</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#111;color:#fff;font:700 220px/1 system-ui,sans-serif">' + number + '</body>');
           win.document.close();
-        } catch (e) { /* another origin: the window stays empty */ }
-        setTimeout(() => { try { win.close(); } catch (e) { /* gone */ } }, CONFIG.screens.identifyMs);
+        } catch { /* another origin: the window stays empty */ }
+        setTimeout(() => { try { win.close(); } catch { /* gone */ } }, CONFIG.screens.identifyMs);
       });
     },
 

@@ -78,7 +78,7 @@ test('spelling Previous goes back over the wrap', () => {
   commands.spellTexts = () => [{ isConnected: false }];
   let stopped = '';
   commands.stopSpelling = words => { stopped = words; };
-  try { commands.spellStep(-1); } catch (error) { /* the rest of the step needs a page */ }
+  try { commands.spellStep(-1); } catch { /* the rest of the step needs a page */ }
   assert.equal(stopped, '');
   assert.equal(selected.at, 2);
 });

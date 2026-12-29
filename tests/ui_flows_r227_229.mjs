@@ -42,7 +42,7 @@ export async function final227(ctx) {
 
 /** The part editor227. */
 export async function editor227(ctx) {
-  const { page, call, evaluate, waitFor, problems, viewport, press, mouse, click, check } = ctx;
+  const { page, call, evaluate, waitFor, problems, viewport, press, mouse, check } = ctx;
     // ---- round 227 editor polish: at 1366x768 the slide keeps 70 percent of the width (the slide list folds to its tab), the bar button is not a second "Insert",
     //      the selection bar never lies on what is selected, Share and export has one picture per card and one option style, the AI menu says "needs internet" once,
     //      a slide list name may take two lines, and the form view a phone chose goes back to the slide when the window grows to desktop size
@@ -142,7 +142,7 @@ export async function editor227(ctx) {
 
 /** The part settings228. */
 export async function settings228(ctx) {
-  const { page, evaluate, problems, viewport, check, freshPage } = ctx;
+  const { evaluate, problems, viewport, check, freshPage } = ctx;
     // ---- round 228 settings: every colour swatch and every Connect row button has an accessible name; a status chip says where it goes; a page change drops the Undo message
     await viewport(1366, 768);
     if (!await freshPage()) { problems.push('settings 228: the page did not load'); return; }
@@ -297,7 +297,7 @@ export async function presenter228(ctx) {
 
 /** The part slides229. */
 export async function slides229(ctx) {
-  const { page, PAGE_STARTED, call, evaluate, waitFor, problems, viewport, press, click, check } = ctx;
+  const { page, PAGE_STARTED, call, evaluate, waitFor, problems, viewport, press, check } = ctx;
     // ---- round 229 slides (the layouts shown with ?templates=1): the chat's oldest bubble is never cut by the header, the poll's - and + have a name each, the before/after divider is a slider that Left and Right move
     await viewport(1366, 768);
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
@@ -324,7 +324,7 @@ export async function slides229(ctx) {
 
 /** The part presenter229. */
 export async function presenter229(ctx) {
-  const { page, PAGE_STARTED, call, evaluate, waitFor, send, problems, viewport, press, mouse, check } = ctx;
+  const { page, PAGE_STARTED, call, evaluate, waitFor, send, problems, viewport, press, check } = ctx;
     // ---- round 229 presenter: the reading window opened from the presenter (More > Connect > Reading view) shows the words of the slide, not "no text to read"
     await viewport(1366, 768);
     await call('Page.navigate', { url: pathToFileURL(page).href });
@@ -386,7 +386,7 @@ export async function presenter229(ctx) {
 
 /** The part final229. */
 export async function final229(ctx) {
-  const { page, PAGE_STARTED, call, evaluate, waitFor, problems, viewport, press, middle, mouse, drag, check } = ctx;
+  const { page, PAGE_STARTED, call, evaluate, waitFor, problems, viewport, press, middle, drag, check } = ctx;
     // ---- Round 229 final: a mouse drag on the before/after divider leaves no focus there (the arrow keys go on changing slides); the divider's spoken place follows the sweep
     await call('Page.navigate', { url: pathToFileURL(page).href + '?templates=1#template-before-after' });
     if (!await waitFor(PAGE_STARTED, 60000)) { problems.push('final 229: the page did not load the layouts'); return; }

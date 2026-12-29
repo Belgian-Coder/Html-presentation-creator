@@ -9,7 +9,7 @@ import { openDeck, sleep } from '../.claude/skills/animated-presentation/scripts
 
 /** The part captions. */
 export async function captions(ctx) {
-  const { page, folder, FAKE_TRANSLATOR, call, evaluate, waitFor, problems, press, click, check } = ctx;
+  const { folder, FAKE_TRANSLATOR, call, evaluate, waitFor, problems, press, click, check } = ctx;
     // ---- 0. Round 209: in a poll's number field the arrow keys move on to the + and − buttons (a number field has no caret to keep)
     await evaluate(`location.hash = 'poll'; 1`); await sleep(1800); await press('ArrowRight'); await sleep(2800);
     await evaluate(`document.querySelector('section.scene.is-active .fx-poll .fx-adjust input')?.focus(); 1`);
@@ -95,7 +95,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
 
 /** The part editor. */
 export async function editor(ctx) {
-  const { here, page, call, evaluate, waitFor, problems, viewport, press, middle, mouse, click, drag, check, slideIndex, dropDrafts } = ctx;
+  const { page, call, evaluate, waitFor, problems, viewport, press, middle, mouse, click, drag, check, slideIndex, dropDrafts } = ctx;
     // ---- 2. The grid window and Esc
     await press('e');
     await waitFor(`!!document.querySelector('.editor-canvas')`, 10000); await sleep(900);

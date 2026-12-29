@@ -22,7 +22,6 @@ export async function r292a({ call, evaluate, waitFor, sleep, press, check, prob
     return true;
   });
   const mouseAt = (x, y) => call('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
-  const px = value => Number.parseFloat(value) || 0;
 
   // ---- T1: Myth or fact: before a click the claim waits with a neutral dot (no cross gives the answer away); the click brings the cross ----
   if (await open(1366, 768, '#myth-fact')) {

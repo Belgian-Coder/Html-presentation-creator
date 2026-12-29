@@ -201,7 +201,7 @@
         try {
           const database = await this.openDatabase();
           return await idbRun(database, 'images', mode, action);
-        } catch (error) {
+        } catch {
           return failed;
         }
       })();
@@ -241,7 +241,7 @@
       reader.onload = async () => {
         const probe = new Image();
         probe.src = reader.result;
-        try { await probe.decode(); } catch (error) { showToast(ui('toast.notAnImage')); return; }   // (damaged, or a format this browser cannot show: the old picture stays)
+        try { await probe.decode(); } catch { showToast(ui('toast.notAnImage')); return; }   // (damaged, or a format this browser cannot show: the old picture stays)
         const resetKey = 'reset:' + item.key, original = fingerprintOf(item.original);
         // A draft may still contain the earlier replacement after the page reloads.
         const resetRecord = this.swapped.has(item.key) || item.resetPredecessors ? null

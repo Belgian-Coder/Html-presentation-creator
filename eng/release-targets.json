@@ -35,7 +35,7 @@
       ],
       "uploadPolicy": "unsupported",
       "notes": [
-        "Runs python test.py --full on a committed source: Python 3.10+, Node 22+, Git and Chrome or Edge are needed, no packages.",
+        "Runs python test.py --full on a committed source: Python 3.10+, Node 22+ with npm, Git and Chrome or Edge are needed, and internet: scripts/lint.py installs Ruff and Biome inside the checkout.",
         "The log, with the time of every step and the FLAKY ones, is full-check.log in the run's output folder.",
         "There is no package or upload: a release is one committed file, published with gh release create."
       ]

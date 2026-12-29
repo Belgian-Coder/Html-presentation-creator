@@ -89,7 +89,7 @@
     /** Ends what a finger started on the canvas (a waiting drag, a box being drawn, a drag) where it is. */
     cancelPointer() {
       if (editorCanvas.stopBodyDrag) editorCanvas.stopBodyDrag();
-      try { document.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerType: 'touch', isPrimary: true })); } catch (e) { /* old browser */ }
+      try { document.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerType: 'touch', isPrimary: true })); } catch { /* old browser */ }
     },
 
     /* ---- Typing with the on-screen keyboard ---- */

@@ -23,19 +23,19 @@
         list.forEach(item => { if (item) rename(item); });
         const next = JSON.stringify(list);
         if (next !== JSON.stringify(JSON.parse(written))) deckElement.setAttribute(attribute, next);
-      } catch (error) { /* a damaged list stays as written */ }
+      } catch { /* a damaged list stays as written */ }
     });
   }
 
   /** The file name in this page's address, decoded; as written when it holds a bare % ("100%.html"). */
   function addressFileName() {
     const written = location.pathname.split('/').pop() || '';
-    try { return decodeURIComponent(written); } catch (error) { return written; }
+    try { return decodeURIComponent(written); } catch { return written; }
   }
 
   /** A written slide name as the slide address reads it: %20 decoded, spaces around it dropped. */
   function slideNameOf(text) {
-    try { return decodeURIComponent(text).trim(); } catch (error) { return text.trim(); }
+    try { return decodeURIComponent(text).trim(); } catch { return text.trim(); }
   }
 
   /** Every reference to a slide on `roots` and inside them, as { node, attribute, target } (an empty value names none; a link

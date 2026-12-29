@@ -127,7 +127,7 @@
       if (!inkTakes(event, this.pointer, this.penAt)) return;
       this.pointer = event.pointerId;
       this.drawnOn = state.currentIndex;
-      try { this.layer.setPointerCapture(event.pointerId); } catch (error) { /* a pointer that is gone already */ }
+      try { this.layer.setPointerCapture(event.pointerId); } catch { /* a pointer that is gone already */ }
       this.drawing = Object.assign({ kind: this.mode, step: state.step, points: [this.point(event)] }, isBlank() ? { board: true } : {});
       if (!this.strokes.has(state.currentIndex)) this.strokes.set(state.currentIndex, []);
       this.strokes.get(state.currentIndex).push(this.drawing);
@@ -206,7 +206,7 @@
           const index = scenes.findIndex(scene => scene.dataset.name === name), lines = inkLines(lists[at]);
           if (index >= 0 && lines.length && !this.strokes.has(index)) this.strokes.set(index, lines);
         });
-      } catch (error) { return; }   // (a store this browser cannot read: the talk starts without them)
+      } catch { return; }   // (a store this browser cannot read: the talk starts without them)
       this.render();
       this.sendAll();
     },
@@ -292,7 +292,7 @@
         const request = root.requestFullscreen();
         if (request && request.catch) request.catch(() => {});
       }
-    } catch (e) { /* not allowed here */ }
+    } catch { /* not allowed here */ }
   }
 
   /** Animations on or off when the computer asks for reduced motion, in both windows. */

@@ -160,7 +160,7 @@
     window.addEventListener('error', listen);
     var head = 'document.currentScript.deckRun();', tail = '\n//# sourceURL=presentation-main.js\n';   // (the sourceURL: the browser's developer tools name it)
     if (!inline) {
-      try { url = URL.createObjectURL(new Blob([head].concat(blobs, [tail]), { type: 'text/javascript' })); } catch (error) { url = ''; }
+      try { url = URL.createObjectURL(new Blob([head].concat(blobs, [tail]), { type: 'text/javascript' })); } catch (_error) { url = ''; }
     }
     if (!url) {   // (runs at once; an error in it is reported to the window, not thrown here; finish then keeps only the marker)
       new Blob(blobs).text().then(function (code) { script.text = head + code + tail; last.after(script); finish(); }, function (error) { window.removeEventListener('error', listen); fail(error, 'damaged'); });
@@ -198,7 +198,7 @@
       Object.keys(found).slice(0, 12).forEach(function (spec) {
         document.fonts.load(spec, found[spec] || 'A').catch(function () {});
       });
-    } catch (error) { /* only a head start: the page loads its fonts as it always did */ }
+    } catch (_error) { /* only a head start: the page loads its fonts as it always did */ }
   }
   /** Unpacks the main script and the interface texts, then runs the script (any error ends in the message, never a blank page). */
   function start() {

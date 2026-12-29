@@ -549,7 +549,7 @@
         dragging = true;
         finger = event.pointerId;
         cancelAnimationFrame(fx.frame);
-        try { divider.setPointerCapture(event.pointerId); } catch (error) { /* the pointer is already gone */ }
+        try { divider.setPointerCapture(event.pointerId); } catch { /* the pointer is already gone */ }
         moveTo(event);
       });
       on('pointermove', event => { if (dragging) { event.stopPropagation(); if (event.pointerId === finger) moveTo(event); } });
