@@ -2,6 +2,10 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
+## Next release
+
+- Editor on a phone or tablet: the Speaker notes box grows with its words, so no line is cut in half.
+
 ## 1.0.29 (29 December 2026)
 
 - Rehearsals: the Start rehearsal button stays when there are saved runs.
