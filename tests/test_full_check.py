@@ -2,6 +2,7 @@
 import os
 import sys
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'eng'))
@@ -22,6 +23,12 @@ class FailedNames(unittest.TestCase):
         log = ('--- ui_flows:r319: FAILED again alone in 55.0 s\n  r319: no box\n  WARN slow\nLAP r319\n  r319: two\n'
                '  r319: three\n  r319: four\n--- calm_loops: ok in 1.0 s\n  not ours\n')
         self.assertEqual(full_check.failed_names(log), ['ui_flows:r319', 'ui_flows:r319: r319: no box', 'ui_flows:r319: r319: two', 'ui_flows:r319: r319: three'])
+
+    def test_names_origin_main_only_when_the_clone_has_none(self):
+        for known, calls in ((0, 1), (1, 2)):
+            with mock.patch.object(full_check.subprocess, 'run', return_value=mock.Mock(returncode=known)) as run:
+                full_check.keep_base()
+            self.assertEqual(run.call_count, calls, 'rev-parse exit %d' % known)
 
 
 if __name__ == '__main__':

@@ -40,6 +40,13 @@ def node_folder():
     return os.path.dirname(found[-1]) if found else ''
 
 
+def keep_base():
+    """The builder's clone holds the pinned commit only; scripts/checks.json compares with origin/main, so name it there."""
+    git = ['git', '-c', 'safe.directory=%s' % ROOT.replace(os.sep, '/')]
+    if subprocess.run(git + ['rev-parse', '-q', '--verify', 'origin/main'], cwd=ROOT, check=False, capture_output=True).returncode:
+        subprocess.run(git + ['update-ref', 'refs/remotes/origin/main', 'HEAD'], cwd=ROOT, check=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--workers', type=int, required=True)
@@ -50,6 +57,7 @@ def main():
     folder = node_folder()
     if folder:
         env['PATH'] = folder + os.pathsep + env.get('PATH', '')
+    keep_base()
     os.makedirs(args.output, exist_ok=True)
     path = os.path.join(args.output, 'full-check.log')
     with open(path, 'w', encoding='utf-8') as log:

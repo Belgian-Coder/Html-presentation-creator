@@ -82,7 +82,8 @@ def run_all(steps, workers=None, stagger=STAGGER):
         passed = passed and not bad
         print('--- %s: %s in %.1f s' % (name, 'FAILED (exit %d%s)' % (code, ', a warning' if warned else '') if bad else 'ok', seconds), flush=True)
         if bad or output.startswith('Older,'):   # (scripts/check.py: what stands in the files you changed)
-            print(shorten(name, output), flush=True)
+            # (scripts/check.py is short already, and no finding of a changed file may be cut off)
+            print(output if name.startswith('analyzers') else shorten(name, output), flush=True)
         else:
             for line in output.splitlines():
                 if 'WARN' in line:

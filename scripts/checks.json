@@ -1,4 +1,4 @@
-{"checks": [
+{"base": "origin/main", "checks": [
   {"name": "ruff", "run": ["python", "scripts/lint.py", "ruff"]},
   {"name": "biome", "run": ["python", "scripts/lint.py", "biome"]}
 ]}

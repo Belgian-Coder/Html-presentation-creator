@@ -62,7 +62,7 @@ test('S5 S6 S7: the bridge line: the time as a chip, "After this slide:" while c
       stepsOf: () => 0, timePlan: { durationMs: () => 0 }, paceTracker: { spentOn: () => 0 }, presenterTimer: { initialized: false }, CONFIG: { presenter: { bridgeDueMs: 5000 } },
       talkEnd: { element: null }, scenes: [scene(ownLines), scene(nextLines)], nextSlideIndex: () => 1, isBackupSlide: () => false,
       notesLinesOf: notes => (notes ? notes.lines : []), bridgeSentence: lines => ((lines.find(l => l.startsWith('→')) || '').slice(2)), firstNoteLine: text => text.split('. ')[0],
-      chapterPlanFrom: () => ({ title: 'Intro', ms: 65000, same: true }), formatMinutesSeconds: () => '1:05', ui: (key, values) => (key === 'presenter.chapterLeft' ? values.time + ' planned left in this chapter' : key === 'presenter.afterThisSlide' ? 'After this slide:' : key),
+      chapterPlanFrom: () => ({ title: 'Intro', ms: 65000, same: true }), formatMinutesSeconds: () => '1:05', ui: (key, values) => ({ 'presenter.chapterLeft': values?.time + ' planned left in this chapter', 'presenter.afterThisSlide': 'After this slide:' })[key] ?? key,
       escapeHtml: text => text, slideWordsHtml: text => text, slideLangOf: () => 'en', speakers: { any: () => false, handoffAfter: () => null },
     });
     context.drawNextWords({ querySelector: () => line }, 0, left);
