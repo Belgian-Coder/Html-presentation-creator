@@ -2,6 +2,11 @@
 
 What changed in `Presentation.html` and the skill for AI assistants, newest first. Your saved talks are files of their own: they keep working and do not change.
 
+## Next release
+
+- Rehearsals: a line says what the bars on the slide cards mean, and on a phone the compared run's date is no longer cut off.
+- Browser checks of the skill end with an error at once when the page crashes or closes, in place of waiting.
+
 ## 1.0.27 (29 December 2026)
 
 - Presenter view: the rehearsal comparison and its Skip button no longer cover the pace, and the planned total comes back for a talk version without a rehearsal.

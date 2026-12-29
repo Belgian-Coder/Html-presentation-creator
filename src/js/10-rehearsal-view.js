@@ -39,6 +39,7 @@
       const listed = new Set(slides.map(slide => slide.name));
       const longest = Math.max(1, ...slides.map(slide => slide.planSeconds * 1000), ...runs.flatMap(run => Object.keys(run.slides).filter(name => listed.has(name)).map(name => Number(run.slides[name].ms) || 0)));
       const rehearsed = new Set(runs.flatMap(run => Object.keys(run.slides))), later = slides.filter(slide => !rehearsed.has(slide.name));
+      addNode(box, 'p', 'rehearsal-legend', ui('rehearse.barsLegend'));
       const grid = addNode(box, 'div', 'rehearsal-slides');
       slides.filter(slide => rehearsed.has(slide.name)).forEach(slide => this.renderSlideRow(grid, slide, runs, { averages, measured, longest }));
       if (later.length) {   // (the slides no run reached yet: folded, so the report shows what was rehearsed)
