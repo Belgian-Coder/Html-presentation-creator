@@ -72,9 +72,10 @@
     },
     /** The first time (round 256): the row opens by itself when at least 140 px are free under the slide (a large window), and that is kept as the choice. */
     openWhenRoom() {
+      if (document.hidden) { requestAnimationFrame(() => { if (editor.isOpen()) runSafely('notes row at first', () => this.openWhenRoom()); }); return; }   // (a hidden tab: the slide strip is filled only with its first frame, measured after it)
       const atFirst = this.atFirst;
       this.atFirst = false;
-      if (!atFirst || this.open || this.roomUnder() < 140) return;
+      if (!atFirst || this.open || this.chosen() || this.roomUnder() < 140) return;
       this.open = true;
       this.apply();
       if (!this.shown()) { this.open = false; this.apply(); return; }   // (a window too small for the row: it stays closed, and nothing is kept)
@@ -97,7 +98,7 @@
       editor.element.style.setProperty('--notes-height', shown + 'px');
       const panelNow = editor.element.classList.contains('has-notes-pane') !== this.open;
       editor.element.classList.toggle('has-notes-pane', this.open);
-      if (panelNow && editor.panelTab === 'slide') runSafely('notes field', () => editor.renderPanel());   // (the Slide tab folds its notes field while the row shows them, round 253)
+      if (panelNow && editor.panelTab === 'slide' && editor.selected) runSafely('notes field', () => editor.renderPanel());   // (the Slide tab folds its notes field while the row shows them, round 253)
       const handle = this.element.querySelector('.notes-pane-resize');
       handle.setAttribute('aria-valuenow', String(shown));
       handle.setAttribute('aria-valuemax', String(most));
