@@ -1,5 +1,5 @@
 //@ Section 17: the start of `editor`: the picker answer, model, open and close, browser settings and talk times (undo, redo and drafts: 17-editor-undo).
-//@ uses: draftStrip, settingsPanel, addEditorStyles, fitStageToWindow, phoneView, dataBlocks, readPackedJson, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, imageSwaps, editorCode, editorInk, outputStem, translationMarks, editorLanguages, slideComponents, applyInterfaceTexts, whenIdle, editorRoutes, talkRoutes, timePlan, editorForm, editorStore, downloadFile, editorVersions (from 17-editor-draft-strip, 13-settings-panel-2, 21-audience-window, 16c-phone-view, 01b-data-blocks, 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 15-images, 20e-editor-code, 17-editor-ink, 03-helpers, 17-editor-translate-run, 17-editor-languages, 07-cover-title, 13-files-import, 17-editor-versions, 04-texts, 03-helpers-data, 17-editor-routes, 10-talk-routes, 10-timer, 20g-editor-form)
+//@ uses: draftStrip, settingsPanel, addEditorStyles, fitStageToWindow, phoneView, dataBlocks, readPackedJson, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, imageSwaps, editorCode, editorInk, outputStem, translationMarks, editorLanguages, slideComponents, applyInterfaceTexts, whenIdle, editorRoutes, talkRoutes, timePlan, editorForm, editorStore, downloadFile, editorVersions, editorNotesPane (from 17-editor-draft-strip, 13-settings-panel-2, 21-audience-window, 16c-phone-view, 01b-data-blocks, 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 15-images, 20e-editor-code, 17-editor-ink, 03-helpers, 17-editor-translate-run, 17-editor-languages, 07-cover-title, 13-files-import, 17-editor-versions, 04-texts, 03-helpers-data, 17-editor-routes, 10-talk-routes, 10-timer, 20g-editor-form, 20f-editor-notes-pane)
 //@ where: editor-only
   /** What editor.pickFile answers when the browser would not open its save window (the caller saves a download instead). */
   const PICKER_FAILED = { pickerFailed: true };
@@ -105,6 +105,7 @@
       runSafely('form view', () => editorForm.onOpen());   // a phone opens in the form view (section 20g)
       if (!document.hidden) await new Promise(done => requestAnimationFrame(() => setTimeout(done)));   // (the editor's bars are painted first, the slide in the next task: no long task)
       if (!this.isOpen()) return;   // (closed meanwhile)
+      runSafely('notes row at first', () => editorNotesPane.openWhenRoom());   // (before the slide is drawn: the editor is laid out once, with the row)
       const wanted = this.modelScenes().find(scene => scene.getAttribute('data-name') === (sceneName || (currentScene() && currentScene().dataset.name)));
       this.select(wanted || this.modelScenes()[0], true);   // (drawn once below, after the code tab has the file's CSS)
       editorCode.onOpen();   // the page shows the file's own CSS as the editor has it (section 20e)
