@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Builds Presentation.html from src/ (Python standard library only).
 
-  python build.py                 write Presentation.html (stops when the editor saved that file; --force writes over it)
+  python build.py                 write Presentation.html (stops when the editor saved that file; --force writes over it),
+                                  then run the analyzers (scripts/check.py): exit 1 when they are red
   python build.py --check         exit 1 when Presentation.html is not what a fresh build gives
   python build.py --extract FILE [PREFIX ...] [--force]
                                   take a Presentation.html saved by the editor back into src/
@@ -1235,5 +1236,17 @@ def main(args):
     return 0
 
 
+def run_cli(args):
+    """main(args), then the analyzers after a build that wrote the file; the exit code."""
+    status = main(args)
+    check = os.path.join(ROOT, 'scripts', 'check.py')
+    if not status and args in ([], ['--force']) and os.path.exists(check):   # (a copy of build.py alone has no checks)
+        from test import keep_base  # (a copy without origin/main gets one for this run)
+        sys.stdout.flush()   # (the answer of the checks comes after the line of the build)
+        with keep_base():
+            status = subprocess.run([sys.executable, '-B', check], cwd=ROOT, check=False).returncode
+    return status
+
+
 if __name__ == '__main__':
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(run_cli(sys.argv[1:]))

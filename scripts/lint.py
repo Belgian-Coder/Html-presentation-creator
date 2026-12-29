@@ -105,8 +105,13 @@ def biome():
     result = subprocess.run(['node', BIOME, 'lint', '--reporter=concise', 
                              '--max-diagnostics=none', '.']   # (biome.jsonc names the files)
                             , cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace', check=False)
-    print(placed(result.stdout + result.stderr, places))
+    print(readable(placed(result.stdout + result.stderr, places)))
     return result.returncode
+
+
+def readable(said):
+    """Names the syntax errors of Ruff and Biome with a slash: scripts/check.py reads no other label."""
+    return re.sub(r'^(.+?:\d+:\d+:? )(invalid-syntax|parse)\b', r'\1syntax/\2', said, flags=re.M)
 
 
 def main():
@@ -116,7 +121,10 @@ def main():
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')   # (a redirected Windows stream is cp1252)
     if tool == 'biome':
         return biome()
-    return subprocess.run([ruff_program(), 'check', '-q', '--output-format', 'concise'], cwd=ROOT, check=False).returncode
+    result = subprocess.run([ruff_program(), 'check', '-q', '--output-format', 'concise'], cwd=ROOT, check=False,
+                            stdout=subprocess.PIPE, encoding='utf-8', errors='replace')
+    print(readable(result.stdout), end='')
+    return result.returncode
 
 
 if __name__ == '__main__':

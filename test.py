@@ -20,6 +20,7 @@ it fails. A part whose browser crashed, closed or disconnected fails the run at 
 Every lap (seconds; for a part also its page loads, sleeps and waits) goes to .work/laps.json. Standard library only.
 To run some parts yourself: UI_FLOWS_ONLY=a,b node tests/ui_flows.mjs (TOUCH_FLOWS_ONLY for touch_flows; TEST_LAPS=1 prints the laps).
 """
+import contextlib
 import json
 import os
 import queue
@@ -82,12 +83,36 @@ def run_all(steps, workers=None, stagger=STAGGER):
         passed = passed and not bad
         print('--- %s: %s in %.1f s' % (name, 'FAILED (exit %d%s)' % (code, ', a warning' if warned else '') if bad else 'ok', seconds), flush=True)
         if bad or output.startswith('Older,'):   # (scripts/check.py: what stands in the files you changed)
-            print(shorten(name, output), flush=True)
+            # (scripts/check.py is short already, and no finding of a changed file may be cut off)
+            print(output if name.startswith('analyzers') else shorten(name, output), flush=True)
         else:
             for line in output.splitlines():
                 if 'WARN' in line:
                     print(line, flush=True)
     return passed
+
+
+@contextlib.contextmanager
+def keep_base():
+    """scripts/checks.json compares with origin/main, which the copy that a build computer tests does not have (scripts/check.py
+    is then red). Names HEAD so for this run only: a build computer uses its copy again, and a local main in it can be old."""
+    def git(*args):
+        command = ['git', '-c', 'safe.directory=%s' % ROOT.replace(os.sep, '/'), *args]
+        try:
+            return subprocess.run(command, cwd=ROOT, check=False, capture_output=True, text=True)
+        except OSError as error:   # (no git here: scripts/check.py says so, and the other checks still run)
+            return subprocess.CompletedProcess(command, 127, '', str(error))
+
+    ref = 'refs/remotes/origin/main'
+    head = git('rev-parse', 'HEAD').stdout.strip()   # (the commit itself: HEAD can move during the run)
+    named = git('rev-parse', '-q', '--verify', ref).returncode and not git('update-ref', ref, head, '').returncode   # ('': only when there is still none)
+    try:
+        yield
+    finally:
+        if named:
+            removed = git('update-ref', '-d', ref, head)   # (kept when a fetch moved it)
+            if removed.returncode and git('rev-parse', '-q', '--verify', ref).stdout.strip() == head:
+                raise SystemExit('Cannot remove the temporary origin/main: ' + removed.stderr.strip())
 
 
 def flow_parts(kind):
@@ -308,7 +333,9 @@ def main():
         ('analyzers: Ruff and Biome (scripts/check.py)', [sys.executable, os.path.join(ROOT, 'scripts', 'check.py')]),
     ]
     steps = len(quick)
-    if not run_all(quick, stagger=0):   # (the quick steps need no stagger: it is for the browsers' start)
+    with keep_base():
+        passed = run_all(quick, stagger=0)   # (the quick steps need no stagger: it is for the browsers' start)
+    if not passed:
         return 1
     slow = []
     if '--quick' not in sys.argv:

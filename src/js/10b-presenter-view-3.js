@@ -119,7 +119,8 @@
     onToolClick('.presenter-settings', () => settingsPanel.open());
     onToolClick('.presenter-exit', exitPresenterView);
     // Back, Next and Full screen of the compact row and the phone layout (they give the keyboard back to the slides), a drawer shown as a sheet closes with its button
-    const onNavClick = (selector, action) => panel.querySelectorAll(selector).forEach(button => button.addEventListener('click', event => { if (event.detail) event.currentTarget.blur(); if (button.closest('.presenter-phone-nav') && navigator.vibrate) { try { navigator.vibrate(12); } catch { /* no vibration */ } } action(); }));   // (the thumb bar of a phone ticks, where the device can)
+    const tickThumbBar = button => { if (button.closest('.presenter-phone-nav') && navigator.vibrate) { try { navigator.vibrate(12); } catch { /* no vibration */ } } };   // (the thumb bar of a phone ticks, where the device can)
+    const onNavClick = (selector, action) => panel.querySelectorAll(selector).forEach(button => button.addEventListener('click', event => { if (event.detail) event.currentTarget.blur(); tickThumbBar(button); action(); }));
     onNavClick('.presenter-phone-back, .presenter-nav-back', () => moveUnlessBlank(goBack));
     onNavClick('.presenter-phone-next, .presenter-nav-next', () => moveUnlessBlank(goNext));
     panel.querySelectorAll('.presenter-phone-back, .presenter-nav-back, .presenter-phone-next, .presenter-nav-next').forEach(button => button.addEventListener('click', closePrivatePreview));   // (Next and Back close the private preview, as the keys do)
