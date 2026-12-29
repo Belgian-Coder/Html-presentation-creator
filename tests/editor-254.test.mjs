@@ -118,6 +118,7 @@ test('the notes row at first: a hidden editor decides after a frame, and the Sli
   document.hidden = false;
   frame();
   assert.deepEqual([pane.atFirst, pane.open], [false, false]);
+  pane.open = true;   // (the row opens: its class changes, which would draw the Slide tab)
   apply.call(pane);
   assert.equal(renders, 0, 'no panel redraw before a slide is selected');
 });
