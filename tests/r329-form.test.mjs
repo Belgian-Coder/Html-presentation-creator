@@ -91,11 +91,12 @@ test('Form view: the speaker notes grow on a touch screen when the browser canno
   }
 });
 
-test('opening the keyboard keeps the last lines of a tall speaker note in view', () => {
-  const input = { dataset: { formKey: 'notes' }, closest: () => null,
-    getBoundingClientRect: () => ({ top: -400, bottom: 280, height: 680 }) };
-  const element = { scrollTop: 600, contains: () => true, getBoundingClientRect: () => ({ top: 0, bottom: 300 }) };
-  const { keepInView } = load([['keepInView', '20g-editor-form-2.js']], { document: { activeElement: input } });
-  keepInView.call({ on: true, element }, input);
-  assert.equal(element.scrollTop, 600, 'the keyboard must not scroll back to the first line');
+test('opening the keyboard keeps the line with the caret of a tall speaker note in view', () => {
+  for (const [name, boxTop, expected] of [['caret in view: no scroll', -400, 600], ['caret under the keyboard', 100, 1088], ['caret above the form', -700, 532]]) {
+    const input = { dataset: { formKey: 'notes' }, closest: () => null, getBoundingClientRect: () => ({ top: boxTop, bottom: boxTop + 680, height: 680 }) };
+    const element = { scrollTop: 600, contains: () => true, getBoundingClientRect: () => ({ top: 0, bottom: 300 }) };
+    const { keepInView } = load([['keepInView', '20g-editor-form-2.js']], { document: { activeElement: input } });
+    keepInView.call({ on: true, element, caretDepth: () => 680 }, input);
+    assert.equal(element.scrollTop, expected, name);
+  }
 });

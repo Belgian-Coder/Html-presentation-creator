@@ -157,6 +157,12 @@ class Build336(unittest.TestCase):
                 self.assertEqual(build.run_cli(args), status)
                 self.assertEqual(run.call_count, len(replies))
 
+    def test_a_build_of_a_source_archive_ends_without_the_analyzers(self):
+        with mock.patch.object(build, 'main', return_value=0), mock.patch.object(build, 'in_checkout', return_value=False), \
+                mock.patch.object(build.subprocess, 'run') as run:
+            self.assertEqual(build.run_cli([]), 0)
+            run.assert_not_called()
+
 
 if __name__ == '__main__':
     unittest.main()

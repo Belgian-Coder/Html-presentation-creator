@@ -421,12 +421,26 @@
       selection.removeAllRanges();
       selection.addRange(range);
     },
+    /** How far the bottom of the caret's line is below the top of a textarea, in px (measured in a copy that holds only the words before the caret). */
+    caretDepth(input) {
+      const copy = input.cloneNode();
+      copy.value = input.value.slice(0, input.selectionEnd);
+      copy.style.cssText = 'position: absolute; visibility: hidden; overflow: hidden; field-sizing: fixed; height: 0; min-height: 0; width: ' + input.offsetWidth + 'px';
+      input.after(copy);
+      const depth = copy.scrollHeight;
+      copy.remove();
+      return depth - input.scrollTop;
+    },
     /** The field with the keyboard (and its name above it) inside the visible part of the form, above the keyboard. */
     keepInView(input) {
       if (!this.on || !input || !input.closest || !this.element.contains(input) || document.activeElement !== input) return;
       const view = this.element.getBoundingClientRect(), top = view.top + 8, bottom = view.bottom - 8;
       const row = (input.closest('.editor-form-field, .editor-field') || input).getBoundingClientRect(), box = input.getBoundingClientRect();
-      if (input.dataset.formKey === 'notes' && box.height > bottom - top) return;   // Keep the browser's scroll to the caret in a long note.
+      if (input.dataset.formKey === 'notes' && box.height > bottom - top) {   // (a long note: the caret's line; the editor shrinks after the browser's own scroll)
+        const caret = box.top + this.caretDepth(input);
+        this.element.scrollTop += Math.max(0, caret - bottom) - Math.max(0, top + 40 - caret);
+        return;
+      }
       if (row.height > bottom - top) { this.element.scrollTop += box.top - top; return; }   // (taller than the room: the field's top)
       if (row.top < top) this.element.scrollTop -= top - row.top;
       else if (row.bottom > bottom) this.element.scrollTop += row.bottom - bottom;
