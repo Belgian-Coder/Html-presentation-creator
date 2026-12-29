@@ -150,6 +150,33 @@ export function asMac(method, params) {
 const QUIET_FLAGS = ['--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-extensions',
   '--disable-component-update', '--disable-default-apps', '--disable-sync', '--mute-audio'];
 
+/** The calls over the browser's socket. A lost connection, or a watched page that crashed or closed, answers every
+    waiting and later call with an error at once (`gone` says why), so a script never waits for a page that is not there. */
+export function connect(socket) {
+  let id = 0, gone = '', page = {};
+  const pending = new Map(), listeners = [];
+  const lose = why => { gone = why; for (const done of pending.values()) done({ error: { message: gone } }); pending.clear(); };
+  socket.onclose = () => lose('the browser closed the connection');
+  socket.onmessage = message => {
+    const data = JSON.parse(message.data);
+    if (data.id && pending.has(data.id)) { pending.get(data.id)(data); pending.delete(data.id); return; }
+    if (data.method === 'Target.targetCrashed' && data.params.targetId === page.targetId) lose('the page crashed');
+    if (data.method === 'Target.detachedFromTarget' && data.params.sessionId === page.sessionId) lose('the page closed');
+    listeners.forEach(l => l(data));
+  };
+  // every browser call answers within 30 s (a page that hangs must never freeze the script): after that it resolves with an error
+  const send = (method, params = {}, sessionId) => new Promise(done => {
+    if (gone) return done({ error: { message: gone } });
+    if (process.env.DECK_TEST_AS_WINDOWS && method.startsWith('Input.')) params = asMac(method, params);
+    const n = ++id;
+    const timer = setTimeout(() => { if (pending.delete(n)) done({ error: { message: 'no answer in ' + CALL_TIMEOUT_MS / 1000 + ' s: ' + method } }); }, CALL_TIMEOUT_MS);
+    pending.set(n, data => { clearTimeout(timer); done(data); });
+    try { socket.send(JSON.stringify(sessionId ? { id: n, method, params, sessionId } : { id: n, method, params })); }
+    catch (e) { clearTimeout(timer); pending.delete(n); done({ error: { message: String(e) } }); }
+  });
+  return { send, listeners, watch: (targetId, sessionId) => { page = { targetId, sessionId }; }, get gone() { return gone; } };
+}
+
 // Starts the browser and opens one page session. Returns { call, evaluate, waitFor, key, errors, close }.
 // errors collects the page's script errors and console errors; `close()` closes the browser and removes its profile.
 export async function launch({ width = 1600, height = 900, minutes = 15, args = [], profile: kept = '' } = {}) {   // (args: extra browser flags, e.g. a fake microphone; profile: a folder kept between runs, e.g. for downloaded models)
@@ -194,16 +221,14 @@ const timer = setInterval(() => {
   if (!port) { console.error(`The browser did not start (no debugging port after ${Math.round((Date.now() - waitFrom) / 1000)} s; ${Math.round(process.uptime())} s since this script started).`); process.exit(2); }
   const socket = new WebSocket(`ws://127.0.0.1:${port}${wsPath}`);
   await new Promise((ok, fail) => { socket.onopen = ok; socket.onerror = fail; });
-  let id = 0; const pending = new Map(), listeners = [];
-  socket.onmessage = message => { const data = JSON.parse(message.data); if (data.id && pending.has(data.id)) { pending.get(data.id)(data); pending.delete(data.id); } else listeners.forEach(l => l(data)); };
-  // every browser call answers within 30 s (a page that hangs must never freeze the script): after that it resolves with an error
-  const send = (method, params = {}, sessionId) => new Promise(done => { if (process.env.DECK_TEST_AS_WINDOWS && method.startsWith('Input.')) params = asMac(method, params); const n = ++id; const timer = setTimeout(() => { if (pending.delete(n)) done({ error: { message: 'no answer in ' + CALL_TIMEOUT_MS / 1000 + ' s: ' + method } }); }, CALL_TIMEOUT_MS); pending.set(n, data => { clearTimeout(timer); done(data); }); try { socket.send(JSON.stringify(sessionId ? { id: n, method, params, sessionId } : { id: n, method, params })); } catch (e) { clearTimeout(timer); pending.delete(n); done({ error: { message: String(e) } }); } });
+  const link = connect(socket), { send, listeners } = link;
   // the real browser process (to close it and everything it started), then the watchdog for it
   try { const main = (await Promise.race([send('SystemInfo.getProcessInfo'), pause(5000)]))?.result?.processInfo?.find(p => p.type === 'browser'); if (main?.id) browserPid = main.id; } catch { /* keep child.pid */ }
   try { spawn(process.execPath, ['-e', WATCHDOG, String(process.pid), String(browserPid), kept ? '' : profile], { stdio: 'ignore', detached: true, windowsHide: true }).unref(); } catch { /* the exit handler still closes the browser */ }
 
   const { targetId } = (await send('Target.createTarget', { url: 'about:blank' })).result;
   const { sessionId } = (await send('Target.attachToTarget', { targetId, flatten: true })).result;
+  link.watch(targetId, sessionId);
   const call = (method, params) => send(method, params, sessionId);
   const errors = [], others = new Set();   // (others: the sessions of windows the page opened, whose script errors count too)
   listeners.push(m => {
@@ -224,7 +249,7 @@ const timer = setInterval(() => {
   await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });   // (as most screens: animations on)
   const evaluate = async expression => { const r = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.error) throw new Error(r.error.message); if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || 'evaluate failed'); return r.result?.result?.value; };
-  const waitFor = (expression, ms = 15000) => timed('waits', async () => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await evaluate(expression)) return true; } catch { /* not yet */ } await pause(50); } return false; });
+  const waitFor = (expression, ms = 15000) => timed('waits', async () => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await evaluate(expression)) return true; } catch (error) { if (link.gone) throw error; /* not yet */ } await pause(50); } return false; });
   const key = async (k, code, keyCode) => { await call('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: keyCode }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: keyCode }); };
   const close = async () => {
     try { await Promise.race([send('Browser.close'), pause(2000)]); } catch { /* closing anyway below */ }
