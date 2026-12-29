@@ -38,6 +38,13 @@ class FailedOutput(unittest.TestCase):
             module.ROOT = folder
             self.assertIn('the last words', module.shorten('build --check', 'x' * 20000 + 'the last words'))
 
+    def test_the_answer_of_the_analyzers_is_never_shortened(self):
+        module, name = runner(), 'analyzers: Ruff and Biome (scripts/check.py)'
+        for code, output in ((0, 'Older, in files you changed.\n' + 'finding\n' * 1000), (1, 'first finding\n' + 'finding\n' * 1000)):
+            with self.subTest(code=code), mock.patch.object(module, 'run', return_value=(name, code, 0, output)), contextlib.redirect_stdout(io.StringIO()) as printed:
+                module.run_all([(name, [])], stagger=0)
+                self.assertIn(output, printed.getvalue())
+
     def test_a_warning_fails_a_check_but_not_a_unit_test(self):
         module = runner()
         for name, stdout, stderr, passes in (('deck.py validate', 'warning slide one: too small', '', False), ('text floor', 'checking', 'WARN: stale entry', False),

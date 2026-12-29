@@ -24,11 +24,13 @@ class FailedNames(unittest.TestCase):
                '  r319: three\n  r319: four\n--- calm_loops: ok in 1.0 s\n  not ours\n')
         self.assertEqual(full_check.failed_names(log), ['ui_flows:r319', 'ui_flows:r319: r319: no box', 'ui_flows:r319: r319: two', 'ui_flows:r319: r319: three'])
 
-    def test_names_origin_main_only_when_the_clone_has_none(self):
-        for known, calls in ((0, 1), (1, 2)):
-            with mock.patch.object(full_check.subprocess, 'run', return_value=mock.Mock(returncode=known)) as run:
-                full_check.keep_base()
-            self.assertEqual(run.call_count, calls, 'rev-parse exit %d' % known)
+    def test_names_a_missing_origin_main_for_one_run_only(self):
+        ref = 'refs/remotes/origin/main'
+        for code, changes in ((0, []), (1, [['update-ref', ref, 'HEAD', ''], ['update-ref', '-d', ref, 'HEAD']])):
+            with mock.patch.object(full_check.subprocess, 'run', return_value=mock.Mock(returncode=code)) as run:
+                with full_check.keep_base():
+                    pass
+            self.assertEqual([call.args[0][3:] for call in run.call_args_list[1:]], changes, 'rev-parse exit %d' % code)
 
 
 if __name__ == '__main__':

@@ -1236,10 +1236,15 @@ def main(args):
     return 0
 
 
-if __name__ == '__main__':
-    status = main(sys.argv[1:])
+def run_cli(args):
+    """main(args), then the analyzers after a build that wrote the file; the exit code."""
+    status = main(args)
     check = os.path.join(ROOT, 'scripts', 'check.py')
-    if not status and sys.argv[1:] in ([], ['--force']) and os.path.exists(check):   # (a copy of build.py alone has no checks)
+    if not status and args in ([], ['--force']) and os.path.exists(check):   # (a copy of build.py alone has no checks)
         sys.stdout.flush()   # (the answer of the checks comes after the line of the build)
         status = subprocess.run([sys.executable, '-B', check], cwd=ROOT, check=False).returncode
-    sys.exit(status)
+    return status
+
+
+if __name__ == '__main__':
+    sys.exit(run_cli(sys.argv[1:]))

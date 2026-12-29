@@ -145,6 +145,15 @@ class Build336(unittest.TestCase):
                 mock.patch.object(build, 'read', return_value=built.replace('a()', 'b()').encode()), mock.patch.object(build, 'unpack_page', return_value='same'), redirect_stdout(io.StringIO()):
             self.assertEqual(build.main(['--check']), 1)
 
+    def test_only_a_build_that_wrote_the_file_ends_with_the_analyzers(self):
+        rows = (('plain build, red', [], 0, 1, 1), ('forced build, red', ['--force'], 0, 1, 1),
+                ('refused build', [], 1, 0, 1), ('--check', ['--check'], 0, 0, 0))
+        for name, args, built, runs, status in rows:
+            with self.subTest(name), mock.patch.object(build, 'main', return_value=built), mock.patch('os.path.exists', return_value=True), \
+                    mock.patch.object(build.subprocess, 'run', return_value=mock.Mock(returncode=1)) as run:
+                self.assertEqual(build.run_cli(args), status)
+                self.assertEqual(run.call_count, runs)
+
 
 if __name__ == '__main__':
     unittest.main()
