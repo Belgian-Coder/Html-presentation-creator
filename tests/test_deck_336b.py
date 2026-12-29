@@ -126,6 +126,15 @@ class Tools336b(DeckFile):
         with open(os.path.join(source, 'a.css'), encoding='utf-8') as handle:
             self.assertIn('.live-one { display: block; }', handle.read())
 
+    def test_a_picture_that_only_the_joined_script_names_is_unused(self):
+        for name, text in (('docs/old.png', ''), ('.checks/main.js', "'old.png'")):
+            path = os.path.join(self.folder.name, name)
+            os.makedirs(os.path.dirname(path))
+            with open(path, 'w', encoding='utf-8') as handle:
+                handle.write(text)
+        with mock.patch.object(find_unused, 'ROOT', self.folder.name):
+            self.assertEqual(find_unused.check_images()[0], ['old.png'])
+
 
 @unittest.skipUnless(shutil.which('node'), 'node is not there')
 class Node336b(unittest.TestCase):
