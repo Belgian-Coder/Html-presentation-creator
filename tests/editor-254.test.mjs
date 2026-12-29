@@ -106,3 +106,19 @@ test('wiring: Keep on this slide, the slide menu gives the keyboard back, the Ov
   const list = read('src/css/editor-slide-list.css');
   assert.ok(/\.editor\.is-thin-list \.editor-chapter-head::before/.test(list) && /\.editor\.is-thin-list \.editor-thumb-hidden/.test(list) && !/:has\(/.test(list), 'E2 and E14: a tick and an eye in a thin list, no :has()');
 });
+
+test('the notes row at first: a hidden editor decides after a frame, and the Slide tab waits for a slide', () => {
+  let frame, renders = 0;
+  const document = { hidden: true }, editor = { isOpen: () => true, panelTab: 'slide', selected: null, renderPanel: () => { renders++; }, element: { style: { setProperty() {} }, classList: { contains: () => false, toggle() {} } } };
+  const { openWhenRoom, apply } = load([['openWhenRoom', '20f-editor-notes-pane.js'], ['apply', '20f-editor-notes-pane.js'], ['notesPaneDefaultHeight', '20f-editor-notes-pane.js']],
+    { document, editor, clamp: (value, min, max) => Math.min(max, Math.max(min, value)), window: { innerHeight: 900 }, editorCommands: { applyLayout() {} }, requestAnimationFrame: callback => { frame = callback; }, runSafely: (name, run) => run() });
+  const pane = { openWhenRoom, atFirst: true, open: false, height: 0, chosen: () => false, roomUnder: () => 139, tallest: () => 400, render() {}, element: { querySelector: () => ({ setAttribute() {} }) } };
+  pane.openWhenRoom();
+  assert.equal(pane.atFirst, true, 'nothing is decided while the slide strip is still empty');
+  document.hidden = false;
+  frame();
+  assert.deepEqual([pane.atFirst, pane.open], [false, false]);
+  pane.open = true;   // (the row opens: its class changes, which would draw the Slide tab)
+  apply.call(pane);
+  assert.equal(renders, 0, 'no panel redraw before a slide is selected');
+});
