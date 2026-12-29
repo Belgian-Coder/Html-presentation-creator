@@ -146,13 +146,16 @@ class Build336(unittest.TestCase):
             self.assertEqual(build.main(['--check']), 1)
 
     def test_only_a_build_that_wrote_the_file_ends_with_the_analyzers(self):
-        rows = (('plain build, red', [], 0, 1, 1), ('forced build, red', ['--force'], 0, 1, 1),
-                ('refused build', [], 1, 0, 1), ('--check', ['--check'], 0, 0, 0))
-        for name, args, built, runs, status in rows:
+        done = build.subprocess.CompletedProcess
+        head, missing, ok, red = done([], 0, 'c0ffee\n'), done([], 1, ''), done([], 0, ''), done([], 1, '')
+        rows = (('plain build without origin/main', [], 0, [head, missing, ok, ok, ok], 0),
+                ('plain build, red', [], 0, [head, head, red], 1), ('forced build, red', ['--force'], 0, [head, head, red], 1),
+                ('refused build', [], 1, [], 1), ('--check', ['--check'], 0, [], 0))
+        for name, args, built, replies, status in rows:
             with self.subTest(name), mock.patch.object(build, 'main', return_value=built), mock.patch('os.path.exists', return_value=True), \
-                    mock.patch.object(build.subprocess, 'run', return_value=mock.Mock(returncode=1)) as run:
+                    mock.patch.object(build.subprocess, 'run', side_effect=replies) as run:
                 self.assertEqual(build.run_cli(args), status)
-                self.assertEqual(run.call_count, runs)
+                self.assertEqual(run.call_count, len(replies))
 
 
 if __name__ == '__main__':

@@ -55,6 +55,16 @@ class FailedOutput(unittest.TestCase):
                     pass
                 self.assertEqual([call.args[0][3:] for call in run.call_args_list if 'update-ref' in call.args[0]], changes)
 
+    def test_a_base_that_cannot_be_removed_is_reported(self):
+        module = runner()
+        done = module.subprocess.CompletedProcess
+        head, moved = done([], 0, 'c0ffee\n'), done([], 0, 'abcdef\n')
+        replies = [head, done([], 1, ''), done([], 0, ''), done([], 1, '', 'cannot lock ref')]
+        for name, current, expected in (('locked', head, self.assertRaisesRegex(SystemExit, 'cannot lock ref')), ('fetched', moved, contextlib.nullcontext())):
+            with self.subTest(name), mock.patch.object(module.subprocess, 'run', side_effect=replies + [current]), expected:
+                with module.keep_base():
+                    pass
+
     def test_a_warning_fails_a_check_but_not_a_unit_test(self):
         module = runner()
         for name, stdout, stderr, passes in (('deck.py validate', 'warning slide one: too small', '', False), ('text floor', 'checking', 'WARN: stale entry', False),

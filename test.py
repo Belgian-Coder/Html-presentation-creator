@@ -107,7 +107,9 @@ def keep_base():
         yield
     finally:
         if named:
-            git('update-ref', '-d', ref, head)   # (kept when a fetch moved it)
+            removed = git('update-ref', '-d', ref, head)   # (kept when a fetch moved it)
+            if removed.returncode and git('rev-parse', '-q', '--verify', ref).stdout.strip() == head:
+                raise SystemExit('Cannot remove the temporary origin/main: ' + removed.stderr.strip())
 
 
 def flow_parts(kind):
