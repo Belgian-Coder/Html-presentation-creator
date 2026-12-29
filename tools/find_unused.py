@@ -178,7 +178,7 @@ def check_images(_unused=False):
     texts = []
     for folder, dirs, files in os.walk(ROOT):
         if folder == ROOT:
-            dirs[:] = [name for name in dirs if not re.match(r'(\.git|\.work|\.wt|node_modules)\b', name)]   # (not walked at all: .wt holds whole worktrees)
+            dirs[:] = [name for name in dirs if not re.match(r'(\.git|\.work|\.wt|\.checks|node_modules)\b', name)]   # (not walked at all: .wt holds whole worktrees, .checks the joined script that scripts/lint.py writes meanwhile)
         texts += [read(os.path.join(folder, f)) for f in files if f.endswith(('.md', '.html', '.py', '.mjs', '.js', '.yaml', '.txt'))
                   and f != 'Presentation.html']
     joined = '\n'.join(texts)

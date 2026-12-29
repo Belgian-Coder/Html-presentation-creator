@@ -50,7 +50,7 @@ def run(step):
     time.sleep(delay)
     began = time.time()
     result = subprocess.run(command, cwd=ROOT, check=False, capture_output=True, text=True, encoding='utf-8', errors='replace')
-    return name, result.returncode, time.time() - began, (result.stdout + result.stderr).strip()
+    return name, result.returncode, time.time() - began, (result.stdout + '\n' + result.stderr).strip()
 
 
 def shorten(name, output, limit=6000):

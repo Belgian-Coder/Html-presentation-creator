@@ -310,5 +310,12 @@ class StripCode(unittest.TestCase):
             self.assertRaises(ValueError, build.strip_css, text)
 
 
+class OldBrowserLoader(unittest.TestCase):
+    def test_unpack_loader_keeps_catch_bindings(self):
+        # A bare `catch {` does not parse in an old browser, which must still show "use a newer browser".
+        text = build.read(os.path.join(build.SRC, 'shell', 'unpack.js')).decode('utf-8')
+        self.assertNotRegex(text, r'\bcatch\s*\{')
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -3,9 +3,9 @@ import contextlib
 import importlib.util
 import io
 import os
-import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -40,10 +40,11 @@ class FailedOutput(unittest.TestCase):
 
     def test_a_warning_fails_a_check_but_not_a_unit_test(self):
         module = runner()
-        said = [sys.executable, '-c', 'print("warning slide one: too small")']
-        with contextlib.redirect_stdout(io.StringIO()):
-            self.assertFalse(module.run_all([('deck.py validate', said)], stagger=0))
-            self.assertTrue(module.run_all([('unit tests', said)], stagger=0))
+        for name, stdout, stderr, passes in (('deck.py validate', 'warning slide one: too small', '', False), ('text floor', 'checking', 'WARN: stale entry', False),
+                                             ('unit tests', 'warning slide one: too small', '', True)):
+            result = module.subprocess.CompletedProcess([], 0, stdout, stderr)
+            with self.subTest(name), mock.patch.object(module.subprocess, 'run', return_value=result), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(module.run_all([(name, [])], stagger=0), passes)
 
     def test_a_part_that_lost_its_browser_fails_the_run_without_another_try(self):
         module, tries = runner(), []

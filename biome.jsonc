@@ -19,7 +19,7 @@
 {
   "files": {
     "maxSize": 20000000,
-    "includes": ["**/*.mjs", "**/src/shell/unpack.js", "**/.checks/main.js"]
+    "includes": ["**/*.mjs", "src/shell/unpack.js", ".checks/main.js", "!!**/node_modules", "!!.wt", "!!.work", "!!.claude/worktrees"]
   },
   "formatter": { "enabled": false },
   "assist": { "enabled": false },

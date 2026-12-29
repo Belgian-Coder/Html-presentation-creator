@@ -7,6 +7,7 @@
 The parts in src/js/ are pieces of one script, so Biome reads them joined (.checks/main.js); a finding is printed with
 the part and the line it is in. Standard library only. scripts/check.py runs both (scripts/checks.json)."""
 import argparse
+import json
 import os
 import re
 import shutil
@@ -46,7 +47,7 @@ def join_script():
     lines, places = [], []
     for part in items[items.index('shell/script-open.html'):items.index('shell/end.html') + 1]:
         with open(os.path.join(ROOT, 'src', part), encoding='utf-8') as file:
-            text = file.read().split('\n')[:-1]
+            text = [line.removesuffix('\n') for line in file]
         if part.endswith('.html'):   # (only the script between the tags; the other lines stay empty, so the numbers hold)
             first = text.index('<script>') + 1 if '<script>' in text else 0
             last = text.index('</script>') if '</script>' in text else len(text)
@@ -63,7 +64,7 @@ def placed(output, places):
     """Biome's lines with forward slashes, a place in the joined script as its part and line, and a warning named so."""
     def part_of(found):
         number = int(found.group(1))
-        first, _, part = next(place for place in places if place[0] <= number <= place[1])
+        first, _, part = next((place for place in places if number <= place[1]), places[-1])   # (the end of the file counts for the last part)
         return '%s:%d:' % (part, number - first + 1)
 
     lines = []
@@ -78,17 +79,28 @@ def placed(output, places):
     return '\n'.join(lines)
 
 
+def biome_is_pinned():
+    """True when node_modules holds the version of Biome that package.json names."""
+    try:
+        with open(os.path.join(ROOT, 'node_modules', '@biomejs', 'biome', 'package.json'), encoding='utf-8') as file:
+            installed = json.load(file)['version']
+    except FileNotFoundError:
+        return False
+    with open(os.path.join(ROOT, 'package.json'), encoding='utf-8') as file:
+        return installed == json.load(file)['devDependencies']['@biomejs/biome']
+
+
 def biome():
     """Biome on the joined script and the other JavaScript files; its exit code."""
-    if not os.path.exists(os.path.join(ROOT, BIOME)):
+    if not biome_is_pinned():
         npm = shutil.which('npm')
         if not npm:
             raise SystemExit('lint: npm is not on PATH (Node 22 or later is needed)')
-        done([npm, 'ci', '--silent', '--no-audit', '--no-fund'])
+        done([npm, 'ci', '--include=dev', '--include=optional', '--silent', '--no-audit', '--no-fund'])
     places = join_script()
-    folders = [JOINED, 'src/shell/unpack.js', 'tests', 'tools', 'scripts', '.claude/skills']
     result = subprocess.run(['node', BIOME, 'lint', '--reporter=concise', 
-                             '--max-diagnostics=none', *folders], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace', check=False)
+                             '--max-diagnostics=none', '.']   # (biome.jsonc names the files)
+                            , cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace', check=False)
     print(placed(result.stdout + result.stderr, places))
     return result.returncode
 
