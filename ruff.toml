@@ -1,47 +1,30 @@
+# The rules of `python test.py --quick` (scripts/checks.json); every finding is an error. From _system's code-checks settings.
 target-version = "py312"
 line-length = 120
-# Scope out untouched pre-existing Python files so ruff checks all migrated and new scripts strictly
-# without modifying unrelated working code.
-extend-exclude = [
-    ".wt",
-    ".work",
-    "build.py",
-    "test.py",
-    "eng/build.py",
-    "eng/full_check.py",
-    "eng/request-release.py",
-    ".claude/skills/animated-presentation/scripts/deck.py",
-    "tools/find_unused.py",
-    "tools/lint_css_props.py",
-    "tools/lint_shorthand_var.py",
-    "tools/lint_slide_text_floor.py",
-    "tools/lint_test_sleeps.py",
-    "tests/fixtures/make_office.py",
-    "tests/test_ai_skill.py",
-    "tests/test_build.py",
-    "tests/test_build_336.py",
-    "tests/test_build_r40f.py",
-    "tests/test_deck.py",
-    "tests/test_deck_253.py",
-    "tests/test_deck_254.py",
-    "tests/test_deck_255.py",
-    "tests/test_deck_281.py",
-    "tests/test_deck_317.py",
-    "tests/test_deck_323.py",
-    "tests/test_deck_336.py",
-    "tests/test_deck_336b.py",
-    "tests/test_deck_336c.py",
-    "tests/test_deck_356.py",
-    "tests/test_deck_r40f.py",
-    "tests/test_deck_translated_notes.py",
-    "tests/test_failed_output.py",
-    "tests/test_full_check.py",
-    "tests/test_lean_copies.py",
-    "tests/test_lint_css_props.py",
-    "tests/test_lint_shorthand_var.py",
-    "tests/test_lint_test_sleeps.py",
-    "tests/test_pptx.py",
-]
+# eng/build.py and eng/request-release.py are copies of shared tools: they are checked and repaired where they come from.
+extend-exclude = [".wt", ".work", ".checks", "eng/build.py", "eng/request-release.py"]
 
 [lint]
-select = ["E4", "E7", "E9", "F", "B", "UP", "I"]
+select = [
+  "E4", "E7", "E9", "F", "B", "I", "UP", # faults, order of imports, present-day Python
+  "SIM", "C4", "PIE", "RET", "PERF",     # shorter and faster without reading worse
+  "ASYNC", "DTZ", "PLE", "PT",           # async, time zones, sure errors, test code
+  "C901", "BLE001", "S110", "S506", "PLW1510", "RUF006", "RUF012", "RUF100", "TRY400", "TID251",
+]
+ignore = [
+  "UP031",          # % formatting is only another spelling here (396 places, no fault found)
+  "SIM905",         # a list of words written as one split string is shorter to read
+  "E731",           # a one-line lambda with a name reads well; only another spelling (21 places)
+  "SIM105", "C408", # the longer form reads easier
+  "PT009", "PT027", # the tests use unittest, with its own checks
+  "PERF401",        # a loop with its conditions often reads better than extend with a generator; wins no measurable time
+]
+
+[lint.mccabe]
+max-complexity = 15
+
+[lint.flake8-tidy-imports.banned-api]
+"time.sleep".msg = "Wait for a state, never for a time"
+
+[lint.per-file-ignores]
+"!**/test_*.py" = ["TID251"] # only tests may not wait for a time

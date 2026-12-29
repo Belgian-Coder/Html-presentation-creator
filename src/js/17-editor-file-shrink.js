@@ -102,7 +102,7 @@
       for (let at = 0; at < bytes.length; at += 32768) binary += String.fromCharCode.apply(null, bytes.subarray(at, at + 32768));
       const tag = '<script' + block[1].replace('type="application/json"', 'type="application/x-gzip-base64"') + '>' + btoa(binary) + '<\/script>';
       return html.slice(0, at) + tag + html.slice(at + block[0].length);
-    } catch (error) { return html; }   // (plain texts work as well: only bigger)
+    } catch { return html; }   // (plain texts work as well: only bigger)
   }
 
   const fileShrink = {
@@ -271,7 +271,7 @@
         try {
           const made = await pictureOptimiser.shrink(this.source[item.name], { fills: this.fills(editor.model, item.name) });   // (a slide's background or a slide-wide picture: kept up to 3840 px, as when it was chosen)
           result = made.changed && made.dataUrl.length < item.size && !mediaShrink.wouldRename(this.source[item.name], made.dataUrl) ? { after: made.dataUrl, from: made.from, to: made.to } : { stays: true };
-        } catch (error) { result = { failed: true }; }
+        } catch { result = { failed: true }; }
         if (round !== this.round) return;
         this.results.set(item.name, result);
         this.paint();

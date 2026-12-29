@@ -22,7 +22,7 @@ test('1: the audience window: a pause sent before a clip\'s click leaves the cli
 });
 
 test('3: the phone\'s full-screen view moves the live slide without replaying its entrances', () => {
-  const finished = [], scene = {}, part = { remove() {} };
+  const finished = [], scene = {};
   const { phoneSlideView } = load(['phoneSlideView'], { finishQuietly: s => finished.push(s), document: { removeEventListener() {}, querySelector: () => null },
     byId: () => null, stage: {}, slideViewFocusBack: () => null, ui: key => key, clearTimeout() {}, performance: { now: () => 0 } });
   Object.assign(phoneSlideView, { layer: { classList: { contains: () => false }, remove() {} }, lifted: scene, inerted: [], putBack() { this.lifted = null; } });

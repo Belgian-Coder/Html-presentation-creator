@@ -10,7 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, '.claude', 'skills', 'animated-presentation', 'scripts'))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import deck as deckpy  # noqa: E402
-from test_deck_253 import DeckFile, page, slide, NOTES  # noqa: E402
+from test_deck_253 import NOTES, DeckFile, page, slide  # noqa: E402
 
 
 class ExportRound255(DeckFile):

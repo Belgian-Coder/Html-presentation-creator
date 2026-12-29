@@ -187,6 +187,6 @@
       if (!run) return;
       this.current = null;
       this.dispatch(run, 'leave', [run.scene]);
-      run.cleanups.reverse().forEach(cleanup => { try { cleanup(); } catch (e) { /* already gone */ } });
+      run.cleanups.reverse().forEach(cleanup => { try { cleanup(); } catch { /* already gone */ } });
     },
   };

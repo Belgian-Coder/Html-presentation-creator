@@ -112,7 +112,7 @@
       try {
         window.print();
         done(true);
-      } catch (e) {
+      } catch {
         cleanUp();
         showToast(ui('toast.printNotAllowed'));
         done(false);

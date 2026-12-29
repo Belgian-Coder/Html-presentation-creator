@@ -2,17 +2,18 @@
 import io
 import json
 import os
+import pathlib
 import re
-import subprocess
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
-from unittest import mock
 from contextlib import redirect_stdout
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import build  # noqa: E402
+import build
 
 
 def folder_files(root):
@@ -172,7 +173,7 @@ class PluginLayout(unittest.TestCase):
         self.assertEqual([path for path in listed if path and not allowed.match(path)], [])
 
     def test_manifests_agree(self):
-        read = lambda path: json.load(open(os.path.join(build.ROOT, path), encoding='utf-8'))
+        read = lambda path: json.loads(pathlib.Path(build.ROOT, path).read_text(encoding='utf-8'))
         codex, claude, market = read('.claude/plugin.json'), read('.claude/.claude-plugin/plugin.json'), read('.claude-plugin/marketplace.json')
         entry = market['plugins'][0]
         self.assertEqual(len(market['plugins']), 1)

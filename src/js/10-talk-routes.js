@@ -13,7 +13,7 @@
      slides. No route chosen: the full talk, exactly as without routes. Both windows present the same route ('route'). */
   /** The version asked for in an address: ?route= in the search, else in the hash ("#slide-name?route=v-5min", as a blob: preview tab has it), and whether it came from the hash. */
   function routeFromAddress(search, hash) {
-    const read = text => { try { return new URLSearchParams(text).get('route') || ''; } catch (e) { return ''; } };
+    const read = text => { try { return new URLSearchParams(text).get('route') || ''; } catch { return ''; } };
     const own = read(search);
     if (own) return { route: own, fromHash: false };
     const text = String(hash || '').replace(/^#/, ''), at = text.search(/[?&]/);
@@ -25,7 +25,7 @@
     const text = String(hash || ''), at = text.search(/[?&]/);
     if (at < 0) return text;
     let params;
-    try { params = new URLSearchParams(text.slice(at + 1)); } catch (e) { return text; }
+    try { params = new URLSearchParams(text.slice(at + 1)); } catch { return text; }
     if (!params.has('route')) return text;
     params.delete('route');
     const rest = params.toString();
@@ -107,11 +107,11 @@
       const all = this.parse(deck);
       this.list = all.filter(route => this.sequenceOf(route).length);   // (a version with no slide to present is not offered)
       let wanted = '';
-      try { const asked = routeFromAddress(location.search, location.hash); wanted = asked.route; this.fromHash = asked.fromHash; } catch (e) { /* no address */ }
+      try { const asked = routeFromAddress(location.search, location.hash); wanted = asked.route; this.fromHash = asked.fromHash; } catch { /* no address */ }
       if (wanted && !this.find(wanted)) showToast(ui(this.find(wanted, all) ? 'route.empty' : 'route.unknown', { name: wanted }));
       this.use(this.find(wanted));
       if (this.fromHash && this.active && !sync.isAudience) {   // (the next slide rewrites the hash: the address keeps the version in its query, so a reload presents it)
-        try { const url = new URL(location.href); url.searchParams.set('route', this.active.id); history.replaceState(null, '', url.href); } catch (e) { /* the address cannot be changed here */ }
+        try { const url = new URL(location.href); url.searchParams.set('route', this.active.id); history.replaceState(null, '', url.href); } catch { /* the address cannot be changed here */ }
       }
     },
     /** The slide to start on: `index` (the one the address names), but the version's first slide when the version came from the hash and `index` is left out (once; peek: asks without using up that once). */
@@ -157,7 +157,7 @@
           if (this.active) url.searchParams.set('route', this.active.id); else url.searchParams.delete('route');
           url.hash = hashWithoutRoute(url.hash);   // (a version that came from the hash "#slide?route=id" goes too: a reload presents the one chosen now)
           history.replaceState(null, '', url.href);
-        } catch (e) { /* the address cannot be changed here */ }
+        } catch { /* the address cannot be changed here */ }
       }
       this.refresh();
       if (!fromPeer && before >= 0 && !sync.isAudience) this.land(before, wasStarted);

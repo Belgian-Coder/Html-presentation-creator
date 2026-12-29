@@ -146,7 +146,7 @@
     /** Downloads the language for this computer (a press on the message's button). */
     async install(Recognition, locale, language) {
       let done = false;
-      try { done = (await speechModelApi(Recognition).install(locale)) !== false; } catch (error) { done = false; }   // (new or old names: speechModelApi)
+      try { done = (await speechModelApi(Recognition).install(locale)) !== false; } catch { done = false; }   // (new or old names: speechModelApi)
       showToast(ui(done ? 'coach.downloaded' : 'coach.downloadFailed', { language }));
     },
     /** (Re)starts the recognition on this computer; it stops by itself after a silence and starts again. */
@@ -174,7 +174,7 @@
       recognition.onend = () => { if (recognition === this.recognition && this.listening) setTimeout(() => { if (recognition === this.recognition && this.listening) this.listen(); }, 250); };
       const track = this.stream && this.stream.getAudioTracks()[0];
       try { if (track && track.readyState === 'live') recognition.start(track); else recognition.start(); }
-      catch (error) {
+      catch {
         releaseMicrophone(this.stream);   // (refused: the default microphone listens, so the chosen one is let go)
         this.stream = null;
         try { recognition.start(); } catch (again) {
@@ -188,7 +188,7 @@
       this.recognition = null;
       if (!old) return;
       old.onend = old.onresult = old.onerror = null;
-      try { old.abort(); } catch (error) { /* not running */ }
+      try { old.abort(); } catch { /* not running */ }
     },
     /** The record of one slide in this rehearsal. */
     slideOf(name) {

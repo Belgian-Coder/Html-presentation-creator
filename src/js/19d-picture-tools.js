@@ -116,7 +116,7 @@
           [['#000', 4], ['#fff', 2]].forEach(([colour, lineWidth]) => { context.beginPath(); context.arc(cursor[0] + 0.5, cursor[1] + 0.5, 6, 0, Math.PI * 2); context.strokeStyle = colour; context.lineWidth = lineWidth; context.stroke(); });
         }
       };
-      const cutout = this.cutout, finish = () => { if (this.cutout !== cutout) return; try { draw(); } catch (error) { cutout.base = null; } };   // (a picture not loaded yet: drawn at the next redraw)
+      const cutout = this.cutout, finish = () => { if (this.cutout !== cutout) return; try { draw(); } catch { cutout.base = null; } };   // (a picture not loaded yet: drawn at the next redraw)
       if (image.complete) finish(); else image.addEventListener('load', finish, { once: true });
       const pickAt = (x, y) => {
         if (!this.cutout.base) return;
@@ -202,7 +202,7 @@
         if (!this.clearPixels(pixels, cutout)) { showToast(ui('editor.cutoutNothing')); return; }
         context.putImageData(pixels, 0, 0);
         dataUrl = canvas.toDataURL('image/png');
-      } catch (error) {   // (a picture from another site that may not be read, or too big for a canvas)
+      } catch {   // (a picture from another site that may not be read, or too big for a canvas)
         showToast(ui('editor.cutoutBlocked'));
         return;
       } finally { canvas.width = canvas.height = 0; }

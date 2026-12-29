@@ -167,7 +167,7 @@
     /** Pins or unpins the slide list (left) or the panel (right), remembered in this browser. */
     pin(side) {
       this.layout[side] = this.chosen[side] = !this.layout[side];
-      try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(this.chosen)); } catch (e) { /* not remembered */ }
+      try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(this.chosen)); } catch { /* not remembered */ }
       this.closeDock(side);
       this.applyLayout();
       if (this.layout[side] && window.innerWidth < (side === 'left' ? 1100 : 760)) showToast(ui(editorTouch.compact ? 'editor.pinNoRoomButton' : 'editor.pinNoRoom'));   // (folded for now: say why; a compact screen has no tab at the edge)

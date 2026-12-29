@@ -8,7 +8,7 @@ import { parseDocument } from './minidom.mjs';
 
 const ui = key => key;
 const tick = () => new Promise(done => setTimeout(done, 0));
-const has = (name, file) => { try { sourceOf(name, file); return true; } catch (error) { return false; } };
+const has = (name, file) => { try { sourceOf(name, file); return true; } catch { return false; } };
 /** Loads the methods that exist (the helpers a method calls come with it). */
 const pick = (names, file, stubs) => load(names.filter(name => has(name, file)).map(name => [name, file]), stubs);
 /** A method whose first line the helpers' loader cannot read (a default value, a comment after it), evaluated with `stubs`. */

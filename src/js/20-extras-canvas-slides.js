@@ -13,7 +13,7 @@
     /** Changes the grid or snapping (remembered in this browser for this presentation) and shows it. */
     setView(changes) {
       Object.assign(this, changes);
-      try { localStorage.setItem(DECK_ID + '-editor.view', JSON.stringify({ grid: this.grid, snapping: this.snapping })); } catch (e) { /* not kept */ }
+      try { localStorage.setItem(DECK_ID + '-editor.view', JSON.stringify({ grid: this.grid, snapping: this.snapping })); } catch { /* not kept */ }
       this.showView();
     },
 
@@ -66,7 +66,7 @@
       const start = { x: event.clientX, y: event.clientY, left: area.scrollLeft, top: area.scrollTop };
       const canvas = area.parentElement;
       canvas.classList.add('is-panning');
-      try { area.setPointerCapture(event.pointerId); } catch (e) { /* the pointer is gone already */ }
+      try { area.setPointerCapture(event.pointerId); } catch { /* the pointer is gone already */ }
       const onMove = moveEvent => {
         area.scrollLeft = start.left - (moveEvent.clientX - start.x);
         area.scrollTop = start.top - (moveEvent.clientY - start.y);
@@ -358,7 +358,7 @@
       void stage.offsetWidth;   // the start positions first, then the change (as goToSlide does)
       const morphing = stage.dataset.transition === 'morph';   // parts the slides share glide (named ones with every transition), as goToSlide does
       const morphPlaces = runSafely('morph', () => slideMorph.capture(slideMorph.plan(outgoing, incoming, morphing), morphing), null);
-      if (outgoing) outgoing.getAnimations({ subtree: true }).forEach(animation => { try { animation.finish(); } catch (e) { /* an endless one */ } });
+      if (outgoing) outgoing.getAnimations({ subtree: true }).forEach(animation => { try { animation.finish(); } catch { /* an endless one */ } });
       if (outgoing) { outgoing.classList.remove('is-active'); outgoing.classList.add('is-leaving'); outgoing.style.removeProperty('clip-path'); outgoing.style.removeProperty('--scene-hole'); if (stage.dataset.transition === 'cube') { outgoing.style.removeProperty('transform'); outgoing.style.removeProperty('transition'); } }
       incoming.classList.add('is-active', 'is-visible');
       runSafely('morph', () => slideMorph.play(incoming, morphPlaces, stage));

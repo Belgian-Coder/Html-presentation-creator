@@ -46,7 +46,7 @@
   }
   /** The message and answer of an answer cut off before its end (the model ran out of tokens in a long list of ideas; a cut escape such as "\\u00" is left out): { message, answer, actions: [] }, or null when there is no answer in it. */
   function aiCutAnswer(text) {
-    const field = name => { const found = new RegExp('"' + name + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)', 'u').exec(String(text || '')); if (!found) return ''; try { return JSON.parse('"' + found[1].replace(/(\\+)u[0-9a-fA-F]{0,3}$/, (cut, slashes) => (slashes.length % 2 ? slashes.slice(1) : cut)).replace(/\\+$/, slashes => (slashes.length % 2 ? slashes.slice(1) : slashes)) + '"'); } catch (error) { return ''; } };
+    const field = name => { const found = new RegExp('"' + name + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)', 'u').exec(String(text || '')); if (!found) return ''; try { return JSON.parse('"' + found[1].replace(/(\\+)u[0-9a-fA-F]{0,3}$/, (cut, slashes) => (slashes.length % 2 ? slashes.slice(1) : cut)).replace(/\\+$/, slashes => (slashes.length % 2 ? slashes.slice(1) : slashes)) + '"'); } catch { return ''; } };
     const answer = field('answer').trim();
     return answer ? { message: field('message'), answer, actions: [] } : null;
   }

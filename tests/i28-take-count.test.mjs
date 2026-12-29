@@ -174,7 +174,7 @@ test('8, 11 and 12 (count-in): animations and opening wait during count, moved s
   const windowStub = { addEventListener() {}, requestAnimationFrame: fn => { const id = ++rid; rafQueue.push({ id, fn }); return id; }, cancelAnimationFrame: id => { const at = rafQueue.findIndex(r => r.id === id); if (at >= 0) rafQueue.splice(at, 1); } };
   const goToBox = { opened: false, available: () => true, behindWindow: () => false, isOpen() { return this.opened; }, open() { this.opened = true; bar.inert = true; },
     onGlobalKey(event) { if (event.ctrlKey && event.key.toLowerCase() === 'k' && this.available() && !this.behindWindow()) { this.open(); return true; } return false; } };
-  const { takeRecorder, takeWatch } = load(['takeRecorder', 'takeHoldTalk', 'takeWatch', 'countDown', 'MEDIA_PLAYED'], {
+  const { takeRecorder } = load(['takeRecorder', 'takeHoldTalk', 'takeWatch', 'countDown', 'MEDIA_PLAYED'], {
     MediaRecorder: class { static isTypeSupported() { return true; } constructor() { this.state = 'inactive'; } addEventListener() {} start() { this.state = 'recording'; } },
     MediaStream: class {}, VIDEO_SIZES: { 1080: [1920, 1080] }, VIDEO_AUDIO_BITS: 1, videoBitrate: () => 1, videoIsTab: () => true, videoCanRecord: () => true, videoMimeChoice: () => ({ type: 'video/webm' }),
     videoShareThisTab: async () => ({ getVideoTracks: () => [{ readyState: 'live', addEventListener() {} }], getAudioTracks: () => [], getTracks: () => [{ stop() {} }] }),

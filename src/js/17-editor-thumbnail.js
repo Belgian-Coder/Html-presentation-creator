@@ -72,7 +72,7 @@
       box.querySelector('.thumb-photo').addEventListener('change', async event => {
         const file = event.target.files[0];
         try { this.photo = file ? await createImageBitmap(file) : null; }
-        catch (error) { this.photo = null; showToast(ui('thumb.badPhoto')); }
+        catch { this.photo = null; showToast(ui('thumb.badPhoto')); }
         redraw();
       });
       go.addEventListener('click', async () => {

@@ -146,7 +146,7 @@
     try {
       const themes = Object.values(JSON.parse(copy.getElementById('deckThemes').textContent).themes);
       if (themes.some(theme => ['--font-display', '--font-body', '--font-mono'].some(token => !theme[token]))) baseFonts.forEach(name => named.add(name));
-    } catch (error) { /* no themes block, or one that cannot be read */ }
+    } catch { /* no themes block, or one that cannot be read */ }
     return cssText.replace(/@font-face\s*\{[^}]*\}\s*/g, rule => { const family = (rule.match(/font-family:\s*'([^']+)'/) || [])[1]; return !family || named.has(family) ? rule : ''; });
   }
 

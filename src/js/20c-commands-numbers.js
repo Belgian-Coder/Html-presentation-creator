@@ -161,10 +161,10 @@
       if (!tip || document.querySelector('.editor-dialog:not([hidden]) .data-grid')) return;   // (not over the grid window: the toast would cover its buttons)
       if (['left', 'right'].some(side => editorTouch.isFolded(side) && editorCommands.dockOf(side).classList.contains('is-open'))) return;   // (not over an open panel: the toast would hide its rows)
       let seen = [];
-      try { seen = JSON.parse(localStorage.getItem(TIPS_KEY) || '[]'); } catch (e) { return; }   // (no storage: no tips, never the same one again and again)
+      try { seen = JSON.parse(localStorage.getItem(TIPS_KEY) || '[]'); } catch { return; }   // (no storage: no tips, never the same one again and again)
       if (!Array.isArray(seen) || seen.includes(tip[1])) return;
       seen.push(tip[1]);
-      try { localStorage.setItem(TIPS_KEY, JSON.stringify(seen)); } catch (e) { return; }
+      try { localStorage.setItem(TIPS_KEY, JSON.stringify(seen)); } catch { return; }
       const words = keyWords(ui(tip[1])), short = this.shortTip(words, window.innerWidth, window.innerHeight);
       this.tipWhere = where;
       if (editor.panelTab === 'element' && !editorTouch.isFolded('right')) { this.panelTip = { element, words, steps: editor.history.length }; editor.renderPanel(); announce(this.tipSaid(element, words), true); return; }   // (round 287: the Element tab is in view: the tip is its first line, never a toast too)
@@ -194,7 +194,7 @@
     },
     /** Shows the tips that were already seen again. */
     resetTips() {
-      try { localStorage.removeItem(TIPS_KEY); } catch (e) { /* no storage */ }
+      try { localStorage.removeItem(TIPS_KEY); } catch { /* no storage */ }
       this.tippedElement = null;
       showToast(ui('cmd.tipsReset'));
     },

@@ -28,7 +28,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src')
 sys.path.insert(0, ROOT)
-from build import DATA_BLOBS, manifest_items   # noqa: E402  (the big data parts and the build order: one list, in build.py)
+from build import DATA_BLOBS, manifest_items  # noqa: E402  (the big data parts and the build order: one list, in build.py)
+
 UI_FILE = 'data/ui-texts.html'
 
 
@@ -38,7 +39,7 @@ def read(path):
         return handle.read()
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def parts(*extensions):
     """[(path relative to src, text)] of the source parts with these extensions, big data parts left out."""
     found = []
@@ -56,7 +57,7 @@ def parts(*extensions):
     return sorted(found, key=lambda item: (order.get(item[0], len(order)), item[0]))
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def other_files(*extensions):
     """Texts of the files outside src that may use names: tests and the skill's scripts."""
     found = []
@@ -73,13 +74,13 @@ def strip_comments(text):
     return re.sub(r'(?m)^[ \t]*//.*$', '', text)
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def script_text():
     """All of the main script's parts joined, without comments."""
     return strip_comments('\n'.join(text for path, text in parts('.js')))
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def everything_but_css():
     """What may name a class, an attribute or a text key: scripts and html parts without their comments, tests, skill scripts."""
     texts = []
@@ -89,7 +90,7 @@ def everything_but_css():
     return '\n'.join(texts + other_files('.py', '.mjs', '.js'))
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def code_text():
     """The script without comments, plus every other text that may name a function (markup, tests, skill scripts)."""
     markup = '\n'.join(text for path, text in parts('.html') if path != UI_FILE)
@@ -179,7 +180,7 @@ def check_images(_unused=False):
         if folder == ROOT:
             dirs[:] = [name for name in dirs if not re.match(r'(\.git|\.work|\.wt|node_modules)\b', name)]   # (not walked at all: .wt holds whole worktrees)
         texts += [read(os.path.join(folder, f)) for f in files if f.endswith(('.md', '.html', '.py', '.mjs', '.js', '.yaml', '.txt'))
-                  and not f == 'Presentation.html']
+                  and f != 'Presentation.html']
     joined = '\n'.join(texts)
     return sorted(name for name in names if name not in joined), []
 
@@ -378,10 +379,10 @@ def check_methods(_unused=False):
     quoted = set(re.findall(r"""['"`](\w+)['"`]""", code))
     handed = set(re.findall(r'[{,(]\s*(\w+)\s*[,})]', code))
     dead = []
-    for path, text in parts('.js'):
+    for _path, text in parts('.js'):
         inside = re.search(r'^//@ inside: const (\w+) = \{', text, re.M)
         chunks = top_level_chunks(('  const %s = {\n' % inside.group(1) if inside else '') + strip_comments(text))
-        for names, chunk in chunks:
+        for _names, chunk in chunks:
             found = OWNER.match(chunk.split('\n', 1)[0].strip())
             if not found:
                 continue
@@ -476,7 +477,7 @@ def main():
         with ProcessPoolExecutor(max_workers=len(chosen)) as pool:
             results = list(pool.map(run_check, chosen, [fix] * len(chosen)))
     failed = False
-    for name, (dead, uncertain) in zip(chosen, results):
+    for name, (dead, uncertain) in zip(chosen, results, strict=False):
         label, reliable, _ = CHECKS[name]
         print('%s %s: %d unused%s' % ('FAIL' if dead and reliable else ('warn' if dead else 'ok  '), label, len(dead),
                                       ', %d uncertain' % len(uncertain) if uncertain else ''))

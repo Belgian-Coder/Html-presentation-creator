@@ -111,7 +111,7 @@
         button.focus();
         if (ok) done(); else showToast(ui('skill.copyFailed'));
       };
-      try { navigator.clipboard.writeText(text).then(done, old); } catch (error) { old(); }
+      try { navigator.clipboard.writeText(text).then(done, old); } catch { old(); }
     },
     /** Saves animated-presentation-skill.zip: the skill folder, unpacked from the page and zipped here (nothing is fetched). */
     async saveZip() {

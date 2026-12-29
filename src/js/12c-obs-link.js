@@ -48,7 +48,7 @@
       this.unlink();
       this.say('obslink.linking');
       let socket;
-      try { socket = this.socket = new WebSocket('ws://127.0.0.1:' + port); } catch (error) { this.say('obslink.failed'); return; }
+      try { socket = this.socket = new WebSocket('ws://127.0.0.1:' + port); } catch { this.say('obslink.failed'); return; }
       socket.onmessage = event => {
         const message = parseJsonOr(event.data, null);
         if (message) return this.receive(socket, message, password).catch(error => console.error(error));
@@ -151,7 +151,7 @@
         if (this.scene === next) { this.scene = ''; again = true; }
         ['current', 'want', 'prior'].forEach(key => { if (this[key] === name) this[key] = next; });
         kept.forEach(item => ['scene', 'back'].forEach(key => { if (item[key] === name) item[key] = next; }));
-        if (this.demoScene() === name) try { localStorage.setItem(this.DEMO_KEY, next); } catch (error) { /* storage blocked */ }
+        if (this.demoScene() === name) try { localStorage.setItem(this.DEMO_KEY, next); } catch { /* storage blocked */ }
       }
       this.warned.delete(data.sceneName);
       this.checkScenes();
@@ -171,7 +171,7 @@
         answer.awaited = !!refused;   // (someone waits for it even when the link goes: Set up OBS)
         this.requests.set(requestId, answer);
         try { socket.send(JSON.stringify({ op: 6, d: { requestType, requestId, requestData } })); }
-        catch (error) { this.requests.delete(requestId); answer({}); }
+        catch { this.requests.delete(requestId); answer({}); }
       });
     },
     /** Names every cue scene and the demo scene OBS does not have, before the talk needs it. */
@@ -196,7 +196,7 @@
     /** True while the demo's picture is what the audience sees. */
     demoShows() { return demoMode.on && !demoMode.look.paused && !audienceHold.on && !isBlank(); },
     /** The scene chosen for demos ('' changes nothing). */
-    demoScene() { try { return localStorage.getItem(this.DEMO_KEY) || ''; } catch (error) { return ''; } },
+    demoScene() { try { return localStorage.getItem(this.DEMO_KEY) || ''; } catch { return ''; } },
     /** A demo went on or off, or was paused, held or blanked: the demo scene shows only while the demo itself does. */
     demo() {
       if (!this.linked || !this.known) return;
@@ -349,10 +349,10 @@
       document.body.appendChild(element);
       applyInterfaceTexts(element);
       const port = element.querySelector('.obslink-port'), password = element.querySelector('.obslink-password');
-      try { port.value = localStorage.getItem(this.PORT_KEY) || 4455; password.value = sessionStorage.getItem(this.PASSWORD_KEY) || ''; } catch (error) { port.value = 4455; }
+      try { port.value = localStorage.getItem(this.PORT_KEY) || 4455; password.value = sessionStorage.getItem(this.PASSWORD_KEY) || ''; } catch { port.value = 4455; }
       element.querySelector('.second-close').addEventListener('click', () => modalWindow.hide(element));
       element.querySelector('.obslink-demo').addEventListener('change', event => {
-        try { localStorage.setItem(this.DEMO_KEY, event.target.value); } catch (error) { /* storage blocked: no demo scene */ }
+        try { localStorage.setItem(this.DEMO_KEY, event.target.value); } catch { /* storage blocked: no demo scene */ }
         if (this.linked && this.known) this.checkScenes();
         this.show();
       });
@@ -360,7 +360,7 @@
         event.preventDefault();
         if (this.socket) { if (this.linked) this.left = null; this.unlink(); return; }   // (Unlink by hand: no way back is kept; a press while linking keeps it)
         const number = Math.min(65535, Math.max(1, Math.round(port.value) || 4455));
-        try { localStorage.setItem(this.PORT_KEY, number); sessionStorage.setItem(this.PASSWORD_KEY, password.value); } catch (error) { /* storage blocked: asked again next time */ }
+        try { localStorage.setItem(this.PORT_KEY, number); sessionStorage.setItem(this.PASSWORD_KEY, password.value); } catch { /* storage blocked: asked again next time */ }
         this.link(number, password.value);
       });
       element.querySelector('.obslink-camera').addEventListener('change', event => obsSetup.chooseCamera(event.target.value));

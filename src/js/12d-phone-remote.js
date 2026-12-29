@@ -15,7 +15,7 @@
     webrtc() { return typeof RTCPeerConnection === 'function'; },
     /** Reading QR codes with the camera inside the page (BarcodeDetector: Chrome on Android, macOS and ChromeOS; not on Windows or iPhone). */
     async scanner() {
-      try { return typeof BarcodeDetector === 'function' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && (await BarcodeDetector.getSupportedFormats()).includes('qr_code'); } catch (e) { return false; }
+      try { return typeof BarcodeDetector === 'function' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && (await BarcodeDetector.getSupportedFormats()).includes('qr_code'); } catch { return false; }
     },
   };
 
@@ -57,7 +57,7 @@
       video.play().catch(() => { /* it plays once it may */ });
       const scan = async () => {
         if (this.stream !== stream) return;
-        try { (await detector.detect(video)).forEach(code => onText(code.rawValue)); } catch (e) { /* the first frames are not ready */ }
+        try { (await detector.detect(video)).forEach(code => onText(code.rawValue)); } catch { /* the first frames are not ready */ }
         if (this.stream === stream) this.timer = setTimeout(scan, CONFIG.phoneRemote.scanMs);
       };
       scan();
@@ -226,7 +226,7 @@
         this.say('offer', this.codes.length > 1 ? 'remote.scanSeveral' : 'remote.scanOne', { count: this.codes.length });
         this.render();
         this.showCode(0);
-      } catch (error) {
+      } catch {
         if (connection === this.connection) this.failed('remote.failed');   // (else New code was pressed meanwhile)
       }
     },
@@ -261,7 +261,7 @@
       this.answered = connection;
       try {
         await connection.setRemoteDescription({ type: 'answer', sdp: await remoteCodec.decode(body) });
-      } catch (error) {
+      } catch {
         if (connection !== this.connection) return;
         this.answered = null;
         this.say('error', 'remote.badCode');
@@ -303,7 +303,7 @@
     receive(data) {
       if (typeof data !== 'string' || data.length > 2000) return;
       let message = null;
-      try { message = JSON.parse(data); } catch (e) { return; }
+      try { message = JSON.parse(data); } catch { return; }
       if (message && message.t === 'hello') { this.sendSlides(); this.sendState(true); return; }
       const action = remoteCodec.action(message, scenes.length, CONFIG.stage.width, CONFIG.stage.height);
       if (!action || (editorIsOpen() && !(action.kind === 'pointer' && !action.on))) return;   // (a lifted finger is taken in the editor too, or the spotlight stays on after it closes)
@@ -339,7 +339,7 @@
     /** Sends a message to the phone (when connected). */
     send(message) {
       if (!this.isConnected()) return;
-      try { this.channel.send(JSON.stringify(message)); } catch (e) { /* closing */ }
+      try { this.channel.send(JSON.stringify(message)); } catch { /* closing */ }
     },
     /** The list of slides, for the phone's Go to slide. */
     sendSlides() {
@@ -386,8 +386,8 @@
       const { channel, connection } = this;
       this.channel = null;
       this.connection = null;
-      try { if (channel) channel.close(); } catch (e) { /* closed */ }
-      try { if (connection) connection.close(); } catch (e) { /* closed */ }
+      try { if (channel) channel.close(); } catch { /* closed */ }
+      try { if (connection) connection.close(); } catch { /* closed */ }
       this.lastKey = '';
     },
   };

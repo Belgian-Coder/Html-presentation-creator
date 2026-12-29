@@ -25,7 +25,7 @@
           if (first) take.bytes = first.blob.size;
         }
         return list;
-      } catch (error) { return []; }
+      } catch { return []; }
     },
 
     /** Keep a lock until the last write. A crashed window releases it even though the stored take still says recording. */
@@ -37,7 +37,7 @@
           });
           take.recording = 'locked';
           return release;
-        } catch (error) { /* Web Locks may be denied for a local file. */ }
+        } catch { /* Web Locks may be denied for a local file. */ }
       }
       // Only the owner opens this empty database. A crash closes its connection.
       const owner = await openIdb('owner-' + take.id, 1, {}, 'deck-tools');
@@ -65,7 +65,7 @@
           if (!free) continue;
           const latest = await idbRun(await this.database(), 'takes', 'readonly', store => store.get(take.id));
           if (latest) Object.assign(take, latest, { bytes: latest.bytes || take.bytes, recording: false, incomplete: !!(latest.recording || latest.incomplete) });
-        } catch (error) { /* cannot prove it stopped */ }
+        } catch { /* cannot prove it stopped */ }
       }
       const word = this.heard;
       if (word && word.state === 'recording') {
@@ -119,7 +119,7 @@
         if (!this.current) {
           if (stream) stream.getTracks().forEach(track => track.stop());
           if (release) {
-            try { await idbRun(await this.database(), 'takes', 'readwrite', store => store.delete(take.id)); } catch (error) { /* storage unavailable */ }
+            try { await idbRun(await this.database(), 'takes', 'readwrite', store => store.delete(take.id)); } catch { /* storage unavailable */ }
             release();
           }
         }
@@ -137,7 +137,7 @@
           current.take.seconds = (performance.now() - current.started) / 1000;
           await idbRun(database, 'takes', 'readwrite', store => store.put(current.take));
           this.tell(current);
-        } catch (error) { current.broken = true; this.stop('obs.rec.full'); }
+        } catch { current.broken = true; this.stop('obs.rec.full'); }
       });
     },
     tell(current) {
@@ -151,7 +151,7 @@
       const current = this.current;
       if (!current) return;
       current.why = current.why || why || '';
-      try { if (current.recorder.state !== 'inactive') current.recorder.stop(); } catch (error) { /* it had stopped */ }
+      try { if (current.recorder.state !== 'inactive') current.recorder.stop(); } catch { /* it had stopped */ }
     },
     async finish(database, current) {
       if (this.current !== current) return;
@@ -159,7 +159,7 @@
       current.stream.getTracks().forEach(track => track.stop());
       current.take.recording = false;
       current.take.incomplete = !!(current.broken || current.why);
-      try { await idbRun(database, 'takes', 'readwrite', store => store.put(current.take)); } catch (error) { /* the pieces are there */ }
+      try { await idbRun(database, 'takes', 'readwrite', store => store.put(current.take)); } catch { /* the pieces are there */ }
       if (current.release) current.release();
       this.current = null;
       this.say('done', { why: current.why });
@@ -219,11 +219,11 @@
                 store.put({ ...take, downloaded: true });
               };
             });
-          } catch (error) { /* A full disk must not prevent the remaining downloads. */ }
+          } catch { /* A full disk must not prevent the remaining downloads. */ }
         }
         if (requested.length) showToast(ui(requested.some(take => take.incomplete) ? 'obs.rec.partialSaved' : 'obs.rec.saved'));
         else if (!fresh) showToast(ui('obs.rec.none'));
-      } catch (error) { showToast(ui('obs.rec.failed')); }
+      } catch { showToast(ui('obs.rec.failed')); }
     },
     /** Frees the room of the downloaded recordings, once the person says their files are there; one not downloaded stays. */
     async deleteSaved() {
@@ -239,7 +239,7 @@
           });
         }
         showToast(ui('obs.rec.deleted'));
-      } catch (error) { showToast(ui('obs.rec.failed')); }
+      } catch { showToast(ui('obs.rec.failed')); }
       this.look();
     },
     /** True once the store holds a recording (read when the Connect window is built). */

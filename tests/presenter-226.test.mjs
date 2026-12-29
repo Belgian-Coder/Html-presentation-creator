@@ -90,7 +90,7 @@ test('sendSnapshot tells a window that joins late whether the closing grid is op
 
 test('showPresenterView on a one-screen device keeps following a still-linked audience window, and a mouse laptop is offered the audience window', () => {
   const run = (linked, mouse = true) => {
-    const sync = { isAudience: false, helloReceived: true }, toasts = [];
+    const sync = { isAudience: false, helloReceived: true };
     const context = load(['showPresenterView'], {
       sync, soloToastShown: false, location: { protocol: 'file:' }, soloScreen: () => true, peerWindow: () => (linked ? { focus() {} } : null), presenter: { panel: {} }, updatePresenterView() {}, deck: { querySelector: () => null },
       window: { matchMedia: () => ({ matches: mouse }) }, showToast: () => {}, showSoloHint() {}, ui: key => key, goToBox: { close() {} },

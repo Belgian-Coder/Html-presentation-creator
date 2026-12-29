@@ -282,7 +282,7 @@
     putByline(scene, person) {
       const lang = editorLanguages.originalCode() || 'en';
       let date = '';
-      try { date = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()); } catch (e) { date = new Date().toISOString().slice(0, 10); }
+      try { date = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()); } catch { date = new Date().toISOString().slice(0, 10); }
       const text = (person ? person + ' · ' : '') + date;
       let line = scene.querySelector('.byline');
       if (!line) {

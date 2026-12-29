@@ -163,7 +163,7 @@
       stop = new AbortController();
       pointer = event.pointerId;
       let dy = 0;
-      try { handle.setPointerCapture(event.pointerId); } catch (error) { /* a pointer that is gone already */ }
+      try { handle.setPointerCapture(event.pointerId); } catch { /* a pointer that is gone already */ }
       sheet.classList.add('is-dragging');
       handle.addEventListener('pointermove', moved => { if (moved.pointerId !== pointer) return; dy = moved.clientY - startY; sheet.style.translate = '0 ' + (dy < 0 ? dy / 3 : dy) + 'px'; }, { signal: stop.signal });
       const end = ended => {

@@ -107,7 +107,7 @@ test('a quiz answer fits after the slide language changed', () => {
 });
 
 test('the reading view keeps back the series and callouts the clicks have not shown', () => {
-  let head = null, asked = [];
+  let head = null;
   const stubs = { chartRowsOf: () => [{ label: 'x', value: 1, valueText: '1', values: [1, 2, 3] }], chartSeriesOf: () => [{ name: 'Ours' }, { name: 'A' }, { name: 'B' }], chartUnitOf: () => '', ui: key => key, chartStepNow: () => 0, revealStepOf: () => 1,
     interfaceWords: text => text, slideText: key => key, chartShown: value => String(value), chartMultiSetup: () => null, chartNotesOf: () => [{ i: 0, s: 2, step: 0, text: 'later' }], slidesNotEnglish: () => false, englishHtml: text => text, escapeHtml: text => text };
   const { chartHtml } = load([['chartHtml', '16c-reading-tables.js']], stubs);

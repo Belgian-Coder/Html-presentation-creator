@@ -1,7 +1,7 @@
 // B126: what the OBS window answers to a word of the presenter view reaches it, also when it answers at once.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { load, plain, until } from './helpers.mjs';
+import { load, plain } from './helpers.mjs';
 
 test('Save the list from the presenter view: the OBS window\'s answer passes the real message handling', async () => {
   const sent = [], sync = { isAudience: true, view: 'obs', helloSent: true, kind: { follows: true }, applyingRemoteMessage: false };

@@ -3,7 +3,7 @@
 //@ where: editor-only
   /** Round 303: a day as the slides' language writes it, its month in words ("December 18, 2026", "18 december 2026", "18 décembre 2026"); English when the language is unknown. */
   function readingDate(date, lang) {
-    try { return date.toLocaleDateString(lang || 'en', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (error) { return date.toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' }); }
+    try { return date.toLocaleDateString(lang || 'en', { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return date.toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' }); }
   }
 
   /** File › Share and export… › Reading version: the talk as one plain page to read (texts, tables, pictures, optionally the notes). */
@@ -199,7 +199,7 @@
         if (!/^data:image\/webp/.test(small)) small = canvas.toDataURL('image/png');   // (a browser without WebP: PNG keeps see-through parts)
         canvas.width = canvas.height = 0;   // (its memory back at once: a phone allows only so much canvas)
         return small.length < url.length ? small : url;
-      } catch (error) {
+      } catch {
         return /^data:image\/svg/i.test(url) ? url : null;   // (a large drawing that cannot be drawn smaller stays as it is)
       }
     },

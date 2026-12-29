@@ -110,7 +110,7 @@
   function codeGuessLanguage(text) {
     const source = String(text || '').trim();
     if (!source) return '';
-    if (/^[[{]/.test(source)) { try { JSON.parse(source); return 'json'; } catch (error) { /* not JSON: go on */ } }
+    if (/^[[{]/.test(source)) { try { JSON.parse(source); return 'json'; } catch { /* not JSON: go on */ } }
     if (/^(<!doctype html|<!--|<[a-z][\w-]*[\s>/])/i.test(source) && /<\/?[a-z][\w-]*[^>]*>/i.test(source)) return 'html';
     if (/^#!.*\b(ba|z)?sh\b/.test(source) || /^\s*(\$ |echo |cd |sudo |apt(-get)? |npm |git |export [A-Z_]+=)/m.test(source) && !/[;{]\s*$/m.test(source)) return 'bash';
     if (/^\s*(def \w+\(.*\)\s*(->.*)?:|class \w+(\(.*\))?:|from [\w.]+ import |import \w+(\.\w+)*\s*$|elif .*:|print\()/m.test(source) && !/;\s*$/m.test(source)) return 'python';

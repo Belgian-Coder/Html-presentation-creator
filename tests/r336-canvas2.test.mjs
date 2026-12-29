@@ -1,8 +1,7 @@
 // Round 336, second canvas batch: Cut, a saved take, Backspace, series highlights, data tables, layers, copies and layouts.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, plain, sourceOf } from './helpers.mjs';
-import { parseDocument } from './minidom.mjs';
+import { load, sourceOf } from './helpers.mjs';
 
 test('Cut copies what Delete takes away', () => {
   const card = { name: 'card' }, title = { name: 'title' }, copied = [];
@@ -80,10 +79,10 @@ test('To the back goes behind an element sent back before', () => {
 
 test('Remove all on empty table cells keeps one row', () => {
   const body = { children: [], matches: () => false };
-  const row = () => ({ parentElement: body, textContent: '', matches: () => true, contains: node => false, remove() { body.children.splice(body.children.indexOf(this), 1); } });
+  const row = () => ({ parentElement: body, textContent: '', matches: () => true, contains: () => false, remove() { body.children.splice(body.children.indexOf(this), 1); } });
   body.children.push(row(), row());
   body.textContent = '';
-  const { dropEmptyTexts } = load(['dropEmptyTexts'], { editorLayers: { refusesRemoval: () => false }, editor: {}, editorCanvas: { change: work => { try { work(); } catch (error) { /* parents */ } } } });
+  const { dropEmptyTexts } = load(['dropEmptyTexts'], { editorLayers: { refusesRemoval: () => false }, editor: {}, editorCanvas: { change: work => { try { work(); } catch { /* parents */ } } } });
   const targets = body.children.slice();
   dropEmptyTexts.call({ emptyGoneOf: target => target }, targets);
   assert.equal(body.children.length >= 1, true);

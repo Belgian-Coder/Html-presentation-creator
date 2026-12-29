@@ -8,7 +8,7 @@ import unittest
 from contextlib import redirect_stdout
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), '.claude', 'skills', 'animated-presentation', 'scripts'))
-import deck  # noqa: E402
+import deck
 
 PAGE = """<!doctype html><html lang="en"><head><title>T</title></head><body>
 <div class="deck" id="deck" data-sample-deck data-deck-id="d" data-optional-chapters='["a"]' data-routes='[{"id":"r","name":"R","slides":["a","c"]}]' data-transcripts='[{"marks":[[0,"c",0]],"lines":[]}]'>

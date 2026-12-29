@@ -204,7 +204,7 @@
     async drawThumbnail(canvas, dataUrl) {
       try {
         let picture = null;
-        try { picture = await createImageBitmap(await (await fetch(dataUrl)).blob(), { resizeWidth: canvas.width * 2, resizeQuality: 'medium' }); } catch (error) { picture = null; }
+        try { picture = await createImageBitmap(await (await fetch(dataUrl)).blob(), { resizeWidth: canvas.width * 2, resizeQuality: 'medium' }); } catch { picture = null; }
         if (!picture) { picture = new Image(); picture.src = dataUrl; await picture.decode(); }
         const width = picture.width || 300, height = picture.height || 150;
         const scale = Math.min(canvas.width / width, canvas.height / height);
@@ -212,7 +212,7 @@
         context.clearRect(0, 0, canvas.width, canvas.height);
         context.drawImage(picture, (canvas.width - width * scale) / 2, (canvas.height - height * scale) / 2, width * scale, height * scale);
         if (picture.close) picture.close();
-      } catch (error) { canvas.classList.add('is-broken'); }
+      } catch { canvas.classList.add('is-broken'); }
     },
 
     /** A click in the media window: go to a slide, relink, replace, merge copies, remove unused files, shrink. */

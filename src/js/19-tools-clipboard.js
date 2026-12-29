@@ -15,7 +15,7 @@
       this.clipboard = { html: (cells ? [cells.table] : members).map(member => this.copyHtml(member, assets, files)).join(''), files, label };
       if (cells) Object.assign(this.clipboard, { cells: cells.texts, wholeRows: cells.wholeRows });
       try { sessionStorage.setItem(DECK_ID + '-editor.clipboard', JSON.stringify(this.clipboard)); }   // survives the reload after Save
-      catch (e) { try { sessionStorage.removeItem(DECK_ID + '-editor.clipboard'); } catch (e2) { /* no session storage */ } }   // too large: never leave an older copy there
+      catch { try { sessionStorage.removeItem(DECK_ID + '-editor.clipboard'); } catch { /* no session storage */ } }   // too large: never leave an older copy there
       const blocked = cut && editorLayers.refusesRemoval(members);   // copied, but a locked element stays (the message says why)
       const removes = cut && !blocked;
       if (removes) { if (members.length > 1) this.deleteGroup(); else editorCanvas.runAction('delete'); }
@@ -69,7 +69,7 @@
     /** The copied element { html, files, label }: from this page, or from before the reload after Save (same tab). */
     clipboardItem() {
       if (this.clipboard) return this.clipboard;
-      try { return parseJsonOr(sessionStorage.getItem(DECK_ID + '-editor.clipboard'), null); } catch (e) { return null; }
+      try { return parseJsonOr(sessionStorage.getItem(DECK_ID + '-editor.clipboard'), null); } catch { return null; }
     },
     /** Free elements pasted or duplicated onto the same spot as another free element (anywhere on the slide)
         move 24 px down and right (together) until no spot is taken, so a copy is never hidden under its original. */

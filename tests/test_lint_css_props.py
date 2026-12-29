@@ -4,7 +4,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'tools'))
-import lint_css_props as lint  # noqa: E402
+import lint_css_props as lint
 
 
 class CssNames(unittest.TestCase):

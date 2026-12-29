@@ -3,6 +3,7 @@ import contextlib
 import importlib.util
 import io
 import os
+import sys
 import tempfile
 import unittest
 
@@ -36,6 +37,13 @@ class FailedOutput(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             module.ROOT = folder
             self.assertIn('the last words', module.shorten('build --check', 'x' * 20000 + 'the last words'))
+
+    def test_a_warning_fails_a_check_but_not_a_unit_test(self):
+        module = runner()
+        said = [sys.executable, '-c', 'print("warning slide one: too small")']
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertFalse(module.run_all([('deck.py validate', said)], stagger=0))
+            self.assertTrue(module.run_all([('unit tests', said)], stagger=0))
 
     def test_a_part_that_lost_its_browser_fails_the_run_without_another_try(self):
         module, tries = runner(), []

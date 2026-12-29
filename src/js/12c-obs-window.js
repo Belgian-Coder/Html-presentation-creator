@@ -91,8 +91,8 @@
         this.ytWay = ytWay === 'window' || ytWay === 'later' ? ytWay : 'opening';
         this.youtube = youtube === true;
         this.color = Number.isInteger(color) && color >= 0 && color < OBS_KEYS.length ? color : 0;
-      } catch (e) { /* storage blocked */ }
-      try { this.log = JSON.parse(sessionStorage.getItem(this.KEY)); } catch (e) { /* storage blocked */ }
+      } catch { /* storage blocked */ }
+      try { this.log = JSON.parse(sessionStorage.getItem(this.KEY)); } catch { /* storage blocked */ }
       this.pane = document.createElement('div');
       this.pane.className = 'obs-pane';
       deck.insertBefore(this.pane, stage);
@@ -114,14 +114,14 @@
       this.update();
     },
     /** The look, kept in this browser. */
-    keep() { try { localStorage.setItem(this.KEY, JSON.stringify({ way: this.way, ytWay: this.ytWay, youtube: this.youtube, color: this.color })); } catch (e) { /* storage blocked: kept for this window */ } },
+    keep() { try { localStorage.setItem(this.KEY, JSON.stringify({ way: this.way, ytWay: this.ytWay, youtube: this.youtube, color: this.color })); } catch { /* storage blocked: kept for this window */ } },
     /** The camera way of the mode that is on. */
     wayNow() { return this.youtube ? this.ytWay : this.way; },
     /** Sizes the window's inside to 16:9, as large as the screen allows (F11 then fills it). */
     fitWindow() {
       const region = { left: screen.availLeft || 0, top: screen.availTop || 0, width: screen.availWidth, height: screen.availHeight };
       const plan = shareWindowPlan(region, { width: Math.max(0, window.outerWidth - window.innerWidth), height: Math.max(0, window.outerHeight - window.innerHeight) }, window.devicePixelRatio);
-      try { window.moveTo(plan.left, plan.top); window.resizeTo(plan.outerWidth, plan.outerHeight); } catch (e) { /* not allowed */ }
+      try { window.moveTo(plan.left, plan.top); window.resizeTo(plan.outerWidth, plan.outerHeight); } catch { /* not allowed */ }
     },
     /** Keys C (camera in the window or an opening), B (key colour) and T (test picture); true when used. */
     onKey(event) {
@@ -225,7 +225,7 @@
       // (one demo is one chapter, named by its last title)
       for (let at = rows.length - 1; demo && at >= 0 && rows[at].demo && rows[at].take === this.log.take; at--) if (rows[at].demo !== demo) { rows[at].demo = demo; changed = true; }
       if (!changed) return;
-      try { sessionStorage.setItem(this.KEY, JSON.stringify(this.log)); } catch (e) { /* kept in this window */ }
+      try { sessionStorage.setItem(this.KEY, JSON.stringify(this.log)); } catch { /* kept in this window */ }
     },
     /** The cutout list as text, or '' before the first mark. */
     list() { return this.log && this.log.rows.length ? obsCutoutCsv(this.log.rows, window.innerWidth, window.innerHeight, window.devicePixelRatio) : ''; },
@@ -297,10 +297,10 @@
       if (!payload) return;
       this.peerLog = payload;
       obsMarkers.onTake(payload.start);
-      try { sessionStorage.setItem(this.KEY + '-peer', JSON.stringify(payload)); } catch (e) { /* kept in this window */ }
+      try { sessionStorage.setItem(this.KEY + '-peer', JSON.stringify(payload)); } catch { /* kept in this window */ }
     },
     peer() {
-      if (!this.peerLog) { try { this.peerLog = JSON.parse(sessionStorage.getItem(this.KEY + '-peer')); } catch (e) { /* storage blocked */ } }
+      if (!this.peerLog) { try { this.peerLog = JSON.parse(sessionStorage.getItem(this.KEY + '-peer')); } catch { /* storage blocked */ } }
       return this.peerLog;
     },
     /** Presenting window: the chapter lines go to the clipboard, or into a file when it refuses. */
@@ -310,7 +310,7 @@
       const text = youtubeChapters(log.rows, name => titleOf(scenes.find(scene => scene.dataset.name === name) || currentScene()), (Date.now() - log.start) / 1000);
       if (!text) { showToast(ui('obs.fewChapters')); return; }
       const save = () => downloadFile(outputStem(pageFileStem() || fileStem(shownTitle()), 'chapters') + '.txt', text, 'text/plain');
-      try { navigator.clipboard.writeText(text).then(() => showToast(ui('obs.chaptersCopied')), save); } catch (e) { save(); }
+      try { navigator.clipboard.writeText(text).then(() => showToast(ui('obs.chaptersCopied')), save); } catch { save(); }
     },
     /** Presenting window: the video description of the last take, as a text file: title, chapters and the links of its slides. */
     saveDescription() {
@@ -439,7 +439,7 @@
       tone.start();
       tone.stop(audio.currentTime + .15);
       tone.onended = () => audio.close();
-    } catch (e) { /* no sound here */ }
+    } catch { /* no sound here */ }
   }
   /** The colours the slides are drawn in: [[r, g, b], …] of texts, boxes, shapes and gradients. */
   function slideColours() {

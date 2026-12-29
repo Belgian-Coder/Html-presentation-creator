@@ -117,7 +117,7 @@ function chooserWith({ landing } = {}) {
   const record = () => { editor.history.push({ id: ++seq, label: 'Gallery' }); editor.future = []; };
   const editorTools = { placePhotos: () => { record(); return Promise.resolve().then(() => landing && landing(editor)); }, galleryHere: () => ({}) };
   const ctx = load(['GALLERY_PLACES', 'galleryChoice'], { editor, editorTools, editorCanvas: { scene: { dataset: { name: 'a' } } }, ui: (key, values) => key + (values ? JSON.stringify(values) : ''),
-    announce: text => said.push(text), runSafely: (label, work) => { try { work(); } catch (e) { /* stopped */ } }, requestAnimationFrame: work => frames.push(work),
+    announce: text => said.push(text), runSafely: (label, work) => { try { work(); } catch { /* stopped */ } }, requestAnimationFrame: work => frames.push(work),
     document: { querySelector: () => null, addEventListener() {}, removeEventListener() {} }, window: { addEventListener() {}, removeEventListener() {} }, escapeHtml: text => text, uiIcon: () => '' });
   const flush = () => { while (frames.length) frames.shift()(); };
   return { chooser: ctx.galleryChoice, editor, said, flush };

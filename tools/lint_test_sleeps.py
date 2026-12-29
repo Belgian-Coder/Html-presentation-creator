@@ -64,7 +64,7 @@ def lint(diff):
 
 def git(*args):
     """Output of a git command in the repository, or None when it fails."""
-    result = subprocess.run(['git', '-C', ROOT] + list(args), capture_output=True, text=True, encoding='utf-8', errors='replace')
+    result = subprocess.run(['git', '-C', ROOT] + list(args), check=False, capture_output=True, text=True, encoding='utf-8', errors='replace')
     return result.stdout if result.returncode == 0 else None
 
 

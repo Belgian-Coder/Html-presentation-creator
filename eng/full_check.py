@@ -53,7 +53,7 @@ def main():
     os.makedirs(args.output, exist_ok=True)
     path = os.path.join(args.output, 'full-check.log')
     with open(path, 'w', encoding='utf-8') as log:
-        code = subprocess.run([sys.executable, '-B', 'test.py', '--full'], cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT).returncode
+        code = subprocess.run([sys.executable, '-B', 'test.py', '--full'], cwd=ROOT, env=env, check=False, stdout=log, stderr=subprocess.STDOUT).returncode
     names = os.environ.get('BUILD_RELEASE_FAILED_TESTS')
     if code and names:
         with open(path, encoding='utf-8', errors='replace') as log, open(names, 'w', encoding='utf-8') as file:

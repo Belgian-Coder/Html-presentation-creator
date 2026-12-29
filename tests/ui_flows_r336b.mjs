@@ -50,7 +50,6 @@ export async function r336b({ evaluate, waitFor, check, startEditor, call, error
     const GO = `document.querySelector('.share-card[data-card=${card}] [data-go]')`;
     if (await waitFor(`!!${GO}`, 6000)) await evaluate(`${GO}.click(); 1`); else check(false, 'r336b A1: Share and export has no button for ' + card);
   };
-  const made = suffix => `Object.keys(window.__r336).find(name => name.endsWith(${JSON.stringify(suffix)}))`;
   const copies = {};
   for (const [kind, card, suffix] of [['audience', 'audience', null], ['review', 'feedback', '-review.html'], ['narrated', 'selfrunning', '-narrated.html']]) {
     const known = await evaluate(`Object.keys(window.__r336)`);

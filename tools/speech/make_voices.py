@@ -156,7 +156,7 @@ class TtsRunner(Protocol):
 
 def _find_powershell51() -> str | None:
     """Locate Windows PowerShell 5.1 (powershell.exe, never pwsh)."""
-    system_root = os.environ.get("SystemRoot") or os.environ.get("WINDIR") or ""
+    system_root = os.environ.get("SYSTEMROOT") or os.environ.get("WINDIR") or ""
     if system_root:
         candidate = Path(system_root) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
         if candidate.is_file():
@@ -195,6 +195,7 @@ def _invoke_ps_bridge(payload: dict[str, object], *, timeout: int = DEFAULT_TIME
         errors="replace",
         timeout=timeout,
         creationflags=subprocess.CREATE_NO_WINDOW,
+        check=False,
     )
     if proc.returncode != 0:
         detail = (proc.stderr or proc.stdout).strip()

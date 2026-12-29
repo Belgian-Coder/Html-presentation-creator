@@ -2,9 +2,10 @@
 import os
 import sys
 import unittest
+from typing import ClassVar
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import build  # noqa: E402
+import build
 
 
 class SourceIndex(unittest.TestCase):
@@ -33,7 +34,9 @@ class Canon(unittest.TestCase):
         self.assertNotEqual(build.canon('<p>&lt;b&gt;</p>'), build.canon('<p><b></p>'))   # (in text it stays a difference)
 
     def test_extract_of_an_unchanged_save_changes_nothing(self):
-        import shutil, subprocess, tempfile
+        import shutil
+        import subprocess
+        import tempfile
         folder = tempfile.mkdtemp()
         try:
             shutil.copytree(build.SRC, os.path.join(folder, 'src'))
@@ -47,7 +50,7 @@ class Canon(unittest.TestCase):
             saved = os.path.join(folder, 'saved.html')
             with open(saved, 'w', encoding='utf-8', newline='\n') as handle:
                 handle.write(page.replace('<div class="deck" id="deck" data-sample-deck', '<div class="deck" id="deck"', 1))
-            result = subprocess.run([sys.executable, os.path.join(folder, 'build.py'), '--extract', saved], cwd=folder, capture_output=True, text=True, encoding='utf-8', stdin=subprocess.DEVNULL, timeout=120, env=dict(os.environ, BUILD_CACHE=build.CACHE))   # (round 253: never wait for ever; nothing to read from this terminal)
+            result = subprocess.run([sys.executable, os.path.join(folder, 'build.py'), '--extract', saved], cwd=folder, check=False, capture_output=True, text=True, encoding='utf-8', stdin=subprocess.DEVNULL, timeout=120, env=dict(os.environ, BUILD_CACHE=build.CACHE))   # (round 253: never wait for ever; nothing to read from this terminal)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('extract: 0 part(s) changed', result.stdout)
         finally:
@@ -111,7 +114,7 @@ class RealDeckTag(unittest.TestCase):
 class FindPart(unittest.TestCase):
     """find_part: a part is found by its first two lines, or by its banner."""
 
-    lines = ['one', 'start of the part', 'x', 'second line', '/* ==== banner ==== */', 'body']
+    lines: ClassVar[list] = ['one', 'start of the part', 'x', 'second line', '/* ==== banner ==== */', 'body']
 
     def test_first_lines(self):
         self.assertEqual(build.find_part(self.lines, ['start of the part', 'second line'], 0), 1)
@@ -197,7 +200,8 @@ class PackedCode(unittest.TestCase):
             self.assertNotEqual(self.cut(build.unpack_code(packed), kind), build.unpack_code(packed), kind)
 
     def test_extract_keeps_the_code_of_src(self):
-        import contextlib, io
+        import contextlib
+        import io
         other = self.page.replace('const e = 1;', 'const e = 2;   // another version')
         said = io.StringIO()
         with contextlib.redirect_stdout(said):
@@ -235,7 +239,9 @@ class PackedCode(unittest.TestCase):
         self.assertNotIn('.p', self.cut(build.unpack_code(packed), 'PRESENTER'))
 
     def test_extract_of_the_built_file_changes_nothing(self):
-        import shutil, subprocess, tempfile
+        import shutil
+        import subprocess
+        import tempfile
         folder = tempfile.mkdtemp()
         try:
             shutil.copytree(build.SRC, os.path.join(folder, 'src'))
@@ -245,7 +251,7 @@ class PackedCode(unittest.TestCase):
             slide = build.re.search(r'<h1[^>]*>([^<]+)</h1>', data[data.index('<section class="scene'):])
             with open(saved, 'w', encoding='utf-8', newline='\r\n') as handle:   # (a file saved by the editor: one title changed, the code still packed; then through a tool that writes Windows line ends)
                 handle.write(data.replace(slide.group(0), slide.group(0).replace(slide.group(1), 'Changed title'), 1))
-            run = lambda *args: subprocess.run([sys.executable, os.path.join(folder, 'build.py')] + list(args), cwd=folder, capture_output=True, text=True, encoding='utf-8', stdin=subprocess.DEVNULL, timeout=120, env=dict(os.environ, BUILD_CACHE=build.CACHE))   # (round 253: never wait for ever; nothing to read from this terminal)
+            run = lambda *args: subprocess.run([sys.executable, os.path.join(folder, 'build.py')] + list(args), cwd=folder, check=False, capture_output=True, text=True, encoding='utf-8', stdin=subprocess.DEVNULL, timeout=120, env=dict(os.environ, BUILD_CACHE=build.CACHE))   # (round 253: never wait for ever; nothing to read from this terminal)
             result = run('--extract', saved)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('extract: 1 part(s) changed', result.stdout)

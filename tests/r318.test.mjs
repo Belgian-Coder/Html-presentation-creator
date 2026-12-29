@@ -5,7 +5,6 @@ import assert from 'node:assert/strict';
 import { load, plain, until } from './helpers.mjs';
 import { parseDocument } from './minidom.mjs';
 
-const wait = () => new Promise(done => setTimeout(done, 5));
 
 test('Edit data reads a decimal comma: the number of a cell, the total and the order', () => {
   const { dataPlainNumber, dataTotal, dataSortOrder } = load(['dataPlainText', 'dataPlainNumber', 'dataTotal', 'dataSortOrder']);

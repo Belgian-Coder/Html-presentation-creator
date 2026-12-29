@@ -33,7 +33,7 @@
 
     /** The windows still open (the list drops the closed ones). */
     alive() {
-      this.list = this.list.filter(item => { try { return !!item.win && !item.win.closed; } catch (e) { return false; } });
+      this.list = this.list.filter(item => { try { return !!item.win && !item.win.closed; } catch { return false; } });
       return this.list;
     },
     /** The open window a message came from, or null. */
@@ -63,7 +63,7 @@
       if (!this.list.length || message.type === 'techcheck' || message.type === 'move') return;
       const done = new Set();   // (one copy for each window, even when the list holds a window twice)
       const plain = message.type === 'confidence' ? Object.assign({}, message, { payload: Object.assign({}, message.payload, { message: '' }) }) : message;   // (the note to the speaker is for the confidence monitor only)
-      this.alive().forEach(item => { if (done.has(item.win) || this.keepsBack(item, message.type)) return; done.add(item.win); try { item.win.postMessage(item.view === 'confidence' ? message : plain, SYNC_ORIGIN); } catch (e) { /* window just closed */ } });
+      this.alive().forEach(item => { if (done.has(item.win) || this.keepsBack(item, message.type)) return; done.add(item.win); try { item.win.postMessage(item.view === 'confidence' ? message : plain, SYNC_ORIGIN); } catch { /* window just closed */ } });
     },
     /** A message from an extra window (presenter side) or from the translation inside this side-by-side window: true when it was taken. */
     onMessage(event, message) {
@@ -211,7 +211,7 @@
     /** More › Confidence monitor…, Teleprompter…, Reading view…, Operator window…, Broadcast overlay…: opens the window of a single kind, or brings the open one forward. */
     openSingle(view, again) {
       const open = this.of(view)[0];
-      if (open) { try { open.win.focus(); } catch (e) { /* not allowed */ } return open; }
+      if (open) { try { open.win.focus(); } catch { /* not allowed */ } return open; }
       return this.open(view, '', again || (() => this.openSingle(view)));
     },
     /** Presenter window: tells the teleprompter to pause or resume (a toggle in its window; its answer says what it did). */
@@ -235,7 +235,7 @@
     },
     /** Closes one extra window and forgets it. */
     closeWindow(item) {
-      try { item.win.close(); } catch (e) { /* already gone */ }
+      try { item.win.close(); } catch { /* already gone */ }
       this.list = this.list.filter(other => other !== item);
       this.renderRow();
       this.renderDialog();

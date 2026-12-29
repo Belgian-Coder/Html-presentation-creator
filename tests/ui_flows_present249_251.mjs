@@ -8,7 +8,7 @@ import { quiet, presenterReady } from './quiet.mjs';
 
 /** Round 249 slides and presenting, in two halves (`half` 1: the hard rule at five sizes with the phone's thumb bar (S1); 2: S2 to S8 and the phone view's words (S3)). */
 export async function present249(ctx, half) {
-  const { page, call, evaluate, waitFor, send, problems, touchScreen, viewport, press, middle, mouse, click, check, leavePage } = ctx;
+  const { page, call, evaluate, waitFor, send, problems, touchScreen, viewport, press, mouse, check, leavePage } = ctx;
     const openAt = opened(problems, 'ui_present249_251 openAt', async (width, height, query = '', touch = false) => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: Math.max(width, 1920), screenHeight: Math.max(height, 1080), deviceScaleFactor: 1, mobile: touch });
       await touchScreen(touch);
@@ -164,7 +164,7 @@ export async function present249(ctx, half) {
 /** Round 250 slides and presenting: the translated default title (S3), one wording on the last slide (S4), Coming up keeps its room (S6), the rehearsal message under the strip (S7),
     a phone's side column without scrolling (S9), the Run of show strip (press, leave out, put back; hidden at 768 and 390). */
 export async function present250(ctx) {
-  const { page, PAGE_STARTED, call, evaluate, waitFor, send, problems, touchScreen, viewport, press, mouse, click, check, leavePage } = ctx;
+  const { page, PAGE_STARTED, call, evaluate, waitFor, send, problems, touchScreen, viewport, press, click, check, leavePage } = ctx;
       const openAt = opened(problems, 'ui_present249_251 openAt', async (width, height, query = '', touch = false) => {
         await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: Math.max(width, 1920), screenHeight: Math.max(height, 1080), deviceScaleFactor: 1, mobile: touch });
         await touchScreen(touch);
@@ -292,7 +292,7 @@ export async function present250(ctx) {
 /** Round 251 slides and presenting: Next after the talk ended (S1) and the one wording on the last Next (S5), the cue sheet's notes column (S2), the Run of show's past and left-out
     chapters at 3:1 (S3, both looks), the no-audience hint over Set up (S4), Coming up's two-line captions at 1280 x 720 (S6), and the ahead/behind band without motion when less motion is asked. */
 export async function present251(ctx) {
-  const { page, PAGE_STARTED, call, evaluate, waitFor, send, problems, touchScreen, viewport, press, mouse, click, emulateMedia, check, leavePage } = ctx;
+  const { page, PAGE_STARTED, call, evaluate, waitFor, send, problems, touchScreen, viewport, press, click, check, leavePage } = ctx;
       const openAt = opened(problems, 'ui_present249_251 openAt', async (width, height, query = '', screen = null) => {
         await call('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: screen ? screen[0] : Math.max(width, 1920), screenHeight: screen ? screen[1] : Math.max(height, 1080), deviceScaleFactor: 1, mobile: false });
         await touchScreen(false);

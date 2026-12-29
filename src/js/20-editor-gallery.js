@@ -155,7 +155,7 @@
         canvas.height = Math.round(image.naturalHeight * scale);
         canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
         pictureThumbnail.url = canvas.toDataURL('image/jpeg', .8);
-      } catch (error) { /* not drawable: the picture itself */ }
+      } catch { /* not drawable: the picture itself */ }
     }
     return pictureThumbnail.source === source ? pictureThumbnail.url : source;
   };

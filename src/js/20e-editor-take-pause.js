@@ -43,7 +43,7 @@
       const current = this.current;
       if (this.phase !== 'recording' || !current.begun || current.pausedAt != null) return;
       this.mark();
-      try { current.recorder.pause(); } catch (error) { return; }   // (it has just stopped: finish follows)
+      try { current.recorder.pause(); } catch { return; }   // (it has just stopped: finish follows)
       current.pausedAt = current.flushAsked = performance.now();
       current.flushedAt = Math.round(this.passed(current));
       const target = current.flushedAt;
@@ -55,7 +55,7 @@
         const finish = current.onFlush = () => { clearTimeout(timer); current.onFlush = null; resolve(); };
         timer = setTimeout(() => { if (current.onFlush === finish) finish(); }, 1000);
       });
-      try { current.recorder.requestData(); } catch (error) { current.flushedAt = null; if (current.onFlush) current.onFlush(); }
+      try { current.recorder.requestData(); } catch { current.flushedAt = null; if (current.onFlush) current.onFlush(); }
       this.tick();
       this.renderBar();
       return flushed.then(() => current.writes).then(() => {
@@ -96,7 +96,7 @@
     goOn(current) {
       if (this.current !== current || this.phase !== 'recording') return;   // (stopped meanwhile)
       if (current.held.back()) this.composer?.snap?.();
-      try { current.recorder.resume(); } catch (error) { return; }   // (it has just stopped: finish follows)
+      try { current.recorder.resume(); } catch { return; }   // (it has just stopped: finish follows)
       this.freeSpeech();
       current.warned = false;
       const length = performance.now() - current.pausedAt;

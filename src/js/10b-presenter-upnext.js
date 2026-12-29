@@ -292,7 +292,7 @@
         chapter.title + ' · ' + (this.shown(chapter) ? ui('timebar.used', { used: formatMinutesSeconds(Math.floor(chapter.usedMs / 1000)), planned: formatMinutesSeconds(chapter.plannedMs / 1000) }) : ui('summary.notShown'))));
       lines.push(ui('presenter.endOfTalk') + ' · ' + formatMinutesSeconds(Math.round(talkEnd.talkMs / 1000)));
       const text = lines.join('\n'), done = () => showToast(ui('summary.copied')), fail = () => showToast(ui('operator.copyFailed'));
-      try { navigator.clipboard.writeText(text).then(done, fail); } catch (error) { fail(); }
+      try { navigator.clipboard.writeText(text).then(done, fail); } catch { fail(); }
     },
     /** Saves the report: a small HTML file with the talk's time, the bars per chapter and the time per slide, named after this file. */
     save() {

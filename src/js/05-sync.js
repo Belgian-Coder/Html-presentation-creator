@@ -140,12 +140,12 @@
   /** The other window, or null when it is closed. */
   function peerWindow() {
     const other = sync.isAudience ? (window.opener || (sync.view === 'frame' ? window.parent : null)) : sync.audienceWindow;   // (the translation inside a side-by-side window has its window as the peer)
-    try { return other && !other.closed ? other : null; } catch (e) { return null; }
+    try { return other && !other.closed ? other : null; } catch { return null; }
   }
 
   /** True when `source` is a window this page opened (its opener is this window): an audience window that survived a reload here. */
   function isOwnAudienceWindow(source) {
-    try { return !!source && source !== window && source.opener === window && !source.closed; } catch (e) { return false; }
+    try { return !!source && source !== window && source.opener === window && !source.closed; } catch { return false; }
   }
 
   /** The message types of one field of the window kinds (receive, reply). */
@@ -166,13 +166,13 @@
     if (sync.isAudience && (isGreeting(type) || isReply(type))) payload = Object.assign({ view: sync.view, code: EXTRA_CODE }, isGreeting(type) ? heldForGreeting() : null, payload);   // (the presenter tells the audience window from the extra windows)
     const message = { source: MESSAGE_SOURCE, type, payload };
     const other = peerWindow();
-    if (other) { try { other.postMessage(message, SYNC_ORIGIN); } catch (e) { /* window just closed */ } }
+    if (other) { try { other.postMessage(message, SYNC_ORIGIN); } catch { /* window just closed */ } }
     if (!sync.isAudience) sendToExtraWindows(message);   // (the second language window, the side-by-side window and the confidence monitor get the same, section 12c)
   }
 
   /** One message to one window (an extra window that just said hello, the translation inside a side-by-side window). */
   function postToWindow(target, type, payload) {
-    try { target.postMessage({ source: MESSAGE_SOURCE, type, payload }, SYNC_ORIGIN); } catch (e) { /* window just closed */ }
+    try { target.postMessage({ source: MESSAGE_SOURCE, type, payload }, SYNC_ORIGIN); } catch { /* window just closed */ }
   }
 
   // the scale both panes of a side-by-side window use (0: each window fits its own room); the host works it out from the panes' real inner sizes and tells the translation

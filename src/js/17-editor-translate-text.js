@@ -288,7 +288,7 @@
   /** The glossary of a deck from its data-glossary JSON: { keep: [words], terms: { code: [[from, to]] }, register: { code: 'je' | 'u' | 'tu' | 'vous' } }. */
   function glossaryParse(json) {
     let value = null;
-    try { value = JSON.parse(json || 'null'); } catch (error) { value = null; }
+    try { value = JSON.parse(json || 'null'); } catch { value = null; }
     const glossary = { keep: [], terms: {}, register: {} };
     if (!value || typeof value !== 'object') return glossary;
     if (Array.isArray(value.keep)) glossary.keep = value.keep.filter(word => typeof word === 'string' && word.trim()).map(word => word.trim());

@@ -403,7 +403,7 @@
         const index = Array.from(scene.querySelectorAll('.fx-livescreen')).indexOf(el);
         const other = Array.from(peer.document.querySelectorAll('section.scene')).find(item => item.getAttribute('data-name') === scene.getAttribute('data-name'));
         return other ? other.querySelectorAll('.fx-livescreen')[index] || null : null;
-      } catch (e) { return null; }   // (a file opened from disk: Chrome keeps the windows apart)
+      } catch { return null; }   // (a file opened from disk: Chrome keeps the windows apart)
     },
     /** Gives the video in window `peer` this window's streams (true when it worked). */
     attach(el, peer) {
@@ -416,7 +416,7 @@
         if (cam && cam.srcObject !== run.camera) cam.srcObject = run.camera || null;
         [video, cam].forEach(media => { if (media && media.srcObject) { if (run.paused) media.pause(); else media.play().catch(() => {}); } });
         return true;
-      } catch (e) { return false; }
+      } catch { return false; }
     },
     /** One frame of the picture (and every other time one of the camera) to the audience window, as JPEG (the relay). */
     sendFrames(el) {

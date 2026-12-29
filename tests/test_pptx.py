@@ -3,13 +3,13 @@ content type, every relationship points to a part that exists, and slides, notes
 python tests/test_pptx.py FILE.pptx"""
 import json
 import os
+import posixpath
 import subprocess
 import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 import zipfile
-import posixpath
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NS = {'p': 'http://schemas.openxmlformats.org/presentationml/2006/main', 'a': 'http://schemas.openxmlformats.org/drawingml/2006/main',
@@ -27,7 +27,7 @@ def parts_of(title, slides):
     return json.loads(out.stdout.decode('utf-8'))
 
 
-def check(path):
+def check(path):  # noqa: C901 (already above 15 on 2026-12-29; make it no worse)
     """Problems of a .pptx file (an empty list when it is sound), and what it holds: (problems, {slides, titles, notes})."""
     problems = []
     with zipfile.ZipFile(path) as package:
@@ -45,7 +45,7 @@ def check(path):
                 problems.append('content type of a missing part: ' + part)
         trees = {}
         for name in names:
-            if name.endswith('.xml') or name.endswith('.rels'):
+            if name.endswith(('.xml', '.rels')):
                 try:
                     trees[name] = ET.fromstring(package.read(name))
                 except ET.ParseError as error:

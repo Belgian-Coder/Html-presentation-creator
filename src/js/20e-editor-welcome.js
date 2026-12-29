@@ -39,7 +39,7 @@
       this.stopExpecting();
       this.started = false;
       let seen = true;
-      try { seen = !!localStorage.getItem(TOUR_KEY); if (!seen) localStorage.setItem(TOUR_KEY, '1'); } catch (e) { /* no storage */ }
+      try { seen = !!localStorage.getItem(TOUR_KEY); if (!seen) localStorage.setItem(TOUR_KEY, '1'); } catch { /* no storage */ }
       if (!seen && !begun) this.open();
     },
     /** The start screen (also Help › Welcome). */

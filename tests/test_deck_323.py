@@ -177,7 +177,7 @@ class Round323ThemeCheck(DeckFile):
         shutil.copy(os.path.join(SCRIPTS, 'theme_check.mjs'), script)
         with open(os.path.join(self.folder.name, 'browser.mjs'), 'w', encoding='utf-8') as handle:
             handle.write(FAKE_BROWSER)
-        run = subprocess.run(['node', script, self.path], capture_output=True, text=True, encoding='utf-8', timeout=60, env=dict(os.environ, DONE=done))
+        run = subprocess.run(['node', script, self.path], check=False, capture_output=True, text=True, encoding='utf-8', timeout=60, env=dict(os.environ, DONE=done))
         return run.returncode, run.stdout + run.stderr
 
     def test_4_an_unfinished_check_is_not_a_pass(self):
@@ -203,7 +203,7 @@ class Round323Damaged(DeckFile):
 
     def said(self, *arguments):
         """What deck.py says on standard error or as its exit message; it must stop by itself."""
-        run = subprocess.run([sys.executable, os.path.join(SCRIPTS, 'deck.py')] + list(arguments), capture_output=True, text=True, encoding='utf-8', timeout=60, env=dict(os.environ, PYTHONIOENCODING='utf-8'))
+        run = subprocess.run([sys.executable, os.path.join(SCRIPTS, 'deck.py')] + list(arguments), check=False, capture_output=True, text=True, encoding='utf-8', timeout=60, env=dict(os.environ, PYTHONIOENCODING='utf-8'))
         self.assertNotIn('Traceback', run.stderr)
         return run.stdout + run.stderr
 

@@ -19,7 +19,7 @@ test('words dropped into a slide text come in as plain words, never as HTML', ()
 test('a number being typed over is saved by finishTyping and dropped by a redraw', () => {
   const asked = [];
   const { finishTyping } = load([['finishTyping', '18-editor-canvas-4.js']], { runSafely: (name, work) => work(), editorOutline: { flush() {} }, editor: { selected: null }, editorTools: {}, videoTrim: {} });
-  try { finishTyping.call({ numberEdit: keep => asked.push(keep), typingRecorded: false }); } catch (error) { /* the rest of finishTyping needs a page */ }
+  try { finishTyping.call({ numberEdit: keep => asked.push(keep), typingRecorded: false }); } catch { /* the rest of finishTyping needs a page */ }
   assert.deepEqual(asked, [true]);
   assert.match(sourceOf('render', '18-editor-canvas-show.js'), /if \(this\.numberEdit\) this\.numberEdit\(false\);[\s\S]*innerHTML = ''/);
 });

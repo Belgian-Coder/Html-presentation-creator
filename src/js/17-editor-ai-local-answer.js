@@ -123,7 +123,7 @@
         await wllama.restoreSlotState(new Uint8Array(await kept.state.arrayBuffer()), 0);
         this.slotSystem = system;
         return true;
-      } catch (error) { return false; }
+      } catch { return false; }
     },
     /** Keeps what the model read of the guide (its slot state) in this browser, so the next load need not read it again; the two guides used last (one per language of the slides, each at most AI_LOCAL.guideBytes) are kept for this model on each device (GPU, CPU), no other model's. */
     async keepGuide(wllama, system) {
@@ -143,7 +143,7 @@
           };
           return store.put({ system, state: new Blob([state]), at: Date.now() }, key);
         });
-      } catch (error) { /* not kept: the guide is read again on the next load */ }
+      } catch { /* not kept: the guide is read again on the next load */ }
     },
     /** A session like the Prompt API's: `system` first in every request, `history` the messages before. */
     session(system, history = []) {

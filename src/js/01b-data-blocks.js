@@ -33,7 +33,7 @@
       if (last && last.text === text) return last;
       let value = null, ok = true;
       if (text && text.trim()) {
-        try { value = JSON.parse(text); } catch (error) { ok = false; }
+        try { value = JSON.parse(text); } catch { ok = false; }
         if (ok && (!value || typeof value !== 'object' || Array.isArray(value))) { ok = false; value = null; }
         if (!ok && DATA_BLOCK_LINES.includes(id)) value = salvageJsonLines(text);
       }

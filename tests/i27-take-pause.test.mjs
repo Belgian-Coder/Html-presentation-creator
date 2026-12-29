@@ -191,7 +191,7 @@ test('4: resuming a Shorts take by key adds is-away so the tucked bar hides unde
 });
 
 test('5: after a slide move, resume snaps the Shorts crop immediately instead of easing from the other slide', () => {
-  const { takeRecorder, state, current } = pausedStand({ shape: 'shorts' });
+  const { takeRecorder, state } = pausedStand({ shape: 'shorts' });
   let snapped = 0;
   takeRecorder.composer = { snap() { snapped++; } };
   state.currentIndex = 0;
@@ -229,7 +229,6 @@ test('6: flushed pause chunk arriving after resume keeps the pause timestamp in 
   at.now = 10600; takeRecorder.saveChunk(current, new Blob(['ok']));   // passed() is 4600, flushed slice ended at 4000
   await current.writes;
   assert.equal(current.keptMs, 4000);
-  let seq = 0;
   takeRecorder.ask = async (mode, make, store) => store === 'chunks' ? null : { value: make({ delete() {}, put: note => notes.push(JSON.parse(JSON.stringify(note))) }) };
   at.now = 11000; takeRecorder.saveChunk(current, new Blob(['full']));
   await current.writes;
@@ -262,7 +261,7 @@ test('8: leaving a slide while paused restores it without transition or entrance
   const { takeHoldTalk } = load(['takeHoldTalk', 'takeWatch'], {
     MEDIA_PLAYED: 'video, audio', state, stage, deck: { classList: { add() {}, remove() {} } }, selfRunning: { paused: false, schedule() {} },
     currentScene: () => state.currentIndex === 1 ? origin : other,
-    slideComponents: { mediaPlaces: s => [{ time: clip.currentTime, playing: !clip.paused }], resumeMedia() {} },
+    slideComponents: { mediaPlaces: () => [{ time: clip.currentTime, playing: !clip.paused }], resumeMedia() {} },
     goToSlide: (index, end, restore) => { calls.push({ index, end, restore: plain(restore), instant: stageClasses.has('is-take-instant') }); state.currentIndex = index; state.step = restore?.step ?? 0; clip.currentTime = restore?.media?.[0]?.time ?? 0; },
     goToStep: step => { state.step = step; },
     finishQuietly: scene => finished.push(scene.id), forceReflow() {}, playStepOf: () => 0, performance: { now: () => 0 },

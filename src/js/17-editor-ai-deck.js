@@ -73,7 +73,7 @@
       const data = aiParseJson(whole);
       if (data) return { slides: Array.isArray(data.slides) ? data.slides : [] };   // (else broken off: what is complete)
       for (let at = whole.lastIndexOf('}'), tries = 0; at > 0 && tries < 400; at = whole.lastIndexOf('}', at - 1), tries++) {
-        try { const data = JSON.parse(whole.slice(0, at + 1) + ']}'); if (data && Array.isArray(data.slides)) return { slides: data.slides }; } catch (error) { /* an earlier end */ }
+        try { const data = JSON.parse(whole.slice(0, at + 1) + ']}'); if (data && Array.isArray(data.slides)) return { slides: data.slides }; } catch { /* an earlier end */ }
       }
       return { slides: [] };
     },
@@ -155,7 +155,7 @@
         const detector = await aiDeckEngine.create('detector', {});
         try { return this.pickLanguage(await detector.detect(String(text).slice(0, 4000)), '', least); }
         finally { if (detector.destroy) detector.destroy(); }
-      } catch (error) { return ''; }
+      } catch { return ''; }
     },
     /** A name for a code ("nl": Nederlands). */
     nameOf(code) { return LANGUAGE_NAMES[code] || code; },

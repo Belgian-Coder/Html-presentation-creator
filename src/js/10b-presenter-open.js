@@ -16,12 +16,12 @@
   /** Preview tab: asks the presentation's own tab to close its editor and open the presenter view on this slide; this tab closes when that tab answers that it does (present-from-preview-go, handlePeerMessage). */
   function presentFromPreviewTab() {
     const name = scenes[state.currentIndex] ? scenes[state.currentIndex].getAttribute('data-name') : '';
-    try { window.opener.postMessage({ source: MESSAGE_SOURCE, type: 'present-from-preview', slide: name }, SYNC_ORIGIN); window.opener.focus(); } catch (e) { /* the opener is gone */ }
+    try { window.opener.postMessage({ source: MESSAGE_SOURCE, type: 'present-from-preview', slide: name }, SYNC_ORIGIN); window.opener.focus(); } catch { /* the opener is gone */ }
   }
   /** The presentation's own tab: closes the editor and opens the presenter view on the slide the preview (`source`) was on, then tells the preview to close (round 301: through presentGuarded, without its "Preview in a new tab"). */
   function presentFromPreviewMessage(name, source) {
     presentGuarded(() => {
-      try { source.postMessage({ source: MESSAGE_SOURCE, type: 'present-from-preview-go' }, SYNC_ORIGIN); } catch (e) { /* the preview is gone */ }
+      try { source.postMessage({ source: MESSAGE_SOURCE, type: 'present-from-preview-go' }, SYNC_ORIGIN); } catch { /* the preview is gone */ }
       if (editorIsOpen()) editor.close();
       settingsPanel.close(true);
       const at = scenes.findIndex(scene => scene.getAttribute('data-name') === name);
@@ -50,7 +50,7 @@
         if (forceAudience !== true && !soloToastShown && window.matchMedia('(hover: hover) and (pointer: fine)').matches) { soloToastShown = true; soloHintWanted = true; }   // (a laptop with a mouse and a small or scaled screen: one press opens the audience window)
       }
     } else if (audience) {
-      try { audience.focus(); } catch (e) { /* not allowed */ }
+      try { audience.focus(); } catch { /* not allowed */ }
       audienceConnection.onOpened();   // the check row waits for its next answer
       audienceConnection.lastPingAt = 0;
       sendSnapshot();                  // already open: bring it forward and resync (this window's slide goes on)

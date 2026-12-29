@@ -79,7 +79,7 @@
       try {
         if (wide) throw new Error('a picture element');   // (the canvas converts its colours)
         picture = await createImageBitmap(blob);
-      } catch (error) { picture = new Image(); picture.src = dataUrl; await picture.decode(); }
+      } catch { picture = new Image(); picture.src = dataUrl; await picture.decode(); }
       const from = { w: picture.width, h: picture.height };
       const scale = options.width ? Math.min(1, options.width / from.w) : 1;
       const to = { w: Math.max(1, Math.round(from.w * scale)), h: Math.max(1, Math.round(from.h * scale)) };
@@ -143,7 +143,7 @@
       for (const item of this.list) {
         if (round !== this.round || !mediaInventory.isShown() || !mediaInventory.grid.querySelector('.media-shrink-box')) return;   // (the choices changed, or the window moved on)
         let result;
-        try { result = await this.encode(this.source[item.name], this.options); } catch (error) { result = { failed: true }; }
+        try { result = await this.encode(this.source[item.name], this.options); } catch { result = { failed: true }; }
         if (result.after && result.after.length >= item.size * 0.95) result = { stays: true, from: result.from, to: result.to };   // (under 5% saved: not worth a new file)
         if (result.after && this.wouldRename(this.source[item.name], result.after)) result = { stays: true, from: result.from, to: result.to };
         if (round !== this.round) return;
@@ -221,18 +221,18 @@
     /** The session storage key of the files held for after a reload. */
     key() { return SESSION_KEYS.heldImports; },
     /** The files held for after a reload. */
-    list() { try { const list = parseJsonOr(sessionStorage.getItem(this.key()), []); return Array.isArray(list) ? list : []; } catch (e) { return []; } },
+    list() { try { const list = parseJsonOr(sessionStorage.getItem(this.key()), []); return Array.isArray(list) ? list : []; } catch { return []; } },
     /** Keeps a finished file for after the reload (`replay` says where it goes; without it, or when it does not fit, only its name). */
     hold(replay, fileName, dataUrl) {
       const list = this.list();
-      const save = entry => { try { sessionStorage.setItem(this.key(), JSON.stringify(list.concat([entry]))); return true; } catch (e) { return false; } };
+      const save = entry => { try { sessionStorage.setItem(this.key(), JSON.stringify(list.concat([entry]))); return true; } catch { return false; } };
       if (replay && save(Object.assign({}, replay, { fileName, dataUrl }))) return;
       save({ fileName, lost: true });   // (too big for the storage: only the name is kept, to ask for it again)
     },
     /** After the reload: puts the held files in place (when `apply`), and gives the sentence to add to the Saved message ('' for none). */
     afterReload(apply) {
       const list = this.list();
-      try { sessionStorage.removeItem(this.key()); } catch (e) { /* no session storage */ }
+      try { sessionStorage.removeItem(this.key()); } catch { /* no session storage */ }
       const kept = [], again = [];
       list.forEach(entry => {
         const done = apply && !entry.lost && runSafely('file chosen while saving', () => editorCanvas.replayImport(entry), false);

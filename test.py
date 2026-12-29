@@ -2,6 +2,7 @@
 """All checks, side by side; prints the time of each step and the output of any step that fails.
 
   python test.py            unit tests (node and python), build --check, src/INDEX.md and part headers current, unused check, deck.py validate,
+                            Ruff and Biome (scripts/check.py; a warning is an error),
                             render_check --fast (every slide, split over SHARDS browsers), calm_loops (Calm motion stops the endless loops)
   python test.py --quick    all but the browser steps
   python test.py --full     the default steps plus cue_parity --fast (every slide, live against still copies) and every part of ui_flows and touch_flows
@@ -48,7 +49,7 @@ def run(step):
     name, command, delay = step if len(step) == 3 else step + (0,)
     time.sleep(delay)
     began = time.time()
-    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    result = subprocess.run(command, cwd=ROOT, check=False, capture_output=True, text=True, encoding='utf-8', errors='replace')
     return name, result.returncode, time.time() - began, (result.stdout + result.stderr).strip()
 
 
@@ -72,15 +73,21 @@ def run_all(steps, workers=None, stagger=STAGGER):
     steps = [step[:2] + ((index * stagger if index < count else 0),) for index, step in enumerate(steps)]
     with ThreadPoolExecutor(max_workers=count) as pool:
         results = list(pool.map(run, steps))
+    passed = True
     for name, code, seconds, output in results:
-        print('--- %s: %s in %.1f s' % (name, 'ok' if code == 0 else 'FAILED (exit %d)' % code, seconds), flush=True)
-        if code:
+        # (a warning is an error. The unit tests print what the code under test says, so their lines are only shown.
+        # 'warn ' of tools/find_unused.py stays a notice: it guesses, and cannot follow an object under another name.)
+        warned = not name.startswith(('unit tests', 'python unit tests')) and re.search(r'^(WARN\b|warning )', output, re.M)
+        bad = code != 0 or bool(warned)
+        passed = passed and not bad
+        print('--- %s: %s in %.1f s' % (name, 'FAILED (exit %d%s)' % (code, ', a warning' if warned else '') if bad else 'ok', seconds), flush=True)
+        if bad or output.startswith('Older,'):   # (scripts/check.py: what stands in the files you changed)
             print(shorten(name, output), flush=True)
         else:
-            for line in output.splitlines():   # (a passing step still shows its WARN lines: a warning is never hidden)
+            for line in output.splitlines():
                 if 'WARN' in line:
                     print(line, flush=True)
-    return all(code == 0 for _, code, _, _ in results)
+    return passed
 
 
 def flow_parts(kind):
@@ -145,7 +152,7 @@ class Worker:
     def stop(self):
         """Ends the worker and its browser at once."""
         if self.process.poll() is None:
-            subprocess.run(['taskkill', '/PID', str(self.process.pid), '/T', '/F'], capture_output=True) if os.name == 'nt' else self.process.kill()
+            subprocess.run(['taskkill', '/PID', str(self.process.pid), '/T', '/F'], check=False, capture_output=True) if os.name == 'nt' else self.process.kill()
 
     def close(self):
         """Ends the worker: no more parts (it closes its browser itself)."""
@@ -217,7 +224,7 @@ def run_browser(jobs):
     results = pool(jobs, WORKERS, laps)
     wall = time.time() - began
     warned = set()
-    for key, kind, name, _ in jobs:
+    for key, kind, _name, _ in jobs:
         ok, seconds, output, lap = results[key]
         if kind == 'step' or not ok:
             print('--- %s: %s in %.1f s' % (key, 'ok' if ok else 'FAILED', seconds), flush=True)
@@ -232,7 +239,7 @@ def run_browser(jobs):
     for kind in FLOWS:
         mine = [results[key] for key, k, _, _ in jobs if k == kind]
         if mine:
-            total = lambda field: sum(lap[field] for _, _, _, lap in mine if lap)
+            total = lambda field, mine=mine: sum(lap[field] for _, _, _, lap in mine if lap)
             print('--- %s: %d parts, %d failed; laps %.0f s (page loads %.0f s, sleeps %.0f s, waits %.0f s)' % (kind, len(mine), sum(1 for ok, _, _, _ in mine if not ok),
                   total('secs'), total('loads'), total('sleeps'), total('waits')), flush=True)
     print('--- browser pool: %d places, %d jobs in %.1f s' % (WORKERS, len(jobs), wall), flush=True)
@@ -269,7 +276,7 @@ def main():
         if hasattr(stream, 'reconfigure'):
             stream.reconfigure(encoding='utf-8', errors='replace')
     if sys.argv[1:2] == ['--flow'] and len(sys.argv) == 3:   # (one part or a few of ui_flows: python test.py --flow r346,r57)
-        return subprocess.run(['node', os.path.join(ROOT, 'tests', 'ui_flows.mjs')], cwd=ROOT, env=dict(os.environ, UI_FLOWS_ONLY=sys.argv[2])).returncode
+        return subprocess.run(['node', os.path.join(ROOT, 'tests', 'ui_flows.mjs')], cwd=ROOT, check=False, env=dict(os.environ, UI_FLOWS_ONLY=sys.argv[2])).returncode
     unknown = [word for word in sys.argv[1:] if word not in ('--quick', '--full')]
     if unknown:   # (a mistyped --full must not pass as the short run)
         print('Unknown argument %s: use --quick, --full, --flow <names> or nothing.' % ' '.join(unknown))
@@ -298,6 +305,7 @@ def main():
         ('every CSS property name is a real one (tools/lint_css_props.py)', [sys.executable, os.path.join(ROOT, 'tools', 'lint_css_props.py')]),
         ('no new slide text under the 24 px floor at 1920x1080 (tools/lint_slide_text_floor.py)', [sys.executable, os.path.join(ROOT, 'tools', 'lint_slide_text_floor.py')]),
         ('deck.py validate', [sys.executable, os.path.join(SKILL, 'deck.py'), 'validate', PAGE]),
+        ('analyzers: Ruff and Biome (scripts/check.py)', [sys.executable, os.path.join(ROOT, 'scripts', 'check.py')]),
     ]
     steps = len(quick)
     if not run_all(quick, stagger=0):   # (the quick steps need no stagger: it is for the browsers' start)

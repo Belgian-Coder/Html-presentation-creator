@@ -87,5 +87,5 @@ export async function r276a({ call, evaluate, waitFor, sleep, press, check, prob
     const words = await evaluate(`(e => e ? e.textContent : 'none')(document.querySelector('.presenter-pace'))`);
     check(/first click/.test(words) && !/slide 2/.test(words), 'r276a S5: a one-slide deck says: ' + words + ' ' + await evaluate(`document.querySelectorAll('#stage > section.scene').length + ' ' + location.href`));
   } else problems.push('r276a S5: the one-slide deck did not open');
-  try { unlinkSync(one); } catch (e) { /* gone */ }
+  try { unlinkSync(one); } catch { /* gone */ }
 }

@@ -175,6 +175,7 @@ def run_git(args: list[str], cwd: Path, timeout: int = DEFAULT_GIT_TIMEOUT) -> G
         errors="replace",
         timeout=timeout,
         creationflags=flags,
+        check=False,
     )
     return GitResult(returncode=proc.returncode, stdout=proc.stdout, stderr=proc.stderr)
 
@@ -241,7 +242,7 @@ def _finish(
     )
 
 
-def apply_plan(
+def apply_plan(  # noqa: C901 (already above 15 on 2026-12-29; make it no worse)
     plan: PushPlan,
     runner: GitRunner = run_git,
     *,

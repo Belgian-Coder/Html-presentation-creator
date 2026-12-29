@@ -167,10 +167,10 @@
         this.element.querySelector('.remote-share').hidden = typeof navigator.share !== 'function';
         this.showAnswer(0);
         this.say('remote.waitLaptop');
-      } catch (error) {
+      } catch {
         if (connection !== this.connection) return;   // (Pair again was pressed meanwhile)
         this.connection = null;
-        try { connection.close(); } catch (e) { /* closed */ }
+        try { connection.close(); } catch { /* closed */ }
         this.say('remote.badCode');
       }
     },
@@ -210,7 +210,7 @@
         this.wake = lock;
         this.wake.addEventListener('release', () => { this.wake = null; });
         note.hidden = true;
-      } catch (error) { this.wake = null; note.hidden = false; }
+      } catch { this.wake = null; note.hidden = false; }
     },
     /** The page is seen again: when the link died while it was hidden (a sleeping or locked phone), the lost screen shows at once; else the screen lock is asked for again. */
     visible() {
@@ -221,7 +221,7 @@
     /** Sends a message to the laptop. */
     send(message) {
       if (!this.channel || this.channel.readyState !== 'open') return false;
-      try { this.channel.send(JSON.stringify(message)); return true; } catch (e) { return false; }
+      try { this.channel.send(JSON.stringify(message)); return true; } catch { return false; }
     },
     /** A button's command; a short buzz says it went. */
     command(message) {
@@ -233,7 +233,7 @@
     receive(data) {
       if (typeof data !== 'string' || data.length > 200000) return;
       let message = null;
-      try { message = JSON.parse(data); } catch (e) { return; }
+      try { message = JSON.parse(data); } catch { return; }
       if (!message) return;
       if (message.t === 'slides' && Array.isArray(message.list)) {
         const select = this.element.querySelector('.remote-go');
@@ -329,9 +329,9 @@
       this.clock = null;
       this.pulse = { index: -1, seconds: 0, level: 0 };
       this.buzzed = {};
-      if (this.wake) { try { this.wake.release(); } catch (e) { /* released */ } this.wake = null; }
-      try { if (channel) channel.close(); } catch (e) { /* closed */ }
-      try { if (connection) connection.close(); } catch (e) { /* closed */ }
+      if (this.wake) { try { this.wake.release(); } catch { /* released */ } this.wake = null; }
+      try { if (channel) channel.close(); } catch { /* closed */ }
+      try { if (connection) connection.close(); } catch { /* closed */ }
     },
   };
 

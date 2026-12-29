@@ -46,5 +46,5 @@
       else if (!media.paused && end - now < 0.3) media.trimTimer = setTimeout(() => this.keep(media, 'timeupdate'), Math.max(10, (end - now) * 1000 / (media.playbackRate || 1)));   // (timeupdate comes about 4 times a second: the end is met on time)
     },
     /** Moves a clip to a time (a clip not loaded yet keeps its place). */
-    seek(media, time) { try { media.currentTime = time; } catch (e) { /* not loaded yet */ } },
+    seek(media, time) { try { media.currentTime = time; } catch { /* not loaded yet */ } },
   };

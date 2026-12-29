@@ -22,7 +22,7 @@
     isOpen() { return !!this.dialog && !this.dialog.hidden; },
     /** True when this browser keeps what is written (not blocked, not a private window that forgets it). */
     persists() {
-      try { localStorage.setItem(this.KEY + '.test', '1'); localStorage.removeItem(this.KEY + '.test'); return true; } catch (e) { return false; }
+      try { localStorage.setItem(this.KEY + '.test', '1'); localStorage.removeItem(this.KEY + '.test'); return true; } catch { return false; }
     },
     /** True when the last write of the notebook did not reach the browser's storage. */
     lost() { return !!storage.unsaved && storage.unsaved.has(this.KEY); },

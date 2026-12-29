@@ -1,7 +1,7 @@
 """Round 253: deck.py set-lang, export (mirroring the app's COPY_POLICY, compared row for row with src/js/13-copy-policy.js) and duplicate-slide of several copies in one write."""
-import json
 import contextlib
 import io
+import json
 import os
 import re
 import sys

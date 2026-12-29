@@ -21,7 +21,7 @@
   function multiColumnScale(figure, setup) {
     const { rows, series, kind } = setup, n = rows.length, count = series.length;
     const isLine = kind === 'line' || kind === 'area';
-    const { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
+    const { height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
     const plotHeight = baseHeight - labelSpace - valueSpace;
     const all = rows.flatMap((row, i) => series.map((x, s) => setup.value(i, s)));
     const extra = (setup.target === null ? [] : [setup.target]).concat(chartAxisTop(figure));

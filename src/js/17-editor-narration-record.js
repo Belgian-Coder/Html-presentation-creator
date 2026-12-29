@@ -37,7 +37,7 @@
         if (this.recorder === recorder && this.state === 'recording') this.stop();
         setTimeout(() => this.recorded(recorder, take), 2000);   // (the stop event follows; else this keeps the take)
       });
-      try { recorder.start(500); } catch (error) { this.discard(); this.draw(); showToast(ui('editor.narrationNoRecorder')); return; }   // (the microphone went during the count-in)
+      try { recorder.start(500); } catch { this.discard(); this.draw(); showToast(ui('editor.narrationNoRecorder')); return; }   // (the microphone went during the count-in)
       this.startedAt = take.startedAt = performance.now();
       this.state = 'recording';
       if (this.keyHandler) document.removeEventListener('keydown', this.keyHandler, true);

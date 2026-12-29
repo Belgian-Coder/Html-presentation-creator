@@ -52,7 +52,7 @@ test('Retake with a full browser storage: the store keeps the old take, this tab
 });
 
 test('A second retake after one that did not fit stays out of the store too: it keeps the old take whole', async () => {
-  const { takeRecorder, forgotten, stored } = takeStub({ askToConfirm: () => true }), ask = takeRecorder.ask, first = retake([]);
+  const { takeRecorder, stored } = takeStub({ askToConfirm: () => true }), ask = takeRecorder.ask, first = retake([]);
   [{ id: 'a', ms: 5000 }, { id: 'b', ms: 4000 }].forEach(note => stored.set(note.id, note));
   Object.assign(takeRecorder, { stores: true, ask: async (mode, make, name) => (name === 'chunks' ? null : ask(mode, make)), release() {}, showStart() {} });
   takeRecorder.saveChunk(Object.assign(first, { seq: 0 }), new Blob(['video']));

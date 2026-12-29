@@ -58,14 +58,14 @@
     opening: false,
 
     all() {
-      if (!this.marks) { try { this.marks = JSON.parse(sessionStorage.getItem(this.KEY)); } catch (e) { /* storage blocked */ } }
+      if (!this.marks) { try { this.marks = JSON.parse(sessionStorage.getItem(this.KEY)); } catch { /* storage blocked */ } }
       return this.marks || (this.marks = []);
     },
     /** Adds a mark, or makes the one that began at the same moment longer. */
     put(mark) {
       const marks = this.all(), same = marks.find(item => item.at === mark.at && item.kind === mark.kind);
       if (same) same.length = mark.length; else marks.push(mark);
-      try { sessionStorage.setItem(this.KEY, JSON.stringify(marks)); } catch (e) { /* kept in this window */ }
+      try { sessionStorage.setItem(this.KEY, JSON.stringify(marks)); } catch { /* kept in this window */ }
     },
     /** `A`: this went wrong, again. True when an OBS window is open, so the key is taken. */
     retake() {
@@ -76,9 +76,9 @@
       showToast(ui('obs.retaken', { count: this.all().filter(mark => mark.kind === 'retake' && mark.at >= log.start).length }));
       return true;
     },
-    findsSilences() { try { return localStorage.getItem(this.SWITCH) !== 'off'; } catch (e) { return true; } },
+    findsSilences() { try { return localStorage.getItem(this.SWITCH) !== 'off'; } catch { return true; } },
     toggleSilences() {
-      try { localStorage.setItem(this.SWITCH, this.findsSilences() ? 'off' : 'on'); } catch (e) { /* storage blocked */ }
+      try { localStorage.setItem(this.SWITCH, this.findsSilences() ? 'off' : 'on'); } catch { /* storage blocked */ }
       const log = obsWindow.peer();
       if (!this.findsSilences()) this.stop();
       else if (log) this.listen(log.start);
@@ -110,7 +110,7 @@
         node.connect(context.destination);
         context.resume().catch(() => {});
         this.listening = { stream, context, node };
-      } catch (e) {
+      } catch {
         if (stream) releaseMicrophone(stream);
         showToast(ui('obs.silenceNoMic'));
       } finally { this.opening = false; }

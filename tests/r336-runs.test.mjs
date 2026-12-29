@@ -7,7 +7,7 @@ test('effectRuns lists what effects keep and gives it back to the same element o
   const got = [], runs = new Map([['b', { start: 5, total: 60000 }]]);
   const slide = (name, items) => ({ dataset: { name }, querySelectorAll: () => items });
   const effect = { name: 'timer', selector: '.fx-timer', kept: el => runs.get(el) || null, keep: (el, data) => got.push([el, data]) };
-  const { effectRuns } = load(['effectRuns'], { effects: [effect, { name: 'plain', selector: 'p' }], scenes: [slide('one', ['a']), slide('two', ['x', 'b'])], runSafely: (name, work, other) => { try { return work(); } catch (error) { return other; } } });
+  const { effectRuns } = load(['effectRuns'], { effects: [effect, { name: 'plain', selector: 'p' }], scenes: [slide('one', ['a']), slide('two', ['x', 'b'])], runSafely: (name, work, other) => { try { return work(); } catch { return other; } } });
   const list = plain(effectRuns.list());
   assert.deepEqual(list, [{ name: 'timer', slideName: 'two', index: 1, data: { start: 5, total: 60000 } }]);
   effectRuns.apply(JSON.parse(JSON.stringify(list)).concat([null, { name: 'gone' }, { name: 'timer', slideName: 'other', index: 0 }]));

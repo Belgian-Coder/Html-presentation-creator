@@ -44,7 +44,7 @@
       try {
         kept = localStorage.getItem(MENU_MODE_KEY);
         if (kept !== 'simple' && kept !== 'full') { kept = EARLIER_EDITOR_KEYS.some(key => localStorage.getItem(key) !== null) ? 'full' : 'simple'; localStorage.setItem(MENU_MODE_KEY, kept); }
-      } catch (e) { kept = 'full'; }   // (no storage: every menu, nothing to remember)
+      } catch { kept = 'full'; }   // (no storage: every menu, nothing to remember)
       const check = typeof byId === 'function' && byId('menuModeAll');
       if (check) check.checked = kept === 'full';   // (the Settings switch is right from the first decision, not only after a focus)
       return (this.kept = kept);
@@ -54,7 +54,7 @@
     /** Sets the mode, keeps it in this browser and draws what depends on it again. */
     set(full) {
       this.kept = full ? 'full' : 'simple';
-      try { localStorage.setItem(MENU_MODE_KEY, this.kept); } catch (e) { /* this session only */ }
+      try { localStorage.setItem(MENU_MODE_KEY, this.kept); } catch { /* this session only */ }
       const check = typeof byId === 'function' && byId('menuModeAll');
       if (check) check.checked = full;
       if (editor.element) {
@@ -73,7 +73,7 @@
     /** Switches between Simple and all menus. */
     toggle() { this.set(!this.isFull()); },
     /** True when the open file uses the feature of row `id`. */
-    used(id) { const test = MENU_USED_BY[id]; try { return !!test && !!editor.model && test(); } catch (e) { return false; } },
+    used(id) { const test = MENU_USED_BY[id]; try { return !!test && !!editor.model && test(); } catch { return false; } },
     /** True when row `key` (a command id or a submenu's label key) of menu `menuId` shows now; with no menu (a context menu, the slide's ⋯) always. */
     shows(menuId, key) {
       if (!menuId || this.isFull() || this.shownNow.has(key)) return true;
@@ -100,7 +100,7 @@
     },
     /** True when the file has its own CSS or JavaScript (the Code tab's whole-presentation code; comments do not count). */
     hasOwnCode() {
-      try { return [editorCode.deckCss(), editorCode.deckJs()].some(text => text.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '').trim()); } catch (e) { return false; }
+      try { return [editorCode.deckCss(), editorCode.deckJs()].some(text => text.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '').trim()); } catch { return false; }
     },
   };
   /* Settings › Advanced › Menus: the same switch (its card is EDITOR-ONLY in the settings markup). */

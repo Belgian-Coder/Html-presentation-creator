@@ -66,7 +66,7 @@ function gridBox(attributes) {
 }
 
 test('Edit data: a comparison moved by a paste reaches the chart only with the rows', () => {
-  const { box, field } = gridBox({ 'data-compare': 'B' });
+  const { field } = gridBox({ 'data-compare': 'B' });
   const figure = { 'data-compare': 'B' };
   const state = { spec: { chart: true, series: true, min: 3 }, rows: [{ cells: ['', 'A', 'C'] }], undo: [], redo: [], last: '', locate: () => field };
   const chart = gridBox(figure);

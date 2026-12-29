@@ -136,7 +136,7 @@ export async function fixes249(ctx) {
 
 /** The part a11y252. */
 export async function a11y252(ctx) {
-  const { page, call, evaluate, problems, touchScreen, press, mouse, click, check, freshPage } = ctx;
+  const { call, evaluate, problems, touchScreen, press, check, freshPage } = ctx;
     // ---- Round 252 (a11y, a mouse): P5 Settings' page list at 200% text, P8 the hints of the words beside a zoomed slide say click and →, P10 Alt+R reads the slide aloud
     //      on a desktop page and is in the ? list, P11 the key list's title stays at the top of a low window.
     const at = async (width, height, scale = 1) => { await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false }); await touchScreen(false); await sleep(700); };
@@ -189,7 +189,7 @@ export async function a11y252(ctx) {
 
 /** The part zoom250. */
 export async function zoom250(ctx) {
-  const { page, call, evaluate, waitFor, problems, touchScreen, viewport, press, mouse, click, emulateScheme, check, freshPage } = ctx;
+  const { call, evaluate, waitFor, problems, touchScreen, viewport, press, emulateScheme, check, freshPage } = ctx;
     // ---- Round 250: a laptop zoomed in (a mouse window at most 640 px wide) shows the slide's words large beside a small slide: 342x192 at 4 device px a CSS px (400%),
     //      words of 48 device px or more, no sideways scroll at 320, Tab goes slide, words, bar; the words follow Next and light up the click's lines; forced colours keep the rings;
     //      never in the presenter view, the editor or a narrated copy; Settings › Reading turns it off; 1366 is the normal page. Also P1 (the settings fields' ring in forced colours) and P4 (the search).
