@@ -1241,7 +1241,7 @@ def run_cli(args):
     status = main(args)
     check = os.path.join(ROOT, 'scripts', 'check.py')
     if not status and args in ([], ['--force']) and os.path.exists(check):   # (a copy of build.py alone has no checks)
-        from test import keep_base   # (a copy without origin/main gets one for this run)
+        from test import keep_base  # (a copy without origin/main gets one for this run)
         sys.stdout.flush()   # (the answer of the checks comes after the line of the build)
         with keep_base():
             status = subprocess.run([sys.executable, '-B', check], cwd=ROOT, check=False).returncode

@@ -61,9 +61,8 @@ class FailedOutput(unittest.TestCase):
         head, moved = done([], 0, 'c0ffee\n'), done([], 0, 'abcdef\n')
         replies = [head, done([], 1, ''), done([], 0, ''), done([], 1, '', 'cannot lock ref')]
         for name, current, expected in (('locked', head, self.assertRaisesRegex(SystemExit, 'cannot lock ref')), ('fetched', moved, contextlib.nullcontext())):
-            with self.subTest(name), mock.patch.object(module.subprocess, 'run', side_effect=replies + [current]), expected:
-                with module.keep_base():
-                    pass
+            with self.subTest(name), mock.patch.object(module.subprocess, 'run', side_effect=replies + [current]), expected, module.keep_base():
+                pass
 
     def test_a_computer_without_git_still_runs_the_checks(self):
         module, ran = runner(), []
