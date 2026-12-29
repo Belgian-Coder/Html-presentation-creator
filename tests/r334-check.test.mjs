@@ -224,7 +224,7 @@ test('renaming a chapter keeps the non-breaking spaces of its French name', () =
   const list = { parentElement: host, children: [{ querySelector: () => head }] };
   const scenes = [french, 'Et ensuite ?'].map(title => ({ title, getAttribute: () => 'chapter' }));
   const { rename, retitle, renameRun } = load([['rename', '20f-editor-chapters.js'], ['retitle', '20f-editor-chapters.js'], ['renameRun', '20f-editor-chapters.js']], {
-    ui, chapterRunAt: () => 0,
+    ui, chapterRunAt: () => 0, setTimeout: work => work(),
     document: { createElement: () => field, activeElement: null, body: null },
     editorLanguages: { code: () => 'fr', titleOf: scene => scene.title, writeTitle: (scene, value) => { scene.title = value; } },
     editor: { modelScenes: () => scenes, changed() {}, edit: work => { renamed.push('edit'); work(); },
@@ -232,6 +232,7 @@ test('renaming a chapter keeps the non-breaking spaces of its French name', () =
   });
   const chapters = { runs: () => [{ first: 0, last: 1 }], folds: () => new Set(), renameRun };
   rename.call(chapters, 0);
+  assert.equal(field.lang, 'fr');
   listeners.keydown({ key: 'Enter', stopPropagation() {}, preventDefault() {} });
   assert.deepEqual(renamed, []);
   assert.equal(scenes[1].title, 'Et ensuite ?');
@@ -242,4 +243,14 @@ test('renaming a chapter keeps the non-breaking spaces of its French name', () =
   assert.equal(scenes[1].title, 'Où aller\u00a0: ensuite\u202f?');
   retitle.call(chapters, scenes[0], '  Et   ensuite\u202f? ', null);
   assert.equal(scenes[1].title, french);
+  const edits = renamed.length;
+  rename.call(chapters, 0);
+  field.value = '';
+  listeners.blur();
+  assert.equal(renamed.length, edits, 'empty blur must leave the chapter alone');
+  assert.deepEqual(scenes.map(scene => scene.title), [french, french]);
+  rename.call(chapters, 0);
+  field.value = '';
+  listeners.keydown({ key: 'Enter', stopPropagation() {}, preventDefault() {} });
+  assert.deepEqual(scenes.map(scene => scene.title), ['', '']);
 });

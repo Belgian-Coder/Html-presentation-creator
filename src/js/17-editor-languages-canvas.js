@@ -136,10 +136,10 @@
       return words.length > 60 ? words.slice(0, 58).trim() + '…' : words;
     },
     /** The Slide tab's title field: the original, or the translation in another language. */
-    writeTitle(scene, value) {
+    writeTitle(scene, value, how) {
       const code = this.code();
       if (!code) { scene.setAttribute('data-title', value); return; }
-      this.store(scene, code, String(value).trim());
+      this.store(scene, code, String(value).trim(), how);
     },
     /** The lines of the speaker notes of a slide in the language shown. A canvas slide already shows it. */
     notesTextOf(notes) {

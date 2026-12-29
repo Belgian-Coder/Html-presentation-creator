@@ -15,7 +15,8 @@ A part that takes more than max(300 s, 4 times its last lap) is stopped (its wor
 a copy of Presentation.html made at the start (.work/suite/Presentation.html), so a build during the run cannot change what
 it tests. A step or part that fails is run once more after the others (TEST_RETRY_WORKERS places, default 4): when it passes
 then, it is reported as FLAKY (failed under load) with its first output, and does not fail the run; when it fails again,
-it fails. Every lap (seconds; for a part also its page loads, sleeps and waits) goes to .work/laps.json. Standard library only.
+it fails. A part whose browser crashed, closed or disconnected fails the run at once, without another try.
+Every lap (seconds; for a part also its page loads, sleeps and waits) goes to .work/laps.json. Standard library only.
 To run some parts yourself: UI_FLOWS_ONLY=a,b node tests/ui_flows.mjs (TOUCH_FLOWS_ONLY for touch_flows; TEST_LAPS=1 prints the laps).
 """
 import json

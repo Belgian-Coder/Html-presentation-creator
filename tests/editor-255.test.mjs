@@ -111,9 +111,8 @@ test('Carbon and Sol: Keyboard shortcuts asks for the presenter view; a pasted p
   assert.ok(/if \(!this\.roomFits\(\)\) \{/.test(sourceOf('makeRoom', '20e-editor-smart-place.js')));
 });
 
-test('chapters: an emptied name clears the chapter on Enter only; a translation never says the chapters joined; the field has the slides\' language', () => {
-  const rename = sourceOf('rename', '20f-editor-chapters.js'), run = sourceOf('renameRun', '20f-editor-chapters.js');
-  assert.ok(/if \(keep && field\.value !== initial && \(value \|\| byKey\)\)/.test(rename) && /field\.lang = /.test(rename) && /setTimeout\(\(\) => finish\(true, false\)\)/.test(rename));
+test('chapters: a translation never says the chapters joined and the rename field has its style', () => {
+  const run = sourceOf('renameRun', '20f-editor-chapters.js');
   assert.ok(/const neighbour = value && !editorLanguages\.code\(\) && /.test(run));
   const css = read('src/css/editor-slide-list.css');
   assert.ok(/\.editor \.editor-chapter-rename \{ position: absolute; z-index: 8;/.test(css), 'the rename field has its style');

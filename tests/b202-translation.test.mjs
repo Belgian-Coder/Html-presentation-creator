@@ -181,6 +181,24 @@ test('an imported French chapter name is the same on every slide, also when the 
   assert.deepEqual(slides.map(scene => scene.getAttribute('data-tr-fr')), [name, name]);
 });
 
+test('renaming a partly translated chapter gives every slide the requested French spacing', () => {
+  const document = parseDocument('<section data-title="What next?"></section><section data-title="What next?" data-tr-fr="Et ensuite ?"></section>');
+  const slides = Array.from(document.querySelectorAll('section'));
+  const name = 'Et ensuite\u202f?';
+  const { editorLanguages, renameRun } = load([
+    'noteLinesOf', 'escapeHtml', 'editorLanguages', ['renameRun', '20f-editor-chapters.js'],
+  ], {
+    document, chapterRunAt: () => 0, ui: key => key,
+    editor: { modelScenes: () => slides, edit: work => work(), changed() {} },
+    deckLanguages: { readUnit: s => s.getAttribute('data-title'), translationOf: (s, code) => s.getAttribute('data-tr-' + code) },
+    translationMarks: { ATTRIBUTE: 'data-trans-state', note() {} }, unmarkTranslated() {},
+  });
+  editorLanguages.code = () => 'fr';
+  editorLanguages.sameHtml = () => false;
+  renameRun.call({ runs: () => [{ first: 0, last: 1 }], folds: () => new Set() }, slides[0], name);
+  assert.deepEqual(slides.map(s => s.getAttribute('data-tr-fr')), [name, name]);
+});
+
 test('restoreFromCanvas keeps non-breaking space edits in picture descriptions and chart callouts', () => {
   const { restoreFromCanvas } = load([['restoreFromCanvas', '17-editor-languages-canvas.js']], {
     deckLanguages: {

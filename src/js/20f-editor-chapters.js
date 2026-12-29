@@ -191,7 +191,7 @@
       const label = editor.nextLabel, wasFolded = this.folds().has(first.getAttribute('data-name'));
       const neighbour = value && !editorLanguages.code() && [runs[at - 1], runs[at + 1]].find(other => other && (editorLanguages.titleOf(scenes[other.first]) || '') === value);   // (round 254: the same name as the chapter next to it makes one chapter of both)
       editor.nextLabel = ui('editor.historyRenameChapter');
-      try { editor.edit(() => slides.forEach(slide => { editorLanguages.writeTitle(slide, value); editor.changed(slide); }), { node: first }); } finally { editor.nextLabel = label; }
+      try { editor.edit(() => slides.forEach(slide => { editorLanguages.writeTitle(slide, value, 'chapter'); editor.changed(slide); }), { node: first }); } finally { editor.nextLabel = label; }
       if (wasFolded) { this.folds().add(first.getAttribute('data-name')); this.remember(); }
       if (neighbour) editor.undoToast(ui('editor.chapterJoined', { name: value }));
     },

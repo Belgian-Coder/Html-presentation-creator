@@ -1,5 +1,7 @@
 """test.py prints a failed step short and keeps the whole output in a file."""
+import contextlib
 import importlib.util
+import io
 import os
 import tempfile
 import unittest
@@ -34,6 +36,21 @@ class FailedOutput(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             module.ROOT = folder
             self.assertIn('the last words', module.shorten('build --check', 'x' * 20000 + 'the last words'))
+
+    def test_a_part_that_lost_its_browser_fails_the_run_without_another_try(self):
+        module, tries = runner(), []
+        lap = {'secs': 1, 'loads': 0, 'sleeps': 0, 'waits': 0, 'browserGone': True}
+
+        def pool(jobs, *_, **__):
+            tries.append([job[0] for job in jobs])
+            return {'ui_flows:save': (False, 1.0, ['  save: the page crashed'], lap)}
+
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as printed:
+            module.pool, module.LAPS = pool, os.path.join(folder, 'laps.json')
+            passed = module.run_browser([('ui_flows:save', 'ui_flows', 'save', None)])
+        self.assertFalse(passed)
+        self.assertEqual(tries, [['ui_flows:save']])
+        self.assertIn('save: the page crashed', printed.getvalue())
 
 
 if __name__ == '__main__':
