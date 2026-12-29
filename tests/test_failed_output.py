@@ -47,9 +47,9 @@ class FailedOutput(unittest.TestCase):
 
     def test_a_missing_origin_main_is_named_for_one_run_only(self):
         module, ref = runner(), 'refs/remotes/origin/main'
-        made = [['update-ref', ref, 'HEAD', ''], ['update-ref', '-d', ref, 'HEAD']]
+        made = [['update-ref', ref, 'c0ffee', ''], ['update-ref', '-d', ref, 'c0ffee']]   # the commit HEAD was, not 'HEAD'
         for name, missing, changes in (('there', 0, []), ('missing', 1, made)):
-            answers = lambda command, missing=missing, **_: module.subprocess.CompletedProcess(command, missing if command[-1] == ref else 0)
+            answers = lambda command, missing=missing, **_: module.subprocess.CompletedProcess(command, missing if command[-1] == ref else 0, 'c0ffee\n')
             with self.subTest(name), mock.patch.object(module.subprocess, 'run', side_effect=answers) as run:
                 with module.keep_base():
                     pass
