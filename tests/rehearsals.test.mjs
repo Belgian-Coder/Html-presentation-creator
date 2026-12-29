@@ -71,3 +71,13 @@ test('planTimes (round 252): while a talk version is presented only its slides g
   route.sequence = [0, 3];
   try { assert.deepEqual(plain(rehearsals.planTimes(kept)), { a: 9, d: 12 }); } finally { route.sequence = null; }
 });
+
+test('renderSpeakers (B216): plan, last run and average compare the same slides, those the speaker\'s latest run reached', () => {
+  const lines = [];
+  const view = load(['formatMinutesSeconds', 'hasOwn', 'rehearsals'], {
+    ui: (key, values) => key + ' ' + Object.values(values).join(' '), addNode: (parent, tag, classes, text) => { if (tag === 'li') lines.push(text); return { dataset: {} }; },
+  }).rehearsals;
+  const slides = ['a', 'b'].map(name => ({ name, speaker: 'Anna', planSeconds: 60 }));
+  view.renderSpeakers({}, slides, [{ slides: { a: { ms: 90000 }, b: { ms: 90000 } } }, { slides: { a: { ms: 70000 } } }]);
+  assert.deepEqual(lines, ['rehearse.speakerLine Anna 1:00 1:10 1:20 2 rehearse.reachedOf 1 2']);
+});
