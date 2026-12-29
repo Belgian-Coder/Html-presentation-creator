@@ -72,11 +72,14 @@ export function flowRunner({ label, onlyEnv, problems, errors, warnings = null, 
     }
     running = false;
     pace.settle = null;
+    try { await firstState(); } catch { /* the next part opens its own page */ }
+    if (browser.gone && !problems.slice(problemsBefore).some(p => p.includes(browser.gone)))
+      problems.push(`${name}: ${browser.gone}`);
     if (errors.length > errorsBefore) problems.push('script errors: ' + errors.slice(errorsBefore, errorsBefore + 3).join(' | '));
     const secs = (Date.now() - began) / 1000, spent = kind => (timing[kind] - before[kind]) / 1000;
     const lap = { name, ok: problems.length === problemsBefore, secs, loads: spent('loads'), sleeps: spent('sleeps'), waits: spent('waits'),
       problems: problems.slice(problemsBefore), warnings: warnings ? [...warnings.keys()].filter(key => !warningsBefore.has(key)) : [] };
-    try { await firstState(); } catch { /* the next part opens its own page */ }
+    if (browser.gone) lap.browserGone = true;
     return lap;
   }
   const lapLine = lap => `LAP ${lap.name}: ${lap.secs.toFixed(0)} s (loads ${lap.loads.toFixed(0)} s, sleeps ${lap.sleeps.toFixed(0)} s, waits ${lap.waits.toFixed(0)} s, other ${Math.max(0, lap.secs - lap.loads - lap.sleeps - lap.waits).toFixed(0)} s)${lap.ok ? '' : ' FAILED'}`;
@@ -106,6 +109,7 @@ export function flowRunner({ label, onlyEnv, problems, errors, warnings = null, 
       const lap = await runOne(one);
       if (!lap.ok) failed.push(one.name);
       if (process.env.TEST_LAPS) console.log(lapLine(lap));
+      if (lap.browserGone) break;
     }
     const warned = warnings ? `, ${warnings.size} warnings` : '';
     console.log(`${label}: ${count} flows, ${problems.length} problems${warned}`);
@@ -114,5 +118,5 @@ export function flowRunner({ label, onlyEnv, problems, errors, warnings = null, 
     if (failed.length) console.log(`  failed parts (again: ${onlyEnv}=${failed.join(',')}): ${failed.join(', ')}`);
     if (problems.length) process.exitCode = 1;
   }
-  return { part, run, call, names: () => parts.map(p => p.name) };
+  return { part, run, runOne, call, names: () => parts.map(p => p.name) };
 }

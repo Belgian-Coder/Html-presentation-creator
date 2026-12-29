@@ -42,7 +42,7 @@
         if (!code) return;
         const shown = deckLanguages.readUnit(element), before = deckLanguages.translationOf(element, code);
         const literal = element.localName === 'xmp', plain = element.matches('img, td[data-note]'), previous = before ?? original;
-        const asBefore = literal ? shown === previous : plain ? shown.replace(/[\s\u00a0]+/g, ' ').trim() === previous.replace(/[\s\u00a0]+/g, ' ').trim() : this.sameShown(shown, previous);
+        const asBefore = literal ? shown === previous : plain ? shown.replace(/[^\S\u00a0\u202f]+/g, ' ').trim() === previous.replace(/[^\S\u00a0\u202f]+/g, ' ').trim() : this.sameShown(shown, previous);
         if (!asBefore) {
           const words = literal ? shown : plain || this.textOnly(shown) ? shown.trim() : '';
           if (words) element.setAttribute('data-tr-' + code, words); else element.removeAttribute('data-tr-' + code);

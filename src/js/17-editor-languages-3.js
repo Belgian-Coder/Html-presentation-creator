@@ -250,12 +250,17 @@
         const before = deckLanguages.translationOf(row.element, code) || '';
         const value = row.kind === 'notes' && before ? this.notesValue(before, entry.text) : this.fromText(row.kind, entry.text);
         if (!value) return;
-        if (before === value || (before && !['title', 'alt', 'note'].includes(row.kind) && (this.sameShown(before, value) || this.sameShown(this.cleanHtml(before), value)))) { same++; return; }   // (written the same way after cleaning: nothing to change; plain fields keep non-breaking spaces)
+        const unchanged = ['title', 'alt', 'note'].includes(row.kind)
+          ? this.fromText(row.kind, before) === value
+          : before === value || (before && (this.sameShown(before, value) || this.sameShown(this.cleanHtml(before), value)));
+        if (unchanged) { same++; return; }
         changes.push([row, value]);
       });
       if (!changes.length) { const words = ui(skipped ? 'editor.transImported' : same ? 'editor.transUpToDate' : 'editor.transImportNothing', { count: 0, skipped, same }); this.say(words); showToast(words); return; }
       this.target = code;
       editor.nextLabel = ui('editor.historyTranslationImport');
+      const joins = ([row, value]) => (row.kind === 'title' && !this.sameWords(deckLanguages.translationOf(row.element, code) || '', value) ? 1 : 0);
+      changes.sort((a, b) => joins(a) - joins(b));   // (titles that change only their spaces first: a slide that joins the chapter then takes the new spelling)
       try { editor.edit(() => changes.forEach(([row, value]) => { this.store(row.element, code, value); editor.changedNodes.add(row.scene); })); } finally { editor.nextLabel = null; }
       const words = ui('editor.transImported', { count: changes.length, skipped, same });
       this.say(words);

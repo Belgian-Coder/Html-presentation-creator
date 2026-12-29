@@ -157,6 +157,7 @@
       field.className = 'editor-chapter-rename';
       field.lang = editorLanguages.code() || editorLanguages.originalCode();   // (the chapter's name is slide words, in the language shown)
       field.value = editorLanguages.titleOf(first) || first.getAttribute('data-title') || '';
+      const initial = field.value;
       field.setAttribute('aria-label', (run.last === run.first ? ui('editor.chapterRenameLabelOne') : ui('editor.chapterRenameLabel', { count: run.last - run.first + 1 })));
       const box = head.getBoundingClientRect(), hostBox = host.getBoundingClientRect();
       const left = Math.max(2, Math.round(box.left - hostBox.left - host.clientLeft));
@@ -168,7 +169,7 @@
         finished = true;
         const value = field.value.replace(/[^\S\u00a0\u202f]+/g, ' ').trim();   // (non-breaking spaces stay: French spacing)
         field.remove();
-        if (keep && (value || byKey)) runSafely('rename chapter', () => this.renameRun(first, value));
+        if (keep && field.value !== initial && (value || byKey)) runSafely('rename chapter', () => this.renameRun(first, value));
         const back = editor.element.querySelector('.editor-slide-list > li[tabindex="0"]');
         if (back && (byKey || !document.activeElement || document.activeElement === document.body)) back.focus({ preventScroll: true });   // (round 255: a click elsewhere keeps the keyboard where it went)
       };

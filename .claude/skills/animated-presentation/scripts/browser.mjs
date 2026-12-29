@@ -155,7 +155,8 @@ const QUIET_FLAGS = ['--disable-background-timer-throttling', '--disable-backgro
 export function connect(socket) {
   let id = 0, gone = '', page = {};
   const pending = new Map(), listeners = [];
-  const lose = why => { gone = why; for (const done of pending.values()) done({ error: { message: gone } }); pending.clear(); };
+  const call = (method, params) => send(method, params, page.sessionId);
+  const lose = why => { if (gone) return; call.gone = gone = why; for (const done of pending.values()) done({ error: { message: gone } }); pending.clear(); };
   socket.onclose = () => lose('the browser closed the connection');
   socket.onmessage = message => {
     const data = JSON.parse(message.data);
@@ -174,7 +175,7 @@ export function connect(socket) {
     try { socket.send(JSON.stringify(sessionId ? { id: n, method, params, sessionId } : { id: n, method, params })); }
     catch (e) { clearTimeout(timer); pending.delete(n); done({ error: { message: String(e) } }); }
   });
-  return { send, listeners, watch: (targetId, sessionId) => { page = { targetId, sessionId }; }, get gone() { return gone; } };
+  return { send, call, listeners, watch: (targetId, sessionId) => { page = { targetId, sessionId }; }, get gone() { return gone; } };
 }
 
 // Starts the browser and opens one page session. Returns { call, evaluate, waitFor, key, errors, close }.
@@ -229,7 +230,7 @@ const timer = setInterval(() => {
   const { targetId } = (await send('Target.createTarget', { url: 'about:blank' })).result;
   const { sessionId } = (await send('Target.attachToTarget', { targetId, flatten: true })).result;
   link.watch(targetId, sessionId);
-  const call = (method, params) => send(method, params, sessionId);
+  const { call } = link;
   const errors = [], others = new Set();   // (others: the sessions of windows the page opened, whose script errors count too)
   listeners.push(m => {
     if (m.method === 'Target.targetCreated' && m.params.targetInfo.type === 'page' && m.params.targetInfo.openerId === targetId) {

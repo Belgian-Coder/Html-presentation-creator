@@ -135,7 +135,9 @@ class Worker:
             if line.startswith('@@DONE '):
                 lap = json.loads(line[7:])
                 output += ['  ' + problem for problem in lap['problems']] + ['  WARN ' + warning for warning in lap['warnings']]
-                return lap['ok'], lap['secs'], output, lap, True
+                if lap.get('browserGone'):
+                    self.close()
+                return lap['ok'], lap['secs'], output, lap, not lap.get('browserGone')
             if line != '@@READY':
                 output.append(line)
 
@@ -237,10 +239,12 @@ def run_browser(jobs):
     with open(LAPS, 'w', encoding='utf-8') as file:
         json.dump(laps, file, indent=0, sort_keys=True)
     failed = [job for job in jobs if not results[job[0]][0]]
+    lost = {job[0] for job in failed if (results[job[0]][3] or {}).get('browserGone')}
+    failed = [job for job in failed if job[0] not in lost]
     if not failed:
-        return True
+        return not lost
     again = pool(failed, RETRY_WORKERS, laps, full=True)
-    ok = True
+    ok = not lost
     for key, kind, _, _ in failed:
         passed, seconds, output, _ = again[key]
         if passed:
