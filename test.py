@@ -95,21 +95,18 @@ def run_all(steps, workers=None, stagger=STAGGER):
 @contextlib.contextmanager
 def keep_base():
     """scripts/checks.json compares with origin/main, which the copy that a build computer tests does not have (scripts/check.py
-    is then red). Names it for this run only, as the local main when there is one (tools/lint_*.py prefer origin/main), else HEAD."""
+    is then red). Names HEAD so for this run only: a build computer uses its copy again, and a local main in it can be old."""
     def git(*args):
         command = ['git', '-c', 'safe.directory=%s' % ROOT.replace(os.sep, '/'), *args]
         return subprocess.run(command, cwd=ROOT, check=False, capture_output=True).returncode
 
-    ref, named = 'refs/remotes/origin/main', None
-    if git('rev-parse', '-q', '--verify', ref):
-        target = 'HEAD' if git('rev-parse', '-q', '--verify', 'main') else 'main'
-        if not git('update-ref', ref, target, ''):   # ('': only when there is still none)
-            named = target
+    ref = 'refs/remotes/origin/main'
+    named = git('rev-parse', '-q', '--verify', ref) and not git('update-ref', ref, 'HEAD', '')   # ('': only when there is still none)
     try:
         yield
     finally:
         if named:
-            git('update-ref', '-d', ref, named)   # (kept when a fetch moved it)
+            git('update-ref', '-d', ref, 'HEAD')   # (kept when a fetch moved it)
 
 
 def flow_parts(kind):
