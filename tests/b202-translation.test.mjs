@@ -130,3 +130,29 @@ test('a translated slide that joins a chapter takes the French name of that chap
   store.call({ sameWords, chapterOf }, joined, 'fr', 'Et ensuite\u202f?', 'machine');
   assert.equal(joined.getAttribute('data-tr-fr'), 'Et ensuite\u202f?', 'a retry that changes only the space is stored');
 });
+
+test('I42: importing a French translation keeps U+00A0 updates in a title, a picture description and a callout', () => {
+  const { fromText, sameWords, sameShown } = load([
+    ['fromText', '17-editor-languages.js'],
+    ['sameWords', '17-editor-languages.js'],
+    ['sameShown', '17-editor-languages.js'],
+  ], { document: { createElement: () => ({ innerHTML: '' }) } });
+  const { importText } = load([['importText', '17-editor-languages-3.js']], {
+    editor: { nextLabel: null, changedNodes: new Set(), edit: change => change() },
+    deckLanguages: { readUnit: element => element.orig, translationOf: element => element.fr ?? null },
+    ui: key => key, showToast() {}, askToConfirm: () => true,
+  });
+  for (const kind of ['title', 'alt', 'note']) {
+    const element = { orig: 'Station: open?', fr: 'Gare : entrée ?' };
+    const stored = [];
+    importText.call({
+      target: 'fr', markLiterals: data => data,
+      readFile: () => ({ code: 'fr', entries: [{ id: 's#1', slide: 's', kind, original: element.orig, text: 'Gare\u00a0: entrée\u00a0?' }] }),
+      list: () => [{ code: 'fr', name: 'Français' }], nameOf: () => 'Français', say() {},
+      rows: () => [{ id: 's#1', scene: { getAttribute: () => 's' }, element, kind }],
+      sameWords, toText: (_kind, value) => value, fromText, sameShown, cleanHtml: value => value,
+      store: (_el, _code, value) => { stored.push(value); },
+    }, 'ignored', 'fr.xlf');
+    assert.deepEqual(stored, ['Gare\u00a0: entrée\u00a0?'], kind);
+  }
+});

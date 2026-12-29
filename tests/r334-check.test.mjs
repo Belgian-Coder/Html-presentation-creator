@@ -214,3 +214,25 @@ test('Delete all says nothing was deleted over a locked picture', () => {
   assert.deepEqual(deleted, [1]);
   assert.deepEqual(toasts, ['locked']);
 });
+
+test('renaming a chapter keeps the non-breaking spaces of its French name', () => {
+  const french = 'Et ensuite\u202f?', renamed = [], listeners = {};
+  const box = () => ({ left: 0, top: 0, width: 100, height: 20 });
+  const field = { style: {}, setAttribute() {}, addEventListener(type, run) { listeners[type] = run; }, remove() {}, focus() {}, select() {} };
+  const head = { scrollIntoView() {}, getBoundingClientRect: box };
+  const host = { querySelectorAll: () => [], getBoundingClientRect: box, clientLeft: 0, clientTop: 0, scrollTop: 0, clientWidth: 300, appendChild() {} };
+  const list = { parentElement: host, children: [{ querySelector: () => head }] };
+  const { rename, retitle } = load([['rename', '20f-editor-chapters.js'], ['retitle', '20f-editor-chapters.js']], {
+    ui, chapterRunAt: () => 0,
+    document: { createElement: () => field, activeElement: null, body: null },
+    editorLanguages: { code: () => 'fr', originalCode: () => 'en', titleOf: () => french },
+    editor: { modelScenes: () => [{}], element: { querySelector: selector => (selector === '.editor-slide-list' ? list : null) } },
+  });
+  const chapters = { runs: () => [{ first: 0, last: 0 }], renameRun: (scene, name) => renamed.push(name) };
+  rename.call(chapters, 0);
+  listeners.keydown({ key: 'Enter', stopPropagation() {}, preventDefault() {} });
+  assert.deepEqual(renamed, [french]);
+  renamed.length = 0;
+  retitle.call(chapters, {}, '  Et   ensuite\u202f? ', null);
+  assert.deepEqual(renamed, [french]);
+});
