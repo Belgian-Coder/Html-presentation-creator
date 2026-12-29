@@ -46,15 +46,17 @@ export async function b122({ call, evaluate, waitFor, check, press, freshPage, s
     if (!check(await freshPage(pathToFileURL(copy).href + '#?take=720&format=webm&camera='), 'b122: the recording tab did not open')) return;
     const start = `document.querySelector('.take-card .video-card-buttons button')`;
     if (!check(await waitFor(`!!${start}`, 15000), 'b122: no Start card')) return;
+    const COUNT = `document.querySelector('.take-bar.is-counting .take-count')?.textContent`;
+    // the page notes every number it shows: a slow look could miss one, each stands for a second only (B220)
+    await evaluate(`window.counts = []; new MutationObserver(() => { const n = ${COUNT}; if (n && n !== counts.at(-1)) counts.push(n); }).observe(document.documentElement, { childList: true, subtree: true }); 1`);
     await evaluate(`${start}.click(); 1`);
     if (!check(await waitFor(`!!document.querySelector('.take-stop')?.getClientRects().length`, 10000), 'b122: the take did not start')) return;
     // I28: 3, 2, 1 comes first; Esc cancels it, and the next start counts again
-    const COUNT = `document.querySelector('.take-bar.is-counting .take-count')?.textContent`;
-    check(await waitFor(`${COUNT} === '3'`, 3000), 'i28: no count before the recording');
+    check(await waitFor(`counts[0] === '3'`, 3000), 'i28: no count before the recording');
     await press('Escape');
     if (!check(await waitFor(`!document.querySelector('.take-bar') && !!${start}`, 3000), 'i28: Esc did not cancel the count')) return;
-    await evaluate(`${start}.click(); 1`);
-    check(await waitFor(`${COUNT} === '1'`, 10000), 'i28: the second start does not count to 1');
+    await evaluate(`counts = []; ${start}.click(); 1`);
+    check(await waitFor(`counts.join() === '3,2,1'`, 10000), 'i28: the second start does not count to 1');
     check(await waitFor(`!!document.querySelector('.take-bar:not(.is-counting)')`, 5000), 'i28: the count stays in the bar');
     const TIME = `document.querySelector('.take-time')?.textContent`;   // (the recorder begins late here: no time counts before it, I25)
     check(await evaluate(`getComputedStyle(document.querySelector('.take-bar')).position === 'fixed'`), 'b122: the take bar shows without its styles');
@@ -91,8 +93,8 @@ export async function b122({ call, evaluate, waitFor, check, press, freshPage, s
     for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, ...(type === 'keyDown' ? { text: '\r' } : {}) });
     check(await waitFor(`document.querySelectorAll('.take-slides li').length === 2`, 3000), 'b157: Enter on Keep the take did not bring the list back');
     check(await evaluate(`[...document.querySelectorAll('.take-slide-name')].every(name => name.textContent.trim())`), 'i26: a slide of the take has no name');
-    await evaluate(`[...document.querySelectorAll('.take-slides li button')].pop().click(); 1`);
-    check(await waitFor(`${COUNT} === '3'`, 5000), 'i28: no count before a retake');
+    await evaluate(`counts = []; [...document.querySelectorAll('.take-slides li button')].pop().click(); 1`);
+    check(await waitFor(`counts[0] === '3'`, 5000), 'i28: no count before a retake');
     await press('Escape');
     check(await waitFor(`document.querySelectorAll('.take-slides li').length === 2`, 3000), 'i28: a cancelled retake changed the take');
     await evaluate(`document.querySelectorAll('.take-card .video-card-buttons button')[1].click(); 1`);
