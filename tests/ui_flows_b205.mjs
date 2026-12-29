@@ -7,6 +7,8 @@ import { pathToFileURL } from 'node:url';
 const CARD = `(() => {
   const card = document.querySelector('.presenter-top'), outer = card.getBoundingClientRect(), bad = [], walk = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
   const bar = card.querySelector('.presenter-time-bar');
+  const recover = document.querySelector('.presenter-recover');
+  if (recover) recover.style.visibility = 'hidden';   // (the popup that offers to win back time lies over the card on a phone, by design)
   bar.style.visibility = 'hidden';   // (its 24 px press targets are invisible above the drawn bar; the drawn bar (6 to 12 px above the edge) is checked by its place)
   for (let node = walk.nextNode(); node; node = walk.nextNode()) {
     const owner = node.parentElement, range = document.createRange();
@@ -23,6 +25,7 @@ const CARD = `(() => {
     }
   }
   bar.style.visibility = '';
+  if (recover) recover.style.visibility = '';
   const line = card.querySelector('.presenter-ghost');
   return { bad, line: line && line.getClientRects().length ? line.textContent : '', text: card.innerText.replace(/\\s+/g, ' ') };
 })()`;
