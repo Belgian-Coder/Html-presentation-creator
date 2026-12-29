@@ -250,7 +250,7 @@
         const before = deckLanguages.translationOf(row.element, code) || '';
         const value = row.kind === 'notes' && before ? this.notesValue(before, entry.text) : this.fromText(row.kind, entry.text);
         if (!value) return;
-        if (before === value || (before && (this.sameShown(before, value) || this.sameShown(this.cleanHtml(before), value)))) { same++; return; }   // (written the same way after cleaning: nothing to change)
+        if (before === value || (before && !['title', 'alt', 'note'].includes(row.kind) && (this.sameShown(before, value) || this.sameShown(this.cleanHtml(before), value)))) { same++; return; }   // (written the same way after cleaning: nothing to change; plain fields keep non-breaking spaces)
         changes.push([row, value]);
       });
       if (!changes.length) { const words = ui(skipped ? 'editor.transImported' : same ? 'editor.transUpToDate' : 'editor.transImportNothing', { count: 0, skipped, same }); this.say(words); showToast(words); return; }
