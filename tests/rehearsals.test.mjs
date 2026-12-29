@@ -138,3 +138,7 @@ test('settings-rehearsals.css (I48): phone layout stacks the run label above its
   const media = readRepo('src/css/settings-rehearsals.css').split('\n').find(line => line.startsWith('@media (max-width: 520px)')) || '';
   assert.match(media, /\.rehearsal-strip \{ grid-template-columns: minmax\(0, 1fr\); gap: 2px; \}/);
 });
+
+test('settings-rehearsals.css (I58): Start rehearsal beside saved runs looks like the main button', () => {
+  assert.match(readRepo('src/css/settings-rehearsals.css'), /:is\(\.rehearsal-empty, \.rehearsal-actions\) > button\.is-primary \{[^}]*background: var\(--color-accent\)/);
+});
