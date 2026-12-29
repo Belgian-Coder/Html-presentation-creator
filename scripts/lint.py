@@ -7,6 +7,7 @@
 The parts in src/js/ are pieces of one script, so Biome reads them joined (.checks/main.js); a finding is printed with
 the part and the line it is in. Standard library only. scripts/check.py runs both (scripts/checks.json)."""
 import argparse
+import glob
 import json
 import os
 import re
@@ -69,22 +70,25 @@ def placed(output, places):
 
     lines = []
     for line in output.splitlines():
-        line = re.sub(r'^\S+ (?=\S+:\d+:\d+: )', lambda mark: 'warning: ' if mark.group().startswith('!') else '', line)
+        line = re.sub(r'^[^\w\s./\\:]+ (?=.+:\d+:\d+: )', lambda mark: 'warning: ' if mark.group().startswith('!') else '', line)
         level = line.startswith('warning: ')
         line = line.removeprefix('warning: ').replace('\\', '/')
-        line = re.sub(r'^(?:\S*/)?\.checks/main\.js:(\d+):', part_of, line)
+        line = re.sub(r'^(?:.*?/)?\.checks/main\.js:(\d+):', part_of, line)
         if level:
-            line = re.sub(r'^(\S+:\d+:\d+:) ', r'\1 warning ', line)
+            line = re.sub(r'^(.+?:\d+:\d+:) ', r'\1 warning ', line)
         lines.append(line)
     return '\n'.join(lines)
 
 
 def biome_is_pinned():
-    """True when node_modules holds the version of Biome that package.json names."""
+    """True when node_modules holds Biome, whole, in the version that package.json names."""
+    program = glob.glob(os.path.join(glob.escape(ROOT), 'node_modules', '@biomejs', 'cli-*', 'biome*'))
+    if not program or not os.path.isfile(os.path.join(ROOT, BIOME)):   # (an install that was stopped halfway)
+        return False
     try:
         with open(os.path.join(ROOT, 'node_modules', '@biomejs', 'biome', 'package.json'), encoding='utf-8') as file:
             installed = json.load(file)['version']
-    except FileNotFoundError:
+    except (FileNotFoundError, ValueError):
         return False
     with open(os.path.join(ROOT, 'package.json'), encoding='utf-8') as file:
         return installed == json.load(file)['devDependencies']['@biomejs/biome']

@@ -27,9 +27,13 @@ class Lint(unittest.TestCase):
     def test_only_the_pinned_biome_counts_as_installed(self):
         self.file('package.json', json.dumps({'devDependencies': {'@biomejs/biome': '2.0.0'}}))
         self.file('node_modules/@biomejs/biome/package.json', json.dumps({'version': '1.0.0'}))
-        self.assertFalse(lint.biome_is_pinned())
+        self.file(lint.BIOME, '')
+        self.file('node_modules/@biomejs/cli-any/biome', '')
+        self.assertFalse(lint.biome_is_pinned(), 'another version')
         self.file('node_modules/@biomejs/biome/package.json', json.dumps({'version': '2.0.0'}))
         self.assertTrue(lint.biome_is_pinned())
+        os.remove(self.root / 'node_modules/@biomejs/cli-any/biome')
+        self.assertFalse(lint.biome_is_pinned(), 'no program')
 
     def test_a_last_line_without_a_newline_is_checked_and_mapped(self):
         parts = ['shell/script-open.html', 'js/a.js', 'shell/end.html']
@@ -39,6 +43,8 @@ class Lint(unittest.TestCase):
             places = lint.join_script()
         self.assertIn('debugger;', (self.root / lint.JOINED).read_text(encoding='utf-8'))
         self.assertEqual(lint.placed('.checks/main.js:3:1: lint/x/y: said', places), 'src/js/a.js:2:1: lint/x/y: said')
+        warning = '! %s:3:1: lint/x/y: said' % (self.root / 'My Deck' / lint.JOINED)
+        self.assertEqual(lint.placed(warning, places), 'src/js/a.js:2:1: warning lint/x/y: said')
 
 
 if __name__ == '__main__':

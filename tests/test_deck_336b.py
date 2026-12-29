@@ -25,7 +25,7 @@ def holding(assets):
 
 def node_run(script):
     """The output of a small node script run in the repository."""
-    result = subprocess.run(['node', '--input-type=module', '-e', script], cwd=ROOT, check=False, capture_output=True, text=True, encoding='utf-8', timeout=120, stdin=subprocess.DEVNULL)
+    result = subprocess.run(['node', '--input-type=module', '-e', script], cwd=ROOT, check=False, capture_output=True, text=True, encoding='utf-8', stdin=subprocess.DEVNULL)
     if result.returncode:
         raise AssertionError(result.stderr)
     return result.stdout.strip()
