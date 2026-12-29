@@ -250,19 +250,22 @@
       });
       select.addEventListener('change', () => { this.comparedAt = Number(select.value); redraw(); holder.querySelector('.rehearsal-compare select').focus(); });
     },
-    /** The report per speaker: their planned time and, over the kept runs that reached their slides, the last run and the
-        average ("Anna · plan 6:00 · last run 6:40 · average 6:20 (3 runs)"). Nothing when no chapter has a speaker, or before the first rehearsal. */
+    /** The report per speaker, all over the slides their latest run reached: the plan, that run, and the average of the kept runs that reached all of them
+        ("Anna · plan 6:00 · last run 6:40 · average 6:20 (3 runs)"). Nothing when no chapter has a speaker, or before the first rehearsal. */
     renderSpeakers(box, slides, runs) {
       const names = [...new Set(slides.map(slide => slide.speaker).filter(Boolean))];
       if (!names.length || !runs.length) return;
       const list = addNode(box, 'ul', 'rehearsal-speakers');
       names.forEach(name => {
         const own = slides.filter(slide => slide.speaker === name);
-        const times = runs.map(run => { const hit = own.filter(slide => hasOwn(run.slides, slide.name)); return hit.length ? hit.reduce((sum, slide) => sum + (Number(run.slides[slide.name].ms) || 0), 0) : null; }).filter(ms => ms !== null);
-        const plan = formatMinutesSeconds(own.reduce((sum, slide) => sum + slide.planSeconds, 0));
-        const line = addNode(list, 'li', '', times.length
+        const latest = runs.filter(run => own.some(slide => hasOwn(run.slides, slide.name))).pop();
+        const same = latest ? own.filter(slide => hasOwn(latest.slides, slide.name)) : own;
+        const times = latest ? runs.filter(run => same.every(slide => hasOwn(run.slides, slide.name))).map(run => same.reduce((sum, slide) => sum + (Number(run.slides[slide.name].ms) || 0), 0)) : [];
+        const plan = formatMinutesSeconds(same.reduce((sum, slide) => sum + slide.planSeconds, 0));
+        const part = same.length < own.length ? ' ' + ui('rehearse.reachedOf', { reached: same.length, total: own.length }) : '';
+        const line = addNode(list, 'li', '', (times.length
           ? ui(times.length === 1 ? 'rehearse.speakerLineOne' : 'rehearse.speakerLine', { name, plan, last: formatMinutesSeconds(times[times.length - 1] / 1000), average: formatMinutesSeconds(times.reduce((sum, ms) => sum + ms, 0) / times.length / 1000), runs: times.length })
-          : ui('rehearse.speakerPlan', { name, plan }));
+          : ui('rehearse.speakerPlan', { name, plan })) + part);
         line.dataset.speaker = name;
       });
     },
